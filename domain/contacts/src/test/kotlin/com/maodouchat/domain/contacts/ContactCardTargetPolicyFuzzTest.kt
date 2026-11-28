@@ -523,7 +523,9 @@ private fun genCctChatList120(rnd: Random, poolOnly: Boolean): List<Chat> {
         fun user(id: String, name: String = id, nickname: String? = null) =
             User(id = id, name = name, nickname = nickname)
         fun chat(id: String, parts: List<User>, isGroup: Boolean = false) =
-            Chat(id = id, participants = parts, isGroup = isGroup)
+            // lastMessageTime 默认取 System.currentTimeMillis()：两次独立构造再比相等，
+            // 跨毫秒就红。这里只是身份比较，钉成常量。
+            Chat(id = id, participants = parts, isGroup = isGroup, lastMessageTime = 0L)
         val me = user("me", "Me")
         val alice = user("a", "Alice")
         val bob = user("b", "bob")
