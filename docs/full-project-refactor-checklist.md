@@ -5533,3 +5533,20 @@ G342 探针（名字 + 触控目标）本日扩面并加一维：
   `Unable to resolve activity for ... androidx.activity.ComponentActivity`）：release 变体没有
   `debugImplementation("androidx.compose.ui:ui-test-manifest")` 注入的 Activity，属**既有环境问题**，
   CI 只跑 debug 变体与 `test -x :app:test`，不在本次范围。
+
+### 合入记录（2026-11-28 19:33Z，squash `5aff54def`）
+
+- PR **#2249** 合入 `main`；同一批关闭 **#2250**（client-fuzz-212）与 **#2251**（GroupPlayPolicy 基线注释），
+  两者内容均已包含在主线内。全部 199 条 `refactor/*` PR 至此清空，dependabot 7 条未动。
+- 合入前修掉的三处**测试 oracle 与生产语义不符**（不是放宽断言）：
+  `ConversationMessageMutationCoordinatorFuzzTest` 的 conversationId 实为 hex 编码；
+  `GroupMessagingCoordinatorFuzzTest` 的可空 memberRevision 只作用于 `getSenderKeyCoverageStatus`；
+  `GroupSenderKeyMaintenanceCoordinatorFuzzTest` 缺 `ENS:`/`RED:` 效果行前缀。
+- `ChatVoicePlaybackReporterTest`：回执在 `Dispatchers.IO` 上并发写入普通 `ArrayList` 会丢元素，
+  改 `CopyOnWriteArrayList`；`settle()` 改为循环 join 直到子任务清空。
+- **`main` 在本批合入前是红的**：`GroupPlayPolicyTest.UNREFERENCED_BASELINE` 仍为 15，实测 5
+  （10 个成员已被 fuzz 测试真实调用）。本批把它收紧到 5，`main` 恢复全绿。
+- CI（run `46179028247`）四项全过：Android 28m22s、Server 19m30s（含 PostgreSQL 并发 + 备份恢复 + 浏览器 E2E）、
+  Android Instrumented 13m11s、Docker Compose Config。
+- 本地复验：`TZ=UTC ./gradlew test -x :app:test --rerun-tasks` 全绿；
+  `TZ=UTC ./gradlew :app:testDebugUnitTest --rerun-tasks` 5058 例全绿（5m57s）。
