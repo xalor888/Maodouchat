@@ -14,7 +14,11 @@ import kotlin.test.assertEquals
 private fun isKotlinWs217(c: Char): Boolean = when (c) {
     '\t', '\n', '\u000B', '\u000C', '\r', '\u001C', '\u001D', '\u001E', '\u001F' -> true
     else -> when (Character.getType(c)) {
-        Character.SPACE_SEPARATOR, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> true
+        // Java 的 Character.*_SEPARATOR 是 Byte 常量，getType 返回 Int，必须显式提升。
+        Character.SPACE_SEPARATOR.toInt(),
+        Character.LINE_SEPARATOR.toInt(),
+        Character.PARAGRAPH_SEPARATOR.toInt(),
+        -> true
         else -> false
     }
 }
