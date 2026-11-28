@@ -723,8 +723,16 @@ class GroupPlayPolicyTest {
          * 不是新增死代码——`buildPollPayload` 在 main 上就是转调 `GroupPollPolicy.buildPollPayload`
          * 的薄壳，全仓无调用方；它此前不算「零引用」，只因被删的 app 侧 GroupPollPolicy.kt
          * 里有个同名定义，文本上被当成族外引用。文件删了，遮掩也没了。
+         *
+         * 2026-11-29（fuzz 波次覆盖）：15 → 5。新增 GroupPlayClassic*FuzzTest /
+         * GroupPlayPollFuzzTest 真的调用了 buildPollPayload / formatCountdownRace /
+         * formatHotPotato / parseBlindQ / parseCaptionThis / parseKaraoke /
+         * parseMemoryMatch / parseMinuteTalk / parseRedPacketJoke / parseStorySwap，
+         * 它们从「死代码」变成「有测试但无产品入口」（同 G223c）。剩余 5 个
+         * （randomChainSeed / randomEmojiDuel / randomHideEmoji / randomMemoryBoard /
+         * spinWheel）仍是传递性死代码。棘轮方向不变：只许降。
          */
-        const val UNREFERENCED_BASELINE = 15
+        const val UNREFERENCED_BASELINE = 5
 
     /**
      * G216b：`val`/`var` 声明的零引用冻结值。
