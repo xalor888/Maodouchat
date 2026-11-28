@@ -74,7 +74,9 @@ private fun arcOracle213a(c: ArcCase213a): String {
         effects += "CALL:persist:" + encStr213a(userId) + ":" + encStr213a(chatId)
         when (c.persistFault) {
             1 -> warn("persist archive dismissal failed for $chatId", null, null)
-            2 -> effects += "THROW:CancellationException"
+            // 生产在 scope.launch 内重抛 CancellationException：等价于取消该子协程，
+            // 不会进 CoroutineExceptionHandler，也不产生可观测效果。
+            2 -> return
             else -> {}
         }
     }
@@ -88,10 +90,7 @@ private fun arcOracle213a(c: ArcCase213a): String {
                     warn("persist archive dismissals failed", null, null)
                     return
                 }
-                2 -> {
-                    effects += "THROW:CancellationException"
-                    return
-                }
+                2 -> return
                 else -> {}
             }
         }
@@ -108,10 +107,7 @@ private fun arcOracle213a(c: ArcCase213a): String {
         effects += "CALL:loadDismissed:" + encStr213a(userId)
         val ids: List<String> = when (c.loadFault) {
             1 -> return
-            2 -> {
-                effects += "THROW:CancellationException"
-                return
-            }
+            2 -> return
             else -> c.dismissedLoad
         }
         if (ids.isEmpty()) return
@@ -129,10 +125,7 @@ private fun arcOracle213a(c: ArcCase213a): String {
                 warn("loadArchiveSuggestions failed", "RuntimeException", "boom")
                 emptyList()
             }
-            2 -> {
-                effects += "THROW:CancellationException"
-                return
-            }
+            2 -> return
             else -> c.refreshList
         }
         if (!isCurrent()) return
