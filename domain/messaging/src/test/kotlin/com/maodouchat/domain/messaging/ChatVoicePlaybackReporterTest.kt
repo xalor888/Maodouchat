@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.CopyOnWriteArrayList
 
 class ChatVoicePlaybackReporterTest {
 
@@ -47,8 +48,9 @@ class ChatVoicePlaybackReporterTest {
         val scopeJob = Job()
         val scope = CoroutineScope(UnconfinedTestDispatcher() + scopeJob)
         var state = ChatDetailUiState(chat = chat, messages = messages)
-        val enqueued = mutableListOf<Triple<String, String, Long?>>()
-        val warnings = mutableListOf<Pair<String, Throwable?>>()
+        // 回执在 Dispatchers.IO 上并发写入，普通 ArrayList 会丢元素。
+        val enqueued = CopyOnWriteArrayList<Triple<String, String, Long?>>()
+        val warnings = CopyOnWriteArrayList<Pair<String, Throwable?>>()
 
         fun reporter(playingIds: Flow<String> = flowOf()) =
             ChatVoicePlaybackReporter(
@@ -67,7 +69,11 @@ class ChatVoicePlaybackReporterTest {
             )
 
         suspend fun settle() {
-            scopeJob.children.forEach { it.join() }
+            while (true) {
+                val pending = scopeJob.children.toList()
+                if (pending.isEmpty()) return
+                pending.forEach { it.join() }
+            }
         }
     }
 

@@ -26,4 +26,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // 本模块的随机 oracle 以 +08:00 墙钟建模（周报周一窗口、导出时间行、日期分桶），
+    // 而 CI 的 JVM 默认时区是 UTC：不钉住就会本地绿、CI 红。必须在 worker JVM 启动时
+    // 就生效——生产侧 formatAiTaskDue/ChatDateDisplay 的 SimpleDateFormat 按 locale
+    // 缓存在 ThreadLocal 里，测试内临时 setDefault 不会让已建好的 formatter 重建。
+    systemProperty("user.timezone", "Asia/Shanghai")
 }
