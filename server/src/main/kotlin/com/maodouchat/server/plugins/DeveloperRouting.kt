@@ -1,6 +1,6 @@
 package com.maodouchat.server.plugins
 
-import com.maodouchat.server.repository.DeveloperAnalyticsRepository
+import com.maodouchat.server.service.DeveloperAnalyticsService
 import io.ktor.server.application.Application
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -15,13 +15,13 @@ import io.ktor.server.routing.routing
  *                                manage ALL their bots without per-bot tokens.
  */
 
-fun Application.configureDeveloperRouting() {
-    val developerAnalytics = DeveloperAnalyticsRepository()
-
+fun Application.configureDeveloperRouting(
+    developerAnalyticsService: DeveloperAnalyticsService = DeveloperAnalyticsService(),
+) {
     routing {
         route("/api/developer") {
-            configureDeveloperBotInsightsRoutes(developerAnalytics)
-            configureDeveloperPortalRoutes(developerAnalytics)
+            configureDeveloperBotInsightsRoutes(developerAnalyticsService)
+            configureDeveloperPortalRoutes(developerAnalyticsService)
         }
 
         // ═══ Developer-account routes (dev_session JWT auth) ═══

@@ -28,6 +28,7 @@ import com.maodouchat.server.repository.UserTagRepository
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.repository.createDefaultUsers
 import com.maodouchat.server.service.AiGatewayService
+import com.maodouchat.server.service.DeveloperAnalyticsService
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.CallInviteRateLimiter
 import io.ktor.server.application.*
@@ -113,6 +114,7 @@ fun main() {
     val rateLimitStatsRepo = RateLimitStatsRepository()
     // 聊天明文推理已下放到客户端自配模型。服务端 AiGateway 仅给动态/评论审核（默认关）。
     val aiGateway = AiGatewayService()
+    val developerAnalyticsService = DeveloperAnalyticsService()
 
     // 开发/测试模式可创建演示用户
     if (ServerConfig.seedDemoUsers) {
@@ -162,7 +164,7 @@ fun main() {
         configureMessagingV2Routing(messagingV2Repository)
         // 群玩法 B3：群签到+排行 / 群接龙 / 群 PK / 投票同步（REST + WS 推送）
         configurePollRouting()
-        configureDeveloperRouting()
+        configureDeveloperRouting(developerAnalyticsService)
         // B6 运维增强：公告广播 / 用户标签+风控联动 / 审计时间范围导出 / 限流仪表盘 / 设备一致性
         configureAdminEnhanceRouting(
             announcementRepo = announcementRepo,

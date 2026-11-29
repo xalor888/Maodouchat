@@ -3,7 +3,6 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.common.postPinnedWebhookJson
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.BotRepository
-import com.maodouchat.server.repository.DeveloperAnalyticsRepository
 import com.maodouchat.server.repository.getTokenHash
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -17,9 +16,7 @@ import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.withContext
 
 /** 开发者面板：Webhook 测试投递（从 DeveloperBotInsightsRoutes 按域拆出）。 */
-internal fun Route.configureDeveloperWebhookTestRoutes(
-    developerAnalytics: DeveloperAnalyticsRepository,
-) {
+internal fun Route.configureDeveloperWebhookTestRoutes() {
 
     val developerWebhookTestRateLimiter = BoundedRateLimiter()
 

@@ -1,21 +1,19 @@
 package com.maodouchat.server.plugins
 
-import com.maodouchat.server.repository.DeveloperAnalyticsRepository
+import com.maodouchat.server.service.DeveloperAnalyticsService
 import io.ktor.server.routing.Route
 
 /** 开发者面板路由：按域拆为看板、单 Bot 数据、Webhook 测试 3 簇（零行为改动）。 */
 internal fun Route.configureDeveloperBotInsightsRoutes(
-    developerAnalytics: DeveloperAnalyticsRepository,
+    developerAnalyticsService: DeveloperAnalyticsService,
 ) {
     configureDeveloperDashboardRoutes(
-        developerAnalytics = developerAnalytics,
+        developerAnalyticsService = developerAnalyticsService,
     )
 
     configureDeveloperBotDataRoutes(
-        developerAnalytics = developerAnalytics,
+        developerAnalyticsService = developerAnalyticsService,
     )
 
-    configureDeveloperWebhookTestRoutes(
-        developerAnalytics = developerAnalytics,
-    )
+    configureDeveloperWebhookTestRoutes()
 }
