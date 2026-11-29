@@ -222,6 +222,15 @@ internal fun SecurityGroup(content: @Composable () -> Unit) {
 }
 
 @Composable
+internal fun HorizontalDividerLite() {
+    androidx.compose.material3.HorizontalDivider(
+        thickness = 0.5.dp,
+        color = LocalChatPalette.current.chatInputBorder,
+        modifier = Modifier.padding(start = MaodouDesign.Spacing.lg),
+    )
+}
+
+@Composable
 internal fun InfoRow(label: String, value: String) {
     MaodouListRow(
         title = label,
