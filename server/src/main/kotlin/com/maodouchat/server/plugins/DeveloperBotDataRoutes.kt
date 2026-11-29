@@ -1,9 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.*
-import com.maodouchat.server.repository.DeveloperAnalyticsRepository
-import com.maodouchat.server.repository.analytics
-import com.maodouchat.server.repository.commandLogs
+import com.maodouchat.server.service.DeveloperAnalyticsService
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.response.respond
@@ -12,7 +10,7 @@ import io.ktor.server.routing.get
 
 /** 开发者面板：单 Bot 数据（统计分析/结构化日志，从 DeveloperBotInsightsRoutes 拆出）。 */
 internal fun Route.configureDeveloperBotDataRoutes(
-    developerAnalytics: DeveloperAnalyticsRepository,
+    developerAnalyticsService: DeveloperAnalyticsService,
 ) {
 
 get("/bots/{id}/analytics") {
@@ -25,7 +23,7 @@ get("/bots/{id}/analytics") {
         )
     }
     val days = parseDeveloperAnalyticsDays(call.request.queryParameters)
-    val analytics = developerAnalytics.analytics(targetBotId, days)
+    val analytics = developerAnalyticsService.analytics(targetBotId, days)
     call.respond(analytics)
 }
 
@@ -43,7 +41,7 @@ get("/bots/{id}/logs") {
     val commandFilter = parseDeveloperCommandFilter(call.request.queryParameters)
     val sinceMs = parseOptionalLong(call.request.queryParameters, "since")
 
-    val logs = developerAnalytics.commandLogs(
+    val logs = developerAnalyticsService.commandLogs(
         botId = targetBotId,
         commandFilter = commandFilter,
         sinceMs = sinceMs,

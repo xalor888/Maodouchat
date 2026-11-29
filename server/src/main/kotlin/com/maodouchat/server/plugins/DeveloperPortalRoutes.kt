@@ -1,13 +1,13 @@
 package com.maodouchat.server.plugins
 
-import com.maodouchat.server.repository.DeveloperAnalyticsRepository
+import com.maodouchat.server.service.DeveloperAnalyticsService
 import io.ktor.server.routing.Route
 
 internal fun Route.configureDeveloperPortalRoutes(
-    developerAnalytics: DeveloperAnalyticsRepository,
+    developerAnalyticsService: DeveloperAnalyticsService,
 ) {
     configureDeveloperPortalCapabilitiesRoutes()
     configureDeveloperPortalHealthRoutes(
-        developerAnalytics = developerAnalytics,
+        developerAnalyticsService = developerAnalyticsService,
     )
 }
