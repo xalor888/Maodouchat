@@ -72,6 +72,25 @@ class NewDeviceRiskDialogsTest {
     }
 
     /**
+     * 回归（2026-11-30 实测发现）：G192 抽取 `NewDeviceRiskPromptDialog` 时把外层
+     * `if (showDeviceRiskDialog)` 守卫丢了，弹窗变成**无条件渲染**——点确定后状态置 false
+     * 也照样显示，密聊会话被永久挡住。这里钉住守卫：状态 false 不渲染，true 才渲染。
+     */
+    @Test
+    fun deviceRiskDialogOnlyRendersWhenStateSaysSo() {
+        val gate = ChatDetailSecretGateState()
+        compose.setContent { ChatDetailDeviceRiskDialog(secretGate = gate, deviceRiskId = "dev-1") }
+        compose.onNodeWithText(str(R.string.secret_new_device_risk_prompt_title)).assertDoesNotExist()
+
+        compose.runOnIdle { gate.showDeviceRiskDialog = true }
+        compose.onNodeWithText(str(R.string.secret_new_device_risk_prompt_title)).assertIsDisplayed()
+
+        compose.onNodeWithText(str(R.string.common_confirm)).performClick()
+        compose.runOnIdle { check(!gate.showDeviceRiskDialog) { "点确定后弹窗状态必须置 false" } }
+        compose.onNodeWithText(str(R.string.secret_new_device_risk_prompt_title)).assertDoesNotExist()
+    }
+
+    /**
      * `isDeviceTrusted` 里**唯一不依赖 userId** 的分支：空指纹永远不可信。
      * 这一条是安全相关的——空 `deviceId` 若被判为可信，未登记设备就绕过了风控。
      */

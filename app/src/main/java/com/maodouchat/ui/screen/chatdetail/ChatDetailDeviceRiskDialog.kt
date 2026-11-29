@@ -14,6 +14,7 @@ internal fun ChatDetailDeviceRiskDialog(
     secretGate: ChatDetailSecretGateState,
     deviceRiskId: String,
 ) {
+    if (!secretGate.showDeviceRiskDialog) return
     val context = LocalContext.current
     NewDeviceRiskPromptDialog(
         onRegister = {
