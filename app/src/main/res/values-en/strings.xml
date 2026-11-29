@@ -1921,7 +1921,6 @@
     <string name="contacts_online">Online</string>
     <string name="contacts_filter_online_only">Online only</string>
     <string name="contacts_online_count" tools:ignore="PluralsCandidate">%1$d online</string>
-    <string name="contacts_presence_note">Presence is a live binary indicator — no last-seen time</string>
     <string name="contacts_online_empty">No contacts are online right now</string>
     <string name="contacts_show_all">Show all contacts</string>
     <string name="contacts_offline">Offline</string>
