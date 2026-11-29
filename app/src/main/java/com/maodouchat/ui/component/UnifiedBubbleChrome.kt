@@ -35,7 +35,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.ChatDateDisplay
-import com.maodouchat.domain.messaging.formatReplyPreviewText
+import com.maodouchat.domain.messaging.MessagePreviewText
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.UnreadRed
 
@@ -260,15 +260,20 @@ internal fun BubbleFooterMetaRow(
 
 internal fun resolveQuotedPreviewText(target: Message?): String {
     if (target == null) return ""
-    val preview = formatReplyPreviewText(target)
-    return if (preview.isNotBlank()) preview else when (target.type) {
-        MessageType.IMAGE -> "[Image]"
-        MessageType.GIF -> "[GIF]"
-        MessageType.VIDEO -> "[Video]"
-        MessageType.VOICE -> "[Voice]"
-        MessageType.FILE -> target.parsedMeta().fileName ?: "[File]"
-        MessageType.LOCATION -> "[Location]"
-        MessageType.STICKER -> "[Sticker]"
-        else -> target.parsedContent()
-    }
+    return MessagePreviewText.replyOrQuote(
+        message = target,
+        mediaLabel = { type -> quotedMediaLabel(target, type) },
+        encryptedPlaceholder = "[Encrypted]",
+    )
+}
+
+private fun quotedMediaLabel(target: Message, type: MessageType): String = when (type) {
+    MessageType.IMAGE -> "[Image]"
+    MessageType.GIF -> "[GIF]"
+    MessageType.VIDEO -> "[Video]"
+    MessageType.VOICE -> "[Voice]"
+    MessageType.FILE -> target.parsedMeta().fileName ?: "[File]"
+    MessageType.LOCATION -> "[Location]"
+    MessageType.STICKER -> "[Sticker]"
+    else -> "[Message]"
 }

@@ -42,10 +42,10 @@ internal fun rememberBubblePaletteColors(isOwnMessage: Boolean): BubblePaletteCo
     val rawSentBg = LocalChatBubbleColor.current
     val rawContainer = if (isOwnMessage) {
         if (rawSentBg != Color.Unspecified && rawSentBg.alpha > 0f) rawSentBg.copy(alpha = 1f)
-        else palette.sentBubble
+        else palette.chatBubbleReceived
     } else {
         // M3 opaque surface for incoming bubbles; guarantee high separation in dark & light modes
-        if (palette.receivedBubble.alpha < 1f) scheme.surfaceContainerHigh else palette.receivedBubble
+        if (palette.chatBubbleReceived.alpha < 1f) scheme.surfaceContainerHigh else palette.chatBubbleReceived
     }
 
     val isDarkContainer = rawContainer.luminance() < 0.38f
