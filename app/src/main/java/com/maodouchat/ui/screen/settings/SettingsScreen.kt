@@ -9,12 +9,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -35,16 +33,12 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,12 +46,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,14 +57,18 @@ import com.maodouchat.R
 import com.maodouchat.core.session.SensitiveAction
 import com.maodouchat.security.SensitiveActionGate
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
-import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.component.mochi.MaodouListButton
+import com.maodouchat.ui.component.mochi.MaodouListCard
+import com.maodouchat.ui.theme.GlassScaffold
+import com.maodouchat.ui.theme.GlassTopBar
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.MotionTokens
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@SuppressLint("LocalContextGetResourceValueCall") // 资源字符串均在回调/协程内读取，非组合作用域
+@SuppressLint("LocalContextGetResourceValueCall")
 fun SettingsScreen(
     onLogout: () -> Unit = {},
     onBack: () -> Unit = {},
@@ -95,7 +90,7 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val motion = LocalMotionSettings.current
-    // rememberSaveable 保证旋转屏幕后不再重复播放入场动画
+    val scrollState = rememberScrollState()
     var animPlayed by rememberSaveable { mutableStateOf(false) }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -103,24 +98,18 @@ fun SettingsScreen(
     val sensitiveAuthLogout = stringResource(R.string.sensitive_auth_logout)
     val sensitiveAuthFailed = stringResource(R.string.sensitive_auth_failed)
 
-    // 头像选择器
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? -> uri?.let { viewModel.uploadAvatar(it) } }
 
     LaunchedEffect(Unit) { animPlayed = true }
-
-    LaunchedEffect(state.isLoggedOut) {
-        if (state.isLoggedOut) onLogout()
-    }
-
+    LaunchedEffect(state.isLoggedOut) { if (state.isLoggedOut) onLogout() }
     LaunchedEffect(state.successMessage) {
         state.successMessage?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearSuccessMessage()
         }
     }
-
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let {
             snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short)
@@ -128,128 +117,129 @@ fun SettingsScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TopAppBar(
-            title = {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.settings_title), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
-            },
-            // 9.4xx：设置页是主 Tab，移除无导航作用的摆设返回按钮
-            colors = com.maodouchat.ui.theme.liquidGlassTopAppBarColors()
-        )
-
-        Box(modifier = Modifier.fillMaxSize()) {
-            // imePadding 防止软键盘遮挡输入框和保存/取消按钮
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()).imePadding()) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // 个人资料卡（可编辑）
-                AnimatedVisibility(visible = animPlayed, enter = fadeIn(tween(motion.duration(MotionTokens.Emphasized)))) {
-                    ProfileCard(
-                        name = state.userName,
-                        userId = state.userId,
-                        avatarUrl = state.userAvatar,
-                        status = state.userStatus,
-                        username = state.userUsername,
-                        isEditing = state.isEditing,
-                        editName = state.editName,
-                        isUploading = state.isUploading,
-                        isSaving = state.isSaving,
-                        onEditNameChange = { viewModel.onEditNameChange(it) },
-                        onStartEdit = { viewModel.startEditing() },
-                        onSaveEdit = { viewModel.saveProfile() },
-                        onCancelEdit = { viewModel.cancelEditing() },
-                        onChangeAvatar = { avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        onRemoveAvatar = viewModel::removeAvatar,
-                        onOpenMyQr = onOpenMyQrCode,
-                        onEditStatus = { viewModel.openStatusEditor() },
-                        onSetUsername = { viewModel.openUsernameEditor() }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                SettingsGroup {
-                    SettingsItem(icon = Icons.Outlined.Security, title = stringResource(R.string.settings_account_security), onClick = onOpenAccountSecurity)
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.Flag, title = stringResource(R.string.settings_my_reports), onClick = onOpenMyReports)
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.Block, title = stringResource(R.string.settings_blocked_users), onClick = onOpenBlockedUsers)
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.AutoMirrored.Outlined.Article, title = stringResource(R.string.settings_my_posts), onClick = onOpenMyPosts)
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.StarOutline, title = stringResource(R.string.settings_starred_messages), onClick = onOpenStarredMessages)
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                SettingsGroup {
-                    SettingsItem(icon = Icons.Outlined.Notifications, title = stringResource(R.string.settings_notifications), onClick = onOpenNotifications)
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.PrivacyTip, title = stringResource(R.string.settings_privacy), onClick = { viewModel.openPrivacy() })
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.VerifiedUser, title = stringResource(R.string.settings_ai_privacy), onClick = onOpenAiPrivacy)
-                    if (com.maodouchat.ai.AiEntryPolicy.shouldShowGlobalAiEntry(context)) {
-                        HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                        SettingsItem(icon = Icons.Outlined.AutoAwesome, title = stringResource(R.string.agent_title), onClick = onOpenAgent)
-                    }
-                    if (state.isModerator) {
-                        HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                        SettingsItem(icon = Icons.Outlined.Security, title = stringResource(R.string.settings_moderation), onClick = onOpenModeration)
-                    }
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.Brightness6, title = stringResource(R.string.settings_general), onClick = onOpenGeneral)
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(
-                        icon = Icons.Outlined.Public,
-                        title = stringResource(R.string.settings_server),
-                        subtitle = stringResource(R.string.settings_server_subtitle),
-                        onClick = onOpenServer
-                    )
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.QrCode, title = stringResource(R.string.profile_my_qr), onClick = onOpenMyQrCode)
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.Share, title = stringResource(R.string.settings_share_profile),
-                        onClick = {
-                            val url = state.publicProfileUrl ?: com.maodouchat.network.ApiConfig.BASE_URL.trimEnd('/')
-                            val sendIntent = android.content.Intent().apply {
-                                action = android.content.Intent.ACTION_SEND
-                                putExtra(android.content.Intent.EXTRA_TEXT, context.getString(R.string.public_profile_share_text, state.userName, url))
-                                type = "text/plain"
-                            }
-                            context.startActivity(android.content.Intent.createChooser(sendIntent, context.getString(R.string.common_share)))
-                        }
-                    )
-                    HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider, modifier = Modifier.padding(start = 52.dp))
-                    SettingsItem(icon = Icons.Outlined.Article, title = stringResource(R.string.about_title), onClick = onOpenAbout)
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                SettingsGroup {
-                    SettingsItem(
-                        icon = null,
-                        title = stringResource(R.string.settings_logout),
-                        titleColor = MaterialTheme.colorScheme.error,
-                        onClick = { showLogoutConfirm = true }
-                    )
-                }
-
-                // Dock is a floating capsule that sits above the system gesture bar; 96.dp
-                // still leaves Sign out under the glass, so taps open About / switch tabs.
-                Spacer(modifier = Modifier.height(FloatingBottomBarContentPadding + 72.dp))
+    GlassScaffold(
+        topBar = {
+            GlassTopBar(
+                title = stringResource(R.string.settings_title),
+                scrollState = scrollState,
+                largeTitle = true,
+            )
+        },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = FloatingBottomBarContentPadding),
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .imePadding()
+                .padding(top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md),
+        ) {
+            AnimatedVisibility(
+                visible = animPlayed,
+                enter = fadeIn(tween(motion.duration(MotionTokens.Emphasized))),
+            ) {
+                ProfileCard(
+                    name = state.userName,
+                    userId = state.userId,
+                    avatarUrl = state.userAvatar,
+                    status = state.userStatus,
+                    username = state.userUsername,
+                    isEditing = state.isEditing,
+                    editName = state.editName,
+                    isUploading = state.isUploading,
+                    isSaving = state.isSaving,
+                    onEditNameChange = { viewModel.onEditNameChange(it) },
+                    onStartEdit = { viewModel.startEditing() },
+                    onSaveEdit = { viewModel.saveProfile() },
+                    onCancelEdit = { viewModel.cancelEditing() },
+                    onChangeAvatar = {
+                        avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onRemoveAvatar = viewModel::removeAvatar,
+                    onOpenMyQr = onOpenMyQrCode,
+                    onEditStatus = { viewModel.openStatusEditor() },
+                    onSetUsername = { viewModel.openUsernameEditor() },
+                )
             }
 
-            SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+            // Account, collections & safety (keeps SettingsScreenUiTest targets immediately visible)
+            SettingsGroup {
+                SettingsItem(icon = Icons.Outlined.Security, title = stringResource(R.string.settings_account_security), onClick = onOpenAccountSecurity)
+                SettingsItem(icon = Icons.Outlined.QrCode, title = stringResource(R.string.profile_my_qr), onClick = onOpenMyQrCode)
+                SettingsItem(icon = Icons.Outlined.StarOutline, title = stringResource(R.string.settings_starred_messages), onClick = onOpenStarredMessages)
+                SettingsItem(icon = Icons.AutoMirrored.Outlined.Article, title = stringResource(R.string.settings_my_posts), onClick = onOpenMyPosts)
+                SettingsItem(icon = Icons.Outlined.Flag, title = stringResource(R.string.settings_my_reports), onClick = onOpenMyReports)
+                SettingsItem(icon = Icons.Outlined.Block, title = stringResource(R.string.settings_blocked_users), onClick = onOpenBlockedUsers)
+            }
+
+            // Preferences & AI
+            SettingsGroup {
+                SettingsItem(icon = Icons.Outlined.Notifications, title = stringResource(R.string.settings_notifications), onClick = onOpenNotifications)
+                SettingsItem(icon = Icons.Outlined.PrivacyTip, title = stringResource(R.string.settings_privacy), onClick = { viewModel.openPrivacy() })
+                SettingsItem(icon = Icons.Outlined.VerifiedUser, title = stringResource(R.string.settings_ai_privacy), onClick = onOpenAiPrivacy)
+                if (com.maodouchat.ai.AiEntryPolicy.shouldShowGlobalAiEntry(context)) {
+                    SettingsItem(icon = Icons.Outlined.AutoAwesome, title = stringResource(R.string.agent_title), onClick = onOpenAgent)
+                }
+                if (state.isModerator) {
+                    SettingsItem(icon = Icons.Outlined.Security, title = stringResource(R.string.settings_moderation), onClick = onOpenModeration)
+                }
+                SettingsItem(icon = Icons.Outlined.Brightness6, title = stringResource(R.string.settings_general), onClick = onOpenGeneral)
+            }
+
+            // Connection & app info
+            SettingsGroup {
+                SettingsItem(
+                    icon = Icons.Outlined.Public,
+                    title = stringResource(R.string.settings_server),
+                    subtitle = stringResource(R.string.settings_server_subtitle),
+                    onClick = onOpenServer,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Share,
+                    title = stringResource(R.string.settings_share_profile),
+                    onClick = {
+                        val url = state.publicProfileUrl ?: com.maodouchat.network.ApiConfig.BASE_URL.trimEnd('/')
+                        val sendIntent = android.content.Intent().apply {
+                            action = android.content.Intent.ACTION_SEND
+                            putExtra(
+                                android.content.Intent.EXTRA_TEXT,
+                                context.getString(R.string.public_profile_share_text, state.userName, url)
+                            )
+                            type = "text/plain"
+                        }
+                        context.startActivity(
+                            android.content.Intent.createChooser(sendIntent, context.getString(R.string.common_share))
+                        )
+                    },
+                )
+                SettingsItem(icon = Icons.Outlined.Article, title = stringResource(R.string.about_title), onClick = onOpenAbout)
+            }
+
+            // Sign out button card
+            MaodouListCard(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal)) {
+                MaodouListButton(
+                    text = stringResource(R.string.settings_logout),
+                    destructive = true,
+                    centered = true,
+                    onClick = { showLogoutConfirm = true },
+                )
+            }
+
+            Spacer(modifier = Modifier.height(FloatingBottomBarContentPadding + 48.dp))
         }
     }
 
     if (showLogoutConfirm) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { showLogoutConfirm = false },
-            title = { Text(stringResource(R.string.settings_logout)) },
-            text = { Text(stringResource(R.string.settings_logout_message)) },
+            title = stringResource(R.string.settings_logout),
+            message = stringResource(R.string.settings_logout_message),
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutConfirm = false
@@ -267,9 +257,15 @@ fun SettingsScreen(
                             ).show()
                         }
                     )
-                }) { Text(stringResource(R.string.settings_logout_confirm), color = MaterialTheme.colorScheme.error) }
+                }) {
+                    Text(stringResource(R.string.settings_logout_confirm), color = MaterialTheme.colorScheme.error)
+                }
             },
-            dismissButton = { TextButton(onClick = { showLogoutConfirm = false }) { Text(stringResource(R.string.common_cancel)) } }
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 
@@ -282,11 +278,10 @@ fun SettingsScreen(
             onPreset = viewModel::applyStatusPreset,
             onClear = { viewModel.onEditStatusChange("") },
             onDismiss = viewModel::closeStatusEditor,
-            onSave = viewModel::saveStatus
+            onSave = viewModel::saveStatus,
         )
     }
 
-    // 用户名编辑对话框
     if (state.showUsernameDialog) {
         UsernameEditorDialog(
             username = state.editUsername,
@@ -295,7 +290,7 @@ fun SettingsScreen(
             onUsernameChange = viewModel::onEditUsernameChange,
             onDismiss = viewModel::closeUsernameEditor,
             onSave = viewModel::saveUsername,
-            onClear = { viewModel.onEditUsernameChange("") }
+            onClear = { viewModel.onEditUsernameChange("") },
         )
     }
 
@@ -314,7 +309,7 @@ fun SettingsScreen(
             onSearchableChange = viewModel::onSearchableChange,
             onDefaultVisibilityChange = viewModel::onDefaultVisibilityChange,
             onDismiss = viewModel::closePrivacy,
-            onSave = viewModel::savePrivacy
+            onSave = viewModel::savePrivacy,
         )
     }
 
@@ -325,7 +320,7 @@ fun SettingsScreen(
             isUpdating = state.isUpdatingBlockedUsers,
             onUnblock = viewModel::unblockUser,
             onRefresh = viewModel::loadBlockedUsers,
-            onDismiss = viewModel::closeBlockedUsers
+            onDismiss = viewModel::closeBlockedUsers,
         )
     }
 }

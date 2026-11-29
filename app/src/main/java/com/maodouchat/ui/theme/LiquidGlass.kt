@@ -62,8 +62,9 @@ fun Modifier.liquidGlass(
         effects = {
             vibrancy()
             blur(blurRadius.toPx())
-            if (lensHeight > 0.dp && lensAmount > 0.dp) {
-                lens(lensHeight.toPx(), lensAmount.toPx())
+            val maxLens = size.minDimension * 0.45f
+            if (lensHeight > 0.dp && lensAmount > 0.dp && maxLens > 1f) {
+                lens(minOf(lensHeight.toPx(), maxLens), lensAmount.toPx())
             }
         },
         highlight = if (showHighlight) {

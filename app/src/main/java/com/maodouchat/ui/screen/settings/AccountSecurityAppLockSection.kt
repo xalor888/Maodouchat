@@ -5,45 +5,39 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.MainActivity
 import com.maodouchat.R
+import com.maodouchat.core.session.SensitiveAction
 import com.maodouchat.security.AppLockManager
 import com.maodouchat.security.ScreenSecureManager
-import com.maodouchat.core.session.SensitiveAction
 import com.maodouchat.security.SensitiveActionGate
 import com.maodouchat.security.findActivity
+import com.maodouchat.ui.component.mochi.MaodouChip
+import com.maodouchat.ui.component.mochi.MaodouListSection
+import com.maodouchat.ui.component.mochi.MaodouListSwitchRow
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.RuntimeFlags
 
-/** 应用锁分区：应用锁开关/超时、敏感操作门禁、防截屏（从 SettingsAccountSecurityScreen.kt 纯搬移；appLockEnabled 留母文件走参数）。 */
+/** 应用锁分区：应用锁开关/超时、敏感操作门禁、防截屏（整行可点 + 48dp 芯片触控区）。 */
 @Composable
 internal fun AccountSecurityAppLockSection(
     userId: String,
@@ -59,86 +53,82 @@ internal fun AccountSecurityAppLockSection(
     var sensitiveGateEnabled by remember(userId) { mutableStateOf(SensitiveActionGate.isEnabled(context)) }
     var screenSecureEnabled by remember(userId) { mutableStateOf(ScreenSecureManager.isEnabled(context)) }
 
-    Spacer(modifier = Modifier.height(16.dp))
-    SecuritySectionLabel(stringResource(R.string.security_section_lock))
-    // App 锁定分组 — 轻量化安全功能，复用设备已有 PIN / 图案 / 指纹，应用不接触凭据数据
     val sensitiveAuthTitle = stringResource(R.string.sensitive_auth_title)
     val sensitiveAuthDisableLock = stringResource(R.string.sensitive_auth_disable_app_lock)
     val sensitiveAuthFailed = stringResource(R.string.sensitive_auth_failed)
-    SecurityGroup {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_app_lock), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.settings_app_lock_subtitle), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                }
-                Switch(
-                    checked = appLockEnabled,
-                    onCheckedChange = { enabled ->
-                        if (!enabled && appLockEnabled) {
-                            SensitiveActionGate.confirm(
-                                context = context,
-                                action = SensitiveAction.DISABLE_APP_LOCK,
-                                title = sensitiveAuthTitle,
-                                subtitle = sensitiveAuthDisableLock,
-                                onSuccess = {
-                                    val changed = AppLockManager.setEnabled(context, false)
-                                    if (changed) {
-                                        onAppLockEnabledChange(false)
-                                        appLockError = null
-                                    } else {
-                                        onAppLockEnabledChange(AppLockManager.isEnabled(context))
-                                        appLockError = appLockUnavailableMsg
-                                    }
-                                },
-                                onFailure = { msg ->
-                                    Toast.makeText(
-                                        context,
-                                        msg?.takeIf { it.isNotBlank() } ?: sensitiveAuthFailed,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            )
-                        } else {
-                            if (!appLockRuntimeOn && enabled) {
-                                onAppLockEnabledChange(false)
-                                return@Switch
-                            }
-                            val changed = AppLockManager.setEnabled(context, enabled)
+
+    MaodouListSection(
+        header = stringResource(R.string.security_section_lock),
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
+    ) {
+        MaodouListSwitchRow(
+            title = stringResource(R.string.settings_app_lock),
+            subtitle = stringResource(R.string.settings_app_lock_subtitle),
+            leadingIcon = Icons.Outlined.Lock,
+            checked = appLockEnabled,
+            onCheckedChange = { enabled ->
+                if (!enabled && appLockEnabled) {
+                    SensitiveActionGate.confirm(
+                        context = context,
+                        action = SensitiveAction.DISABLE_APP_LOCK,
+                        title = sensitiveAuthTitle,
+                        subtitle = sensitiveAuthDisableLock,
+                        onSuccess = {
+                            val changed = AppLockManager.setEnabled(context, false)
                             if (changed) {
-                                onAppLockEnabledChange(enabled)
+                                onAppLockEnabledChange(false)
                                 appLockError = null
-                                if (enabled) {
-                                    sensitiveGateEnabled = SensitiveActionGate.isEnabled(context)
-                                }
                             } else {
                                 onAppLockEnabledChange(AppLockManager.isEnabled(context))
                                 appLockError = appLockUnavailableMsg
                             }
-                        }
+                        },
+                        onFailure = { msg ->
+                            Toast.makeText(
+                                context,
+                                msg?.takeIf { it.isNotBlank() } ?: sensitiveAuthFailed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        },
+                    )
+                } else {
+                    if (!appLockRuntimeOn && enabled) {
+                        onAppLockEnabledChange(false)
+                        return@MaodouListSwitchRow
                     }
-                )
-            }
-            appLockError?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
-            }
-            if (appLockEnabled) {
-                HorizontalDivider(color = LocalChatPalette.current.textHint.copy(alpha = 0.25f))
+                    val changed = AppLockManager.setEnabled(context, enabled)
+                    if (changed) {
+                        onAppLockEnabledChange(enabled)
+                        appLockError = null
+                        if (enabled) {
+                            sensitiveGateEnabled = SensitiveActionGate.isEnabled(context)
+                        }
+                    } else {
+                        onAppLockEnabledChange(AppLockManager.isEnabled(context))
+                        appLockError = appLockUnavailableMsg
+                    }
+                }
+            },
+        )
+        appLockError?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs),
+            )
+        }
+        if (appLockEnabled) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+            ) {
                 Text(
                     stringResource(R.string.settings_app_lock_timeout),
                     style = MaterialTheme.typography.labelLarge,
                     color = LocalChatPalette.current.textSecondary,
-                    modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp)
                 )
                 val timeoutOptions = listOf(
                     1L to R.string.settings_app_lock_timeout_1min,
@@ -150,85 +140,50 @@ internal fun AccountSecurityAppLockSection(
                     60L to R.string.settings_app_lock_timeout_60min,
                     120L to R.string.settings_app_lock_timeout_120min,
                     240L to R.string.settings_app_lock_timeout_240min,
-                    360L to R.string.settings_app_lock_timeout_360min
+                    360L to R.string.settings_app_lock_timeout_360min,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
                 ) {
                     timeoutOptions.forEach { (minutes, label) ->
-                        TextButton(onClick = {
-                            appLockTimeout = minutes
-                            AppLockManager.setTimeoutMinutes(context, minutes)
-                            viewModel.pushSecurityClientPrefs(appLockTimeoutMinutes = minutes)
-                        }) {
-                            Text(
-                                stringResource(label),
-                                color = if (appLockTimeout == minutes) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary,
-                                fontWeight = if (appLockTimeout == minutes) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
-                    }
-                }
-                HorizontalDivider(color = LocalChatPalette.current.textHint.copy(alpha = 0.25f))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.settings_sensitive_gate),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            stringResource(R.string.settings_sensitive_gate_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalChatPalette.current.textSecondary
+                        MaodouChip(
+                            label = stringResource(label),
+                            selected = appLockTimeout == minutes,
+                            onClick = {
+                                appLockTimeout = minutes
+                                AppLockManager.setTimeoutMinutes(context, minutes)
+                                viewModel.pushSecurityClientPrefs(appLockTimeoutMinutes = minutes)
+                            },
                         )
                     }
-                    Switch(
-                        checked = sensitiveGateEnabled,
-                        onCheckedChange = { enabled ->
-                            SensitiveActionGate.setEnabled(context, enabled)
-                            sensitiveGateEnabled = enabled
-                            viewModel.pushSecurityClientPrefs(sensitiveGateEnabled = enabled)
-                        }
-                    )
                 }
             }
-        }
-    }
-    Spacer(modifier = Modifier.height(16.dp))
-    SecurityGroup {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.settings_screen_secure),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    stringResource(R.string.settings_screen_secure_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalChatPalette.current.textSecondary
-                )
-            }
-            Switch(
-                checked = screenSecureEnabled,
+            MaodouListSwitchRow(
+                title = stringResource(R.string.settings_sensitive_gate),
+                subtitle = stringResource(R.string.settings_sensitive_gate_subtitle),
+                checked = sensitiveGateEnabled,
                 onCheckedChange = { enabled ->
-                    ScreenSecureManager.setEnabled(context, enabled)
-                    screenSecureEnabled = enabled
-                    viewModel.pushSecurityClientPrefs(screenSecureEnabled = enabled)
-                    (context.findActivity() as? MainActivity)
-                        ?.notifyScreenSecurePreferenceChanged()
-                }
+                    SensitiveActionGate.setEnabled(context, enabled)
+                    sensitiveGateEnabled = enabled
+                    viewModel.pushSecurityClientPrefs(sensitiveGateEnabled = enabled)
+                },
             )
         }
+        MaodouListSwitchRow(
+            title = stringResource(R.string.settings_screen_secure),
+            subtitle = stringResource(R.string.settings_screen_secure_subtitle),
+            leadingIcon = Icons.Outlined.Security,
+            checked = screenSecureEnabled,
+            onCheckedChange = { enabled ->
+                ScreenSecureManager.setEnabled(context, enabled)
+                screenSecureEnabled = enabled
+                viewModel.pushSecurityClientPrefs(screenSecureEnabled = enabled)
+                (context.findActivity() as? MainActivity)
+                    ?.notifyScreenSecurePreferenceChanged()
+            },
+        )
     }
 }

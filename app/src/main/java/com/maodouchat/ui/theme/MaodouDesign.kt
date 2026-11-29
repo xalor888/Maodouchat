@@ -1,0 +1,127 @@
+package com.maodouchat.ui.theme
+
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Maodouchat unified Material 3 + Liquid Glass design system tokens.
+ * Single source of truth for spacing, radii, component heights, typography, and motion timing.
+ */
+object MaodouDesign {
+
+    object Spacing {
+        val xxs: Dp = 2.dp
+        val xs: Dp = 4.dp
+        val sm: Dp = 8.dp
+        val md: Dp = 12.dp
+        val lg: Dp = 16.dp
+        val xl: Dp = 24.dp
+        val xxl: Dp = 32.dp
+
+        val screenHorizontal: Dp = 16.dp
+        val sectionGap: Dp = 20.dp
+        val itemGap: Dp = 12.dp
+        val smallGap: Dp = 8.dp
+        val tinyGap: Dp = 4.dp
+        val cardPaddingHorizontal: Dp = 16.dp
+        val cardPaddingVertical: Dp = 12.dp
+    }
+
+    object Radius {
+        val xs: Dp = 6.dp
+        val sm: Dp = 8.dp
+        val control: Dp = 12.dp
+        val md: Dp = 14.dp
+        val card: Dp = 16.dp
+        val lg: Dp = 20.dp
+        val sheet: Dp = 24.dp
+        val dialog: Dp = 26.dp
+    }
+
+    object DesignShapes {
+        val extraSmall: Shape = RoundedCornerShape(Radius.xs)
+        val small: Shape = RoundedCornerShape(Radius.sm)
+        val control: Shape = RoundedCornerShape(Radius.control)
+        val medium: Shape = RoundedCornerShape(Radius.control)
+        val card: Shape = RoundedCornerShape(Radius.card)
+        val large: Shape = RoundedCornerShape(Radius.lg)
+        val extraLarge: Shape = RoundedCornerShape(Radius.sheet)
+        val dialog: Shape = RoundedCornerShape(Radius.dialog)
+        val capsule: Shape = CircleShape
+        val full: Shape = RoundedCornerShape(percent = 50)
+    }
+
+    object Size {
+        val topBarHeight: Dp = 64.dp
+        val topBarCollapsedHeight: Dp = 56.dp
+        val bottomBarHeight: Dp = 64.dp
+        val floatingBottomBarClearance: Dp = 96.dp
+        val primaryButtonHeight: Dp = 56.dp
+        val buttonHeight: Dp = 48.dp
+        val compactButtonHeight: Dp = 38.dp
+        val capsuleHeight: Dp = 42.dp
+        val minTouchTarget: Dp = 48.dp
+        val listRowMinHeight: Dp = 52.dp
+        val leadingTileSize: Dp = 32.dp
+
+        val iconSmall: Dp = 16.dp
+        val iconMedium: Dp = 24.dp
+        val iconLarge: Dp = 32.dp
+        val emptyIcon: Dp = 64.dp
+
+        val avatarSmall: Dp = 36.dp
+        val avatarMedium: Dp = 48.dp
+        val avatarLarge: Dp = 64.dp
+    }
+
+    object Elevation {
+        val none: Dp = 0.dp
+        val subtle: Dp = 1.dp
+        val card: Dp = 2.dp
+        val floating: Dp = 6.dp
+        val dialog: Dp = 12.dp
+    }
+
+    object Motion {
+        const val fastMillis: Int = 150
+        const val mediumMillis: Int = 220
+        const val standardMillis: Int = 300
+        const val slowMillis: Int = 420
+        const val springDamping: Float = 0.78f
+        const val springStiffness: Float = 420f
+    }
+
+    val Shapes: Shapes = Shapes(
+        extraSmall = RoundedCornerShape(Radius.xs),
+        small = RoundedCornerShape(Radius.sm),
+        medium = RoundedCornerShape(Radius.control),
+        large = RoundedCornerShape(Radius.lg),
+        extraLarge = RoundedCornerShape(Radius.sheet),
+    )
+
+    val Typography: Typography = Typography(
+        displayLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = (-0.02).sp),
+        displayMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = (-0.02).sp),
+        displaySmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = (-0.015).sp),
+        headlineLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = (-0.02).sp),
+        headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.01).sp),
+        headlineSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+        titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.01).sp),
+        titleMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp),
+        titleSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+        bodyLarge = TextStyle(fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
+        bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = TextStyle(fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+        labelLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 16.sp),
+        labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 14.sp),
+        labelSmall = TextStyle(fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp),
+    )
+}
