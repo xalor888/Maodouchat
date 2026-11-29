@@ -22,14 +22,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.os.ConfigurationCompat
 import com.maodouchat.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -116,8 +115,7 @@ internal fun ChatListUnreadBadge(
 @Composable
 internal fun rememberFormattedChatTime(timestampMs: Long): String {
     if (timestampMs <= 0L) return ""
-    val configuration = LocalConfiguration.current
-    val locale = ConfigurationCompat.getLocales(configuration)[0] ?: Locale.getDefault()
+    val locale = java.util.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
     val yesterdayLabel = stringResource(R.string.chat_yesterday)
     return formatChatListTime(
         ts = timestampMs,
