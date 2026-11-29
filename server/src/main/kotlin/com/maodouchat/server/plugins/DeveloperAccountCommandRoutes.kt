@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.BotCommandDef
 import com.maodouchat.server.repository.BotRepository
 import com.maodouchat.server.repository.getMyCommands
@@ -18,10 +19,11 @@ import kotlinx.serialization.json.put
 /** 开发者账号·命令菜单：读写 bot 命令菜单。 */
 internal fun Route.configureDeveloperAccountCommandRoutes(
     developerBotSettingsRateLimiter: BoundedRateLimiter,
+    authTokenRepo: AuthTokenRepository,
 ) {
 
         put("/bots/{id}/commands") {
-            val userId = devSessionUserId(call)
+            val userId = devSessionUserId(call, authTokenRepo)
                 ?: return@put call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
             if (call.rejectIfDeveloperMaintenance()) return@put
             if (!developerBotSettingsRateLimiter.acquire(userId, maxPerMinute = 60)) {
@@ -61,7 +63,7 @@ internal fun Route.configureDeveloperAccountCommandRoutes(
         }
 
         get("/bots/{id}/commands") {
-            val userId = devSessionUserId(call)
+            val userId = devSessionUserId(call, authTokenRepo)
                 ?: return@get call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
             val botId = call.requirePathParamOr400("id", "missing botId") ?: return@get
             if (devSessionOwnedBot(botId, userId) == null) {

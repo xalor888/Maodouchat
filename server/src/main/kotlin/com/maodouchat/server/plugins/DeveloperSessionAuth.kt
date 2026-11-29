@@ -10,8 +10,6 @@ import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.BotDto
 import com.maodouchat.server.repository.isAccessTokenAllowed
 import com.maodouchat.server.repository.BotRepository
-import com.maodouchat.server.repository.ConversationParticipantRepository
-import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.authenticate
 import com.maodouchat.server.repository.get
 import com.maodouchat.server.service.RuntimeConfigService
@@ -42,14 +40,6 @@ private const val DEV_SESSION_VALIDITY_MS = 2L * 60 * 60 * 1000 // 2 小时
 private const val TOKEN_USE_DEV_SESSION = "dev_session"
 
 private const val JWT_ISSUER = "maodouchat"
-
-// Stateless repo wrappers; safe to share across requests (all ops open their own transactions).
-
-internal val devUserRepo = UserRepository()
-
-internal val devAuthTokenRepo = AuthTokenRepository()
-
-internal val devParticipantRepo = ConversationParticipantRepository()
 
 internal val devJson = Json { ignoreUnknownKeys = true }
 
@@ -92,12 +82,12 @@ internal fun mintDevSessionToken(userId: String, tokenVersion: Long): String {
  * version rotation revoke it.
  */
 
-internal fun devSessionUserId(call: ApplicationCall): String? {
+internal fun devSessionUserId(call: ApplicationCall, authTokenRepo: AuthTokenRepository): String? {
     val bearer = call.request.headers["Authorization"].bearerTokenOrNull() ?: return null
     val decoded = runCatching { devSessionVerifier().verify(bearer) }.getOrNull() ?: return null
     if (decoded.getClaim("token_use").asString() != TOKEN_USE_DEV_SESSION) return null
     val userId = decoded.subject ?: return null
-    if (!devAuthTokenRepo.isAccessTokenAllowed(userId, JwtConfig.tokenVersion(decoded), decoded.id)) return null
+    if (!authTokenRepo.isAccessTokenAllowed(userId, JwtConfig.tokenVersion(decoded), decoded.id)) return null
     if (userId !in ServerConfig.developerUserIds) return null
     return userId
 }
@@ -152,7 +142,7 @@ private suspend fun authenticateBotToken(call: ApplicationCall): BotDto? {
  * Returns the bot the request is scoped to, or null (after responding 401/403).
  */
 
-internal suspend fun authenticateDeveloperBot(call: ApplicationCall): BotDto? {
+internal suspend fun authenticateDeveloperBot(call: ApplicationCall, authTokenRepo: AuthTokenRepository): BotDto? {
     val bearer = call.request.headers["Authorization"].bearerTokenOrNull().orEmpty()
     if (bearer.isNotBlank()) {
         val decoded = runCatching { devSessionVerifier().verify(bearer) }.getOrNull()
@@ -162,7 +152,7 @@ internal suspend fun authenticateDeveloperBot(call: ApplicationCall): BotDto? {
                 // 8.48 修复 L3：dev_session 分支与 devSessionUserId 一致校验开发者白名单——
                 // 运营清空白名单后，已签发会话在其 2 小时有效期内仍可访问 dashboard/analytics/test-webhook
                 (userId !in ServerConfig.developerUserIds) ||
-                !devAuthTokenRepo.isAccessTokenAllowed(userId, JwtConfig.tokenVersion(decoded), decoded.id)
+                !authTokenRepo.isAccessTokenAllowed(userId, JwtConfig.tokenVersion(decoded), decoded.id)
             ) {
                 call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
                 return null
@@ -187,7 +177,7 @@ internal suspend fun authenticateDeveloperBot(call: ApplicationCall): BotDto? {
 
 /** 8.131：仅校验开发者身份（dev_session 或 bot token），不解析具体 bot——供 capabilities 等 bot 无关端点。 */
 
-internal suspend fun authenticateDeveloperIdentity(call: ApplicationCall): Boolean {
+internal suspend fun authenticateDeveloperIdentity(call: ApplicationCall, authTokenRepo: AuthTokenRepository): Boolean {
     val bearer = call.request.headers["Authorization"].bearerTokenOrNull().orEmpty()
     if (bearer.isNotBlank()) {
         val decoded = runCatching { devSessionVerifier().verify(bearer) }.getOrNull()
@@ -195,7 +185,7 @@ internal suspend fun authenticateDeveloperIdentity(call: ApplicationCall): Boole
             val userId = decoded.subject
             if (userId.isNullOrBlank() ||
                 (userId !in ServerConfig.developerUserIds) ||
-                !devAuthTokenRepo.isAccessTokenAllowed(userId, JwtConfig.tokenVersion(decoded), decoded.id)
+                !authTokenRepo.isAccessTokenAllowed(userId, JwtConfig.tokenVersion(decoded), decoded.id)
             ) {
                 call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
                 return false

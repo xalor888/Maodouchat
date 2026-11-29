@@ -2,7 +2,6 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*
-import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call

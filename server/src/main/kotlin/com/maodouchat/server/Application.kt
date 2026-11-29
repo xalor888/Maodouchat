@@ -4,7 +4,6 @@ import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.migration.runDatabaseMigrations
 import com.maodouchat.server.plugins.configureAuthentication
 import com.maodouchat.server.plugins.configureCORS
-import com.maodouchat.server.plugins.configureDeveloperRouting
 import com.maodouchat.server.plugins.configureRateLimit
 import com.maodouchat.server.plugins.configureRouting
 import com.maodouchat.server.plugins.configureSerialization
@@ -160,11 +159,11 @@ fun main() {
             callInviteRateLimiter = callInviteRateLimiter,
             messagingV2Repository = messagingV2Repository,
             turnCredentialService = turnCredentialService,
+            developerAnalyticsService = developerAnalyticsService,
         )
         configureMessagingV2Routing(messagingV2Repository)
         // 群玩法 B3：群签到+排行 / 群接龙 / 群 PK / 投票同步（REST + WS 推送）
         configurePollRouting()
-        configureDeveloperRouting(developerAnalyticsService)
         // B6 运维增强：公告广播 / 用户标签+风控联动 / 审计时间范围导出 / 限流仪表盘 / 设备一致性
         configureAdminEnhanceRouting(
             announcementRepo = announcementRepo,

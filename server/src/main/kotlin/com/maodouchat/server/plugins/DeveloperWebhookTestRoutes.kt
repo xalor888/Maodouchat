@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.common.postPinnedWebhookJson
 import com.maodouchat.server.model.*
+import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.BotRepository
 import com.maodouchat.server.repository.getTokenHash
 import io.ktor.http.HttpStatusCode
@@ -16,12 +17,12 @@ import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.withContext
 
 /** 开发者面板：Webhook 测试投递（从 DeveloperBotInsightsRoutes 按域拆出）。 */
-internal fun Route.configureDeveloperWebhookTestRoutes() {
+internal fun Route.configureDeveloperWebhookTestRoutes(authTokenRepo: AuthTokenRepository) {
 
     val developerWebhookTestRateLimiter = BoundedRateLimiter()
 
 post("/bots/{id}/test-webhook") {
-    val bot = authenticateDeveloperBot(call) ?: return@post
+    val bot = authenticateDeveloperBot(call, authTokenRepo) ?: return@post
     if (call.rejectIfDeveloperMaintenance()) return@post
     if (!developerWebhookTestRateLimiter.acquire(bot.id, maxPerMinute = 10)) {
         return@post call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作太频繁，请稍后再试"))

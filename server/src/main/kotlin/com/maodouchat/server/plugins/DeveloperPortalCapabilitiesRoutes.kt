@@ -1,5 +1,6 @@
 package com.maodouchat.server.plugins
 
+import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isAiContentModerationEnabled
 import com.maodouchat.server.service.isAiEnabled
@@ -21,12 +22,12 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 
 /** 开发者面板：能力清单。 */
-internal fun Route.configureDeveloperPortalCapabilitiesRoutes() {
+internal fun Route.configureDeveloperPortalCapabilitiesRoutes(authTokenRepo: AuthTokenRepository) {
 // ─── Capability manifest ──────────────
 get("/capabilities") {
     // 8.131：manifest 与具体 bot 无关——dev_session 无需 bot id（此前一个 bot
     // 都没有的开发者取不到这份 bot 无关的能力清单）；bot token 仍可用
-    if (!authenticateDeveloperIdentity(call)) return@get
+    if (!authenticateDeveloperIdentity(call, authTokenRepo)) return@get
     call.respond(buildCapabilityManifest())
 }
 }

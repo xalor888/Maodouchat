@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.BotCreateResult
 import com.maodouchat.server.repository.BotRepository
 import com.maodouchat.server.repository.InvalidInput
@@ -21,10 +22,11 @@ import io.ktor.server.routing.post
 internal fun Route.configureDeveloperAccountBotCreateRoutes(
     developerBotCreateRateLimiter: BoundedRateLimiter,
     developerBotTokenRateLimiter: BoundedRateLimiter,
+    authTokenRepo: AuthTokenRepository,
 )
 {
         post("/bots") {
-            val userId = devSessionUserId(call)
+            val userId = devSessionUserId(call, authTokenRepo)
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
             if (call.rejectIfDeveloperMaintenance()) return@post
             if (!RuntimeConfigService.isBotsAllowed()) {
@@ -50,7 +52,7 @@ internal fun Route.configureDeveloperAccountBotCreateRoutes(
         }
 
         post("/bots/{id}/token") {
-            val userId = devSessionUserId(call)
+            val userId = devSessionUserId(call, authTokenRepo)
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
             if (call.rejectIfDeveloperMaintenance()) return@post
             if (!developerBotTokenRateLimiter.acquire(userId, maxPerMinute = 10)) {

@@ -19,5 +19,6 @@ internal fun Route.configureDeveloperAccountSessionRoutes(
     )
     configureDeveloperAccountSessionMeRoutes(
         userRepo = userRepo,
+        authTokenRepo = authTokenRepo,
     )
 }
