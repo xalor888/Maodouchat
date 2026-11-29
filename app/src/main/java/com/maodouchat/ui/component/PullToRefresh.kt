@@ -1,52 +1,58 @@
-@file:Suppress("DEPRECATION")
-
 package com.maodouchat.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.util.HapticGate
 import kotlin.math.roundToInt
 
 /**
- * A lightweight pull-to-refresh wrapper.
+ * Material 3 pull-to-refresh wrapper using [NestedScrollConnection].
  *
- * Supports a drag-down gesture on the content area. When the drag exceeds
- * [threshold], [onRefresh] is called and a loading indicator spins until
- * [isRefreshing] becomes false.
- *
- * @param isRefreshing Whether a refresh is currently in progress
- * @param onRefresh Callback when the pull threshold is exceeded
- * @param threshold Pull distance (in dp) required to trigger refresh
- * @param content The scrollable content to wrap
+ * Unlike a raw vertical-drag detector, nested scroll only intercepts downward overscroll
+ * once the child scrollable reaches its top edge, preventing scroll freezes mid-list.
  */
 @Composable
 fun PullToRefreshLayout(
@@ -60,94 +66,153 @@ fun PullToRefreshLayout(
     val motion = LocalMotionSettings.current
     val haptic = LocalHapticFeedback.current
     val hapticContext = LocalContext.current
+    val glassEnabled = LocalLiquidGlassEnabled.current
     val thresholdPx = with(density) { threshold.dp.toPx() }
+    val maxPullPx = thresholdPx * 1.45f
+    val restingOffsetPx = with(density) { 56.dp.toPx() }
+
+    val latestRefreshing by rememberUpdatedState(isRefreshing)
+    val latestOnRefresh by rememberUpdatedState(onRefresh)
 
     var dragOffset by remember { mutableFloatStateOf(0f) }
-    var refreshTriggered by remember { mutableStateOf(false) }
+    var crossedThreshold by remember { mutableStateOf(false) }
 
-    // Smoothly animate offset back to 0 when released or refreshing
+    LaunchedEffect(isRefreshing) {
+        if (!isRefreshing) {
+            dragOffset = 0f
+            crossedThreshold = false
+        }
+    }
+
+    val nestedScrollConnection = remember(thresholdPx, maxPullPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || latestRefreshing) return Offset.Zero
+                if (dragOffset > 0f && available.y < 0f) {
+                    val consumedY = available.y.coerceAtLeast(-dragOffset)
+                    dragOffset = (dragOffset + consumedY).coerceAtLeast(0f)
+                    crossedThreshold = dragOffset >= thresholdPx
+                    return Offset(0f, consumedY)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (source != NestedScrollSource.UserInput || latestRefreshing) return Offset.Zero
+                if (available.y > 0f) {
+                    val next = (dragOffset + available.y * 0.5f).coerceIn(0f, maxPullPx)
+                    dragOffset = next
+                    val nowCrossed = next >= thresholdPx
+                    if (nowCrossed && !crossedThreshold) {
+                        HapticGate.perform(hapticContext, haptic, HapticFeedbackType.TextHandleMove)
+                    }
+                    crossedThreshold = nowCrossed
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (!latestRefreshing && dragOffset >= thresholdPx) {
+                    HapticGate.perform(hapticContext, haptic, HapticFeedbackType.LongPress)
+                    latestOnRefresh()
+                }
+                dragOffset = 0f
+                crossedThreshold = false
+                return Velocity.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                dragOffset = 0f
+                crossedThreshold = false
+                return Velocity.Zero
+            }
+        }
+    }
+
+    val targetIndicatorOffset = when {
+        isRefreshing -> restingOffsetPx
+        dragOffset > 0f -> dragOffset.coerceAtMost(maxPullPx)
+        else -> 0f
+    }
+
     val animatedOffset by animateFloatAsState(
-        targetValue = if (isRefreshing) thresholdPx else if (refreshTriggered) 0f else dragOffset,
-        animationSpec = motion.tweenSpec(MotionTokens.Emphasized),
-        label = "pullOffset"
+        targetValue = targetIndicatorOffset,
+        animationSpec = motion.tweenSpec(MotionTokens.Fast),
+        label = "pullRefreshIndicatorOffset"
     )
 
-    // Calculate progress for the indicator
     val progress = (animatedOffset / thresholdPx).coerceIn(0f, 1f)
-    val indicatorRotation = progress * 360f
+    val showIndicator = isRefreshing || animatedOffset > 2f
 
     Box(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(nestedScrollConnection)
     ) {
-        // Content with vertical offset
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .offset { IntOffset(0, animatedOffset.roundToInt()) }
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragStart = { },
-                        onDragEnd = {
-                            if (dragOffset >= thresholdPx && !isRefreshing) {
-                                refreshTriggered = true
-                                HapticGate.perform(hapticContext, haptic, HapticFeedbackType.LongPress)
-                                onRefresh()
-                            }
-                            dragOffset = 0f
-                        },
-                        onDragCancel = {
-                            dragOffset = 0f
-                        },
-                        onVerticalDrag = { change, delta ->
-                            // Only allow pulling down when at the top of content
-                            // and not already refreshing
-                            if (!isRefreshing && dragOffset >= 0) {
-                                dragOffset = (dragOffset + delta * 0.5f).coerceAtLeast(0f)
-                            }
-                            change.consume()
-                        }
-                    )
-                }
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             content()
         }
 
-        // Refresh indicator at the top
-        if (animatedOffset > 0.5f || isRefreshing) {
+        AnimatedVisibility(
+            visible = showIndicator,
+            enter = fadeIn(motion.tweenSpec(MotionTokens.Fast)) + scaleIn(initialScale = 0.75f),
+            exit = fadeOut(motion.tweenSpec(MotionTokens.Fast)) + scaleOut(targetScale = 0.75f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .offset { IntOffset(0, (animatedOffset * 0.55f).roundToInt().coerceAtLeast(0)) }
+        ) {
             Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .offset { IntOffset(0, (animatedOffset - with(density) { 32.dp.toPx() }).roundToInt().coerceAtLeast(0)) }
-                    .graphicsLayer {
-                        alpha = progress
-                    }
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
             ) {
-                if (isRefreshing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(28.dp),
-                        strokeWidth = 2.5.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(28.dp)
-                            .graphicsLayer {
-                                rotationZ = indicatorRotation
-                            }
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = if (glassEnabled) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    border = BorderStroke(
+                        0.75.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    ),
+                    tonalElevation = 4.dp,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (isRefreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.4.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                tint = if (progress >= 1f) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        rotationZ = progress * 300f
+                                        alpha = 0.35f + 0.65f * progress
+                                    }
+                            )
+                        }
+                    }
                 }
             }
-        }
-
-        // Reset trigger flag when refresh completes
-        if (!isRefreshing && refreshTriggered) {
-            refreshTriggered = false
         }
     }
 }

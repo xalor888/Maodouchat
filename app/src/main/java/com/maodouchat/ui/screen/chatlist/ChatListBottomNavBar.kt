@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatlist
 
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Explore
@@ -28,7 +27,10 @@ import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 fun BottomNavBar(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contactsBadgeCount: Int = 0,
+    onTabLongClick: ((Int) -> Unit)? = null,
+    onTabLongClickLabel: ((Int) -> String?)? = null
 ) {
     val unreadTotal by UnreadBadgeStore.totalUnread.collectAsState()
     val exploreBadge by ExploreBadgeStore.count.collectAsState()
@@ -42,7 +44,8 @@ fun BottomNavBar(
         LiquidBottomTabItem(
             icon = Icons.Outlined.Group,
             selectedIcon = Icons.Filled.Group,
-            label = stringResource(R.string.nav_contacts)
+            label = stringResource(R.string.nav_contacts),
+            badgeCount = contactsBadgeCount
         ),
         LiquidBottomTabItem(
             icon = Icons.Outlined.Explore,
@@ -63,7 +66,9 @@ fun BottomNavBar(
             selectedTabIndex = selectedTab,
             onTabSelected = onTabSelected,
             tabs = tabs,
-            modifier = modifier
+            modifier = modifier,
+            onTabLongClick = onTabLongClick,
+            onTabLongClickLabel = onTabLongClickLabel
         )
     } else {
         AnimatedBottomNav(
@@ -77,7 +82,9 @@ fun BottomNavBar(
                     badgeCount = tab.badgeCount
                 )
             },
-            modifier = modifier.navigationBarsPadding()
+            modifier = modifier,
+            onItemLongClick = onTabLongClick,
+            onItemLongClickLabel = onTabLongClickLabel
         )
     }
 }

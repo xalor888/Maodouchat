@@ -1,0 +1,259 @@
+package com.maodouchat.ui.screen.contacts
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.maodouchat.R
+import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.core.model.User
+import com.maodouchat.domain.contacts.ContactsUiState
+import com.maodouchat.domain.contacts.FriendRequestItem
+import com.maodouchat.domain.contacts.GroupInviteItem
+import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.ui.component.PullToRefreshLayout
+import com.maodouchat.ui.theme.MotionSettings
+
+@Composable
+internal fun ContactsMainListArea(
+    state: ContactsUiState,
+    visibleIncoming: List<FriendRequestItem>,
+    visibleOutgoing: List<FriendRequestItem>,
+    visibleInvites: List<GroupInviteItem>,
+    grouped: Map<String, List<User>>,
+    letters: List<String>,
+    requestQuery: String,
+    bottomPadding: Dp,
+    listState: LazyListState,
+    motion: MotionSettings,
+    onRefresh: () -> Unit,
+    onAcceptAllRequests: () -> Unit,
+    onRejectAllRequests: () -> Unit,
+    onAcceptRequest: (String) -> Unit,
+    onRejectRequest: (String) -> Unit,
+    onCancelRequest: (String) -> Unit,
+    onBlockRequestUser: (User) -> Unit,
+    onAcceptInvite: (String) -> Unit,
+    onDeclineInvite: (String) -> Unit,
+    onAddContact: () -> Unit,
+    onNewGroup: () -> Unit,
+    onOpenScan: () -> Unit,
+    onOpenMyQrCode: () -> Unit,
+    onClearSearch: () -> Unit,
+    onShowAllOnline: () -> Unit,
+    onOpenContactChat: (User) -> Unit,
+    onLongClickContact: (User) -> Unit,
+    onLetterBucketSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        PullToRefreshLayout(
+            isRefreshing = state.isLoading || state.isFriendActionBusy,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding(),
+                contentPadding = PaddingValues(bottom = bottomPadding)
+            ) {
+                if (visibleIncoming.isNotEmpty()) {
+                    item(key = "incoming_header", contentType = "section_header") {
+                        ContactsSectionHeaderRow(
+                            title = stringResource(R.string.contacts_friend_requests_incoming),
+                            count = visibleIncoming.size,
+                            showBatchActions = requestQuery.isBlank() && visibleIncoming.size > 1,
+                            busy = state.isFriendActionBusy,
+                            onAcceptAll = onAcceptAllRequests,
+                            onRejectAll = onRejectAllRequests
+                        )
+                    }
+                    items(visibleIncoming, key = { "in_${it.id}" }, contentType = { "friend_request" }) { req ->
+                        Box(
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = motion.listItemFadeInSpec(),
+                                fadeOutSpec = motion.listItemFadeOutSpec(),
+                                placementSpec = motion.listItemPlacementSpec()
+                            )
+                        ) {
+                            FriendRequestRow(
+                                request = req,
+                                busy = state.isFriendActionBusy,
+                                onAccept = { onAcceptRequest(req.id) },
+                                onReject = { onRejectRequest(req.id) },
+                                onBlock = { onBlockRequestUser(req.user) }
+                            )
+                        }
+                    }
+                }
+                if (visibleOutgoing.isNotEmpty()) {
+                    item(key = "outgoing_header", contentType = "section_header") {
+                        ContactsSectionHeaderRow(
+                            title = stringResource(R.string.contacts_friend_requests_outgoing),
+                            count = visibleOutgoing.size
+                        )
+                    }
+                    items(visibleOutgoing, key = { "out_${it.id}" }, contentType = { "friend_request_out" }) { req ->
+                        FriendRequestRow(
+                            request = req,
+                            busy = state.isFriendActionBusy,
+                            onAccept = null,
+                            onReject = null,
+                            onCancel = { onCancelRequest(req.id) }
+                        )
+                    }
+                }
+                if (visibleInvites.isNotEmpty()) {
+                    item(key = "group_invites_header", contentType = "section_header") {
+                        ContactsSectionHeaderRow(
+                            title = stringResource(R.string.contacts_group_invites_title),
+                            count = visibleInvites.size
+                        )
+                    }
+                    items(visibleInvites, key = { "gi_${it.id}" }, contentType = { "group_invite" }) { invite ->
+                        GroupInviteRow(
+                            invite = invite,
+                            busy = state.isGroupInviteBusy,
+                            onAccept = { onAcceptInvite(invite.id) },
+                            onDecline = { onDeclineInvite(invite.id) }
+                        )
+                    }
+                }
+
+                item(key = "quick_actions_grid", contentType = "quick_actions_grid") {
+                    ContactsQuickActionsGrid(
+                        onAddContact = onAddContact,
+                        onNewGroup = onNewGroup,
+                        onOpenScan = onOpenScan,
+                        onOpenMyQrCode = onOpenMyQrCode
+                    )
+                }
+
+                if (state.filteredContacts.isEmpty()) {
+                    item(key = "empty", contentType = "empty") {
+                        when {
+                            requestQuery.isNotEmpty() -> EmptyState(
+                                type = EmptyStateType.SEARCH,
+                                title = stringResource(R.string.contacts_no_matching_users),
+                                subtitle = stringResource(R.string.chat_empty_search_subtitle),
+                                actionText = stringResource(R.string.common_clear),
+                                onAction = onClearSearch,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            state.onlineOnly && state.contacts.isNotEmpty() -> EmptyState(
+                                title = stringResource(R.string.contacts_online_empty),
+                                subtitle = stringResource(R.string.contacts_filter_online_only),
+                                type = EmptyStateType.CONTACTS,
+                                actionText = stringResource(R.string.contacts_show_all),
+                                onAction = onShowAllOnline,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            else -> EmptyState(
+                                title = stringResource(R.string.contacts_empty_title),
+                                subtitle = stringResource(R.string.contacts_empty_subtitle),
+                                type = EmptyStateType.CONTACTS,
+                                actionText = stringResource(R.string.contacts_empty_action_search),
+                                onAction = onAddContact,
+                                secondaryActionText = stringResource(R.string.contacts_empty_action_scan),
+                                onSecondaryAction = onOpenScan,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                grouped.forEach { (letter, users) ->
+                    item(key = "header_$letter", contentType = "letter_header") {
+                        Text(
+                            letter,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 13.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                        )
+                    }
+
+                    users.forEachIndexed { index, user ->
+                        item(key = "contact_${user.id}", contentType = "contact") {
+                            val rowShape = when {
+                                users.size == 1 -> RoundedCornerShape(16.dp)
+                                index == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+                                index == users.lastIndex -> RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                                else -> RoundedCornerShape(0.dp)
+                            }
+                            Surface(
+                                shape = rowShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(
+                                    0.5.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .clip(rowShape)
+                            ) {
+                                Column {
+                                    ContactItem(
+                                        user = user,
+                                        onClick = { onOpenContactChat(user) },
+                                        onLongClick = { onLongClickContact(user) }
+                                    )
+                                    if (index < users.lastIndex) {
+                                        HorizontalDivider(
+                                            thickness = 0.5.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                            modifier = Modifier.padding(start = 68.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "contacts_footer", contentType = "footer") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+        }
+
+        if (letters.isNotEmpty()) {
+            AlphabetScroller(
+                letters = letters,
+                onLetterClick = onLetterBucketSelected,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(top = 8.dp, bottom = bottomPadding)
+            )
+        }
+    }
+}

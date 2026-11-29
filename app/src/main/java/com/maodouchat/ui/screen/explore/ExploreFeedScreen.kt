@@ -3,6 +3,7 @@
 package com.maodouchat.ui.screen.explore
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,8 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,10 +42,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,58 +56,64 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
+import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.domain.conversation.ExploreShareTextPolicy
+import com.maodouchat.network.ApiConfig
+import com.maodouchat.session.CurrentSession
+import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
 import com.maodouchat.ui.component.EmptyState
-import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
+import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.ShimmerPostCard
-import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.Secondary
+import com.maodouchat.util.ChromePreferences
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-// 资源字符串均在回调/协程内读取，非组合作用域
 @SuppressLint("LocalContextGetResourceValueCall")
 fun ExploreScreen(
     onNavigateTo: (String) -> Unit = {},
     onOpenPost: (String) -> Unit = {},
     onOpenAuthor: (String) -> Unit = {},
+    scrollToTopTrigger: Long = 0L,
     viewModel: ExploreViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val motion = LocalMotionSettings.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    // 1.178：滚动较深时显示「回到最新」
+    val liquidGlass = LocalLiquidGlassEnabled.current
+    val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
+    val floatingDock = liquidGlass && floatingDockOn
+    val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else 84.dp
+
     var showScrollToTop by remember { mutableStateOf(false) }
     var feedSearch by rememberSaveable { mutableStateOf("") }
     val feedSearchFocus = remember { FocusRequester() }
-    var requestFeedSearchFocus by remember { androidx.compose.runtime.mutableIntStateOf(0) } // 行数上限零松量：不新增 import
-    // 1.109：只看我发布的动态
+    var requestFeedSearchFocus by remember { mutableIntStateOf(0) }
     var showOnlyMine by rememberSaveable { mutableStateOf(false) }
-    // 1.192：只看带图片的动态
     var showOnlyMedia by rememberSaveable { mutableStateOf(false) }
     var composerExpanded by rememberSaveable { mutableStateOf(false) }
-    val currentUserId = com.maodouchat.session.CurrentSession.ownerUserId()
+    val currentUserId = CurrentSession.ownerUserId()
     val filteredPosts = remember(uiState.posts, feedSearch, showOnlyMine, showOnlyMedia) {
         ExploreFeedFilterPolicy.filterFeed(uiState.posts, currentUserId, showOnlyMine, showOnlyMedia, feedSearch)
     }
@@ -124,19 +136,20 @@ fun ExploreScreen(
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             lastVisible >= layoutInfo.totalItemsCount - 3 && layoutInfo.totalItemsCount > 0
         }.distinctUntilChanged().collect { shouldLoadMore ->
-            // 8.58：搜索过滤激活时暂停上拉加载——过滤视图不随分页增长，
-            // 避免滚动到底持续拉取未过滤的下一页
             if (shouldLoadMore && feedSearch.isBlank()) viewModel.loadMore()
         }
     }
 
     LaunchedEffect(Unit) {
-        viewModel.entryNavigation.collect { target ->
-            onNavigateTo(target)
+        viewModel.entryNavigation.collect { target -> onNavigateTo(target) }
+    }
+
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger > 0L) {
+            listState.animateScrollToItem(0)
         }
     }
 
-    // 1.196：发布成功后滚动流到顶部（新动态在列表头部）
     LaunchedEffect(uiState.publishRevision) {
         if (uiState.publishRevision > 0) {
             composerExpanded = false
@@ -149,7 +162,6 @@ fun ExploreScreen(
         }
     }
 
-    // 1.178：滚动超过若干项后显示「回到最新」
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }.distinctUntilChanged().collect { index ->
             showScrollToTop = index > 4
@@ -158,14 +170,18 @@ fun ExploreScreen(
     LaunchedEffect(requestFeedSearchFocus) {
         if (requestFeedSearchFocus <= 0) return@LaunchedEffect
         listState.scrollToItem(0)
-        kotlinx.coroutines.delay(50)
+        delay(50)
         runCatching { feedSearchFocus.requestFocus() }
     }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nav_explore), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface) },
+            CollapsingGlassLargeTopBar(
+                title = stringResource(R.string.nav_explore),
+                scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(onClick = { requestFeedSearchFocus++ }) {
                         Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.contacts_search))
@@ -176,218 +192,198 @@ fun ExploreScreen(
                     IconButton(onClick = viewModel::refresh) {
                         Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.explore_refresh))
                     }
-                },
-                colors = com.maodouchat.ui.theme.liquidGlassTopAppBarColors()
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
-        // 1.178：回到最新
         floatingActionButton = {
             if (showScrollToTop) {
                 SmallFloatingActionButton(
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = FloatingBottomBarContentPadding)
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.navigationBarsPadding().padding(bottom = bottomPadding - 20.dp)
                 ) {
                     Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.explore_back_to_top))
                 }
             }
         }
     ) { padding ->
-        // 1.108：动态流支持下拉刷新（复用会话列表 PullToRefreshLayout）
-        com.maodouchat.ui.component.PullToRefreshLayout(
+        PullToRefreshLayout(
             isRefreshing = uiState.isLoading,
             onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize()
-        ) {
-        LazyColumn(
-            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingBottomBarContentPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(top = padding.calculateTopPadding())
         ) {
-            stickyHeader(key = "feed_header") {
-                ExploreFeedHeader(
-                    feedSearch = feedSearch,
-                    onFeedSearchChange = { feedSearch = it },
-                    focusRequester = feedSearchFocus,
-                    showOnlyMine = showOnlyMine,
-                    onToggleOnlyMine = { showOnlyMine = !showOnlyMine },
-                    showOnlyMedia = showOnlyMedia,
-                    onToggleOnlyMedia = { showOnlyMedia = !showOnlyMedia }
-                )
-            }
-            if (uiState.composerDraftRestored) {
-                item(key = "composer_draft_hint", contentType = "draft_hint") {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Secondary.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Outlined.EditNote, contentDescription = null, tint = Secondary, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            stringResource(R.string.explore_composer_draft_restored),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = { viewModel.dismissComposerDraftHint() }) {
-                            Text(stringResource(R.string.common_close), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.labelMedium)
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding(),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                stickyHeader(key = "feed_header") {
+                    ExploreFeedHeader(
+                        feedSearch = feedSearch,
+                        onFeedSearchChange = { feedSearch = it },
+                        focusRequester = feedSearchFocus,
+                        showOnlyMine = showOnlyMine,
+                        onToggleOnlyMine = { showOnlyMine = !showOnlyMine },
+                        showOnlyMedia = showOnlyMedia,
+                        onToggleOnlyMedia = { showOnlyMedia = !showOnlyMedia },
+                        onOpenMoments = { viewModel.onEntryClick("moments") },
+                        onOpenNearby = { viewModel.onEntryClick("nearby") }
+                    )
+                }
+                if (uiState.composerDraftRestored) {
+                    item(key = "composer_draft_hint", contentType = "draft_hint") {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Secondary.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            Icon(Icons.Outlined.EditNote, contentDescription = null, tint = Secondary, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.explore_composer_draft_restored),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { viewModel.dismissComposerDraftHint() },
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            ) {
+                                Text(stringResource(R.string.common_close), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
-            }
-            item(key = "composer", contentType = "composer") {
-                CompactComposer(
-                    expanded = composerExpanded,
-                    onExpand = { composerExpanded = true },
-                    onCollapse = { composerExpanded = false },
-                    text = uiState.composerText,
-                    imageDrafts = uiState.imageDrafts,
-                    visibilityOptions = viewModel.visibilityOptions,
-                    selectedVisibility = uiState.selectedVisibility,
-                    isPublishing = uiState.isPublishing,
-                    canPublish = uiState.canPublish,
-                    visibilityReady = uiState.isVisibilityReady,
-                    onTextChange = viewModel::onComposerTextChange,
-                    onPickImages = {
-                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                    onPasteImages = {
-                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        val clip = runCatching { cm.primaryClip }.getOrNull()
-                        val item = clip?.takeIf { it.itemCount > 0 }?.let { runCatching { it.getItemAt(0) }.getOrNull() }
-                        val directUri = item?.uri?.takeIf { uri ->
-                            runCatching { context.contentResolver.getType(uri)?.startsWith("image/") == true }.getOrDefault(false)
+                item(key = "composer", contentType = "composer") {
+                    CompactComposer(
+                        expanded = composerExpanded,
+                        onExpand = { composerExpanded = true },
+                        onCollapse = { composerExpanded = false },
+                        text = uiState.composerText,
+                        imageDrafts = uiState.imageDrafts,
+                        visibilityOptions = viewModel.visibilityOptions,
+                        selectedVisibility = uiState.selectedVisibility,
+                        isPublishing = uiState.isPublishing,
+                        canPublish = uiState.canPublish,
+                        visibilityReady = uiState.isVisibilityReady,
+                        onTextChange = viewModel::onComposerTextChange,
+                        onPickImages = {
+                            imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        onPasteImages = {
+                            scope.launch {
+                                pasteClipboardPostImage(context) { uri -> viewModel.addImages(listOf(uri)) }
+                            }
+                        },
+                        onRemoveImage = viewModel::removeImage,
+                        onRetryImage = viewModel::retryDraftImage,
+                        onVisibilitySelected = viewModel::onVisibilitySelected,
+                        onClear = {
+                            viewModel.clearComposer()
+                            composerExpanded = false
+                        },
+                        onPublish = viewModel::publishPost
+                    )
+                }
+
+                when {
+                    uiState.isLoading && uiState.posts.isEmpty() -> item(key = "loading", contentType = "loading") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ShimmerPostCard()
+                            ShimmerPostCard()
                         }
-                        if (directUri != null) {
-                            viewModel.addImages(listOf(directUri))
-                        } else if (item != null) {
-                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                val pasted = runCatching {
-                                    val bmp = item.uri?.let { uri ->
-                                        context.contentResolver.openInputStream(uri)?.use { stream ->
-                                            android.graphics.BitmapFactory.decodeStream(stream)
-                                        }
-                                    } ?: return@runCatching null
-                                    val dir = java.io.File(context.cacheDir, "attachment-sources").apply { mkdirs() }
-                                    val file = java.io.File(dir, "explore_paste_${System.currentTimeMillis()}.png")
-                                    file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
-                                    bmp.recycle()
-                                    android.net.Uri.fromFile(file)
-                                }.getOrNull()
-                                if (pasted != null) viewModel.addImages(listOf(pasted))
-                                else withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                    android.widget.Toast.makeText(context, context.getString(R.string.explore_clipboard_no_image), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    uiState.posts.isEmpty() && !uiState.feedErrorMessage.isNullOrBlank() ->
+                        item(key = "feed_error", contentType = "empty") {
+                            EmptyState(
+                                title = stringResource(R.string.explore_posts_load_failed),
+                                subtitle = uiState.feedErrorMessage,
+                                type = EmptyStateType.NETWORK_ERROR,
+                                actionText = stringResource(R.string.empty_state_retry),
+                                onAction = { viewModel.refresh() }
+                            )
+                        }
+                    uiState.posts.isEmpty() -> item(key = "empty", contentType = "empty") {
+                        EmptyState(
+                            title = stringResource(R.string.explore_empty_title),
+                            subtitle = stringResource(R.string.explore_empty_subtitle),
+                            type = EmptyStateType.MOMENTS,
+                            actionText = stringResource(R.string.explore_empty_action),
+                            onAction = {
+                                composerExpanded = true
+                                scope.launch { listState.animateScrollToItem(1) }
+                            }
+                        )
+                    }
+                    filteredPosts.isEmpty() -> item(key = "search_empty", contentType = "empty") {
+                        EmptyState(
+                            title = stringResource(R.string.explore_feed_search_empty),
+                            subtitle = stringResource(R.string.chat_empty_search_subtitle),
+                            type = EmptyStateType.SEARCH,
+                            actionText = stringResource(R.string.common_clear),
+                            onAction = {
+                                feedSearch = ""
+                                showOnlyMine = false
+                                showOnlyMedia = false
+                            }
+                        )
+                    }
+                    else -> items(filteredPosts, key = { it.id }, contentType = { "post" }) { post ->
+                        PostCard(
+                            post = post,
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = motion.listItemFadeInSpec(),
+                                fadeOutSpec = motion.listItemFadeOutSpec(),
+                                placementSpec = motion.listItemPlacementSpec()
+                            ),
+                            onLike = { viewModel.toggleLike(post) },
+                            onComment = { onOpenPost(post.id) },
+                            onDelete = { viewModel.requestDeletePost(post.id) },
+                            onEdit = { viewModel.requestEditPost(post.id) },
+                            onReport = { viewModel.reportPost(post) },
+                            onBlock = { viewModel.blockPostAuthor(post.author.id) },
+                            onShowLikers = { viewModel.openLikers(post.id) },
+                            onOpenPost = { onOpenPost(post.id) },
+                            onOpenAuthor = { onOpenAuthor(post.author.id) },
+                            onShare = {
+                                val shareText = ExploreShareTextPolicy.buildShareText(
+                                    post = post,
+                                    baseUrl = ApiConfig.BASE_URL
+                                )
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                runCatching {
+                                    context.startActivity(
+                                        Intent.createChooser(sendIntent, context.getString(R.string.chat_share))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
                                 }
                             }
-                        } else {
-                            android.widget.Toast.makeText(context, context.getString(R.string.explore_clipboard_no_image), android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    onRemoveImage = viewModel::removeImage,
-                    onRetryImage = viewModel::retryDraftImage,
-                    onVisibilitySelected = viewModel::onVisibilitySelected,
-                    onClear = {
-                        viewModel.clearComposer()
-                        composerExpanded = false
-                    },
-                    onPublish = viewModel::publishPost
-                )
-            }
-
-            when {
-                uiState.isLoading -> item(key = "loading", contentType = "loading") { 
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ShimmerPostCard()
-                        ShimmerPostCard()
-                    }
-                }
-                uiState.posts.isEmpty() && !uiState.feedErrorMessage.isNullOrBlank() ->
-                    item(key = "feed_error", contentType = "empty") {
-                        EmptyState(
-                            title = stringResource(R.string.explore_posts_load_failed),
-                            subtitle = uiState.feedErrorMessage,
-                            type = EmptyStateType.NETWORK_ERROR,
-                            actionText = stringResource(R.string.empty_state_retry),
-                            onAction = { viewModel.refresh() }
-                        )
-                    }
-                uiState.posts.isEmpty() -> item(key = "empty", contentType = "empty") {
-                    EmptyState(
-                        title = stringResource(R.string.explore_empty_title),
-                        subtitle = stringResource(R.string.explore_empty_subtitle),
-                        type = EmptyStateType.MOMENTS,
-                        actionText = stringResource(R.string.explore_empty_action),
-                        onAction = {
-                            composerExpanded = true
-                            scope.launch { listState.animateScrollToItem(1) }
-                        }
-                    )
-                }
-                filteredPosts.isEmpty() -> item(key = "search_empty", contentType = "empty") {
-                    EmptyState(
-                        title = stringResource(R.string.explore_feed_search_empty),
-                        type = EmptyStateType.MOMENTS
-                    )
-                }
-                else -> items(filteredPosts, key = { it.id }, contentType = { "post" }) { post ->
-            PostCard(
-                post = post,
-                modifier = Modifier.animateItem(
-                    fadeInSpec = motion.listItemFadeInSpec(),
-                    fadeOutSpec = motion.listItemFadeOutSpec(),
-                    placementSpec = motion.listItemPlacementSpec()
-                ),
-                onLike = { viewModel.toggleLike(post) },
-                onComment = { onOpenPost(post.id) },
-                onDelete = { viewModel.requestDeletePost(post.id) },
-                onEdit = { viewModel.requestEditPost(post.id) },
-                onReport = { viewModel.reportPost(post) },
-                // 1.172：屏蔽该作者
-                onBlock = { viewModel.blockPostAuthor(post.author.id) },
-                // 1.93：点击点赞数查看点赞者
-                onShowLikers = { viewModel.openLikers(post.id) },
-                // 1.94：点击正文打开完整动态详情页
-                onOpenPost = { onOpenPost(post.id) },
-                // 1.110：点击作者行打开作者主页
-                onOpenAuthor = { onOpenAuthor(post.author.id) },
-                // 1.01：动态分享到系统（ACTION_SEND）；1.140：附作者公开主页链接
-                onShare = {
-                    val shareText = ExploreShareTextPolicy.buildShareText(
-                        post = post,
-                        baseUrl = com.maodouchat.network.ApiConfig.BASE_URL
-                    )
-                    val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT, shareText)
-                    }
-                    runCatching {
-                        context.startActivity(
-                            android.content.Intent.createChooser(sendIntent, context.getString(R.string.chat_share))
-                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     }
                 }
-            )
+
+                if (uiState.isLoadingMore) {
+                    item(key = "loading_more", contentType = "loading") { LoadingMoreBlock() }
                 }
             }
-
-            if (uiState.isLoadingMore) item(key = "loading_more", contentType = "loading") { LoadingMoreBlock() }
-        }
         }
     }
 
     ExploreFeedDialogs(uiState = uiState, viewModel = viewModel, onOpenAuthor = onOpenAuthor)
 }
-
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable

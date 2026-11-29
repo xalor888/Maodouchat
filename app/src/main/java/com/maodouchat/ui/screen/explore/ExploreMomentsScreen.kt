@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,9 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,40 +23,38 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import com.maodouchat.ui.component.SearchHighlightAccent
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -61,10 +63,9 @@ import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.PullToRefreshLayout
+import com.maodouchat.ui.component.SearchBar
+import com.maodouchat.ui.component.SearchHighlightAccent
 import kotlinx.coroutines.flow.distinctUntilChanged
-import com.maodouchat.ui.theme.LocalChatPalette
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 /**
  * 「朋友圈」子页（G116 从 `ExploreSubScreens.kt` 拆出，原 209 行）。
@@ -135,100 +136,125 @@ fun MomentsScreen(
         }
         if (publicPosts.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.explore_moments_empty), color = LocalChatPalette.current.textHint)
+                Text(stringResource(R.string.explore_moments_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             return@Scaffold
         }
-        // 1.111：朋友圈下拉刷新（复用动态流/会话列表组件）
-        com.maodouchat.ui.component.PullToRefreshLayout(
+        PullToRefreshLayout(
             isRefreshing = state.isLoading,
             onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
         ) {
-         LazyColumn(state = momentsListState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item(key = "moments_filters", contentType = "filters") {
-                // 1.330：只看带图片的动态
-                FilterChip(
-                    selected = momentsOnlyMedia,
-                    onClick = { momentsOnlyMedia = !momentsOnlyMedia },
-                    label = { Text(stringResource(R.string.explore_feed_only_media)) }
-                )
-            }
-            item(key = "moments_search", contentType = "search") {
-                OutlinedTextField(
-                    value = momentsSearch,
-                    onValueChange = { momentsSearch = it.take(160) },
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    placeholder = { Text(stringResource(R.string.explore_feed_search_hint)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            if (filteredMoments.isEmpty()) {
-                item(key = "moments_search_empty", contentType = "empty") {
-                    Text(
-                        stringResource(R.string.explore_feed_search_empty),
-                        color = LocalChatPalette.current.textHint,
-                        modifier = Modifier.padding(vertical = 24.dp)
+            LazyColumn(
+                state = momentsListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "moments_filters", contentType = "filters") {
+                    FilterChip(
+                        selected = momentsOnlyMedia,
+                        onClick = { momentsOnlyMedia = !momentsOnlyMedia },
+                        label = { Text(stringResource(R.string.explore_feed_only_media)) }
                     )
                 }
-            } else {
-            items(filteredMoments, key = { it.id }, contentType = { "public_post" }) { post ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenPost(post.id) }
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.SM, isOnline = post.author.isOnline)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    // 1.307：朋友圈搜索时高亮匹配作者名
-                                    if (momentsSearch.isBlank()) androidx.compose.ui.text.AnnotatedString(post.author.name)
-                                    else highlightedText(post.author.name, momentsSearch),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(relativeTime(post.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
+                item(key = "moments_search", contentType = "search") {
+                    SearchBar(
+                        value = momentsSearch,
+                        onValueChange = { momentsSearch = it.take(160) },
+                        placeholder = stringResource(R.string.explore_feed_search_hint),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (filteredMoments.isEmpty()) {
+                    item(key = "moments_search_empty", contentType = "empty") {
+                        Text(
+                            stringResource(R.string.explore_feed_search_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 24.dp)
+                        )
+                    }
+                } else {
+                    items(filteredMoments, key = { it.id }, contentType = { "public_post" }) { post ->
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+                            tonalElevation = 1.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable { onOpenPost(post.id) }
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.SM, isOnline = post.author.isOnline)
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            if (momentsSearch.isBlank()) AnnotatedString(post.author.name)
+                                            else highlightedText(post.author.name, momentsSearch),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            relativeTime(post.createdAt),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Icon(
+                                        Icons.Outlined.Public,
+                                        contentDescription = stringResource(R.string.explore_visibility_public),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                if (post.content.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        if (momentsSearch.isBlank()) AnnotatedString(post.content)
+                                        else highlightedText(post.content, momentsSearch),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                if (post.imageUrls.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    ImageGrid(post.imageUrls)
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { viewModel.toggleLike(post) }) {
+                                        Icon(
+                                            if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                            contentDescription = stringResource(R.string.explore_like),
+                                            tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Text(post.likeCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(post.commentCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(modifier = Modifier.weight(1f))
+                                    TextButton(
+                                        onClick = { onOpenAuthor(post.author.id) },
+                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                    ) { Text(stringResource(R.string.explore_author_home)) }
+                                }
                             }
-                            Icon(Icons.Outlined.Public, contentDescription = stringResource(R.string.explore_visibility_public), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(16.dp))
-                        }
-                        if (post.content.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                // 1.307：朋友圈搜索时高亮匹配正文
-                                if (momentsSearch.isBlank()) androidx.compose.ui.text.AnnotatedString(post.content)
-                                else highlightedText(post.content, momentsSearch),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { viewModel.toggleLike(post) }, modifier = Modifier.size(28.dp)) {
-                                Icon(
-                                    if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                                    contentDescription = stringResource(R.string.explore_like),
-                                    tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(post.likeCount.toString(), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(post.commentCount.toString(), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                            Spacer(modifier = Modifier.weight(1f))
-                            TextButton(onClick = { onOpenAuthor(post.author.id) }) { Text(stringResource(R.string.explore_author_home)) }
                         }
                     }
                 }
             }
-            } // filtered moments
-        }
         }
     }
 }

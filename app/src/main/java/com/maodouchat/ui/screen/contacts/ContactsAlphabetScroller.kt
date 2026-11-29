@@ -1,0 +1,146 @@
+package com.maodouchat.ui.screen.contacts
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.maodouchat.util.HapticGate
+
+@Composable
+internal fun AlphabetScroller(
+    letters: List<String>,
+    onLetterClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val allLetters = remember { ('A'..'Z').map { it.toString() } + "#" }
+    val activeBuckets = remember(letters) {
+        letters.mapTo(hashSetOf()) { key ->
+            if (key.length == 1 && key[0] in 'A'..'Z') key else "#"
+        }
+    }
+    val latestActiveBuckets by rememberUpdatedState(activeBuckets)
+    val latestOnLetterClick by rememberUpdatedState(onLetterClick)
+
+    var activeLetter by remember { mutableStateOf<String?>(null) }
+    val haptic = LocalHapticFeedback.current
+    val hapticContext = LocalContext.current
+
+    fun selectBucketAt(y: Float, heightPx: Int) {
+        if (heightPx <= 0) return
+        val itemHeight = heightPx.toFloat() / allLetters.size
+        val index = (y / itemHeight).toInt().coerceIn(0, allLetters.lastIndex)
+        val bucket = allLetters[index]
+        if (bucket in latestActiveBuckets && bucket != activeLetter) {
+            activeLetter = bucket
+            HapticGate.perform(hapticContext, haptic, HapticFeedbackType.TextHandleMove)
+            latestOnLetterClick(bucket)
+        }
+    }
+
+    Box(modifier = modifier.fillMaxHeight().padding(end = 6.dp)) {
+        val bubbleScale by animateFloatAsState(
+            targetValue = if (activeLetter != null) 1f else 0f,
+            animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+            label = "letterBubbleScale"
+        )
+        if (bubbleScale > 0.01f) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = (-44).dp)
+                    .size(40.dp)
+                    .graphicsLayer {
+                        scaleX = bubbleScale
+                        scaleY = bubbleScale
+                        alpha = bubbleScale
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = activeLetter ?: "",
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(22.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onPress = { offset ->
+                            selectBucketAt(offset.y, size.height)
+                            tryAwaitRelease()
+                            activeLetter = null
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { offset -> selectBucketAt(offset.y, size.height) },
+                        onDragEnd = { activeLetter = null },
+                        onDragCancel = { activeLetter = null }
+                    ) { change, _ ->
+                        change.consume()
+                        selectBucketAt(change.position.y, size.height)
+                    }
+                }
+        ) {
+            allLetters.forEach { bucket ->
+                val isSelected = bucket == activeLetter
+                val isEnabled = bucket in activeBuckets
+                val textColor = when {
+                    isSelected -> MaterialTheme.colorScheme.primary
+                    isEnabled -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                }
+                Text(
+                    text = bucket,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = if (isSelected) 12.sp else 10.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = textColor,
+                    modifier = Modifier.padding(vertical = 0.5.dp)
+                )
+            }
+        }
+    }
+}
