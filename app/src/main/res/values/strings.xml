@@ -2689,14 +2689,8 @@
     <string name="push_keepalive_channel_desc">保持连接以接收新消息</string>
     <string name="push_keepalive_notification_title">推送服务运行中</string>
     <string name="push_keepalive_notification_text">保持连接以接收新消息</string>
-    <string name="chat_delete_undo">已删除消息</string>
-    <string name="chat_undo_action">撤销</string>
     <string name="chat_editing_bar">正在编辑消息</string>
-    <string name="chat_composer_gif">GIF</string>
     <string name="media_gallery_counter">%1$d / %2$d</string>
     <string name="chat_silent_active">静默发送中</string>
-    <string name="chat_voice_transcript_collapse">收起转写</string>
-    <string name="chat_voice_transcript_expand">展开转写</string>
-    <string name="chat_emoji_ai_action">AI 助手</string>
     <string name="chat_read_by_count">%1$d 人已读</string>
 </resources>

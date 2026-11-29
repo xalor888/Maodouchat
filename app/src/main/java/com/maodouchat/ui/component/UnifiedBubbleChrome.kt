@@ -42,12 +42,12 @@ import com.maodouchat.ui.theme.UnreadRed
 @Composable
 internal fun BubbleSenderHeader(
     senderName: String,
+    modifier: Modifier = Modifier,
     senderId: String = "",
     senderRole: String? = null,
     senderCustomTitle: String? = null,
     bubbleBg: Color,
     onSenderClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     if (senderName.isBlank()) return
     val nameColor = telegramSenderAccent(senderId, senderName, bubbleBg)
@@ -133,8 +133,8 @@ internal fun BubbleReplyQuoteBlock(
     quotedSender: String,
     quotedPreview: String,
     tokens: BubblePaletteColors,
-    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     if (quotedPreview.isBlank() && quotedSender.isBlank()) return
     Row(
@@ -184,6 +184,7 @@ internal fun BubbleFooterMetaRow(
     isOwnMessage: Boolean,
     showStatusIcon: Boolean,
     tokens: BubblePaletteColors,
+    modifier: Modifier = Modifier,
     editedAt: Long? = null,
     isStarred: Boolean = false,
     isSilent: Boolean = false,
@@ -191,7 +192,6 @@ internal fun BubbleFooterMetaRow(
     readByCount: Int = 0,
     isGroup: Boolean = false,
     onReadReceiptsClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
