@@ -727,8 +727,15 @@ class GroupPlayPolicyTest {
          * 2026-11-28（整合 199 个 fuzz PR）：15 → 5。下降来自新增 fuzz 测试真的
          * 调用了 `spinWheel` / `randomMemoryBoard` / `randomEmojiDuel` / `randomChainSeed` /
          * `randomHideEmoji`（此前它们是传递性死代码）。棘轮方向不变：只许降。
+         *
+         * 2026-11-29（#2261 fuzz 第二百二十二块）：5 → 0。`GroupPlayRandomDrawsFuzzTest`
+         * 新调用了剩余的 5 个零引用成员（`spinWheel` / `randomMemoryBoard` /
+         * `randomEmojiDuel` / `randomChainSeed` / `randomHideEmoji`），按棘轮口径复算
+         * （族外零引用，含新 fuzz 文件）剩余零引用成员为空；`randomWordSeed` /
+         * `randomRaceToken` / `rollDice` / `rollNumberBomb` 在此之前已有族外引用，
+         * 不在 5 个之列。val 棘轮不受影响（仍为 164）。
          */
-        const val UNREFERENCED_BASELINE = 5
+        const val UNREFERENCED_BASELINE = 0
 
     /**
      * G216b：`val`/`var` 声明的零引用冻结值。
