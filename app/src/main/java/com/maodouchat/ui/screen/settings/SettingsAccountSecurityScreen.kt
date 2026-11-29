@@ -177,112 +177,12 @@ fun AccountSecurityScreen(
                 )
             }
 
-            MaodouListSection(
-                header = stringResource(R.string.security_section_devices),
-                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Outlined.Smartphone,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.account_devices), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Text(stringResource(R.string.account_devices_hint), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                    }
-                    IconButton(onClick = viewModel::loadMyDevices, enabled = !state.isLoadingDevices) {
-                        Icon(
-                            Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.account_refresh_devices),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-                when {
-                    state.isLoadingDevices -> {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.lg),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-                            Text(stringResource(R.string.account_loading_devices), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    state.devices.isEmpty() -> {
-                        Text(
-                            stringResource(R.string.account_no_devices),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.lg),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = LocalChatPalette.current.textSecondary,
-                        )
-                    }
-                    else -> {
-                        var deviceSearch by rememberSaveable(state.userId) { mutableStateOf("") }
-                        val filteredDevices = remember(state.devices, deviceSearch) {
-                            AccountDeviceFilterPolicy.filter(state.devices, deviceSearch)
-                        }
-                        if (state.devices.size >= 4) {
-                            OutlinedTextField(
-                                value = deviceSearch,
-                                onValueChange = { deviceSearch = it.take(120) },
-                                singleLine = true,
-                                shape = MaodouDesign.DesignShapes.control,
-                                placeholder = { Text(stringResource(R.string.account_devices_search_hint)) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
-                            )
-                        }
-                        if (filteredDevices.isEmpty()) {
-                            Text(
-                                stringResource(R.string.account_devices_search_empty),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.lg),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = LocalChatPalette.current.textSecondary,
-                            )
-                        } else {
-                            val currentDeviceConfirmed = state.devices.any {
-                                (it.isCurrent || it.deviceId == state.currentDeviceId) && it.status == "CONFIRMED"
-                            }
-                            val isDeviceMutationInProgress = state.removingDeviceId != null ||
-                                state.renamingDeviceId != null ||
-                                state.confirmingDeviceId != null
-                            filteredDevices.forEach { device ->
-                                DeviceRow(
-                                    device = device,
-                                    currentDeviceId = state.currentDeviceId,
-                                    isRemoving = state.removingDeviceId == device.deviceId,
-                                    isRenaming = state.renamingDeviceId == device.deviceId,
-                                    isConfirming = state.confirmingDeviceId == device.deviceId,
-                                    isMutationInProgress = isDeviceMutationInProgress,
-                                    canConfirm = currentDeviceConfirmed && device.deviceId != state.currentDeviceId,
-                                    onRename = {
-                                        renameDeviceId = device.deviceId
-                                        renameDraft = device.deviceName
-                                    },
-                                    onRemove = { pendingRemoveDeviceId = device.deviceId },
-                                    onConfirm = { viewModel.confirmMyDevice(device.deviceId) },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            AccountSecurityDevicesSection(
+                state = state,
+                viewModel = viewModel,
+                onPendingRemove = { pendingRemoveDeviceId = it },
+                onRename = { id, name -> renameDeviceId = id; renameDraft = name },
+            )
 
             MaodouListSection(
                 header = stringResource(R.string.security_section_danger),

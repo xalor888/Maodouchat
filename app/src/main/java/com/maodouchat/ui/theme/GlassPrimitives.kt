@@ -326,14 +326,19 @@ fun GlassTopBar(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Column {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (!largeTitle) Modifier.semantics { heading() } else Modifier,
-                    )
+                    // 大标题模式下收起行标题在展开时是透明的（alpha=collapseFraction），
+                    // 但它仍会进入语义树——与展开块的大标题重复，读屏会念两遍、测试按文本查会撞到 2 个节点。
+                    // 所以仅在它真正可见（已开始收起）时才渲染；非大标题模式照常常驻。
+                    if (!largeTitle || collapseFraction > 0.01f) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = if (!largeTitle) Modifier.semantics { heading() } else Modifier,
+                        )
+                    }
                     if (!subtitle.isNullOrBlank() && !largeTitle) {
                         Text(
                             text = subtitle,
