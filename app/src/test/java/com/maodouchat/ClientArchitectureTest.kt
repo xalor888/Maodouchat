@@ -519,7 +519,7 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/settings/SettingsViewModel.kt" to 291,
         // 2026-10-16：explore+contacts 闲置 import 清理（ExploreFeedScreen 638 → 590、ContactsListScreen 666 → 645），两处上限同步收紧。
         // 2026-10-19：尾部 8 个对话框簇抽出同包 ContactsDialogs（645 → 474 纯搬移；AlertDialog/TextField 随迁后在母文件变闲置一并删除；另收尾部 9 空行为 2），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 353,
+        "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 348,
         // 2026-11-11：会话列表加载与未接来电动作簇迁入 :domain:conversation，ChatListViewModel
         // 只改接线与 import（423 → 466）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-11-11：设置开关簇迁入 :domain:conversation，接线改动 + 4 处纯格式折行对冲（466 → 465），上限同步收紧（两份 map 一起改）。
@@ -813,7 +813,7 @@ class ClientArchitectureTest {
             "com/maodouchat/ui/screen/settings/SettingsViewModel.kt" to 291,
                 // 2026-10-16：explore+contacts 闲置 import 清理（ExploreFeedScreen 638 → 590、ContactsListScreen 666 → 645），两处上限同步收紧。
                 // 2026-10-19：尾部 8 个对话框簇抽出同包 ContactsDialogs（645 → 474 纯搬移），上限同步收紧。
-                "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 353,
+                "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 348,
                 // 2026-11-11：会话列表加载与未接来电动作簇迁入 :domain:conversation，ChatListViewModel
                 // 只改接线与 import（423 → 466）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
                 // 2026-11-11：设置开关簇迁入 :domain:conversation，接线改动 + 4 处纯格式折行对冲（466 → 465），上限同步收紧（两份 map 一起改）。

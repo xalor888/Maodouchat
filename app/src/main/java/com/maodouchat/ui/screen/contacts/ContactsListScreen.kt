@@ -228,18 +228,13 @@ fun ContactsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
                     ) {
+                        // 在线人数只在折叠大标题的副标题里出现一次；这里再写一遍会让同一屏
+                        // 出现两个「在线 N」文本节点（读屏重复、按文本查找撞节点）。
                         FilterChip(
                             selected = state.onlineOnly,
                             onClick = { viewModel.setOnlineOnly(!state.onlineOnly) },
                             label = { Text(stringResource(R.string.contacts_filter_online_only)) }
                         )
-                        if (state.onlineCount > 0) {
-                            Text(
-                                stringResource(R.string.contacts_online_count, state.onlineCount),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (state.onlineOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
 

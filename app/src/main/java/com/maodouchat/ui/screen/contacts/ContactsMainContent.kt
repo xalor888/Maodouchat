@@ -145,13 +145,17 @@ internal fun ContactsMainListArea(
                     }
                 }
 
-                item(key = "quick_actions_grid", contentType = "quick_actions_grid") {
-                    ContactsQuickActionsGrid(
-                        onAddContact = onAddContact,
-                        onNewGroup = onNewGroup,
-                        onOpenScan = onOpenScan,
-                        onOpenMyQrCode = onOpenMyQrCode
-                    )
+                // 空态自带「搜索 / 扫一扫」两个动作，此时再摆一张含「扫一扫」的快捷卡片
+                // 会让同一屏出现两个同名按钮（读屏会念两遍，按文本查找也会撞到 2 个节点）。
+                if (state.contacts.isNotEmpty() || state.filteredContacts.isNotEmpty()) {
+                    item(key = "quick_actions_grid", contentType = "quick_actions_grid") {
+                        ContactsQuickActionsGrid(
+                            onAddContact = onAddContact,
+                            onNewGroup = onNewGroup,
+                            onOpenScan = onOpenScan,
+                            onOpenMyQrCode = onOpenMyQrCode
+                        )
+                    }
                 }
 
                 if (state.filteredContacts.isEmpty()) {
