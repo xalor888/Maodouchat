@@ -8,6 +8,7 @@ import com.maodouchat.server.service.AiGatewayService
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.TurnCredentialService
 import com.maodouchat.server.service.CallInviteRateLimiter
+import com.maodouchat.server.service.DeveloperAnalyticsService
 import com.maodouchat.server.service.BotWebhookService
 import com.maodouchat.server.service.shutdown
 import com.maodouchat.server.service.start
@@ -47,6 +48,7 @@ fun Application.configureRouting(
         sharedSecret = ServerConfig.turnSharedSecret,
         ttlSeconds = ServerConfig.turnCredentialTtlSeconds,
     ),
+    developerAnalyticsService: DeveloperAnalyticsService = DeveloperAnalyticsService(),
 ) {
     if (attributes.contains(RoutingInstalledKey)) {
         if (attributes[RoutingPushServiceKey] !== pushService) pushService.shutdown()
@@ -86,6 +88,15 @@ fun Application.configureRouting(
 
     // 管理后台路由（/admin/*）—— 首个「明确未完成」模块落地
     configureAdminRouting(userRepo, postRepo, services)
+
+    // 开发者路由（/api/developer/*、/api/developer-account/*）：authTokenRepo 与
+    // participantRepo 取装配好的同一实例，不再读 DeveloperSessionAuth 顶层单例。
+    configureDeveloperRouting(
+        developerAnalyticsService = developerAnalyticsService,
+        userRepo = userRepo,
+        authTokenRepo = services.authTokenRepo,
+        participantRepo = services.conversationParticipantRepo,
+    )
 
     routing {
         // 全局请求体大小拦截：JSON/普通 API 限 5MB；一次性附件上传与分块上传有各自上限

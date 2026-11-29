@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.BotRepository
 import com.maodouchat.server.repository.isAllowedWebhookUrl
 import com.maodouchat.server.repository.setWebhook
@@ -13,9 +14,10 @@ import io.ktor.server.routing.put
 /** 开发者账号·Bot 管理：webhook 配置。 */
 internal fun Route.configureDeveloperAccountBotWebhookRoutes(
     developerBotSettingsRateLimiter: BoundedRateLimiter,
+    authTokenRepo: AuthTokenRepository,
 ) {
     put("/bots/{id}/webhook") {
-        val userId = devSessionUserId(call)
+        val userId = devSessionUserId(call, authTokenRepo)
             ?: return@put call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
         if (call.rejectIfDeveloperMaintenance()) return@put
         if (!developerBotSettingsRateLimiter.acquire(userId, maxPerMinute = 60)) {

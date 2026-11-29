@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.BotRepository
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.delete as deleteBot
@@ -21,9 +22,10 @@ internal fun Route.configureDeveloperAccountBotLifecycleRoutes(
     devParticipantRepo: ConversationParticipantRepository,
     devJson: Json,
     developerBotSettingsRateLimiter: BoundedRateLimiter,
+    authTokenRepo: AuthTokenRepository,
 ) {
     delete("/bots/{id}") {
-        val userId = devSessionUserId(call)
+        val userId = devSessionUserId(call, authTokenRepo)
             ?: return@delete call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
         if (call.rejectIfDeveloperMaintenance()) return@delete
         if (!developerBotSettingsRateLimiter.acquire(userId, maxPerMinute = 60)) {
@@ -55,7 +57,7 @@ internal fun Route.configureDeveloperAccountBotLifecycleRoutes(
     }
 
     put("/bots/{id}/enabled") {
-        val userId = devSessionUserId(call)
+        val userId = devSessionUserId(call, authTokenRepo)
             ?: return@put call.respond(HttpStatusCode.Unauthorized, ErrorResponse("开发者会话无效或已过期"))
         if (call.rejectIfDeveloperMaintenance()) return@put
         if (!developerBotSettingsRateLimiter.acquire(userId, maxPerMinute = 60)) {

@@ -1,5 +1,6 @@
 package com.maodouchat.server.plugins
 
+import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
@@ -9,14 +10,17 @@ internal fun Route.configureDeveloperAccountBotManageRoutes(
     devParticipantRepo: ConversationParticipantRepository,
     devJson: Json,
     developerBotSettingsRateLimiter: BoundedRateLimiter,
+    authTokenRepo: AuthTokenRepository,
 )
 {
     configureDeveloperAccountBotWebhookRoutes(
         developerBotSettingsRateLimiter = developerBotSettingsRateLimiter,
+        authTokenRepo = authTokenRepo,
     )
     configureDeveloperAccountBotLifecycleRoutes(
         devParticipantRepo = devParticipantRepo,
         devJson = devJson,
         developerBotSettingsRateLimiter = developerBotSettingsRateLimiter,
+        authTokenRepo = authTokenRepo,
     )
 }
