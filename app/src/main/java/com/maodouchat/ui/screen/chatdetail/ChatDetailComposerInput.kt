@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,10 +62,12 @@ internal fun ChatDetailComposerInput(
     val enterToSend = com.maodouchat.util.ComposerPreferences.enterToSend(context)
     val lengthWarning = ComposerLengthPolicy.warningLevel(value.length)
     val hintColor = accessibleHintText()
+    val placeholder = stringResource(R.string.chat_message_placeholder)
 
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 0.dp, minHeight = 42.dp)
+            .semantics { contentDescription = placeholder }
             .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
             .border(
@@ -84,7 +88,7 @@ internal fun ChatDetailComposerInput(
             ) {
                 if (value.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.chat_message_placeholder),
+                        text = placeholder,
                         style = MaterialTheme.typography.bodyLarge,
                         color = hintColor,
                         maxLines = 1,
