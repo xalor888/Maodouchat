@@ -1,30 +1,32 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ComposerLengthPolicy
 import com.maodouchat.domain.messaging.ComposerLengthWarning
-import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.TextHint
+import com.maodouchat.ui.component.accessibleHintText
 import com.maodouchat.ui.theme.UnreadRed
 
 /**
@@ -55,51 +57,66 @@ internal fun ChatDetailComposerInput(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-
-Box(
-    modifier = Modifier
-        .clip(RoundedCornerShape(26.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-        .border(
-            width = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-            shape = RoundedCornerShape(26.dp)
-        )
-) {
-    // 1.175：回车发送偏好（开 → 单行 + IME Send；关 → 多行回车换行）
     val enterToSend = com.maodouchat.util.ComposerPreferences.enterToSend(context)
     val lengthWarning = ComposerLengthPolicy.warningLevel(value.length)
-    TextField(
-        value = value, onValueChange = onValueChange,
-        placeholder = { Text(stringResource(R.string.chat_message_placeholder), style = MaterialTheme.typography.bodyLarge, color = LocalChatPalette.current.textHint) },
-        singleLine = enterToSend,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            imeAction = if (enterToSend) androidx.compose.ui.text.input.ImeAction.Send else androidx.compose.ui.text.input.ImeAction.Default
-        ),
-        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-            onSend = { if (enterToSend && !isSending) onSend() }
-        ),
-        trailingIcon = if (lengthWarning != ComposerLengthWarning.NONE) {
-            {
+    val hintColor = accessibleHintText()
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 0.dp, minHeight = 42.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(22.dp)
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.chat_message_placeholder),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = hintColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = enterToSend,
+                    maxLines = if (enterToSend) 1 else 4,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSend = { if (enterToSend && !isSending) onSend() }
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (lengthWarning != ComposerLengthWarning.NONE) {
                 Text(
                     text = "${value.length}/${ComposerLengthPolicy.MAX_LENGTH}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (lengthWarning == ComposerLengthWarning.NEAR_LIMIT) UnreadRed else TextHint
+                    color = if (lengthWarning == ComposerLengthWarning.NEAR_LIMIT) UnreadRed else hintColor,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
             }
-        } else null,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = MaterialTheme.colorScheme.primary,
-            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-        ),
-        textStyle = MaterialTheme.typography.bodyLarge,
-        maxLines = 4,
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 40.dp)
-    )
-}
+        }
+    }
 }

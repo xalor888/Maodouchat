@@ -11,8 +11,6 @@ import com.maodouchat.domain.messaging.findUrlRanges
 import com.maodouchat.domain.conversation.ContactCardMarkerPolicy
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
-import com.maodouchat.ui.theme.OnSurface
-import com.maodouchat.ui.theme.TextHint
 
 // ─── RichTextContent ───
 @Composable
@@ -25,8 +23,9 @@ internal fun RichTextContent(
     // 9.266：TG 式内嵌时间戳——非空时追加在正文最后一行行尾（小字号次色）
     inlineTimeSuffix: String? = null
 ) {
+    val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
     // TG 式行尾时间戳 span：两空格间隔 + 11sp 次色，与正文同段落自然折行
-    val inlineTimeColor = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+    val inlineTimeColor = tokens.secondaryText
     fun androidx.compose.ui.text.AnnotatedString.Builder.appendInlineTime(time: String) {
         append("  ")
         withStyle(
@@ -53,7 +52,7 @@ internal fun RichTextContent(
             ) {
                 withStyle(
                     androidx.compose.ui.text.SpanStyle(
-                        color = if (isOwnMessage) LocalSentBubbleContent.current else androidx.compose.ui.graphics.Color(0xFF4CAF50),
+                        color = tokens.linkColor,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
                     )
                 ) {
@@ -64,11 +63,11 @@ internal fun RichTextContent(
         Text(
             text = annotatedCard,
             style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
-            color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+            color = tokens.primaryText
         )
         return
     }
-    val mentionColor = androidx.compose.ui.graphics.Color(0xFFFFC107)
+    val mentionColor = tokens.linkColor
     val hasAt = cleanText.contains('@')
     val urlRanges = remember(cleanText) { findUrlRanges(cleanText) }
     if (!hasAt && mentionedUserIds.isEmpty() && urlRanges.isEmpty()) {
@@ -76,7 +75,7 @@ internal fun RichTextContent(
             Text(
                 text = cleanText,
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
-                color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+                color = tokens.primaryText
             )
         } else {
             Text(
@@ -85,7 +84,7 @@ internal fun RichTextContent(
                     appendInlineTime(inlineTimeSuffix)
                 },
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
-                color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+                color = tokens.primaryText
             )
         }
         return
@@ -146,6 +145,6 @@ internal fun RichTextContent(
     Text(
         text = annotated,
         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
-        color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+        color = tokens.primaryText
     )
 }

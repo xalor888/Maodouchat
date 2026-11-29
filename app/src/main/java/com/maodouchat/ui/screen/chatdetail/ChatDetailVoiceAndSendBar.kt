@@ -42,10 +42,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
-import com.maodouchat.ui.theme.Outline
-import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.Secondary
-import com.maodouchat.ui.theme.TextSecondary
+import com.maodouchat.ui.component.accessibleSecondaryText
 import com.maodouchat.ui.theme.UnreadRed
 
 /**
@@ -105,12 +102,12 @@ if (isRecording) {
                 else R.string.chat_release_to_preview
             ),
             style = MaterialTheme.typography.labelSmall,
-            color = if (holdCancelArmed) UnreadRed else TextSecondary,
+            color = if (holdCancelArmed) UnreadRed else accessibleSecondaryText(),
             modifier = Modifier.padding(end = 4.dp, bottom = 2.dp)
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onRecordCancel, modifier = Modifier.size(40.dp).background(Secondary, CircleShape)) {
-                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_cancel_recording), tint = Color.White, modifier = Modifier.size(20.dp))
+            IconButton(onClick = onRecordCancel, modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondary, CircleShape)) {
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_cancel_recording), tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(20.dp))
             }
             Spacer(modifier = Modifier.width(4.dp))
             IconButton(onClick = onRecordStop, modifier = Modifier.size(40.dp).background(UnreadRed, CircleShape)) {
@@ -135,7 +132,14 @@ if (isRecording) {
                 scaleY = sendScale
             }
             .shadow(2.dp, CircleShape)
-            .background(if (silentSend || isSending) Outline else Primary, CircleShape)
+            .background(
+                when {
+                    isSending -> MaterialTheme.colorScheme.surfaceVariant
+                    silentSend -> MaterialTheme.colorScheme.secondary
+                    else -> MaterialTheme.colorScheme.primary
+                },
+                CircleShape
+            )
             .combinedClickable(
                 enabled = !isSending,
                 interactionSource = sendInteraction,
@@ -153,7 +157,7 @@ if (isRecording) {
         Icon(
             Icons.AutoMirrored.Outlined.Send,
             contentDescription = stringResource(R.string.chat_send),
-            tint = Color.White,
+            tint = if (isSending) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(20.dp)
         )
     }
@@ -216,7 +220,7 @@ if (isRecording) {
         Icon(
             Icons.Outlined.Mic,
             contentDescription = stringResource(R.string.chat_hold_to_talk),
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(20.dp)
         )
     }

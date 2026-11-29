@@ -209,7 +209,7 @@ AnimatedVisibility(
                     enabled = true,
                     onClick = {
                         onLoadForwardTargets()
-                        onOpenContactCardPicker
+                        onOpenContactCardPicker()
                     }
                 )
                 AttachMenuKind.AI -> AttachMenuItem(

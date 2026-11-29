@@ -14,21 +14,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
-import com.maodouchat.ui.theme.Primary
 import kotlin.math.sin
 
 // 无背景的紧凑版输入中圆点，用在聊天列表预览行里。
 @Composable
 fun InlineTypingDots(
     modifier: Modifier = Modifier,
-    dotColor: Color = Primary
+    dotColor: Color = Color.Unspecified
 ) {
+    val resolvedDotColor = if (dotColor == Color.Unspecified) MaterialTheme.colorScheme.primary else dotColor
     val motion = LocalMotionSettings.current
 
     Row(
@@ -63,7 +64,7 @@ fun InlineTypingDots(
                             alpha = 0.4f + 0.6f * norm
                             translationY = -norm * 2f
                         }
-                        .background(dotColor, CircleShape)
+                        .background(resolvedDotColor, CircleShape)
                 )
             }
         } else {
@@ -72,7 +73,7 @@ fun InlineTypingDots(
                     modifier = Modifier
                         .size(4.dp)
                         .graphicsLayer { alpha = 0.7f }
-                        .background(dotColor, CircleShape)
+                        .background(resolvedDotColor, CircleShape)
                 )
             }
         }

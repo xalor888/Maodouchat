@@ -19,7 +19,6 @@ import com.maodouchat.domain.messaging.DisappearingMessagePolicy
 import com.maodouchat.domain.messaging.disappearCountdownKind
 import com.maodouchat.domain.messaging.disappearCountdownRefreshDelayMs
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
-import com.maodouchat.ui.theme.Primary
 
 /** 阅后即焚剩余时间文案；无期限或已过期返回 null。 */
 @Composable
@@ -50,11 +49,12 @@ internal fun DisappearCountdownLabel(
         }
     }
     val label = formatDisappearCountdown(expiresAt, nowMs) ?: return
+    val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
     Spacer(modifier = Modifier.width(4.dp))
     Text(
         text = label,
         style = MaterialTheme.typography.labelSmall,
-        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else Primary,
+        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else tokens.accentColor,
         modifier = modifier
     )
 }
