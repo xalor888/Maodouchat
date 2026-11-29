@@ -37,6 +37,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,6 +120,7 @@ internal fun FullscreenMediaGalleryDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         val window = (context as? Activity)?.window
+        val locale = java.util.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
         DisposableEffect(isSecretChat) {
             if (isSecretChat && window != null) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -183,7 +185,7 @@ internal fun FullscreenMediaGalleryDialog(
                             maxLines = 1,
                         )
                         Text(
-                            text = ChatDateDisplay.formatChatDateTime(currentMsg.timestamp, Locale.getDefault()),
+                            text = ChatDateDisplay.formatChatDateTime(currentMsg.timestamp, locale),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.78f),
                         )
