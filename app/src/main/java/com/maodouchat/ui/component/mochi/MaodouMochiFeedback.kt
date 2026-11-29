@@ -38,8 +38,8 @@ fun MaodouEmptyState(
 
 @Composable
 fun MaodouProgressRing(
-    progress: Float? = null,
     modifier: Modifier = Modifier,
+    progress: Float? = null,
     size: Dp = 24.dp,
     strokeWidth: Dp = 2.5.dp,
     color: Color = MaterialTheme.colorScheme.primary,
