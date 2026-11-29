@@ -67,7 +67,6 @@ internal fun ChatDetailComposerInput(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 0.dp, minHeight = 42.dp)
-            .semantics { contentDescription = placeholder }
             .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
             .border(
@@ -110,7 +109,9 @@ internal fun ChatDetailComposerInput(
                     keyboardActions = KeyboardActions(
                         onSend = { if (enterToSend && !isSending) onSend() }
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = placeholder },
                 )
             }
             if (lengthWarning != ComposerLengthWarning.NONE) {
