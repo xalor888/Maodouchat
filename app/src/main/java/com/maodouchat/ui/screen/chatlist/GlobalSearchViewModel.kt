@@ -22,6 +22,7 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
 
     internal var chatsById: Map<String, Chat> = emptyMap()
     internal var localSearchJob: Job? = null
+    internal var recentSearchJob: Job? = null
     internal var pendingAiQuery: String? = null
     internal var generation = 0L
 
@@ -57,13 +58,17 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
                 error = null
             )
         }
-        if (_uiState.value.mode == GlobalSearchMode.KEYWORD) scheduleLocalSearch(query)
+        if (_uiState.value.mode == GlobalSearchMode.KEYWORD) {
+            scheduleRecentSearch(query)
+            scheduleLocalSearch(query)
+        }
     }
 
     fun setMode(mode: GlobalSearchMode) {
         if (_uiState.value.mode == mode) return
         generation++
         localSearchJob?.cancel()
+        recentSearchJob?.cancel()
         _uiState.update {
             it.copy(
                 mode = mode,
@@ -98,6 +103,7 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun clearRecentSearches() {
+        recentSearchJob?.cancel()
         RecentSearches.clear(getApplication())
         _uiState.update { it.copy(recentSearches = emptyList()) }
     }
