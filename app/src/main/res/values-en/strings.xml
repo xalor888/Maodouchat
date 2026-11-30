@@ -1530,7 +1530,7 @@
     <string name="ai_privacy_auto_translate">Auto-translate incoming messages</string>
     <string name="ai_privacy_auto_translate_hint">When on, incoming foreign-language messages are translated with the model configured on this device. Chat plaintext is not sent to the Maodou server.</string>
     <string name="privacy_searchable_title">Allow discovery</string>
-    <string name="privacy_searchable_subtitle">Do not appear in the public contact directory</string>
+    <string name="privacy_searchable_subtitle">When off, you will not appear in the public contact directory</string>
     <string name="privacy_default_post_visibility">Default post audience</string>
     <string name="blocked_loading">Loading</string>
     <string name="blocked_search_hint">Search blocked users</string>
