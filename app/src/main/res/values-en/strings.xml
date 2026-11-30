@@ -2151,6 +2151,7 @@
     <string name="global_search_ai_no_context">No authorized local messages are available for AI search</string>
     <string name="global_search_ai_failed">Cross-chat AI search failed</string>
     <string name="global_search_ai_retry">Retry AI search</string>
+    <string name="global_search_keyword_retry">Retry search</string>
     <plurals name="global_search_excluded_chats">
         <item quantity="one">Excluded %1$d chat with AI disabled or unverified access</item>
         <item quantity="other">Excluded %1$d chats with AI disabled or unverified access</item>

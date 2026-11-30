@@ -235,7 +235,7 @@ fun GlobalSearchScreen(
                             }
                         } else {
                             TextButton(onClick = viewModel::retryLastKeywordSearch) {
-                                Text(stringResource(R.string.global_search_ai_retry), color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.global_search_keyword_retry), color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

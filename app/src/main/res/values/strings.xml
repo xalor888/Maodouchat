@@ -2130,6 +2130,7 @@
     <string name="global_search_ai_no_context">没有可用于 AI 搜索的已授权本机消息</string>
     <string name="global_search_ai_failed">跨聊天 AI 搜索失败</string>
     <string name="global_search_ai_retry">重试 AI 搜索</string>
+    <string name="global_search_keyword_retry">重试搜索</string>
     <plurals name="global_search_excluded_chats">
         <item quantity="other">已排除 %1$d 个关闭 AI 或无法确认权限的聊天</item>
     </plurals>
