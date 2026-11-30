@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.explore
 import android.Manifest
 import com.maodouchat.ui.component.mochi.MaodouChip
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
+import com.maodouchat.ui.component.mochi.MaodouSwitch
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,7 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -187,10 +187,11 @@ fun NearbyScreen(
                         color = LocalChatPalette.current.textSecondary
                     )
                 }
-                Switch(
+                MaodouSwitch(
                     checked = state.isSharing,
                     enabled = !state.isLoading,
                     modifier = Modifier.semantics { contentDescription = sharingLabel },
+                    contentDescription = sharingLabel,
                     onCheckedChange = { enabled ->
                         if (!enabled) viewModel.stopSharing()
                         else if (com.maodouchat.util.LocationProvider.hasLocationPermission(context)) viewModel.enableSharing()
