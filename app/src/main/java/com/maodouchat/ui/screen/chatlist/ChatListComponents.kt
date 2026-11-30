@@ -217,7 +217,7 @@ internal fun ChatListItem(
                 }
                 Text(
                     text = if (searchQuery.isNotBlank()) accentHighlightedText(finalPreview, searchQuery) else AnnotatedString(finalPreview),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = ChatListSubtitleStyle,
                     color = if (typingPreview != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
