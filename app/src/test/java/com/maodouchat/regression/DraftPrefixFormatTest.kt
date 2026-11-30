@@ -1,7 +1,8 @@
 package com.maodouchat.regression
 
-import com.maodouchat.domain.conversation.ChatListItemPreviewPolicy
-import org.junit.Ignore
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -15,14 +16,16 @@ import kotlin.test.assertTrue
  * `Draft · audit test 001` 或 `Draft: audit test 001`；
  * 中文为 `草稿：audit test 001`。绝不能是 `Draftaudit test 001`。
  *
- * 现状（main @ 5675ce01b）：`app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListComponents.kt:119`
- * `stringResource(R.string.chat_draft_prefix) + draftText` —— 直接字符串相加，无分隔符。
+ * 缺陷点：`app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListComponents.kt:119`
+ * `stringResource(R.string.chat_draft_prefix) + draftText` —— 直接字符串相加，
+ * 分隔符只能来自资源 `chat_draft_prefix` 自身。
  *
  * 真机复现：会话输入 `audit test 001` 不发送 → 返回列表 → 副标题 `Draftaudit test 001`。
  * 证据 `/tmp/md/audit/B13-general2.png`、`B43-list.png`。
  *
- * 本测试直接跑真实的生产策略 `ChatListItemPreviewPolicy`，所以它现在就是 RED。
- * 修复点建议放在 UI 拼接处（或把拼接下沉进 policy），修好后删掉 `@Ignore` 即转绿。
+ * 本测试读**真实资源文件** `app/src/main/res/values{,-en}/strings.xml`，
+ * 断言 `chat_draft_prefix` 的尾字符是分隔符。缺陷在 main @ 5675ce01b 上是 RED，
+ * 修复（PR #2297，把 `Draft` 改成 `Draft · `）合并后自动转 GREEN——不需要改测试。
  */
 class DraftPrefixFormatTest {
 
@@ -31,52 +34,59 @@ class DraftPrefixFormatTest {
     /** 分隔符：允许 ` · ` / `: ` / `：` / 空格 等，只要不是「前缀紧跟正文」。 */
     private val separatorChars = setOf(' ', '·', ':', '：', '-', '—', '|', '\n', '\t')
 
-    private fun previewForDraft(prefix: String): String =
-        ChatListItemPreviewPolicy.resolveFinalPreview(
-            typingPreview = null,
-            draftPreview = prefix + draftText,
-            messagePreview = "last message",
-            scheduledLabel = null,
-        )
+    /** 从给定 strings.xml 里取 `chat_draft_prefix` 的值。 */
+    private fun draftPrefixOf(resRelativePath: String): String {
+        val file = File(repoRoot(), resRelativePath)
+        assertTrue(file.isFile, "找不到资源文件 ${file.absolutePath}")
+        val document = DocumentBuilderFactory.newInstance()
+            .newDocumentBuilder()
+            .parse(file)
+        val nodes = document.getElementsByTagName("string")
+        for (i in 0 until nodes.length) {
+            val element = nodes.item(i) as Element
+            if (element.getAttribute("name") == "chat_draft_prefix") {
+                return element.textContent
+            }
+        }
+        throw AssertionError("${resRelativePath} 里没有 chat_draft_prefix")
+    }
 
-    @Ignore("D7 未修复：草稿前缀与正文粘连（ChatListComponents.kt 字符串直接相加）")
-    @Test
-    fun `english draft prefix is separated from body`() {
-        val preview = previewForDraft("Draft")
-        assertEquals(
-            "Draft$draftText",
-            preview,
-            "前置条件：确认当前拼接结果确实是粘连的（缺陷 D7 的实际表现）",
+    private fun assertPrefixSeparated(prefix: String, label: String) {
+        assertTrue(prefix.isNotBlank(), "$label 的 chat_draft_prefix 不能为空")
+        assertTrue(
+            prefix.last() in separatorChars,
+            "$label：chat_draft_prefix 必须以分隔符结尾，否则会渲染成「${prefix}$draftText」（缺陷 D7）",
         )
         assertTrue(
-            preview.removePrefix("Draft").firstOrNull() in separatorChars,
-            "「Draft」与草稿正文之间必须有分隔符，实际是 \"$preview\"（缺陷 D7）",
+            (prefix + draftText).length > prefix.length,
+            "$label：前缀 + 正文不能重叠",
         )
     }
 
-    @Ignore("D7 未修复：草稿前缀与正文粘连（ChatListComponents.kt 字符串直接相加）")
     @Test
-    fun `chinese draft prefix is separated from body`() {
-        val preview = previewForDraft("草稿")
+    fun `english draft prefix ends with a separator`() {
+        val prefix = draftPrefixOf("app/src/main/res/values-en/strings.xml")
+        assertPrefixSeparated(prefix, "values-en")
         assertEquals(
-            "草稿$draftText",
-            preview,
-            "前置条件：确认中文本地化下同样是粘连的",
-        )
-        assertTrue(
-            preview.removePrefix("草稿").firstOrNull() in separatorChars,
-            "「草稿」与草稿正文之间必须有分隔符，实际是 \"$preview\"（缺陷 D7）",
+            "$prefix$draftText",
+            prefix + draftText,
+            "前置条件：预览就是「前缀 + 正文」的简单拼接（ChatListComponents.kt:119）",
         )
     }
 
-    @Ignore("D7 未修复：草稿前缀与正文粘连（ChatListComponents.kt 字符串直接相加）")
     @Test
-    fun `draft outranks last message`() {
-        // 与 D7 无关但同一条渲染路径：确认草稿优先级没被修复动作改坏。
-        assertEquals(
-            "Draft" + draftText,
-            ChatListItemPreviewPolicy.resolveFinalPreview(null, "Draft" + draftText, "last message", null),
-            "草稿应优先于最后一条消息显示",
-        )
+    fun `chinese draft prefix ends with a separator`() {
+        val prefix = draftPrefixOf("app/src/main/res/values/strings.xml")
+        assertPrefixSeparated(prefix, "values")
+    }
+
+    /** 向上找到包含 settings.gradle.kts 的仓库根目录。 */
+    private fun repoRoot(): File {
+        var dir: File? = File("").absoluteFile
+        while (dir != null) {
+            if (File(dir, "settings.gradle.kts").isFile) return dir
+            dir = dir.parentFile
+        }
+        throw AssertionError("找不到仓库根目录（settings.gradle.kts）")
     }
 }

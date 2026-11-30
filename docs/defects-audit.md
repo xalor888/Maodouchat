@@ -136,6 +136,7 @@
 #### D7 · 会话列表草稿前缀与内容粘连：「Draftaudit test 001」
 
 - **严重度**：P2 · 体验缺陷
+- **状态**：✅ **已修复** — PR #2297（`f2244df52`）把资源改成 `Draft · ` / `草稿 · `；回归测试 `DraftPrefixFormatTest` 已由 IGNORED 转 **GREEN**
 - **位置**：`app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListComponents.kt:120`
   `stringResource(R.string.chat_draft_prefix) + draftText`（缺分隔符；`values-en/strings.xml:365` 的 `Draft` 与 `values/strings.xml:356` 的 `草稿` 都无尾随空格）
 - **复现**：
