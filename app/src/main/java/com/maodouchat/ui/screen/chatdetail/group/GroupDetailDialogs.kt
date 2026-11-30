@@ -114,10 +114,10 @@ fun MuteMemberDialog(
         )
         label to preset
     }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.group_detail_set_mute)) },
-        text = {
+        title = stringResource(R.string.group_detail_set_mute),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                 Text(member.displayName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 if (GroupMutePolicy.isActiveMute(member.mutedUntil, now)) {
@@ -156,10 +156,10 @@ fun SetTitleDialog(
     onSave: (String) -> Unit
 ) {
     var titleDraft by rememberSaveable { mutableStateOf(member.title.orEmpty()) }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.group_detail_set_title)) },
-        text = {
+        title = stringResource(R.string.group_detail_set_title),
+        content = {
             TextField(
                 value = titleDraft,
                 onValueChange = { titleDraft = it.take(50) },
@@ -263,10 +263,10 @@ fun BotPickerDialog(
     onDismiss: () -> Unit,
     onInviteBot: (String) -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.group_play_invite_bot_title)) },
-        text = {
+        title = stringResource(R.string.group_play_invite_bot_title),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                 if (ownedBots.isEmpty()) {
                     Text(stringResource(R.string.group_play_invite_bot_empty))
