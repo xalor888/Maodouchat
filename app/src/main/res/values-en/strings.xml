@@ -1498,6 +1498,7 @@
     <string name="profile_saving">Saving</string>
     <string name="profile_maodou_id">Maodouchat ID: %1$s</string>
     <string name="profile_id_copied">Full ID copied</string>
+    <string name="profile_id_copy">Copy Maodouchat ID</string>
     <string name="profile_my_qr">My QR code</string>
     <string name="settings_set_username">Set username</string>
     <string name="settings_username_title">Set username</string>

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.QrCode
@@ -50,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
-import com.maodouchat.domain.contacts.UserIdDisplayPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouListCard
@@ -205,22 +205,34 @@ internal fun ProfileCard(
                     )
                     val clipboard = LocalClipboardManager.current
                     val idCopiedMsg = stringResource(R.string.profile_id_copied)
-                    val handle = username?.takeIf { it.isNotBlank() }?.let { "@$it" }
-                        ?: UserIdDisplayPolicy.abbreviate(userId)
-                    Text(
-                        text = stringResource(R.string.profile_maodou_id, handle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalChatPalette.current.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .fillMaxWidth()
                             .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
-                            .clickable {
+                            .clickable(enabled = userId.isNotBlank()) {
                                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(userId))
                                 Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
                             }
-                            .padding(vertical = 12.dp),
-                    )
+                            .padding(vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.profile_maodou_id, userId.ifBlank { "—" }),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalChatPalette.current.textSecondary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                        Icon(
+                            Icons.Outlined.ContentCopy,
+                            contentDescription = stringResource(R.string.profile_id_copy),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier

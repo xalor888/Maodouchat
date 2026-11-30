@@ -1477,6 +1477,7 @@
     <string name="profile_saving">保存中</string>
     <string name="profile_maodou_id">毛豆聊天号：%1$s</string>
     <string name="profile_id_copied">已复制完整 ID</string>
+    <string name="profile_id_copy">复制毛豆聊天号</string>
     <string name="profile_my_qr">我的二维码</string>
     <!-- 用户名设置 -->
     <string name="settings_set_username">设置用户名</string>
