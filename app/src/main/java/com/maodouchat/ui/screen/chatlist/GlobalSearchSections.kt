@@ -51,7 +51,7 @@ internal fun GlobalSearchResultRow(hit: GlobalSearchHit, query: String, onClick:
     val locale = LocalConfiguration.current.locales[0]
     val time = remember(locale, hit.timestamp) { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(Date(hit.timestamp)) }
     Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.Top
     ) {
         Icon(
@@ -66,9 +66,9 @@ internal fun GlobalSearchResultRow(hit: GlobalSearchHit, query: String, onClick:
             },
             contentDescription = null,
             tint = if (hit.semanticScore != null) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textHint,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -134,7 +134,7 @@ internal fun RecentSearchesSection(
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item(key = "header") {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -156,16 +156,16 @@ internal fun RecentSearchesSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onPick(query) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     Icons.Outlined.Search,
                     contentDescription = null,
                     tint = LocalChatPalette.current.textHint,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconDense)
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                 Text(
                     query,
                     style = MaterialTheme.typography.bodyMedium,

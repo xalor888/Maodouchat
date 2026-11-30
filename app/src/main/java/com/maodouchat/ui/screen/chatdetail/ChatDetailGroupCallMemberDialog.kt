@@ -34,6 +34,7 @@ import com.maodouchat.domain.calls.GroupCallPolicy
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.domain.calls.GroupCallMemberFilterPolicy
 import com.maodouchat.domain.messaging.ChatParticipantsPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 群通话成员选择对话框（G78 从 `ChatDetailRoute.kt` 拆出，原 123 行）。
@@ -85,7 +86,7 @@ internal fun ChatDetailGroupCallMemberDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(MaodouDesign.Spacing.xs))
                 Text(
                     stringResource(
                         R.string.call_group_mesh_limit,
@@ -95,7 +96,7 @@ internal fun ChatDetailGroupCallMemberDialog(
                     color = LocalChatPalette.current.textSecondary
                 )
                 if (candidates.size >= 4) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = memberQuery,
                         onValueChange = { onMemberQueryChange(it.take(100)) },
@@ -104,13 +105,13 @@ internal fun ChatDetailGroupCallMemberDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(MaodouDesign.Spacing.sm))
                 if (filteredCallCandidates.isEmpty()) {
                     Text(
                         stringResource(R.string.call_select_members_search_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textHint,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.md)
                     )
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
@@ -133,11 +134,11 @@ internal fun ChatDetailGroupCallMemberDialog(
                                             }
                                         )
                                     }
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = MaodouDesign.Spacing.sm),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Avatar(name = user.displayName, avatarUrl = user.avatar, size = AvatarSize.SM)
-                                Spacer(Modifier.width(12.dp))
+                                Spacer(Modifier.width(MaodouDesign.Spacing.md))
                                 Text(user.displayName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Checkbox(
                                     checked = selected,

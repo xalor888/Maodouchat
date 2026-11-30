@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 密聊的「闸门」态 UI（G184 从 ChatDetailRoute composable 抽出）。
@@ -44,7 +45,7 @@ internal fun SecretNewDeviceRiskLocked(onRegisterClick: () -> Unit) {
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
             Icon(
                 Icons.Outlined.Security,
                 contentDescription = null,
@@ -56,7 +57,7 @@ internal fun SecretNewDeviceRiskLocked(onRegisterClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalChatPalette.current.textSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 32.dp),
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xxl),
             )
             TextButton(onClick = onRegisterClick) {
                 Text(stringResource(R.string.secret_new_device_risk_register), color = MaterialTheme.colorScheme.primary)

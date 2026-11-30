@@ -15,6 +15,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.AnnouncementLevelKind
 import com.maodouchat.domain.messaging.announcementLevelKind
 import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.runtime.Composable
 
 /**
@@ -37,7 +38,7 @@ internal fun ChatListAnnouncementBanner(
             onDismissRequest = { /* 高优先级公告不可跳过，必须确认 */ },
             title = priorityAnnouncement.title.ifBlank { stringResource(R.string.announcement_title_default) },
             content = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     Text(
                         when (levelKind) {
                             AnnouncementLevelKind.EMERGENCY -> stringResource(R.string.announcement_level_emergency)

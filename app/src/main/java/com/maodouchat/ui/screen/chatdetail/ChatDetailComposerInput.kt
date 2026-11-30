@@ -36,6 +36,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.ComposerLengthPolicy
 import com.maodouchat.domain.messaging.ComposerLengthWarning
 import com.maodouchat.ui.component.accessibleHintText
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 
 /**
@@ -108,7 +109,7 @@ internal fun ChatDetailComposerInput(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                 shape = RoundedCornerShape(22.dp)
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -157,7 +158,7 @@ internal fun ChatDetailComposerInput(
                     text = "${fieldValue.text.length}/${ComposerLengthPolicy.MAX_LENGTH}",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (lengthWarning == ComposerLengthWarning.NEAR_LIMIT) UnreadRed else hintColor,
-                    modifier = Modifier.padding(start = 6.dp),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.tight),
                 )
             }
         }

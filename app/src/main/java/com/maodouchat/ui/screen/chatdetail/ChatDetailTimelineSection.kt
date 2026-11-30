@@ -46,6 +46,7 @@ import com.maodouchat.domain.conversation.timelineContentType
 import com.maodouchat.perf.CoalescedScroller
 import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionSettings
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
@@ -80,7 +81,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
     LazyColumn(
         state = listState,
         reverseLayout = true,
-        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = MaodouDesign.Spacing.md),
         // 9.264：TG 式分组密度基线——组内紧凑 3dp，跨组由消息项额外 padding 补到 8dp
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -132,14 +133,14 @@ internal fun BoxScope.ChatDetailTimelineSection(
     if (state.isLoadingOlderMessages) {
         item(key = "older_messages_loading", contentType = "loading") {
             Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.md),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = 2.dp)
             }
         }
     }
-    item(key = "message_list_footer", contentType = "footer") { Spacer(modifier = Modifier.height(8.dp)) }
+    item(key = "message_list_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm)) }
     }
 
     androidx.compose.animation.AnimatedVisibility(
@@ -148,7 +149,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
         exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.9f),
         modifier = Modifier
             .align(Alignment.BottomEnd)
-            .padding(end = 14.dp, bottom = 12.dp)
+            .padding(end = 14.dp, bottom = MaodouDesign.Spacing.md)
     ) {
         Box {
             FloatingActionButton(
@@ -172,7 +173,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 4.dp, y = (-4).dp)
+                        .offset(x = MaodouDesign.Spacing.xs, y = (-4).dp)
                         .size(20.dp)
                         .background(UnreadRed, CircleShape)
                 ) {

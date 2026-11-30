@@ -33,6 +33,7 @@ import com.maodouchat.core.model.BotCommandItem
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.User
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.domain.messaging.MentionPolicy
 import kotlinx.coroutines.flow.filter
@@ -189,10 +190,10 @@ internal fun ComposerPane(
             // 广播频道订阅者：单向只读，仅显示提示条
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = 14.dp)
             ) {
-                Icon(Icons.Outlined.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     readOnlyMessage ?: stringResource(R.string.chat_channel_read_only),
                     style = MaterialTheme.typography.bodyMedium,

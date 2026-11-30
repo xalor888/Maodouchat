@@ -9,10 +9,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 长按弹层的 AI 场景入口：翻译/转写/图片与文件分析（密聊不展示）。
 @Composable
@@ -42,7 +42,7 @@ internal fun ChatDetailMessageAiActions(
             stringResource(R.string.chat_ai_section_context),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.tight)
         )
         contextAiActions.forEach { action ->
             when (action) {

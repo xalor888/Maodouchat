@@ -24,9 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.LiveLocationPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 隐私/位置类横幅：实时位置共享与阅后即焚状态条。
@@ -55,15 +55,15 @@ internal fun LiveLocationSharingBanner(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.sm)
     ) {
         Icon(
             Icons.Outlined.NearMe,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconSmall)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Text(
             text = stringResource(R.string.live_location_sharing_banner, label),
             style = MaterialTheme.typography.bodySmall,
@@ -92,15 +92,15 @@ internal fun DisappearingMessagesBanner(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.07f))
             .clickable(onClick = onChange)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.sm)
     ) {
         Icon(
             Icons.Outlined.VisibilityOff,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconSmall)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Text(
             text = stringResource(R.string.disappear_banner_on, disappearSecondsLabel(seconds)),
             style = MaterialTheme.typography.bodySmall,

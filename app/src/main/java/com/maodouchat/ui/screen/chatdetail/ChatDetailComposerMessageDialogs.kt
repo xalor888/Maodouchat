@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -20,12 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.conversation.PinnedPreview
 import com.maodouchat.domain.conversation.pinnedPreview
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.PrimaryFixed
@@ -61,7 +60,7 @@ internal fun ReportDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 reasons.forEach { reason ->
                     val selected = reason == selectedReason
                     TextButton(
@@ -70,7 +69,7 @@ internal fun ReportDialog(
                             .fillMaxWidth()
                             .background(
                                 color = if (selected) PrimaryFixed.copy(alpha = 0.42f) else Color.Transparent,
-                                shape = RoundedCornerShape(10.dp)
+                                shape = MaodouDesign.DesignShapes.chip
                             )
                     ) {
                         Text(

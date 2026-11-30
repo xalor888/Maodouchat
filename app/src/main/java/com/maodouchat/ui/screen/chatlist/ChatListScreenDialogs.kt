@@ -13,13 +13,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.conversation.SecretChatPolicy
 import com.maodouchat.domain.conversation.copyableName
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import ui.feice.mochi.basic.MochiToastState
 
 /**
@@ -179,7 +179,7 @@ internal fun ChatListScreenDialogs(
             onDismissRequest = { onShowThirdPartyServerDialogChange(false)},
             title = stringResource(R.string.home_third_server_title),
             content = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     Text(
                         stringResource(
                             R.string.home_third_server_body,

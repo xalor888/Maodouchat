@@ -68,6 +68,7 @@ import com.maodouchat.R
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.OnlineGreen
 import com.maodouchat.ui.theme.Outline
@@ -102,7 +103,7 @@ internal fun ChatDetailReadReceiptsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -112,37 +113,37 @@ internal fun ChatDetailReadReceiptsSheet(
                 )
                 if (totalCount > 0 && !isLoading) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaodouDesign.DesignShapes.control,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                        modifier = Modifier.padding(start = 8.dp)
+                        modifier = Modifier.padding(start = MaodouDesign.Spacing.sm)
                     ) {
                         Text(
                             stringResource(R.string.chat_read_details_ratio, readCount, totalCount),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
                         )
                     }
                     if (totalCount > readCount) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = MaodouDesign.DesignShapes.control,
                             color = LocalChatPalette.current.unreadRed.copy(alpha = 0.10f),
-                            modifier = Modifier.padding(start = 6.dp)
+                            modifier = Modifier.padding(start = MaodouDesign.Spacing.tight)
                         ) {
                             Text(
                                 stringResource(R.string.chat_read_details_unread, totalCount - readCount),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = LocalChatPalette.current.unreadRed,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
                             )
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Column(
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 if (totalCount > 0 && !isLoading) {
                     // 顶部进度条
@@ -179,8 +180,8 @@ internal fun ChatDetailReadReceiptsSheet(
                 }
                 if (isLoading) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Text(stringResource(R.string.chat_loading), color = MaterialTheme.colorScheme.secondary)
                     }
                 } else if (receipts.isEmpty()) {
@@ -205,7 +206,7 @@ internal fun ChatDetailReadReceiptsSheet(
                                 avatarUrl = receipt.avatar,
                                 size = AvatarSize.SM
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(receipt.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -56,7 +55,7 @@ internal fun ChatFolderStrip(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            .padding(start = MaodouDesign.Spacing.md, end = MaodouDesign.Spacing.xs, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
@@ -64,7 +63,7 @@ internal fun ChatFolderStrip(
                 .weight(1f)
                 .horizontalScroll(scroll),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
         ) {
             FolderChip(stringResource(R.string.chat_folder_all), selectedFolderId.isNullOrBlank(), 0) {
                 onSelectFolder(null)
@@ -104,7 +103,7 @@ internal fun ChatFolderStrip(
                 }
             }
         }
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.xs))
         IconButton(
             onClick = onCreate,
             modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)
@@ -150,13 +149,13 @@ internal fun FolderChip(label: String, selected: Boolean, badge: Int, onClick: (
     )
     Box(
         modifier = Modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
+            .clip(MaodouDesign.DesignShapes.pill)
             .clickable(role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = MaodouDesign.DesignShapes.pill,
             color = containerColor,
             border = BorderStroke(
                 width = if (selected) 1.dp else 0.75.dp,
@@ -168,7 +167,7 @@ internal fun FolderChip(label: String, selected: Boolean, badge: Int, onClick: (
             )
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.tight),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -181,7 +180,7 @@ internal fun FolderChip(label: String, selected: Boolean, badge: Int, onClick: (
                     color = contentColor
                 )
                 if (badge > 0) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                     Surface(
                         shape = CircleShape,
                         color = if (selected) {
@@ -191,7 +190,7 @@ internal fun FolderChip(label: String, selected: Boolean, badge: Int, onClick: (
                         }
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = 1.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

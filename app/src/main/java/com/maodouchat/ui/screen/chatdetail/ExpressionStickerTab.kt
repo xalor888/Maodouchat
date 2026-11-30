@@ -29,6 +29,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.StickerCatalog
 import com.maodouchat.domain.messaging.StickerPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 
@@ -48,7 +49,7 @@ internal fun ColumnScope.ExpressionStickerTab(
         onValueChange = { stickerQuery = it.take(64) },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 6.dp),
+            .padding(bottom = MaodouDesign.Spacing.tight),
         singleLine = true,
         placeholder = { Text(stringResource(R.string.sticker_search_hint)) },
         textStyle = MaterialTheme.typography.bodySmall,
@@ -62,7 +63,7 @@ internal fun ColumnScope.ExpressionStickerTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
         ) {
             StickerPackChip(
                 label = stringResource(R.string.sticker_pack_recent),
@@ -77,7 +78,7 @@ internal fun ColumnScope.ExpressionStickerTab(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
     }
     val displayItems = stickerState.displayItems
     if (displayItems.isEmpty()) {

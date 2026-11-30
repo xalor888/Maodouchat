@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CameraAlt
@@ -56,6 +55,7 @@ import com.maodouchat.ui.component.rememberSecretPageWatermarkPayload
 import com.maodouchat.ui.component.secretPageBlindWatermark
 import com.maodouchat.ui.screen.chatdetail.GroupDetailViewModel
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -192,7 +192,7 @@ fun GroupEditScreen(
                             saveEnabled = nicknameDraft.trim() != state.myNickname
                         )
                     }
-                    item(key = "edit_footer", contentType = "footer") { Spacer(modifier = Modifier.height(24.dp)) }
+                    item(key = "edit_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl)) }
                 }
             }
         }
@@ -212,9 +212,9 @@ fun GroupEditAvatar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(vertical = 24.dp),
+            .padding(vertical = MaodouDesign.Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
     ) {
         Box(
             modifier = Modifier
@@ -241,7 +241,7 @@ fun GroupEditAvatar(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .size(26.dp)
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primary, MaodouDesign.DesignShapes.small)
                         .padding(5.dp)
                 )
             }

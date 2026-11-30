@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.AiSummaryScope
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 // AI 摘要的授权确认与结果展示对话框；所需输入全经参数传入。
 @Composable
@@ -36,7 +37,7 @@ internal fun AiConsentDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_ai_consent_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 Text(
                     stringResource(R.string.chat_ai_consent_data),
                     style = MaterialTheme.typography.bodyMedium,
@@ -71,7 +72,7 @@ internal fun AiSummaryDialog(
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     Text(stringResource(R.string.chat_ai_summary_title))
                 }
                 if (messageCount > 0) {
@@ -86,7 +87,7 @@ internal fun AiSummaryDialog(
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(stringResource(R.string.chat_ai_summary_disclaimer), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)

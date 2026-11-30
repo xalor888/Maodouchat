@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Search
@@ -44,6 +43,7 @@ import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouEmptyState
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * Dedicated inline chat search state: recent search history + grouped results (Contacts / Groups / Messages).
@@ -71,7 +71,7 @@ internal fun ChatListSearchOverlay(
             .fillMaxSize()
             .imePadding(),
         contentPadding = PaddingValues(
-            top = 4.dp,
+            top = MaodouDesign.Spacing.xs,
             bottom = when {
                 !bottomBarOverlays -> navigationBarInset + 12.dp
                 floatingDock -> FloatingBottomBarContentPadding
@@ -85,7 +85,7 @@ internal fun ChatListSearchOverlay(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -98,7 +98,7 @@ internal fun ChatListSearchOverlay(
                         MaodouButton(
                             onClick = onClearRecents,
                             style = MaodouButtonStyle.Text,
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                         ) {
                             Text(stringResource(R.string.global_search_recent_clear))
                         }
@@ -108,9 +108,9 @@ internal fun ChatListSearchOverlay(
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
                     ) {
                         recentQueries.forEach { term ->
                             AssistChip(
@@ -120,7 +120,7 @@ internal fun ChatListSearchOverlay(
                                     Icon(
                                         Icons.Outlined.History,
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                                     )
                                 }
                             )
@@ -131,18 +131,18 @@ internal fun ChatListSearchOverlay(
 
             item(key = "global-search-shortcut") {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaodouDesign.DesignShapes.pill,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md)
                         .clickable { onOpenGlobalSearch() }
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 56.dp)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -150,7 +150,7 @@ internal fun ChatListSearchOverlay(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.global_search_title),
@@ -271,7 +271,7 @@ internal fun ChatListSearchOverlay(
         }
 
         item(key = "deep-search-cta") {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             MaodouButton(
                 onClick = {
                     RecentSearches.push(context, trimmed)
@@ -280,11 +280,11 @@ internal fun ChatListSearchOverlay(
                 style = MaodouButtonStyle.Tonal,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
-                    .padding(horizontal = 16.dp)
+                    .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
+                    .padding(horizontal = MaodouDesign.Spacing.lg)
             ) {
-                Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.global_search_title))
             }
         }
@@ -298,6 +298,6 @@ private fun SearchGroupHeader(title: String) {
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+        modifier = Modifier.padding(start = MaodouDesign.Spacing.lg, end = MaodouDesign.Spacing.lg, top = MaodouDesign.Spacing.md, bottom = MaodouDesign.Spacing.xs)
     )
 }

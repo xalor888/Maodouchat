@@ -49,6 +49,7 @@ import com.maodouchat.domain.messaging.VoiceMessageDuration
 import com.maodouchat.domain.messaging.parsedLocation
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.MediaCache
 // MediaCenter 的文件/语音/位置/链接列表簇：从 MediaCenterCategoryContent 拆出的同包行组件。
 @OptIn(ExperimentalFoundationApi::class)
@@ -81,11 +82,11 @@ internal fun FileList(
                             else Toast.makeText(context, exportNeedsCache, Toast.LENGTH_SHORT).show()
                         }
                     )
-                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Outlined.Description, stringResource(R.string.message_preview_file), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(34.dp))
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(
                         // 1.320：搜索时高亮匹配文件名
@@ -136,7 +137,7 @@ internal fun VoiceList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpenMessage(message.id) }
-                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -145,7 +146,7 @@ internal fun VoiceList(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(34.dp)
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.message_preview_voice),
@@ -201,7 +202,7 @@ internal fun LocationList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpenMessage(message.id) }
-                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -210,7 +211,7 @@ internal fun LocationList(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(34.dp)
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = label,
@@ -248,11 +249,11 @@ internal fun LinkList(items: List<MediaCenterItem>, onOpenMessage: (String) -> U
         items(items, key = { "${it.message.id}:${it.linkUrl}" }, contentType = { "link" }) { item ->
             val url = item.linkUrl.orEmpty()
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { openWebLink(context, url) }.padding(horizontal = 16.dp, vertical = 13.dp),
+                modifier = Modifier.fillMaxWidth().clickable { openWebLink(context, url) }.padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.Link, stringResource(R.string.media_center_links), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.width(12.dp))
+                Icon(Icons.Outlined.Link, stringResource(R.string.media_center_links), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
+                Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Column(Modifier.weight(1f)) {
                     // 1.320：搜索时高亮匹配域名/链接
                     Text(
@@ -270,7 +271,7 @@ internal fun LinkList(items: List<MediaCenterItem>, onOpenMessage: (String) -> U
                 IconButton(onClick = { onOpenMessage(item.message.id) }) {
                     Icon(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.media_center_open_message), tint = LocalChatPalette.current.textSecondary)
                 }
-                Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.media_center_open_link), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.media_center_open_link), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 56.dp))
         }

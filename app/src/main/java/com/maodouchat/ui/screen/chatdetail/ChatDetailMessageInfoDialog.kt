@@ -15,10 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 消息详情（长按操作面板 → 消息详情）：发送者、发送/编辑时间、转发/回复来源与消息 ID。
@@ -39,7 +39,7 @@ internal fun ChatDetailMessageInfoDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_message_info)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                 InfoRow(
                     stringResource(R.string.chat_message_info_sender),
                     if (isOwn) stringResource(R.string.chat_message_info_you)

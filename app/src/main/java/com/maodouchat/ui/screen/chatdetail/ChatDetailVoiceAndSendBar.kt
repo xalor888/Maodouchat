@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.component.accessibleSecondaryText
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 
 /**
@@ -103,15 +104,15 @@ if (isRecording) {
             ),
             style = MaterialTheme.typography.labelSmall,
             color = if (holdCancelArmed) UnreadRed else accessibleSecondaryText(),
-            modifier = Modifier.padding(end = 4.dp, bottom = 2.dp)
+            modifier = Modifier.padding(end = MaodouDesign.Spacing.xs, bottom = 2.dp)
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onRecordCancel, modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondary, CircleShape)) {
-                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_cancel_recording), tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(20.dp))
+            IconButton(onClick = onRecordCancel, modifier = Modifier.size(MaodouDesign.Size.controlTile).background(MaterialTheme.colorScheme.secondary, CircleShape)) {
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_cancel_recording), tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
             }
-            Spacer(modifier = Modifier.width(4.dp))
-            IconButton(onClick = onRecordStop, modifier = Modifier.size(40.dp).background(UnreadRed, CircleShape)) {
-                Icon(Icons.Outlined.Mic, contentDescription = stringResource(R.string.chat_stop_recording), tint = Color.White, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+            IconButton(onClick = onRecordStop, modifier = Modifier.size(MaodouDesign.Size.controlTile).background(UnreadRed, CircleShape)) {
+                Icon(Icons.Outlined.Mic, contentDescription = stringResource(R.string.chat_stop_recording), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
             }
         }
     }
@@ -158,7 +159,7 @@ if (isRecording) {
             Icons.AutoMirrored.Outlined.Send,
             contentDescription = stringResource(R.string.chat_send),
             tint = if (isSending) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
         )
     }
 } else {
@@ -221,7 +222,7 @@ if (isRecording) {
             Icons.Outlined.Mic,
             contentDescription = stringResource(R.string.chat_hold_to_talk),
             tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
         )
     }
 }

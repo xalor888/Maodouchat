@@ -13,11 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.MessageBatchDeletePolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 批量删除确认对话框（G86 从 `ChatDetailRoute.kt` 拆出，原 50 行）。
@@ -63,7 +63,7 @@ internal fun ChatDetailBatchDeleteDialog(
                         stringResource(R.string.chat_batch_delete_skipped_others, batch.skippedCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textSecondary,
-                        modifier = Modifier.padding(top = 6.dp)
+                        modifier = Modifier.padding(top = MaodouDesign.Spacing.tight)
                     )
                 }
                 if (batch.cappedOut > 0) {
@@ -71,7 +71,7 @@ internal fun ChatDetailBatchDeleteDialog(
                         stringResource(R.string.chat_batch_delete_capped, batch.cappedOut),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textSecondary,
-                        modifier = Modifier.padding(top = 6.dp)
+                        modifier = Modifier.padding(top = MaodouDesign.Spacing.tight)
                     )
                 }
             }

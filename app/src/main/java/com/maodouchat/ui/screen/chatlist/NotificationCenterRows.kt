@@ -43,7 +43,6 @@ import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.MaodouDimens
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
@@ -52,7 +51,7 @@ internal fun DayHeader(dayTitle: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f))
-            .padding(horizontal = MaodouDimens.ScreenPadding, vertical = 8.dp),
+            .padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = MaodouDesign.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(dayTitle, style = MaterialTheme.typography.labelMedium, color = LocalChatPalette.current.textSecondary, fontWeight = FontWeight.Medium)
@@ -90,7 +89,7 @@ internal fun NotificationRow(
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = MaodouDimens.ScreenPadding),
+                    .padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Icon(
@@ -110,7 +109,7 @@ internal fun NotificationRow(
                     if (onLongClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
                     else Modifier.clickable(onClick = onClick)
                 )
-                .padding(horizontal = MaodouDimens.ScreenPadding, vertical = 12.dp),
+                .padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = MaodouDesign.Spacing.md),
             verticalAlignment = Alignment.Top
         ) {
             Box(
@@ -122,7 +121,7 @@ internal fun NotificationRow(
             ) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -137,18 +136,18 @@ internal fun NotificationRow(
                         modifier = Modifier.weight(1f)
                     )
                     if (item.count > 1) {
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
                         ) {
                             Text("${item.count}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     Text(
                         notifRelativeTime(item.updatedAt),
                         style = MaterialTheme.typography.labelSmall,
@@ -179,12 +178,12 @@ internal fun NotificationRow(
                 }
             }
             if (!item.read) {
-                Box(modifier = Modifier.padding(top = 8.dp, start = 6.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                Box(modifier = Modifier.padding(top = MaodouDesign.Spacing.sm, start = MaodouDesign.Spacing.tight).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
             }
             Spacer(modifier = Modifier.width(0.dp))
             // MD3 最小触达 48dp：此前 28dp，删除图标周围的点击会落到整行（误进会话）。
-            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.common_delete), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(16.dp))
+            IconButton(onClick = onDismiss, modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)) {
+                Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.common_delete), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
             }
         }
     }

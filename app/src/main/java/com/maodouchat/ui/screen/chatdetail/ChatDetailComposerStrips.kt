@@ -29,6 +29,7 @@ import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.ui.component.ReplyTargetBar
 import com.maodouchat.ui.component.TypingPresence
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * G353：输入区上方的「状态条带」从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）——
@@ -49,8 +50,8 @@ internal fun ChatDetailComposerStrips(
     val context = LocalContext.current
     // 加载指示器
     if (state.isLoading) {
-        Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+        Box(modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
         }
     }
 
@@ -99,8 +100,8 @@ internal fun ChatDetailComposerStrips(
 
     // 发送中指示器
     if (state.isSending) {
-        Box(modifier = Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+        Box(modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.sm), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
         }
     }
 
@@ -124,7 +125,7 @@ internal fun ChatDetailComposerStrips(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
             ) {
                 Text(
                     text = stringResource(R.string.chat_group_muted_until, formatMuteRemaining(context, remaining)),
@@ -176,6 +177,6 @@ internal fun ChatDetailComposerStrips(
     // 打字中微动效指示器 (Murexide / Telegram 风格悬浮指示)
     TypingPresence(
         visible = state.typingContact != null,
-        modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
+        modifier = Modifier.padding(start = MaodouDesign.Spacing.lg, bottom = MaodouDesign.Spacing.xs)
     )
 }

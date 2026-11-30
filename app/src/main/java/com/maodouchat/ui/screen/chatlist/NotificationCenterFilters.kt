@@ -10,12 +10,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ExploreRelativeTimeBucket
 import com.maodouchat.domain.conversation.NotifFilter
 import com.maodouchat.domain.conversation.relativeTimeBucket
 import com.maodouchat.domain.messaging.StringBucket
+import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -35,8 +35,8 @@ internal fun NotificationFilterStrip(
     )
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
     ) {
         options.forEach { (filter, label) ->
             FilterChip(

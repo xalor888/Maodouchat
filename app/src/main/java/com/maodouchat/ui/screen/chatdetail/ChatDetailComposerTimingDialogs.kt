@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Schedule
@@ -37,6 +36,7 @@ import com.maodouchat.domain.messaging.QuietHoursPreset
 import com.maodouchat.domain.messaging.QuietHoursPresetLabelKind
 import com.maodouchat.domain.messaging.quietHoursPresetLabelKind
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextSecondary
@@ -52,7 +52,7 @@ internal fun ChatQuietHoursDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_quiet_hours_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                 Text(
                     stringResource(
                         if (enabled) R.string.chat_quiet_hours_active_summary
@@ -69,7 +69,7 @@ internal fun ChatQuietHoursDialog(
                             .fillMaxWidth()
                             .background(
                                 if (selected) Primary.copy(alpha = 0.12f) else Color.Transparent,
-                                RoundedCornerShape(10.dp)
+                                MaodouDesign.DesignShapes.chip
                             )
                     ) {
                         Text(stringResource(quietHoursPresetLabelRes(preset)), color = if (selected) Primary else OnSurface, modifier = Modifier.fillMaxWidth())
@@ -118,7 +118,7 @@ internal fun DisappearingMessagesDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.disappear_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                 Text(
                     text = stringResource(R.string.disappear_desc),
                     style = MaterialTheme.typography.bodySmall,
@@ -129,7 +129,7 @@ internal fun DisappearingMessagesDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textHint
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                 options.forEach { seconds ->
                     val selected = seconds == selectedSeconds
                     Row(
@@ -137,15 +137,15 @@ internal fun DisappearingMessagesDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(enabled = !isUpdating) { onSelect(seconds) }
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = MaodouDesign.Spacing.sm)
                     ) {
                         Icon(
                             imageVector = if (seconds == 0) Icons.Outlined.Schedule else Icons.Outlined.VisibilityOff,
                             contentDescription = null,
                             tint = if (selected) Primary else TextSecondary,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense)
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                         Text(
                             text = disappearSecondsLabel(seconds),
                             style = MaterialTheme.typography.bodyMedium,
@@ -157,7 +157,7 @@ internal fun DisappearingMessagesDialog(
                                 Icons.Filled.Check,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense)
                             )
                         }
                     }
@@ -165,8 +165,8 @@ internal fun DisappearingMessagesDialog(
                 if (isUpdating) {
                     CircularProgressIndicator(
                         modifier = Modifier
-                            .padding(top = 4.dp)
-                            .size(16.dp),
+                            .padding(top = MaodouDesign.Spacing.xs)
+                            .size(MaodouDesign.Size.iconSmall),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.primary
                     )

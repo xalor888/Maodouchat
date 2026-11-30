@@ -55,6 +55,7 @@ import com.maodouchat.domain.messaging.AiTaskFilter
 import com.maodouchat.domain.messaging.aiTaskDueLabel
 import com.maodouchat.domain.messaging.isAiTaskOverdue
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import java.text.DateFormat
 import java.util.Date
 // AI 任务的行组件簇：从 AiTasksScreen 拆出的同包行组件（筛选条/任务行/元信息/空状态）。
@@ -71,7 +72,7 @@ internal fun AiTaskFilterStrip(
     )
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEach { (filter, label) ->
@@ -119,7 +120,7 @@ internal fun AiTaskRow(
             .fillMaxWidth()
             .animateContentSize(animationSpec = tween(220))
             .background(rowColor)
-            .padding(start = 8.dp, top = 10.dp, end = 4.dp, bottom = 10.dp),
+            .padding(start = MaodouDesign.Spacing.sm, top = MaodouDesign.Spacing.compact, end = MaodouDesign.Spacing.xs, bottom = MaodouDesign.Spacing.compact),
         verticalAlignment = Alignment.Top
     ) {
         val impulse by animateFloatAsState(
@@ -172,12 +173,12 @@ internal fun AiTaskRow(
         }
         if (isMutating) {
             Box(modifier = Modifier.size(if (task.dueAt != null) 80.dp else 40.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
             }
         } else {
             Row {
                 if (task.dueAt != null) {
-                    IconButton(onClick = onAddToCalendar, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = onAddToCalendar, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                         Icon(
                             Icons.Outlined.CalendarMonth,
                             contentDescription = stringResource(R.string.ai_tasks_add_to_calendar),
@@ -185,7 +186,7 @@ internal fun AiTaskRow(
                         )
                     }
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                     Icon(
                         Icons.Outlined.DeleteOutline,
                         contentDescription = stringResource(R.string.ai_tasks_delete),
@@ -241,16 +242,16 @@ internal fun AiTasksEmptyState(modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 32.dp)
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xxl)
         ) {
             Icon(Icons.Outlined.Checklist, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(44.dp))
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 stringResource(R.string.ai_tasks_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
             Text(
                 stringResource(R.string.ai_tasks_empty_body),
                 style = MaterialTheme.typography.bodyMedium,

@@ -36,6 +36,7 @@ import com.maodouchat.domain.messaging.aiClassifyCategoryKind
 import com.maodouchat.domain.messaging.classifyProgressFraction
 import com.maodouchat.domain.messaging.classifyResultText
 import com.maodouchat.domain.messaging.conversationProfileText
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** AI 画像与洞察对话框：会话画像、周报、消息分类。所需输入全经参数传入。 */
 // B4：会话画像对话框（本地统计 + 可选叙事摘要）
@@ -53,8 +54,8 @@ internal fun ConversationProfileDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_conversation_profile_title))
             }
         },
@@ -65,7 +66,7 @@ internal fun ConversationProfileDialog(
                 profile == null -> Text(stringResource(R.string.chat_ai_profile_no_data), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                 else -> Column(
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                 ) {
                     Text(
                         stringResource(
@@ -157,8 +158,8 @@ internal fun WeeklyReportDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_weekly_report_title))
             }
         },
@@ -169,7 +170,7 @@ internal fun WeeklyReportDialog(
                 report == null -> Text(stringResource(R.string.chat_ai_weekly_report_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)
                 else -> Column(
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                 ) {
                     Text(report.report, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
@@ -209,8 +210,8 @@ internal fun MessageClassifyDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.ai_enhance_classify_title))
             }
         },
@@ -221,7 +222,7 @@ internal fun MessageClassifyDialog(
                 categories.isEmpty() -> Text(stringResource(R.string.ai_enhance_classify_empty), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                 else -> Column(
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     Text(
                         stringResource(R.string.ai_enhance_classify_hint),

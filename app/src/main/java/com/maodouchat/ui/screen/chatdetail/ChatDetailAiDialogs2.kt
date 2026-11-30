@@ -37,6 +37,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.AiFileAnalysisMode
 import com.maodouchat.core.model.AiImageAnalysisMode
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** 图片/文件分析对话框：分析模式选择、提问输入与结果展示。所需输入全经参数传入。 */
 
@@ -50,8 +51,8 @@ internal fun AiImageAnalysisModeDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_image_title))
             }
         },
@@ -71,10 +72,10 @@ internal fun AiImageAnalysisModeDialog(
                     TextButton(
                         onClick = { onSelect(mode) },
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.compact)
                     ) {
                         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(mode.localizedLabel(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             Text(description,
@@ -86,9 +87,9 @@ internal fun AiImageAnalysisModeDialog(
                         }
                     }
                 }
-                HorizontalDivider(modifier = Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                HorizontalDivider(modifier = Modifier.padding(top = MaodouDesign.Spacing.tight), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                 Text(stringResource(R.string.chat_ai_image_privacy),
-                    modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp),
+                    modifier = Modifier.padding(top = MaodouDesign.Spacing.compact, start = MaodouDesign.Spacing.sm, end = MaodouDesign.Spacing.sm),
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textHint
                 )
@@ -110,8 +111,8 @@ internal fun AiImageAnalysisResultDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     Text(stringResource(R.string.chat_ai_image_result_title))
                 }
                 Text(mode.localizedLabel(), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)
@@ -120,7 +121,7 @@ internal fun AiImageAnalysisResultDialog(
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
             ) {
                 Text(result, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
@@ -146,13 +147,13 @@ internal fun AiFileAnalysisModeDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_file_title))
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                 if (fileName.isNotBlank()) {
                     Text(fileName, style = MaterialTheme.typography.labelMedium, color = LocalChatPalette.current.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
@@ -163,20 +164,20 @@ internal fun AiFileAnalysisModeDialog(
                     TextButton(
                         onClick = { onSelect(mode) },
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.compact)
                     ) {
                         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(mode.localizedLabel(), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface)
                             Text(description, style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                HorizontalDivider(modifier = Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                HorizontalDivider(modifier = Modifier.padding(top = MaodouDesign.Spacing.tight), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                 Text(
                     stringResource(R.string.chat_ai_file_privacy),
-                    modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp),
+                    modifier = Modifier.padding(top = MaodouDesign.Spacing.compact, start = MaodouDesign.Spacing.sm, end = MaodouDesign.Spacing.sm),
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textHint
                 )
@@ -198,7 +199,7 @@ internal fun AiFileQuestionDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_ai_file_question_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
                 if (fileName.isNotBlank()) {
                     Text(fileName, style = MaterialTheme.typography.labelMedium, color = LocalChatPalette.current.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -209,8 +210,7 @@ internal fun AiFileQuestionDialog(
                     minLines = 3,
                     maxLines = 6,
                     placeholder = { Text(stringResource(R.string.chat_ai_file_question_placeholder)) },
-                    supportingText = { Text("${question.length}/500") }
-                )
+                    supportingText = { Text("${question.length}/500") })
             }
         },
         confirmButton = {
@@ -235,8 +235,8 @@ internal fun AiFileAnalysisResultDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     Text(stringResource(R.string.chat_ai_file_result_title))
                 }
                 Text(
@@ -251,7 +251,7 @@ internal fun AiFileAnalysisResultDialog(
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
             ) {
                 Text(result, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))

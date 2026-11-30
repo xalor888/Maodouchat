@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +47,7 @@ import com.maodouchat.domain.messaging.forwardPreviewText
 import android.widget.Toast
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextSecondary
 import com.maodouchat.ui.screen.chatdetail.forwardTargetName
@@ -111,7 +111,7 @@ internal fun ChatDetailForwardPicker(
                 Text(stringResource(R.string.chat_no_forward_targets), color = MaterialTheme.colorScheme.secondary)
             } else {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())
                 ) {
                     // 1.164：转发内容预览（最多显示 3 条，其余折叠为数量提示）
@@ -126,8 +126,8 @@ internal fun ChatDetailForwardPicker(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
-                                .background(LocalChatPalette.current.systemMessageBackground.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .background(LocalChatPalette.current.systemMessageBackground.copy(alpha = 0.5f), MaodouDesign.DesignShapes.chip)
+                                .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.tight)
                         ) {
                             Text(
                                 previewText,
@@ -196,7 +196,7 @@ internal fun ChatDetailForwardPicker(
                         // 1.159：最近会话快捷选择（顶部 6 个，点击勾选/取消）
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             filteredForwardTargets.take(ForwardPreviewPolicy.RECENT_CHIPS_MAX).forEach { recentChat ->
@@ -234,8 +234,8 @@ internal fun ChatDetailForwardPicker(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     if (selectedForwardChatIds.contains(chat.id)) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                                     }
                                     Text(forwardTargetName(context, chat, state.currentUserId), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
                                     if (secretSource && fwlEnabled && !whitelisted) {

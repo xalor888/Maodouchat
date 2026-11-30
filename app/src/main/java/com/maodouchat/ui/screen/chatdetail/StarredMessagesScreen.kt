@@ -71,6 +71,7 @@ import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.component.ShimmerBox
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,11 +157,11 @@ fun StarredMessagesScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.surface)
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md)
                     ) {
                         ShimmerBox(modifier = Modifier.size(36.dp), cornerRadius = 18.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                             ShimmerBox(modifier = Modifier.width(120.dp).height(14.dp))
                             ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(12.dp))
                         }
@@ -188,7 +189,7 @@ fun StarredMessagesScreen(
                     placeholder = { Text(stringResource(R.string.starred_search_hint)) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                 )
                 if (filteredMessages.isEmpty()) {
                     EmptyState(
@@ -277,11 +278,11 @@ private fun StarredMessageRow(
                 if (onCopy != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onCopy)
                 else Modifier.clickable(onClick = onClick)
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.Top
     ) {
         Avatar(name = senderName, size = AvatarSize.SM)
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(senderName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -289,7 +290,7 @@ private fun StarredMessageRow(
                     onClick = onUnstar,
                     modifier = Modifier.size(24.dp)
                 ) {
-                    Icon(Icons.Filled.Star, contentDescription = stringResource(R.string.starred_unstar), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Star, contentDescription = stringResource(R.string.starred_unstar), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                 }
             }
             if (!chatTitle.isNullOrBlank()) {

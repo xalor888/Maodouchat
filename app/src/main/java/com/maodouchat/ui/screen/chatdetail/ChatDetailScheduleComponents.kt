@@ -58,6 +58,7 @@ import com.maodouchat.domain.messaging.ScheduledMessageDisplay
 import com.maodouchat.domain.messaging.ScheduledMessageFilterPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.core.model.ScheduledMessage
+import com.maodouchat.ui.theme.MaodouDesign
 internal fun formatScheduleTime(millis: Long): String =
     ChatDateDisplay.formatMonthDayTime(millis, java.util.Locale.getDefault())
 
@@ -75,7 +76,7 @@ internal fun ScheduledMessagesBanner(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f))
             .clickable(onClick = onViewAll)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -100,7 +101,7 @@ internal fun ScheduledMessagesBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp)
+                    .padding(top = MaodouDesign.Spacing.xs)
             ) {
                 Icon(
                     Icons.Default.Schedule,
@@ -108,7 +109,7 @@ internal fun ScheduledMessagesBanner(
                     tint = LocalChatPalette.current.textSecondary,
                     modifier = Modifier.size(14.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.text,
@@ -163,14 +164,14 @@ internal fun ScheduledMessagesListSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                 .navigationBarsPadding()
         ) {
             Text(
                 text = stringResource(R.string.schedule_pending_title, items.size),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(bottom = MaodouDesign.Spacing.sm)
             )
             // 1.174：全部取消
             if (items.isNotEmpty()) {
@@ -186,7 +187,7 @@ internal fun ScheduledMessagesListSheet(
                     placeholder = { Text(stringResource(R.string.schedule_search_hint)) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp)
+                        .padding(bottom = MaodouDesign.Spacing.sm)
                 )
             }
             if (filteredItems.isEmpty()) {
@@ -194,7 +195,7 @@ internal fun ScheduledMessagesListSheet(
                     text = stringResource(R.string.schedule_search_empty),
                     color = LocalChatPalette.current.textSecondary,
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(vertical = 16.dp)
+                    modifier = Modifier.padding(vertical = MaodouDesign.Spacing.lg)
                 )
             } else {
                 Column(
@@ -208,15 +209,15 @@ internal fun ScheduledMessagesListSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp)
+                                .padding(vertical = MaodouDesign.Spacing.tight)
                         ) {
                             Icon(
                                 Icons.Default.Schedule,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = item.text,
@@ -254,11 +255,11 @@ internal fun ScheduledMessagesListSheet(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
             TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.common_close))
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         }
     }
 

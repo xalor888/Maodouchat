@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.MessageReminderPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.core.model.ScheduledMessagePolicy
@@ -73,7 +74,7 @@ internal fun ScheduleSendDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(titleRes)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                 // 1.43：重排时编辑文案
                 if (onTextEdited != null) {
                     OutlinedTextField(
@@ -119,12 +120,12 @@ internal fun ScheduleSendDialog(
                 ) {
                     Text(stringResource(R.string.schedule_custom), color = MaterialTheme.colorScheme.primary)
                 }
-                androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.textHint.copy(alpha = 0.3f), modifier = Modifier.padding(vertical = 4.dp))
+                androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.textHint.copy(alpha = 0.3f), modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs))
                 Text(
                     stringResource(R.string.schedule_repeat_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = LocalChatPalette.current.textSecondary,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.xs, top = MaodouDesign.Spacing.xs)
                 )
                 // 1.07：重复定时（每日/每周）；1.21：应用所选次数；1.62：工作日重复
                 TextButton(
@@ -143,9 +144,9 @@ internal fun ScheduleSendDialog(
                     stringResource(R.string.schedule_repeat_count_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = LocalChatPalette.current.textSecondary,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.xs, top = MaodouDesign.Spacing.xs)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm), modifier = Modifier.fillMaxWidth()) {
                     listOf(3, 7, 30, 0).forEach { count ->
                         TextButton(
                             onClick = { repeatCountChoice = count },
@@ -187,7 +188,7 @@ internal fun MessageReminderTimeDialog(
                 R.string.schedule_delay_12h, R.string.schedule_delay_24h, R.string.schedule_delay_2d,
                 R.string.schedule_delay_3d, R.string.schedule_delay_7d
             )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                 delays.zip(labels).forEach { (delayMs, labelRes) ->
                     TextButton(
                         onClick = { onPick(delayMs) },
