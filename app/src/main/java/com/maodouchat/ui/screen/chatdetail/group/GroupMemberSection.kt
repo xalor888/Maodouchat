@@ -148,11 +148,13 @@ fun MemberRow(
                     )
                 }
                 DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.group_detail_set_title)) },
-                        onClick = { actionsExpanded = false; onSetTitle() },
-                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }
-                    )
+                    if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.group_detail_set_title)) },
+                            onClick = { actionsExpanded = false; onSetTitle() },
+                            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }
+                        )
+                    }
                     if (GroupMemberActionPolicy.canManageMemberRole(isOwner, isMe, member.role)) {
                         DropdownMenuItem(
                             text = {

@@ -904,6 +904,37 @@ class GroupOwnershipRouteTest {
         }
         assertEquals(HttpStatusCode.OK, promoteSecondAdmin.status)
 
+        val adminSetsOwnerTitle = client.put("/api/chats/$chatId/members/u1/title") {
+            header(HttpHeaders.Authorization, "Bearer $targetToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Owner tag"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, adminSetsOwnerTitle.status, adminSetsOwnerTitle.bodyAsText())
+        assertTrue(adminSetsOwnerTitle.bodyAsText().contains("GROUP_OWNER_PROTECTED"), adminSetsOwnerTitle.bodyAsText())
+
+        val adminSetsPeerTitle = client.put("/api/chats/$chatId/members/u3/title") {
+            header(HttpHeaders.Authorization, "Bearer $targetToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Peer tag"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, adminSetsPeerTitle.status, adminSetsPeerTitle.bodyAsText())
+        assertTrue(adminSetsPeerTitle.bodyAsText().contains("GROUP_ADMIN_PEER_PROTECTED"), adminSetsPeerTitle.bodyAsText())
+
+        val adminSetsOwnTitle = client.put("/api/chats/$chatId/members/u2/title") {
+            header(HttpHeaders.Authorization, "Bearer $targetToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Self tag"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, adminSetsOwnTitle.status, adminSetsOwnTitle.bodyAsText())
+        assertTrue(adminSetsOwnTitle.bodyAsText().contains("GROUP_SELF_ACTION_NOT_ALLOWED"), adminSetsOwnTitle.bodyAsText())
+
+        val ownerSetsAdminTitle = client.put("/api/chats/$chatId/members/u3/title") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Moderator"}""")
+        }
+        assertEquals(HttpStatusCode.OK, ownerSetsAdminTitle.status, ownerSetsAdminTitle.bodyAsText())
+
         val adminTransfer = client.put("/api/chats/$chatId/members/u3/ownership") {
             header(HttpHeaders.Authorization, "Bearer $targetToken")
         }
