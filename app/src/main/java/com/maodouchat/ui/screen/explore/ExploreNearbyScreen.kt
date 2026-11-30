@@ -317,13 +317,13 @@ fun NearbyScreen(
                                     )
                                 }
                                 if (filteredPeople.isEmpty()) {
-                                    Box(modifier = Modifier.fillMaxSize()) {
-                                        Text(
-                                            stringResource(R.string.explore_nearby_search_empty),
-                                            modifier = Modifier.align(Alignment.Center),
-                                            color = LocalChatPalette.current.textHint
-                                        )
-                                    }
+                                    EmptyState(
+                                        type = EmptyStateType.SEARCH,
+                                        title = stringResource(R.string.explore_nearby_search_empty),
+                                        actionText = stringResource(R.string.common_clear),
+                                        onAction = { nearbySearch = "" },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
                                 } else {
                                     LazyColumn(
                                         modifier = Modifier.fillMaxSize(),

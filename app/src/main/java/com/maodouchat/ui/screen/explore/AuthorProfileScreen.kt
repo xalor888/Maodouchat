@@ -59,6 +59,8 @@ import com.maodouchat.domain.contacts.UserIdDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -210,9 +212,13 @@ fun AuthorProfileScreen(
                 }
                 if (filteredAuthorPosts.isEmpty()) {
                     item(key = "author_post_search_empty", contentType = "empty") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.explore_author_search_empty), color = LocalChatPalette.current.textSecondary)
-                        }
+                        EmptyState(
+                            type = EmptyStateType.SEARCH,
+                            title = stringResource(R.string.explore_author_search_empty),
+                            actionText = stringResource(R.string.common_clear),
+                            onAction = { authorPostSearch = "" },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     items(filteredAuthorPosts, key = { it.id }, contentType = { "author_post" }) { post ->

@@ -193,10 +193,15 @@ fun MomentsScreen(
                 }
                 if (filteredMoments.isEmpty()) {
                     item(key = "moments_search_empty", contentType = "empty") {
-                        Text(
-                            stringResource(R.string.explore_feed_search_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 24.dp)
+                        EmptyState(
+                            type = EmptyStateType.SEARCH,
+                            title = stringResource(R.string.explore_feed_search_empty),
+                            actionText = stringResource(R.string.common_clear),
+                            onAction = {
+                                momentsSearch = ""
+                                momentsOnlyMedia = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 } else {
