@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarHostState
@@ -13,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.maodouchat.core.model.ChatDetailMessageLabels
 import com.maodouchat.perf.CoalescedScroller
@@ -22,6 +25,7 @@ import com.maodouchat.ui.theme.LocalMotionSettings
 import kotlinx.coroutines.CoroutineScope
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.domain.messaging.resolveChatDetailSenderName
+import kotlin.math.roundToInt
 
 /** 主内容组装：字号缩放 provider + 密聊水印框 + 入口对话框 + 液态背景 provider + Scaffold（顶栏/横幅/搜索/多选/时间线/输入区）+ 下半区对话框。 */
 @Composable
@@ -69,6 +73,16 @@ internal fun ChatDetailContentPane(
     onVideoCall: (contactId: String, contactName: String) -> Unit,
     onOpenAiTasks: (chatId: String) -> Unit,
 ) {
+    // 横屏手机 + IME 时顶栏让位：不收起的话 411dp 屏上 body 只剩个位数 dp，
+    // 消息列表被 weight(1f) 压成 0（顶栏 84 + 输入区 66 + IME 252 > 屏高）。
+    val density = LocalDensity.current
+    val collapseTopBar = shouldCollapseChatTopBarForIme(
+        imeVisible = WindowInsets.ime.getBottom(density) > 0,
+        // 用窗口真实容器高度（多窗口/折叠屏与 Configuration 可能不一致）。
+        windowHeightDp = with(density) {
+            LocalWindowInfo.current.containerSize.height.toDp().value.roundToInt()
+        },
+    )
     CompositionLocalProvider(LocalDensity provides appearanceDerived.scaledDensity) {
     Box(
         modifier = Modifier
@@ -88,31 +102,33 @@ internal fun ChatDetailContentPane(
     ChatDetailScaffold(
         snackbarHost = { ChatDetailSnackbarHost(chatSnackbarHostState) },
         topBar = {
-            // G343：顶栏（标题/状态/操作/溢出菜单）抽到 ChatDetailTopBar.kt，纯搬移不改判断。
-            ChatDetailTopBar(
-                state = state,
-                // G335（第十三批）：滚动到顶部附近触发加载更早消息，派生量收进 scroll 持有类
-                headerStatus = rememberChatHeaderStatus(state, context),
-                participantNamesById = listDerived.participantNamesById,
-                viewModel = viewModel,
-                dialogs = dialogs,
-                schedule = schedule,
-                chatLock = chatLock,
-                flows = flows,
-                search = search,
-                drafts = drafts,
-                contactSheets = contactSheets,
-                groupCall = groupCall,
-                pickers = pickers,
-                onBack = onBack,
-                onOpenGroupDetail = onOpenGroupDetail,
-                onOpenProfile = onOpenProfile,
-                onOpenStarredMessages = onOpenStarredMessages,
-                onOpenMediaCenter = onOpenMediaCenter,
-                onOpenCallHistory = onOpenCallHistory,
-                onVoiceCall = onVoiceCall,
-                onVideoCall = onVideoCall,
-            )
+            if (!collapseTopBar) {
+                // G343：顶栏（标题/状态/操作/溢出菜单）抽到 ChatDetailTopBar.kt，纯搬移不改判断。
+                ChatDetailTopBar(
+                    state = state,
+                    // G335（第十三批）：滚动到顶部附近触发加载更早消息，派生量收进 scroll 持有类
+                    headerStatus = rememberChatHeaderStatus(state, context),
+                    participantNamesById = listDerived.participantNamesById,
+                    viewModel = viewModel,
+                    dialogs = dialogs,
+                    schedule = schedule,
+                    chatLock = chatLock,
+                    flows = flows,
+                    search = search,
+                    drafts = drafts,
+                    contactSheets = contactSheets,
+                    groupCall = groupCall,
+                    pickers = pickers,
+                    onBack = onBack,
+                    onOpenGroupDetail = onOpenGroupDetail,
+                    onOpenProfile = onOpenProfile,
+                    onOpenStarredMessages = onOpenStarredMessages,
+                    onOpenMediaCenter = onOpenMediaCenter,
+                    onOpenCallHistory = onOpenCallHistory,
+                    onVoiceCall = onVoiceCall,
+                    onVideoCall = onVideoCall,
+                )
+            }
         },
         // 输入区放 bottomBar：横屏 IME 时 body 只剩 ~59dp，留在 body 里会被压成 0 高度不绘制。
         bottomBar = {

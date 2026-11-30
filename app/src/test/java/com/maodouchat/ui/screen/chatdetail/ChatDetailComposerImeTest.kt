@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,6 +101,47 @@ class ChatDetailComposerImeTest {
 
         val body = compose.onNodeWithTag("bodyContent").getUnclippedBoundsInRoot()
         assertEquals(composer.top.value, body.bottom.value, 0.5f)
+    }
+
+    /** 只有「矮窗（手机横屏）+ IME」才收顶栏；竖屏、平板横屏都不能收。 */
+    @Test
+    @Config(sdk = [34])
+    fun landscapePhoneWithIme_collapsesTopBar() {
+        assertTrue(shouldCollapseChatTopBarForIme(imeVisible = true, windowHeightDp = 411))
+        assertFalse(shouldCollapseChatTopBarForIme(imeVisible = false, windowHeightDp = 411))
+        assertFalse(shouldCollapseChatTopBarForIme(imeVisible = true, windowHeightDp = 924))
+        assertFalse(shouldCollapseChatTopBarForIme(imeVisible = true, windowHeightDp = 600))
+    }
+
+    /** 顶栏收起后，横屏 IME 下消息列表仍拿到可滚动的高度（不是 0）。 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w924dp-h411dp-land")
+    fun landscapeIme_collapsedTopBar_keepsTimelineHeight() {
+        compose.setContent {
+            ChatDetailScaffold(
+                snackbarHost = {},
+                topBar = {},
+                bottomBar = {
+                    ChatDetailComposerBottomBar(
+                        imeInsets = WindowInsets(bottom = 252.dp),
+                        navigationBarInsets = WindowInsets(bottom = 24.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(COMPOSER_HEIGHT))
+                    }
+                },
+            ) { padding ->
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    Box(Modifier.testTag("timeline").weight(1f).fillMaxWidth())
+                }
+            }
+        }
+
+        val timeline = compose.onNodeWithTag("timeline").getUnclippedBoundsInRoot()
+        val timelineHeight = timeline.bottom - timeline.top
+        assertTrue(
+            "timeline height should stay scrollable, was $timelineHeight",
+            timelineHeight.value >= 60f,
+        )
     }
 
     private companion object {
