@@ -173,6 +173,15 @@ class DefaultConversationForwardCoordinator(
             MessageType.LOCATION -> AttachmentKind.LOCATION
             else -> AttachmentKind.FILE
         }
+        // 转发必须把「阅后即焚 / 剧透」一起带走：这两个标记只存在于源消息的 MessageMeta 里，
+        // 不带过去的话，阅后即焚的图片会在目标会话里退化成普通图片——阅后即焚的保护被绕过。
+        // 可见性归一沿用既有策略（AttachmentIntentPolicy），不另造一套规则：
+        // 类型不支持阅后即焚就降级为普通媒体，开启阅后即焚时剧透遮罩让位。
+        val visibility = AttachmentIntentPolicy.resolveAttachmentVisibility(
+            type = AttachmentIntentPolicy.messageTypeForKind(kind),
+            viewOnce = existingMeta.viewOnce,
+            spoilerMedia = existingMeta.spoilerMedia,
+        )
         val intent = AttachmentIntent(
             conversationId = target.id,
             kind = kind,
@@ -181,6 +190,11 @@ class DefaultConversationForwardCoordinator(
             fileName = existingMeta.fileName,
             mimeType = existingMeta.fileMimeType,
             durationMs = existingMeta.voiceDurationMs,
+            viewOnce = visibility.viewOnce,
+            spoilerMedia = visibility.spoilerMedia,
+            // 「已打开」是接收端本地状态，绝不继承：原会话打开过 ≠ 目标会话打开过。
+            // 转发出去的副本必须是「未打开」，否则接收方永远看不到图。
+            viewOnceOpened = false,
             extraData = existingMeta.forwardedFrom ?: sourceName,
         )
         val result = controller.submit(intent)

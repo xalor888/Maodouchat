@@ -33,6 +33,14 @@ data class AttachmentIntent(
     val durationMs: Long? = null,
     val viewOnce: Boolean = false,
     val spoilerMedia: Boolean = false,
+    /**
+     * 阅后即焚的「已打开」状态。
+     *
+     * 这是**接收端本地状态**：原会话打开过 ≠ 目标会话打开过。转发出去的副本必须是
+     * 「未打开」，所以转发路径必须显式置 false——继承源消息的 `viewOnceOpened` 会让
+     * 接收方看到一张「已经烧掉」的图（永远打不开）。
+     */
+    val viewOnceOpened: Boolean = false,
     val fileName: String? = null,
     val mimeType: String? = null,
     val extraData: String? = null,
