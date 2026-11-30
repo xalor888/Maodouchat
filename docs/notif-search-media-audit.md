@@ -255,6 +255,64 @@
 - 修复：新增 `global_search_keyword_retry`（中英同步），关键词分支改用新文案。
 - commit：`beb37a6fa`
 
+### 22. 通知中心筛选条在 360dp 宽度下只能看到前 4 个分类
+
+- 期望：All / Unread / Messages / Missed calls / AI tasks / Posts / Friends
+  七个筛选全部可见，或至少一眼看出可横滑。
+- 实际：单行 `Row + horizontalScroll`，右侧 3 个分类没有任何露出，用户以为
+  筛选只有 4 个；实测点选 AI tasks / Posts / Friends 需要盲滑。
+- 修复：改 MD3 `FlowRow` 两行自动换行，七个分类在 360dp 全部可见。
+- commit：`528333315`
+
+## 设备实测（2026-11-30，emulator-5554）
+
+> 环境备注：设备窗口内服务端 H2 数据被重启清空，`a@test.local` /
+> `w4@test.local` 登录均返回 `AUTH_INVALID`。为不阻塞实测，现场注册
+> `w13tester@test.local`，用 API 创建 `W13 Audit Bot`
+>（chat `c_b18cd649-7b1e-4d7c-b055-e7c1532353ae`）并灌入 20 条消息
+>（含 `Apple Search Test 1`、`苹果 搜索测试 1`、`2026 数字 1`、
+> `emoji 🍎 1`、`https://example.com/w13-audit`）后完成搜索实测。
+
+### 通知中心
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 空态：图标 + 标题 + 副标题 + 「Back to chats」行动 | 通过 | `w13-01-notif-empty.png` |
+| 后台收到 bot 消息 → 系统通知栏 + 中心出现未读行 | 通过 | `w13-02-home-with-tray.png`、`w13-03-notif-all.png` |
+| All / Unread / Messages 有内容 | 通过 | `w13-03-notif-all.png` |
+| Missed calls / AI tasks / Posts / Friends 正确空态 | 通过（FlowRow 修复后 7 个分类全可见） | `w13-04-filter-*.png` |
+| 点通知行落到正确会话 | 通过 | `w13-05-notif-open-chat.png` |
+| 返回后离开中心即清角标 | 通过 | `w13-06` / `w13-07` |
+| 好友申请进入 Friends 筛选并可点进 Contacts 好友申请区 | 通过 | `w13-09-notif-friends.png`、`w13-10-friend-tap-contacts.png` |
+| 左滑删除单条通知 | 通过 | `w13-11-swipe-deleted.png` |
+| Clear all 二次确认 → 清空回空态 | 通过 | `w13-12-clear-all-empty.png` |
+| App 在后台时点系统通知栏 → 落到正确会话 | 通过 | `w13-13-tray-tap-chat.png` |
+
+### 会话内搜索
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 关键词 Apple → 结果面板、命中高亮、`1/1` 计数 | 通过 | `w13-22-chatsearch-apple.png` |
+| 上一条 / 下一条按钮存在且可点（1 条结果不越界） | 通过 | `w13-22` / `w13-23-chatsearch-nav.png` |
+| 无结果 zzzz → 面板显示 `No matching messages`、`0/0` | 通过 | `w13-24-chatsearch-empty-result.png` |
+| 0 结果时点「上一条 / 下一条」不动作、不崩溃（空集合守卫） | 通过 | `w13-25-chatsearch-empty-nav.png` |
+| 数字关键词 2026 → 命中 `1/1` | 通过 | `w13-26-chatsearch-2026.png` |
+| 中文 / emoji 查询 | 本轮未测（AVD 重建后未装 ADBKeyboard） | — |
+
+### 全局搜索 / 媒体中心
+
+本轮未完成设备实测（设备窗口用于通知中心与会话内搜索，模拟器在窗口内
+崩溃两次并重建 AVD）。代码级验证见上文各缺陷条目；全局搜索的空态、
+防抖、最近搜索隔离已有单测/编译覆盖，仍需下一轮真机逐筛选确认。媒体
+中心同样留待下一轮。
+
+### 设备侧新发现、边界外未修
+
+| 问题 | 优先级 | 原因 |
+| --- | --- | --- |
+| 英文 UI 下好友申请通知标题仍是「好友申请」/「群邀请」 | P1 | 文案由 `ContactsViewModel` 回调原样写入；`ui/screen/contacts/**` 属其他 worker，边界外 |
+| bot 位置消息气泡显示 `[Invalid location message]` | P3 | 位置气泡解析在 chatdetail 非搜索/媒体文件，属其他 worker；已留证据 `w13-13-tray-tap-chat.png` |
+
 ## 未修复 / 边界外
 
 | 问题 | 影响 | 原因 |
