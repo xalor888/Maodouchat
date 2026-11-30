@@ -20,8 +20,14 @@ object MaodouDesign {
     object Spacing {
         val xxs: Dp = 2.dp
         val xs: Dp = 4.dp
+        /** 6dp 细间距：图标与文字、chip 之间的小间隙。来源：chatlist/chatdetail 中 8+ 个文件的 spacedBy/padding。 */
+        val tight: Dp = 6.dp
         val sm: Dp = 8.dp
+        /** 10dp 紧凑间距：列表块内 padding 与纵向堆叠。来源：chatlist 中 9 个文件的 padding/spacedBy。 */
+        val compact: Dp = 10.dp
         val md: Dp = 12.dp
+        /** 14dp 行内槽：列表行左右内边距、头像/图标与文本之间的间距。来源：chatlist 6 个文件。 */
+        val rowGutter: Dp = 14.dp
         val lg: Dp = 16.dp
         val xl: Dp = 24.dp
         val xxl: Dp = 32.dp
@@ -41,6 +47,8 @@ object MaodouDesign {
         val control: Dp = 12.dp
         val md: Dp = 14.dp
         val card: Dp = 16.dp
+        /** 18dp 圆角：胶囊状容器（文件夹条、批量操作条、全局搜索快捷入口）。来源：chatlist 3 个文件。 */
+        val pill: Dp = 18.dp
         val lg: Dp = 20.dp
         val sheet: Dp = 24.dp
         val dialog: Dp = 26.dp
@@ -52,6 +60,8 @@ object MaodouDesign {
         val control: Shape = RoundedCornerShape(Radius.control)
         val medium: Shape = RoundedCornerShape(Radius.control)
         val card: Shape = RoundedCornerShape(Radius.card)
+        /** [Radius.pill] 对应的 Shape，用于胶囊状容器。 */
+        val pill: Shape = RoundedCornerShape(Radius.pill)
         val large: Shape = RoundedCornerShape(Radius.lg)
         val extraLarge: Shape = RoundedCornerShape(Radius.sheet)
         val dialog: Shape = RoundedCornerShape(Radius.dialog)
@@ -77,6 +87,8 @@ object MaodouDesign {
         val settingsLeadingIconSize: Dp = 24.dp
 
         val iconSmall: Dp = 16.dp
+        /** 18dp 图标：搜索框内前导图标、区块标题图标。来源：chatlist 6 个文件。 */
+        val iconDense: Dp = 18.dp
         val iconCompact: Dp = 20.dp
         val iconMedium: Dp = 24.dp
         val iconLarge: Dp = 32.dp
