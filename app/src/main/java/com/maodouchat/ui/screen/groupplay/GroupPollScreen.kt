@@ -76,6 +76,11 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
                     }
                 }
             }
+        } else {
+            _uiState.value = _uiState.value.copy(
+                loading = false,
+                error = localizedString(R.string.group_play_load_failed),
+            )
         }
     }
 
