@@ -4,56 +4,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import com.maodouchat.ui.layout.WindowWidthClass
+import com.maodouchat.ui.layout.effectiveWindowWidthClass
 
 /**
- * 会话列表的窗口宽度档位（Material3 `WindowSizeClass` 的极简自实现）。
+ * 会话列表的窗口宽度档位 —— **薄壳**，断点逻辑不再自己实现。
  *
- * 断点与 Material3 官方一致：
- * - [ChatListLayoutTier.Compact] ：width < 600dp —— 手机竖屏 / 手机横屏
- * - [ChatListLayoutTier.Medium]  ：600dp ≤ width < 840dp —— 小平板 / 分屏
- * - [ChatListLayoutTier.Expanded]：width ≥ 840dp —— 平板 / 折叠屏内屏
+ * 2026-11-30：自适应外壳（#2329）落地后，全应用有了唯一一份宽度分级实现
+ * （`ui/layout/WindowWidthClass.kt`）。本文件原先自己又实现了一遍断点
+ * （600 / 840 + 「手机横屏降级」），两份实现迟早会漂移，于是收敛成薄壳：
  *
- * 另外叠一条「手机横屏降级」：又宽又矮（height < 480dp）的窗口压回 Compact，
- * 否则手机横屏（宽度动辄 800–1000dp）会被误判成平板档。
+ * - 档位类型直接用 [WindowWidthClass]（本文件的 [ChatListLayoutTier] 是它的 typealias）；
+ * - 分级直接调 [effectiveWindowWidthClass]，不再复制断点常量。
+ *
+ * **必须用 [effectiveWindowWidthClass] 而不是 `windowWidthClassFor`**：后者只看宽度，
+ * 手机横屏（宽度动辄 800–1000dp、高度只有 360–420dp）会被误判成平板档，
+ * 于是把只有宽屏才该有的 NavigationRail / 双栏塞进手机。共享实现里已经叠了这条降级规则。
  */
-internal enum class ChatListLayoutTier {
-    Compact,
-    Medium,
-    Expanded,
-}
+internal typealias ChatListLayoutTier = WindowWidthClass
 
 internal object ChatListLayoutTierThresholds {
-    /** Medium 的下边界（也就是 Compact 的上边界）。 */
-    const val MEDIUM_MIN_WIDTH_DP = 600
-
-    /** Expanded 的下边界。 */
-    const val EXPANDED_MIN_WIDTH_DP = 840
-
-    /** 横屏时窗口高度低于此值 → 判定为「手机横屏」。 */
-    const val MIN_LANDSCAPE_HEIGHT_DP = 480
-
     /**
- * 「列表占满整窗」的判定容差（dp）。
- *
- * 窗口宽度取自 `Configuration.screenWidthDp`（窗口尺寸），列表宽度取自实际布局宽度，
- * 两者在极少数机型上会差几个 dp（挖孔 / 分屏 / 折叠屏展开过程），留一点容差避免误判。
- */
+     * 「列表占满整窗」的判定容差（dp）。
+     *
+     * 窗口宽度取自 `LocalWindowInfo.current.containerSize`（窗口尺寸），列表宽度取自实际布局宽度，
+     * 两者在极少数机型上会差几个 dp（挖孔 / 分屏 / 折叠屏展开过程），留一点容差避免误判。
+     */
     const val FULL_BLEED_TOLERANCE_DP = 8
-}
-
-/** 纯函数：窗口宽高 → 档位。 */
-internal fun chatListLayoutTierFor(widthDp: Int, heightDp: Int): ChatListLayoutTier {
-    val byWidth = when {
-        widthDp < ChatListLayoutTierThresholds.MEDIUM_MIN_WIDTH_DP -> ChatListLayoutTier.Compact
-        widthDp < ChatListLayoutTierThresholds.EXPANDED_MIN_WIDTH_DP -> ChatListLayoutTier.Medium
-        else -> ChatListLayoutTier.Expanded
-    }
-    if (byWidth == ChatListLayoutTier.Compact) return byWidth
-    return if (heightDp < ChatListLayoutTierThresholds.MIN_LANDSCAPE_HEIGHT_DP) {
-        ChatListLayoutTier.Compact
-    } else {
-        byWidth
-    }
 }
 
 @Composable
@@ -61,7 +38,7 @@ internal fun rememberChatListLayoutTier(): ChatListLayoutTier {
     val windowSize = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current.density
     return remember(windowSize, density) {
-        chatListLayoutTierFor(
+        effectiveWindowWidthClass(
             widthDp = (windowSize.width / density).toInt(),
             heightDp = (windowSize.height / density).toInt(),
         )
@@ -86,11 +63,11 @@ internal fun rememberChatListWindowWidthDp(): Int {
  * 底部导航栏是否覆盖在会话列表上。
  *
  * - Compact：底部有 tab 栏（悬浮胶囊 / 固定 M3 条），列表必须给它让位；
- - Medium / Expanded：宽屏外壳改用左侧 NavigationRail，底部没有栏，不需要让位；
-   但如果列表仍然占满整个窗口（rail 尚未落地的主壳，底部仍有 tab 栏），
-   保守按「有底栏」处理，避免最后一条会话被底栏遮住。
+ * - Medium / Expanded：宽屏外壳改用左侧 NavigationRail，底部没有栏，不需要让位；
+ *   但如果列表仍然占满整个窗口（rail 尚未落地的主壳，底部仍有 tab 栏），
+ *   保守按「有底栏」处理，避免最后一条会话被底栏遮住。
  */
 internal fun bottomBarOverlaysChatList(
     tier: ChatListLayoutTier,
     listSpansWholeWindow: Boolean,
-): Boolean = tier == ChatListLayoutTier.Compact || listSpansWholeWindow
+): Boolean = !tier.usesWideShell || listSpansWholeWindow
