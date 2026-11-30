@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -63,6 +61,9 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.core.model.ExploreFeedPolicy
@@ -120,10 +121,13 @@ fun PostDetailScreen(
     val commentTargetHandled = androidx.compose.runtime.remember(initialCommentId) { mutableStateOf(false) }
     var highlightedCommentId by androidx.compose.runtime.remember(initialCommentId) { mutableStateOf<String?>(null) }
     // 1.247：评论长按操作菜单（回复/复制/举报/删除）
-    var commentMenuFor by androidx.compose.runtime.remember { mutableStateOf<PostCommentDto?>(null) }
+    val commentMenuForState = androidx.compose.runtime.remember { mutableStateOf<PostCommentDto?>(null) }
+    var commentMenuFor by commentMenuForState
     // 评论编辑弹窗（1.xx：编辑自己的评论）
-    var editingCommentFor by androidx.compose.runtime.remember { mutableStateOf<PostCommentDto?>(null) }
-    var editingCommentText by androidx.compose.runtime.remember { mutableStateOf("") }
+    val editingCommentForState = androidx.compose.runtime.remember { mutableStateOf<PostCommentDto?>(null) }
+    var editingCommentFor by editingCommentForState
+    val editingCommentTextState = androidx.compose.runtime.remember { mutableStateOf("") }
+    var editingCommentText by editingCommentTextState
     androidx.compose.runtime.LaunchedEffect(state.comments.map { it.id }, commentTargetHandled.value) {
         if (!commentTargetHandled.value && !initialCommentId.isNullOrBlank()) {
             val targetIndex = state.comments.indexOfFirst { it.id == initialCommentId }
@@ -167,7 +171,7 @@ fun PostDetailScreen(
                     modifier = Modifier.fillMaxWidth().height(140.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator()
+                    MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
                 }
             } else if (post == null) {
                 val detailError = state.postDetailError
@@ -178,7 +182,7 @@ fun PostDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(detailError, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { viewModel.loadPostDetail(postId) }) {
+                        MaodouButton(onClick = { viewModel.loadPostDetail(postId) }, style = MaodouButtonStyle.Text) {
                             Text(stringResource(R.string.empty_state_retry))
                         }
                     }
@@ -333,7 +337,7 @@ fun PostDetailScreen(
             when {
                 isLoading && comments.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
                     }
                 }
                 comments.isEmpty() -> {
@@ -373,13 +377,14 @@ fun PostDetailScreen(
                 ) {
                     if (state.hasMoreComments || state.isLoadingOlderComments) {
                         item(key = "older_comments", contentType = "loading") {
-                            TextButton(
+                            MaodouButton(
                                 onClick = viewModel::loadOlderComments,
                                 enabled = state.hasMoreComments && !state.isLoadingOlderComments,
+                                style = MaodouButtonStyle.Text,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 if (state.isLoadingOlderComments) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                     Spacer(Modifier.width(8.dp))
                                 }
                                 Text(
@@ -438,35 +443,12 @@ fun PostDetailScreen(
         )
     }
 
-    // 1.247：评论长按操作菜单
-    commentMenuFor?.let { target ->
-        PostDetailCommentMenuDialog(
-            isOwn = target.author.id == currentUserId,
-            onReply = { viewModel.setReplyToComment(target); commentMenuFor = null },
-            onCopy = {
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.explore_comment), target.content))
-                Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
-                commentMenuFor = null
-            },
-            onEdit = {
-                editingCommentFor = target
-                editingCommentText = target.content
-                commentMenuFor = null
-            },
-            onDelete = { viewModel.deleteComment(target); commentMenuFor = null },
-            onReport = { viewModel.reportComment(target); commentMenuFor = null },
-            onDismiss = { commentMenuFor = null }
-        )
-    }
-
-    editingCommentFor?.let { target ->
-        PostDetailEditCommentDialog(
-            text = editingCommentText,
-            onTextChange = { editingCommentText = it.take(1_000) },
-            isSaving = state.isSavingCommentEdit,
-            onSave = { viewModel.saveCommentEdit(target, editingCommentText); editingCommentFor = null },
-            onDismiss = { editingCommentFor = null }
-        )
-    }
+    // 1.247：评论长按操作菜单 + 编辑弹窗
+    PostDetailCommentDialogHost(
+        viewModel = viewModel,
+        currentUserId = currentUserId,
+        commentMenuFor = commentMenuForState,
+        editingCommentFor = editingCommentForState,
+        editingCommentText = editingCommentTextState,
+    )
 }

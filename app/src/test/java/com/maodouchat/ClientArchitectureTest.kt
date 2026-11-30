@@ -571,7 +571,8 @@ class ClientArchitectureTest {
                 // 2026-10-19：尾部两对话框抽出同包 ExplorePostDetailDialogs（671 → 621，状态走参数+回调），上限同步收紧（两份 map 一起改）。
                 // 2026-10-19：评论行抽出同包 PostDetailCommentRow（621 → 488，状态走参数+回调），上限同步收紧（两份 map 一起改）。
                 // 2026-10-19：头部搜索筛选簇 + 尾部对话框簇抽出同包 ExploreFeedHeader/ExploreFeedDialogs（532 → 421，状态走参数+回调），上限同步收紧（两份 map 一起改）。
-"com/maodouchat/ui/screen/explore/ExplorePostDetailScreen.kt" to 472,
+                // 2026-12-01：Mochi 封装迁移（472 → 474）+ 评论操作弹层宿主抽成 ExplorePostDetailDialogHost（474 → 454，纯搬移），上限同步收紧（两份 map 一起改）。
+"com/maodouchat/ui/screen/explore/ExplorePostDetailScreen.kt" to 454,
         // 2026-10-08：评论簇（打开/关闭/发送/加载更多/点赞/删除/编辑/举报/复制 +
         // 评论框字段三助手）抽出同包 ExploreCommentController（1010 → 702，纯搬移；
         // Orchestrator 留同签名委托），上限同步收紧（两份 map 一起改）。
@@ -874,7 +875,8 @@ class ClientArchitectureTest {
                 // 2026-10-19：尾部两对话框抽出同包 ExplorePostDetailDialogs（671 → 621，状态走参数+回调），上限同步收紧（两份 map 一起改）。
                 // 2026-10-19：评论行抽出同包 PostDetailCommentRow（621 → 488，状态走参数+回调），上限同步收紧（两份 map 一起改）。
                 // 2026-10-19：头部搜索筛选簇 + 尾部对话框簇抽出同包 ExploreFeedHeader/ExploreFeedDialogs（532 → 421，状态走参数+回调），上限同步收紧（两份 map 一起改）。
-"com/maodouchat/ui/screen/explore/ExplorePostDetailScreen.kt" to 472,
+                // 2026-12-01：Mochi 封装迁移（472 → 474）+ 评论操作弹层宿主抽成 ExplorePostDetailDialogHost（474 → 454，纯搬移），上限同步收紧（两份 map 一起改）。
+"com/maodouchat/ui/screen/explore/ExplorePostDetailScreen.kt" to 454,
         // 2026-10-08：评论簇（打开/关闭/发送/加载更多/点赞/删除/编辑/举报/复制 +
         // 评论框字段三助手）抽出同包 ExploreCommentController（1010 → 702，纯搬移；
         // Orchestrator 留同签名委托），上限同步收紧（两份 map 一起改）。
