@@ -256,7 +256,10 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    sizeGuardRuntime(kotlin("stdlib"))
+    // AGP 9 内置 Kotlin 后 app 模块不再应用 Kotlin 插件，kotlin("stdlib") 取不到版本
+    // （解析出来是空版本号，CI 报 "Could not find org.jetbrains.kotlin:kotlin-stdlib:"），
+    // 这里显式写版本号，与项目其它模块保持一致。
+    sizeGuardRuntime("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
 }
 
 tasks.register<JavaExec>("verifyReleaseSize") {
