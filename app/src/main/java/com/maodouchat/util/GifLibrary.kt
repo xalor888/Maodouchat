@@ -11,6 +11,29 @@ import android.provider.MediaStore
 import com.maodouchat.domain.messaging.LocalGifItem
 
 /**
+ * 本机 GIF 扫描的结果。
+ *
+ * @param items 扫到的本机 GIF（被拒绝时为空）
+ * @param denied 是否**被系统拒绝**（权限不足）。`denied = true` 时 UI 必须提示
+ *   「需要相册权限」，不能显示空白列表——用户会以为设备上根本没有 GIF。
+ */
+data class GifScanResult(
+    val items: List<LocalGifItem>,
+    val denied: Boolean,
+)
+
+/**
+ * 权限状态变化后，GIF 列表该做什么。
+ *
+ * - [RESCAN]：拿到权限 → **重扫**本机 GIF（授权回调后要立刻能看见列表）；
+ * - [CLEAR]：没有权限 → 清空列表（并提示需要权限），不要去查 MediaStore。
+ */
+enum class GifRefreshAction {
+    RESCAN,
+    CLEAR,
+}
+
+/**
  * 扫描本机 MediaStore 中的 GIF（只读，不上传）。
  *
  * 权限不足时**不吞** SecurityException：调用方必须能区分「本机没有 GIF」和
@@ -19,6 +42,27 @@ import com.maodouchat.domain.messaging.LocalGifItem
  * 其它异常（个别 ROM 的 provider 崩溃等）仍按「查不到」处理。
  */
 object GifLibrary {
+    /**
+     * 权限状态变化后的动作。抽成纯函数是为了能钉死「授权 → 重扫」这条路径：
+     * 之前 `granted` 是组合期算出来的普通值，系统权限弹窗关掉后没人通知弹窗
+     * 「权限变了」，列表就一直停在授权前的样子。
+     */
+    fun refreshAction(granted: Boolean): GifRefreshAction =
+        if (granted) GifRefreshAction.RESCAN else GifRefreshAction.CLEAR
+
+    /**
+     * 执行一次扫描并把结果分类：**权限被拒**和「设备上确实没有 GIF」必须能区分开。
+     *
+     * @param query 真正的查询（由调用方决定跑在哪个线程）
+     */
+    fun classifyScan(query: () -> List<LocalGifItem>): GifScanResult {
+        return try {
+            GifScanResult(items = query(), denied = false)
+        } catch (security: SecurityException) {
+            GifScanResult(items = emptyList(), denied = true)
+        }
+    }
+
     /**
      * 扫描本机 GIF 所需的读权限。
      *
