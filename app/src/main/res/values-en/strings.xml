@@ -1856,7 +1856,7 @@
     <string name="agent_provider_saved">On-device model saved</string>
     <string name="ai_privacy_global_disabled_hint">Chat AI features are unavailable when this is off</string>
     <string name="ai_privacy_local_consent">AI consent on this device</string>
-    <string name="ai_privacy_local_consent_hint">You will be asked to review data processing again before the next AI request</string>
+    <string name="ai_privacy_local_consent_hint">When off, you will be asked to review data processing again before the next AI request</string>
     <string name="ai_privacy_recent_calls">Recent AI requests</string>
     <string name="ai_privacy_audit_hint">Records feature, status, model, and input size without storing chat plaintext</string>
     <string name="ai_privacy_loading">Loading</string>
@@ -1925,9 +1925,9 @@
     <string name="notifications_syncing">Syncing notification settings</string>
     <string name="notifications_saving">Saving to your account</string>
     <string name="notifications_enable_title">Allow message notifications</string>
-    <string name="notifications_enable_subtitle">Turn off notification banners and sounds</string>
+    <string name="notifications_enable_subtitle">When off, banners and sounds are disabled</string>
     <string name="notifications_sound_title">Message sounds</string>
-    <string name="notifications_sound_subtitle">Play a sound for new messages, including a short in-chat cue. Incoming-call ringing uses a separate system channel</string>
+    <string name="notifications_sound_subtitle">Play a sound for new messages</string>
     <string name="notifications_vibration_title">Vibration</string>
     <string name="notifications_vibration_subtitle">Vibrate for new messages</string>
     <string name="notifications_preview_title">Notification previews</string>
@@ -2277,7 +2277,7 @@
     <string name="call_network_measuring">Measuring network…</string>
     <string name="call_ice_stun_only">STUN only (no TURN) — may fail on strict NAT</string>
     <string name="notifications_push_channel_title">Message channel</string>
-    <string name="notifications_push_ready">WebSocket connected; keep-alive is running</string>
+    <string name="notifications_push_ready">WebSocket connected</string>
     <string name="notifications_push_configured_not_ready">Keep-alive enabled; waiting for the socket</string>
     <string name="notifications_push_missing">Socket not ready (stay signed in and allow background running)</string>
     <string name="notifications_push_vendor_note">No FCM or vendor push; background delivery uses a foreground keep-alive WebSocket</string>
