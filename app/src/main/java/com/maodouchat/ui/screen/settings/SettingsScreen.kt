@@ -135,9 +135,15 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
                 .imePadding()
-                .padding(top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs),
+                // D1：底部留白必须落在**滚动容器外层**（padding 在 verticalScroll 之前）。
+                // 此前是滚动内容里放 `Spacer(height = 128.dp + 48.dp)`——Spacer 自己也在滚动内容里，
+                // 滚到底时被一起滚出视口，留白等于不存在，「About」行被悬浮底栏压住。
+                .padding(
+                    top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
+                    bottom = FloatingBottomBarContentPadding + MaodouDesign.Spacing.md,
+                )
+                .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md),
         ) {
             AnimatedVisibility(
@@ -230,8 +236,6 @@ fun SettingsScreen(
                     onClick = { showLogoutConfirm = true },
                 )
             }
-
-            Spacer(modifier = Modifier.height(FloatingBottomBarContentPadding + 48.dp))
         }
     }
 
