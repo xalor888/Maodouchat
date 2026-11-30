@@ -11,6 +11,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- GIF 库扫描本机 MediaStore：API 33+ 用 READ_MEDIA_IMAGES，之前用 READ_EXTERNAL_STORAGE。
+         未声明时 requestPermissions 直接回 PERMISSION_DENIED，本机 GIF 列表永远为空。 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
