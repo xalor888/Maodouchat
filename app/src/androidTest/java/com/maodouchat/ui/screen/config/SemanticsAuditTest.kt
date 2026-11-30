@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -763,8 +764,9 @@ class SemanticsAuditTest {
             "框架已把触控区撑到 48dp，不该报触控目标过小：$issues"
         }
         // 但**布局**仍然只有 30dp——这正是静态扫描看到、且是假阳性的那个数字。
-        val node = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
-            .first { it.config.contains(SemanticsActions.OnClick) }
+        // 注意：可点击的是 root 的**子节点**，root 自身 config 里没有 OnClick，
+        // 所以不能扫 root 再 filter，必须按「带点击动作」直接找节点。
+        val node = compose.onNode(hasClickAction()).fetchSemanticsNode()
         val d = density()
         val layoutDp = (node.boundsInRoot.width / d).roundToInt()
         val touchDp = (node.touchBoundsInRoot.width / d).roundToInt()
@@ -1120,8 +1122,13 @@ class SemanticsAuditTest {
             )
         }
         compose.waitUntil(timeoutMillis = 10_000) {
+            // 传 2 条消息 → 标题是「转发 %1$d 条消息到」的格式化结果（不是「转发给」）。
+            // 保留 2 条是刻意的：单条时 ForwardMergePolicy.isMergeable 为 false，
+            // 「合并转发」开关根本不渲染，下面那条回归断言就失去意义。
             compose.onAllNodes(
-                androidx.compose.ui.test.hasText(ctx.getString(com.maodouchat.R.string.chat_forward_to))
+                androidx.compose.ui.test.hasText(
+                    ctx.getString(com.maodouchat.R.string.chat_forward_selected, messages.size)
+                )
             ).fetchSemanticsNodes().isNotEmpty()
         }
         // 回归断言（2026-11-30 修复）：「合并转发」开关必须带标题的可访问名称——
