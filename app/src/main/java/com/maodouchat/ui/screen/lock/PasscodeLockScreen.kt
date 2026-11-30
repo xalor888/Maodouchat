@@ -67,6 +67,9 @@ fun PasscodeLockScreen(
      * and is expected to leave the lock surface afterwards.
      */
     onForgotPin: (() -> Unit)? = null,
+    forgotPinInProgress: Boolean = false,
+    /** Caller-owned error (for example a failed "forgot PIN" purge). */
+    externalError: String? = null,
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findFragmentActivity() }
@@ -79,9 +82,9 @@ fun PasscodeLockScreen(
     val lockPromptTitle = stringResource(R.string.lock_prompt_title)
     val lockCredentialSubtitle = stringResource(R.string.lock_credential_subtitle)
     var isAuthenticating by remember { mutableStateOf(false) }
-    var isRecovering by remember { mutableStateOf(false) }
     var showForgotPinDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val displayedError = externalError ?: errorMessage
     val shakeOffset = remember { Animatable(0f) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -207,7 +210,7 @@ fun PasscodeLockScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            errorMessage?.let {
+            displayedError?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
@@ -237,7 +240,7 @@ fun PasscodeLockScreen(
             }
             // 认证失败/取消后必须有一条明确的「再来一次」路径：系统弹窗关掉后，
             // 之前只剩同一个按钮且看不出是重试。
-            if (errorMessage != null && !isAuthenticating) {
+            if (displayedError != null && !isAuthenticating) {
                 TextButton(
                     onClick = ::launchAuthentication,
                     modifier = Modifier.heightIn(min = 48.dp)
@@ -248,7 +251,7 @@ fun PasscodeLockScreen(
             if (onForgotPin != null && !isAuthenticating) {
                 TextButton(
                     onClick = { showForgotPinDialog = true },
-                    enabled = !isRecovering,
+                    enabled = !forgotPinInProgress,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(
@@ -257,7 +260,7 @@ fun PasscodeLockScreen(
                     )
                 }
             }
-            if (isRecovering) {
+            if (forgotPinInProgress) {
                 Text(
                     text = stringResource(R.string.lock_forgot_pin_working),
                     style = MaterialTheme.typography.bodySmall,
@@ -270,7 +273,7 @@ fun PasscodeLockScreen(
 
     if (showForgotPinDialog && onForgotPin != null) {
         AlertDialog(
-            onDismissRequest = { if (!isRecovering) showForgotPinDialog = false },
+            onDismissRequest = { if (!forgotPinInProgress) showForgotPinDialog = false },
             icon = {
                 Icon(
                     Icons.Outlined.Warning,
@@ -288,12 +291,11 @@ fun PasscodeLockScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (isRecovering) return@TextButton
-                        isRecovering = true
+                        if (forgotPinInProgress) return@TextButton
                         showForgotPinDialog = false
                         onForgotPin.invoke()
                     },
-                    enabled = !isRecovering,
+                    enabled = !forgotPinInProgress,
                 ) {
                     Text(
                         text = stringResource(R.string.lock_forgot_pin_confirm),
@@ -305,7 +307,7 @@ fun PasscodeLockScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showForgotPinDialog = false },
-                    enabled = !isRecovering,
+                    enabled = !forgotPinInProgress,
                 ) {
                     Text(stringResource(R.string.lock_forgot_pin_cancel))
                 }

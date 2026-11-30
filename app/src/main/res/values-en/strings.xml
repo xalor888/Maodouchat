@@ -901,6 +901,7 @@
     <string name="lock_forgot_pin_confirm">Sign out &amp; erase</string>
     <string name="lock_forgot_pin_cancel">Cancel</string>
     <string name="lock_forgot_pin_working">Erasing local data…</string>
+    <string name="lock_forgot_pin_failed">Could not erase local data. The app lock is still on. Try again.</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_subtitle">Use biometrics or device credentials after a cold start or timeout. The on/off switch is device-local; the timeout preference can sync</string>
     <string name="settings_app_lock_unavailable">Set up a fingerprint, face, or device screen lock in system settings first</string>

@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.lock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,6 +21,8 @@ fun AppLockGate(
     locked: Boolean,
     onUnlocked: () -> Unit = {},
     onForgotPin: (() -> Unit)? = null,
+    forgotPinInProgress: Boolean = false,
+    errorMessage: String? = null,
     content: @Composable () -> Unit,
 ) {
     var unlocked by rememberSaveable(locked) { mutableStateOf(!locked) }
@@ -30,6 +33,8 @@ fun AppLockGate(
                 onUnlocked()
             },
             onForgotPin = onForgotPin,
+            forgotPinInProgress = forgotPinInProgress,
+            externalError = errorMessage,
         )
     } else {
         content()
@@ -44,19 +49,40 @@ fun AppLockGate(
 @Composable
 fun AppLockGateWithRecovery(
     activity: FragmentActivity,
+    locked: Boolean = true,
     onUnlocked: () -> Unit,
+    onRecovered: () -> Unit = { activity.recreate() },
+    recovery: suspend () -> Boolean = { AppLockRecovery.signOutAndEraseLocalData(activity) },
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    var recovering by remember { mutableStateOf(false) }
+    var recoveryError by remember { mutableStateOf<String?>(null) }
+    val recoveryFailedMessage = androidx.compose.ui.res.stringResource(
+        com.maodouchat.R.string.lock_forgot_pin_failed
+    )
     AppLockGate(
-        locked = true,
+        locked = locked,
         onUnlocked = onUnlocked,
         onForgotPin = {
-            scope.launch {
-                AppLockRecovery.signOutAndEraseLocalData(activity)
-                activity.recreate()
+            if (!recovering) {
+                recovering = true
+                recoveryError = null
+                scope.launch {
+                    val erased = recovery()
+                    if (erased) {
+                        onRecovered()
+                    } else {
+                        // Purge refused: the encrypted store is still on disk and the
+                        // app lock must stay on. Surface the error instead of leaving.
+                        recovering = false
+                        recoveryError = recoveryFailedMessage
+                    }
+                }
             }
         },
+        forgotPinInProgress = recovering,
+        errorMessage = recoveryError,
         content = content,
     )
 }

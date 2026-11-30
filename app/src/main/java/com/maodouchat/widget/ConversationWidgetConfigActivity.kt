@@ -18,10 +18,7 @@ import com.maodouchat.domain.conversation.WidgetConfig
 import com.maodouchat.network.TokenManager
 import com.maodouchat.security.AppLockEntryPolicy
 import com.maodouchat.security.AppLockManager
-import com.maodouchat.security.AppLockRecovery
-import com.maodouchat.ui.screen.lock.AppLockGate
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import com.maodouchat.ui.screen.lock.AppLockGateWithRecovery
 
 /**
  * B5 主屏小组件 · 实例配置页（manifest 声明见 AndroidManifest.xml 追加段）。
@@ -60,18 +57,14 @@ class ConversationWidgetConfigActivity : FragmentActivity() {
         val initialConfig = ConversationWidgetData.widgetConfig(this, widgetId)
         requiresUnlock = AppLockEntryPolicy.requiresUnlock(this)
         setContent {
-            AppLockGate(
+            AppLockGateWithRecovery(
+                activity = this,
                 locked = requiresUnlock,
                 onUnlocked = {
                     requiresUnlock = false
                     AppLockEntryPolicy.noteUnlocked(this)
                 },
-                onForgotPin = {
-                    lifecycleScope.launch {
-                        AppLockRecovery.signOutAndEraseLocalData(this@ConversationWidgetConfigActivity)
-                        finish()
-                    }
-                },
+                onRecovered = { finish() },
             ) {
                 // Only composed once unlocked: the chat list (titles/unread) must not
                 // be queried or rendered before the app-lock gate passes.

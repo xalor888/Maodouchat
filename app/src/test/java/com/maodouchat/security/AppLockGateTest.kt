@@ -3,18 +3,22 @@ package com.maodouchat.security
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.maodouchat.R
 import com.maodouchat.ui.screen.lock.AppLockGate
+import com.maodouchat.ui.screen.lock.AppLockGateWithRecovery
+import androidx.fragment.app.FragmentActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 
 /**
@@ -84,5 +88,34 @@ class AppLockGateTest {
         compose.onNodeWithText(context.getString(R.string.lock_forgot_pin_confirm)).performClick()
         assertEquals(1, recoveryCalls)
         assertTrue("recovery must not reveal protected content", !contentComposed)
+    }
+
+    @Test
+    fun failedRecoveryKeepsLockSurfaceAndDoesNotLeave() {
+        val activity = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
+        var recovered = 0
+        compose.setContent {
+            AppLockGateWithRecovery(
+                activity = activity,
+                onUnlocked = {},
+                onRecovered = { recovered++ },
+                recovery = { false },
+            ) {
+                Text("must-not-be-visible")
+            }
+        }
+
+        compose.onNodeWithText(context.getString(R.string.lock_forgot_pin_action)).performClick()
+        compose.onNodeWithText(context.getString(R.string.lock_forgot_pin_confirm)).performClick()
+        val failure = context.getString(R.string.lock_forgot_pin_failed)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        assertEquals("failed purge must not leave/recreate the lock surface", 0, recovered)
+        compose.onNodeWithText(context.getString(R.string.lock_subtitle)).assertIsDisplayed()
+        assertFalse(
+            compose.onAllNodesWithText("must-not-be-visible").fetchSemanticsNodes().isNotEmpty()
+        )
     }
 }
