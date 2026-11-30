@@ -43,7 +43,17 @@ internal fun Route.configureAuthLoginRefreshRoutes(
                     // 2026-09-27：为定位两设备 E2E 的「共享会话 401」抖动加的可观测性——
                     // 该模式怀疑为 refresh 轮换后的旧 token 重放（服务端反重放会撤销整个会话）。
                     // 成功路径不打日志（生产高频）；非成功路径各打一行，便于用服务端日志证伪/证实。
-                    refreshAuditLogger.info("refresh rejected: invalid_token")
+                    //
+                    // 2026-11-30（W26）：把四种成因拆开打（token_not_found / token_already_used /
+                    // token_expired / session_revoked）+ userId + sessionId。
+                    // 此前所有成因都塌缩成一行 `invalid_token`，于是"一次 401 → 客户端 purge
+                    // 整个会话 → 后续全部 401"的 401 风暴**无法定位**到具体分支。
+                    refreshAuditLogger.info(
+                        "refresh rejected: invalid_token reason={} userId={} sessionId={}",
+                        rotated.reason.code,
+                        rotated.userId,
+                        rotated.sessionId,
+                    )
                     call.respond(HttpStatusCode.Unauthorized, ErrorResponse("登录已过期，请重新登录"))
                     return@post
                 }

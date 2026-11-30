@@ -63,14 +63,16 @@ class SignalDeviceIdRecoveryPolicyTest {
     }
 
     @Test
-    fun migrationFailureMarkerInvalidatesLocalCryptoEvenWhenFollowUpIsSessionConflict() {
+    fun sessionConflictDoesNotWipeTheLocalCryptoButTheExhaustedMigrationDoes() {
         val conflict = ApiException(
                 kind = ApiFailureKind.HTTP,
                 statusCode = 409,
                 serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_CONFLICT_CODE,
             ).toExchangeException()
 
-        assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(conflict))
+        // W26：会话槽位冲突改走**换槽**自愈，不再一刀切清掉整个本地加密库。
+        assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(conflict))
+        // 换槽耗尽之后才清（IdentityRecoveryFailedException）。
         assertTrue(
             SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(
                 IdentityRecoveryFailedException(conflict)
@@ -345,15 +347,41 @@ class SignalDeviceIdRecoveryPolicyTest {
     }
 
     @Test
-    fun sessionConflictNeverReallocatesDeviceId() {
+    fun sessionConflictReallocatesDeviceId() {
         val conflict = ApiException(
                 kind = ApiFailureKind.HTTP,
                 statusCode = 409,
                 serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_CONFLICT_CODE,
             ).toExchangeException()
 
-        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, conflict))
-        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, conflict))
+        // W26：会话槽位冲突现在允许换槽重传（服务端不再「一次就吊销会话」）。
+        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, conflict))
+        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, conflict))
+        assertTrue(
+            SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
+                conflict,
+                identityRestoredFromStore = false,
+                attempt = 0,
+                maxAttempts = 4,
+            )
+        )
+        assertTrue(
+            SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
+                conflict,
+                identityRestoredFromStore = true,
+                attempt = 0,
+                maxAttempts = 4,
+            )
+        )
+        // 尝试次数用尽后不再换槽（由 IdentityRecoveryFailedException 收口）。
+        assertFalse(
+            SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
+                conflict,
+                identityRestoredFromStore = false,
+                attempt = 3,
+                maxAttempts = 4,
+            )
+        )
     }
 
     @Test

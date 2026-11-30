@@ -28,7 +28,7 @@ fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshRes
         val initialRow = RefreshTokens.selectAll()
             .where { RefreshTokens.tokenHash eq hash }
             .firstOrNull()
-            ?: return@transaction InvalidToken
+            ?: return@transaction InvalidToken(InvalidTokenReason.TOKEN_NOT_FOUND)
         val userId = initialRow[RefreshTokens.userId]
         val sessionId = initialRow[RefreshTokens.sessionId]
         val user = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
@@ -46,13 +46,17 @@ fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshRes
             .where { RefreshTokens.tokenHash eq hash }
             .forUpdate()
             .firstOrNull()
-            ?: return@transaction InvalidToken
+            ?: return@transaction InvalidToken(InvalidTokenReason.TOKEN_NOT_FOUND)
         if (row[RefreshTokens.revokedAt] != null) {
             if (session != null && session[AuthSessions.revokedAt] == null) {
                 revokeSessionInCurrentTransaction(userId, sessionId, now)
                 return@transaction SessionCompromised(userId, sessionId)
             }
-            return@transaction InvalidToken
+            return@transaction InvalidToken(
+                reason = InvalidTokenReason.TOKEN_ALREADY_USED,
+                userId = userId,
+                sessionId = sessionId,
+            )
         }
         if (row[RefreshTokens.expiresAt] <= now) {
             val hasActiveReplacement = sessionId.isNotBlank() && RefreshTokens.selectAll().where {
@@ -65,7 +69,11 @@ fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshRes
             if (!hasActiveReplacement && session != null && session[AuthSessions.revokedAt] == null) {
                 revokeSessionInCurrentTransaction(userId, sessionId, now)
             }
-            return@transaction InvalidToken
+            return@transaction InvalidToken(
+                reason = InvalidTokenReason.TOKEN_EXPIRED,
+                userId = userId,
+                sessionId = sessionId,
+            )
         }
         if (user[Users.suspendedUntil] > now) {
             return@transaction UserSuspended
@@ -74,7 +82,11 @@ fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshRes
             RefreshTokens.update({ RefreshTokens.tokenHash eq hash }) {
                 it[revokedAt] = now
             }
-            return@transaction InvalidToken
+            return@transaction InvalidToken(
+                reason = InvalidTokenReason.SESSION_REVOKED,
+                userId = userId,
+                sessionId = sessionId,
+            )
         }
         RefreshTokens.update({ RefreshTokens.tokenHash eq hash }) {
             it[revokedAt] = now

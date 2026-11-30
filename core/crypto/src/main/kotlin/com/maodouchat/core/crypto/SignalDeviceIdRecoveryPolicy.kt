@@ -44,17 +44,43 @@ object SignalDeviceIdRecoveryPolicy {
 
     fun invalidatesLocalCrypto(error: Throwable?): Boolean =
         error is IdentityRecoveryFailedException ||
-            serverCode(error) in setOf(DEVICE_IDENTITY_MISMATCH_CODE, DEVICE_SESSION_CONFLICT_CODE)
+            serverCode(error) == DEVICE_IDENTITY_MISMATCH_CODE
 
-    /** A proven identity mismatch may move either a restored or freshly generated identity. */
+    /**
+     * 可以靠「换一个设备槽位」自愈的服务端码。
+     *
+     * - [DEVICE_IDENTITY_MISMATCH_CODE]：那个槽位上服务端已经记着别的 identity → 换槽重传。
+     * - [DEVICE_SESSION_CONFLICT_CODE]：会话绑定的槽位与本次上传的槽位不一致 → 换槽重传。
+     *
+     * W26（2026-11-30）：[DEVICE_SESSION_CONFLICT_CODE] 原来直接进 [invalidatesLocalCrypto]
+     * （**清掉整个本地加密库**）。服务端那时已经在身份不一致时吊销了会话，客户端就算换槽
+     * 重传也拿不回那枚会话——于是一次身份不一致被放大成「设备登出 + 后续全部 401」的
+     * 401 风暴。现在服务端不再「一次就吊销」，会话冲突改走换槽路径：清库只发生在
+     * 换槽耗尽之后（[IdentityRecoveryFailedException]）。
+     */
+    private val SLOT_REALLOCATABLE_CODES = setOf(DEVICE_IDENTITY_MISMATCH_CODE, DEVICE_SESSION_CONFLICT_CODE)
+
+    /** A proven slot conflict may move either a restored or freshly generated identity. */
     fun shouldReallocateForIdentityMismatch(
         error: Throwable?,
         identityRestoredFromStore: Boolean,
         attempt: Int,
         maxAttempts: Int,
     ): Boolean =
+        shouldReallocateSlot(error, identityRestoredFromStore, attempt, maxAttempts) &&
+            serverCode(error) == DEVICE_IDENTITY_MISMATCH_CODE
+
+    /**
+     * 换槽自愈的判定：身份不一致**或**会话槽位冲突，都允许换一个槽位重传同一枚会话。
+     */
+    fun shouldReallocateSlot(
+        error: Throwable?,
+        identityRestoredFromStore: Boolean,
+        attempt: Int,
+        maxAttempts: Int,
+    ): Boolean =
         mayReallocateDeviceId(identityRestoredFromStore, error) &&
-            serverCode(error) == DEVICE_IDENTITY_MISMATCH_CODE &&
+            serverCode(error) in SLOT_REALLOCATABLE_CODES &&
             attempt >= 0 &&
             maxAttempts > 0 &&
             attempt < maxAttempts - 1
@@ -93,6 +119,7 @@ object SignalDeviceIdRecoveryPolicy {
     fun mayReallocateDeviceId(identityRestoredFromStore: Boolean, error: Throwable?): Boolean =
         when (serverCode(error)) {
             DEVICE_IDENTITY_MISMATCH_CODE -> true
+            DEVICE_SESSION_CONFLICT_CODE -> true
             DEVICE_ID_CONFLICT_CODE -> !identityRestoredFromStore
             else -> false
         }

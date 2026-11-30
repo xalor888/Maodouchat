@@ -64,20 +64,15 @@ fun SignalKeyRepository.uploadKeyPackage(
                 (SignalKeys.deviceId eq deviceId) and
                 (SignalKeys.keyType eq "identity_key")
         }.forUpdate().firstOrNull()?.get(SignalKeys.keyData)
-        // An authenticated session is already pinned to this device slot.  A different
-        // identity on that slot is a stale/corrupt local store, not a free identity-migration
-        // candidate: returning IDENTITY_MISMATCH would make the client switch slots even
-        // though every subsequent upload is rejected by the session binding.
-        if (boundDeviceId != null && existingIdentity != null && existingIdentity != identityKey) {
-            recordIdentityMismatchAndRevokeSessionInTx(
-                userId = userId,
-                deviceId = deviceId,
-                authSessionId = authSessionId,
-            )
-            return@transaction UploadKeyPackageResult.SESSION_CONFLICT
-        }
+        // 同槽位上服务端已有的 identity 与本次上传不同 = 身份不一致。
+        //
+        // 服务端已有的 identity **绝不覆盖**（这条安全保证与吊销与否无关），但也不再
+        // 「一次就吊销会话」：吊销会堵死客户端的自愈路径（换槽重传用的还是那枚已吊销的
+        // session），一次不一致会被放大成「整台设备登出 + 后续全部 401」的 401 风暴。
+        // 现在统一处理：审计 + 释放槽位绑定 + 连续计数（连续 N 次才吊销），
+        // 并回 **DEVICE_IDENTITY_MISMATCH**，让客户端走「换一个新槽位重传」的自愈路径。
         if (existingIdentity != null && existingIdentity != identityKey) {
-            recordIdentityMismatchAndRevokeSessionInTx(
+            recordIdentityMismatchAndEscalateSessionInTx(
                 userId = userId,
                 deviceId = deviceId,
                 authSessionId = authSessionId,
@@ -133,6 +128,7 @@ fun SignalKeyRepository.uploadKeyPackage(
         preKeys.forEach { preKeyStore.uploadPreKeyInTx(userId, deviceId, it) }
 
         touchDeviceInTx(userId, deviceId, deviceName)
+        resetIdentityMismatchCountInTx(authSessionId)
         UploadKeyPackageResult.UPLOADED
     }
 }

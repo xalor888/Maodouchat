@@ -46,6 +46,15 @@ object AuthSessions : Table("auth_sessions") {
     val createdAt = long("created_at")
     val updatedAt = long("updated_at")
     val revokedAt = long("revoked_at").nullable()
+    /**
+     * 连续身份不一致次数（W26）。
+     *
+     * 同槽位上服务端已有的 identity 与本次上传不一致时计数 +1；该会话一旦**成功**上传一次
+     * 就清零。达到 [com.maodouchat.server.service.IdentitySecurityEventPolicy.MAX_CONSECUTIVE_IDENTITY_MISMATCHES]
+     * 才吊销会话：单次不一致只释放槽位绑定，让客户端能换槽自愈（见
+     * `SignalKeyIdentityAudit.recordIdentityMismatchAndEscalateSessionInTx`）。
+     */
+    val identityMismatchCount = integer("identity_mismatch_count").default(0)
     override val primaryKey = PrimaryKey(id)
 
     init {
