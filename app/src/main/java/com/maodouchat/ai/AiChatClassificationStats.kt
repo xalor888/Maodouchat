@@ -21,7 +21,7 @@ object AiChatClassificationStats {
             val messages = database.messageDao()
                 .getSearchableMessagesForChat(chatId, limit = CLASSIFY_SCAN_MESSAGES)
                 .map { it.toDomain() }
-                .takeLast(CLASSIFY_SAMPLE_LIMIT)
+                .let { AiMessageWindow.latestChronological(it, CLASSIFY_SAMPLE_LIMIT) }
             val results = messages.map { AiClassifyLexicon.classifyText(it.parsedContent()) }
             ChatClassificationTally.tally(results)
         }
