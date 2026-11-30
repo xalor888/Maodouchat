@@ -213,13 +213,13 @@ internal fun PostCard(
             ) {
                 AnimatedLikeButton(likedByMe = post.likedByMe, onLike = onLike)
                 val likersLabel = stringResource(R.string.explore_like) + " " + ExploreFeedPolicy.formatCount(post.likeCount)
-                TextButton(
-                    onClick = onShowLikers,
-                    enabled = post.likeCount > 0,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
+                Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .semantics { contentDescription = likersLabel }
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable(enabled = post.likeCount > 0, onClick = onShowLikers)
+                        .padding(horizontal = 2.dp)
+                        .semantics { contentDescription = likersLabel },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         ExploreFeedPolicy.formatCount(post.likeCount),
