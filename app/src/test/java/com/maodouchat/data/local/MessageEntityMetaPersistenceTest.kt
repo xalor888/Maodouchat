@@ -5,6 +5,9 @@ import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageMetaJson
 import com.maodouchat.data.local.entity.toDomain
 import com.maodouchat.data.local.entity.toEntity
+import com.maodouchat.domain.messaging.ContentPayloadCodec
+import com.maodouchat.domain.messaging.MessageContentProjection
+import com.maodouchat.domain.messaging.MessagingV2Content
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,5 +69,31 @@ class MessageEntityMetaPersistenceTest {
 
         assertEquals("", entity.metaJson)
         assertEquals(MessageMeta(), entity.toDomain().meta)
+    }
+
+    @Test
+    fun `v2 receive chain keeps replyToId from decrypted payload to room`() {
+        // 收件侧链路：wire payload → ContentPayloadCodec.decode → projectMetadata → Room 往返。
+        val wire = MessagingV2Content(
+            version = 2,
+            type = "TEXT",
+            body = "收到的回复",
+            replyToMessageId = "m_source",
+            metadata = MessageMeta(replyToId = "m_source"),
+        )
+
+        val payload = ContentPayloadCodec.decode(wire)
+        assertEquals("m_source", payload.metadata.replyToId)
+
+        val projectedMeta = MessageContentProjection.projectMetadata(payload) { null }
+        val stored = Message(
+            id = "m_received",
+            chatId = "c1",
+            senderId = "u2",
+            content = payload.body,
+            meta = projectedMeta,
+        ).toEntity()
+
+        assertEquals("m_source", stored.toDomain().meta.replyToId)
     }
 }
