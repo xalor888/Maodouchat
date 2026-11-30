@@ -184,6 +184,8 @@ class DefaultAttachmentIntentController(
                 fileSizeBytes = prepared.plainSize.takeIf { it > 0L },
                 voiceDurationMs = prepared.durationMs,
                 viewOnce = visibility.viewOnce,
+                // 意图显式声明「已打开」状态；转发路径恒为 false（原会话打开过 ≠ 目标会话打开过）。
+                viewOnceOpened = intent.viewOnceOpened,
                 spoilerMedia = visibility.spoilerMedia,
             )
 

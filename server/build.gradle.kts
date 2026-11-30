@@ -137,7 +137,10 @@ tasks.withType<Test> {
     listOf(
         "JWT_SECRET", "MASTER_ADMINS", "MODERATOR_EMAILS", "DATABASE_URL", "DATABASE_DRIVER",
         "APP_ENV", "BASE_URL", "SEED_DEMO_USERS", "HOST", "PORT", "SMTP_HOST",
-        "ADMIN_E2E_BASE_URL", "SERVER_NAME", "PUBLIC_SITE", "ALLOW_REGISTRATION"
+        "ADMIN_E2E_BASE_URL", "SERVER_NAME", "PUBLIC_SITE", "ALLOW_REGISTRATION",
+        // STORAGE_DIR 同样会被 ServerConfig.env() 优先读到，压过测试的 System.setProperty
+        // 覆盖——贴纸路由的软链/普通路径用例需要精确控制存储根。
+        "STORAGE_DIR"
     ).forEach { environment.remove(it) }
 }
 
