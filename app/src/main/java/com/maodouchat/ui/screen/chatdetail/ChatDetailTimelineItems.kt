@@ -107,6 +107,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     val resources = androidx.compose.ui.platform.LocalResources.current
     val previewEncryptedLabel = stringResource(R.string.message_preview_encrypted)
     val replyTargetMissingLabel = stringResource(R.string.chat_reply_target_not_found)
+    val replySelfLabel = stringResource(R.string.chat_message_info_you)
     val transcriptCopiedTip = stringResource(R.string.chat_transcript_copied)
     val contactCardTapHint = stringResource(R.string.chat_contact_card_tap_hint)
     val itemPlacementSpec = motion.listItemPlacementSpec()
@@ -200,7 +201,13 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                     val replyTo = messagesById[replyToId]
                     when {
                         replyTo != null -> ReplyPreview(
-                            senderName = resolveSenderName(replyTo, false) ?: "",
+                            // 1:1 会话里 senderDisplayName(isOwn=false) 恒返回联系人名；回复自己
+                            // 的消息时必须显式判定作者，否则引用块会错误显示成对方的昵称。
+                            senderName = if (replyTo.senderId == state.currentUserId) {
+                                replySelfLabel
+                            } else {
+                                resolveSenderName(replyTo, false) ?: ""
+                            },
                             preview = MessagePreviewText.replyOrQuote(
                                 message = replyTo,
                                 mediaLabel = { type ->
