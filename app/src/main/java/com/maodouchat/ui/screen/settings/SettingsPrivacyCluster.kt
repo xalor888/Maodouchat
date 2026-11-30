@@ -73,7 +73,7 @@ internal fun PrivacyDialog(
             MaodouButton(onClick = onSave, enabled = !isSaving, style = MaodouButtonStyle.Filled) {
                 if (isSaving) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(MaodouDesign.Size.iconDense),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
@@ -218,7 +218,7 @@ internal fun BlockedUsersDialog(
                 isLoading -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Text(stringResource(R.string.blocked_loading), color = LocalChatPalette.current.textSecondary)
                     }
                 }
@@ -238,7 +238,7 @@ internal fun BlockedUsersDialog(
                         filtered.forEach { user ->
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.SM, isOnline = user.isOnline)
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(user.name.ifBlank { user.id }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                     Text(

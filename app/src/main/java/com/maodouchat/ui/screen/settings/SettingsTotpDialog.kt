@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -86,7 +87,7 @@ internal fun TotpSetupDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed) }
                 if (isWorking) {
                     CircularProgressIndicator(modifier = Modifier.size(28.dp), color = MaterialTheme.colorScheme.primary)
@@ -98,7 +99,7 @@ internal fun TotpSetupDialog(
                     )
                     androidx.compose.foundation.lazy.LazyColumn(
                         modifier = Modifier.heightIn(max = 220.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
                     ) {
                         items(backupCodes.orEmpty()) { codeItem ->
                             Text(
