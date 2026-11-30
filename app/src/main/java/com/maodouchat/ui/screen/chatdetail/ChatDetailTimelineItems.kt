@@ -37,7 +37,6 @@ import com.maodouchat.domain.conversation.MessageTimelineGroupingPolicy
 import com.maodouchat.domain.messaging.ReplyPreviewPolicy
 import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.ui.theme.MotionSettings
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.domain.conversation.ReadReceiptPolicy
 import com.maodouchat.domain.messaging.ReplyPreview
@@ -124,24 +123,8 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 else Modifier
             ),
             contentAlignment = Alignment.Center) {
-            // 9.270：TG 式日期胶囊——全胶囊形 + 加深半透明（悬浮在壁纸上的磨砂感，
-            // 原 12dp 圆角矩形 + 淡半透明），字号收紧更精致
-            // W35a：配色必须走 ChatPalette（跟着壁纸换），且不能再乘 alpha——
-            // systemMessageBackground 自带 alpha 通道。原先的 inverseOnSurface 是
-            // 「反色表面上的前景色」，浅色方案下是近白，压在浅胶囊上只有 1.15:1。
-            Text(
-                item.label,
-                // TG：Theme.java:8414 chat_actionTextPaint = dp(max(16, fontSize) − 2) = 14dp，
-                // Theme.java:8132 加粗——此前跟 M3 labelMedium(12sp)/Medium 走
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = LocalChatPalette.current.systemMessageText,
-                modifier = Modifier
-                    .background(
-                        LocalChatPalette.current.systemMessageBackground,
-                        RoundedCornerShape(percent = 50)
-                    )
-                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = 5.dp)
-            )
+            // W45 / W33 P2-2：胶囊抽到 ChatDetailDateSeparator，底色与文字同节点同帧绘制。
+            DateSeparatorCapsule(item.label)
         }
     }
     is ChatItem.UnreadSeparator -> {
