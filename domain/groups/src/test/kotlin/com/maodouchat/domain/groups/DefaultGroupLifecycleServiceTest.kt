@@ -69,7 +69,7 @@ class DefaultGroupLifecycleServiceTest {
     }
 
     @Test
-    fun `setMuteAll passes one year mute and does not rotate sender key`() = runTest {
+    fun `setMuteAll passes 24 hour mute and does not rotate sender key`() = runTest {
         var muteUntil = -1L
         var rotated = false
         val gateway = FakeGroupNetworkGateway().apply {
@@ -82,8 +82,8 @@ class DefaultGroupLifecycleServiceTest {
         service(gateway = gateway, onInvalidateEpoch = { _, _, _ -> rotated = true }).setMuteAll("c1", true)
 
         assertFalse(rotated)
-        assertTrue(muteUntil >= before + 86400000L * 365 - 60_000L)
-        assertTrue(muteUntil <= System.currentTimeMillis() + 86400000L * 365 + 60_000L)
+        assertTrue(muteUntil >= before + 86400000L - 60_000L)
+        assertTrue(muteUntil <= System.currentTimeMillis() + 86400000L + 60_000L)
     }
 
     @Test
