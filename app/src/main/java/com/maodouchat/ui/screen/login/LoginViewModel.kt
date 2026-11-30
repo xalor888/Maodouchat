@@ -153,6 +153,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         val state = _uiState.value
         if (state.isLoading) return
 
+        LoginSubmitValidationPolicy.validateEmail(state.email, ::isValidEmail)?.let { failure ->
+            _uiState.update { it.copy(errorMessage = text(failureMessage(failure))) }
+            return
+        }
+        // 注册/重置密码走服务端新口令下限 8 位；登录保持 6 位以兼容历史账号。
+        // 此前客户端只查 6 位，6–7 位密码提交后才被服务端以「参数无效」拒绝。
+        if (state.selectedTab != 0 && state.password.isNotEmpty() && state.password.length < 8) {
+            _uiState.update { it.copy(errorMessage = text(R.string.error_password_min_length_8)) }
+            return
+        }
+
         // 校验链在 LoginSubmitValidationPolicy（按序短路）；文案映射见 failureMessage。
         LoginSubmitValidationPolicy.validate(state, ::isValidEmail)?.let { failure ->
             _uiState.update { it.copy(errorMessage = text(failureMessage(failure))) }

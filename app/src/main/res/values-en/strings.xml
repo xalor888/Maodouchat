@@ -275,6 +275,7 @@
     <string name="error_invalid_email">Enter a valid email address</string>
     <string name="error_enter_password">Enter your password</string>
     <string name="error_password_min_length">Password must be at least 6 characters</string>
+    <string name="error_password_min_length_8">Password must be at least 8 characters</string>
     <string name="login_confirm_password">Confirm password</string>
     <string name="login_password_confirm_mismatch">Passwords do not match</string>
     <string name="login_require_code_first">Request a verification code first</string>

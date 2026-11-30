@@ -30,7 +30,7 @@ internal fun Route.configureAuthRecoveryRoutes(
                 val email = req.email.normalizedEmail()
                 // 8.40：先校验再按账号限流（此前空邮箱先占限流额度再被 429 拒绝，且空值也扣配额）
                 if (email.isBlank() || !email.contains("@") || req.code.isBlank() || !isValidPassword(req.newPassword)) {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效，新密码至少 6 位"))
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效，新密码至少 8 位"))
                     return@post
                 }
                 // 按账号限流：关闭「多源 IP 分布式爆破重置同一账号」绕过
