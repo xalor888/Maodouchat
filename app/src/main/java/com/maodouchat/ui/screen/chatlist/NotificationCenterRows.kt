@@ -179,7 +179,8 @@ internal fun NotificationRow(
                 Box(modifier = Modifier.padding(top = 8.dp, start = 6.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
             }
             Spacer(modifier = Modifier.width(0.dp))
-            IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+            // MD3 最小触达 48dp：此前 28dp，删除图标周围的点击会落到整行（误进会话）。
+            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.common_delete), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(16.dp))
             }
         }
