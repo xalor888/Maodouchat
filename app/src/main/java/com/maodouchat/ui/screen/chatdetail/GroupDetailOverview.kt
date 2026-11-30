@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupDetailUiState
 import com.maodouchat.ui.screen.chatdetail.group.GroupAnnouncementCard
@@ -32,6 +31,7 @@ import com.maodouchat.ui.screen.chatdetail.group.GroupFeaturesCard
 import com.maodouchat.ui.screen.chatdetail.group.GroupHeader
 import com.maodouchat.ui.screen.chatdetail.group.SectionTitle
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 群详情页总览区（头部 + 公告 + 频道提示 + 功能入口）：原 GroupDetailScreen 内联 lambda，纯搬移。
 @Composable
@@ -60,15 +60,15 @@ internal fun GroupDetailOverview(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
         ) {
             Icon(
                 Icons.Outlined.Campaign,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconDense)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Text(
                 if (state.canManageGroup) {
                     pluralStringResource(

@@ -1,7 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import com.maodouchat.core.model.MediaCenterCategory
-import com.maodouchat.domain.messaging.MediaCenterItem
 import com.maodouchat.domain.messaging.MediaCenterUiState
 import com.maodouchat.domain.conversation.MediaExportResult
 import com.maodouchat.domain.messaging.MediaCenterCategoryKind
@@ -60,6 +59,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.ui.component.FullscreenMediaGalleryDialog
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun MediaCenterCategoryContent(
@@ -88,7 +88,7 @@ internal fun MediaCenterCategoryContent(
     Column(modifier = modifier) {
         if (!state.isLoading && state.isChatLocked == false && hasCategoryItems) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.sm),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -116,7 +116,7 @@ internal fun MediaCenterCategoryContent(
                     singleLine = true,
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                     placeholder = { Text(stringResource(R.string.media_center_search_hint)) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
                 )
             }
         }
@@ -245,7 +245,7 @@ private fun MediaCenterSearchEmpty() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.Search, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(40.dp))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
             Text(stringResource(R.string.media_center_search_empty), color = LocalChatPalette.current.textSecondary)
         }
     }
@@ -267,13 +267,13 @@ private fun MediaCenterEmpty(category: MediaCenterCategory) {
                 tint = LocalChatPalette.current.textHint,
                 modifier = Modifier.size(48.dp)
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 stringResource(mediaCenterEmptyTitle(category)),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
             Text(
                 stringResource(R.string.media_center_empty_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
