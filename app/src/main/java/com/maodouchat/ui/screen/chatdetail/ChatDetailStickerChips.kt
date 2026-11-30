@@ -28,6 +28,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.StickerPackLabel
 import com.maodouchat.domain.messaging.stickerPackLabelKind
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextSecondary
 
@@ -63,7 +64,7 @@ internal fun PressScaleGlyphItem(
     Box(
         modifier = Modifier
             .size(48.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaodouDesign.DesignShapes.small)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -95,9 +96,9 @@ internal fun StickerPackChip(
         style = MaterialTheme.typography.labelMedium,
         color = if (selected) Primary else TextSecondary,
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
             .background(if (selected) Primary.copy(alpha = 0.12f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.tight)
     )
 }

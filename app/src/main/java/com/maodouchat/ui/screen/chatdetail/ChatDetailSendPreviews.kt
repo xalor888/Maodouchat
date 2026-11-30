@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
@@ -27,6 +26,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.MediaSendModeKind
 import com.maodouchat.domain.messaging.mediaSendMode
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 发送前预览确认（G79 从 `ChatDetailRoute.kt` 拆出，原 84 行 = 图片 47 + 视频 37）。
@@ -64,7 +64,7 @@ internal fun ImageSendPreviewDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(MaodouDesign.DesignShapes.control)
                 )
                 // 0.71：预览后可选「重新选择」（误选不用取消再进一次相册）
                 TextButton(
@@ -110,7 +110,7 @@ internal fun VideoSendPreviewDialog(
                     Icons.Outlined.Videocam,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp).padding(bottom = 8.dp)
+                    modifier = Modifier.size(48.dp).padding(bottom = MaodouDesign.Spacing.sm)
                 )
                 val fileName = pending.uri.lastPathSegment?.substringAfterLast('/')
                     ?: stringResource(R.string.message_preview_video)
