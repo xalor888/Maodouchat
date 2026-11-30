@@ -306,11 +306,20 @@ fun GlobalSearchScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 20.dp)
                 ) {
+                    item(key = "result_count") {
+                        Text(
+                            text = pluralStringResource(R.plurals.global_search_results_count, state.results.size, state.results.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LocalChatPalette.current.textSecondary,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
                     itemsIndexed(
                         state.results,
                         key = { _, hit -> "${hit.chatId}:${hit.messageId}" },
                         contentType = { _, _ -> "search_hit" }
                     ) { index, hit ->
+                        // 结果计数行与首条结果分开做 key，避免新增/删除结果时滚动位置跳动。
                         val animateInitialEntry = MotionPolicy.shouldAnimateInitialListEntry(index, motion)
                         var visible by remember(hit.chatId, hit.messageId, animateInitialEntry) {
                             mutableStateOf(!animateInitialEntry)
