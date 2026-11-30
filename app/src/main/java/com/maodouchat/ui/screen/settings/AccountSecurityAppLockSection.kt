@@ -118,6 +118,12 @@ internal fun AccountSecurityAppLockSection(
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs),
             )
         }
+        SettingsStateCaption(
+            text = stringResource(
+                if (appLockEnabled) R.string.settings_app_lock_state_on else R.string.settings_app_lock_state_off,
+            ),
+            highlight = appLockEnabled,
+        )
         if (appLockEnabled) {
             Column(
                 modifier = Modifier
@@ -184,6 +190,12 @@ internal fun AccountSecurityAppLockSection(
                 (context.findActivity() as? MainActivity)
                     ?.notifyScreenSecurePreferenceChanged()
             },
+        )
+        SettingsStateCaption(
+            text = stringResource(
+                if (screenSecureEnabled) R.string.settings_screen_secure_state_on else R.string.settings_screen_secure_state_off,
+            ),
+            highlight = screenSecureEnabled,
         )
     }
 }

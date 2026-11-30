@@ -2,7 +2,9 @@ package com.maodouchat.ui.screen.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,12 +35,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.maodouchat.R
 import com.maodouchat.ui.component.linearPressEffect
 import kotlin.math.roundToInt
 
@@ -60,6 +65,7 @@ internal fun DraggableWidgetWrapper(
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
+    onHeightChanged: (Int) -> Unit = {},
     content: @Composable () -> Unit
 ) {
     Surface(
@@ -76,6 +82,11 @@ internal fun DraggableWidgetWrapper(
             .zIndex(if (isBeingDragged) 10f else 1f)
             .offset { IntOffset(0, offsetY.roundToInt()) }
             .shadow(elevation, cardShape)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onSizeChanged { onHeightChanged(it.height) }
     ) {
         Column(
             modifier = Modifier.padding(14.dp)
@@ -101,28 +112,27 @@ internal fun DraggableWidgetWrapper(
                 // 拖拽手柄
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(
                             if (isBeingDragged) paint.colorScheme.primaryContainer
                             else paint.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                         )
-                        .pointerInput(Unit) {
-                            detectDragGestures(
-                                onDragStart = { onDragStart() },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    onDrag(dragAmount.y)
-                                },
-                                onDragEnd = { onDragEnd() },
-                                onDragCancel = { onDragEnd() }
-                            )
-                        },
+                        // 用 draggable + startDragImmediately：手柄一按下就进入拖拽并消费事件，
+                        // 父级 verticalScroll 抢不到手势；旧的 detectDragGestures 要等触摸斜率
+                        // 才认领，滑动常被外层滚动先吃掉，导致长按拖动「完全不生效」。
+                        .draggable(
+                            state = rememberDraggableState { delta -> onDrag(delta) },
+                            orientation = Orientation.Vertical,
+                            startDragImmediately = true,
+                            onDragStarted = { onDragStart() },
+                            onDragStopped = { onDragEnd() },
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Outlined.DragHandle,
-                        contentDescription = "拖拽手柄",
+                        contentDescription = stringResource(R.string.settings_theme_widget_drag_handle),
                         tint = if (isBeingDragged) paint.colorScheme.primary else paint.chatPalette.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -163,7 +173,7 @@ internal fun ChatBubblePreviewWidget(
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
-                        "这是正在排版的消息气泡组件",
+                        stringResource(R.string.settings_theme_preview_incoming),
                         style = MaterialTheme.typography.bodySmall,
                         color = paint.chatPalette.textPrimary
                     )
@@ -192,7 +202,7 @@ internal fun ChatBubblePreviewWidget(
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
-                        "E2EE 密文已确认送达 ✓✓",
+                        stringResource(R.string.settings_theme_preview_outgoing),
                         style = MaterialTheme.typography.bodySmall,
                         color = sentContent
                     )
@@ -244,13 +254,13 @@ internal fun ContactProfileWidget(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "毛豆安全通讯",
+                stringResource(R.string.settings_theme_preview_contact_name),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = paint.chatPalette.textPrimary
             )
             Text(
-                "在线 · 端到端加密已验证",
+                stringResource(R.string.settings_theme_preview_contact_status),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                 color = paint.chatPalette.textSecondary
             )
@@ -275,9 +285,9 @@ internal fun QuickActionsWidget(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        QuickActionButton("安全通话", Icons.Outlined.Call, paint, Modifier.weight(1f))
-        QuickActionButton("消息免打扰", Icons.Outlined.Notifications, paint, Modifier.weight(1f))
-        QuickActionButton("收藏星标", Icons.Outlined.Star, paint, Modifier.weight(1f))
+        QuickActionButton(stringResource(R.string.settings_theme_preview_action_call), Icons.Outlined.Call, paint, Modifier.weight(1f))
+        QuickActionButton(stringResource(R.string.settings_theme_preview_action_mute), Icons.Outlined.Notifications, paint, Modifier.weight(1f))
+        QuickActionButton(stringResource(R.string.settings_theme_preview_action_star), Icons.Outlined.Star, paint, Modifier.weight(1f))
     }
 }
 
@@ -326,15 +336,15 @@ internal fun StatsTileWidget(
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("128", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
-            Text("今日消息", style = MaterialTheme.typography.labelSmall, color = subColor)
+            Text(stringResource(R.string.settings_theme_preview_stat_today), style = MaterialTheme.typography.labelSmall, color = subColor)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("100%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
-            Text("E2EE 端到端", style = MaterialTheme.typography.labelSmall, color = subColor)
+            Text(stringResource(R.string.settings_theme_preview_stat_e2ee), style = MaterialTheme.typography.labelSmall, color = subColor)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
-            Text("未读消息", style = MaterialTheme.typography.labelSmall, color = subColor)
+            Text(stringResource(R.string.settings_theme_preview_stat_unread), style = MaterialTheme.typography.labelSmall, color = subColor)
         }
     }
 }

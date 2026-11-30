@@ -115,7 +115,8 @@ fun AboutScreen(onBack: () -> Unit = {}) {
                 .verticalScroll(scrollState)
                 .padding(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.lg,
-                    bottom = MaodouDesign.Spacing.xxl,
+                    // D4：二级页没有悬浮底栏，但仍要让内容避开系统导航栏。
+                    bottom = rememberSecondaryScreenBottomPadding(),
                     start = MaodouDesign.Spacing.screenHorizontal,
                     end = MaodouDesign.Spacing.screenHorizontal,
                 ),

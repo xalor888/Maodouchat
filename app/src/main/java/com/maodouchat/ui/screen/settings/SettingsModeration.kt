@@ -19,24 +19,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,7 +39,10 @@ import com.maodouchat.core.model.ReportResponse
 import com.maodouchat.core.model.ModerationRuleResponse
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.formatAuditTime
+import com.maodouchat.ui.theme.GlassScaffold
+import com.maodouchat.ui.theme.GlassTopBar
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -59,7 +55,6 @@ import androidx.compose.runtime.setValue
  * 纯搬移，不改判断。
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModerationScreen(
     onBack: () -> Unit = {},
@@ -68,31 +63,32 @@ fun ModerationScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedReport by remember { mutableStateOf<ReportResponse?>(null) }
     var selectedRule by remember { mutableStateOf<ModerationRuleResponse?>(null) }
+    val scrollState = rememberScrollState()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    GlassScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_moderation), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                    }
-                },
+            GlassTopBar(
+                title = stringResource(R.string.settings_moderation),
+                onBack = onBack,
+                scrollState = scrollState,
+                largeTitle = false,
                 actions = {
-                    IconButton(onClick = viewModel::refreshAll, enabled = !state.isLoading) {
+                    androidx.compose.material3.IconButton(onClick = viewModel::refreshAll, enabled = !state.isLoading) {
                         Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.common_refresh), tint = MaterialTheme.colorScheme.primary)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
             )
         }
-    ) { padding ->
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .padding(
+                    top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
+                    // D4：审核页是二级页（无悬浮底栏），底部留白要算上系统导航栏 inset。
+                    bottom = rememberSecondaryScreenBottomPadding(),
+                )
+                .verticalScroll(scrollState)
                 .padding(vertical = 8.dp)
         ) {
             SecurityGroup {

@@ -2,45 +2,34 @@ package com.maodouchat.ui.screen.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.QrCode
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
-import com.maodouchat.domain.contacts.AccountDeviceFilterPolicy
 import com.maodouchat.security.AppLockManager
 import com.maodouchat.ui.component.mochi.MaodouListRow
 import com.maodouchat.ui.component.mochi.MaodouListSection
@@ -88,6 +77,12 @@ fun AccountSecurityScreen(
     val confirmedDeviceCount = state.devices.count { it.status == "CONFIRMED" }
     var appLockEnabled by remember(state.userId) { mutableStateOf(AppLockManager.isEnabled(context)) }
 
+    // 退出全部设备 / 注销成功后状态机会把 isLoggedOut 置真。此前本页没有监听它，
+    // 用户会停在已失效的会话页上——这里接回导航回调（与设置一级页同一写法）。
+    LaunchedEffect(state.isLoggedOut) {
+        if (state.isLoggedOut) onLogout()
+    }
+
     GlassScaffold(
         topBar = {
             GlassTopBar(
@@ -104,7 +99,7 @@ fun AccountSecurityScreen(
                 .verticalScroll(scrollState)
                 .padding(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
-                    bottom = MaodouDesign.Spacing.xxl,
+                    bottom = rememberSecondaryScreenBottomPadding(), // D4：二级页含导航栏 inset
                 ),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),
         ) {
@@ -114,6 +109,11 @@ fun AccountSecurityScreen(
                 confirmedDeviceCount = confirmedDeviceCount,
                 fingerprint = localFingerprint,
             )
+
+            val pageError = state.errorMessage?.takeIf {
+                it.isNotBlank() && !showChangeDialog && !showDeleteAccountDialog
+            }
+            pageError?.let { message -> SettingsErrorState(message, onRetry = viewModel::loadMyDevices) }
 
             MaodouListSection(
                 header = stringResource(R.string.security_section_about),
