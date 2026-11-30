@@ -115,7 +115,9 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     is ChatItem.DateSeparator -> {
         Box(modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            // TG ChatActionCell.java:1811：日期条文本最大宽 = 宽 − 30dp（居中，两侧各 ≥15dp）
+            // （:1817 的 272dp 封顶只作用于 isMessageActionSuggestedPostApproval 分支，日期条不适用）
+            .padding(horizontal = 15.dp, vertical = 8.dp)
             .then(
                 if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec)
                 else Modifier
@@ -125,7 +127,9 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
             // 原 12dp 圆角矩形 + 淡半透明），字号收紧更精致
             Text(
                 item.label,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                // TG：Theme.java:8414 chat_actionTextPaint = dp(max(16, fontSize) − 2) = 14dp，
+                // Theme.java:8132 加粗——此前跟 M3 labelMedium(12sp)/Medium 走
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.inverseOnSurface,
                 modifier = Modifier
                     .background(

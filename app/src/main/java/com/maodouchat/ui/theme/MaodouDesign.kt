@@ -71,6 +71,10 @@ object MaodouDesign {
         val minTouchTarget: Dp = 48.dp
         val listRowMinHeight: Dp = 52.dp
         val leadingTileSize: Dp = 32.dp
+        /** 设置页行首图标块边长：TG SettingsActivity.java:1194（iconLayout 28×28dp）。 */
+        val settingsLeadingTileSize: Dp = 28.dp
+        /** 设置页行首图标尺寸：TG SettingsActivity.java:1174（iconView 24×24dp）。 */
+        val settingsLeadingIconSize: Dp = 24.dp
 
         val iconSmall: Dp = 16.dp
         val iconCompact: Dp = 20.dp

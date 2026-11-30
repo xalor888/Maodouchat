@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -108,9 +107,10 @@ internal fun TextBubble(
         presentation.body
     }
     val palette = LocalChatPalette.current
-    // 9.252：TG 式动态气泡宽度——此前固定 280dp，大屏上气泡偏窄、长文本折行过多
-    // 观感拥挤；参考 TG ChatMessageCell 按屏宽比例（平板封顶 480dp）
-    val bubbleMaxWidth = (LocalConfiguration.current.screenWidthDp * 0.78f).coerceAtMost(480f).dp
+    // 12.5：TG 式动态气泡宽度——TG ChatMessageCell.java:7401（手机：min(父宽, 屏高) − 80dp）
+    // 与 :7399（平板：getMinTabletSide() − 80dp，同为 min(宽, 高)）；不再是 9.252 的
+    // 「屏宽 × 0.78、封顶 480dp」——口径见 resolveBubbleMaxWidth()
+    val bubbleMaxWidth = resolveBubbleMaxWidth()
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start

@@ -11,12 +11,43 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+
+// ─── resolveBubbleMaxWidth ───
+/**
+ * 气泡最大宽度：TG `ui/Cells/ChatMessageCell.java:7401`（手机）与 `:7399`（平板）。
+ *
+ * - 手机：`Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(80)`
+ * - 平板：`AndroidUtilities.getMinTabletSide() - dp(80)`
+ *   （`getMinTabletSide()` 本身就是 `min(displaySize.x, displaySize.y)`，见
+ *   `org/telegram/messenger/AndroidUtilities.java:3007`）
+ *
+ * 两个分支等价于 **min(屏宽, 屏高) − 80dp**（左右各留 40dp）。
+ * 此前是「屏宽 × 0.78、封顶 480dp」（9.252 的临时口径），与 TG 不一致。
+ *
+ * 尺寸取自 `LocalWindowInfo.current.containerSize`（窗口容器的像素尺寸，再按密度折 dp），
+ * 而不是 `Configuration.screenWidthDp/screenHeightDp`——后者的 inset 语义随
+ * targetSdk 变化、且会被取整（lint `ConfigurationScreenWidthHeight` 也指向这条）。
+ */
+@Composable
+internal fun resolveBubbleMaxWidth(): Dp {
+    val density = LocalDensity.current
+    val container = LocalWindowInfo.current.containerSize
+    // 容器尺寸未知（预览 / 视图还没 attach）时不限宽，交给上层约束兜底
+    if (container.width <= 0 || container.height <= 0) return Dp.Infinity
+    val minSide = with(density) {
+        minOf(container.width.toDp(), container.height.toDp())
+    }
+    return minSide - 80.dp
+}
 
 // ─── resolveBubbleShape ───
 @Composable
@@ -24,7 +55,9 @@ internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): an
     val base = if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent
     else com.maodouchat.ui.theme.LocalBubbleShapes.current.received
     val rounded = base as? androidx.compose.foundation.shape.RoundedCornerShape ?: return base
-    val tight = androidx.compose.foundation.shape.CornerSize(4.5.dp)
+    // TG：ChatMessageCell.java:11007 `nearRad = Math.min(dp(3), rad)`——rad 恒 ≥ 14dp，
+    // 所以贴近角取 3dp（此前是 4.5dp）
+    val tight = androidx.compose.foundation.shape.CornerSize(3.dp)
     return if (isOwnMessage) {
         androidx.compose.foundation.shape.RoundedCornerShape(
             topStart = rounded.topStart,
