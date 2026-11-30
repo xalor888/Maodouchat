@@ -29,6 +29,7 @@ import com.maodouchat.server.service.CallInviteRateLimiter
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.delete
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -219,6 +220,19 @@ class PerUserStateIsolationRouteTest {
         // 非成员仍走 404，避免把群是否存在暴露给外部账号。
         val outsiderResponse = invitationsFor(outsider)
         assertEquals(HttpStatusCode.NotFound, outsiderResponse.status, outsiderResponse.bodyAsText())
+    }
+
+    @Test
+    fun `cancelling an unknown invitation is 404 not 403`() = testApplication {
+        application { moduleUnderTest() }
+        val owner = client.login("alex@example.com")
+
+        val response = client.delete("/api/group-invitations/invite-does-not-exist") {
+            header(HttpHeaders.Authorization, bearer(owner))
+        }
+
+        assertEquals(HttpStatusCode.NotFound, response.status, response.bodyAsText())
+        assertTrue("邀请不存在" in response.bodyAsText())
     }
 
 }
