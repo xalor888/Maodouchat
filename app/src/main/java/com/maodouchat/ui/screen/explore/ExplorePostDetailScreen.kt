@@ -218,7 +218,7 @@ fun PostDetailScreen(
                                         androidx.compose.material.icons.Icons.Outlined.Block,
                                         contentDescription = stringResource(R.string.explore_block_author),
                                         tint = LocalChatPalette.current.textSecondary,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                     )
                                 }
                                 // 1.309：详情页举报动态（与动态流卡片一致）
@@ -227,7 +227,7 @@ fun PostDetailScreen(
                                         Icons.Outlined.Flag,
                                         contentDescription = stringResource(R.string.explore_report_post),
                                         tint = LocalChatPalette.current.textSecondary,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                     )
                                 }
                             }
@@ -268,7 +268,7 @@ fun PostDetailScreen(
                                     if (post.likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                     contentDescription = stringResource(R.string.explore_like),
                                     tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                 )
                             }
                             Spacer(Modifier.width(4.dp))
@@ -281,7 +281,7 @@ fun PostDetailScreen(
                                     .padding(vertical = 4.dp)
                             )
                             Spacer(Modifier.width(16.dp))
-                            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                             Spacer(Modifier.width(4.dp))
                             Text(ExploreFeedPolicy.formatCount(post.commentCount), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                             Spacer(Modifier.width(16.dp))
@@ -299,7 +299,7 @@ fun PostDetailScreen(
                                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.explore_post_fallback), textToCopy))
                                 Toast.makeText(context, context.getString(R.string.explore_copied), Toast.LENGTH_SHORT).show()
                             }) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.chat_copy), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.chat_copy), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                             }
                             // 1.100：详情页分享（与动态流一致）
                             IconButton(onClick = {
@@ -318,7 +318,7 @@ fun PostDetailScreen(
                                     )
                                 }
                             }) {
-                                Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.chat_share), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.chat_share), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                             }
                         }
                     }

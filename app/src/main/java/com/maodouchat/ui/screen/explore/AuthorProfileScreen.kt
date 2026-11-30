@@ -251,13 +251,13 @@ fun AuthorProfileScreen(
                                             imageVector = if (post.likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = stringResource(R.string.explore_like),
                                             tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.likeCount.toString())
                                     }
                                     TextButton(onClick = { onOpenPost(post.id) }) {
-                                        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.commentCount.toString())
                                     }

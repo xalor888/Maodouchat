@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,7 @@ import com.maodouchat.domain.conversation.ExploreVisibilityOption
 import com.maodouchat.domain.conversation.exploreVisibilityOption
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.runtime.getValue
 
 @Composable
@@ -52,13 +54,17 @@ internal fun AnimatedLikeButton(likedByMe: Boolean, onLike: () -> Unit) {
         animationSpec = motion.springSpec(dampingRatio = 0.6f, stiffness = 280f),
         label = "likedRotation"
     )
-    TextButton(onClick = onLike, interactionSource = interactionSource) {
+    TextButton(
+        onClick = onLike,
+        interactionSource = interactionSource,
+        contentPadding = PaddingValues(horizontal = 8.dp)
+    ) {
         Icon(
             imageVector = if (likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
             contentDescription = stringResource(R.string.explore_like),
             tint = if (likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
             modifier = Modifier
-                .size(20.dp)
+                .size(MaodouDesign.Size.iconCompact)
                 .graphicsLayer {
                     scaleX = pressScale * likedScale
                     scaleY = pressScale * likedScale

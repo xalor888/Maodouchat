@@ -60,6 +60,7 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.launch
 
 /**
@@ -255,7 +256,7 @@ internal fun CommentsDialog(
                                                     Icons.Outlined.Delete,
                                                     contentDescription = stringResource(R.string.explore_delete_comment),
                                                     tint = LocalChatPalette.current.textSecondary,
-                                                    modifier = Modifier.size(18.dp)
+                                                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                                 )
                                             }
                                         }
@@ -264,7 +265,7 @@ internal fun CommentsDialog(
                                                 if (comment.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                                 contentDescription = stringResource(R.string.explore_comment_like),
                                                 tint = if (comment.likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                             )
                                         }
                                         if (comment.likeCount > 0) {
@@ -281,7 +282,7 @@ internal fun CommentsDialog(
                                                     Icons.Outlined.Flag,
                                                     contentDescription = stringResource(R.string.explore_report_comment),
                                                     tint = LocalChatPalette.current.textSecondary,
-                                                    modifier = Modifier.size(18.dp)
+                                                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                                 )
                                             }
                                         }

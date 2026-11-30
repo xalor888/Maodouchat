@@ -237,7 +237,7 @@ internal fun PostCard(
                         Icons.Outlined.ChatBubbleOutline,
                         contentDescription = stringResource(R.string.explore_comment),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
@@ -251,7 +251,7 @@ internal fun PostCard(
                         Icons.Outlined.Share,
                         contentDescription = stringResource(R.string.chat_share),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
                 IconButton(onClick = {
@@ -265,7 +265,7 @@ internal fun PostCard(
                         Icons.Outlined.ContentCopy,
                         contentDescription = stringResource(R.string.explore_copy_post),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
             }

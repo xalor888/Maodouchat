@@ -73,6 +73,7 @@ object MaodouDesign {
         val leadingTileSize: Dp = 32.dp
 
         val iconSmall: Dp = 16.dp
+        val iconCompact: Dp = 20.dp
         val iconMedium: Dp = 24.dp
         val iconLarge: Dp = 32.dp
         val emptyIcon: Dp = 64.dp
