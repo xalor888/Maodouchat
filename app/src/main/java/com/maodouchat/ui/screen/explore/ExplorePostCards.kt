@@ -1,12 +1,21 @@
 package com.maodouchat.ui.screen.explore
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,38 +27,40 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
-import com.maodouchat.core.model.PostDto
 import com.maodouchat.core.model.ExploreFeedPolicy
+import com.maodouchat.core.model.PostDto
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
-import com.maodouchat.ui.theme.LocalChatPalette
 
 /**
- * 「发现」动态卡片（从 `ExploreScreen.kt` 拆出）。
- *
- * 留守 `PostCard`（动态卡片）。评论对话框簇（`CommentsDialog` + `highlightedText`）
- * 已按簇搬到同包 `ExploreCommentsDialog.kt`。
- * 纯搬移，不改判断。
+ * 「发现」动态卡片（M3 Tonal Surface Card + Overflow Menu）。
  */
-
 @Composable
-@SuppressLint("LocalContextGetResourceValueCall") // 资源字符串均在回调内读取，非组合作用域
+@SuppressLint("LocalContextGetResourceValueCall")
 internal fun PostCard(
     post: PostDto,
     modifier: Modifier = Modifier,
@@ -65,111 +76,195 @@ internal fun PostCard(
     onOpenAuthor: () -> Unit = {}
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), modifier = modifier) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        tonalElevation = 1.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable(onClick = onOpenAuthor)
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.MD, isOnline = post.author.isOnline)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(post.author.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    // 1.150：作者个性签名（与详情页/作者主页一致）
-                    if (post.author.status.isNotBlank()) {
-                        Text(
-                            post.author.status,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalChatPalette.current.textSecondary,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable(onClick = onOpenAuthor)
+                ) {
+                    Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.MD, isOnline = post.author.isOnline)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                post.author.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (post.author.isOnline) {
+                                Text(
+                                    stringResource(R.string.chat_online),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        if (post.author.status.isNotBlank()) {
+                            Text(
+                                com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(relativeTimeLocalized(post.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (post.editedAt != null) {
+                                Text(stringResource(R.string.explore_edited), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(visibilityLabel(post.visibility), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!post.author.isOnline && post.author.lastSeen > 0L) {
+                                Text(
+                                    stringResource(R.string.user_last_seen_prefix) + " " +
+                                        DateUtils.getRelativeTimeSpanString(
+                                            post.author.lastSeen,
+                                            System.currentTimeMillis(),
+                                            DateUtils.MINUTE_IN_MILLIS
+                                        ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Box {
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(
+                            Icons.Outlined.MoreVert,
+                            contentDescription = stringResource(R.string.chat_more),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(relativeTimeLocalized(post.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                        if (post.editedAt != null) {
-                            Text(stringResource(R.string.explore_edited), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                        }
-                        Text(visibilityLabel(post.visibility), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                        // 1.147：作者在线/最后在线（与详情页一致）
-                        if (post.author.isOnline) {
-                            Text(stringResource(R.string.chat_online), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        } else if (post.author.lastSeen > 0L) {
-                            Text(
-                                stringResource(R.string.user_last_seen_prefix) + " " +
-                                    android.text.format.DateUtils.getRelativeTimeSpanString(
-                                        post.author.lastSeen,
-                                        System.currentTimeMillis(),
-                                        android.text.format.DateUtils.MINUTE_IN_MILLIS
-                                    ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocalChatPalette.current.textSecondary
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        if (post.isMine) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.explore_edit_post)) },
+                                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                                onClick = { menuExpanded = false; onEdit() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { menuExpanded = false; onDelete() }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.explore_report_post)) },
+                                leadingIcon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
+                                onClick = { menuExpanded = false; onReport() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.explore_block_author), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Outlined.Block, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { menuExpanded = false; onBlock() }
                             )
                         }
                     }
                 }
-                if (post.isMine) {
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.explore_edit_post), tint = LocalChatPalette.current.textSecondary)
-                    }
-                    IconButton(onClick = onDelete) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.chat_delete), tint = LocalChatPalette.current.textSecondary)
-                    }
-                } else {
-                    // 1.06：举报他人动态
-                    IconButton(onClick = onReport) {
-                        Icon(Icons.Outlined.Flag, contentDescription = stringResource(R.string.explore_report_post), tint = LocalChatPalette.current.textSecondary)
-                    }
-                    // 1.172：屏蔽该作者（防骚扰）
-                    IconButton(onClick = onBlock) {
-                        Icon(Icons.Outlined.Block, contentDescription = stringResource(R.string.explore_block_author), tint = LocalChatPalette.current.textSecondary)
-                    }
-                }
             }
+
             if (post.content.isNotBlank()) {
                 Text(
                     post.content,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 6,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable(onClick = onOpenPost)
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable(onClick = onOpenPost)
+                        .padding(vertical = 4.dp)
                 )
             }
+
             if (post.imageUrls.isNotEmpty()) {
                 ImageGrid(post.imageUrls)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 AnimatedLikeButton(likedByMe = post.likedByMe, onLike = onLike)
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    ExploreFeedPolicy.formatCount(post.likeCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalChatPalette.current.textSecondary,
+                val likersLabel = stringResource(R.string.explore_like) + " " + ExploreFeedPolicy.formatCount(post.likeCount)
+                TextButton(
+                    onClick = onShowLikers,
+                    enabled = post.likeCount > 0,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier
-                        .clickable(enabled = post.likeCount > 0, onClick = onShowLikers)
-                        .padding(vertical = 4.dp)
-                )
-                Spacer(Modifier.width(16.dp))
-                TextButton(onClick = onComment) {
-                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(ExploreFeedPolicy.formatCount(post.commentCount))
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics { contentDescription = likersLabel }
+                ) {
+                    Text(
+                        ExploreFeedPolicy.formatCount(post.likeCount),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Spacer(Modifier.width(16.dp))
-                // 1.01：动态分享到系统
+                Spacer(Modifier.width(4.dp))
+                TextButton(
+                    onClick = onComment,
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.ChatBubbleOutline,
+                        contentDescription = stringResource(R.string.explore_comment),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        ExploreFeedPolicy.formatCount(post.commentCount),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.weight(1f))
                 IconButton(onClick = onShare) {
-                    Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.chat_share), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Outlined.Share,
+                        contentDescription = stringResource(R.string.chat_share),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                // 1.154：复制动态正文（评论可复制，正文此前不可）
                 IconButton(onClick = {
                     val textToCopy = post.content.takeIf { it.isNotBlank() }
                         ?: if (post.imageUrls.isNotEmpty()) ctx.getString(R.string.explore_post_copied_image) else return@IconButton
-                    val clipboard = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("post", textToCopy))
-                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.explore_post_copied), android.widget.Toast.LENGTH_SHORT).show()
+                    val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("post", textToCopy))
+                    Toast.makeText(ctx, ctx.getString(R.string.explore_post_copied), Toast.LENGTH_SHORT).show()
                 }) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.explore_copy_post), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.explore_copy_post),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }

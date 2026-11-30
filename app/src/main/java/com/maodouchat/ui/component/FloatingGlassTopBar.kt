@@ -3,6 +3,7 @@ package com.maodouchat.ui.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,8 +27,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
@@ -79,7 +93,7 @@ fun FloatingGlassTopBar(
     }
 
     val backdrop = liquidBackdrop
-    val glassSurfaceColor = topBarColor.copy(alpha = 0.75f)
+    val glassSurfaceColor = topBarColor.copy(alpha = 0.78f)
 
     fun Modifier.glassControl(shape: Shape): Modifier =
         if (backdrop != null) {
@@ -150,6 +164,99 @@ fun FloatingGlassTopBar(
                     actions()
                 }
             }
+        }
+    }
+}
+
+/**
+ * M3 Collapsing Large Title TopAppBar with progressive Liquid Glass surface on scroll.
+ * Expands as a generous Large Title at rest and contracts cleanly with backdrop blur when scrolled.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CollapsingGlassLargeTopBar(
+    title: String,
+    scrollBehavior: TopAppBarScrollBehavior,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    navigationIcon: (@Composable () -> Unit) = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomContent: (@Composable () -> Unit)? = null
+) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val liquidGlassBlur = LocalLiquidGlassBlur.current
+    val backdrop = if (liquidGlassEnabled) LocalLiquidGlassBackdrop.current else null
+    val collapsedFraction = scrollBehavior.state.collapsedFraction.coerceIn(0f, 1f)
+    val baseBg = MaterialTheme.colorScheme.background
+    val scrolledContainer = MaterialTheme.colorScheme.surfaceContainer
+
+    val surfaceModifier = when {
+        backdrop != null && collapsedFraction > 0.04f -> {
+            val glassTint = scrolledContainer.copy(alpha = 0.55f + 0.25f * collapsedFraction)
+            Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { RectangleShape },
+                effects = {
+                    vibrancy()
+                    blur((8.dp.toPx() * collapsedFraction) * liquidGlassBlur)
+                },
+                onDrawSurface = { drawRect(glassTint) }
+            )
+        }
+        collapsedFraction > 0.04f -> {
+            Modifier.background(scrolledContainer.copy(alpha = 0.94f * collapsedFraction))
+        }
+        else -> Modifier.background(baseBg)
+    }
+
+    val titleSize = lerp(26.sp, 19.sp, collapsedFraction)
+    Column(modifier = modifier.fillMaxWidth().then(surfaceModifier)) {
+        LargeTopAppBar(
+            scrollBehavior = scrollBehavior,
+            navigationIcon = navigationIcon,
+            actions = actions,
+            collapsedHeight = 56.dp,
+            expandedHeight = 104.dp,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = title,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        )
+        if (bottomContent != null) {
+            bottomContent()
+        }
+        if (collapsedFraction > 0.08f) {
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f * collapsedFraction)
+            )
         }
     }
 }

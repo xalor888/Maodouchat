@@ -1,51 +1,66 @@
 package com.maodouchat.ui.component
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.MarkChatRead
+import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalMotionSettings
-import com.maodouchat.ui.theme.SwipeArchiveColor
-import com.maodouchat.ui.theme.SwipeDeleteColor
-import com.maodouchat.ui.theme.SwipeMuteColor
-import com.maodouchat.ui.theme.SwipePinColor
+import com.maodouchat.util.HapticGate
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * Swipeable chat-list row (WeChat / iOS style).
- *
- * - Swipe left → reveal Mute / Archive / Delete (tap to fire; full swipe = delete)
- * - Swipe right → reveal Pin (tap or release past threshold)
- * - Settles open on partial swipe so actions stay tappable
+ * Telegram-style swipeable chat row with Material 3 semantic colors:
+ * - Swipe right -> Pin / Unpin + Read / Unread
+ * - Swipe left  -> Mute / Archive / Delete (full left swipe triggers Delete)
  */
 @Composable
 fun SwipeableChatItem(
@@ -53,43 +68,58 @@ fun SwipeableChatItem(
     isPinned: Boolean = false,
     isMuted: Boolean = false,
     isArchived: Boolean = false,
+    isUnread: Boolean = false,
     onPin: () -> Unit = {},
+    onToggleRead: (() -> Unit)? = null,
     onMute: () -> Unit = {},
     onArchive: () -> Unit = {},
     onDelete: () -> Unit = {},
+    isOpened: Boolean = false,
+    onOpenStateChange: ((Boolean) -> Unit)? = null,
+    swipeEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
-    val actionWidthPx = with(density) { 80.dp.toPx() }
-    val openRightPx = actionWidthPx * 3f
-    val openLeftPx = actionWidthPx
+    val actionWidthDp = 76.dp
+    val actionWidthPx = with(density) { actionWidthDp.toPx() }
+    val rightActionCount = if (onToggleRead != null) 2 else 1
+    val openRightRevealPx = actionWidthPx * rightActionCount
+    val openLeftRevealPx = actionWidthPx * 3f
     val settleThreshold = actionWidthPx * 0.45f
-    val fullDeleteThreshold = openRightPx * 0.92f
+    val fullDeleteThreshold = openLeftRevealPx * 0.92f
 
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val motion = LocalMotionSettings.current
-    var dragStart by remember { mutableFloatStateOf(0f) }
+
+    val latestOnPin by rememberUpdatedState(onPin)
+    val latestOnToggleRead by rememberUpdatedState(onToggleRead)
+    val latestOnMute by rememberUpdatedState(onMute)
+    val latestOnArchive by rememberUpdatedState(onArchive)
+    val latestOnDelete by rememberUpdatedState(onDelete)
+    val latestOnOpenStateChange by rememberUpdatedState(onOpenStateChange)
+
     var settledOpen by remember { mutableStateOf(false) }
     var crossedSettleThreshold by remember { mutableStateOf(false) }
-    // 9.160：拖拽期间每个像素回调都会 launch 一次 snapTo——帧卡顿/重排时排队中的
-    // 陈旧 snapTo 会在 settle/close 动画开始后回写旧偏移，行视觉上卡在半开状态。
-    // 用 Job 引用取消上一份，保证同一时刻只有一个突变在途且收尾动画不被抢占。
-    var dragSnapJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var settleJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var dragSnapJob by remember { mutableStateOf<Job?>(null) }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
 
     fun close() {
+        dragSnapJob?.cancel()
         settleJob?.cancel()
+        latestOnOpenStateChange?.invoke(false)
         settleJob = scope.launch {
-            offset.animateTo(0f, motion.springSpec(dampingRatio = 0.86f, stiffness = 420f))
+            offset.animateTo(0f, motion.springSpec(dampingRatio = 0.88f, stiffness = 440f))
             settledOpen = false
         }
     }
 
     fun settle(target: Float) {
+        dragSnapJob?.cancel()
         settleJob?.cancel()
+        latestOnOpenStateChange?.invoke(target != 0f)
         settleJob = scope.launch {
             offset.animateTo(target, motion.springSpec(dampingRatio = 0.86f, stiffness = 420f))
             settledOpen = target != 0f
@@ -97,92 +127,133 @@ fun SwipeableChatItem(
     }
 
     fun fireAndClose(action: () -> Unit) {
-        com.maodouchat.util.HapticGate.perform(context, haptic, HapticFeedbackType.LongPress)
+        HapticGate.perform(context, haptic, HapticFeedbackType.LongPress)
         action()
         close()
+    }
+
+    LaunchedEffect(swipeEnabled, isOpened) {
+        if (!swipeEnabled || (!isOpened && (settledOpen || abs(offset.value) > 0.5f))) {
+            dragSnapJob?.cancel()
+            settleJob?.cancel()
+            offset.animateTo(0f, motion.springSpec(dampingRatio = 0.88f, stiffness = 460f))
+            settledOpen = false
+        }
+    }
+
+    val swipeModifier = if (swipeEnabled) {
+        Modifier.pointerInput(rightActionCount) {
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    dragSnapJob?.cancel()
+                    settleJob?.cancel()
+                },
+                onDragEnd = {
+                    dragSnapJob?.cancel()
+                    val x = offset.value
+                    when {
+                        x <= -fullDeleteThreshold -> fireAndClose { latestOnDelete() }
+                        x < -settleThreshold -> settle(-openLeftRevealPx)
+                        x > settleThreshold -> settle(openRightRevealPx)
+                        else -> close()
+                    }
+                    crossedSettleThreshold = false
+                },
+                onDragCancel = {
+                    dragSnapJob?.cancel()
+                    crossedSettleThreshold = false
+                    close()
+                }
+            ) { change, dragAmount ->
+                change.consume()
+                val next = (offset.value + dragAmount).coerceIn(
+                    -openLeftRevealPx * 1.08f,
+                    openRightRevealPx * 1.08f
+                )
+                dragSnapJob?.cancel()
+                dragSnapJob = scope.launch { offset.snapTo(next) }
+                val crossed = abs(next) >= settleThreshold
+                if (crossed && !crossedSettleThreshold) {
+                    HapticGate.perform(context, haptic, HapticFeedbackType.TextHandleMove)
+                    latestOnOpenStateChange?.invoke(true)
+                }
+                crossedSettleThreshold = crossed
+            }
+        }
+    } else {
+        Modifier
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .pointerInput(isPinned, isMuted, isArchived) {
-                detectHorizontalDragGestures(
-                    onDragStart = {
-                        dragStart = offset.value
-                    },
-                    onDragEnd = {
-                        val x = offset.value
-                        when {
-                            x <= -fullDeleteThreshold -> fireAndClose(onDelete)
-                            x < -settleThreshold -> settle(-openRightPx)
-                            x > settleThreshold -> settle(openLeftPx)
-                            else -> close()
-                        }
-                        crossedSettleThreshold = false
-                    },
-                    onDragCancel = {
-                        crossedSettleThreshold = false
-                        close()
-                    }
-                ) { _, dragAmount ->
-                    val next = (offset.value + dragAmount).coerceIn(-openRightPx * 1.08f, openLeftPx * 1.08f)
-                    dragSnapJob?.cancel()
-                    dragSnapJob = scope.launch { offset.snapTo(next) }
-                    // Light tick when the drag first crosses the settle threshold.
-                    val crossed = abs(next) >= settleThreshold
-                    if (crossed && !crossedSettleThreshold) {
-                        com.maodouchat.util.HapticGate.perform(context, haptic, HapticFeedbackType.TextHandleMove)
-                    }
-                    crossedSettleThreshold = crossed
-                }
-            }
+            .then(swipeModifier)
     ) {
-        // Right-side actions (swipe left)
+        // Right-side actions (revealed on left swipe)
         if (offset.value < 0f) {
             Row(
                 modifier = Modifier.matchParentSize(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SwipeActionButton(
+                SwipeSemanticAction(
+                    width = actionWidthDp,
                     icon = if (isMuted) Icons.Outlined.Notifications else Icons.Outlined.NotificationsOff,
                     label = stringResource(if (isMuted) R.string.swipe_unmute else R.string.swipe_mute),
-                    color = SwipeMuteColor,
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
                     progress = ((-offset.value) / actionWidthPx).coerceIn(0f, 1f),
-                    onClick = { fireAndClose(onMute) }
+                    onClick = { fireAndClose { latestOnMute() } }
                 )
-                SwipeActionButton(
+                SwipeSemanticAction(
+                    width = actionWidthDp,
                     icon = if (isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
                     label = stringResource(if (isArchived) R.string.swipe_unarchive else R.string.swipe_archive),
-                    color = SwipeArchiveColor,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     progress = (((-offset.value) - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f),
-                    onClick = { fireAndClose(onArchive) }
+                    onClick = { fireAndClose { latestOnArchive() } }
                 )
-                SwipeActionButton(
+                SwipeSemanticAction(
+                    width = actionWidthDp,
                     icon = Icons.Outlined.Delete,
                     label = stringResource(R.string.swipe_delete),
-                    color = SwipeDeleteColor,
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
                     progress = (((-offset.value) - actionWidthPx * 2f) / actionWidthPx).coerceIn(0f, 1f),
                     highlight = -offset.value >= fullDeleteThreshold,
-                    onClick = { fireAndClose(onDelete) }
+                    onClick = { fireAndClose { latestOnDelete() } }
                 )
             }
         }
 
-        // Left-side pin (swipe right)
+        // Left-side actions (revealed on right swipe)
         if (offset.value > 0f) {
             Row(
                 modifier = Modifier.matchParentSize(),
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SwipeActionButton(
+                SwipeSemanticAction(
+                    width = actionWidthDp,
                     icon = Icons.Outlined.PushPin,
                     label = stringResource(if (isPinned) R.string.swipe_unpin else R.string.swipe_pin),
-                    color = SwipePinColor,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     progress = (offset.value / actionWidthPx).coerceIn(0f, 1f),
-                    onClick = { fireAndClose(onPin) }
+                    onClick = { fireAndClose { latestOnPin() } }
                 )
+                if (latestOnToggleRead != null) {
+                    SwipeSemanticAction(
+                        width = actionWidthDp,
+                        icon = if (isUnread) Icons.Outlined.MarkChatRead else Icons.Outlined.MarkChatUnread,
+                        label = stringResource(if (isUnread) R.string.chat_mark_read else R.string.chat_mark_unread),
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                        progress = ((offset.value - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f),
+                        onClick = { fireAndClose { latestOnToggleRead?.invoke() } }
+                    )
+                }
             }
         }
 
@@ -192,6 +263,53 @@ fun SwipeableChatItem(
                 .clickable(enabled = settledOpen && abs(offset.value) > 1f) { close() }
         ) {
             content()
+        }
+    }
+}
+
+@Composable
+private fun SwipeSemanticAction(
+    width: Dp,
+    icon: ImageVector,
+    label: String,
+    containerColor: Color,
+    contentColor: Color,
+    progress: Float,
+    highlight: Boolean = false,
+    onClick: () -> Unit
+) {
+    val alpha = progress.coerceIn(0f, 1f)
+    val scale = 0.78f + 0.22f * alpha
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(width)
+            .background(if (highlight) containerColor.copy(alpha = 0.90f) else containerColor)
+            .clickable(enabled = alpha > 0.3f, onClick = onClick)
+            .padding(horizontal = 4.dp)
+            .graphicsLayer {
+                this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = contentColor,
+                modifier = Modifier.size(21.dp)
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = label,
+                color = contentColor,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

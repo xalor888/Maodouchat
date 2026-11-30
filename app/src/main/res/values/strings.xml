@@ -1901,7 +1901,6 @@
     <string name="contacts_online">在线</string>
     <string name="contacts_filter_online_only">仅在线</string>
     <string name="contacts_online_count">在线 %1$d</string>
-    <string name="contacts_presence_note">在线状态为实时二元指示，无「最后在线」时间</string>
     <string name="contacts_online_empty">当前没有在线联系人</string>
     <string name="contacts_show_all">显示全部联系人</string>
     <string name="contacts_offline">离线</string>

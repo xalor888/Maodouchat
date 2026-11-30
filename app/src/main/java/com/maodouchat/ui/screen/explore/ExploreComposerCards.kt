@@ -1,65 +1,44 @@
 package com.maodouchat.ui.screen.explore
 
-import android.annotation.SuppressLint
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.maodouchat.R
-import com.maodouchat.data.repository.MediaDownloadNetworkRepository
-import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.ui.component.OwnerScopedImageKeys
-import com.maodouchat.ui.theme.LocalChatPalette
-import kotlinx.coroutines.launch
-
-/**
- * 「发现」页的发布编辑器组件（G123 从 `ExploreScreen.kt` 拆出，原 461 行）。
- *
- * 留守两个声明：`CompactComposer`（底部紧凑发布条）、`ImageGrid`（1/2/3/4/6/9 宫格自适应布局）。
- * 完整发布卡片簇（`ComposerCard` + `VisibilitySelector`）已按簇搬到同包 `ExploreComposerCard.kt`。
- *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
- * 纯搬移，不改判断。
- */
 
 @Composable
 internal fun CompactComposer(
@@ -83,34 +62,50 @@ internal fun CompactComposer(
     onPublish: () -> Unit,
 ) {
     if (!expanded) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surface)
+                .defaultMinSize(minHeight = 52.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .clickable(onClick = onExpand)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            Icon(
-                Icons.Outlined.EditNote,
-                contentDescription = null,
-                tint = LocalChatPalette.current.textSecondary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                stringResource(R.string.explore_share_placeholder),
-                style = MaterialTheme.typography.bodyLarge,
-                color = LocalChatPalette.current.textHint,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                Icons.Outlined.AddPhotoAlternate,
-                contentDescription = stringResource(R.string.explore_add_images, 0),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.EditNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(R.string.explore_share_placeholder),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.Outlined.AddPhotoAlternate,
+                    contentDescription = stringResource(R.string.explore_add_images, 0),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
         return
     }
@@ -125,8 +120,11 @@ internal fun CompactComposer(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = onCollapse) {
-                Text(stringResource(R.string.common_close), color = LocalChatPalette.current.textSecondary)
+            TextButton(
+                onClick = onCollapse,
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
+                Text(stringResource(R.string.common_close), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         ComposerCard(
@@ -149,202 +147,64 @@ internal fun CompactComposer(
     }
 }
 
-// 1.94：动态图片网格（Explore 与 PostDetail 共用；点击全屏查看）
 @Composable
-@SuppressLint("LocalContextGetResourceValueCall") // 资源字符串均在回调内读取，非组合作用域
 internal fun ImageGrid(imageUrls: List<String>) {
+    val context = LocalContext.current
     val columns = when (imageUrls.size) {
         1 -> 1
         2, 4 -> 2
         else -> 3
     }
     var galleryIndex by remember { mutableStateOf<Int?>(null) }
-    // 1.129：保存图片时的下载状态（按钮转圈防重复点击）
-    var savingImage by remember { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        imageUrls.forEachIndexed { index, url ->
-            // 单图时用更宽的比例展示，多图保持方格
-            val eachWeight = 1f / columns
-            AsyncImage(
-                model = OwnerScopedImageKeys.request(
-                    context = androidx.compose.ui.platform.LocalContext.current,
-                    data = url,
-                    sizeWidth = 300,
-                    sizeHeight = 300,
-                ),
-                contentDescription = stringResource(R.string.explore_post_image),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .then(if (imageUrls.size == 1) Modifier.fillMaxWidth(0.7f) else Modifier.fillMaxWidth(eachWeight))
-                    .aspectRatio(if (imageUrls.size == 1) 16f / 9f else 1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { galleryIndex = index }
-            )
-        }
-    }
 
-    // 全屏图片查看器：多图可左右切换，index 经 policy 夹紧
-    galleryIndex?.let { rawIndex ->
-        val index = ExploreFeedPolicy.clampImageIndex(rawIndex, imageUrls.size)
-        val imageUrl = imageUrls.getOrNull(index) ?: return@let
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { galleryIndex = null },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.95f))
-            ) {
-                // 1.143：全屏图片支持捏合缩放/双击放大（复用聊天 ZoomableAsyncImage）
-                com.maodouchat.ui.component.ZoomableAsyncImage(
-                    model = OwnerScopedImageKeys.request(
-                        context = androidx.compose.ui.platform.LocalContext.current,
-                        data = imageUrl,
-                    ),
-                    contentDescription = stringResource(R.string.explore_fullscreen_image),
-                    modifier = Modifier.fillMaxSize()
-                )
-                if (imageUrls.size > 1) {
-                    Text(
-                        text = stringResource(R.string.explore_image_index, index + 1, imageUrls.size),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 20.dp)
-                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                    if (index > 0) {
-                        IconButton(
-                            onClick = { galleryIndex = index - 1 },
-                            modifier = Modifier.align(Alignment.CenterStart).padding(8.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                                contentDescription = stringResource(R.string.explore_image_prev),
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                    }
-                    if (index < imageUrls.lastIndex) {
-                        IconButton(
-                            onClick = { galleryIndex = index + 1 },
-                            modifier = Modifier.align(Alignment.CenterEnd).padding(8.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.explore_image_next),
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                    }
-                }
-                IconButton(
-                    onClick = { galleryIndex = null },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+    if (columns == 1 && imageUrls.isNotEmpty()) {
+        AsyncImage(
+            model = OwnerScopedImageKeys.request(context = context, data = imageUrls[0], sizeWidth = 480, sizeHeight = 300),
+            contentDescription = stringResource(R.string.explore_post_image),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth(0.78f)
+                .aspectRatio(16f / 10f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .clickable { galleryIndex = 0 }
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val rows = imageUrls.chunked(columns)
+            rows.forEachIndexed { rowIdx, rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.explore_close), tint = Color.White, modifier = Modifier.size(28.dp))
-                }
-                // 1.127：保存动态图片到相册（认证下载 + MediaStore）；1.129：下载中转圈
-                val viewerContext = androidx.compose.ui.platform.LocalContext.current
-                val saveScope = androidx.compose.runtime.rememberCoroutineScope()
-                IconButton(
-                    onClick = {
-                        if (savingImage) return@IconButton
-                        savingImage = true
-                        saveScope.launch {
-                            try {
-                                val token = com.maodouchat.session.CurrentSession.snapshot().token.orEmpty()
-                                if (token.isBlank()) {
-                                    android.widget.Toast.makeText(viewerContext, R.string.explore_save_failed, android.widget.Toast.LENGTH_SHORT).show()
-                                    return@launch
-                                }
-                                val file = java.io.File(viewerContext.cacheDir, "post_${System.currentTimeMillis()}.jpg")
-                                MediaDownloadNetworkRepository().downloadPostImage(token, imageUrl, file).fold(
-                                    onSuccess = {
-                                        val saved = com.maodouchat.util.MediaExport.saveToGallery(
-                                            viewerContext,
-                                            android.net.Uri.fromFile(file).toString(),
-                                            "image/jpeg",
-                                            "maodouchat-post-${System.currentTimeMillis()}.jpg"
-                                        )
-                                        android.widget.Toast.makeText(
-                                            viewerContext,
-                                            if (saved) R.string.explore_saved_to_gallery else R.string.explore_save_failed,
-                                            android.widget.Toast.LENGTH_SHORT
-                                        ).show()
-                                    },
-                                    onFailure = {
-                                        android.widget.Toast.makeText(viewerContext, R.string.explore_save_failed, android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                )
-                            } finally {
-                                savingImage = false
-                            }
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
-                ) {
-                    if (savingImage) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp,
-                            color = Color.White
+                    rowItems.forEachIndexed { colIdx, url ->
+                        val flatIndex = rowIdx * columns + colIdx
+                        AsyncImage(
+                            model = OwnerScopedImageKeys.request(context = context, data = url, sizeWidth = 300, sizeHeight = 300),
+                            contentDescription = stringResource(R.string.explore_post_image),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .clickable { galleryIndex = flatIndex }
                         )
-                    } else {
-                        Icon(Icons.Outlined.Download, contentDescription = stringResource(R.string.explore_save_image), tint = Color.White, modifier = Modifier.size(28.dp))
                     }
-                }
-                // 1.136：分享动态图片（认证下载 → 系统分享）
-                var sharingImage by remember { mutableStateOf(false) }
-                IconButton(
-                    onClick = {
-                        if (sharingImage) return@IconButton
-                        sharingImage = true
-                        saveScope.launch {
-                            try {
-                                val token = com.maodouchat.session.CurrentSession.snapshot().token.orEmpty()
-                                if (token.isBlank()) return@launch
-                                val file = java.io.File(viewerContext.cacheDir, "post_share_${System.currentTimeMillis()}.jpg")
-                                MediaDownloadNetworkRepository().downloadPostImage(token, imageUrl, file).fold(
-                                    onSuccess = {
-                                        val shared = com.maodouchat.util.MediaExport.share(
-                                            viewerContext,
-                                            android.net.Uri.fromFile(file).toString(),
-                                            "image/jpeg",
-                                            viewerContext.getString(R.string.chat_share)
-                                        )
-                                        if (!shared) {
-                                            android.widget.Toast.makeText(viewerContext, R.string.explore_save_failed, android.widget.Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
-                                    onFailure = {
-                                        android.widget.Toast.makeText(viewerContext, R.string.explore_save_failed, android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                )
-                            } finally {
-                                sharingImage = false
-                            }
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 64.dp)
-                ) {
-                    if (sharingImage) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp,
-                            color = Color.White
-                        )
-                    } else {
-                        Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.chat_share), tint = Color.White, modifier = Modifier.size(28.dp))
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
         }
+    }
+
+    galleryIndex?.let { rawIndex ->
+        ExploreImageGalleryDialog(
+            imageUrls = imageUrls,
+            selectedIndex = rawIndex,
+            onIndexChange = { galleryIndex = it },
+            onDismiss = { galleryIndex = null }
+        )
     }
 }

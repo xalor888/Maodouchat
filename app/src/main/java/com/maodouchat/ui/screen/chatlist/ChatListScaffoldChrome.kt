@@ -1,59 +1,55 @@
 package com.maodouchat.ui.screen.chatlist
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
-import com.maodouchat.navigation.MainTab
 import com.maodouchat.domain.conversation.ChatFolderPolicy
+import com.maodouchat.navigation.MainTab
+import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
 
 /**
- * 会话列表的 Scaffold 外观（G140 从 `ChatListScreen.kt` 拆出，原 193 行）。
- *
- * 两个 Composable：`ChatListTopBar`（顶栏：多选态计数/退出、文件夹切换、归档开关、搜索、
- * 通知中心、扫码、新建菜单、第三方服务器告警）与 `ChatListFab`（悬浮新建按钮：
- * 发起群聊 / 扫一扫 / 建频道）。
- *
- * 三个可变状态以「值 + setter」成对传入，不抓全局单例、不读数据库。
- * 纯搬移，不改判断。
+ * 会话列表的 M3 + Liquid Glass 折叠顶栏：
+ * 多选态切换成清晰的选择栏（批量操作条移至底部悬浮玻璃条），平时随滚动将 Large Title 收缩并浮现液态玻璃。
  */
-
-/** 顶栏（原 `Scaffold(topBar = { ... })` 的内容）。 */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatListTopBar(
     state: ChatListUiState,
@@ -70,150 +66,183 @@ internal fun ChatListTopBar(
     onOpenGlobalSearch: () -> Unit,
     onOpenNotificationCenter: () -> Unit,
     onOpenScan: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
 
-    TopAppBar(
-        title = {
-            if (state.selectionMode) {
+    if (state.selectionMode) {
+        val visibleIds = state.filteredChats.map { it.id }
+        val allVisibleSelected = visibleIds.isNotEmpty() && visibleIds.all { it in state.selectedChatIds }
+        TopAppBar(
+            title = {
                 Text(
-                    pluralStringResource(R.plurals.chat_list_selected_count, state.selectedChatIds.size, state.selectedChatIds.size),
-                    style = MaterialTheme.typography.titleLarge
+                    pluralStringResource(
+                        R.plurals.chat_list_selected_count,
+                        state.selectedChatIds.size,
+                        state.selectedChatIds.size
+                    ),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.semantics { heading() }
                 )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        if (state.showArchived) stringResource(R.string.chat_archived_title)
-                        else stringResource(R.string.nav_chats),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    // 9.286：第三方服务器提醒——平时不显示服务器名；第三方且未确认时
-                    // 仅一个小感叹号，点开提示后「我知道了」不再显示（按地址隔离）
-                    if (com.maodouchat.network.ServerIdentity.isThirdPartyServer &&
-                        !com.maodouchat.network.ServerIdentity.isWarningAcknowledged(context, com.maodouchat.network.ApiConfig.BASE_URL)
-                    ) {
-                        IconButton(
-                            onClick = { onShowThirdPartyServerDialogChange(true)},
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.WarningAmber,
-                                contentDescription = stringResource(R.string.home_third_server_title),
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        navigationIcon = {
-            if (state.selectionMode) {
+            },
+            navigationIcon = {
                 IconButton(onClick = viewModel::exitSelectionMode) {
                     Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
+                }
+            },
+            actions = {
+                IconButton(
+                    onClick = {
+                        if (allVisibleSelected) {
+                            viewModel.exitSelectionMode()
+                        } else {
+                            visibleIds.forEach { id ->
+                                if (id !in state.selectedChatIds) {
+                                    viewModel.toggleSelectChat(id)
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SelectAll,
+                        contentDescription = stringResource(
+                            if (allVisibleSelected) R.string.chat_clear_selection else R.string.chat_select_all_loaded
+                        ),
+                        tint = if (allVisibleSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+        )
+        return
+    }
+
+    val titleText = if (state.showArchived) {
+        stringResource(R.string.chat_archived_title)
+    } else {
+        stringResource(R.string.nav_chats)
+    }
+    val unreadBadgeCount = state.unreadChatCount
+    val subtitleText = if (!state.showArchived && unreadBadgeCount > 0) {
+        unreadBadgeCount.toString()
+    } else {
+        null
+    }
+
+    CollapsingGlassLargeTopBar(
+        title = titleText,
+        subtitle = subtitleText,
+        scrollBehavior = scrollBehavior,
+        navigationIcon = {
+            if (state.showArchived) {
+                IconButton(onClick = { viewModel.setShowArchived(false) }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.common_back)
+                    )
                 }
             }
         },
         actions = {
-            if (state.selectionMode) {
-                // 1.368：多选模式操作条（置顶 / 已读 / 删除）
-                val hasSelection = state.selectedChatIds.isNotEmpty()
-                IconButton(
-                    onClick = viewModel::batchTogglePinSelected,
-                    enabled = hasSelection
-                ) {
-                    Icon(Icons.Outlined.PushPin, contentDescription = stringResource(R.string.chat_pin), tint = if (hasSelection) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (com.maodouchat.network.ServerIdentity.isThirdPartyServer &&
+                !com.maodouchat.network.ServerIdentity.isWarningAcknowledged(
+                    context,
+                    com.maodouchat.network.ApiConfig.BASE_URL
+                )
+            ) {
+                IconButton(onClick = { onShowThirdPartyServerDialogChange(true) }) {
+                    Icon(
+                        Icons.Outlined.WarningAmber,
+                        contentDescription = stringResource(R.string.home_third_server_title),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
+            }
+            if (state.selectedFolderId == ChatFolderPolicy.SYSTEM_UNREAD_ID) {
                 IconButton(
-                    onClick = viewModel::batchMarkReadSelected,
-                    enabled = hasSelection
+                    onClick = viewModel::markAllUnreadChatsRead,
+                    enabled = state.unreadInFolder(ChatFolderPolicy.SYSTEM_UNREAD_ID) > 0
                 ) {
-                    Icon(Icons.Outlined.DoneAll, contentDescription = stringResource(R.string.chat_mark_read), tint = if (hasSelection) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.Outlined.DoneAll,
+                        contentDescription = stringResource(R.string.notif_center_mark_all_read)
+                    )
                 }
-                IconButton(
-                    // 1.373：批量删除先确认（防止误触批量清空）
-                    onClick = { onShowBatchDeleteConfirmChange(true)},
-                    enabled = hasSelection
-                ) {
-                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.chat_delete), tint = if (hasSelection) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                if (state.selectedFolderId == ChatFolderPolicy.SYSTEM_UNREAD_ID) {
-                    IconButton(
-                        onClick = viewModel::markAllUnreadChatsRead,
-                        enabled = state.unreadInFolder(ChatFolderPolicy.SYSTEM_UNREAD_ID) > 0
-                    ) {
-                        Icon(
-                            Icons.Outlined.DoneAll,
-                            contentDescription = stringResource(R.string.notif_center_mark_all_read)
+            }
+            IconButton(onClick = onOpenGlobalSearch) {
+                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.global_search_title))
+            }
+            IconButton(onClick = onOpenNotificationCenter) {
+                Box {
+                    Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notif_center_title))
+                    if (notifUnread > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.error)
                         )
                     }
                 }
-                IconButton(onClick = onOpenGlobalSearch) {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.global_search_title))
-                }
-                IconButton(onClick = onOpenNotificationCenter) {
-                    Box {
-                        Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notif_center_title))
-                        if (notifUnread > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.error)
-                            )
-                        }
+            }
+            IconButton(onClick = {
+                if (state.selectionMode) viewModel.exitSelectionMode()
+                viewModel.setShowArchived(!state.showArchived)
+            }) {
+                Icon(
+                    if (state.showArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                    contentDescription = stringResource(R.string.chat_archived_title)
+                )
+            }
+            if (liquidGlass) {
+                Box {
+                    IconButton(onClick = { onShowCreateMenuChange(true) }) {
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.chat_empty_action_add))
                     }
-                }
-                IconButton(onClick = { viewModel.setShowArchived(!state.showArchived) }) {
-                    Icon(if (state.showArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, contentDescription = stringResource(R.string.chat_archived_title))
-                }
-                if (liquidGlass) {
-                    Box {
-                        IconButton(onClick = { onShowCreateMenuChange(true)}) {
-                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.chat_empty_action_add))
-                        }
-                        DropdownMenu(
-                            expanded = showCreateMenu,
-                            onDismissRequest = { onShowCreateMenuChange(false)}
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.contacts_add_contact)) },
-                                onClick = {
-                                    onShowCreateMenuChange(false)
-                                    onNavigateToTab(MainTab.CONTACTS)
-                                },
-                                leadingIcon = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.contacts_start_group)) },
-                                onClick = {
-                                    onShowCreateMenuChange(false)
-                                    onNavigateToTab(MainTab.CONTACTS)
-                                },
-                                leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.chat_create_channel)) },
-                                onClick = {
-                                    onShowCreateMenuChange(false)
-                                    onNavigateToTab(MainTab.CONTACTS)
-                                },
-                                leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.contacts_scan)) },
-                                onClick = {
-                                    onShowCreateMenuChange(false)
-                                    onOpenScan()
-                                },
-                                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) }
-                            )
-                        }
+                    DropdownMenu(
+                        expanded = showCreateMenu,
+                        onDismissRequest = { onShowCreateMenuChange(false) }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.contacts_add_contact)) },
+                            onClick = {
+                                onShowCreateMenuChange(false)
+                                onNavigateToTab(MainTab.CONTACTS)
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.contacts_start_group)) },
+                            onClick = {
+                                onShowCreateMenuChange(false)
+                                onNavigateToTab(MainTab.CONTACTS)
+                            },
+                            leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_create_channel)) },
+                            onClick = {
+                                onShowCreateMenuChange(false)
+                                onNavigateToTab(MainTab.CONTACTS)
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.contacts_scan)) },
+                            onClick = {
+                                onShowCreateMenuChange(false)
+                                onOpenScan()
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, contentDescription = null) }
+                        )
                     }
                 }
             }
-        },
-        colors = com.maodouchat.ui.theme.liquidGlassTopAppBarColors()
-    )}
+        }
+    )
+}

@@ -4,7 +4,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -22,11 +24,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.vibrancy
+import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
+import com.maodouchat.ui.theme.LocalLiquidGlassBlur
+import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 
 internal fun coerceCapsuleTabIndex(index: Int, tabCount: Int): Int {
     if (tabCount <= 0) return 0
@@ -40,24 +49,50 @@ fun CapsuleTabBar(
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    useGlass: Boolean = false
 ) {
     if (tabs.isEmpty()) return
 
     val selectedIndex = coerceCapsuleTabIndex(selectedTabIndex, tabs.size)
     val selectedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer
-    val horizontalInset = 6.dp
+    val horizontalInset = 4.dp
     val selectionMotion = tween<androidx.compose.ui.unit.Dp>(
         durationMillis = 260,
         easing = FastOutSlowInEasing,
     )
 
+    val glassEnabled = LocalLiquidGlassEnabled.current
+    val glassBlur = LocalLiquidGlassBlur.current
+    val backdrop = if (useGlass && glassEnabled) LocalLiquidGlassBackdrop.current else null
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    val trackModifier = if (backdrop != null) {
+        val overlay = trackColor.copy(alpha = 0.65f)
+        Modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { CircleShape },
+            effects = {
+                vibrancy()
+                blur(5.dp.toPx() * glassBlur)
+            },
+            onDrawSurface = { drawRect(overlay) }
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(trackColor)
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(horizontal = horizontalInset, vertical = 6.dp),
+            .height(44.dp)
+            .then(trackModifier)
+            .border(
+                BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                CircleShape
+            )
+            .padding(horizontal = horizontalInset, vertical = 4.dp),
     ) {
         val tabWidth = maxWidth / tabs.size
         val indicatorOffset by animateDpAsState(
@@ -91,6 +126,7 @@ fun CapsuleTabBar(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .clip(CircleShape)
                         .selectable(
                             selected = selected,
                             role = Role.Tab,
@@ -100,7 +136,9 @@ fun CapsuleTabBar(
                 ) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                        ),
                         color = textColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

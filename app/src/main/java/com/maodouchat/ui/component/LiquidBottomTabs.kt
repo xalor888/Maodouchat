@@ -7,8 +7,9 @@ package com.maodouchat.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +68,7 @@ internal fun liquidGlassSelectedPillColor(isLightTheme: Boolean): Color {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LiquidBottomTabs(
     selectedTabIndex: Int,
@@ -72,6 +76,8 @@ fun LiquidBottomTabs(
     tabs: List<LiquidBottomTabItem>,
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
+    onTabLongClick: ((Int) -> Unit)? = null,
+    onTabLongClickLabel: ((Int) -> String?)? = null,
 ) {
     if (tabs.isEmpty()) return
     val tabsCount = tabs.size
@@ -79,10 +85,14 @@ fun LiquidBottomTabs(
     val glassBackdrop = backdrop
 
     if (glassBackdrop == null) {
-        // 容错渲染：当 Kyant backdrop 暂未就绪或设备不受支持时，以高质量毛玻璃药丸底栏保底展示，绝不留白
+        // 容错渲染：当 Kyant backdrop 暂未就绪或设备不受支持时，以 M3 毛玻璃药丸底栏保底展示，绝不留白
         val isLightTheme = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-        val fallbackBg = if (isLightTheme) Color.White.copy(alpha = 0.94f) else Color(0xFF1E1E1E).copy(alpha = 0.94f)
-        val borderColor = if (isLightTheme) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.12f)
+        val fallbackBg = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
+        val borderColor = if (isLightTheme) {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        } else {
+            Color.White.copy(alpha = 0.12f)
+        }
         Surface(
             modifier = modifier
                 .fillMaxWidth()
@@ -104,7 +114,11 @@ fun LiquidBottomTabs(
                 tabs.forEachIndexed { index, item ->
                     val selected = index == selectedIndex
                     val contentColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         label = "tabContentColor"
                     )
                     Box(
@@ -113,43 +127,27 @@ fun LiquidBottomTabs(
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(24.dp))
                             .background(
-                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
                                 else Color.Transparent
                             )
                             .linearPressEffect()
-                            .clickable { onTabSelected(index) },
+                            .combinedClickable(
+                                role = Role.Tab,
+                                onClick = { onTabSelected(index) },
+                                onLongClickLabel = onTabLongClickLabel?.invoke(index),
+                                onLongClick = if (onTabLongClick != null) {
+                                    { onTabLongClick(index) }
+                                } else {
+                                    null
+                                }
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box {
-                                Icon(
-                                    imageVector = if (selected) item.selectedIcon else item.icon,
-                                    contentDescription = item.label,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(PinnedBottomNavMetrics.IconSize)
-                                )
-                                if (item.badgeCount > 0) {
-                                    AnimatedNotificationBadge(
-                                        count = item.badgeCount,
-                                        modifier = Modifier.align(Alignment.TopEnd)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = item.label,
-                                color = contentColor,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    letterSpacing = 0.sp
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        LiquidTabItemContent(
+                            item = item,
+                            selected = selected,
+                            contentColor = contentColor
+                        )
                     }
                 }
             }
@@ -162,6 +160,8 @@ fun LiquidBottomTabs(
         onTabSelected = onTabSelected,
         backdrop = glassBackdrop,
         tabsCount = tabsCount,
+        onTabLongClick = onTabLongClick,
+        onTabLongClickLabel = onTabLongClickLabel,
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
@@ -177,36 +177,53 @@ fun LiquidBottomTabs(
             },
             label = "liquid tab content"
         )
-        Column(
-            modifier = Modifier.fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box {
-                Icon(
-                    imageVector = if (selected) item.selectedIcon else item.icon,
-                    contentDescription = item.label,
-                    tint = contentColor,
-                    modifier = Modifier.size(PinnedBottomNavMetrics.IconSize)
-                )
-                if (item.badgeCount > 0) {
-                    AnimatedNotificationBadge(
-                        count = item.badgeCount,
-                        modifier = Modifier.align(Alignment.TopEnd)
-                    )
-                }
-            }
-            Text(
-                text = item.label,
-                color = contentColor,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    letterSpacing = 0.sp
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        LiquidTabItemContent(
+            item = item,
+            selected = selected,
+            contentColor = contentColor,
+            modifier = Modifier.fillMaxHeight()
+        )
+    }
+}
+
+@Composable
+private fun LiquidTabItemContent(
+    item: LiquidBottomTabItem,
+    selected: Boolean,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box {
+            Icon(
+                imageVector = if (selected) item.selectedIcon else item.icon,
+                contentDescription = item.label,
+                tint = contentColor,
+                modifier = Modifier.size(PinnedBottomNavMetrics.IconSize)
             )
+            if (item.badgeCount > 0) {
+                AnimatedNotificationBadge(
+                    count = item.badgeCount,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 9.dp, y = (-5).dp)
+                )
+            }
         }
+        Text(
+            text = item.label,
+            color = contentColor,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                letterSpacing = 0.sp
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

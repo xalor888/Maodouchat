@@ -5,8 +5,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,10 +17,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,12 +32,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 
 /** 贴底导航与悬浮胶囊共用的控件尺寸，关掉悬浮底栏后按钮不应被撑大。 */
@@ -48,117 +51,140 @@ internal object PinnedBottomNavMetrics {
 }
 
 /**
- * Pinned bottom navigation. Geometry matches the floating capsule dock
+ * Pinned M3 bottom navigation. Geometry matches the floating capsule dock
  * (64dp bar, 22dp icons, 10sp labels) so turning the dock off does not
  * inflate the tab buttons.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AnimatedBottomNav(
     items: List<BottomNavItem>,
     selectedIndex: Int,
     onItemSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onItemLongClick: ((Int) -> Unit)? = null,
+    onItemLongClickLabel: ((Int) -> String?)? = null
 ) {
     val motion = LocalMotionSettings.current
     val selectedTint = MaterialTheme.colorScheme.primary
-    val unselectedTint = LocalChatPalette.current.textHint
+    val unselectedTint = MaterialTheme.colorScheme.onSurfaceVariant
     val sidePadding = PinnedBottomNavMetrics.SidePadding
+    val safeSelectedIndex = if (items.isEmpty()) 0 else selectedIndex.coerceIn(0, items.lastIndex)
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(PinnedBottomNavMetrics.BarHeight)
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .navigationBarsPadding()
     ) {
-        val tabCount = items.size.coerceAtLeast(1)
-        val tabWidth = (maxWidth - sidePadding * 2) / tabCount
-        val pillWidth = (tabWidth - PinnedBottomNavMetrics.PillInset * 2).coerceAtLeast(32.dp)
-        val targetPillOffset = sidePadding + tabWidth * selectedIndex + (tabWidth - pillWidth) / 2
-
-        val pillOffset by animateDpAsState(
-            targetValue = targetPillOffset,
-            animationSpec = if (motion.animationsEnabled) {
-                spring(dampingRatio = 0.8f, stiffness = 380f)
-            } else {
-                snap()
-            },
-            label = "navPillOffset"
+        HorizontalDivider(
+            modifier = Modifier.align(Alignment.TopCenter),
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         )
-
-        if (items.isNotEmpty()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset { IntOffset(pillOffset.roundToPx(), 0) }
-                    .size(width = pillWidth, height = PinnedBottomNavMetrics.PillHeight)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-            )
-        }
-
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight()
-                .padding(horizontal = sidePadding),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+                .height(PinnedBottomNavMetrics.BarHeight)
         ) {
-            items.forEachIndexed { index, item ->
-                val isSelected = index == selectedIndex
+            val tabCount = items.size.coerceAtLeast(1)
+            val tabWidth = (maxWidth - sidePadding * 2) / tabCount
+            val pillWidth = (tabWidth - PinnedBottomNavMetrics.PillInset * 2).coerceAtLeast(32.dp)
+            val targetPillOffset = sidePadding + tabWidth * safeSelectedIndex + (tabWidth - pillWidth) / 2
 
-                val iconTint by animateColorAsState(
-                    targetValue = if (isSelected) selectedTint else unselectedTint,
-                    animationSpec = if (motion.animationsEnabled) {
-                        spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
-                    } else {
-                        snap()
-                    },
-                    label = "navTint$index"
-                )
+            val pillOffset by animateDpAsState(
+                targetValue = targetPillOffset,
+                animationSpec = if (motion.animationsEnabled) {
+                    spring(dampingRatio = 0.8f, stiffness = 380f)
+                } else {
+                    snap()
+                },
+                label = "navPillOffset"
+            )
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+            if (items.isNotEmpty()) {
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            onItemSelected(index)
-                        },
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
-                ) {
-                    Box {
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.icon,
-                            contentDescription = item.label,
-                            tint = iconTint,
-                            modifier = Modifier.size(PinnedBottomNavMetrics.IconSize)
-                        )
-                        if (item.badgeCount > 0) {
-                            AnimatedNotificationBadge(
-                                count = item.badgeCount,
-                                modifier = Modifier.align(Alignment.TopEnd)
-                            )
-                        }
-                    }
+                        .align(Alignment.CenterStart)
+                        .offset { IntOffset(pillOffset.roundToPx(), 0) }
+                        .size(width = pillWidth, height = PinnedBottomNavMetrics.PillHeight)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f))
+                )
+            }
 
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = PinnedBottomNavMetrics.LabelSize,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            letterSpacing = 0.sp
-                        ),
-                        color = if (isSelected) selectedTint else unselectedTint,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(horizontal = sidePadding),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, item ->
+                    val isSelected = index == safeSelectedIndex
+
+                    val iconTint by animateColorAsState(
+                        targetValue = if (isSelected) selectedTint else unselectedTint,
+                        animationSpec = if (motion.animationsEnabled) {
+                            spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        } else {
+                            snap()
+                        },
+                        label = "navTint$index"
                     )
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .combinedClickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { onItemSelected(index) },
+                                onLongClickLabel = onItemLongClickLabel?.invoke(index),
+                                onLongClick = if (onItemLongClick != null) {
+                                    { onItemLongClick(index) }
+                                } else {
+                                    null
+                                }
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                    ) {
+                        Box {
+                            Icon(
+                                imageVector = if (isSelected) item.selectedIcon else item.icon,
+                                contentDescription = item.label,
+                                tint = iconTint,
+                                modifier = Modifier.size(PinnedBottomNavMetrics.IconSize)
+                            )
+                            if (item.badgeCount > 0) {
+                                AnimatedNotificationBadge(
+                                    count = item.badgeCount,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 9.dp, y = (-5).dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = PinnedBottomNavMetrics.LabelSize,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                letterSpacing = 0.sp
+                            ),
+                            color = if (isSelected) selectedTint else unselectedTint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

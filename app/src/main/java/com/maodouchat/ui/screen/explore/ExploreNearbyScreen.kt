@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -131,7 +132,14 @@ fun NearbyScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.explore_nearby), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface) },
+                title = {
+                    Text(
+                        stringResource(R.string.explore_nearby),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
@@ -299,12 +307,10 @@ fun NearbyScreen(
                             }
                             Column(modifier = Modifier.fillMaxSize()) {
                                 if (state.items.size >= 4) {
-                                    OutlinedTextField(
+                                    com.maodouchat.ui.component.SearchBar(
                                         value = nearbySearch,
                                         onValueChange = { nearbySearch = it.take(100) },
-                                        singleLine = true,
-                                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                                        placeholder = { Text(stringResource(R.string.explore_nearby_search_hint)) },
+                                        placeholder = stringResource(R.string.explore_nearby_search_hint),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 16.dp, vertical = 8.dp)

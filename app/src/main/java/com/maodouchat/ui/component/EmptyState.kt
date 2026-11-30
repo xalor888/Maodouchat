@@ -1,15 +1,18 @@
 package com.maodouchat.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,11 +25,12 @@ import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,16 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maodouchat.core.model.EmptyStateType
-import com.maodouchat.ui.theme.AvatarGradients
 import com.maodouchat.ui.theme.LocalMotionSettings
-import com.maodouchat.ui.theme.MotionTokens
-
 
 @Composable
 fun EmptyState(
@@ -60,7 +61,7 @@ fun EmptyState(
     type: EmptyStateType = EmptyStateType.GENERIC
 ) {
     val motion = LocalMotionSettings.current
-    var animPlayed by remember { mutableStateOf(false) }
+    var animPlayed by remember { mutableStateOf(!motion.animationsEnabled) }
     LaunchedEffect(Unit) { animPlayed = true }
 
     val resolvedIcon = icon ?: when (type) {
@@ -72,65 +73,83 @@ fun EmptyState(
         EmptyStateType.GENERIC -> Icons.Outlined.ErrorOutline
     }
 
+    // Start visible on frame 0 (never alpha = 0f) to prevent blank empty states inside LazyColumn
     val iconScale by animateFloatAsState(
-        targetValue = if (animPlayed) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 320f),
+        targetValue = if (animPlayed) 1f else 0.94f,
+        animationSpec = if (motion.animationsEnabled) {
+            motion.springSpec(dampingRatio = 0.72f, stiffness = 360f)
+        } else {
+            snap()
+        },
         label = "emptyStateIconScale"
     )
-    val contentAlpha by animateFloatAsState(
-        targetValue = if (animPlayed) 1f else 0f,
-        animationSpec = tween(motion.duration(MotionTokens.Emphasized), delayMillis = 100),
-        label = "emptyStateContentAlpha"
-    )
 
-    Box(
-        modifier = modifier.fillMaxSize().padding(32.dp),
+    BoxWithConstraints(
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        val sizingModifier = if (constraints.hasBoundedHeight) {
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp, vertical = 24.dp)
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 260.dp)
+                .padding(horizontal = 24.dp, vertical = 32.dp)
+        }
+
+        Box(
+            modifier = sizingModifier,
+            contentAlignment = Alignment.Center
         ) {
-            // Animated gradient circle with icon
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(80.dp)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                        alpha = iconScale.coerceIn(0f, 1f)
-                    }
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            AvatarGradients[0].map { it.copy(alpha = 0.12f) }
-                        )
-                    )
-            ) {
-                Icon(
-                    imageVector = resolvedIcon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.graphicsLayer { alpha = contentAlpha }
+                verticalArrangement = Arrangement.Center
             ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(96.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f))
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                        ),
+                        tonalElevation = 2.dp,
+                        modifier = Modifier.size(72.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = resolvedIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
                 if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
@@ -140,20 +159,32 @@ fun EmptyState(
                 }
 
                 if (actionText != null && onAction != null) {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
                     if (secondaryActionText != null && onSecondaryAction != null) {
-                        Row(horizontalArrangement = Arrangement.Center) {
-                            Button(onClick = onAction) {
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = onAction,
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            ) {
                                 Text(actionText)
                             }
                             Spacer(modifier = Modifier.width(10.dp))
-                            OutlinedButton(onClick = onSecondaryAction) {
-                                Text(secondaryActionText, color = MaterialTheme.colorScheme.primary)
+                            OutlinedButton(
+                                onClick = onSecondaryAction,
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            ) {
+                                Text(secondaryActionText)
                             }
                         }
                     } else {
-                        TextButton(onClick = onAction) {
-                            Text(actionText, color = MaterialTheme.colorScheme.primary)
+                        FilledTonalButton(
+                            onClick = onAction,
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(actionText)
                         }
                     }
                 }
