@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import android.widget.Toast
 import androidx.core.net.toUri
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.RuntimeFlags
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.viewinterop.AndroidView
@@ -95,16 +95,16 @@ internal fun FullscreenImageDialog(
             )
             IconButton(
                 onClick = { onDismiss() },
-                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(MaodouDesign.Spacing.lg)
             ) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconLarge))
             }
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .background(Color.Black.copy(alpha = 0.45f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -112,9 +112,9 @@ internal fun FullscreenImageDialog(
                     color = Color.White.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.labelSmall
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sectionGap),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(
@@ -244,9 +244,9 @@ internal fun FullscreenVideoDialog(
             }
             IconButton(
                 onClick = { onDismiss() },
-                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(MaodouDesign.Spacing.lg)
             ) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconLarge))
             }
             // 0.82：视频保存到相册
             Column(
@@ -254,7 +254,7 @@ internal fun FullscreenVideoDialog(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .background(Color.Black.copy(alpha = 0.45f))
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = MaodouDesign.Spacing.compact),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 TextButton(onClick = {
