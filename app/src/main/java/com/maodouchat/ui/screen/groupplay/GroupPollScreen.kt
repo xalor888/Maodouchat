@@ -6,39 +6,33 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -52,7 +46,6 @@ import com.maodouchat.domain.groups.GroupPlayJsonPolicy
 import com.maodouchat.domain.groups.GroupPollPolicy
 import com.maodouchat.domain.groups.GroupPollUiState
 import com.maodouchat.domain.groups.PollListItem
-import com.maodouchat.ui.theme.LocalChatPalette
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -192,7 +185,6 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupPollScreen(
     onBack: () -> Unit,
@@ -200,30 +192,15 @@ fun GroupPollScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.group_play_poll_title), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.group_play_back), tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            // 9.4xx：imePadding 防止键盘遮挡输入框
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // 创建投票
-            item {
+    GroupPlayScaffold(
+        title = stringResource(R.string.group_play_poll_title),
+        onBack = onBack
+    ) {
+        item {
+            GroupPlayCard(
+                title = stringResource(R.string.group_play_poll_create),
+                subtitle = stringResource(R.string.group_play_poll_create_subtitle)
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = state.question,
@@ -231,7 +208,6 @@ fun GroupPollScreen(
                         label = { Text(stringResource(R.string.group_play_poll_question_hint)) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    // 9.4xx：选项行整行宽度 + 独立删除按钮，避免拥挤误触
                     state.options.forEachIndexed { index, opt ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OutlinedTextField(
@@ -242,21 +218,23 @@ fun GroupPollScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             if (state.options.size > 2) {
-                                TextButton(
+                                IconButton(
                                     onClick = { viewModel.removeOption(index) },
-                                    modifier = Modifier.width(48.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Text("✕", color = LocalChatPalette.current.textSecondary)
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = stringResource(R.string.group_play_poll_remove_option, index + 1),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             } else {
                                 Spacer(Modifier.width(48.dp))
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(stringResource(R.string.group_play_poll_add_option),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { viewModel.addOption() })
+                    TextButton(onClick = { viewModel.addOption() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.group_play_poll_add_option))
                     }
                     // 无障碍：整行可点（Checkbox 传 null 避免无名第二目标），TalkBack 读行即读选项名。
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -267,7 +245,7 @@ fun GroupPollScreen(
                             Checkbox(checked = state.multi, onCheckedChange = null)
                             Text(stringResource(R.string.group_play_poll_multi))
                         }
-                        Spacer(Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.toggleable(value = state.anonymous, onValueChange = { viewModel.toggleAnonymous() })
@@ -279,89 +257,123 @@ fun GroupPollScreen(
                     Button(
                         onClick = { viewModel.createPoll() },
                         enabled = !state.creating,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        if (state.creating) CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
-                        else Text(stringResource(R.string.group_play_poll_create))
-                    }
-                }
-            }
-
-            state.createdShare?.let { share ->
-                item {
-                    Column {
-                        Text(share, style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = viewModel::clearCreatedShare) {
-                            Text(stringResource(R.string.group_play_close))
+                        if (state.creating) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.group_play_poll_create))
                         }
                     }
                 }
             }
+        }
 
-            state.notice?.let { msg ->
-                item { Text(msg, color = MaterialTheme.colorScheme.primary) }
-            }
-            state.error?.let { err ->
-                item { Text(err, color = MaterialTheme.colorScheme.error) }
-            }
-
-            if (state.loading) {
-                item { CircularProgressIndicator(modifier = Modifier.padding(24.dp)) }
-            }
-
+        state.createdShare?.let { share ->
             item {
-                Text(stringResource(R.string.group_play_poll_vote), style = MaterialTheme.typography.titleMedium)
-            }
-            if (!state.loading && state.polls.isEmpty() && state.error == null) {
-                item {
-                    Text(
-                        stringResource(R.string.group_play_vote_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
+                GroupPlayCard(title = stringResource(R.string.group_play_poll_share_title)) {
+                    Text(share, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = viewModel::clearCreatedShare, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.group_play_close))
+                    }
                 }
             }
-            items(state.polls, key = { it.id }) { poll ->
-                PollCard(
-                    poll = poll,
-                    voting = state.votingPollId == poll.id,
-                    onVote = { indexes -> viewModel.vote(poll.id, indexes) }
-                )
-                HorizontalDivider()
+        }
+
+        state.notice?.let { msg ->
+            item {
+                Text(msg, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
             }
+        }
+
+        item {
+            Text(
+                stringResource(R.string.group_play_poll_vote),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        if (state.loading) {
+            item { GroupPlayLoadingState() }
+        } else if (state.error != null) {
+            item { GroupPlayErrorState(message = state.error.orEmpty(), onRetry = viewModel::refresh) }
+        } else if (state.polls.isEmpty()) {
+            item {
+                GroupPlayEmptyState(
+                    title = stringResource(R.string.group_play_poll_empty_title),
+                    description = stringResource(R.string.group_play_vote_hint)
+                )
+            }
+        }
+
+        items(state.polls, key = { it.id }) { poll ->
+            PollCard(
+                poll = poll,
+                voting = state.votingPollId == poll.id,
+                onVote = { indexes -> viewModel.vote(poll.id, indexes) }
+            )
         }
     }
 }
 
 @Composable
 private fun PollCard(poll: PollListItem, voting: Boolean, onVote: (List<Int>) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row {
-            Text(poll.question, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            if (poll.closed) Text(stringResource(R.string.group_play_closed), color = MaterialTheme.colorScheme.outline)
-        }
-        poll.options.forEachIndexed { index, option ->
-            val count = poll.counts.getOrElse(index) { 0 }
-            val selected = index in poll.myVotes
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !poll.closed && !voting) { onVote(listOf(index)) }
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    GroupPlayCard(
+        title = poll.question,
+        trailing = if (poll.closed) {
+            {
                 Text(
-                    text = "${if (selected) "●" else "○"} $option  ($count)",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    stringResource(R.string.group_play_closed),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium
                 )
             }
+        } else null
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            poll.options.forEachIndexed { index, option ->
+                val count = poll.counts.getOrElse(index) { 0 }
+                val selected = index in poll.myVotes
+                val clickable = !poll.closed && !voting
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (clickable) {
+                                Modifier.clickable { onVote(listOf(index)) }
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GroupPlayPercentBar(
+                        label = option,
+                        count = count,
+                        total = poll.totalVoters,
+                        selected = selected
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    pluralStringResource(R.plurals.group_play_voters_count, poll.totalVoters, poll.totalVoters),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                if (poll.closed) {
+                    Text(
+                        stringResource(R.string.group_play_ended_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (voting) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
+            }
         }
-        Text(
-            pluralStringResource(R.plurals.group_play_voters_count, poll.totalVoters, poll.totalVoters),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline
-        )
-        if (voting) CircularProgressIndicator(modifier = Modifier.width(16.dp).height(16.dp))
     }
 }

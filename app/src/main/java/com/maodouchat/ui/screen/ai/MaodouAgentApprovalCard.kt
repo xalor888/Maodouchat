@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.ai
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Security
@@ -22,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
@@ -62,12 +65,42 @@ internal fun AgentApprovalCard(
                     fontWeight = FontWeight.Bold
                 )
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
+
+            // 「要执行什么」：工具名 + 参数 JSON。此前只展示 preview 一句话，
+            // 用户看不出到底调用哪个工具、传了什么参数——审批卡片的核心信息缺了。
+            ApprovalFieldLabel(stringResource(R.string.ai_approval_operation))
             Text(
-                text = pending.preview,
+                text = pending.preview.ifBlank { stringResource(R.string.ai_approval_no_preview) },
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalChatPalette.current.textSecondary
+                color = MaterialTheme.colorScheme.onSurface
             )
+            Spacer(Modifier.height(8.dp))
+            ApprovalFieldLabel(stringResource(R.string.ai_approval_tool, pending.call.name))
+            if (pending.call.argumentsJson.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.ai_approval_arguments),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalChatPalette.current.textSecondary
+                )
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = pending.call.argumentsJson,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
+                }
+            }
             Spacer(Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -92,4 +125,15 @@ internal fun AgentApprovalCard(
             }
         }
     }
+}
+
+/** 审批卡片里的小节标签：统一字重/字色，避免每个字段各写一套样式。 */
+@Composable
+private fun ApprovalFieldLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary
+    )
 }

@@ -13,7 +13,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
@@ -74,7 +71,9 @@ internal fun LoginActions(
         }
     }
 
-    // 9.204：第三方服务器模式下登录前明示当前服务器身份，避免误登
+    // 9.204：第三方服务器模式下登录前明示当前服务器身份，避免误登。
+    // 2026-11-30：入口从「常驻一行服务器地址」改成「高级」折叠区——地址不再抢占表单空间，
+    // 但换服务器仍然只需要一次点击（展开 → 切换）。
     val serverIdentity by ServerIdentity.current.collectAsState()
     val serverLabel = if (ApiConfig.isUsingRuntimeServer) {
         val host = runCatching { URI(ApiConfig.BASE_URL).host }
@@ -83,17 +82,9 @@ internal fun LoginActions(
     } else {
         stringResource(R.string.settings_server)
     }
-    TextButton(
-        onClick = onOpenServer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            serverLabel,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+    LoginAdvancedServer(
+        serverLabel = serverLabel,
+        isCustomServer = ApiConfig.isUsingRuntimeServer,
+        onOpenServer = onOpenServer,
+    )
 }

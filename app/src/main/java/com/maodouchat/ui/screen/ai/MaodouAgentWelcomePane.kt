@@ -26,19 +26,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maodouchat.R
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 
 @Composable
 internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
+    // 建议项是「一条展示文案 + 一条真正发给模型的 query」。展示文案里带 emoji 前缀，
+    // 但 query 不该把 emoji 也发过去，所以两者分开列而不是 substringAfter(" ")。
     val suggestions = listOf(
-        "💡 总结今天所有未读群消息",
-        "✍️ 帮我润色一段得体的感谢回复",
-        "🔍 检索最近收到的重要文件",
-        "🔒 我的聊天数据是如何进行端侧加密的？"
+        R.string.ai_welcome_suggestion_summary to R.string.ai_query_summary,
+        R.string.ai_welcome_suggestion_polish to R.string.ai_query_polish,
+        R.string.ai_welcome_suggestion_files to R.string.ai_query_files,
+        R.string.ai_welcome_suggestion_privacy to R.string.ai_query_privacy
     )
 
     Column(
@@ -78,7 +82,7 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
         Spacer(Modifier.height(16.dp))
 
         Text(
-            text = "毛豆智能助理",
+            text = stringResource(R.string.ai_welcome_title),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -87,7 +91,7 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
         Spacer(Modifier.height(6.dp))
 
         Text(
-            text = "端侧驱动的私人 AI 助手。支持聊天消息摘要、智能回复改写、本地文件检索以及多模态图片识别，数据绝不出境。",
+            text = stringResource(R.string.ai_welcome_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalChatPalette.current.textSecondary,
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -100,8 +104,9 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            suggestions.forEach { prompt ->
-                val query = prompt.substringAfter(" ")
+            suggestions.forEach { (promptRes, queryRes) ->
+                val prompt = stringResource(promptRes)
+                val query = stringResource(queryRes)
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
