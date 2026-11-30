@@ -35,6 +35,7 @@ import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.ui.component.highlightedText
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 会话内搜索结果列表：搜索栏只提供「上一条 / 下一条」，用户看不到命中集合，
@@ -54,8 +55,8 @@ internal fun ChatSearchResultsPanel(
     Surface(
         modifier = modifier.fillMaxWidth().heightIn(max = 220.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
-        shadowElevation = 2.dp,
+        tonalElevation = MaodouDesign.Elevation.card,
+        shadowElevation = MaodouDesign.Elevation.card,
     ) {
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
             itemsIndexed(results, key = { _, message -> message.id }) { index, message ->
@@ -68,7 +69,7 @@ internal fun ChatSearchResultsPanel(
                             else Color.Transparent
                         )
                         .clickable { onSelect(index) }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -92,12 +93,12 @@ internal fun ChatSearchResultsPanel(
                         )
                     }
                     if (selected) {
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Icon(
                             Icons.Outlined.Check,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
                         )
                     }
                 }

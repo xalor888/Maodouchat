@@ -46,6 +46,7 @@ import com.maodouchat.domain.conversation.chatSearchPlaceholderKind
 import com.maodouchat.domain.conversation.chatSearchScopeKind
 import com.maodouchat.domain.conversation.chatSearchWindowKind
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.Secondary
@@ -78,8 +79,8 @@ internal fun ChatSearchBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextField(
@@ -110,10 +111,10 @@ internal fun ChatSearchBar(
                 )
             )
             if (aiEnabled && mode == ChatSearchMode.SEMANTIC) {
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                 if (isSemanticSearching) {
                     Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                     }
                 } else {
                     val canSearch = query.isNotBlank() && semanticCandidateCount > 0
@@ -126,7 +127,7 @@ internal fun ChatSearchBar(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
             Text(
                 text = if (resultCount == 0) "0/0" else "${resultIndex + 1}/$resultCount",
                 style = MaterialTheme.typography.labelMedium,
@@ -189,7 +190,7 @@ private fun <T> SearchChoices(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
     ) {
         entries.forEach { entry ->
             SearchChoiceChip(label = label(entry), selected = selected == entry, onClick = { onSelect(entry) })
