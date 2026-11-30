@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.telecom.Connection
+import com.maodouchat.R
 import android.telecom.ConnectionRequest
 import android.telecom.ConnectionService
 import android.telecom.DisconnectCause
@@ -71,7 +72,7 @@ class MaodouchatConnectionService : ConnectionService() {
         connectionRequest: ConnectionRequest?,
     ): Connection {
         val extras = connectionRequest?.extras ?: android.os.Bundle()
-        val callerName = extras.getString(TelecomHelper.EXTRA_CALLER_NAME, "未知来电")
+        val callerName = extras.getString(TelecomHelper.EXTRA_CALLER_NAME, getString(R.string.telecom_unknown_caller))
         val callId = extras.getString(TelecomHelper.EXTRA_CALL_ID, "")
         val isVideo = extras.getBoolean(TelecomHelper.EXTRA_IS_VIDEO, false)
 

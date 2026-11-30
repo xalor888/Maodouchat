@@ -2876,4 +2876,16 @@
     <string name="device_reset_password_label">Current password</string>
     <string name="device_reset_confirm_action">Reset now</string>
     <string name="device_reset_failed">Reset failed, please try again later</string>
+    <!-- Settings secondary pages: localize server errors instead of leaking the raw message -->
+    <string name="settings_server_error_attachment_missing">Attachment not found</string>
+    <string name="settings_server_error_attachment_expired">Attachment expired</string>
+    <string name="settings_server_error_attachment_save_failed">Could not save the attachment</string>
+    <string name="settings_server_error_rate_limited">Too many requests. Please try again later.</string>
+    <string name="settings_server_error_account_state">Account state is unavailable</string>
+    <string name="settings_server_error_account_locked">Account temporarily locked, try again later</string>
+    <!-- Residual Chinese in the UI -->
+    <string name="chat_export_share_text">Chat history export</string>
+    <string name="secret_code_launcher_restored">Launcher icon restored</string>
+    <string name="telecom_account_label">Maodouchat calls</string>
+    <string name="telecom_unknown_caller">Unknown caller</string>
 </resources>

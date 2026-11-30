@@ -43,7 +43,7 @@ internal fun GeneralSettingsViewModel.clearCache() {
         } catch (error: Throwable) {
             if (cacheRefreshGeneration == generation) {
                 _uiState.update {
-                    it.copy(infoMessage = error.message ?: text(R.string.error_operation_failed))
+                    it.copy(infoMessage = SettingsServerErrorText.localize(error.message, R.string.error_operation_failed) { id -> text(id) })
                 }
             }
         }
@@ -77,7 +77,7 @@ internal fun GeneralSettingsViewModel.refreshCacheSize() {
         } catch (error: Throwable) {
             if (cacheRefreshGeneration == generation) {
                 _uiState.update {
-                    it.copy(infoMessage = error.message ?: text(R.string.error_operation_failed))
+                    it.copy(infoMessage = SettingsServerErrorText.localize(error.message, R.string.error_operation_failed) { id -> text(id) })
                 }
             }
         }

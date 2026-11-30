@@ -137,7 +137,7 @@ internal fun formatChatListTime(
     ts: Long,
     nowMs: Long = System.currentTimeMillis(),
     locale: Locale = Locale.getDefault(),
-    yesterdayLabel: String = "昨天"
+    yesterdayLabel: String
 ): String {
     if (ts <= 0L) return ""
     val nowCal = Calendar.getInstance().apply { timeInMillis = nowMs }

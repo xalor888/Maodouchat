@@ -3,6 +3,7 @@ package com.maodouchat.util
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatExportBody
 import java.io.File
@@ -116,7 +117,7 @@ object ChatExport {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_TEXT, "聊天记录导出")
+                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.chat_export_share_text))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(intent, chooserTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

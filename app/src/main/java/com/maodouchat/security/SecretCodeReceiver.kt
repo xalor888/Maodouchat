@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.Toast
+import com.maodouchat.R
 
 /**
  * 拨号盘恢复入口：隐藏桌面图标后，在拨号盘输入 `*#*#75263#*#*` 恢复图标并拉起 App。
@@ -38,7 +39,7 @@ class SecretCodeReceiver : BroadcastReceiver() {
         runCatching {
             Toast.makeText(
                 context.applicationContext,
-                "已恢复桌面入口",
+                context.applicationContext.getString(R.string.secret_code_launcher_restored),
                 Toast.LENGTH_SHORT
             ).show()
         }

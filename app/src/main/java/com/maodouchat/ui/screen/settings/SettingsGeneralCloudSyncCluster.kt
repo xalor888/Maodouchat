@@ -39,7 +39,7 @@ internal fun GeneralSettingsViewModel.pullClientPrefsFromCloud() {
         } catch (error: Throwable) {
             if (generation == clientPrefsPullGeneration && isCurrentOwner(ownerUserId)) {
                 _uiState.update {
-                    it.copy(infoMessage = error.message ?: text(R.string.error_operation_failed))
+                    it.copy(infoMessage = SettingsServerErrorText.localize(error.message, R.string.error_operation_failed) { id -> text(id) })
                 }
             }
         }
@@ -104,7 +104,7 @@ internal fun GeneralSettingsViewModel.pushClientPrefs() {
                 ClientPrefsNetworkRepository().putPrefs(request = request).onFailure { error ->
                     if (generation == clientPrefsPushGeneration && isCurrentOwner(ownerUserId)) {
                         _uiState.update {
-                            it.copy(infoMessage = error.message ?: text(R.string.error_operation_failed))
+                            it.copy(infoMessage = SettingsServerErrorText.localize(error.message, R.string.error_operation_failed) { id -> text(id) })
                         }
                     }
                 }
@@ -114,7 +114,7 @@ internal fun GeneralSettingsViewModel.pushClientPrefs() {
         } catch (error: Throwable) {
             if (generation == clientPrefsPushGeneration && isCurrentOwner(ownerUserId)) {
                 _uiState.update {
-                    it.copy(infoMessage = error.message ?: text(R.string.error_operation_failed))
+                    it.copy(infoMessage = SettingsServerErrorText.localize(error.message, R.string.error_operation_failed) { id -> text(id) })
                 }
             }
         }

@@ -121,8 +121,8 @@ fun GeneralSettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),
         ) {
+            // 分组标题与卡内首行标题重复（Theme / Theme）→ 去掉分组标题，保留卡内标题。
             MaodouListSection(
-                header = stringResource(R.string.general_theme_title),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 ThemeRow(currentTheme = state.themeMode, onThemeChange = viewModel::setThemeMode)
@@ -215,8 +215,8 @@ fun GeneralSettingsScreen(
                 )
             }
 
+            // 分组标题与卡内首行标题重复（Clear cache / Clear cache）→ 同上。
             MaodouListSection(
-                header = stringResource(R.string.general_clear_cache),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 MaodouListRow(

@@ -2839,4 +2839,16 @@
     <string name="device_reset_password_label">当前密码</string>
     <string name="device_reset_confirm_action">确认重置</string>
     <string name="device_reset_failed">重置失败，请稍后重试</string>
+    <!-- 设置二级页：服务端错误本地化（服务端只回中文 message 时不再外泄原文） -->
+    <string name="settings_server_error_attachment_missing">附件不存在</string>
+    <string name="settings_server_error_attachment_expired">附件已过期</string>
+    <string name="settings_server_error_attachment_save_failed">附件保存失败</string>
+    <string name="settings_server_error_rate_limited">请求过于频繁，请稍后再试</string>
+    <string name="settings_server_error_account_state">账号状态异常</string>
+    <string name="settings_server_error_account_locked">该账号已被临时锁定，请稍后再试</string>
+    <!-- 界面残留中文清理 -->
+    <string name="chat_export_share_text">聊天记录导出</string>
+    <string name="secret_code_launcher_restored">已恢复桌面入口</string>
+    <string name="telecom_account_label">毛豆聊天通话</string>
+    <string name="telecom_unknown_caller">未知来电</string>
 </resources>

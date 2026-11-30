@@ -141,7 +141,7 @@ internal fun AiPrivacySettingsViewModel.pushWritingStylePrefs(
                 ).onFailure { error ->
                     if (generation == writingStylePushGeneration && isCurrentOwner(ownerUserId)) {
                         _uiState.update {
-                            it.copy(errorMessage = error.message ?: text(R.string.ai_privacy_save_failed))
+                            it.copy(errorMessage = SettingsServerErrorText.localize(error.message, R.string.ai_privacy_save_failed) { id -> text(id) })
                         }
                     }
                 }
@@ -151,7 +151,7 @@ internal fun AiPrivacySettingsViewModel.pushWritingStylePrefs(
         } catch (error: Throwable) {
             if (generation == writingStylePushGeneration && isCurrentOwner(ownerUserId)) {
                 _uiState.update {
-                    it.copy(errorMessage = error.message ?: text(R.string.ai_privacy_save_failed))
+                    it.copy(errorMessage = SettingsServerErrorText.localize(error.message, R.string.ai_privacy_save_failed) { id -> text(id) })
                 }
             }
         }

@@ -69,7 +69,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                     _uiState.update {
                         it.copy(
                             isUpdating = false,
-                            errorMessage = error.message ?: text(fallbackErrorId),
+                            errorMessage = SettingsServerErrorText.localize(error.message, fallbackErrorId) { id -> text(id) },
                         )
                     }
                 }
@@ -125,7 +125,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                     },
                     onFailure = { error ->
                         if (reportsGeneration == generation && isCurrentOwner(ownerUserId)) {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = error.message ?: text(R.string.moderation_reports_load_failed)) }
+                            _uiState.update { it.copy(isLoading = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_reports_load_failed) { id -> text(id) }) }
                         }
                     }
                 )
@@ -139,7 +139,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: text(R.string.moderation_reports_load_failed),
+                            errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_reports_load_failed) { id -> text(id) },
                         )
                     }
                 }
@@ -172,7 +172,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                     },
                     onFailure = { error ->
                         if (riskEventsGeneration == generation && isCurrentOwner(ownerUserId)) {
-                            _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.moderation_risks_load_failed)) }
+                            _uiState.update { it.copy(errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_risks_load_failed) { id -> text(id) }) }
                         }
                     }
                 )
@@ -181,7 +181,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
             } catch (error: Throwable) {
                 if (riskEventsGeneration == generation && isCurrentOwner(ownerUserId)) {
                     _uiState.update {
-                        it.copy(errorMessage = error.message ?: text(R.string.moderation_risks_load_failed))
+                        it.copy(errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_risks_load_failed) { id -> text(id) })
                     }
                 }
             }
@@ -213,7 +213,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                     },
                     onFailure = { error ->
                         if (rulesGeneration == generation && isCurrentOwner(ownerUserId)) {
-                            _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.moderation_rules_load_failed)) }
+                            _uiState.update { it.copy(errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_rules_load_failed) { id -> text(id) }) }
                         }
                     }
                 )
@@ -222,7 +222,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
             } catch (error: Throwable) {
                 if (rulesGeneration == generation && isCurrentOwner(ownerUserId)) {
                     _uiState.update {
-                        it.copy(errorMessage = error.message ?: text(R.string.moderation_rules_load_failed))
+                        it.copy(errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_rules_load_failed) { id -> text(id) })
                     }
                 }
             }
@@ -250,7 +250,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                 },
                 onFailure = { error ->
                     if (isCurrentOwner(ownerUserId)) {
-                        _uiState.update { it.copy(isUpdating = false, errorMessage = error.message ?: text(R.string.moderation_rule_update_failed)) }
+                        _uiState.update { it.copy(isUpdating = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_rule_update_failed) { id -> text(id) }) }
                     }
                 }
             )
@@ -279,7 +279,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                 },
                 onFailure = { error ->
                     if (isCurrentOwner(ownerUserId)) {
-                        _uiState.update { it.copy(isUpdating = false, errorMessage = error.message ?: text(R.string.moderation_rule_save_failed)) }
+                        _uiState.update { it.copy(isUpdating = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_rule_save_failed) { id -> text(id) }) }
                     }
                 }
             )
@@ -303,7 +303,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                 },
                 onFailure = { error ->
                     if (isCurrentOwner(ownerUserId)) {
-                        _uiState.update { it.copy(isUpdating = false, errorMessage = error.message ?: text(R.string.moderation_acknowledge_failed)) }
+                        _uiState.update { it.copy(isUpdating = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_acknowledge_failed) { id -> text(id) }) }
                     }
                 }
             )
@@ -329,7 +329,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                 },
                 onFailure = { error ->
                     if (isCurrentOwner(ownerUserId)) {
-                        _uiState.update { it.copy(isUpdating = false, errorMessage = error.message ?: text(R.string.moderation_status_update_failed)) }
+                        _uiState.update { it.copy(isUpdating = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_status_update_failed) { id -> text(id) }) }
                     }
                 }
             )
@@ -361,7 +361,7 @@ class ModerationViewModel(application: Application) : AndroidViewModel(applicati
                 },
                 onFailure = { error ->
                     if (isCurrentOwner(ownerUserId)) {
-                        _uiState.update { it.copy(isUpdating = false, errorMessage = error.message ?: text(R.string.moderation_action_failed)) }
+                        _uiState.update { it.copy(isUpdating = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.moderation_action_failed) { id -> text(id) }) }
                     }
                 }
             )
