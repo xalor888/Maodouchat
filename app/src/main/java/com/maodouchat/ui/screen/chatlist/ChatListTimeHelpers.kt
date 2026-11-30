@@ -82,7 +82,7 @@ internal fun ChatListArchiveShortcutRow(
         }
     }
     HorizontalDivider(
-        modifier = Modifier.padding(start = 78.dp),
+        modifier = Modifier.padding(start = 79.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
     )
 }

@@ -161,7 +161,7 @@ internal fun ChatListItem(
             size = AvatarSize.CHAT_LIST,
             isOnline = ChatListAvatarPolicy.showOnlineDot(chat, isSecret)
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
