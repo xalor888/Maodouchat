@@ -45,7 +45,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
             Box(Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 360.dp)) {
                 when {
                     isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
+                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
                     }
                     likers.isEmpty() -> Text(stringResource(R.string.explore_likers_empty), color = LocalChatPalette.current.textSecondary)
                     else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {

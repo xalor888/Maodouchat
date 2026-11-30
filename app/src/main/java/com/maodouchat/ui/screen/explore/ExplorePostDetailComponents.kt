@@ -75,7 +75,7 @@ internal fun CommentComposerBar(
                 shape = RoundedCornerShape(14.dp)
             )
             IconButton(onClick = onSend, enabled = text.isNotBlank() && !isSending) {
-                if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, sweep = 360f)
                 else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.explore_send), tint = MaterialTheme.colorScheme.primary)
             }
         }

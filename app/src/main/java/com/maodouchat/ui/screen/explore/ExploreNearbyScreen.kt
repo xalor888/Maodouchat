@@ -270,7 +270,8 @@ fun NearbyScreen(
                                 MaodouProgressRing(
                                     modifier = Modifier.align(Alignment.Center),
                                     size = 40.dp,
-                                    strokeWidth = 4.dp
+                                    strokeWidth = 4.dp,
+                                    sweep = 360f
                                 )
                             }
                         }

@@ -128,7 +128,7 @@ internal fun CommentsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (isLoading && comments.isEmpty()) {
                     Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
+                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
                     }
                 } else if (comments.isEmpty()) {
                     Text(stringResource(R.string.explore_no_comments), color = LocalChatPalette.current.textSecondary)
@@ -167,7 +167,7 @@ internal fun CommentsDialog(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         if (isLoadingOlder) {
-                                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
                                             Spacer(Modifier.width(8.dp))
                                         }
                                         Text(
@@ -360,7 +360,7 @@ internal fun CommentsDialog(
                         shape = RoundedCornerShape(14.dp)
                     )
                     IconButton(onClick = onSend, enabled = commentText.isNotBlank() && !isSending) {
-                        if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, sweep = 360f)
                         else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.explore_send), tint = MaterialTheme.colorScheme.primary)
                     }
                 }

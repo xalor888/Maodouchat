@@ -99,7 +99,7 @@ fun AuthorProfileScreen(
     ) { padding ->
         if (state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
+                MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
             }
             return@Scaffold
         }
@@ -291,7 +291,7 @@ fun AuthorProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isLoadingMore) {
-                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
                         } else {
                             Text(stringResource(R.string.explore_load_older_posts))
                         }

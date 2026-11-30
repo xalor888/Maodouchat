@@ -161,7 +161,7 @@ internal fun ComposerCard(
                                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.42f))
                                 ) {
                                     if (draft.isUploading) {
-                                        MaodouProgressRing(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+                                        MaodouProgressRing(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
                                     } else {
                                         // 1.211：上传失败 → 点击重试
                                         IconButton(onClick = { onRetryImage(draft.id) }, modifier = Modifier.size(28.dp)) {
@@ -200,7 +200,7 @@ internal fun ComposerCard(
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 MaodouButton(onClick = onPublish, enabled = canPublish, style = MaodouButtonStyle.Filled) {
-                    if (isPublishing) MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                    if (isPublishing) MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
                     else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.explore_publish))

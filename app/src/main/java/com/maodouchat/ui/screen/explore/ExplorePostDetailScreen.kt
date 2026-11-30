@@ -171,7 +171,7 @@ fun PostDetailScreen(
                     modifier = Modifier.fillMaxWidth().height(140.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
+                    MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
                 }
             } else if (post == null) {
                 val detailError = state.postDetailError
@@ -337,7 +337,7 @@ fun PostDetailScreen(
             when {
                 isLoading && comments.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
+                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
                     }
                 }
                 comments.isEmpty() -> {
@@ -384,7 +384,7 @@ fun PostDetailScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 if (state.isLoadingOlderComments) {
-                                    MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
                                     Spacer(Modifier.width(8.dp))
                                 }
                                 Text(

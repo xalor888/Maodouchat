@@ -85,7 +85,7 @@ internal fun AnimatedLikeButton(likedByMe: Boolean, onLike: () -> Unit) {
 @Composable
 internal fun LoadingMoreBlock() {
     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-        MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, sweep = 360f)
     }
 }
 
