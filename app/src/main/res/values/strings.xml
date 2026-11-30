@@ -413,7 +413,12 @@
     <string name="media_center_location">位置</string>
     <string name="media_center_location_coords">%1$.5f, %2$.5f</string>
     <string name="media_center_links">链接</string>
-    <string name="media_center_empty">这里还没有内容</string>
+    <string name="media_center_empty_subtitle">共享的媒体、文件与链接会出现在这里</string>
+    <string name="media_center_empty_media_title">还没有照片或视频</string>
+    <string name="media_center_empty_files_title">还没有文件</string>
+    <string name="media_center_empty_voice_title">还没有语音消息</string>
+    <string name="media_center_empty_links_title">还没有链接</string>
+    <string name="media_center_empty_location_title">还没有位置</string>
     <string name="media_center_search_hint">搜索文件名、链接或位置</string>
     <string name="media_center_search_empty">没有匹配的媒体内容</string>
     <string name="media_center_media_item">聊天媒体</string>

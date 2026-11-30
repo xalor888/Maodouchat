@@ -268,9 +268,26 @@ private fun MediaCenterEmpty(category: MediaCenterCategory) {
                 modifier = Modifier.size(48.dp)
             )
             Spacer(modifier = Modifier.height(10.dp))
-            Text(stringResource(R.string.media_center_empty), color = LocalChatPalette.current.textHint)
+            Text(
+                stringResource(mediaCenterEmptyTitle(category)),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.media_center_empty_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalChatPalette.current.textSecondary
+            )
         }
     }
+}
+private fun mediaCenterEmptyTitle(category: MediaCenterCategory): Int = when (category) {
+    MediaCenterCategory.MEDIA -> R.string.media_center_empty_media_title
+    MediaCenterCategory.FILES -> R.string.media_center_empty_files_title
+    MediaCenterCategory.VOICE -> R.string.media_center_empty_voice_title
+    MediaCenterCategory.LINKS -> R.string.media_center_empty_links_title
+    MediaCenterCategory.LOCATION -> R.string.media_center_empty_location_title
 }
 
 internal fun MediaCenterCategory.labelResource(): Int = when (mediaCenterCategoryKind(this)) {

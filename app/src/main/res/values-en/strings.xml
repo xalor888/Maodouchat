@@ -424,7 +424,12 @@
     <string name="media_center_location">Places</string>
     <string name="media_center_location_coords">%1$.5f, %2$.5f</string>
     <string name="media_center_links">Links</string>
-    <string name="media_center_empty">Nothing here yet</string>
+    <string name="media_center_empty_subtitle">Shared media, files, and links will appear here</string>
+    <string name="media_center_empty_media_title">No photos or videos yet</string>
+    <string name="media_center_empty_files_title">No files yet</string>
+    <string name="media_center_empty_voice_title">No voice messages yet</string>
+    <string name="media_center_empty_links_title">No links yet</string>
+    <string name="media_center_empty_location_title">No locations yet</string>
     <string name="media_center_search_hint">Search file names, links or places</string>
     <string name="media_center_search_empty">No matching media</string>
     <string name="media_center_media_item">Chat media</string>
