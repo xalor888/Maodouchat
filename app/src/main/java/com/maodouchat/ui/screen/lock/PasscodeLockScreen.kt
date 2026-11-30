@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -58,7 +60,16 @@ import com.maodouchat.ui.theme.LocalMotionSettings
 @Composable
 fun PasscodeLockScreen(
     onUnlocked: () -> Unit = {},
-    onFailed: () -> Unit = {}
+    onFailed: () -> Unit = {},
+    /**
+     * "Forgot PIN" outlet. When non-null the lock screen offers a destructive
+     * sign-out-and-erase recovery; the caller owns the purge (see AppLockRecovery)
+     * and is expected to leave the lock surface afterwards.
+     */
+    onForgotPin: (() -> Unit)? = null,
+    forgotPinInProgress: Boolean = false,
+    /** Caller-owned error (for example a failed "forgot PIN" purge). */
+    externalError: String? = null,
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findFragmentActivity() }
@@ -71,7 +82,9 @@ fun PasscodeLockScreen(
     val lockPromptTitle = stringResource(R.string.lock_prompt_title)
     val lockCredentialSubtitle = stringResource(R.string.lock_credential_subtitle)
     var isAuthenticating by remember { mutableStateOf(false) }
+    var showForgotPinDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val displayedError = externalError ?: errorMessage
     val shakeOffset = remember { Animatable(0f) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -197,7 +210,7 @@ fun PasscodeLockScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            errorMessage?.let {
+            displayedError?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
@@ -227,7 +240,7 @@ fun PasscodeLockScreen(
             }
             // 认证失败/取消后必须有一条明确的「再来一次」路径：系统弹窗关掉后，
             // 之前只剩同一个按钮且看不出是重试。
-            if (errorMessage != null && !isAuthenticating) {
+            if (displayedError != null && !isAuthenticating) {
                 TextButton(
                     onClick = ::launchAuthentication,
                     modifier = Modifier.heightIn(min = 48.dp)
@@ -235,7 +248,71 @@ fun PasscodeLockScreen(
                     Text(stringResource(R.string.lock_retry_action), color = MaterialTheme.colorScheme.primary)
                 }
             }
+            if (onForgotPin != null && !isAuthenticating) {
+                TextButton(
+                    onClick = { showForgotPinDialog = true },
+                    enabled = !forgotPinInProgress,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.lock_forgot_pin_action),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            if (forgotPinInProgress) {
+                Text(
+                    text = stringResource(R.string.lock_forgot_pin_working),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
+    }
+
+    if (showForgotPinDialog && onForgotPin != null) {
+        AlertDialog(
+            onDismissRequest = { if (!forgotPinInProgress) showForgotPinDialog = false },
+            icon = {
+                Icon(
+                    Icons.Outlined.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            title = { Text(stringResource(R.string.lock_forgot_pin_title)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.lock_forgot_pin_warning),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (forgotPinInProgress) return@TextButton
+                        showForgotPinDialog = false
+                        onForgotPin.invoke()
+                    },
+                    enabled = !forgotPinInProgress,
+                ) {
+                    Text(
+                        text = stringResource(R.string.lock_forgot_pin_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showForgotPinDialog = false },
+                    enabled = !forgotPinInProgress,
+                ) {
+                    Text(stringResource(R.string.lock_forgot_pin_cancel))
+                }
+            }
+        )
     }
 }
 

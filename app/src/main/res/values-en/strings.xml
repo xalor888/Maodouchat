@@ -895,6 +895,13 @@
     <string name="lock_auth_cancelled">Authentication canceled</string>
     <string name="lock_auth_unavailable">Biometrics or device credentials are currently unavailable</string>
     <string name="lock_retry_action">Try again</string>
+    <string name="lock_forgot_pin_action">Forgot PIN?</string>
+    <string name="lock_forgot_pin_title">Sign out and erase local data?</string>
+    <string name="lock_forgot_pin_warning">You cannot verify your device credentials right now. Continuing signs you out and erases all local data (encrypted messages, media, and keys) on this device. This cannot be undone. You can sign in again with your account password.</string>
+    <string name="lock_forgot_pin_confirm">Sign out &amp; erase</string>
+    <string name="lock_forgot_pin_cancel">Cancel</string>
+    <string name="lock_forgot_pin_working">Erasing local data…</string>
+    <string name="lock_forgot_pin_failed">Could not erase local data. The app lock is still on. Try again.</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_subtitle">Use biometrics or device credentials after a cold start or timeout. The on/off switch is device-local; the timeout preference can sync</string>
     <string name="settings_app_lock_unavailable">Set up a fingerprint, face, or device screen lock in system settings first</string>

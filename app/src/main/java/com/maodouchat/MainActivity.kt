@@ -35,6 +35,7 @@ import com.maodouchat.network.TokenManager
 
 import com.maodouchat.util.AppLocaleManager
 import com.maodouchat.security.AppLockManager
+import com.maodouchat.ui.screen.lock.AppLockGateWithRecovery
 import com.maodouchat.security.FakeChatManager
 import com.maodouchat.security.ScreenSecureManager
 import com.maodouchat.core.session.ScreenSecurePolicy
@@ -45,7 +46,6 @@ import com.maodouchat.core.model.AppSurfaceGateState
 import com.maodouchat.domain.calls.CallLockScreenFlagController
 import com.maodouchat.core.model.StartupPermissionPolicy
 import com.maodouchat.ui.screen.lock.FakeChatScreen
-import com.maodouchat.ui.screen.lock.PasscodeLockScreen
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -205,7 +205,8 @@ class MainActivity : FragmentActivity() {
                             )
                         }
                         showAppLock -> {
-                            PasscodeLockScreen(
+                            AppLockGateWithRecovery(
+                                activity = this,
                                 onUnlocked = {
                                     applySurfaceGate(
                                         surfaceGateController.onAppLockUnlocked(
@@ -217,8 +218,7 @@ class MainActivity : FragmentActivity() {
                                     )
                                     windowPrivacyController.refreshWindowPrivacy()
                                 },
-                                onFailed = { /* 保留锁屏，用户可重试 */ }
-                            )
+                            ) { AppNav() }
                         }
                         else -> AppNav()
                     }

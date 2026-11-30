@@ -4,14 +4,21 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.fragment.app.FragmentActivity
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.R
 import com.maodouchat.core.model.ConversationWidgetContract
 import com.maodouchat.data.repository.ChatRepository
 import com.maodouchat.domain.conversation.WidgetConfig
 import com.maodouchat.network.TokenManager
+import com.maodouchat.security.AppLockEntryPolicy
+import com.maodouchat.security.AppLockManager
+import com.maodouchat.ui.screen.lock.AppLockGateWithRecovery
 
 /**
  * B5 主屏小组件 · 实例配置页（manifest 声明见 AndroidManifest.xml 追加段）。
@@ -22,9 +29,10 @@ import com.maodouchat.network.TokenManager
  * - 紧凑布局开关（至多 3 行，无头部）；
  * - 保存后立即按配置渲染该实例并启动周期同步。
  */
-class ConversationWidgetConfigActivity : ComponentActivity() {
+class ConversationWidgetConfigActivity : FragmentActivity() {
 
     private var widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var requiresUnlock by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,17 +52,50 @@ class ConversationWidgetConfigActivity : ComponentActivity() {
             return
         }
 
+        // Exported entry point: the main task may be locked/backgrounded. Decide the
+        // app-lock gate before composing anything that touches the chat database.
         val initialConfig = ConversationWidgetData.widgetConfig(this, widgetId)
-        val chatRepository = (application as? MaodouchatApp)?.let { app ->
-            ChatRepository(app.database.chatDao(), app.database.userDao())
-        }
+        requiresUnlock = AppLockEntryPolicy.requiresUnlock(this)
         setContent {
-            ConversationWidgetConfigContent(
-                initial = initialConfig,
-                ownerUserId = tokenManager.getUserId().orEmpty(),
-                chatRepository = chatRepository,
-                onSave = { chatIds, badge, compact -> saveAndFinish(chatIds, badge, compact) },
-            )
+            AppLockGateWithRecovery(
+                activity = this,
+                locked = requiresUnlock,
+                onUnlocked = {
+                    requiresUnlock = false
+                    AppLockEntryPolicy.noteUnlocked(this)
+                },
+                onRecovered = { finish() },
+            ) {
+                // Only composed once unlocked: the chat list (titles/unread) must not
+                // be queried or rendered before the app-lock gate passes.
+                val chatRepository = remember {
+                    (application as? MaodouchatApp)?.let { app ->
+                        ChatRepository(app.database.chatDao(), app.database.userDao())
+                    }
+                }
+                ConversationWidgetConfigContent(
+                    initial = initialConfig,
+                    ownerUserId = tokenManager.getUserId().orEmpty(),
+                    chatRepository = chatRepository,
+                    onSave = { chatIds, badge, compact -> saveAndFinish(chatIds, badge, compact) },
+                )
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-lock if this exported surface stayed open beyond the configured timeout.
+        if (!requiresUnlock && AppLockEntryPolicy.requiresUnlock(this)) {
+            requiresUnlock = true
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Keep the lock timeout meaningful when the main task never sees this pause.
+        if (AppLockManager.isEnabled(this)) {
+            AppLockManager.noteBackground(this)
         }
     }
 
