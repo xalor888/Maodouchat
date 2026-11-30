@@ -443,21 +443,31 @@ private fun hasIsoBaseMediaBrandOracle(header: ByteArray): Boolean =
 
 // Hand-written reimplementation of isAttachmentContentCompatible
 // (top-level fun): FILE is always compatible; IMAGE needs the JPEG
-// SOI magic, GIF needs GIF87a/89a, VIDEO needs an ftyp box or the
-// EBML magic, VOICE needs an ftyp box; every other type is false.
-// Byte comparisons are unsigned, exactly as in production.
+// SOI magic, the PNG signature or a RIFF....WEBP header; GIF needs
+// GIF87a/89a, VIDEO needs an ftyp box or the EBML magic, VOICE needs
+// an ftyp box; every other type is false. Byte comparisons are
+// unsigned, exactly as in production.
 private fun isAttachmentContentCompatibleOracle(
     type: MessageType,
     header: ByteArray,
 ): Boolean = when (type) {
     MessageType.FILE -> true
-    MessageType.IMAGE -> startsWithBytesOracle(header, intArrayOf(0xFF, 0xD8, 0xFF))
+    MessageType.IMAGE -> startsWithBytesOracle(header, intArrayOf(0xFF, 0xD8, 0xFF)) ||
+        startsWithBytesOracle(header, intArrayOf(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)) ||
+        hasWebpHeaderOracle(header)
     MessageType.GIF -> asciiPrefixOracle(header, "GIF87a") || asciiPrefixOracle(header, "GIF89a")
     MessageType.VIDEO -> hasIsoBaseMediaBrandOracle(header) ||
         startsWithBytesOracle(header, intArrayOf(0x1A, 0x45, 0xDF, 0xA3))
     MessageType.VOICE -> hasIsoBaseMediaBrandOracle(header)
     else -> false
 }
+
+private fun hasWebpHeaderOracle(header: ByteArray): Boolean =
+    header.size >= 12 &&
+        header[0] == 'R'.code.toByte() && header[1] == 'I'.code.toByte() &&
+        header[2] == 'F'.code.toByte() && header[3] == 'F'.code.toByte() &&
+        header[8] == 'W'.code.toByte() && header[9] == 'E'.code.toByte() &&
+        header[10] == 'B'.code.toByte() && header[11] == 'P'.code.toByte()
 
 private val ACP_TYPE_POOL109 = MessageType.entries.toTypedArray()
 
@@ -468,6 +478,11 @@ private val ACP_MAGIC_POOL109 = arrayOf(
     byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()),
     byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()),
     byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFE.toByte()),
+    byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A),
+    byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47),
+    "RIFF".toByteArray() + byteArrayOf(0x24, 0, 0, 0) + "WEBP".toByteArray(),
+    "RIFF".toByteArray() + byteArrayOf(0x24, 0, 0, 0) + "WAVE".toByteArray(),
+    "RIFF".toByteArray() + byteArrayOf(0x24, 0, 0, 0),
     "GIF87a".toByteArray(),
     "GIF89a".toByteArray(),
     "GIF87b".toByteArray(),

@@ -23,6 +23,7 @@ class ChatNudgeSender(
     private val emitListPreviewForDecrypted: (Message) -> Unit,
     private val outgoingFacade: ChatOutgoingFacade,
     private val text: (ChatSenderMessage, Array<out Any>) -> String,
+    private val sendFailureText: (SendFailureKind) -> String,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     fun sendNudge() {
@@ -94,8 +95,9 @@ class ChatNudgeSender(
                             messages = state.messages.map {
                                 if (it.id == result.message.id) result.message else it
                             },
-                            groupEncryptionWarning = result.error.message?.take(120)
-                                ?: string(ChatSenderMessage.CHAT_SEND_FAILED),
+                            groupEncryptionWarning = sendFailureText(
+                                SendFailurePresenter.classify(result.error),
+                            ),
                         )
                     }
                 }

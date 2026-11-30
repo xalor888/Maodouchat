@@ -32,6 +32,8 @@ class ChatInlineSendControllerTest {
     // res id 替身：domain 测试看不到 app R。
     private val expiredRes = 1003
     private val failedRes = 1006
+    private val cryptoRes = 1007
+    private val networkRes = 1008
 
     private fun fakeFacade(
         staged: MutableList<Message> = mutableListOf(),
@@ -77,6 +79,7 @@ class ChatInlineSendControllerTest {
         val staged: MutableList<Message> = mutableListOf(),
         val sentEvents: MutableList<Triple<String, String, String>> = mutableListOf(),
         val completions: ConcurrentHashMap<String, CompletableDeferred<Boolean>> = ConcurrentHashMap(),
+        val warnings: MutableList<Pair<String, Throwable?>> = mutableListOf(),
     )
 
     private fun Harness.controller(
@@ -102,7 +105,14 @@ class ChatInlineSendControllerTest {
         outgoingFacade = fakeFacade(staged, stageError),
         onMessageSent = { chatId, preview, typeName -> sentEvents += Triple(chatId, preview, typeName) },
         sessionExpiredRes = expiredRes,
-        sendFailedRes = failedRes,
+        sendFailureText = { kind ->
+            "text:" + when (kind) {
+                SendFailureKind.CRYPTO_NOT_READY -> cryptoRes
+                SendFailureKind.NETWORK -> networkRes
+                SendFailureKind.UNKNOWN -> failedRes
+            }
+        },
+        logWarning = { message, error -> warnings += message to error },
         ioDispatcher = Dispatchers.Unconfined,
     )
 
@@ -166,10 +176,14 @@ class ChatInlineSendControllerTest {
         assertEquals(1, harness.current.messages.size)
         assertEquals(MessageStatus.FAILED, harness.current.messages[0].status)
         assertFalse(harness.current.isSending)
-        assertEquals("boom", harness.current.groupEncryptionWarning)
+        // D2：内部 message 不再上屏，未知异常回落到通用「发送失败」文案。
+        assertEquals("text:$failedRes", harness.current.groupEncryptionWarning)
         assertEquals(0, harness.staged.size)
         assertTrue(harness.sentEvents.isEmpty())
         assertTrue(harness.completions.isEmpty())
+        // 原始信息只进日志。
+        assertEquals(1, harness.warnings.size)
+        assertEquals("v2 inline enqueue failed: boom", harness.warnings[0].first)
     }
 
     @Test
@@ -184,11 +198,42 @@ class ChatInlineSendControllerTest {
     }
 
     @Test
-    fun failedErrorMessageTruncatedTo120() = runTest(dispatcher) {
+    fun failedCryptoNotReadyShowsCryptoTextAndKeepsReasonInLog() = runTest(dispatcher) {
+        val harness = Harness(state())
+        val controller = harness.controller(
+            backgroundScope,
+            stageError = LocalCryptoNotReadyException(),
+        )
+        controller.sendInlineContent("sticker-1", MessageType.STICKER, "preview-sticker")
+
+        assertEquals("text:$cryptoRes", harness.current.groupEncryptionWarning)
+        assertEquals(1, harness.warnings.size)
+        assertEquals(
+            "v2 inline enqueue failed: signal_local_crypto_not_ready",
+            harness.warnings[0].first,
+        )
+    }
+
+    @Test
+    fun failedNetworkShowsNetworkText() = runTest(dispatcher) {
+        val harness = Harness(state())
+        val controller = harness.controller(
+            backgroundScope,
+            stageError = java.io.IOException("connection reset"),
+        )
+        controller.sendInlineContent("sticker-1", MessageType.STICKER, "preview-sticker")
+
+        assertEquals("text:$networkRes", harness.current.groupEncryptionWarning)
+        assertEquals("v2 inline enqueue failed: connection reset", harness.warnings[0].first)
+    }
+
+    @Test
+    fun longInternalMessageIsNeverShownEvenTruncated() = runTest(dispatcher) {
         val harness = Harness(state())
         val controller = harness.controller(backgroundScope, stageError = RuntimeException("x".repeat(200)))
         controller.sendInlineContent("sticker-1", MessageType.STICKER, "preview-sticker")
 
-        assertEquals("x".repeat(120), harness.current.groupEncryptionWarning)
+        assertEquals("text:$failedRes", harness.current.groupEncryptionWarning)
+        assertFalse(harness.current.groupEncryptionWarning!!.contains("x".repeat(10)))
     }
 }

@@ -293,8 +293,7 @@ internal class ChatDetailDeps(
     internal val nudgeSender = ChatNudgeSender(
         scope = host.viewModelScope,
         nudgeEnabled = { RuntimeFlags.isEnabled(application, RuntimeFlags.NUDGE) },
-        activeChatId = { host.activeChatId },
-        chatId = { host.chatId },
+        activeChatId = { host.activeChatId }, chatId = { host.chatId },
         ownerUserId = { host.currentUserId },
         token = { host.token },
         currentState = host._uiState::value,
@@ -303,10 +302,10 @@ internal class ChatDetailDeps(
         emitListPreviewForDecrypted = messagePreviewController::emitListPreviewForDecrypted,
         outgoingFacade = outgoingFacade,
         text = { message, args -> host.text(chatSenderMessageResId(message), *args) },
+        sendFailureText = { kind -> host.text(sendFailureMessageResId(kind)) },
     )
     internal val retrySender = ChatRetrySender(
-        scope = host.viewModelScope,
-        ownerUserId = { host.currentUserId },
+        scope = host.viewModelScope, ownerUserId = { host.currentUserId },
         token = { host.token },
         currentState = host._uiState::value,
         updateState = { transform -> host._uiState.update(transform) },
@@ -496,7 +495,7 @@ internal class ChatDetailDeps(
         sessionExpiredRes = R.string.error_session_expired,
         blockedUserStatusRes = R.string.chat_blocked_user_status,
         mentionEveryoneRestrictedRes = R.string.chat_mention_everyone_restricted,
-        sendFailedRes = R.string.chat_send_failed,
+        sendFailureText = { kind -> host.text(sendFailureMessageResId(kind)) },
     )
     internal val inlineSendController = ChatInlineSendController(
         scope = host.viewModelScope,
@@ -510,7 +509,8 @@ internal class ChatDetailDeps(
         outgoingFacade = outgoingFacade,
         onMessageSent = { chatId, preview, typeName -> com.maodouchat.chatdetail.ChatDetailAccess.emitMessageSent(chatId, preview, typeName) },
         sessionExpiredRes = R.string.error_session_expired,
-        sendFailedRes = R.string.chat_send_failed,
+        sendFailureText = { kind -> host.text(sendFailureMessageResId(kind)) },
+        logWarning = { message, error -> android.util.Log.w("ChatDetailViewModel", message, error) },
     )
     internal val contactCardController = ChatContactCardController(
         contactCardEnabled = { RuntimeFlags.isEnabled(host.getApplication(), RuntimeFlags.CONTACT_CARD) },

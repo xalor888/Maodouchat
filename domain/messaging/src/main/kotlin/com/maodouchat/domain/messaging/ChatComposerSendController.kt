@@ -34,7 +34,7 @@ class ChatComposerSendController(
     private val sessionExpiredRes: Int,
     private val blockedUserStatusRes: Int,
     private val mentionEveryoneRestrictedRes: Int,
-    private val sendFailedRes: Int,
+    private val sendFailureText: (SendFailureKind) -> String,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private fun text(id: Int, vararg args: Any): String = textProvider(id, args)
@@ -148,14 +148,14 @@ class ChatComposerSendController(
                     )
                 }
                 is OutgoingMessageResult.Failed -> {
+                    val warning = sendFailureMessage(result.error)
                     updateState { state ->
                         state.copy(
                             messages = state.messages.map {
                                 if (it.id == result.message.id) result.message else it
                             },
                             isSending = false,
-                            groupEncryptionWarning = result.error.message?.take(120)
-                                ?: text(sendFailedRes),
+                            groupEncryptionWarning = warning,
                         )
                     }
                     logWarning(
@@ -169,6 +169,13 @@ class ChatComposerSendController(
             throw error
         }
     }
+
+    /**
+     * D2：把异常映射成用户可理解的文案（种类在 domain，字符串资源在 app）。
+     * 原始 `throwable.message` 只进 [logWarning]，绝不直接展示。
+     */
+    private fun sendFailureMessage(error: Throwable): String =
+        sendFailureText(SendFailurePresenter.classify(error))
 
     /** G66：把守卫拒绝原因映射成用户可见文案（资源字符串只应出现在编排层）。 */
     private fun sendRejectMessage(reason: SendRejectReason): String = when (reason) {
