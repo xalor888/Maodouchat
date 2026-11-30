@@ -33,12 +33,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.maodouchat.R
 import com.maodouchat.core.model.ThemeFamily
 import com.maodouchat.domain.messaging.ThemeWorkbenchWidgetKind
 import com.maodouchat.domain.messaging.themeWorkbenchWidgetKind
@@ -63,9 +66,12 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
     val scrollState = rememberScrollState()
 
     val defaultOrder = remember { listOf("bubble", "profile", "actions", "stats") }
-    var componentOrder by remember { mutableStateOf(defaultOrder) }
+    // 顺序落盘：进页面读上次保存的顺序，保存/重置都写回（此前只在内存里，退出重进就丢）。
+    var componentOrder by remember { mutableStateOf(WorkbenchOrderPrefs.read(context, defaultOrder)) }
     var draggedIndex by remember { mutableIntStateOf(-1) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    // 每个微件的实测高度（px）：换位阈值用「越过相邻项一半」，不再写死 220px。
+    val itemHeights = remember { mutableStateMapOf<String, Int>() }
 
     val themeFamily = ThemeFamily.normalize(familyPref)
     val activePaint = remember(themeFamily, isDark) {
@@ -75,12 +81,16 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
         bubbleShapesFor("default", themeFamily)
     }
     val cardShape = MaodouDesign.DesignShapes.card
+    // 组合期解析文案：在 onClick 里用 context.getString 会被 Compose lint 判为
+    // LocalContextGetResourceValueCall（配置变更不会失效），这里提前取好。
+    val resetDoneText = stringResource(R.string.settings_theme_workbench_reset_done)
+    val savedText = stringResource(R.string.settings_theme_workbench_saved)
 
     GlassScaffold(
         containerColor = activePaint.colorScheme.background,
         topBar = {
             GlassTopBar(
-                title = "组件排版工作台",
+                title = stringResource(R.string.settings_theme_workbench_title),
                 onBack = onBack,
                 scrollState = scrollState,
                 largeTitle = false,
@@ -88,20 +98,22 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                     IconButton(
                         onClick = {
                             componentOrder = defaultOrder
-                            Toast.makeText(context, "已重置为默认排序", Toast.LENGTH_SHORT).show()
+                            WorkbenchOrderPrefs.write(context, defaultOrder)
+                            Toast.makeText(context, resetDoneText, Toast.LENGTH_SHORT).show()
                         },
                     ) {
                         Icon(
                             Icons.Outlined.Refresh,
-                            contentDescription = "重置",
+                            contentDescription = stringResource(R.string.theme_reset_all),
                             tint = activePaint.chatPalette.textSecondary,
                         )
                     }
                     Spacer(Modifier.width(4.dp))
                     LinearActionButton(
-                        text = "保存",
+                        text = stringResource(R.string.common_save),
                         onClick = {
-                            Toast.makeText(context, "组件布局顺序已保存", Toast.LENGTH_SHORT).show()
+                            WorkbenchOrderPrefs.write(context, componentOrder)
+                            Toast.makeText(context, savedText, Toast.LENGTH_SHORT).show()
                         },
                         containerColor = activePaint.colorScheme.primary,
                         contentColor = activePaint.colorScheme.onPrimary,
@@ -116,7 +128,11 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(
+                    top = innerPadding.calculateTopPadding(),
+                    // 二级页：内容避让系统导航栏，滚到底不压字。
+                    bottom = rememberSecondaryScreenBottomPadding(),
+                ),
         ) {
             Row(
                 modifier = Modifier
@@ -133,7 +149,7 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                 )
                 Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
-                    text = "长按右侧手柄 ≡ 上下拖拽，即可调整组件在界面中的排列层叠顺序",
+                    text = stringResource(R.string.settings_theme_workbench_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = activePaint.chatPalette.textSecondary,
                 )
@@ -163,17 +179,17 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
 
                     DraggableWidgetWrapper(
                         title = when (themeWorkbenchWidgetKind(componentId)) {
-                            ThemeWorkbenchWidgetKind.BUBBLE -> "聊天消息气泡微件"
-                            ThemeWorkbenchWidgetKind.PROFILE -> "联系人卡片微件"
-                            ThemeWorkbenchWidgetKind.ACTIONS -> "快捷操作控制微件"
-                            ThemeWorkbenchWidgetKind.STATS -> "核心指标概览微件"
-                            ThemeWorkbenchWidgetKind.CUSTOM -> "自定义微件"
+                            ThemeWorkbenchWidgetKind.BUBBLE -> stringResource(R.string.settings_theme_widget_bubble_title)
+                            ThemeWorkbenchWidgetKind.PROFILE -> stringResource(R.string.settings_theme_widget_profile_title)
+                            ThemeWorkbenchWidgetKind.ACTIONS -> stringResource(R.string.settings_theme_widget_actions_title)
+                            ThemeWorkbenchWidgetKind.STATS -> stringResource(R.string.settings_theme_widget_stats_title)
+                            ThemeWorkbenchWidgetKind.CUSTOM -> stringResource(R.string.settings_theme_widget_custom_title)
                         },
                         subtitle = when (themeWorkbenchWidgetKind(componentId)) {
-                            ThemeWorkbenchWidgetKind.BUBBLE -> "展示消息时间线气泡排版与圆角"
-                            ThemeWorkbenchWidgetKind.PROFILE -> "展示头像徽章与在线状态"
-                            ThemeWorkbenchWidgetKind.ACTIONS -> "展示线性弹性微动效常用按钮"
-                            ThemeWorkbenchWidgetKind.STATS -> "展示安全状态与加密消息统计"
+                            ThemeWorkbenchWidgetKind.BUBBLE -> stringResource(R.string.settings_theme_widget_bubble_subtitle)
+                            ThemeWorkbenchWidgetKind.PROFILE -> stringResource(R.string.settings_theme_widget_profile_subtitle)
+                            ThemeWorkbenchWidgetKind.ACTIONS -> stringResource(R.string.settings_theme_widget_actions_subtitle)
+                            ThemeWorkbenchWidgetKind.STATS -> stringResource(R.string.settings_theme_widget_stats_subtitle)
                             ThemeWorkbenchWidgetKind.CUSTOM -> ""
                         },
                         paint = activePaint,
@@ -188,27 +204,31 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                         },
                         onDrag = { deltaY ->
                             dragOffsetY += deltaY
-                            val thresholdPx = 220f
-                            if (dragOffsetY > thresholdPx && index < componentOrder.size - 1) {
+                            // 向下换位：越过相邻项高度的一半即换；向上换位同理。缺实测高度时回落到
+                            // 240px（旧绝对值），保证首帧也能换位。
+                            val downThreshold = (itemHeights[componentOrder.getOrNull(index + 1)] ?: 240) * 0.5f
+                            val upThreshold = (itemHeights[componentOrder.getOrNull(index - 1)] ?: 240) * 0.5f
+                            if (dragOffsetY > downThreshold && index < componentOrder.size - 1) {
                                 val mutable = componentOrder.toMutableList()
                                 val item = mutable.removeAt(index)
                                 mutable.add(index + 1, item)
                                 componentOrder = mutable
                                 draggedIndex = index + 1
-                                dragOffsetY -= thresholdPx
-                            } else if (dragOffsetY < -thresholdPx && index > 0) {
+                                dragOffsetY -= downThreshold
+                            } else if (dragOffsetY < -upThreshold && index > 0) {
                                 val mutable = componentOrder.toMutableList()
                                 val item = mutable.removeAt(index)
                                 mutable.add(index - 1, item)
                                 componentOrder = mutable
                                 draggedIndex = index - 1
-                                dragOffsetY += thresholdPx
+                                dragOffsetY += upThreshold
                             }
                         },
                         onDragEnd = {
                             draggedIndex = -1
                             dragOffsetY = 0f
                         },
+                        onHeightChanged = { px -> itemHeights[componentId] = px },
                     ) {
                         when (themeWorkbenchWidgetKind(componentId)) {
                             ThemeWorkbenchWidgetKind.BUBBLE -> ChatBubblePreviewWidget(activePaint, bubbleShape)
@@ -219,7 +239,7 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(MaodouDesign.Spacing.lg))
             }
         }
     }
