@@ -2618,6 +2618,7 @@
     <string name="login_register_closed">注册已关闭，请联系管理员</string>
     <string name="login_maintenance_mode">服务器维护中</string>
     <string name="login_error_invalid_credentials">账号或密码错误</string>
+    <string name="login_error_code_invalid">验证码错误或已过期</string>
     <string name="login_error_account_locked">账号已被临时锁定，请稍后再试</string>
     <string name="login_error_email_registered">该邮箱已注册，请直接登录或找回密码</string>
     <string name="login_error_rate_limited">操作过于频繁，请稍后再试</string>

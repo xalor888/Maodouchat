@@ -2694,6 +2694,7 @@
     <string name="chat_open_link_failed">Unable to open link</string>
     <string name="login_maintenance_mode">Server under maintenance</string>
     <string name="login_error_invalid_credentials">Incorrect account or password</string>
+    <string name="login_error_code_invalid">Incorrect or expired verification code</string>
     <string name="login_error_account_locked">Account temporarily locked, try again later</string>
     <string name="login_error_email_registered">This email is already registered. Sign in or reset your password.</string>
     <string name="login_error_rate_limited">Too many attempts. Please try again later.</string>

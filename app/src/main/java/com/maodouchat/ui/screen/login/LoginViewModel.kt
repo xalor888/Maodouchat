@@ -56,31 +56,27 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * 服务端错误码 → 本地文案。
+     * 服务端错误 → 当前语言文案。
      *
-     * 登录失败时服务端只回 `invalid credentials`（英文，且刻意不区分「账号不存在」与
-     * 「密码错误」，防账号枚举）。直接把原文弹给用户等于在中文界面里丢一句英文——
-     * 这里按 code 映射成本地文案，既保留防枚举语义，又不泄漏语言。
+     * 服务端限流/验证码错误等只回中文 message，登录失败也刻意不区分「账号不存在」与
+     * 「密码错误」。分类逻辑在 [AuthErrorPolicy]；不认识的错误才回退服务端原文。
      */
-    private fun serverCodeMessage(error: Throwable): String? {
-        val api = error as? com.maodouchat.core.model.ApiException ?: return null
-        return when (api.serverCode) {
-            "AUTH_INVALID" -> text(R.string.login_error_invalid_credentials)
-            "ACCOUNT_LOCKED" -> text(R.string.login_error_account_locked)
-            "EMAIL_DOMAIN_BLOCKED" -> text(R.string.login_error_domain_blocked)
-            "TOTP_REQUIRED" -> text(R.string.login_totp_required)
-            "TOTP_INVALID" -> text(R.string.login_totp_invalid)
-            else -> when (api.statusCode) {
-                409 -> text(R.string.login_error_email_registered)
-                429 -> text(R.string.login_error_rate_limited)
-                503 -> text(R.string.login_error_maintenance)
-                else -> null
-            }
+    private fun serverErrorMessage(error: Throwable): String? =
+        when (AuthErrorPolicy.classify(error)) {
+            AuthFailureKind.RATE_LIMITED -> text(R.string.login_error_rate_limited)
+            AuthFailureKind.INVALID_CREDENTIALS -> text(R.string.login_error_invalid_credentials)
+            AuthFailureKind.ACCOUNT_LOCKED -> text(R.string.login_error_account_locked)
+            AuthFailureKind.VERIFICATION_CODE_INVALID -> text(R.string.login_error_code_invalid)
+            AuthFailureKind.EMAIL_REGISTERED -> text(R.string.login_error_email_registered)
+            AuthFailureKind.EMAIL_DOMAIN_BLOCKED -> text(R.string.login_error_domain_blocked)
+            AuthFailureKind.TOTP_REQUIRED -> text(R.string.login_totp_required)
+            AuthFailureKind.TOTP_INVALID -> text(R.string.login_totp_invalid)
+            AuthFailureKind.MAINTENANCE -> text(R.string.login_error_maintenance)
+            null -> null
         }
-    }
 
     private fun userFacingError(error: Throwable, fallback: String): String =
-        serverCodeMessage(error) ?: error.toUserFacingMessage(
+        serverErrorMessage(error) ?: error.toUserFacingMessage(
             networkMessage = text(R.string.error_network),
             timeoutMessage = text(R.string.error_timeout),
             invalidResponseMessage = text(R.string.error_invalid_response),
