@@ -80,7 +80,13 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
 
     fun setFilterType(filterType: SearchFilterType) {
         if (_uiState.value.filterType == filterType) return
-        _uiState.update { it.copy(filterType = filterType) }
+        // A filter change starts a different result set; bump the generation so an
+        // in-flight query from the previous filter cannot overwrite the new results.
+        generation++
+        localSearchJob?.cancel()
+        // 旧筛选的结果不能继续挂在界面上：筛选切换后立即清空，由 180ms 防抖后的
+        // 新查询填充；否则用户在「图片」页会短暂看到「消息」页的命中。
+        _uiState.update { it.copy(filterType = filterType, results = emptyList(), excludedChatCount = 0) }
         if (_uiState.value.mode == GlobalSearchMode.KEYWORD && _uiState.value.query.isNotBlank()) {
             scheduleLocalSearch(_uiState.value.query)
         }
