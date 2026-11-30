@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +49,7 @@ import com.maodouchat.R
 import com.maodouchat.data.local.entity.AiTaskEntity
 import com.maodouchat.domain.messaging.AiTaskFilter
 import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.domain.messaging.AiTaskQueryPolicy
 import com.maodouchat.domain.messaging.AiTaskSearchPolicy
@@ -255,10 +255,10 @@ fun AiTasksScreen(
     }
 
     taskToDelete?.let { task ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { taskToDelete = null },
-            title = { Text(stringResource(R.string.ai_tasks_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.ai_tasks_delete_confirm_message, task.title)) },
+            title = stringResource(R.string.ai_tasks_delete_confirm_title),
+            message = stringResource(R.string.ai_tasks_delete_confirm_message, task.title),
             confirmButton = {
                 TextButton(
                     onClick = {

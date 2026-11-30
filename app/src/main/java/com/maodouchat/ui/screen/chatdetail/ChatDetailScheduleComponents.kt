@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.domain.messaging.MuteRemaining
 import com.maodouchat.domain.messaging.ScheduleRepeatKind
@@ -264,10 +264,10 @@ internal fun ScheduledMessagesListSheet(
 
     // 1.174：全部取消确认
     if (showCancelAllConfirm) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { showCancelAllConfirm = false },
-            title = { Text(stringResource(R.string.schedule_cancel_all)) },
-            text = { Text(stringResource(R.string.schedule_cancel_all_confirm)) },
+            title = stringResource(R.string.schedule_cancel_all),
+            message = stringResource(R.string.schedule_cancel_all_confirm),
             confirmButton = {
                 TextButton(onClick = {
                     showCancelAllConfirm = false

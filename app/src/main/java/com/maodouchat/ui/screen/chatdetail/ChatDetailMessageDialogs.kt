@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Outline
@@ -133,10 +134,10 @@ internal fun RevokeMessageConfirmDialog(
     if (!visible) return
     // 1.152：撤回剩余分钟（向上取整，防显示 0 分钟）
     val remainingMin = MessageEditWindowPolicy.remainingMinutes(System.currentTimeMillis(), sentAtMillis)
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_revoke_title)) },
-        text = { Text(stringResource(R.string.chat_revoke_message)) },
+        title = stringResource(R.string.chat_revoke_title),
+        message = stringResource(R.string.chat_revoke_message),
         confirmButton = {
             TextButton(onClick = onRevoke) {
                 Text(stringResource(R.string.chat_revoke_with_limit, remainingMin), color = LocalChatPalette.current.unreadRed)
@@ -161,10 +162,10 @@ internal fun RetryMessageDialog(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_send_failed)) },
-        text = { Text(stringResource(R.string.chat_send_failed_retry)) },
+        title = stringResource(R.string.chat_send_failed),
+        message = stringResource(R.string.chat_send_failed_retry),
         confirmButton = {
             TextButton(onClick = onRetry) { Text(stringResource(R.string.chat_retry)) }
         },

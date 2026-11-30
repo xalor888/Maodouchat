@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +20,7 @@ import com.maodouchat.domain.groups.GroupAiSharePolicy
 import com.maodouchat.domain.messaging.WeeklyReport
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.ui.component.mochi.MaodouDialog
 
 /**
  * 聊天页的 **AI 相关对话框簇**（G74 从 `ChatDetailRoute.kt` 拆出）。
@@ -206,10 +206,10 @@ internal fun ChatDetailAiDialogs(
             }
         )
         if (confirmShareGroupAi && canShare) {
-            AlertDialog(
+            MaodouDialog(
                 onDismissRequest = { confirmShareGroupAi = false },
-                title = { Text(stringResource(R.string.chat_group_ai_share_confirm_title)) },
-                text = { Text(stringResource(R.string.chat_group_ai_share_confirm_body)) },
+                title = stringResource(R.string.chat_group_ai_share_confirm_title),
+                message = stringResource(R.string.chat_group_ai_share_confirm_body),
                 confirmButton = {
                     Button(onClick = {
                         confirmShareGroupAi = false
