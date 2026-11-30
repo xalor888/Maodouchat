@@ -993,6 +993,10 @@
     <string name="call_history_delete">Delete call record with %1$s</string>
     <string name="call_history_open_profile">View profile</string>
     <string name="call_history_only_missed">Missed only</string>
+    <string name="call_history_filter_all">All</string>
+    <string name="call_history_filter_missed">Missed</string>
+    <string name="call_history_filter_dialed">Dialed</string>
+    <string name="call_history_filter_empty">No calls match this filter</string>
     <string name="missed_calls_badge">Missed</string>
     <string name="missed_calls_search_hint">Search callers</string>
     <string name="missed_calls_search_empty">No matching missed calls</string>

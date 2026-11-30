@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,10 +87,15 @@ fun CallHistoryScreen(
     var entryMenuId by rememberSaveable { mutableStateOf<String?>(null) }
     // 1.323：通话记录搜索（对端名/ID）
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    // 1.333：只看未接
-    var onlyMissed by rememberSaveable { mutableStateOf(false) }
-    val filteredLogs = remember(logs, searchQuery, onlyMissed) {
-        CallHistoryFilterPolicy.filter(logs, searchQuery, onlyMissed)
+    // 0=全部 / 1=未接 / 2=已拨
+    var filterIndex by rememberSaveable { mutableIntStateOf(0) }
+    val filteredLogs = remember(logs, searchQuery, filterIndex) {
+        val base = when (filterIndex) {
+            1 -> logs.filter { it.state == State.MISSED }
+            2 -> logs.filter { it.direction == Direction.OUTGOING }
+            else -> logs
+        }
+        CallHistoryFilterPolicy.filter(base, searchQuery, onlyMissed = false)
     }
     val showSearch = logs.size >= 6
 
@@ -131,13 +137,19 @@ fun CallHistoryScreen(
             return@Scaffold
         }
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            // 1.333：只看未接（有未接记录时显示）
-            if (logs.any { it.state == State.MISSED }) {
-                Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    R.string.call_history_filter_all,
+                    R.string.call_history_filter_missed,
+                    R.string.call_history_filter_dialed,
+                ).forEachIndexed { index, labelRes ->
                     FilterChip(
-                        selected = onlyMissed,
-                        onClick = { onlyMissed = !onlyMissed },
-                        label = { Text(stringResource(R.string.call_history_only_missed)) },
+                        selected = filterIndex == index,
+                        onClick = { filterIndex = index },
+                        label = { Text(stringResource(labelRes)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -146,7 +158,7 @@ fun CallHistoryScreen(
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
-                            selected = onlyMissed,
+                            selected = filterIndex == index,
                             borderColor = MaterialTheme.colorScheme.outlineVariant,
                             selectedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
@@ -166,9 +178,16 @@ fun CallHistoryScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
-            if (filteredLogs.isEmpty() && searchQuery.isNotBlank()) {
+            if (filteredLogs.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.missed_calls_search_empty), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
+                    Text(
+                        stringResource(
+                            if (searchQuery.isNotBlank()) R.string.missed_calls_search_empty
+                            else R.string.call_history_filter_empty,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalChatPalette.current.textSecondary,
+                    )
                 }
                 return@Column
             }

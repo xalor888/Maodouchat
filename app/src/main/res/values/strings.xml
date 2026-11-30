@@ -975,6 +975,10 @@
     <string name="call_history_delete">删除与 %1$s 的通话记录</string>
     <string name="call_history_open_profile">查看资料</string>
     <string name="call_history_only_missed">只看未接</string>
+    <string name="call_history_filter_all">全部</string>
+    <string name="call_history_filter_missed">未接</string>
+    <string name="call_history_filter_dialed">已拨</string>
+    <string name="call_history_filter_empty">没有符合条件的通话</string>
     <string name="missed_calls_badge">未接</string>
     <string name="missed_calls_search_hint">搜索来电人</string>
     <string name="missed_calls_search_empty">没有匹配的未接来电</string>
