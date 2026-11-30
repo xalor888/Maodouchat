@@ -51,7 +51,16 @@ object ServerConfig {
         env("DATABASE_POOL_SIZE", "${(Runtime.getRuntime().availableProcessors() * 2 + 1).coerceAtMost(64)}")
             .toIntOrNull()?.coerceIn(2, 128) ?: (Runtime.getRuntime().availableProcessors() * 2 + 1).coerceAtMost(64)
 
-    val storageDir: String = env("STORAGE_DIR", "./uploads")
+    /**
+     * 存储根目录。
+     *
+     * 用 getter 而不是 `val`：[env] 优先读环境变量、其次读系统属性，而**系统属性正是
+     * 测试覆盖配置的入口**（见 Application.kt 的说明）。写成 `val` 的话，值在
+     * ServerConfig 对象初始化那一刻就被焊死，之后 `System.setProperty("STORAGE_DIR", ...)`
+     * 静默失效——同一 JVM 里没法让不同用例指向不同的存储根（例如「软链路径」与
+     * 「普通路径」两种前缀校验场景）。本对象里其余可运行时调整的配置项也都是 getter。
+     */
+    val storageDir: String get() = env("STORAGE_DIR", "./uploads")
     /**
      * GitHub Actions 把 Release APK 推到本机的 Bearer token（≥16 字符）。
      * 空 = 关闭 PUT /api/internal/app-update。
