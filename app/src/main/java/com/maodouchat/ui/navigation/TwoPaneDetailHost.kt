@@ -45,12 +45,15 @@ internal object TwoPaneDetailRoute {
  *
  * @param detailNavController 详情嵌套图控制器（必须由调用方长期持有）。
  * @param parentNavController 顶层 NavHost（用于跳转到顶层专属页面，如资料页、通话页）。
+ * @param chatPane 会话详情内容（默认是 [ChatDetailPaneContent]）。
+ *   单测用它塞一个替身，避免 JVM 测试把整条会话详情链路（网络 / 会话）拉起来。
  */
 @Composable
 internal fun TwoPaneDetailHost(
     detailNavController: NavHostController,
     parentNavController: NavHostController,
     modifier: Modifier = Modifier,
+    chatPane: (@Composable (String) -> Unit)? = null,
 ) {
     NavHost(
         navController = detailNavController,
@@ -75,49 +78,54 @@ internal fun TwoPaneDetailHost(
         ) { entry ->
             val chatId = Uri.decode(entry.arguments?.getString("chatId") ?: "")
             if (chatId.isNotBlank()) {
-                ChatDetailPaneContent(
-                    chatId = chatId,
-                    onBack = { detailNavController.popBackStack() },
-                    onVoiceCall = { contactId, contactName ->
-                        parentNavController.navigate(Routes.call(contactId, contactName, "AUDIO")) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onVideoCall = { contactId, contactName ->
-                        parentNavController.navigate(Routes.call(contactId, contactName, "VIDEO")) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenSecretChat = { secretChatId ->
-                        detailNavController.navigate(Routes.chatDetailTwoPane(secretChatId)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onOpenGroupDetail = { id ->
-                        parentNavController.navigate(Routes.groupDetail(id)) { launchSingleTop = true }
-                    },
-                    onOpenStarredMessages = { id ->
-                        parentNavController.navigate(Routes.starredMessages(id)) { launchSingleTop = true }
-                    },
-                    onOpenMediaCenter = { id ->
-                        parentNavController.navigate(Routes.mediaCenter(id)) { launchSingleTop = true }
-                    },
-                    onOpenAiTasks = { id ->
-                        parentNavController.navigate(Routes.aiTasks(id)) { launchSingleTop = true }
-                    },
-                    onOpenGroupPoll = { id ->
-                        parentNavController.navigate(Routes.groupPoll(id)) { launchSingleTop = true }
-                    },
-                    onOpenGroupCheckin = { id ->
-                        parentNavController.navigate(Routes.groupCheckin(id)) { launchSingleTop = true }
-                    },
-                    onOpenGroupChain = { id ->
-                        parentNavController.navigate(Routes.groupChain(id)) { launchSingleTop = true }
-                    },
-                    onOpenGroupPk = { id ->
-                        parentNavController.navigate(Routes.groupPk(id)) { launchSingleTop = true }
-                    },
-                )
+                val pane = chatPane
+                if (pane != null) {
+                    pane(chatId)
+                } else {
+                    ChatDetailPaneContent(
+                        chatId = chatId,
+                        onBack = { detailNavController.popBackStack() },
+                        onVoiceCall = { contactId, contactName ->
+                            parentNavController.navigate(Routes.call(contactId, contactName, "AUDIO")) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onVideoCall = { contactId, contactName ->
+                            parentNavController.navigate(Routes.call(contactId, contactName, "VIDEO")) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenSecretChat = { secretChatId ->
+                            detailNavController.navigate(Routes.chatDetailTwoPane(secretChatId)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenGroupDetail = { id ->
+                            parentNavController.navigate(Routes.groupDetail(id)) { launchSingleTop = true }
+                        },
+                        onOpenStarredMessages = { id ->
+                            parentNavController.navigate(Routes.starredMessages(id)) { launchSingleTop = true }
+                        },
+                        onOpenMediaCenter = { id ->
+                            parentNavController.navigate(Routes.mediaCenter(id)) { launchSingleTop = true }
+                        },
+                        onOpenAiTasks = { id ->
+                            parentNavController.navigate(Routes.aiTasks(id)) { launchSingleTop = true }
+                        },
+                        onOpenGroupPoll = { id ->
+                            parentNavController.navigate(Routes.groupPoll(id)) { launchSingleTop = true }
+                        },
+                        onOpenGroupCheckin = { id ->
+                            parentNavController.navigate(Routes.groupCheckin(id)) { launchSingleTop = true }
+                        },
+                        onOpenGroupChain = { id ->
+                            parentNavController.navigate(Routes.groupChain(id)) { launchSingleTop = true }
+                        },
+                        onOpenGroupPk = { id ->
+                            parentNavController.navigate(Routes.groupPk(id)) { launchSingleTop = true }
+                        },
+                    )
+                }
             }
         }
     }
