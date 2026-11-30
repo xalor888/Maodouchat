@@ -1185,8 +1185,8 @@ class SemanticsAuditTest {
     @Test
     fun groupPlayInConversationPollCardSemanticsAreClean() {
         val pollJson = kotlinx.serialization.json.buildJsonObject {
-            put("id", "poll-1")
-            put("q", "今天吃什么？")
+            put("id", kotlinx.serialization.json.JsonPrimitive("poll-1"))
+            put("q", kotlinx.serialization.json.JsonPrimitive("今天吃什么？"))
             put(
                 "options",
                 kotlinx.serialization.json.buildJsonArray {
