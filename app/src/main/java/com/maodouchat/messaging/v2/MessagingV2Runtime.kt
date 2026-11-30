@@ -111,6 +111,7 @@ class MessagingV2Runtime(
             onCompleted = { message ->
                 messageStore.updateMessageStatus(message.messageId, MessageStatus.SENT)
             },
+            terminalPort = MessagingV2OutboxTerminalStore(app.database),
         )
     }
     private var started = false

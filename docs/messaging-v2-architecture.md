@@ -176,6 +176,15 @@ control traffic. New code must not add dependencies from `messaging/v2` back int
   start it or trigger transport synchronization.
 - `MessagingV2Outbox`: the only application API that may create or retry durable outbound commands.
   Terminal mutation events atomically persist their target tombstone with the outbox command.
+  A DATA row also has a **give-up terminal state**: when the attempt ceiling is reached
+  (`attempts >= 8`, aligned with the Sender Key network retry budget), the row is older than 24
+  hours, or the failure is permanent (`ApiException` 4xx except 408/429 and the recoverable
+  `DEVICE_COVERAGE_MISMATCH` / `GROUP_REVISION_MISMATCH`), `MessagingV2OutboxCoordinator` deletes
+  the row and marks the message `FAILED` in one Room transaction. Otherwise the 5-minute backoff
+  has no end condition: the message would stay `SENDING`, keep drawing its progress ring, and keep
+  burning a slot plus one doomed request per cycle. A user retry after that enqueues a fresh row
+  (fresh `createdAt`/`attempts`), so it is not tombstoned.
+  → 验证：`MessagingV2OutboxTerminalStateTest#repeated transient failures give up at the attempt ceiling and mark the message failed`；`MessagingV2OutboxTerminalStateTest#permanent 403 gives up on the very first failure`；`MessagingV2OutboxTerminalStateTest#coverage mismatch still re-encrypts instead of giving up`；`OutboxGiveUpPolicyTest#eighth failure gives up`；`OutboxFailurePolicyTest#client errors that can never succeed are permanent`
 - `MessagingV2MessageGateway`: atomically stages a user-visible local message and its DATA command,
   after rejecting terminal message ids. Search indexing and transport wake-up are post-commit work.
 - `MessagingV2MutationFacade`: owns the durable commit boundary for encrypted edits, revokes,
