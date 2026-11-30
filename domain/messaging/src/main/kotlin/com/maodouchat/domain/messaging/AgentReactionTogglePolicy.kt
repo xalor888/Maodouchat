@@ -19,6 +19,12 @@ object AgentReactionTogglePolicy {
         ownerUserId: String,
         nextEmoji: String?,
     ): List<MessageReaction> =
+        // 空白表情按「取消回应」处理，与 ReactionMutationPolicy 同语义：
+        // 落库一个空表情会多出一个**没有表情的回应气泡**，聚合计数也把它算进去。
+        // 两条路径必须一致，否则「手动加回应」与「AI 加回应」写出的数据形状不同。
         reactions.filterNot { it.userId == ownerUserId } +
-            listOfNotNull(nextEmoji?.let { MessageReaction(ownerUserId, it) })
+            listOfNotNull(
+                nextEmoji?.trim()?.takeIf { it.isNotEmpty() }
+                    ?.let { MessageReaction(ownerUserId, it) }
+            )
 }

@@ -3,7 +3,7 @@
 // hand-written: trim / blank check over the probed 28-unit Kotlin
 // whitespace set, unit-by-unit equality, hand-written take (UTF-16
 // units), per-code-point simple lowercase, hand-written contains,
-// explicit membership loops. nextEmoji returns null exactly when an own reaction with the same emoji exists; applyReaction drops all own reactions then appends at most one (reactedAt is a wall-clock default, so (userId, emoji) pairs are compared).
+// explicit membership loops. nextEmoji returns null exactly when an own reaction with the same emoji exists; applyReaction drops all own reactions then appends at most one, with the emoji trimmed and a blank emoji treated as "no reaction" (reactedAt is a wall-clock default, so (userId, emoji) pairs are compared).
 package com.maodouchat.domain.messaging
 
 import kotlin.random.Random
@@ -252,7 +252,12 @@ private fun reactApplyPairsOracle(
     for (r in reactions) {
         if (!equalsOracle(r.userId, ownerUserId)) out.add(r.userId to r.emoji)
     }
-    if (nextEmoji != null) out.add(ownerUserId to nextEmoji)
+    // 空白表情按「取消回应」处理（与 ReactionMutationPolicy 同语义）：
+    // 落库一个空表情会多出一个没有表情的回应气泡。表情先 trim 再判空。
+    if (nextEmoji != null) {
+        val trimmed = trimOracle(nextEmoji)
+        if (!isBlankOracle(trimmed)) out.add(ownerUserId to trimmed)
+    }
     return out
 }
 
