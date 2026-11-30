@@ -220,10 +220,12 @@ class LocalMessageStore(
             val current = currentEntity.toDomain()
             val merged = mergeLocalMediaMetaForPersistence(current, localSnapshot)
             if (merged.content == current.content) return true
-            if (messageDao.updateMessageContentIfUnchanged(
+            val mergedEntity = merged.toEntity()
+            if (messageDao.updateMessageContentAndMetaIfUnchanged(
                     messageId = current.id,
                     expectedContent = current.content,
-                    content = merged.content
+                    content = mergedEntity.content,
+                    metaJson = mergedEntity.metaJson,
                 ) == 1
             ) {
                 return true

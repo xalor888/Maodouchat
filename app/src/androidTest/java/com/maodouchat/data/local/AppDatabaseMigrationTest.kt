@@ -683,6 +683,64 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate41To42AddsMessageMetaJsonAndPreservesRows() {
+        helper.createDatabase(META_JSON_TEST_DB, 41).apply {
+            execSQL(
+                """
+                INSERT INTO chats (
+                    id, lastMessage, lastMessageType, lastMessageTime, unreadCount, isGroup,
+                    chatType, memberRevision, pinnedAt, notificationsMuted, archived,
+                    markedUnread, settingsUpdatedAt, disappearingMessageSeconds, participantIds
+                ) VALUES ('c_meta', '', 'TEXT', 0, 0, 0, 'DIRECT', 0, 0, 0, 0, 0, 0, 0, 'u1')
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO messages (
+                    id, chatId, senderId, content, type, timestamp, status,
+                    editedAt, starred, reactionsJson, expiresAt, sealedSender
+                ) VALUES ('m_meta', 'c_meta', 'u1', 'hello', 'TEXT', 1, 'SENT', NULL, 0, '[]', NULL, 0)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            META_JSON_TEST_DB,
+            42,
+            true,
+            DatabaseMigrationsRecent.MIGRATION_41_42
+        )
+        try {
+            database.query("PRAGMA table_info(messages)").use { cursor ->
+                val columns = buildMap {
+                    while (cursor.moveToNext()) {
+                        put(
+                            cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                            cursor.getString(cursor.getColumnIndexOrThrow("type")),
+                        )
+                    }
+                }
+                assertEquals("TEXT", columns["metaJson"])
+            }
+            database.query("SELECT content, metaJson FROM messages WHERE id = 'm_meta'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("hello", cursor.getString(0))
+                assertEquals("", cursor.getString(1))
+            }
+            database.execSQL(
+                "UPDATE messages SET metaJson = '{\"replyToId\":\"m0\"}' WHERE id = 'm_meta'"
+            )
+            database.query("SELECT metaJson FROM messages WHERE id = 'm_meta'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("{\"replyToId\":\"m0\"}", cursor.getString(0))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     /** PRAGMA table_info 逐列核对：列名、声明类型、NOT NULL、复合主键位置。 */
     private fun assertTableColumns(
         db: androidx.sqlite.db.SupportSQLiteDatabase,
@@ -746,5 +804,6 @@ class AppDatabaseMigrationTest {
         const val TOMBSTONE_TEST_DB = "migration-33-34-tombstone"
         const val NEW_TABLES_TEST_DB = "migration-36-40-business-tables"
         const val LOCAL_AI_TEST_DB = "migration-40-41-local-ai"
+        const val META_JSON_TEST_DB = "migration-41-42-meta-json"
     }
 }

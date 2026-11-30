@@ -26,11 +26,15 @@ interface MessageMutationDao {
     @Query("UPDATE messages SET sealedSender = :sealedSender WHERE id = :messageId")
     suspend fun updateMessageSealedSender(messageId: String, sealedSender: Boolean): Int
 
-    @Query("UPDATE messages SET content = :content WHERE id = :messageId AND content = :expectedContent")
-    suspend fun updateMessageContentIfUnchanged(
+    @Query(
+        "UPDATE messages SET content = :content, metaJson = :metaJson " +
+            "WHERE id = :messageId AND content = :expectedContent"
+    )
+    suspend fun updateMessageContentAndMetaIfUnchanged(
         messageId: String,
         expectedContent: String,
-        content: String
+        content: String,
+        metaJson: String,
     ): Int
 
     /**

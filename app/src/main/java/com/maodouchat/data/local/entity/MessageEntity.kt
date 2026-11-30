@@ -4,6 +4,8 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.maodouchat.core.model.MessageMeta
+import com.maodouchat.core.model.MessageMetaJson
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
@@ -47,7 +49,10 @@ data class MessageEntity(
     val expiresAt: Long? = null,
     // 8.49 修复：sealed-sender 标志持久化——此前仅存于瞬态域字段，DB round-trip 后恒为
     // false，断线重连从 outbox 重发的密封消息会以非密封方式发送（隐私降级）
-    val sealedSender: Boolean = false
+    val sealedSender: Boolean = false,
+    // v42：V2 消息正文不再携带 <meta>，元数据（回复引用/提及/转发来源等）必须单独持久化。
+    // 旧行为空时回退解析正文里的 <meta>，保持对历史消息的向后兼容。
+    val metaJson: String = ""
 )
 
 fun MessageEntity.toDomain(): Message {
@@ -65,7 +70,12 @@ fun MessageEntity.toDomain(): Message {
         expiresAt = expiresAt?.takeIf { it > 0L },
         sealedSender = sealedSender
     )
-    return domain.copy(meta = domain.parsedMeta())
+    val meta = if (metaJson.isBlank()) {
+        domain.parsedMeta()
+    } else {
+        runCatching { MessageMetaJson.fromJsonString(metaJson) }.getOrDefault(domain.parsedMeta())
+    }
+    return domain.copy(meta = meta)
 }
 
 fun Message.toEntity(): MessageEntity = MessageEntity(
@@ -80,5 +90,6 @@ fun Message.toEntity(): MessageEntity = MessageEntity(
     starred = starred,
     reactionsJson = MessageReactionJsonPolicy.encodeReactions(reactions),
     expiresAt = expiresAt?.takeIf { it > 0L },
-    sealedSender = sealedSender
+    sealedSender = sealedSender,
+    metaJson = if (meta == MessageMeta()) "" else MessageMetaJson.encodeMessageMeta(meta)
 )
