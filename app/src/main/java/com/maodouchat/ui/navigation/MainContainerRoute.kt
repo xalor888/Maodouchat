@@ -236,6 +236,7 @@ internal fun MainContainer(navController: NavHostController) {
                                         when (target) {
                                             "scan" -> navController.navigate(Routes.SCAN)
                                             "moments" -> navController.navigate(Routes.MOMENTS)
+                                            "nearby" -> navController.navigate(Routes.NEARBY)
                                             "my_qr_code" -> navController.navigate(Routes.MY_QR_CODE)
                                         }
                                     },

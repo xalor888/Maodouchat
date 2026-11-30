@@ -95,8 +95,7 @@ import kotlinx.coroutines.launch
 
     fun ExploreOrchestrator.onEntryClick(entryId: String) {
         when (entryId) {
-            "scan", "moments", "my_qr_code" -> _entryNavigation.tryEmit(entryId)
-            "nearby" -> showEntryPrompt(entryId)
+            "scan", "moments", "my_qr_code", "nearby" -> _entryNavigation.tryEmit(entryId)
             else -> showEntryPrompt(entryId)
         }
     }
