@@ -1362,6 +1362,10 @@
     <string name="call_unknown_error">Unknown error</string>
     <string name="call_operation_failed">Could not establish the call, try again later</string>
     <string name="call_network_error">Network error</string>
+    <string name="call_error_invalid_request">Couldn\'t start the call: invalid call details</string>
+    <string name="call_error_forbidden">Can\'t call this user (blocked or no shared chat)</string>
+    <string name="call_error_user_not_found">That account doesn\'t exist</string>
+    <string name="call_error_stale">This call is no longer active. Try again</string>
     <string name="call_initialization_failed">Could not initialize call: %1$s</string>
     <string name="call_webrtc_download_failed">Call component download failed. Check your network and try again (%1$s)</string>
     <string name="call_notify_busy_failed">Could not notify the caller that you are busy</string>
