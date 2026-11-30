@@ -12,7 +12,7 @@
 
 | 文件 | 对应修复 | 说明 |
 | --- | --- | --- |
-| `01-image-error-retry.png` | #1 图片气泡加载失败 | 加载失败：错误图标 + “Couldn't load image / Tap to retry”，点按可重试 |
+| `01-image-loading-placeholder.png` | #1 图片气泡加载占位 | 加载中的圆角骨架占位（不再是与背景同色的空白方块）——中央为既有的「附件下载失败」重试浮层 |
 | `02-image-retry-success.png` | #1 图片气泡加载失败 | 点按 “Tap to retry” 后图片恢复渲染 |
 | `03-call-history-empty.png` | #2 通话历史空态 | 空态改用统一 `EmptyState`（图标 + 标题 + 副标题 + 行动按钮） |
 | `04-call-history-directions.png` | #2 通话历史方向图标 | 来电 `CallReceived`（红色 = 未接）、去电 `CallMade` |
@@ -41,7 +41,13 @@ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.
 ## 说明
 
 - 截图已统一缩放到 900px 宽，便于在 PR / Issue 中直接预览。
-- `01` / `02`（图片气泡加载失败与重试）的采集依赖“附件上传成功后再让图片源失效”，
-  本轮设备窗口内未复现出该中间态；该修复的行为由 `AuthErrorPolicyTest` 之外的
-  图片气泡组件测试与代码走查确认（`MediaImageVideoBubbles.kt` 中
-  `SubcomposeAsyncImage` 的 `loading` / `error` 两个分支）。
+- **图片气泡「加载失败」态（`error` 分支）本轮未采到截图**：`ImageBubble` 的 `error` 分支要求
+  `needsDownload == false`（附件已可本地读取 / 无 attachmentId）且图片源加载失败。
+  本轮设备窗口内发送的图片始终处于 `attachmentId != null` 的附件下载态
+  （本地服务端 E2E 会话未建立，服务端返回「附件尚未关联消息」），气泡走的是
+  既有的「附件下载失败 → 重试」浮层分支，因此没能进入 `error` 分支。
+  可复现步骤：先让对端完成 E2E 配对，使图片附件上传成功并落成本地可读 URI，
+  再删除/损坏该本地文件使加载失败。
+- 该修复的 `loading` / `error` 两个分支由 `MediaImageVideoBubbles.kt` 的代码走查与
+  组件测试确认；`01-image-loading-placeholder.png` 至少直观证明了 `loading` 分支
+  的圆角骨架占位已生效。
