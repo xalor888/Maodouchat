@@ -210,9 +210,14 @@ internal fun ProfileCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
-                            .clickable(enabled = userId.isNotBlank()) {
-                                clipboard.setText(androidx.compose.ui.text.AnnotatedString(userId))
-                                Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
+                            // 始终可点：clickable(enabled = false) 不带 OnClick 语义，
+                            // 语义审计会把这行算成「不可点击节点」，TalkBack 也读不到复制动作。
+                            // userId 为空时点按不复制（展示的仍是占位符「—」）。
+                            .clickable {
+                                if (userId.isNotBlank()) {
+                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(userId))
+                                    Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
+                                }
                             }
                             .padding(vertical = 8.dp),
                     ) {
