@@ -3,6 +3,7 @@ package com.maodouchat.contacts.sync
 import android.content.Context
 import com.maodouchat.data.local.dao.UserDao
 import com.maodouchat.data.repository.FriendCacheStore
+import com.maodouchat.domain.contacts.ContactsNotificationKind
 import com.maodouchat.domain.contacts.DefaultContactsRealtimeSyncCoordinator
 import com.maodouchat.security.BackgroundSessionGate
 
@@ -10,7 +11,7 @@ import com.maodouchat.security.BackgroundSessionGate
 internal fun createAndroidContactsRealtimeSyncCoordinator(
     context: Context,
     userDao: UserDao,
-    onNotificationCenterItem: ((id: String, title: String, subtitle: String, message: String?) -> Unit)? = null,
+    onNotificationCenterItem: ((id: String, kind: ContactsNotificationKind, subtitle: String, message: String?) -> Unit)? = null,
 ): DefaultContactsRealtimeSyncCoordinator = DefaultContactsRealtimeSyncCoordinator(
     applyRealtimeVisibility = { userId, isOnline, onlineRevoked, statusRevoked, updatedAt ->
         userDao.applyRealtimeVisibility(

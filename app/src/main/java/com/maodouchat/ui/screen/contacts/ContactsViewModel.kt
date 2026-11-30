@@ -10,6 +10,7 @@ import com.maodouchat.contacts.sync.createAndroidContactsRealtimeSyncCoordinator
 import com.maodouchat.conversation.createAndroidConversationCreationPort
 import com.maodouchat.domain.contacts.ContactMutationUseCase
 import com.maodouchat.domain.contacts.ContactsIndexPolicy
+import com.maodouchat.domain.contacts.ContactsNotificationKind
 import com.maodouchat.domain.contacts.ContactsUiState
 import com.maodouchat.core.model.ConversationCreationPort
 import com.maodouchat.domain.contacts.FriendRequestUseCase
@@ -48,15 +49,23 @@ class ContactsViewModel @JvmOverloads constructor(
     private val realtimeSyncCoordinator: ContactsRealtimeSyncCoordinator = createAndroidContactsRealtimeSyncCoordinator(
         context = application,
         userDao = AppRepositories.userDao,
-        onNotificationCenterItem = { id, title, subtitle, msg ->
+        onNotificationCenterItem = { id, kind, subtitle, msg ->
             val uid = com.maodouchat.session.CurrentSession.ownerUserId()
             if (uid.isNotBlank()) {
+                val type = when (kind) {
+                    ContactsNotificationKind.FRIEND_REQUEST -> NotificationCenterType.FRIEND_REQUEST
+                    ContactsNotificationKind.GROUP_INVITE -> NotificationCenterType.GROUP_INVITE
+                }
+                val titleRes = when (kind) {
+                    ContactsNotificationKind.FRIEND_REQUEST -> R.string.notification_friend_request
+                    ContactsNotificationKind.GROUP_INVITE -> R.string.notification_group_invite
+                }
                 com.maodouchat.notification.NotificationCenterAccess.repository.add(
                     NotificationCenterItem(
                         id = id,
-                        type = NotificationCenterType.FRIEND_REQUEST,
-                        mergeKey = "friend_request",
-                        title = title,
+                        type = type,
+                        mergeKey = if (kind == ContactsNotificationKind.GROUP_INVITE) "group_invite" else "friend_request",
+                        title = application.getString(titleRes),
                         subtitle = subtitle,
                         preview = msg,
                         deeplink = "maodouchat:contacts"

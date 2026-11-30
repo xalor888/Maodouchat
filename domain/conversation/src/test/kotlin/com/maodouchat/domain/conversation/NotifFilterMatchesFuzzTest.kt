@@ -23,7 +23,8 @@ class NotifFilterMatchesFuzzTest {
             NotifFilter.MISSED_CALL -> type == NotificationCenterType.MISSED_CALL
             NotifFilter.AI_TASK -> type == NotificationCenterType.AI_TASK
             NotifFilter.POST_INTERACTION -> type == NotificationCenterType.POST_INTERACTION
-            NotifFilter.FRIEND_REQUEST -> type == NotificationCenterType.FRIEND_REQUEST
+            NotifFilter.FRIEND_REQUEST -> type == NotificationCenterType.FRIEND_REQUEST ||
+                type == NotificationCenterType.GROUP_INVITE
         }
 
     private fun item221(type: String, read: Boolean) = NotificationCenterItem(
@@ -121,8 +122,10 @@ class NotifFilterMatchesFuzzTest {
         assertFalse(NotifFilter.AI_TASK.matches(item221("AI_TASK ", false)))
         assertFalse(NotifFilter.FRIEND_REQUEST.matches(item221(" FRIEND_REQUEST", false)))
         assertFalse(NotifFilter.MESSAGE.matches(item221("", false)))
+        // 群邀请与好友申请共用 Friends 分类。
+        assertTrue(NotifFilter.FRIEND_REQUEST.matches(item221("GROUP_INVITE", false)))
         // Types with no arm only match ALL (and UNREAD when unread).
-        for (type in listOf("GROUP_INVITE", "SECURITY", "REPORT", "MODERATION", "UNKNOWN", "")) {
+        for (type in listOf("SECURITY", "REPORT", "MODERATION", "UNKNOWN", "")) {
             assertTrue(NotifFilter.ALL.matches(item221(type, false)))
             assertTrue(NotifFilter.ALL.matches(item221(type, true)))
             assertTrue(NotifFilter.UNREAD.matches(item221(type, false)))
@@ -152,7 +155,14 @@ class NotifFilterMatchesFuzzTest {
                 NotifFilter.AI_TASK to "AI_TASK",
                 NotifFilter.POST_INTERACTION to "POST_INTERACTION",
                 NotifFilter.FRIEND_REQUEST to "FRIEND_REQUEST"
-            ).count { (filter, const) -> filter.matches(it) == (type == const) }
+            ).count { (filter, const) ->
+                val expected = if (filter == NotifFilter.FRIEND_REQUEST) {
+                    type == const || type == NotificationCenterType.GROUP_INVITE
+                } else {
+                    type == const
+                }
+                filter.matches(it) == expected
+            }
             assertEquals(5, armHits)
         }
     }
