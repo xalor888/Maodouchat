@@ -13,3 +13,6 @@ import androidx.compose.ui.unit.sp
 
 /** 副标题 16dp（TG `ui/Cells/DialogCell.java:1254`）。 */
 internal val ChatListSubtitleStyle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp)
+
+/** 标题 17dp（TG `ui/Cells/DialogCell.java:1252`）；加粗字重见 TG `ui/ActionBar/Theme.java:7812`。 */
+internal val ChatListTitleStyle = TextStyle(fontSize = 17.sp, lineHeight = 20.sp)

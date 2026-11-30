@@ -166,7 +166,7 @@ internal fun ChatListItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (searchQuery.isNotBlank()) accentHighlightedText(displayName, searchQuery) else AnnotatedString(displayName),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = ChatListTitleStyle,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
