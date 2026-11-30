@@ -97,8 +97,7 @@ internal fun ChatListItem(
     )
     val hasUnread = ChatListReceiptPolicy.showUnreadBadge(chat.unreadCount, chat.markedUnread)
     val unreadLabel = ChatListReceiptPolicy.unreadBadgeText(chat.unreadCount, chat.markedUnread)
-    val listCtx = LocalContext.current
-    val secretListBlock = isSecret && RuntimeFlags.isEnabled(listCtx, RuntimeFlags.SECRET_LIST_PREVIEW_BLOCK)
+    val secretListBlock = isSecret && RuntimeFlags.isEnabled(hapticContext, RuntimeFlags.SECRET_LIST_PREVIEW_BLOCK)
     val draftText = if (isLocked || secretListBlock) null else draft?.text?.takeIf(String::isNotBlank)
     val messagePreview = ChatListItemPreviewPolicy.resolveMessagePreview(
         isLocked = isLocked,
@@ -215,9 +214,6 @@ internal fun ChatListItem(
                 if (!draftText.isNullOrBlank() && scheduledLabel == null && typingPreview == null) {
                     Icon(Icons.Outlined.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                } else if (receipt?.fromMe == true && scheduledLabel == null && typingPreview == null) {
-                    MessageStatusIcon(status = receipt.status, tint = LocalChatPalette.current.textHint)
-                    Spacer(Modifier.width(4.dp))
                 }
                 Text(
                     text = if (searchQuery.isNotBlank()) accentHighlightedText(finalPreview, searchQuery) else AnnotatedString(finalPreview),
@@ -227,6 +223,10 @@ internal fun ChatListItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (receipt?.fromMe == true && scheduledLabel == null && typingPreview == null && draftText.isNullOrBlank()) {
+                    Spacer(Modifier.width(4.dp))
+                    MessageStatusIcon(status = receipt.status, tint = LocalChatPalette.current.textHint)
+                }
                 if (chat.notificationsMuted) {
                     Spacer(Modifier.width(6.dp))
                     Icon(
