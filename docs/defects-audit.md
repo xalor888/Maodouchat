@@ -1,0 +1,228 @@
+# Maodouchat 全功能实测缺陷清单（2026-11-30）
+
+> 只读审计：本文档是唯一产出，**未修改任何生产代码**。
+> 基线：`origin/main` @ `d4905a1ef`，设备安装包为同提交本地 debug 构建（48,149,814 B）。
+> 设备：`emulator-5554`（AVD `kdtest34`，1080×2340 @440dpi），深色模式切换验证。
+> 服务端：`http://localhost:8080`，`/api/health` 返回 `{"status":"ready"}`（database / migrations / storage / backgroundTasks 全 ok）。
+
+## 摘要
+
+- 覆盖：**6 / 12 个功能簇**（登录、会话列表、聊天详情、群聊、设置、搜索）；实际点测 **约 78 个功能点**
+- 待测范围（`docs/feature-inventory.md` 中标注「完整 / 基本完整」的条目）：**约 178 条**（172 条「完整」+ 3 条「基本完整」+ 3 条「完整*」）
+- 确认缺陷：**9 条**（P0 崩溃/数据丢失 2 条、P1 主路径不可用 3 条、P2 体验缺陷 4 条）
+- 存疑：**2 条**（复现不稳定，未计入主清单）
+- 未覆盖：6 个功能簇（通话、群玩、AI、锁屏/密聊、通讯录交互、发现），原因见文末
+
+**最重要的两条**：输入栏的发送/表情/AI 按钮在真机上被完全挤出屏幕（D1，可用「回车发送」绕行）；任何 E2EE 发送失败时把内部错误码 `signal_local_crypto_not_ready` 直接当用户可见文案（D2）。
+
+---
+
+## 缺陷清单
+
+### P0（崩溃 / 数据丢失 / 功能完全不可用）
+
+#### D1 · 聊天输入栏的发送 / 表情 / AI 按钮被挤出屏幕，真机上无法点击发送
+
+- **严重度**：P0 · 功能完全不可用（主路径「发文本消息」只能靠「回车发送」开关绕行）
+- **位置**：`app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailComposerInput.kt:55-60`（声明了 `modifier` 形参但未使用，第 60 行写成字面量 `Modifier`）；调用方 `app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailComposerMainRow.kt:117` 传入的 `Modifier.weight(1f)` 被丢弃
+- **复现**：
+  1. 打开任一单聊（例：Chats → `Alice Test`）
+  2. 观察底部输入栏：只有左侧 `+`（Attachments）和输入框
+  3. `uiautomator dump` 检查：输入栏只有 `Attachments`（x=66）与 `EditText`（x=595，宽 948），**不存在** Send / Emoji / AI 节点
+- **期望**：输入框按 `weight(1f)` 只占剩余宽度，右侧依次可见表情、发送按钮（有文本时发送按钮应可用）
+- **实际**：输入框 `fillMaxWidth()` 吃掉整行宽度，右侧所有按钮被布局到 1080px 屏幕外，用户无法点击发送；只能去 设置 → General → 打开 `Enter to send` 后按软键盘回车发送
+- **证据**：`/tmp/md/audit/C29-composer-repro.png`（输入栏仅 `+` 与输入框）、`/tmp/md/audit/B06-composer-p0.png`、`/tmp/md/audit/B08-sent.png`
+- **疑似根因**：`ChatDetailComposerInput` 的 `Box(modifier = Modifier ...)` 应为 `Box(modifier = modifier ...)`。该缺陷由拆分提交 `d79623015`（G63–G164 组件拆分）引入，属「纯搬移」时漏传参数
+
+#### D2 · 发送失败时把内部错误码 `signal_local_crypto_not_ready` 直接展示给用户，且无任何补救入口
+
+- **严重度**：P0 · 功能完全不可用（单聊与群聊的 E2EE 发送全部失败且无自助恢复路径）
+- **位置**：`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatComposerSendController.kt:157`
+  `groupEncryptionWarning = result.error.message?.take(120) ?: text(sendFailedRes)`
+- **复现**：
+  1. 用甲账号（`a@test.local`）登录，进入单聊
+  2. 输入任意文本并发送
+  3. 观察聊天页顶部与消息气泡
+- **期望**：给用户可理解的中文/英文说明（例「此设备尚未完成加密握手」）并提供「重试 / 查看设备 / 批准设备」入口
+- **实际**：同一屏同时出现三条互相矛盾的信息：① 灰条横幅标题直接是内部错误码 `signal_local_crypto_not_ready`；② 红条 `No secure session yet. A safety number appears after an encrypted message is sent or received.`；③ 消息气泡红色感叹号 + `Send failed` + `Reply`。且全屏没有任何重试或设备批准按钮
+- **证据**：`/tmp/md/audit/B18-sent.png`（单聊）、`/tmp/md/audit/B54-groupsent.png`（群聊）、`/tmp/md/audit/C29-composer-repro.png`
+- **疑似根因**：`DefaultOutgoingConversationResolver.kt:149` 抛 `LocalCryptoNotReadyException`，其注释称 "callers may retry without user action"，但 UI 层直接把 `error.message` 当展示文案；`SignalDeviceIdCoordinator.kt:165-205` 的 PENDING 设备无自助批准入口
+- **环境说明**：触发条件是本机设备处于 `PENDING`（服务端「首设备自确认、后续新设备需批准」策略）。**这是真实产品缺陷**（错误码泄漏 + 无恢复路径），但「为什么这台设备是 PENDING」属测试环境限制，见文末
+
+### P1（主路径不可用）
+
+#### D3 · 发送 PNG 图片被拒：「The file content does not match the selected media type」
+
+- **严重度**：P1 · 主路径不可用（相册里最常见的截图格式 PNG 完全无法发送）
+- **位置**：`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/AttachmentContentPolicy.kt:8`
+  `MessageType.IMAGE -> header.startsWith(0xFF, 0xD8, 0xFF)` —— **只接受 JPEG**
+- **复现**：
+  1. 把一张 PNG 放到相册（本次用 `/sdcard/Pictures/audit-test.png`，已 media scan）
+  2. 进入单聊 → 点 `+`（Attachments）→ `Image` → 选该 PNG → `Send`
+  3. 再用同目录 `audit-test.jpg` 重复一次作对照
+- **期望**：PNG 与 JPEG 都能作为图片发送（PNG 魔数 `89 50 4E 47`）
+- **实际**：PNG 被拒，顶部灰条 `The file content does not match the selected media type`，消息显示红色感叹号；同流程选 JPEG 则正常发出
+- **证据**：`/tmp/md/audit/B29-state.png`（PNG 报错）、`/tmp/md/audit/B35-jpegsent.png`（JPEG 成功对照）
+- **疑似根因**：`AttachmentContentPolicy` 的 IMAGE 分支只列了 JPEG 魔数；调用侧 `app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailMedia.kt:93` 对所有相册图片一律用 `MessageType.IMAGE`，未按实际格式分流；`app/src/main/java/com/maodouchat/attachment/AttachmentContentInspector.kt:25` 抛 `UNSUPPORTED_MEDIA_CONTENT` → `ChatFileTransferController.kt:214` → 文案 `chat_attachment_content_mismatch`
+
+#### D4 · 会话列表「+」菜单里的「Start group chat / New channel」都只是跳到通讯录 Tab，不打开对应创建页
+
+- **严重度**：P1 · 主路径不可用（入口语义与行为不符，用户找不到建群/建频道页）
+- **位置**：`app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListFab.kt:64-80`（三处 `onClick` 都只有 `onNavigateToTab(MainTab.CONTACTS)`）；同一逻辑在 `app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListScaffoldChrome.kt:186-200` 重复一份
+- **复现**：
+  1. 在 Chats 页点右上角 `+`
+  2. 点 `Start group chat`
+  3. 观察落点
+- **期望**：直接进入建群页（选成员 + 填群名）
+- **实际**：只切到 `Contacts` 标签页，用户必须再自己找到 `New group` 才能建群；`New channel` 同样只切 Tab
+- **证据**：`/tmp/md/audit/B47-newgroup.png`（点了 Start group chat）、`/tmp/md/audit/B48-contacts.png`（落到 Contacts 列表）
+- **对照（正常路径）**：Contacts → `New group` → 填名 → 勾成员 → `Create` 可成功建群（`/tmp/md/audit/B49-newgroup.png`、`/tmp/md/audit/B52-groupcreated.png`，建出 `Audit Group Test`）
+
+#### D5 · 「组件排版工作台」在跟随系统深色时整页白底，且拖拽排序完全不生效
+
+- **严重度**：P1 · 主路径不可用（页面在深色模式下不可读；页面唯一功能「拖拽排序」无效）
+- **位置**：
+  - 深色判定：`app/src/main/java/com/maodouchat/ui/screen/settings/ThemeWorkbenchScreen.kt:72` `val isDark = currentMode == "dark"` —— 忽略 `system` / `scheduled`
+  - 拖拽阈值：同文件 `:221` `val thresholdPx = 220f`（与 `ThemeWorkbenchWidgets.kt:110` 的 `detectDragGestures` 组合）
+- **复现**：
+  1. 设置 → General → Theme 选 `System`（设备 `general_settings.xml` 中 `theme_mode=system`）
+  2. 系统深色模式下进入 设置 → General → `组件排版工作台`
+  3. 观察整页背景；再长按右侧 `≡` 手柄向上拖到第一个卡片上方，松手
+- **期望**：① 背景跟随深色（同页 General/Edit Theme 均正确深色）；② 拖拽后卡片顺序改变
+- **实际**：① 整页纯白底 + 深色文字，与其他页面严重不一致（`Edit Theme` 用 `MaterialTheme.colorScheme.background`，正常）；② 顺序完全不变，实测 3 次（700ms 滑动、2000ms 滑动、`input draganddrop` 1500ms）均无变化，前后 uiautomator 节点顺序完全一致
+- **证据**：`/tmp/md/audit/C24-drag-slow.png`（白底工作台，4 张卡片顺序未变）、`/tmp/md/audit/C22-workbench-before.png`、`/tmp/md/audit/C25-general-back.png`（同设备同模式下 General 页正常深色，作为对照）
+- **疑似根因**：深色部分用 `currentMode == "dark"` 而非 `MaodouchatTheme` 的 `useDark`（`ui/theme/Theme.kt:157-161` 已正确处理 `system`/`scheduled`/`oledBlack`）。拖拽部分：`detectDragGestures` 只在 36dp 手柄上，`verticalScroll` 父容器会抢手势，长距离拖拽时 `dragOffsetY` 达不到 220px 阈值（未最终定位）
+
+### P2（体验缺陷）
+
+#### D6 · 隐私对话框「Nobody」选项被挤成两行「Nobod / y」
+
+- **严重度**：P2 · 体验缺陷（选项文字断行，视觉明显异常）
+- **位置**：`app/src/main/java/com/maodouchat/ui/screen/settings/SettingsPrivacyCluster.kt:65-77`
+  `Row(horizontalArrangement = Arrangement.spacedBy(8.dp))` 内三个 `FilterChip`，`label = { Text(label) }` 未限制 `maxLines`
+- **复现**：
+  1. 设置 → `Privacy`
+  2. 看「Who can see you online」这一行
+- **期望**：三个选项 `Everyone / Contacts / Nobody` 单行显示
+- **实际**：第三个选项断行为 `Nobod` + `y`（uiautomator 中该节点 bounds 为 131×89，其余两个为 154×45，高度翻倍即为断行证据）
+- **证据**：`/tmp/md/audit/C12-privacy.png`、`/tmp/md/audit/C15-privacy-reopen.png`、`/tmp/md/audit/C19-priv-reopen2.png`
+- **说明**：功能本身正常——点 `Contacts` 再 `Save`，重开对话框仍保持 `Contacts`（已实测持久化）
+
+#### D7 · 会话列表草稿前缀与内容粘连：「Draftaudit test 001」
+
+- **严重度**：P2 · 体验缺陷
+- **位置**：`app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListComponents.kt:120`
+  `stringResource(R.string.chat_draft_prefix) + draftText`（缺分隔符；`values-en/strings.xml:365` 的 `Draft` 与 `values/strings.xml:356` 的 `草稿` 都无尾随空格）
+- **复现**：
+  1. 进入任一会话，输入 `audit test 001` 但不发送
+  2. 用界面左上角返回按钮回到 Chats 列表
+  3. 看该会话副标题
+- **期望**：`Draft · audit test 001` 或 `Draft: audit test 001`
+- **实际**：`Draftaudit test 001`（中文本地化下为 `草稿audit test 001`）
+- **证据**：`/tmp/md/audit/B13-general2.png`、`/tmp/md/audit/B43-list.png`
+
+#### D8 · 附件菜单发送后不自动收起
+
+- **严重度**：P2 · 体验缺陷（遮挡消息区，需手动关闭）
+- **位置**：未定位（`ChatDetailComposer.kt:155` 的 `showAttachMenu` 状态在发送回调中未复位）
+- **复现**：
+  1. 进入单聊 → 点 `+` → `Image` → 选图 → `Send`
+  2. 消息发出后观察底部
+- **期望**：发送成功后附件九宫格自动收起，回到正常输入栏
+- **实际**：九宫格仍停留在屏幕上，需再点一次 `+` 或返回键才消失
+- **证据**：`/tmp/md/audit/B29-state.png`、`/tmp/md/audit/B35-jpegsent.png`
+
+#### D9 · 全局搜索「Images」筛选结果为空时无空态文案
+
+- **严重度**：P2 · 体验缺陷（用户无法区分「无结果」与「页面卡死/加载中」）
+- **位置**：未定位（全局搜索分页结果为空的分支缺少空态 Composable；已有文案 `chat_search_no_results` / `chat_semantic_search_no_results` 未被该分支使用）
+- **复现**：
+  1. Chats → 搜索图标进全局搜索 → 输入 `audit`
+  2. 点 `Images` 筛选
+- **期望**：显示类似 `No matching images`
+- **实际**：整页纯空白，无任何文字
+- **证据**：`/tmp/md/audit/B41-images-filter.png`；对照 `/tmp/md/audit/B40-searchresults.png`（`All` 下有 `audit test 001` 结果）、`/tmp/md/audit/B42-images-empty-query.png`（清空 query 后有 `Recent searches`，说明页面本身没坏）
+
+---
+
+## 存疑（复现不稳定，需后续确认）
+
+### S1 · 详情页按系统返回键偶发落到「通讯录」Tab 而非「会话」列表
+
+- 首次观察到：Chats → 会话 → 按系统 Back → 落到 `Contacts` 页（`/tmp/md/audit/B56-back2.png`），再按 Back 直接回 launcher（`/tmp/md/audit/B57-back3.png`，logcat `topResumedActivity=NexusLauncherActivity`）
+- **复现尝试**：按同一路径重试 3 次，**3/3 都正确回到 Chats 列表**（`/tmp/md/audit/C28-back-run1.png` 等）
+- 疑点：`app/src/main/AndroidManifest.xml:54` 开了 `android:enableOnBackInvokedCallback="true"`，而 `ChatDetailBackHandler.kt:14` 的 `BackHandler` 只在「溢出菜单 / 多选 / 搜索条」打开时 `enabled`；其余情况返回交给 NavController 默认行为。首次那条路径经过了 `Settings → General → 工作台` 的多次进出，怀疑与 Tab 状态被 `AppNavigationEvents` 改写有关，未定位
+- **建议**：等主路径稳定后，专门用「进详情 → 返回 → 连续 20 次」的脚本压测
+
+### S2 · 设置页滚动到中段时底部行被悬浮胶囊 dock 遮挡
+
+- 观察到：设置页滚到中段，`Share profile` / `About` 被胶囊 dock 压住（`/tmp/md/audit/D04-dark-settings.png`）
+- 但滚到最底后两行完全可见（`/tmp/md/audit/D06-settings-bottom.png`），说明是滚动过程中的瞬时遮挡而非永久遮挡
+- 相关代码：`app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt:241` 用 `Spacer(Modifier.height(FloatingBottomBarContentPadding + 72.dp))` 塞在 `verticalScroll` 的 Column 里；正确做法见 `app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListContent.kt:201`（`LazyColumn` 的 `contentPadding`）
+- **存疑原因**：属滚动过程中的视觉重叠，是否算缺陷取决于产品预期，未复现为永久遮挡
+
+---
+
+## 已实测正常（计入覆盖）
+
+- **登录**：`a@test.local` / `Test1234!` 密码登录成功，token 持久化，冷启动恢复登录态（×10 次无崩溃）
+- **会话列表**：4+1 个会话渲染；文件夹芯片 `All / Unread / Groups / Direct / New folder / Manage folders`；顶部 4 个图标 `Search / Notification Center / Archived / Add contact`；`+` 菜单 5 项齐全
+- **聊天详情头部**：`Safety number / Voice call / Video call / More` 齐全
+- **附件菜单 12 项**：`Image / Send view-once photo / Spoiler photo / Paste image / Video / File / Voice / Location / Live location / Schedule send / Quick phrases / Contact / Silent send`
+- **相册选图流程**：选图 → 预览（`Send image / Choose again / Cancel / Send`）→ 发送，JPEG 可成功
+- **全局搜索**：能搜到 `audit test 001`（`/tmp/md/audit/B40-searchresults.png`），`Recent searches` + `Clear` 正常
+- **建群（正确路径）**：Contacts → `New group` → 填名 → 勾成员 → `Create`，建出 `Audit Group Test`
+- **通知设置（完整覆盖 6 个开关 + 3 个选择器）**：
+  - 总开关关闭后 5 个子项全部正确置灰（`enabled=false`），重新打开后恢复
+  - `Message sounds` / `Vibration` / `Notification previews` / `AI task reminders` 逐个切换均生效，离开页面再回来状态保持
+  - `Send test notification` 真的发出通知（`adb shell cmd notification list` 可见 tag `maodouchat_test`，有提示音）
+  - `Call ringtone` / `Group ringtone` 正确拉起系统铃声选择器
+  - `Do-not-disturb schedule` 对话框可开关、快捷区间（`Night 22–7` / `Noon 12–14` / `Sleep 0–8`）可点、`Save` 后摘要更新为 `Every night 00:00 – 08:00`，改回 `Night 22–7` 后摘要恢复 `Every night 22:00 – 07:00`
+- **隐私对话框**：`Everyone / Contacts / Nobody` 可切换，`Show status` / `Allow discovery` 开关可用，`Save` 后重开保持选中项（持久化正常，仅文案断行见 D6）
+- **设置各二级页**：`Security Center`（显示 `End-to-end encryption is not ready` + `0 confirmed devices`）、`My reports`、`Blocked users`、`My posts`、`All starred messages`、`Notifications`、`Privacy`、`AI and privacy`、`General` 全部可打开并正确返回
+- **深色模式**：Chats / Explore(Feed) / Settings / 各设置子页均无白块黑字（唯一例外是 D5 的工作台）
+
+---
+
+## 未覆盖
+
+以下功能簇**没有实测**，原因写在各条后面。后续 worker 修完上面 9 条后应优先补测这些。
+
+| 功能簇 | 未覆盖原因 |
+|---|---|
+| 1. 注册 / 找回密码完整闭环 | 验证码只打在服务端日志（`DEV_LOG_CODES=true`），审计进程读不到服务端 stdout，无法完成「收码 → 填码」闭环。登录本身已测（见上） |
+| 3. 聊天详情：语音 / 文件 / 位置 / 贴纸 / 回复 / 转发 / 编辑 / 撤回 / 删除 / 复制 / 翻译 / @提及 / 已读回执 | 只验证了附件菜单入口存在与图片发送；其余需要双端可见性（已读回执、撤回、回复）或时间不足。**注意**：所有这些操作都要经过 D1 的输入栏，发送侧大概率同样受阻 |
+| 4. 群聊：拉人 / 踢人 / 管理员 / 群公告 / 群设置 / 退群 | 只测了建群；成员管理需要第二个可交互账号 |
+| 5. 通讯录：好友申请 / 备注 / 分组 / 拉黑 / 举报 / 二维码 | 只看了列表渲染与 `New group` 入口 |
+| 6. 发现：发帖 / 点赞 / 评论 / 附近 / 朋友圈 | 只看了 Feed 渲染 |
+| 8. 通话：音频 / 视频 / 来电 / 拒接 / 挂断 / 群通话 | 需要双端同时在线的真实通话，单端无法验证 |
+| 9. 群玩：接龙 / 打卡 / PK / 投票 | 时间不足，未进入 |
+| 10. AI：对话 / 摘要 / 翻译 / 智能回复 | 时间不足；且 AI 入口在输入栏右侧，受 D1 影响可能不可达 |
+| 11. 锁屏 / 应用锁 / 密聊 | 时间不足，未测（设备上存在 `app_lock.xml`，说明有该功能） |
+| 12. 搜索：聊天内搜索 / 搜索历史持久化 | 只测了全局搜索；聊天内搜索未进 |
+
+### 测试环境限制（与真实缺陷严格区分）
+
+1. **无法做双端收发**：乙账号（`b@test.local`）在服务端 `GET /api/keys/{userId}/devices` 下**没有任何 Signal 设备**；甲账号设备为 `91(CONFIRMED)` + `246/252(PENDING)`。`PENDING` 设备需在另一端批准才能建立加密会话，本次无法自助批准。因此**所有 E2EE 发送都会失败**——这是 D2 的触发条件，但「发不出去」本身不是 bug，D2 的 bug 是错误码泄漏 + 无恢复入口。
+2. **只有一台模拟器**：宿主 24GB 内存，第二台 AVD 启动后数十秒即被系统回收（已试 headless 与带窗口两次），因此所有需要双端的场景（通话、已读回执、群成员管理）都无法验证。
+3. **审计期间设备曾被他人覆盖安装**：08:20 左右设备上被装过另一分支（PR #2294）的包，导致登录态下冷启动 100% 崩溃（RenderThread 栈溢出，`libhwui.so prepareTreeImpl` 递归）。恢复为 `origin/main` 基线包后恢复正常，**本文档所有结论均基于恢复后的基线包**。该崩溃属另一分支问题，不计入 main 的缺陷清单。
+
+---
+
+## 截图索引
+
+全部截图位于 `/tmp/md/audit/`，已打包为 `/tmp/md/audit-shots.tar.gz`。
+
+| 缺陷 | 截图 |
+|---|---|
+| D1 | `C29-composer-repro.png`、`B06-composer-p0.png`、`B08-sent.png` |
+| D2 | `B18-sent.png`、`B54-groupsent.png`、`C29-composer-repro.png` |
+| D3 | `B29-state.png`（PNG 失败）、`B35-jpegsent.png`（JPEG 成功） |
+| D4 | `B47-newgroup.png`、`B48-contacts.png`、`B49-newgroup.png`、`B52-groupcreated.png` |
+| D5 | `C24-drag-slow.png`、`C22-workbench-before.png`、`C25-general-back.png` |
+| D6 | `C12-privacy.png`、`C15-privacy-reopen.png`、`C19-priv-reopen2.png` |
+| D7 | `B13-general2.png`、`B43-list.png` |
+| D8 | `B29-state.png`、`B35-jpegsent.png` |
+| D9 | `B41-images-filter.png`、`B40-searchresults.png`、`B42-images-empty-query.png` |
+| S1 | `B56-back2.png`、`B57-back3.png`、`C28-back-run1..3.png` |
+| S2 | `D04-dark-settings.png`、`D06-settings-bottom.png` |
