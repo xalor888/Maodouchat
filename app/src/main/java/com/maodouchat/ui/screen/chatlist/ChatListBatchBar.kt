@@ -43,6 +43,7 @@ import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.glassSurface
 
 /**
@@ -72,7 +73,7 @@ internal fun ChatListMultiSelectBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
         val glassModifier = if (backdrop != null) {
             val tint = surfaceBg.copy(alpha = 0.78f)
@@ -94,13 +95,13 @@ internal fun ChatListMultiSelectBar(
             shape = shape,
             color = if (backdrop != null) Color.Transparent else surfaceBg,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-            tonalElevation = 6.dp,
+            tonalElevation = MaodouDesign.Elevation.floating,
             shadowElevation = 10.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.tight),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -160,11 +161,11 @@ private fun BatchBarAction(
 ) {
     Column(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
+            .clip(MaodouDesign.DesignShapes.pill)
             .alpha(if (enabled) 1f else 0.42f)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 2.dp),
+            .padding(vertical = MaodouDesign.Spacing.tight, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -172,7 +173,7 @@ private fun BatchBarAction(
             imageVector = icon,
             contentDescription = label,
             tint = if (enabled) tint else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(

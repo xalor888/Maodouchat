@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.theme.MaodouDesign
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -45,11 +46,11 @@ internal fun ChatListArchiveShortcutRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(MaodouDesign.Radius.md),
             color = MaterialTheme.colorScheme.secondaryContainer,
             modifier = Modifier.size(40.dp)
         ) {
@@ -58,7 +59,7 @@ internal fun ChatListArchiveShortcutRow(
                     Icons.Outlined.Archive,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                 )
             }
         }
@@ -70,14 +71,14 @@ internal fun ChatListArchiveShortcutRow(
             modifier = Modifier.weight(1f)
         )
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = MaodouDesign.DesignShapes.control,
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Text(
                 archivedCount.toString(),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
             )
         }
     }
@@ -97,7 +98,7 @@ internal fun ChatListUnreadBadge(
     Box(
         modifier = if (onBadgeClick != null) {
             Modifier
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .sizeIn(minWidth = MaodouDesign.Size.minTouchTarget, minHeight = MaodouDesign.Size.minTouchTarget)
                 .clickable(role = Role.Button, onClick = onBadgeClick)
                 .semantics { contentDescription = markReadDesc }
         } else Modifier,
