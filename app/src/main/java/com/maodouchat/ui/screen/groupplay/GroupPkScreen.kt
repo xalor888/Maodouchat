@@ -4,35 +4,24 @@ import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -150,7 +139,6 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupPkScreen(
     onBack: () -> Unit,
@@ -158,29 +146,16 @@ fun GroupPkScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.group_play_pk_title), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.group_play_back), tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            // 9.4xx：imePadding 防止键盘遮挡输入框
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
+    GroupPlayScaffold(
+        title = stringResource(R.string.group_play_pk_title),
+        onBack = onBack
+    ) {
+        item {
+            GroupPlayCard(
+                title = stringResource(R.string.group_play_pk_create),
+                subtitle = stringResource(R.string.group_play_pk_create_subtitle)
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // 9.4xx：两个输入框上下排列（此前一行内 weight(1f) 夹 "vs" 被压成窄条）
                     OutlinedTextField(
                         value = state.leftTitle,
                         onValueChange = viewModel::updateLeft,
@@ -198,73 +173,121 @@ fun GroupPkScreen(
                     Button(
                         onClick = { viewModel.createPk() },
                         enabled = !state.creating,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        if (state.creating) CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
-                        else Text(stringResource(R.string.group_play_pk_create))
+                        if (state.creating) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.group_play_pk_create))
+                        }
                     }
                 }
             }
+        }
 
-            state.notice?.let { msg ->
-                item { Text(msg, color = MaterialTheme.colorScheme.primary) }
-            }
-            state.error?.let { err ->
-                item { Text(err, color = MaterialTheme.colorScheme.error) }
-            }
+        state.notice?.let { msg ->
+            item { Text(msg, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium) }
+        }
 
-            if (state.loading) {
-                item { CircularProgressIndicator(modifier = Modifier.padding(24.dp)) }
-            }
+        item {
+            Text(
+                stringResource(R.string.group_play_pk_list_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
 
-            items(state.pks, key = { it.id }) { pk ->
-                PkCard(pk = pk, voting = state.votingPkId == pk.id, onVote = { choice -> viewModel.vote(pk.id, choice) })
-                HorizontalDivider()
+        when {
+            state.loading -> item { GroupPlayLoadingState() }
+            state.error != null -> item { GroupPlayErrorState(message = state.error.orEmpty(), onRetry = viewModel::refresh) }
+            state.pks.isEmpty() -> item {
+                GroupPlayEmptyState(
+                    title = stringResource(R.string.group_play_pk_empty_title),
+                    description = stringResource(R.string.group_play_pk_empty_desc)
+                )
             }
+        }
+
+        items(state.pks, key = { it.id }) { pk ->
+            PkCard(pk = pk, voting = state.votingPkId == pk.id, onVote = { choice -> viewModel.vote(pk.id, choice) })
         }
     }
 }
 
 @Composable
 private fun PkCard(pk: PkListItem, voting: Boolean, onVote: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row {
-            Text(
-                "${pk.leftTitle}  ${pk.leftCount}  :  ${pk.rightCount}  ${pk.rightTitle}",
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f)
-            )
-            if (!pk.active) Text(stringResource(R.string.group_play_closed), color = MaterialTheme.colorScheme.outline)
-        }
-        if (pk.active) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { onVote("left") },
-                    enabled = !voting,
+    val total = pk.leftCount + pk.rightCount
+    val leftFraction = if (total > 0) pk.leftCount.toFloat() / total else 0.5f
+    GroupPlayCard(
+        trailing = if (!pk.active) {
+            {
+                Text(
+                    stringResource(R.string.group_play_closed),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        } else null
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    pk.leftTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.group_play_pk_vote_left))
-                }
-                Button(
-                    onClick = { onVote("right") },
-                    enabled = !voting,
+                )
+                Text(
+                    "${pk.leftCount} : ${pk.rightCount}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    pk.rightTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.group_play_pk_vote_right))
+                )
+            }
+            GroupPlayDualBar(leftFraction = leftFraction)
+            if (pk.active) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onVote("left") },
+                        enabled = !voting,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.group_play_pk_vote_left))
+                    }
+                    Button(
+                        onClick = { onVote("right") },
+                        enabled = !voting,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.group_play_pk_vote_right))
+                    }
                 }
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildString {
+                        append(pluralStringResource(R.plurals.group_play_voters_count, pk.totalVoters, pk.totalVoters))
+                        pk.votedChoiceTitle?.let {
+                            append(" · ")
+                            append(stringResource(R.string.group_play_voted_choice, it))
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                if (voting) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            }
         }
-        Text(
-            buildString {
-                append(pluralStringResource(R.plurals.group_play_voters_count, pk.totalVoters, pk.totalVoters))
-                pk.votedChoiceTitle?.let {
-                    append(" · ")
-                    append(stringResource(R.string.group_play_voted_choice, it))
-                }
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline
-        )
-        if (voting) CircularProgressIndicator(modifier = Modifier.width(16.dp).height(16.dp))
     }
 }

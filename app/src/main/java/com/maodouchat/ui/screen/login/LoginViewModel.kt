@@ -55,8 +55,29 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 服务端错误码 → 本地文案。
+     *
+     * 登录失败时服务端只回 `invalid credentials`（英文，且刻意不区分「账号不存在」与
+     * 「密码错误」，防账号枚举）。直接把原文弹给用户等于在中文界面里丢一句英文——
+     * 这里按 code 映射成本地文案，既保留防枚举语义，又不泄漏语言。
+     */
+    private fun serverCodeMessage(error: Throwable): String? {
+        val api = error as? com.maodouchat.core.model.ApiException ?: return null
+        return when (api.serverCode) {
+            "AUTH_INVALID" -> text(R.string.login_error_invalid_credentials)
+            "ACCOUNT_LOCKED" -> text(R.string.login_error_account_locked)
+            "EMAIL_DOMAIN_BLOCKED" -> text(R.string.login_error_domain_blocked)
+            "TOTP_REQUIRED" -> text(R.string.login_totp_required)
+            else -> when (api.statusCode) {
+                503 -> text(R.string.login_error_maintenance)
+                else -> null
+            }
+        }
+    }
+
     private fun userFacingError(error: Throwable, fallback: String): String =
-        error.toUserFacingMessage(
+        serverCodeMessage(error) ?: error.toUserFacingMessage(
             networkMessage = text(R.string.error_network),
             timeoutMessage = text(R.string.error_timeout),
             invalidResponseMessage = text(R.string.error_invalid_response),

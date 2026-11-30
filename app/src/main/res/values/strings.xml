@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">毛豆聊天</string>
     <string name="common_back">返回</string>
     <string name="common_cancel">取消</string>
@@ -858,6 +858,7 @@
     <string name="lock_auth_failed">验证失败，请重试</string>
     <string name="lock_auth_cancelled">验证已取消</string>
     <string name="lock_auth_unavailable">设备生物识别或锁屏凭据当前不可用</string>
+    <string name="lock_retry_action">重试验证</string>
     <string name="settings_app_lock">App 锁定</string>
     <string name="settings_app_lock_subtitle">冷启动或离开应用超时后，使用生物识别或设备密码解锁。开关仅本机（依赖本机生物识别）；超时档位可多端同步</string>
     <string name="settings_app_lock_unavailable">请先在系统设置中配置指纹、面容或锁屏密码</string>
@@ -1396,6 +1397,8 @@
     <string name="call_audio_route_wired">有线耳机</string>
     <string name="call_audio_route_earpiece">听筒</string>
     <string name="call_audio_route_speaker">扬声器</string>
+    <string name="call_audio_route_current">%1$s</string>
+    <string name="call_network_unstable">网络不稳定，通话质量可能受影响</string>
 
     <string name="settings_title">设置</string>
     <string name="settings_account_security">安全中心</string>
@@ -1740,6 +1743,27 @@
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>
     <string name="agent_input_hint">问本机助手…</string>
+    <string name="ai_status_thinking">正在思考…</string>
+    <string name="ai_status_online">端侧在线 · 隐私保护</string>
+    <string name="ai_session_started">已开启新会话</string>
+    <string name="ai_copied">已复制到剪贴板</string>
+    <string name="ai_thinking_bubble">毛豆正在思考…</string>
+    <string name="ai_tool_running">工具执行：%1$s（%2$s）</string>
+    <string name="ai_tool_internal">内部指令</string>
+    <string name="ai_welcome_title">毛豆智能助理</string>
+    <string name="ai_welcome_desc">端侧驱动的私人 AI 助手。支持聊天消息摘要、智能回复改写、本地文件检索以及多模态图片识别，数据绝不出境。</string>
+    <string name="ai_welcome_suggestion_summary">总结今天所有未读群消息</string>
+    <string name="ai_welcome_suggestion_polish">帮我润色一段得体的感谢回复</string>
+    <string name="ai_welcome_suggestion_files">检索最近收到的重要文件</string>
+    <string name="ai_welcome_suggestion_privacy">我的聊天数据是如何进行端侧加密的？</string>
+    <string name="ai_query_summary">总结今天所有未读群消息</string>
+    <string name="ai_query_polish">帮我润色一段得体的感谢回复</string>
+    <string name="ai_query_files">检索最近收到的重要文件</string>
+    <string name="ai_query_privacy">我的聊天数据是如何进行端侧加密的？</string>
+    <string name="ai_approval_operation">要执行的操作</string>
+    <string name="ai_approval_arguments">参数</string>
+    <string name="ai_approval_tool">工具：%1$s</string>
+    <string name="ai_approval_no_preview">该操作需要你确认后才会执行</string>
     <string name="agent_send">发送</string>
     <string name="agent_open">打开助手</string>
     <string name="agent_provider_title">本机模型</string>
@@ -2541,6 +2565,16 @@
     <string name="settings_secret_security_hint">密聊专属防护开关（仅本机生效）</string>
     <string name="login_register_closed">注册已关闭，请联系管理员</string>
     <string name="login_maintenance_mode">服务器维护中</string>
+    <string name="login_error_invalid_credentials">账号或密码错误</string>
+    <string name="login_error_account_locked">账号已被临时锁定，请稍后再试</string>
+    <string name="login_error_domain_blocked">该邮箱域名已被禁止注册</string>
+    <string name="login_error_maintenance">服务器维护中，请稍后再试</string>
+    <string name="login_advanced">高级</string>
+    <string name="login_advanced_server">当前服务器</string>
+    <string name="login_advanced_switch_server">切换服务器</string>
+    <string name="login_advanced_expand">展开高级设置</string>
+    <string name="login_advanced_collapse">收起高级设置</string>
+    <string name="login_advanced_default_hint">默认服务器由管理员配置；仅在自建部署时需要切换。</string>
     <string name="secret_chat_screenshot_burned">检测到截屏/录屏：已焚毁本机密聊解密缓存</string>
     <string name="chat_ai_conversation_profile">会话画像</string>
     <string name="chat_ai_conversation_profile_title">会话画像</string>
@@ -2712,4 +2746,30 @@
     <string name="settings_theme_color_recent">最近使用</string>
     <string name="settings_theme_color_presets">预设色板</string>
     <string name="settings_theme_color_pick">完成</string>
+    <!-- 群玩 MD3 重做：三态/可视化/无障碍新增 -->
+    <string name="group_play_loading">加载中…</string>
+    <string name="group_play_retry">重试</string>
+    <string name="group_play_percent_count" tools:ignore="PluralsCandidate">%1$d%% · %2$d 票</string>
+    <string name="group_play_ended_hint">投票已结束</string>
+    <string name="group_play_poll_create_subtitle">发起后可分享给群友参与</string>
+    <string name="group_play_poll_share_title">投票已创建，分享给群友</string>
+    <string name="group_play_poll_remove_option">删除选项 %1$d</string>
+    <string name="group_play_poll_empty_title">还没有投票</string>
+    <string name="group_play_checkin_streak_label">连续天数</string>
+    <string name="group_play_checkin_total_label">累计签到</string>
+    <string name="group_play_checkin_rank_label">今日排名</string>
+    <string name="group_play_checkin_empty_title">暂无签到排行</string>
+    <string name="group_play_checkin_empty_desc">签到后即可上榜</string>
+    <string name="group_play_pk_create_subtitle">选择两个阵营，群友投票</string>
+    <string name="group_play_pk_list_title">进行中的 PK</string>
+    <string name="group_play_pk_empty_title">还没有 PK</string>
+    <string name="group_play_pk_empty_desc">发起一个 PK 让群友投票</string>
+    <string name="group_play_chain_create_subtitle">定一个开头，群友依次接龙</string>
+    <string name="group_play_chain_list_title">接龙列表</string>
+    <string name="group_play_chain_empty_title">还没有接龙</string>
+    <string name="group_play_chain_empty_desc">发起接龙，让群友一起参与</string>
+    <string name="group_play_chain_progress">%1$d/%2$d 条</string>
+    <string name="group_play_chain_detail_title">接龙明细 %1$d/%2$d</string>
+    <string name="group_play_chain_detail_empty">还没有人接龙</string>
+    <string name="group_play_chain_ended">接龙已结束</string>
 </resources>

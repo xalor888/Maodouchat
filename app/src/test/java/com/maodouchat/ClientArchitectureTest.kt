@@ -678,7 +678,8 @@ class ClientArchitectureTest {
         "com/maodouchat/network/ApiService.kt" to 460,
         // 2026-10-19：本轮 feed 头部搜索筛选簇 + 尾部对话框簇抽出（ExploreFeedScreen 532 → 421）后
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/ui/screen/call/CallScreen.kt" to 451,
+        // 2026-11-30：CallScreen 四态重做，玻璃控件与音频路由/群网格抽到 CallScreenControls.kt（451 → 336 纯搬移+纯删行），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/security/SecureSessionManager.kt" to 451,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
@@ -686,6 +687,9 @@ class ClientArchitectureTest {
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
         // 与之并列 435 行的 CallViewModel 早已在表内）。
         "com/maodouchat/util/VoicePlayer.kt" to 422,
+        // 2026-11-30：CallScreen 缩小（451 → 336）后 MessagingV2Outbox（422）挤进前 20——按判据纳管，
+        // 上限=实测行数（两份 map 一起改）。
+        "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
         "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 291,
     )
 
@@ -958,7 +962,7 @@ class ClientArchitectureTest {
         "com/maodouchat/network/ApiService.kt" to 460,
         // 2026-10-19：本轮 feed 头部搜索筛选簇 + 尾部对话框簇抽出（ExploreFeedScreen 532 → 421）后
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/ui/screen/call/CallScreen.kt" to 451,
+        "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/security/SecureSessionManager.kt" to 451,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
@@ -966,6 +970,9 @@ class ClientArchitectureTest {
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
         // 与之并列 435 行的 CallViewModel 早已在表内）。
         "com/maodouchat/util/VoicePlayer.kt" to 422,
+        // 2026-11-30：CallScreen 缩小（451 → 336）后 MessagingV2Outbox（422）挤进前 20——按判据纳管，
+        // 上限=实测行数（两份 map 一起改）。
+        "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
         "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 291,
                 )
         assertEquals(currentCaps, frozenHotspotLineCaps, "热点文件上限被改动了——收紧可以，放宽不行")

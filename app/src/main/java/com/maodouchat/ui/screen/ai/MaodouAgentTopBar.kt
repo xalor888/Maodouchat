@@ -42,6 +42,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 @Composable
 internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
+    val sessionStartedMessage = stringResource(R.string.ai_session_started)
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -76,7 +77,9 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                         modifier = Modifier.semantics { heading() }
                     )
                     Text(
-                        if (running) "正在思考..." else "端侧在线 · 隐私保护",
+                        stringResource(
+                            if (running) R.string.ai_status_thinking else R.string.ai_status_online
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (running) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary
                     )
@@ -96,7 +99,7 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
             IconButton(
                 onClick = {
                     MaodouAgentService.newSession(context)
-                    Toast.makeText(context, "已开启新会话", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, sessionStartedMessage, Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.linearPressEffect()
             ) {

@@ -11,17 +11,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +39,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
@@ -153,16 +161,25 @@ fun PasscodeLockScreen(
     }
     LaunchedEffect(biometricPrompt) { launchAuthentication() }
 
+    val unlockLabel = stringResource(R.string.lock_unlock_action)
     Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            // 锁屏是整屏目的地：edge-to-edge 下不吃 inset，居中内容在大字号/横屏时会被状态栏
+            // 与手势条切掉。视觉保持克制——纯色底、无玻璃、无装饰动效。
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.graphicsLayer {
-                translationX = shakeOffset.value.dp.toPx()
-            }
+            modifier = Modifier
+                .padding(horizontal = 32.dp)
+                .graphicsLayer {
+                    translationX = shakeOffset.value.dp.toPx()
+                }
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -189,10 +206,34 @@ fun PasscodeLockScreen(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Button(onClick = ::launchAuthentication, enabled = !isAuthenticating) {
-                Icon(Icons.Outlined.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+            Button(
+                onClick = ::launchAuthentication,
+                enabled = !isAuthenticating,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = unlockLabel }
+            ) {
+                if (isAuthenticating) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp)
+                    )
+                } else {
+                    Icon(Icons.Outlined.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
                 Spacer(modifier = Modifier.size(8.dp))
-                Text(stringResource(R.string.lock_unlock_action))
+                Text(unlockLabel)
+            }
+            // 认证失败/取消后必须有一条明确的「再来一次」路径：系统弹窗关掉后，
+            // 之前只剩同一个按钮且看不出是重试。
+            if (errorMessage != null && !isAuthenticating) {
+                TextButton(
+                    onClick = ::launchAuthentication,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.lock_retry_action), color = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }

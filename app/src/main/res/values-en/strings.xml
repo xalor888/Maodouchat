@@ -876,6 +876,7 @@
     <string name="lock_auth_failed">Authentication failed. Try again.</string>
     <string name="lock_auth_cancelled">Authentication canceled</string>
     <string name="lock_auth_unavailable">Biometrics or device credentials are currently unavailable</string>
+    <string name="lock_retry_action">Try again</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_subtitle">Use biometrics or device credentials after a cold start or timeout. The on/off switch is device-local; the timeout preference can sync</string>
     <string name="settings_app_lock_unavailable">Set up a fingerprint, face, or device screen lock in system settings first</string>
@@ -1415,6 +1416,8 @@
     <string name="call_audio_route_wired">Wired headset</string>
     <string name="call_audio_route_earpiece">Earpiece</string>
     <string name="call_audio_route_speaker">Speaker</string>
+    <string name="call_audio_route_current">%1$s</string>
+    <string name="call_network_unstable">Network unstable, call quality may drop</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_account_security">Security Center</string>
@@ -1760,6 +1763,27 @@
     <string name="agent_reject">Reject</string>
     <string name="agent_approve">Approve</string>
     <string name="agent_input_hint">Ask the on-device assistant…</string>
+    <string name="ai_status_thinking">Thinking…</string>
+    <string name="ai_status_online">On-device · Private</string>
+    <string name="ai_session_started">New session started</string>
+    <string name="ai_copied">Copied to clipboard</string>
+    <string name="ai_thinking_bubble">Maodou is thinking…</string>
+    <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>
+    <string name="ai_tool_internal">internal command</string>
+    <string name="ai_welcome_title">Maodou Assistant</string>
+    <string name="ai_welcome_desc">A private AI assistant that runs on your device. Summarize chats, rewrite replies, search local files and read images — your data never leaves the device.</string>
+    <string name="ai_welcome_suggestion_summary">Summarize today\'s unread group messages</string>
+    <string name="ai_welcome_suggestion_polish">Polish a gracious thank-you reply for me</string>
+    <string name="ai_welcome_suggestion_files">Find important files I received recently</string>
+    <string name="ai_welcome_suggestion_privacy">How is my chat data encrypted on device?</string>
+    <string name="ai_query_summary">Summarize today\'s unread group messages</string>
+    <string name="ai_query_polish">Polish a gracious thank-you reply for me</string>
+    <string name="ai_query_files">Find important files I received recently</string>
+    <string name="ai_query_privacy">How is my chat data encrypted on device?</string>
+    <string name="ai_approval_operation">Operation to run</string>
+    <string name="ai_approval_arguments">Arguments</string>
+    <string name="ai_approval_tool">Tool: %1$s</string>
+    <string name="ai_approval_no_preview">This action will run only after you confirm</string>
     <string name="agent_send">Send</string>
     <string name="agent_open">Open assistant</string>
     <string name="agent_provider_title">On-device model</string>
@@ -2613,6 +2637,16 @@
     <string name="chat_ai_weekly_report_title">Weekly report</string>
     <string name="chat_open_link_failed">Unable to open link</string>
     <string name="login_maintenance_mode">Server under maintenance</string>
+    <string name="login_error_invalid_credentials">Incorrect account or password</string>
+    <string name="login_error_account_locked">Account temporarily locked, try again later</string>
+    <string name="login_error_domain_blocked">This email domain cannot register</string>
+    <string name="login_error_maintenance">Server under maintenance, try again later</string>
+    <string name="login_advanced">Advanced</string>
+    <string name="login_advanced_server">Current server</string>
+    <string name="login_advanced_switch_server">Switch server</string>
+    <string name="login_advanced_expand">Show advanced settings</string>
+    <string name="login_advanced_collapse">Hide advanced settings</string>
+    <string name="login_advanced_default_hint">The default server is configured by the admin; switch only for self-hosted deployments.</string>
     <string name="login_register_closed">Registration is closed, please contact the administrator</string>
     <string name="notification_announcement_title">System announcement</string>
     <string name="secret_chat_ai_blocked">AI features are not available in secret chats (prevents plaintext leakage)</string>
@@ -2748,4 +2782,30 @@
     <string name="settings_theme_color_recent">Recently used</string>
     <string name="settings_theme_color_presets">Preset palette</string>
     <string name="settings_theme_color_pick">Done</string>
+    <!-- Group play MD3 rework: states / visualization / a11y -->
+    <string name="group_play_loading">Loading…</string>
+    <string name="group_play_retry">Retry</string>
+    <string name="group_play_percent_count" tools:ignore="PluralsCandidate">%1$d%% · %2$d votes</string>
+    <string name="group_play_ended_hint">Poll ended</string>
+    <string name="group_play_poll_create_subtitle">Share with the group after creating</string>
+    <string name="group_play_poll_share_title">Poll created — share it</string>
+    <string name="group_play_poll_remove_option">Remove option %1$d</string>
+    <string name="group_play_poll_empty_title">No polls yet</string>
+    <string name="group_play_checkin_streak_label">Streak</string>
+    <string name="group_play_checkin_total_label">Total</string>
+    <string name="group_play_checkin_rank_label">Today</string>
+    <string name="group_play_checkin_empty_title">No check-in ranking</string>
+    <string name="group_play_checkin_empty_desc">Check in to join the ranking</string>
+    <string name="group_play_pk_create_subtitle">Pick two sides, let the group vote</string>
+    <string name="group_play_pk_list_title">Active PKs</string>
+    <string name="group_play_pk_empty_title">No PKs yet</string>
+    <string name="group_play_pk_empty_desc">Start a PK for the group to vote on</string>
+    <string name="group_play_chain_create_subtitle">Set a start, let the group chain on</string>
+    <string name="group_play_chain_list_title">Chains</string>
+    <string name="group_play_chain_empty_title">No chains yet</string>
+    <string name="group_play_chain_empty_desc">Start a chain for the group</string>
+    <string name="group_play_chain_progress">%1$d/%2$d</string>
+    <string name="group_play_chain_detail_title">Chain %1$d/%2$d</string>
+    <string name="group_play_chain_detail_empty">No entries yet</string>
+    <string name="group_play_chain_ended">Chain ended</string>
 </resources>
