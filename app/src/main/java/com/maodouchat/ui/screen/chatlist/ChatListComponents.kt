@@ -192,7 +192,7 @@ internal fun ChatListItem(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = formattedTime,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = ChatListTimeStyle,
                     color = if (hasUnread && !chat.notificationsMuted) {
                         MaterialTheme.colorScheme.primary
                     } else {

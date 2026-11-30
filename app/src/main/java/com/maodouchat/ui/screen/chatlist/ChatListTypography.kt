@@ -16,3 +16,6 @@ internal val ChatListSubtitleStyle = TextStyle(fontSize = 16.sp, lineHeight = 20
 
 /** 标题 17dp（TG `ui/Cells/DialogCell.java:1252`）；加粗字重见 TG `ui/ActionBar/Theme.java:7812`。 */
 internal val ChatListTitleStyle = TextStyle(fontSize = 17.sp, lineHeight = 20.sp)
+
+/** 时间戳 12dp（TG `ui/ActionBar/Theme.java:7897`）。 */
+internal val ChatListTimeStyle = TextStyle(fontSize = 12.sp, lineHeight = 14.sp)
