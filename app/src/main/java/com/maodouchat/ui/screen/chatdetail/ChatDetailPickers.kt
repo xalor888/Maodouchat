@@ -32,7 +32,7 @@ internal class ChatDetailPickers(
     val video: ActivityResultLauncher<String>,
     val file: ActivityResultLauncher<Array<String>>,
     val gif: ActivityResultLauncher<Array<String>>,
-    val gifMediaPermission: ActivityResultLauncher<String>,
+    val gifMediaPermission: ActivityResultLauncher<Array<String>>,
     val recordAudioPermission: ActivityResultLauncher<String>,
     val voiceCallPermission: ActivityResultLauncher<String>,
     val videoCallPermission: ActivityResultLauncher<Array<String>>,
@@ -110,7 +110,7 @@ internal fun rememberChatDetailPickers(
     }
 
     val gifMediaPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
+        contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { /* GifSearchDialog reloads when recomposed after grant */ }
 
     val recordAudioPermissionLauncher = rememberLauncherForActivityResult(

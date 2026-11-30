@@ -1,7 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import android.annotation.SuppressLint
-import android.Manifest
 import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -250,12 +249,9 @@ internal fun ChatDetailUpperDialogHost(
             },
             onBrowseFiles = { pickers.gif.launch(arrayOf("image/gif")) },
             onRequestPermission = {
-                val permission = if (android.os.Build.VERSION.SDK_INT >= 33) {
-                    Manifest.permission.READ_MEDIA_IMAGES
-                } else {
-                    Manifest.permission.READ_EXTERNAL_STORAGE
-                }
-                pickers.gifMediaPermission.launch(permission)
+                pickers.gifMediaPermission.launch(
+                    com.maodouchat.util.GifLibrary.requiredReadPermissions()
+                )
             },
             onDismiss = { aiPanels.showGifSearch = false }
         )
