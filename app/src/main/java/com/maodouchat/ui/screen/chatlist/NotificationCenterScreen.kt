@@ -76,6 +76,7 @@ fun NotificationCenterScreen(
     val groups = remember(filteredItems) { filteredItems.groupByDay() }
     val unreadCount = items.count { !it.read }
     val showSearch = items.size >= 5
+    androidx.compose.runtime.LaunchedEffect(showSearch) { if (!showSearch) searchQuery = "" }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -179,7 +180,6 @@ fun NotificationCenterScreen(
             }
         }
     }
-
     NotificationCenterDialogs(
         showClearConfirm = showClearConfirm,
         clearChatId = clearChatId,
