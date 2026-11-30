@@ -62,6 +62,9 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
     val closablePollIds: StateFlow<Set<String>> = _closablePollIds.asStateFlow()
     private val _closingPollId = MutableStateFlow<String?>(null)
     val closingPollId: StateFlow<String?> = _closingPollId.asStateFlow()
+    /** 每次发起投票 +1；供卡片在请求结束后（即使 Compose 没看到 voting=true）回滚乐观选中。 */
+    private val _voteAttempt = MutableStateFlow(0)
+    val voteAttempt: StateFlow<Int> = _voteAttempt.asStateFlow()
     // 1.314：i18n —— 用资源字符串替代硬编码中文错误文案
 
     init {
@@ -182,6 +185,7 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
 
     fun vote(pollId: String, indexes: List<Int>) {
         if (_uiState.value.votingPollId != null) return
+        _voteAttempt.value += 1
         _uiState.value = _uiState.value.copy(votingPollId = pollId, error = null, notice = null)
         viewModelScope.launch {
             val result = GroupPollNetworkRepository().votePoll(authToken(), pollId, indexes)
@@ -226,6 +230,7 @@ fun GroupPollScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val closablePollIds by viewModel.closablePollIds.collectAsStateWithLifecycle()
     val closingPollId by viewModel.closingPollId.collectAsStateWithLifecycle()
+    val voteAttempt by viewModel.voteAttempt.collectAsStateWithLifecycle()
 
     GroupPlayScaffold(
         title = stringResource(R.string.group_play_poll_title),
@@ -346,6 +351,7 @@ fun GroupPollScreen(
             PollCard(
                 poll = poll,
                 voting = state.votingPollId == poll.id,
+                voteAttempt = voteAttempt,
                 onVote = { indexes -> viewModel.vote(poll.id, indexes) },
                 canClose = poll.id in closablePollIds,
                 closing = closingPollId == poll.id,

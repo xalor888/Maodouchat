@@ -31,21 +31,17 @@ import com.maodouchat.domain.groups.PollListItem
 internal fun PollCard(
     poll: PollListItem,
     voting: Boolean,
+    voteAttempt: Int = 0,
     onVote: (List<Int>) -> Unit,
     canClose: Boolean,
     closing: Boolean,
     onClose: () -> Unit,
 ) {
     var pendingSelection by remember(poll.id, poll.myVotes) { mutableStateOf(poll.myVotes.toSet()) }
-    var voteWasInFlight by remember(poll.id) { mutableStateOf(false) }
-    LaunchedEffect(voting) {
-        if (voting) {
-            voteWasInFlight = true
-        } else if (voteWasInFlight) {
-            // 请求结束而 myVotes 没变（失败）：撤销乐观选中，避免「看起来已投」。
-            pendingSelection = poll.myVotes.toSet()
-            voteWasInFlight = false
-        }
+    // 断网时请求可能在一帧内就失败，Compose 观察不到 voting=true；用投票序号兜底，
+    // 只要一次投票已结束且不在进行中，就恢复服务端快照（成功路径由 myVotes 变化刷新）。
+    LaunchedEffect(voteAttempt, voting, poll.myVotes) {
+        if (!voting) pendingSelection = poll.myVotes.toSet()
     }
     GroupPlayCard(
         title = poll.question,

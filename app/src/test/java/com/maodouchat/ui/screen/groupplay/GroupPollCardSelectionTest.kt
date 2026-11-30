@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +31,7 @@ class GroupPollCardSelectionTest {
     @Test
     fun `failed multi vote rolls the optimistic selection back`() {
         var voting by mutableStateOf(false)
+        var voteAttempt by mutableStateOf(0)
         val votes = mutableListOf<List<Int>>()
         val poll = PollListItem(
             id = "p1",
@@ -47,6 +49,7 @@ class GroupPollCardSelectionTest {
             PollCard(
                 poll = poll,
                 voting = voting,
+                voteAttempt = voteAttempt,
                 onVote = { votes += it },
                 canClose = false,
                 closing = false,
@@ -61,6 +64,43 @@ class GroupPollCardSelectionTest {
         // 模拟父层把投票置为进行中，再以失败结束（poll.myVotes 仍为 [0]）。
         compose.runOnIdle { voting = true }
         compose.runOnIdle { voting = false }
+
+        compose.onNodeWithText("B").assertIsNotSelected()
+    }
+
+    @Test
+    fun `failed vote rolls back even when the voting frame is skipped`() {
+        var voteAttempt by mutableStateOf(0)
+        val poll = PollListItem(
+            id = "p2",
+            question = "Q",
+            options = listOf("A", "B"),
+            multi = true,
+            anonymous = false,
+            closed = false,
+            counts = listOf(1, 0),
+            totalVoters = 1,
+            myVotes = listOf(0),
+        )
+
+        compose.setContent {
+            PollCard(
+                poll = poll,
+                voting = false,
+                voteAttempt = voteAttempt,
+                onVote = {},
+                canClose = false,
+                closing = false,
+                onClose = {},
+            )
+        }
+
+        compose.onNodeWithText("B").performClick()
+        compose.onNodeWithText("B").assertIsSelected()
+
+        // 断网：ViewModel 的 voting=true 与 false 落在同一帧，Compose 只看到 false，
+        // 但投票序号已递增——仍必须回滚。
+        compose.runOnIdle { voteAttempt = 1 }
 
         compose.onNodeWithText("B").assertIsNotSelected()
     }
