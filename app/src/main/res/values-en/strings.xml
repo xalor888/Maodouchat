@@ -362,7 +362,7 @@
     <string name="chat_online">Online</string>
     <string name="chat_offline">Offline</string>
     <string name="chat_scroll_to_latest">Jump to latest</string>
-    <string name="chat_draft_prefix">Draft</string>
+    <string name="chat_draft_prefix">Draft · </string>
     <string name="chat_scheduled_list_preview" tools:ignore="PluralsCandidate">%1$d scheduled to send</string>
     <string name="chat_clear_draft">Clear draft</string>
     <string name="chat_draft_restored">Restored your previous draft</string>
