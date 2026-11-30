@@ -28,11 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import com.maodouchat.ui.component.mochi.MaodouButton
-import com.maodouchat.ui.component.mochi.MaodouButtonStyle
-import com.maodouchat.ui.component.mochi.MaodouProgressRing
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +53,13 @@ import com.maodouchat.R
 import com.maodouchat.core.model.ExplorePublicProfilePolicy
 import com.maodouchat.core.model.PublicProfileData
 import com.maodouchat.data.repository.PublicServerInfoRepository
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
+import com.maodouchat.ui.component.mochi.MaodouToastHost
+import com.maodouchat.ui.component.mochi.rememberMaodouToastState
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.TextHint
-import kotlinx.coroutines.launch
 
 /**
  * 外部用户详情页 — 类似 t.me 的个人主页
@@ -76,8 +74,7 @@ fun PublicProfileScreen(
     onStartChat: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastState = rememberMaodouToastState()
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
 
@@ -134,7 +131,6 @@ fun PublicProfileScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.public_profile_title)) },
@@ -183,7 +179,7 @@ fun PublicProfileScreen(
                         onCopyLink = {
                             @Suppress("DEPRECATION")
                             clipboard.setText(AnnotatedString(profileLink))
-                            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.public_profile_link_copied)) }
+                            toastState.show(context.getString(R.string.public_profile_link_copied))
                         },
                         onShare = {
                             val sendIntent = Intent().apply {
@@ -196,6 +192,10 @@ fun PublicProfileScreen(
                     )
                 }
             }
+            MaodouToastHost(
+                state = toastState,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }
