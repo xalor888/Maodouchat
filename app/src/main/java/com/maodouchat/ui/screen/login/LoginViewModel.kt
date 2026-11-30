@@ -168,12 +168,20 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 try {
                     AuthNetworkRepository().resetPassword(state.email, state.code, state.password).fold(
                         onSuccess = {
+                            // 旧验证码倒计时协程仍在跑的话，切回找回页会看到上一轮的秒数。
+                            countdownJob?.cancel()
+                            countdownJob = null
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
                                     selectedTab = 0,
                                     code = "",
                                     password = "",
+                                    passwordConfirm = "",
+                                    totpCode = "",
+                                    requiresTotp = false,
+                                    codeSent = false,
+                                    codeCountdown = 0,
                                     infoMessage = text(R.string.login_reset_success),
                                     errorMessage = null
                                 )
