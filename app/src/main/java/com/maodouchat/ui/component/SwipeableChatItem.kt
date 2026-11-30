@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -66,6 +67,14 @@ import kotlin.math.abs
  * **item 宽度**上（即整行宽度），不是滑动动作块的宽度。
  */
 private const val SWIPE_THRESHOLD_RATIO = 0.45f
+
+/**
+ * 滑动逃逸速度：3500 px/s。
+ *
+ * TG `ui/DialogsActivity.java:2687` 的 `getSwipeEscapeVelocity` 返回 `3500`——松手瞬间的横向速度
+ * 超过该值即判定为「甩动成功」，即使位移没过阈值也算触发。
+ */
+private const val SWIPE_ESCAPE_VELOCITY = 3500f
 
 /**
  * Telegram-style swipeable chat row with Material 3 semantic colors:
@@ -106,6 +115,7 @@ fun SwipeableChatItem(
 
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val velocityTracker = remember { VelocityTracker() }
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val motion = LocalMotionSettings.current
@@ -163,15 +173,20 @@ fun SwipeableChatItem(
                 onDragStart = {
                     dragSnapJob?.cancel()
                     settleJob?.cancel()
+                    velocityTracker.resetTracking()
                 },
                 onDragEnd = {
                     dragSnapJob?.cancel()
                     val x = offset.value
                     val threshold = settleThresholdPx()
+                    val flingVelocity = velocityTracker.calculateVelocity().x
+                    val flung = abs(flingVelocity) > SWIPE_ESCAPE_VELOCITY
                     when {
                         x <= -fullDeleteThreshold -> fireAndClose { latestOnDelete() }
                         x < -threshold -> settle(-openLeftRevealPx)
                         x > threshold -> settle(openRightRevealPx)
+                        flung && x < 0f -> settle(-openLeftRevealPx)
+                        flung && x > 0f -> settle(openRightRevealPx)
                         else -> close()
                     }
                     crossedSettleThreshold = false
@@ -183,6 +198,7 @@ fun SwipeableChatItem(
                 }
             ) { change, dragAmount ->
                 change.consume()
+                velocityTracker.addPosition(change.uptimeMillis, change.position)
                 val next = (offset.value + dragAmount).coerceIn(
                     -openLeftRevealPx * 1.08f,
                     openRightRevealPx * 1.08f
