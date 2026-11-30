@@ -1,15 +1,13 @@
 package com.maodouchat.ui.screen.chatlist
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -19,6 +17,7 @@ import com.maodouchat.domain.conversation.NotifFilter
 import com.maodouchat.domain.conversation.relativeTimeBucket
 import com.maodouchat.domain.messaging.StringBucket
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NotificationFilterStrip(
     selected: NotifFilter,
@@ -34,10 +33,10 @@ internal fun NotificationFilterStrip(
         NotifFilter.POST_INTERACTION to stringResource(R.string.notif_center_filter_social),
         NotifFilter.FRIEND_REQUEST to stringResource(R.string.notif_center_filter_friends)
     )
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
+    FlowRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         options.forEach { (filter, label) ->
             FilterChip(
