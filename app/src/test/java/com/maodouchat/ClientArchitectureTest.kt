@@ -163,6 +163,8 @@ class ClientArchitectureTest {
      */
     private val uiImportAllowedFromOutsideUi: Map<String, String> = mapOf(
         "com/maodouchat/MainActivity.kt" to "入口 Activity，承载 UI 是其职责",
+        "com/maodouchat/widget/ConversationWidgetConfigActivity.kt" to
+            "小组件配置入口 Activity，需复用应用锁 Composable 门禁",
         "com/maodouchat/navigation/CallDestinations.kt" to
             "导航图注册点必须引用 Composable 屏幕",
         "com/maodouchat/navigation/ExploreDestinations.kt" to
