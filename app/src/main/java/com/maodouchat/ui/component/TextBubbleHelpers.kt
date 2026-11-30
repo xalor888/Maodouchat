@@ -55,7 +55,9 @@ internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): an
     val base = if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent
     else com.maodouchat.ui.theme.LocalBubbleShapes.current.received
     val rounded = base as? androidx.compose.foundation.shape.RoundedCornerShape ?: return base
-    val tight = androidx.compose.foundation.shape.CornerSize(4.5.dp)
+    // TG：ChatMessageCell.java:11007 `nearRad = Math.min(dp(3), rad)`——rad 恒 ≥ 14dp，
+    // 所以贴近角取 3dp（此前是 4.5dp）
+    val tight = androidx.compose.foundation.shape.CornerSize(3.dp)
     return if (isOwnMessage) {
         androidx.compose.foundation.shape.RoundedCornerShape(
             topStart = rounded.topStart,
