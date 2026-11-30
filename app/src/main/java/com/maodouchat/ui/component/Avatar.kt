@@ -44,7 +44,7 @@ import com.maodouchat.ui.theme.Surface
 enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
     SM(36.dp, 14.sp),
     MD(48.dp, 18.sp),
-    /** 会话列表头像：Murexide ConversationItem 为 52.dp。 */
+    /** 会话列表头像 52.dp：TG 默认两行布局 `ui/Cells/DialogCell.java:2472`（三行布局才是 56.dp）；Murexide ConversationItem 同为 52.dp。 */
     CHAT_LIST(52.dp, 19.sp),
     LG(64.dp, 24.sp)
 }
