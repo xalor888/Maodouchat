@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.ui.component.OwnerScopedImageKeys
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
@@ -121,8 +122,9 @@ internal fun CompactComposer(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(
+            MaodouButton(
                 onClick = onCollapse,
+                style = MaodouButtonStyle.Text,
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
                 Text(stringResource(R.string.common_close), color = MaterialTheme.colorScheme.onSurfaceVariant)

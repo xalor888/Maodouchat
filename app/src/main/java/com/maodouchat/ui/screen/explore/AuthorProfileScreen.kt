@@ -38,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -119,7 +118,7 @@ fun AuthorProfileScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
                         )
                         if (state.author == null && state.posts.isEmpty()) {
-                            TextButton(onClick = { viewModel.load(authorId) }) {
+                            MaodouButton(onClick = { viewModel.load(authorId) }, style = MaodouButtonStyle.Text) {
                                 Text(stringResource(R.string.empty_state_retry))
                             }
                         }
@@ -166,13 +165,14 @@ fun AuthorProfileScreen(
                             }
                             if (author.id != state.currentUserId) {
                                 Column(horizontalAlignment = Alignment.End) {
-                                    TextButton(onClick = { onOpenChat(author.id) }) {
+                                    MaodouButton(onClick = { onOpenChat(author.id) }, style = MaodouButtonStyle.Text) {
                                         Text(stringResource(R.string.explore_author_chat), color = MaterialTheme.colorScheme.primary)
                                     }
                                     // 1.287：拉黑/解除拉黑（信息气泡复用 infoMessage 显示）
-                                    TextButton(
+                                    MaodouButton(
                                         onClick = { viewModel.toggleBlock(author.id) },
-                                        enabled = !state.isBlocking
+                                        enabled = !state.isBlocking,
+                                        style = MaodouButtonStyle.Text
                                     ) {
                                         Text(
                                             if (state.isBlocked) stringResource(R.string.explore_author_unblock)
@@ -261,7 +261,7 @@ fun AuthorProfileScreen(
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(onClick = { viewModel.toggleLike(post) }, enabled = post.id !in state.updatingPostIds) {
+                                    MaodouButton(onClick = { viewModel.toggleLike(post) }, enabled = post.id !in state.updatingPostIds, style = MaodouButtonStyle.Text) {
                                         Icon(
                                             imageVector = if (post.likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = stringResource(R.string.explore_like),
@@ -271,7 +271,7 @@ fun AuthorProfileScreen(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.likeCount.toString())
                                     }
-                                    TextButton(onClick = { onOpenPost(post.id) }) {
+                                    MaodouButton(onClick = { onOpenPost(post.id) }, style = MaodouButtonStyle.Text) {
                                         Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.commentCount.toString())
@@ -284,9 +284,10 @@ fun AuthorProfileScreen(
             }
             if (state.hasMore || state.isLoadingMore) {
                 item(key = "author_load_more", contentType = "loading") {
-                    TextButton(
+                    MaodouButton(
                         onClick = { viewModel.loadMore(authorId) },
                         enabled = state.hasMore && !state.isLoadingMore,
+                        style = MaodouButtonStyle.Text,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isLoadingMore) {

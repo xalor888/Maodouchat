@@ -34,8 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import com.maodouchat.ui.component.mochi.MaodouProgressRing
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +56,9 @@ import com.maodouchat.domain.conversation.ExploreSearchPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.SearchHighlightAccent
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
@@ -159,9 +160,10 @@ internal fun CommentsDialog(
                         ) {
                             if (hasMore || isLoadingOlder) {
                                 item(key = "older_comments", contentType = "loading") {
-                                    TextButton(
+                                    MaodouButton(
                                         onClick = onLoadOlder,
                                         enabled = hasMore && !isLoadingOlder,
+                                        style = MaodouButtonStyle.Text,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         if (isLoadingOlder) {
@@ -287,8 +289,9 @@ internal fun CommentsDialog(
                                             }
                                         }
                                         // 1.76：回复该评论
-                                        TextButton(
+                                        MaodouButton(
                                             onClick = { onReplyComment(comment) },
+                                            style = MaodouButtonStyle.Text,
                                             modifier = Modifier.height(28.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
@@ -299,8 +302,9 @@ internal fun CommentsDialog(
                                             )
                                         }
                                         // 1.92：复制评论文本
-                                        TextButton(
+                                        MaodouButton(
                                             onClick = { onCopyComment(comment) },
+                                            style = MaodouButtonStyle.Text,
                                             modifier = Modifier.height(28.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
@@ -336,7 +340,7 @@ internal fun CommentsDialog(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        TextButton(onClick = onClearReply) {
+                        MaodouButton(onClick = onClearReply, style = MaodouButtonStyle.Text) {
                             Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                         }
                     }
@@ -361,7 +365,7 @@ internal fun CommentsDialog(
                     }
                 }
             }
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+            MaodouButton(onClick = onDismiss, style = MaodouButtonStyle.Text, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.explore_close))
             }
         }

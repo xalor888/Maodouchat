@@ -15,8 +15,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import com.maodouchat.ui.component.mochi.MaodouProgressRing
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 
 // 1.97：详情页评论输入条（支持回复目标提示条，复用 sendComment/回复状态）
@@ -59,7 +60,7 @@ internal fun CommentComposerBar(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
-                TextButton(onClick = onClearReply) {
+                MaodouButton(onClick = onClearReply, style = MaodouButtonStyle.Text) {
                     Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
             }

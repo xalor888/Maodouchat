@@ -35,12 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.maodouchat.ui.component.mochi.MaodouButton
-import com.maodouchat.ui.component.mochi.MaodouButtonStyle
-import com.maodouchat.ui.component.mochi.MaodouChip
-import com.maodouchat.ui.component.mochi.MaodouEmptyState
-import com.maodouchat.ui.component.mochi.MaodouProgressRing
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,6 +63,11 @@ import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouChip
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -284,8 +283,9 @@ fun MomentsScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(post.commentCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Spacer(modifier = Modifier.weight(1f))
-                                    TextButton(
+                                    MaodouButton(
                                         onClick = { onOpenAuthor(post.author.id) },
+                                        style = MaodouButtonStyle.Text,
                                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) { Text(stringResource(R.string.explore_author_home)) }
                                 }
