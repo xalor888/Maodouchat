@@ -1,8 +1,6 @@
 package com.maodouchat.ui.layout
 
-import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
 
 /**
@@ -62,10 +60,6 @@ fun windowWidthClassFor(widthDp: Int): WindowWidthClass = when {
     widthDp < WindowWidthClassThresholds.EXPANDED_MIN_WIDTH_DP -> WindowWidthClass.Medium
     else -> WindowWidthClass.Expanded
 }
-
-/** [windowWidthClassFor] 的 Dp 版本。 */
-fun windowWidthClassFor(width: Dp): WindowWidthClass =
-    windowWidthClassFor(width.value.roundToInt())
 
 /**
  * 有效宽度分级 = 纯宽度分级 + 「手机横屏降级」。
