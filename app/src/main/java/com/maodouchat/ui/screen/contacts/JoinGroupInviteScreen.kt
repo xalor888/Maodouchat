@@ -3,7 +3,6 @@ package com.maodouchat.ui.screen.contacts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -26,6 +25,9 @@ import com.maodouchat.domain.groups.JoinGroupInviteResult
 import com.maodouchat.domain.groups.JoinGroupInviteUseCase
 import com.maodouchat.data.repository.ContactNetworkRepository
 import com.maodouchat.security.BackgroundSessionGate
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.groups.Feedback
 import com.maodouchat.domain.contacts.QrScanFeedbackLabelKind
@@ -92,7 +94,10 @@ fun JoinGroupInviteScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.contacts_joining_group)) },
                 navigationIcon = {
-                    TextButton(onClick = onBack) {
+                    MaodouButton(
+                        onClick = onBack,
+                        style = MaodouButtonStyle.Text,
+                    ) {
                         Text(stringResource(R.string.common_back))
                     }
                 },
@@ -124,10 +129,10 @@ fun JoinGroupInviteScreen(
 
     if (!loading && joinedChatId != null) {
         val chatId = joinedChatId!!
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = onBack,
-            title = { Text(stringResource(R.string.contacts_joined_group)) },
-            text = {
+            title = stringResource(R.string.contacts_joined_group),
+            content = {
                 Text(joinedTitle ?: stringResource(R.string.chat_group))
             },
             confirmButton = {
@@ -142,13 +147,13 @@ fun JoinGroupInviteScreen(
             },
         )
     } else if (!loading && errorMessage != null) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = onBack,
-            title = { Text(stringResource(R.string.contacts_cannot_join_group)) },
-            text = { Text(errorMessage.orEmpty()) },
+            title = stringResource(R.string.contacts_cannot_join_group),
+            message = errorMessage.orEmpty(),
             confirmButton = {
                 TextButton(onClick = onBack) {
-                    Text(stringResource(R.string.chat_acknowledge))
+                    Text(stringResource(R.string.chat_acknowledge), color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                 }
             },
         )

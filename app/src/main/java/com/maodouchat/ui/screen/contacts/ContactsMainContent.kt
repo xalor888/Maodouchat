@@ -6,17 +6,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,9 +42,35 @@ import com.maodouchat.core.model.User
 import com.maodouchat.domain.contacts.ContactsUiState
 import com.maodouchat.domain.contacts.FriendRequestItem
 import com.maodouchat.domain.contacts.GroupInviteItem
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.PullToRefreshLayout
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionSettings
+
+/**
+ * 通讯录空态图标。
+ *
+ * 与设置页 / 会话列表空态同一套：单色图标 + `onSurfaceVariant`，尺寸走 [MaodouDesign.Size.iconLarge]。
+ */
+@Composable
+internal fun ContactsEmptyStateIcon(type: EmptyStateType) {
+    val vector = when (type) {
+        EmptyStateType.SEARCH -> Icons.Outlined.SearchOff
+        EmptyStateType.CONTACTS -> Icons.Outlined.Inbox
+        EmptyStateType.MOMENTS -> Icons.Outlined.Inbox
+        EmptyStateType.CHAT_LIST -> Icons.Outlined.Inbox
+        EmptyStateType.NETWORK_ERROR -> Icons.Outlined.Inbox
+        EmptyStateType.GENERIC -> Icons.Outlined.Inbox
+    }
+    Icon(
+        imageVector = vector,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(MaodouDesign.Size.iconLarge),
+    )
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -162,30 +195,55 @@ internal fun ContactsMainListArea(
                 if (state.filteredContacts.isEmpty()) {
                     item(key = "empty", contentType = "empty") {
                         when {
-                            requestQuery.isNotEmpty() -> EmptyState(
-                                type = EmptyStateType.SEARCH,
+                            requestQuery.isNotEmpty() -> MaodouEmptyState(
                                 title = stringResource(R.string.contacts_no_matching_users),
-                                subtitle = stringResource(R.string.chat_empty_search_subtitle),
-                                actionText = stringResource(R.string.common_clear),
-                                onAction = onClearSearch,
+                                message = stringResource(R.string.chat_empty_search_subtitle),
+                                icon = { ContactsEmptyStateIcon(EmptyStateType.SEARCH) },
+                                action = {
+                                    MaodouButton(
+                                        onClick = onClearSearch,
+                                        style = MaodouButtonStyle.Tonal,
+                                    ) {
+                                        Text(stringResource(R.string.common_clear))
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            state.onlineOnly && state.contacts.isNotEmpty() -> EmptyState(
+                            state.onlineOnly && state.contacts.isNotEmpty() -> MaodouEmptyState(
                                 title = stringResource(R.string.contacts_online_empty),
-                                subtitle = stringResource(R.string.contacts_filter_online_only),
-                                type = EmptyStateType.CONTACTS,
-                                actionText = stringResource(R.string.contacts_show_all),
-                                onAction = onShowAllOnline,
+                                message = stringResource(R.string.contacts_filter_online_only),
+                                icon = { ContactsEmptyStateIcon(EmptyStateType.CONTACTS) },
+                                action = {
+                                    MaodouButton(
+                                        onClick = onShowAllOnline,
+                                        style = MaodouButtonStyle.Tonal,
+                                    ) {
+                                        Text(stringResource(R.string.contacts_show_all))
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            else -> EmptyState(
+                            else -> MaodouEmptyState(
                                 title = stringResource(R.string.contacts_empty_title),
-                                subtitle = stringResource(R.string.contacts_empty_subtitle),
-                                type = EmptyStateType.CONTACTS,
-                                actionText = stringResource(R.string.contacts_empty_action_search),
-                                onAction = onAddContact,
-                                secondaryActionText = stringResource(R.string.contacts_empty_action_scan),
-                                onSecondaryAction = onOpenScan,
+                                message = stringResource(R.string.contacts_empty_subtitle),
+                                icon = { ContactsEmptyStateIcon(EmptyStateType.CONTACTS) },
+                                action = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        MaodouButton(
+                                            onClick = onAddContact,
+                                            style = MaodouButtonStyle.Filled,
+                                        ) {
+                                            Text(stringResource(R.string.contacts_empty_action_search))
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        MaodouButton(
+                                            onClick = onOpenScan,
+                                            style = MaodouButtonStyle.Outlined,
+                                        ) {
+                                            Text(stringResource(R.string.contacts_empty_action_scan))
+                                        }
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }

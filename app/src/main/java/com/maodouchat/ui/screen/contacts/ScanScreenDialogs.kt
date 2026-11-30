@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import com.maodouchat.domain.groups.QrScanFeedbackPolicy
 import com.maodouchat.core.model.QrTarget
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.util.RuntimeFlags
 import kotlinx.coroutines.Dispatchers
@@ -39,12 +39,14 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun ScanResultDialogs(state: ScanScreenUiState) {
     if (state.invalidQr) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { state.invalidQr = false },
-            title = { Text(stringResource(R.string.contacts_invalid_qr_title)) },
-            text = { Text(stringResource(R.string.contacts_invalid_qr_message)) },
+            title = stringResource(R.string.contacts_invalid_qr_title),
+            message = stringResource(R.string.contacts_invalid_qr_message),
             confirmButton = {
-                TextButton(onClick = { state.invalidQr = false }) { Text(stringResource(R.string.chat_acknowledge)) }
+                TextButton(onClick = { state.invalidQr = false }) {
+                    Text(stringResource(R.string.chat_acknowledge), color = MaterialTheme.colorScheme.primary)
+                }
             }
         )
     }
@@ -56,10 +58,10 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
         val alreadyFriend = remember(user.id) {
             com.maodouchat.data.repository.FriendCacheStore.getFriendIds(context).contains(user.id)
         }
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { state.scannedTarget = null; state.scannedUser = null; state.scannedUserFriendMessage = null },
-            title = { Text(stringResource(R.string.contacts_found)) },
-            text = {
+            title = stringResource(R.string.contacts_found),
+            content = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.LG, isOnline = user.isOnline)
                     Spacer(modifier = Modifier.height(12.dp))
@@ -141,34 +143,38 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
             }
         )
     } else if (state.scannedTarget is QrTarget.User && state.loading) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.contacts_parsing)) },
-            text = { Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
+            title = stringResource(R.string.contacts_parsing),
+            content = { Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             confirmButton = {}
         )
     } else if (state.scannedTarget is QrTarget.User) {
         // 查不到用户（或网络失败且无本地缓存）
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { state.scannedTarget = null },
-            title = { Text(stringResource(R.string.contacts_user_not_found)) },
-            text = {
+            title = stringResource(R.string.contacts_user_not_found),
+            content = {
                 Text(
                     state.scannedUserError?.takeIf { it.isNotBlank() }
                         ?: stringResource(R.string.contacts_user_not_found_hint)
                 )
             },
-            confirmButton = { TextButton(onClick = { state.scannedTarget = null }) { Text(stringResource(R.string.chat_acknowledge)) } }
+            confirmButton = {
+                TextButton(onClick = { state.scannedTarget = null }) {
+                    Text(stringResource(R.string.chat_acknowledge), color = MaterialTheme.colorScheme.primary)
+                }
+            }
         )
     }
 
     // 安全码核验结果弹窗：已核验 / 核验中
     if (state.safetyScanResult != null) {
         val result = state.safetyScanResult!!
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { state.safetyScanResult = null; state.scannedTarget = null },
-            title = { Text(if (result.matched) stringResource(R.string.contacts_safety_verified) else stringResource(R.string.contacts_safety_failed)) },
-            text = {
+            title = if (result.matched) stringResource(R.string.contacts_safety_verified) else stringResource(R.string.contacts_safety_failed),
+            content = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(state.safetyScanMessage(result))
                     Text(
@@ -199,7 +205,9 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
                         }
                     }) { Text(stringResource(R.string.contacts_safety_mark_trusted), color = MaterialTheme.colorScheme.primary) }
                 } else {
-                    TextButton(onClick = { state.safetyScanResult = null; state.scannedTarget = null }) { Text(stringResource(R.string.chat_acknowledge)) }
+                    TextButton(onClick = { state.safetyScanResult = null; state.scannedTarget = null }) {
+                        Text(stringResource(R.string.chat_acknowledge), color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             },
             dismissButton = {
@@ -209,10 +217,10 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
             }
         )
     } else if (state.scannedTarget is QrTarget.Safety && state.loading) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.contacts_safety_verifying)) },
-            text = { Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
+            title = stringResource(R.string.contacts_safety_verifying),
+            content = { Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             confirmButton = {}
         )
     }

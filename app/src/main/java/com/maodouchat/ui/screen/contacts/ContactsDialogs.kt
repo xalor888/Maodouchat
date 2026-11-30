@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.contacts.ContactsUiState
 import com.maodouchat.core.model.User
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.screen.chatdetail.ReportDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 
@@ -47,19 +47,23 @@ internal fun ContactsDialogs(
     var reportTarget by remember { mutableStateOf<User?>(null) }
     val dialogMessage = state.errorMessage ?: state.infoMessage
     dialogMessage?.let { message ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { viewModel.clearError() },
-            title = { Text(stringResource(R.string.contacts_notice)) },
-            text = { Text(message) },
+            title = stringResource(R.string.contacts_notice),
+            message = message,
             // 8.52 UX：加载失败且列表为空时提供「重试」（否则确认后落入无入口的空列表）
             dismissButton = if (state.errorMessage != null && state.contacts.isEmpty()) {
                 {
                     TextButton(onClick = { viewModel.reloadContacts() }) {
-                        Text(stringResource(R.string.chat_load_failed_retry))
+                        Text(stringResource(R.string.chat_load_failed_retry), color = MaterialTheme.colorScheme.primary)
                     }
                 }
             } else null,
-            confirmButton = { TextButton(onClick = { viewModel.clearError() }) { Text(stringResource(R.string.chat_acknowledge)) } }
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearError() }) {
+                    Text(stringResource(R.string.chat_acknowledge), color = MaterialTheme.colorScheme.primary)
+                }
+            }
         )
     }
 
@@ -86,10 +90,10 @@ internal fun ContactsDialogs(
     }
 
     contactActionTarget?.let { user ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onContactActionTargetChange(null) },
-            title = { Text(user.displayName) },
-            text = {
+            title = user.displayName,
+            content = {
                 Column {
                     Text(stringResource(R.string.contacts_long_press_actions))
                     Spacer(modifier = Modifier.height(12.dp))
@@ -116,7 +120,11 @@ internal fun ContactsDialogs(
                     ) { Text(stringResource(R.string.chat_report_user), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
                 }
             },
-            confirmButton = { TextButton(onClick = { onContactActionTargetChange(null) }) { Text(stringResource(R.string.common_cancel)) } }
+            confirmButton = {
+                TextButton(onClick = { onContactActionTargetChange(null) }) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            }
         )
     }
 
@@ -133,10 +141,10 @@ internal fun ContactsDialogs(
 
     // 1.291：拉黑确认
     blockContactTarget?.let { user ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onBlockContactTargetChange(null) },
-            title = { Text(stringResource(R.string.contacts_block_title)) },
-            text = { Text(stringResource(R.string.contacts_block_message, user.displayName)) },
+            title = stringResource(R.string.contacts_block_title),
+            message = stringResource(R.string.contacts_block_message, user.displayName),
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.blockUser(user)
@@ -145,17 +153,17 @@ internal fun ContactsDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { onBlockContactTargetChange(null) }) {
-                    Text(stringResource(R.string.common_cancel))
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
             }
         )
     }
 
     removeFriendTarget?.let { user ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onRemoveFriendTargetChange(null) },
-            title = { Text(stringResource(R.string.contacts_remove_friend_title)) },
-            text = { Text(stringResource(R.string.contacts_remove_friend_message, user.displayName)) },
+            title = stringResource(R.string.contacts_remove_friend_title),
+            message = stringResource(R.string.contacts_remove_friend_message, user.displayName),
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.removeFriend(user)
@@ -164,7 +172,7 @@ internal fun ContactsDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { onRemoveFriendTargetChange(null) }) {
-                    Text(stringResource(R.string.common_cancel))
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
             }
         )
@@ -172,10 +180,10 @@ internal fun ContactsDialogs(
 
     nicknameTarget?.let { user ->
         var draft by remember(user.id) { mutableStateOf(user.nickname.orEmpty()) }
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onNicknameTargetChange(null) },
-            title = { Text(stringResource(R.string.contacts_nickname_title)) },
-            text = {
+            title = stringResource(R.string.contacts_nickname_title),
+            content = {
                 Column {
                     Text(user.name, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -192,7 +200,7 @@ internal fun ContactsDialogs(
                 TextButton(onClick = {
                     viewModel.setContactNickname(user, draft)
                     onNicknameTargetChange(null)
-                }) { Text(stringResource(R.string.contacts_nickname_save)) }
+                }) { Text(stringResource(R.string.contacts_nickname_save), color = MaterialTheme.colorScheme.primary) }
             },
             dismissButton = {
                 Row {
@@ -203,7 +211,7 @@ internal fun ContactsDialogs(
                         }) { Text(stringResource(R.string.contacts_nickname_clear), color = LocalChatPalette.current.textSecondary) }
                     }
                     TextButton(onClick = { onNicknameTargetChange(null) }) {
-                        Text(stringResource(R.string.common_cancel))
+                        Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                     }
                 }
             }
@@ -212,10 +220,10 @@ internal fun ContactsDialogs(
 
     friendRequestTarget?.let { user ->
         var message by remember(user.id) { mutableStateOf("") }
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onFriendRequestTargetChange(null) },
-            title = { Text(stringResource(R.string.contacts_friend_request_message_title)) },
-            text = {
+            title = stringResource(R.string.contacts_friend_request_message_title),
+            content = {
                 Column {
                     Text(user.displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -232,11 +240,11 @@ internal fun ContactsDialogs(
                 TextButton(onClick = {
                     viewModel.sendFriendRequest(user, message)
                     onFriendRequestTargetChange(null)
-                }) { Text(stringResource(R.string.contacts_friend_request_send)) }
+                }) { Text(stringResource(R.string.contacts_friend_request_send), color = MaterialTheme.colorScheme.primary) }
             },
             dismissButton = {
                 TextButton(onClick = { onFriendRequestTargetChange(null) }) {
-                    Text(stringResource(R.string.common_cancel))
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
             }
         )
