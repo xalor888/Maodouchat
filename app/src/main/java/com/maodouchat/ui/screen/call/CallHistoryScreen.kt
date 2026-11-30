@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -89,6 +90,7 @@ fun CallHistoryScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     // 0=全部 / 1=未接 / 2=已拨
     var filterIndex by rememberSaveable { mutableIntStateOf(0) }
+    var showClearConfirm by rememberSaveable { mutableStateOf(false) }
     val filteredLogs = remember(logs, searchQuery, filterIndex) {
         val base = when (filterIndex) {
             1 -> logs.filter { it.state == State.MISSED }
@@ -114,13 +116,7 @@ fun CallHistoryScreen(
                 ),
                 actions = {
                     if (logs.isNotEmpty()) {
-                        TextButton(onClick = {
-                            // 1.42：与会话列表未接来电「清空」一致——同时清 CallLogStore + Room 未接记录
-                            // U02 延伸：Room 侧收进非 ui 的 MissedCallRoomActions。
-                            scope.launch { com.maodouchat.call.MissedCallRoomActions.clearAll() }
-                            CallLogStore.clear(context)
-                            revision++
-                        }) {
+                        TextButton(onClick = { showClearConfirm = true }) {
                             Text(stringResource(R.string.missed_calls_clear_all), color = LocalChatPalette.current.unreadRed)
                         }
                     }
@@ -311,6 +307,31 @@ fun CallHistoryScreen(
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text(stringResource(R.string.call_history_clear_confirm_title)) },
+            text = { Text(stringResource(R.string.call_history_clear_confirm_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showClearConfirm = false
+                    // 1.42：与会话列表未接来电「清空」一致——同时清 CallLogStore + Room 未接记录
+                    // U02 延伸：Room 侧收进非 ui 的 MissedCallRoomActions。
+                    scope.launch { com.maodouchat.call.MissedCallRoomActions.clearAll() }
+                    CallLogStore.clear(context)
+                    revision++
+                }) {
+                    Text(stringResource(R.string.call_history_clear_confirm_action), color = LocalChatPalette.current.unreadRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 }
 
