@@ -48,6 +48,9 @@ import com.maodouchat.ui.theme.liquidglass.snapNavigationIndex as glassSnapNavig
 /** 一级页列表滚过悬浮底栏所需的底部留白（64 胶囊 + 外边距 + 导航条余量）。 */
 val FloatingBottomBarContentPadding = 128.dp
 
+/** 悬浮胶囊底栏的固定高度：上下外边距 8+10dp + 胶囊 64dp（不含导航条 inset）。 */
+val FloatingBottomBarHeight = 82.dp
+
 internal fun snapNavigationIndex(value: Float, tabsCount: Int): Int =
     glassSnapNavigationIndex(value, tabsCount)
 

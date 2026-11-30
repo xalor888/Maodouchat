@@ -6,10 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
@@ -55,7 +57,9 @@ import com.maodouchat.navigation.MainTab
 import com.maodouchat.navigation.Routes
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
+import com.maodouchat.ui.component.FloatingBottomBarHeight
 import com.maodouchat.ui.layout.WindowWidthClass
+import com.maodouchat.ui.layout.WindowWidthClassThresholds
 import com.maodouchat.ui.layout.effectiveWidthClass
 import com.maodouchat.ui.screen.chatlist.BottomNavBar
 import com.maodouchat.ui.screen.chatlist.MainQuickTarget
@@ -68,6 +72,19 @@ import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.util.ChromePreferences
 import com.maodouchat.util.HapticGate
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/**
+ * 横屏手机（矮窗 + Compact）且开着悬浮玻璃 dock 时，dock 改为在布局底部占一条高度，
+ * 不再浮在列表上方。竖屏 / 平板横屏 / 关掉悬浮 dock 时保持原来的浮层行为。
+ */
+internal fun reserveFloatingDockSpace(
+    widthClass: WindowWidthClass,
+    windowHeightDp: Int,
+    floatingDock: Boolean,
+): Boolean = floatingDock &&
+    widthClass == WindowWidthClass.Compact &&
+    windowHeightDp < WindowWidthClassThresholds.MIN_LANDSCAPE_HEIGHT_DP
 
 /**
  * 主框架容器 —— 宽度分级外壳 + Tab 切换。
@@ -191,6 +208,21 @@ internal fun MainContainer(navController: NavHostController) {
     CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdrop) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val widthClass = effectiveWidthClass()
+        // 横屏手机：悬浮 dock 不再压在列表上，而是在布局底部占一条自己的高度。
+        // 411dp 屏上 dock（82dp + 导航条）会盖住会话行，列表内容还会从半透明胶囊下透出来；
+        // 预留同高空间后列表在 dock 上沿结束，dock 仍然贴底（导航条上方）。
+        // 竖屏 / 平板横屏不预留，保持原来的浮层行为。
+        val reserveDockSpace = reserveFloatingDockSpace(
+            widthClass = widthClass,
+            windowHeightDp = maxHeight.value.roundToInt(),
+            floatingDock = collapsibleDock,
+        )
+        val dockSpace = if (reserveDockSpace) {
+            (FloatingBottomBarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) *
+                dockProgress
+        } else {
+            0.dp
+        }
         // 点击会话：Expanded 走右栏（嵌套图），其余档走顶层全屏路由。
         val onChatClick: (String) -> Unit = { chatId ->
             if (widthClass.supportsTwoPane) {
@@ -214,6 +246,7 @@ internal fun MainContainer(navController: NavHostController) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(bottom = dockSpace)
                         .nestedScroll(dockNestedScrollConnection)
                         .layerBackdrop(liquidBackdrop)
                 ) {
@@ -230,7 +263,7 @@ internal fun MainContainer(navController: NavHostController) {
                         onPendingBadgeCountChange = { contactsBadgeCount = it },
                         openMissedCallsRequest = openMissedCallsRequest,
                         userScrollEnabled = selectedTab < MainTab.SETTINGS && !chatSelectionMode,
-                        dockFadeAlpha = if (collapsibleDock) dockProgress else 0f,
+                        dockFadeAlpha = if (collapsibleDock && !reserveDockSpace) dockProgress else 0f,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
