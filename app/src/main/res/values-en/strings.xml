@@ -1013,6 +1013,9 @@
     <string name="missed_calls_empty">No missed calls</string>
     <string name="call_log_title">Call history</string>
     <string name="call_history_empty">No calls yet</string>
+    <string name="call_history_empty_subtitle">Answered and outgoing calls will appear here</string>
+    <string name="call_history_empty_hint">Clear the filters and try again</string>
+    <string name="call_history_clear_filters">Clear filters</string>
     <string name="call_history_incoming">Incoming</string>
     <string name="call_history_outgoing">Outgoing</string>
     <string name="call_history_unknown_peer">Unknown contact</string>

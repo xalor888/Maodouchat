@@ -20,9 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.CallMade
+import androidx.compose.material.icons.filled.CallReceived
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -62,6 +65,7 @@ import com.maodouchat.domain.calls.CallHistoryFilterPolicy
 import com.maodouchat.domain.calls.CallHistoryQueryPolicy
 import com.maodouchat.domain.calls.CallHistoryTime
 import com.maodouchat.domain.calls.CallRelativeTime
+import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.theme.UnreadRed
 import kotlinx.coroutines.launch
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -125,11 +129,14 @@ fun CallHistoryScreen(
         }
     ) { padding ->
         if (logs.isEmpty()) {
-            Box(
+            EmptyState(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(stringResource(R.string.call_history_empty), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)            }
+                icon = Icons.Outlined.Call,
+                title = stringResource(R.string.call_history_empty),
+                subtitle = stringResource(R.string.call_history_empty_subtitle),
+                actionText = stringResource(R.string.common_back),
+                onAction = onBack,
+            )
             return@Scaffold
         }
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -175,16 +182,20 @@ fun CallHistoryScreen(
                 )
             }
             if (filteredLogs.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(
-                            if (searchQuery.isNotBlank()) R.string.missed_calls_search_empty
-                            else R.string.call_history_filter_empty,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalChatPalette.current.textSecondary,
-                    )
-                }
+                EmptyState(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    icon = Icons.Outlined.SearchOff,
+                    title = stringResource(
+                        if (searchQuery.isNotBlank()) R.string.missed_calls_search_empty
+                        else R.string.call_history_filter_empty,
+                    ),
+                    subtitle = stringResource(R.string.call_history_empty_hint),
+                    actionText = stringResource(R.string.call_history_clear_filters),
+                    onAction = {
+                        searchQuery = ""
+                        filterIndex = 0
+                    },
+                )
                 return@Column
             }
         LazyColumn(
@@ -220,7 +231,10 @@ fun CallHistoryScreen(
                             )
                     ) {
                         Icon(
-                            imageVector = if (isMissed) Icons.Filled.CallEnd else Icons.Filled.Call,
+                            imageVector = when {
+                                isIncoming -> Icons.Filled.CallReceived
+                                else -> Icons.Filled.CallMade
+                            },
                             contentDescription = null,
                             tint = if (isMissed) UnreadRed else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
