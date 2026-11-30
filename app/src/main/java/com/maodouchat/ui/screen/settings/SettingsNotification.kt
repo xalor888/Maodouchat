@@ -135,8 +135,8 @@ fun NotificationSettingsScreen(
                 )
             }
 
+            // 分组标题与卡内首行标题重复（Message channel / Message channel）→ 去掉分组标题。
             MaodouListSection(
-                header = stringResource(R.string.notifications_push_channel_title),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 val pushSubtitle = when {
@@ -161,8 +161,8 @@ fun NotificationSettingsScreen(
                 )
             }
 
+            // 分组标题与卡内首行标题重复（Message sounds / Message sounds）→ 同上。
             MaodouListSection(
-                header = stringResource(R.string.notifications_sound_title),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 SwitchRow(

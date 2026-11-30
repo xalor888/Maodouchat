@@ -112,8 +112,8 @@ fun ServerSettingsScreen(
                 ThirdPartyServerCard()
             }
 
+            // 分组标题与卡内首行标题重复（Current server / Current server）→ 去掉分组标题。
             MaodouListSection(
-                header = stringResource(R.string.settings_server_current),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 Text(
