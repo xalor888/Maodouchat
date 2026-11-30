@@ -40,7 +40,10 @@ tasks.register("checkArchitecture") {
             val declaredProjectDeps = listOf("implementation", "api")
                 .mapNotNull { project.configurations.findByName(it) }
                 .flatMap { it.dependencies.filterIsInstance<ProjectDependency>() }
-                .map { it.dependencyProject.path }
+                // Gradle 9 移除了 ProjectDependency.dependencyProject（见 Gradle 9 升级指南）。
+                // 取项目路径改用 ProjectDependency.getPath()——它返回相对于所属 build 的
+                // 项目路径（单 build 下即 ":core:model"），与旧的 dependencyProject.path 等价。
+                .map { it.path }
                 .distinct()
             declaredProjectDeps.forEach { depPath ->
                 val depLayer = layer(depPath)
