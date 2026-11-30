@@ -33,6 +33,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -335,6 +338,7 @@ fun GroupPollScreen(
 
 @Composable
 private fun PollCard(poll: PollListItem, voting: Boolean, onVote: (List<Int>) -> Unit) {
+    var pendingSelection by remember(poll.id, poll.myVotes) { mutableStateOf(poll.myVotes.toSet()) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             Text(poll.question, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -342,16 +346,35 @@ private fun PollCard(poll: PollListItem, voting: Boolean, onVote: (List<Int>) ->
         }
         poll.options.forEachIndexed { index, option ->
             val count = poll.counts.getOrElse(index) { 0 }
-            val selected = index in poll.myVotes
+            val selected = if (poll.multi) index in pendingSelection else index in poll.myVotes
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !poll.closed && !voting) { onVote(listOf(index)) }
+                    .clickable(enabled = !poll.closed && !voting) {
+                        if (!poll.multi) {
+                            onVote(listOf(index))
+                        } else {
+                            val next = if (index in pendingSelection) {
+                                pendingSelection - index
+                            } else {
+                                pendingSelection + index
+                            }
+                            // 服务端拒绝空投票；至少保留一个已选项。
+                            if (next.isNotEmpty()) {
+                                pendingSelection = next
+                                onVote(next.sorted())
+                            }
+                        }
+                    }
                     .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (poll.multi) {
+                    Checkbox(checked = selected, onCheckedChange = null)
+                    Spacer(Modifier.width(4.dp))
+                }
                 Text(
-                    text = "${if (selected) "●" else "○"} $option  ($count)",
+                    text = if (poll.multi) "$option  ($count)" else "${if (selected) "●" else "○"} $option  ($count)",
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                 )
