@@ -1,11 +1,11 @@
 package com.maodouchat.ui.screen.chatdetail
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 
 /** 会话详情的「安全确认」类对话框：忘记聊天锁、清空本地历史、开启密聊。消息管理与群组/通话类对话框已按专题拆出。 */
@@ -25,10 +25,10 @@ internal fun ForgotChatLockConfirmDialog(
     onConfirm: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_lock_forgot_confirm_title)) },
-        text = { Text(stringResource(R.string.chat_lock_forgot_confirm_body)) },
+        title = stringResource(R.string.chat_lock_forgot_confirm_title),
+        message = stringResource(R.string.chat_lock_forgot_confirm_body),
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.common_clear), color = LocalChatPalette.current.unreadRed)
@@ -58,10 +58,10 @@ internal fun ClearChatHistoryConfirmDialog(
     onConfirm: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_clear_local_history)) },
-        text = { Text(stringResource(R.string.chat_clear_history_body)) },
+        title = stringResource(R.string.chat_clear_local_history),
+        message = stringResource(R.string.chat_clear_history_body),
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.common_clear), color = LocalChatPalette.current.unreadRed)
@@ -87,10 +87,10 @@ internal fun SecretChatConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.secret_chat_confirm_enable_title)) },
-        text = { Text(stringResource(R.string.secret_chat_confirm_enable_body)) },
+        title = stringResource(R.string.secret_chat_confirm_enable_title),
+        message = stringResource(R.string.secret_chat_confirm_enable_body),
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.common_done))

@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +37,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import com.maodouchat.ui.component.SearchHighlightAccent
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -238,10 +238,10 @@ fun StarredMessagesScreen(
 
     // 1.161：清空全部收藏确认
     if (showClearStarredConfirm) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { showClearStarredConfirm = false },
-            title = { Text(stringResource(R.string.starred_clear_all)) },
-            text = { Text(stringResource(R.string.starred_clear_all_confirm)) },
+            title = stringResource(R.string.starred_clear_all),
+            message = stringResource(R.string.starred_clear_all_confirm),
             confirmButton = {
                 TextButton(onClick = {
                     showClearStarredConfirm = false

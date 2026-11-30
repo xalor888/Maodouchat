@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import com.maodouchat.R
 import com.maodouchat.ui.component.ZoomableAsyncImage
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.screen.chatdetail.GroupDetailViewModel
 import com.maodouchat.domain.groups.GroupMemberUi
 import com.maodouchat.domain.groups.GroupMutePolicy
@@ -61,12 +62,10 @@ fun GroupDetailFeedbackDialog(state: GroupDetailUiState, viewModel: GroupDetailV
     val feedback = state.feedback
     val isError = feedback != null && feedback.kind != GroupMutationFeedbackKind.SUCCESS
     val showSecondaryDismiss = isError && (feedback.canRetry || feedback.shouldReload)
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = viewModel::consumeMessage,
-        title = {
-            Text(stringResource(if (isError) R.string.group_detail_error_title else R.string.group_detail_notice))
-        },
-        text = { Text(body) },
+        title = stringResource(if (isError) R.string.group_detail_error_title else R.string.group_detail_notice),
+        message = body,
         confirmButton = {
             when {
                 feedback?.canRetry == true -> TextButton(
@@ -189,10 +188,10 @@ fun RemoveMemberDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.group_detail_remove_member)) },
-        text = { Text(stringResource(R.string.group_detail_remove_confirm, member.displayName)) },
+        title = stringResource(R.string.group_detail_remove_member),
+        message = stringResource(R.string.group_detail_remove_confirm, member.displayName),
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.chat_remove), color = LocalChatPalette.current.unreadRed)
@@ -212,10 +211,10 @@ fun TransferOwnershipDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.group_detail_transfer_owner)) },
-        text = { Text(stringResource(R.string.group_detail_transfer_confirm, member.displayName)) },
+        title = stringResource(R.string.group_detail_transfer_owner),
+        message = stringResource(R.string.group_detail_transfer_confirm, member.displayName),
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.group_detail_transfer_confirm_action), color = LocalChatPalette.current.unreadRed)
