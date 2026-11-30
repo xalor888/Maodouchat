@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -256,10 +257,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    // AGP 9 内置 Kotlin 后 app 模块不再应用 Kotlin 插件，kotlin("stdlib") 取不到版本
-    // （解析出来是空版本号，CI 报 "Could not find org.jetbrains.kotlin:kotlin-stdlib:"），
-    // 这里显式写版本号，与项目其它模块保持一致。
-    sizeGuardRuntime("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
+    sizeGuardRuntime(kotlin("stdlib"))
 }
 
 tasks.register<JavaExec>("verifyReleaseSize") {
@@ -402,9 +400,7 @@ dependencies {
 
     // Unit test
     testImplementation("junit:junit:4.13.2")
-    // AGP 9 内置 Kotlin 后 kotlin-test 的框架变体不再自动选中（kotlin.test.Test 解析不到），
-    // 这里显式依赖 JUnit4 变体，保证 kotlin.test.* 的 typealias 指向 org.junit.*。
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.0")
+    testImplementation("org.jetbrains.kotlin:kotlin-test:2.4.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     testImplementation("io.mockk:mockk:1.13.8")
     testImplementation("org.json:json:20240303")
