@@ -191,7 +191,7 @@ internal fun ChatDetailContentPane(
                 viewModel = viewModel,
                 targets = targets,
                 muteExpiry = muteExpiry,
-                resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel) },
+                resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel, msg.senderId == state.currentUserId) },
             )
 
             // 输入区
@@ -230,7 +230,7 @@ internal fun ChatDetailContentPane(
         pickers = pickers,
         listScrollScope = listScrollScope,
         selectedMessages = listDerived.selectedMessages,
-        resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel) },
+        resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel, msg.senderId == state.currentUserId) },
         chatAiSurfacesVisible = chatAiSurfacesVisible,
         chatCopiedMsg = labels.chatCopiedMsg,
         chatTranslationCopiedMsg = labels.chatTranslationCopiedMsg,

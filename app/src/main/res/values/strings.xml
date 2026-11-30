@@ -551,6 +551,13 @@
     <string name="chat_semantic_search_candidates">将上送当前筛选范围内最近 %1$d 条可检索消息（非全库向量）</string>
     <string name="chat_semantic_search_candidates_empty">当前筛选范围内没有可上送的候选消息</string>
     <string name="chat_message_actions">消息操作</string>
+    <string name="chat_message_info">消息详情</string>
+    <string name="chat_message_info_sender">发送者</string>
+    <string name="chat_message_info_sent_at">发送时间</string>
+    <string name="chat_message_info_edited_at">编辑时间</string>
+    <string name="chat_message_info_forwarded_from">转发来源</string>
+    <string name="chat_message_info_reply_to">回复消息</string>
+    <string name="chat_message_info_id">消息 ID</string>
     <string name="chat_ai_section_context">AI</string>
     <string name="chat_ai_entry_primary_hint">主入口：改写 / 总结 / 智能回复</string>
     <string name="chat_ai_entry_context_hint">长按消息：翻译 / 转写 / 理解</string>

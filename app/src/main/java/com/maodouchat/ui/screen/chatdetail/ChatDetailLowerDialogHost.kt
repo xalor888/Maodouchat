@@ -103,9 +103,18 @@ internal fun ChatDetailLowerDialogHost(
             onMessageForReadReceipts = { messageActions.messageForReadReceipts = it },
             onMessageToAnalyzeImage = { messageActions.messageToAnalyzeImage = it },
             onMessageToAnalyzeFile = { messageActions.messageToAnalyzeFile = it },
+            onMessageToInfo = { messageActions.messageToInfo = it },
             onEditDraft = { drafts.editDraft = it },
             onReplyTarget = { targets.replyTarget = it },
             onSelectedMessageIds = { drafts.selectedMessageIds = it },
+        )
+    }
+
+    messageActions.messageToInfo?.let { message ->
+        ChatDetailMessageInfoDialog(
+            message = message,
+            senderName = resolveSenderName(message),
+            onDismiss = { messageActions.messageToInfo = null },
         )
     }
 

@@ -1,0 +1,80 @@
+package com.maodouchat.ui.screen.chatdetail
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.maodouchat.R
+import com.maodouchat.core.model.Message
+import com.maodouchat.ui.theme.LocalChatPalette
+
+/**
+ * 消息详情（长按操作面板 → 消息详情）：发送者、发送/编辑时间、转发/回复来源与消息 ID。
+ * ID 可复制，便于排障反查；不重复展示正文（正文就在气泡里）。
+ */
+@Composable
+internal fun ChatDetailMessageInfoDialog(
+    message: Message,
+    senderName: String?,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val copiedMsg = stringResource(R.string.chat_copied)
+    val meta = message.parsedMeta()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.chat_message_info)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                InfoRow(
+                    stringResource(R.string.chat_message_info_sender),
+                    senderName?.takeIf(String::isNotBlank) ?: message.senderId
+                )
+                InfoRow(stringResource(R.string.chat_message_info_sent_at), formatDateTime(context, message.timestamp))
+                message.editedAt?.let {
+                    InfoRow(stringResource(R.string.chat_message_info_edited_at), formatDateTime(context, it))
+                }
+                meta.forwardedFrom?.takeIf(String::isNotBlank)?.let {
+                    InfoRow(stringResource(R.string.chat_message_info_forwarded_from), it)
+                }
+                meta.replyToId?.let {
+                    InfoRow(stringResource(R.string.chat_message_info_reply_to), it)
+                }
+                InfoRow(stringResource(R.string.chat_message_info_id), message.id)
+                TextButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(
+                            ClipData.newPlainText(context.getString(R.string.chat_copy_message_id), message.id)
+                        )
+                        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.chat_copy_message_id), color = MaterialTheme.colorScheme.primary) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
+        },
+    )
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)
+        Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
