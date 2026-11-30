@@ -2772,4 +2772,13 @@
     <string name="group_play_chain_detail_title">接龙明细 %1$d/%2$d</string>
     <string name="group_play_chain_detail_empty">还没有人接龙</string>
     <string name="group_play_chain_ended">接龙已结束</string>
+    <!-- D10：单设备重装后的身份死锁恢复 -->
+    <string name="device_reset_required_title">这台设备无法完成加密验证</string>
+    <string name="device_reset_required_body">没有其它已确认设备可以批准它，旧设备的密钥已随重装丢失。只能重置设备身份后才能收发加密消息。</string>
+    <string name="device_reset_action">重置我的设备</string>
+    <string name="device_reset_confirm_title">重置设备身份？</string>
+    <string name="device_reset_confirm_body">重置后，旧设备将退出所有加密会话，历史消息在新设备上不可解密；你需要重新登录其它设备。请输入当前登录密码确认。</string>
+    <string name="device_reset_password_label">当前密码</string>
+    <string name="device_reset_confirm_action">确认重置</string>
+    <string name="device_reset_failed">重置失败，请稍后重试</string>
 </resources>

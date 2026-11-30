@@ -9,6 +9,9 @@ import com.maodouchat.core.model.SignalInitializationState
 import com.maodouchat.data.local.dao.IdentityTrustDao
 import com.maodouchat.data.local.dao.SignalKeyDao
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.signal.libsignal.protocol.IdentityKeyPair
 import org.signal.libsignal.protocol.fingerprint.NumericFingerprintGenerator
 import org.signal.libsignal.protocol.state.PreKeyRecord
@@ -50,6 +53,17 @@ internal class SignalProtocolContext(
     @Volatile var identityRestoredFromStore: Boolean = false
     @Volatile var deviceIdMigrationOccurred: Boolean = false
     @Volatile var devicePendingApproval: Boolean = false
+
+    /**
+     * D10：本机处于「PENDING 且无其它 CONFIRMED 设备」的死锁。置位后 UI 必须提供
+     * 显式身份重置入口，否则用户永远无法收发加密消息。
+     */
+    private val deviceResetRequiredState = MutableStateFlow(false)
+    val deviceResetRequired: StateFlow<Boolean> = deviceResetRequiredState.asStateFlow()
+
+    fun markDeviceResetRequired(required: Boolean) {
+        deviceResetRequiredState.value = required
+    }
 
     var registrationId: Int = 0
     lateinit var identityKeyPair: IdentityKeyPair

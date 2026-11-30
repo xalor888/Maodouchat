@@ -2808,4 +2808,13 @@
     <string name="group_play_chain_detail_title">Chain %1$d/%2$d</string>
     <string name="group_play_chain_detail_empty">No entries yet</string>
     <string name="group_play_chain_ended">Chain ended</string>
+    <!-- D10: recover from the single-device reinstall identity deadlock -->
+    <string name="device_reset_required_title">This device can\'t complete encryption verification</string>
+    <string name="device_reset_required_body">No other confirmed device can approve it, and the old device key was lost in the reinstall. Only an identity reset restores encrypted messaging.</string>
+    <string name="device_reset_action">Reset my device</string>
+    <string name="device_reset_confirm_title">Reset device identity?</string>
+    <string name="device_reset_confirm_body">The old device will leave every encrypted session and history will not decrypt on this device; you will need to sign in again on your other devices. Enter your current password to confirm.</string>
+    <string name="device_reset_password_label">Current password</string>
+    <string name="device_reset_confirm_action">Reset now</string>
+    <string name="device_reset_failed">Reset failed, please try again later</string>
 </resources>

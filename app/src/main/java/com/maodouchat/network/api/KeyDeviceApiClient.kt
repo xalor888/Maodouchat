@@ -4,6 +4,7 @@ import com.maodouchat.core.model.ConfirmDeviceRequest
 import com.maodouchat.core.model.DeviceInfoDto
 import com.maodouchat.core.model.DevicePreKeyBundleDto
 import com.maodouchat.core.model.PreKeyBundleDto
+import com.maodouchat.core.model.ResetDeviceIdentityRequest
 import com.maodouchat.core.model.UpdateDeviceNameRequest
 import com.maodouchat.core.model.UploadKeysRequest
 import com.maodouchat.core.network.KeyDeviceApi
@@ -88,4 +89,14 @@ override suspend fun renameMyDevice(token: String, deviceId: Int, deviceName: St
 
 override suspend fun confirmMyDevice(token: String, deviceId: Int, approverDeviceId: Int, signature: String): Result<Unit> =
     sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/keys/devices/$deviceId/confirm").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(ConfirmDeviceRequest.serializer(), ConfirmDeviceRequest(approverDeviceId, signature)))).build())
+
+/** D10：身份重置。凭证错误由服务端回 403（不是 401），避免被当成会话过期清本地库。 */
+override suspend fun resetDeviceIdentity(token: String, password: String): Result<Unit> =
+    sendUnit(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/keys/devices/reset")
+            .addHeader("Authorization", "Bearer $token")
+            .post(jsonBody(json.encodeToString(ResetDeviceIdentityRequest.serializer(), ResetDeviceIdentityRequest(password = password))))
+            .build()
+    )
 }
