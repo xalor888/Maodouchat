@@ -2,18 +2,20 @@ package com.maodouchat.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExplorePoliciesTest {
     private val author = UserDto(id = "u1", name = "Ada", avatar = null, email = "a@x.com", isOnline = true, status = "")
 
-    private fun post(id: String = "p1", liked: Boolean = false, likes: Int = 3) = PostDto(
+    private fun post(id: String = "p1", liked: Boolean = false, likes: Int = 3, comments: Int = 0) = PostDto(
         id = id,
         author = author,
         content = "hello",
         createdAt = 1L,
         likeCount = likes,
+        commentCount = comments,
         likedByMe = liked,
     )
 
@@ -61,5 +63,27 @@ class ExplorePoliciesTest {
         val snapshot = journal.rollback(entry.id) as MutationSnapshot.PostLike
         assertEquals(3, snapshot.previousCount)
         assertEquals(0, journal.getPendingEntries().size)
+    }
+
+    @Test
+    fun commentCountHelpersKeepDetailSnapshotInSync() {
+        val detail = post(comments = 2)
+        val incremented = ExploreFeedPolicy.incrementCommentCount(detail, "p1")
+        assertEquals(3, incremented?.commentCount)
+        assertEquals(2, ExploreFeedPolicy.decrementCommentCount(incremented, "p1")?.commentCount)
+    }
+
+    @Test
+    fun commentCountHelpersIgnoreOtherPostsAndNullDetail() {
+        val detail = post(comments = 2)
+        assertEquals(2, ExploreFeedPolicy.decrementCommentCount(detail, "p2")?.commentCount)
+        assertNull(ExploreFeedPolicy.decrementCommentCount(null, "p1"))
+        assertNull(ExploreFeedPolicy.incrementCommentCount(null, "p1"))
+    }
+
+    @Test
+    fun commentCountHelpersNeverGoBelowZero() {
+        val detail = post(comments = 0)
+        assertEquals(0, ExploreFeedPolicy.decrementCommentCount(detail, "p1")?.commentCount)
     }
 }

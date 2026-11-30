@@ -143,9 +143,7 @@ internal class ExploreCommentController(
                     onSuccess = { comment ->
                         updateState { state ->
                             val posts = ExploreFeedPolicy.incrementCommentCount(state.posts, postId)
-                            val detailPost = state.detailPost?.let { post ->
-                                if (post.id == postId) post.copy(commentCount = post.commentCount + 1) else post
-                            }
+                            val detailPost = ExploreFeedPolicy.incrementCommentCount(state.detailPost, postId)
                             if (state.selectedPostId == postId) {
                                 state.copy(
                                     comments = state.comments + comment,
@@ -277,7 +275,8 @@ internal class ExploreCommentController(
         updateState { state ->
             state.copy(
                 comments = state.comments.filterNot { it.id == comment.id },
-                posts = ExploreFeedPolicy.decrementCommentCount(state.posts, postId)
+                posts = ExploreFeedPolicy.decrementCommentCount(state.posts, postId),
+                detailPost = ExploreFeedPolicy.decrementCommentCount(state.detailPost, postId)
             )
         }
         scope.launch {
@@ -289,6 +288,7 @@ internal class ExploreCommentController(
                         state.copy(
                             comments = restored,
                             posts = ExploreFeedPolicy.incrementCommentCount(state.posts, postId),
+                            detailPost = ExploreFeedPolicy.incrementCommentCount(state.detailPost, postId),
                             errorMessage = error.message ?: text(R.string.error_operation_failed)
                         )
                     }
