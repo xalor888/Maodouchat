@@ -235,7 +235,7 @@ class PostgresUpgradeDataPreservationTest {
         assertNotNull(epochBeforeV4, "基线 schema 应已含 epoch 列（v4 是 IF NOT EXISTS 幂等补列）")
 
         // ── 3. 按生产启动路径升级 ──
-        assertEquals(listOf(4, 5, 6), runDatabaseMigrations(), "带数据旧库只应补 v4、v5、v6")
+        assertEquals(listOf(4, 5, 6, 7), runDatabaseMigrations(), "带数据旧库只应补 v4、v5、v6、v7")
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
 
         // ── 4. 数据存活：行数一项都不能少，也不许多 ──
@@ -261,6 +261,13 @@ class PostgresUpgradeDataPreservationTest {
         assertEquals("0", scalar("SELECT epoch FROM signaling_messages WHERE id = 'sig_old_1'"), "老信令行的 epoch 应回默认 0")
         assertEquals("0", scalar("SELECT seq_no FROM signaling_messages WHERE id = 'sig_old_1'"), "老信令行的 seq_no 应回默认 0")
         assertEquals("", scalar("SELECT idempotency_key FROM signaling_messages WHERE id = 'sig_old_1'"), "老信令行的 idempotency_key 应回默认空串")
+
+        // ── 6.1 v7 新列（auth_sessions.identity_mismatch_count）已补上且老行回默认 0 ──
+        assertEquals(
+            "0",
+            scalar("SELECT identity_mismatch_count FROM auth_sessions WHERE id = 'sess_1'"),
+            "老会话行的 identity_mismatch_count 应回默认 0",
+        )
 
         // ── 7. v5 回填契约 ──
         // 7a. status 为空的设备行必须被补成 CONFIRMED 且 confirmed_at 落地
