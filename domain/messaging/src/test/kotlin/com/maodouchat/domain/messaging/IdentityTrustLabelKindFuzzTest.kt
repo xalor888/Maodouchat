@@ -387,6 +387,7 @@ private fun trustLabelOracle(state: IdentityTrustState): IdentityTrustLabelKind 
         IdentityTrustState.TRUSTED -> IdentityTrustLabelKind.TRUSTED
         IdentityTrustState.VERIFIED -> IdentityTrustLabelKind.VERIFIED
         IdentityTrustState.CHANGED -> IdentityTrustLabelKind.CHANGED
+        IdentityTrustState.NOT_ESTABLISHED -> IdentityTrustLabelKind.NOT_ESTABLISHED
     }
 
 private fun genTrustState(rnd: Random): IdentityTrustState =
@@ -425,13 +426,15 @@ private fun genTrustState(rnd: Random): IdentityTrustState =
         assertEquals(IdentityTrustLabelKind.TRUSTED, identityTrustLabelKind(IdentityTrustState.TRUSTED))
         assertEquals(IdentityTrustLabelKind.VERIFIED, identityTrustLabelKind(IdentityTrustState.VERIFIED))
         assertEquals(IdentityTrustLabelKind.CHANGED, identityTrustLabelKind(IdentityTrustState.CHANGED))
-        // The four states come in declaration order.
+        assertEquals(IdentityTrustLabelKind.NOT_ESTABLISHED, identityTrustLabelKind(IdentityTrustState.NOT_ESTABLISHED))
+        // The five states come in declaration order.
         assertEquals(
             listOf(
                 IdentityTrustState.UNKNOWN,
                 IdentityTrustState.TRUSTED,
                 IdentityTrustState.VERIFIED,
                 IdentityTrustState.CHANGED,
+                IdentityTrustState.NOT_ESTABLISHED,
             ),
             IdentityTrustState.entries,
         )

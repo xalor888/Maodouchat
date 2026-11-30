@@ -25,11 +25,14 @@ class IdentitySafetyPolicyTest {
     )
 
     @Test
-    fun `empty is unknown`() {
+    fun `empty is not established`() {
         assertEquals(
-            IdentityTrustState.UNKNOWN,
+            IdentityTrustState.NOT_ESTABLISHED,
             IdentitySafetyPolicy.aggregateTrust(emptyList())
         )
+        // 「还没建立会话」不该弹红条：warningKind 必须是 NONE，且不是 sticky。
+        assertEquals(WarningKind.NONE, IdentitySafetyPolicy.warningKind(IdentityTrustState.NOT_ESTABLISHED))
+        assertFalse(IdentitySafetyPolicy.isStickyWarning(IdentityTrustState.NOT_ESTABLISHED))
         assertNull(IdentitySafetyPolicy.primaryDevice(emptyList()))
         assertFalse(IdentitySafetyPolicy.canVerifyAny(emptyList()))
     }
@@ -316,6 +319,7 @@ class IdentitySafetyPolicyTest {
         assertEquals(WarningKind.TRUSTED, IdentitySafetyPolicy.warningKind(IdentityTrustState.TRUSTED))
         assertEquals(WarningKind.UNKNOWN, IdentitySafetyPolicy.warningKind(IdentityTrustState.UNKNOWN))
         assertEquals(WarningKind.CHANGED, IdentitySafetyPolicy.warningKind(IdentityTrustState.CHANGED))
+        assertEquals(WarningKind.NONE, IdentitySafetyPolicy.warningKind(IdentityTrustState.NOT_ESTABLISHED))
     }
 
     @Test

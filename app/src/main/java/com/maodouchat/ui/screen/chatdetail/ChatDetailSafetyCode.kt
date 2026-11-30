@@ -327,4 +327,6 @@ internal fun IdentityTrustState.toLabel(): String = stringResource(when (identit
     IdentityTrustLabelKind.TRUSTED -> R.string.chat_trust_first
     IdentityTrustLabelKind.VERIFIED -> R.string.chat_verified
     IdentityTrustLabelKind.CHANGED -> R.string.chat_trust_changed
+    // 还没有任何设备/加密会话：复用既有「未建立安全码」文案，不新增字符串。
+    IdentityTrustLabelKind.NOT_ESTABLISHED -> R.string.chat_trust_unknown
 })

@@ -466,13 +466,14 @@ private fun genTrustString(rnd: Random): String =
             IdentityTrustState.TRUSTED,
             IdentityTrustStatePolicy.stateFor(" VERIFIED")
         )
-        // All four trust states in declaration order.
+        // All five trust states in declaration order (NOT_ESTABLISHED appended last).
         assertEquals(
             listOf(
                 IdentityTrustState.UNKNOWN,
                 IdentityTrustState.TRUSTED,
                 IdentityTrustState.VERIFIED,
                 IdentityTrustState.CHANGED,
+                IdentityTrustState.NOT_ESTABLISHED,
             ),
             IdentityTrustState.entries,
         )

@@ -31,11 +31,12 @@ class IdentitySafetyPolicyFuzzTest {
 
     @Test
     fun pinnedBoundaries() {
-        // Only CHANGED sticks; the other three states never do.
+        // Only CHANGED sticks; the other states (incl. NOT_ESTABLISHED) never do.
         assertTrue(IdentitySafetyPolicy.isStickyWarning(IdentityTrustState.CHANGED))
         assertFalse(IdentitySafetyPolicy.isStickyWarning(IdentityTrustState.UNKNOWN))
         assertFalse(IdentitySafetyPolicy.isStickyWarning(IdentityTrustState.TRUSTED))
         assertFalse(IdentitySafetyPolicy.isStickyWarning(IdentityTrustState.VERIFIED))
+        assertFalse(IdentitySafetyPolicy.isStickyWarning(IdentityTrustState.NOT_ESTABLISHED))
         for (trust in IdentityTrustState.entries) {
             assertEquals(isStickyWarningOracle(trust), IdentitySafetyPolicy.isStickyWarning(trust))
         }

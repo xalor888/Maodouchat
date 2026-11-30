@@ -1,6 +1,6 @@
 // Fuzz / random-oracle tests for WarningKind (checklist line 931,
 // 96th block). Test-only, zero production changes. The oracle is
-// hand-written: plain logic read from the production file. IdentitySafetyPolicy.warningKind maps the four IdentityTrustState values 1:1, VERIFIED lands on NONE.
+// hand-written: plain logic read from the production file. IdentitySafetyPolicy.warningKind maps every IdentityTrustState 1:1; VERIFIED and NOT_ESTABLISHED both land on NONE.
 package com.maodouchat.domain.messaging
 
 import kotlin.random.Random
@@ -384,15 +384,17 @@ private fun substringBeforeOracle(s: String, delim: Char): String {
 // ---------- WarningKind oracle ----------
 
 // Hand-written reimplementation of
-// IdentitySafetyPolicy.warningKind: the four trust states map 1:1,
-// VERIFIED lands on NONE. The literals are hand-written here,
-// never the production when.
+// IdentitySafetyPolicy.warningKind: every trust state maps 1:1,
+// VERIFIED and NOT_ESTABLISHED both land on NONE (the latter has
+// no session yet, so there is nothing to warn about). The literals
+// are hand-written here, never the production when.
 private fun warningKindOracle(trust: IdentityTrustState): WarningKind =
     when (trust) {
         IdentityTrustState.CHANGED -> WarningKind.CHANGED
         IdentityTrustState.UNKNOWN -> WarningKind.UNKNOWN
         IdentityTrustState.TRUSTED -> WarningKind.TRUSTED
         IdentityTrustState.VERIFIED -> WarningKind.NONE
+        IdentityTrustState.NOT_ESTABLISHED -> WarningKind.NONE
     }
 
 private val WARNING_POOL = arrayOf(
@@ -400,6 +402,7 @@ private val WARNING_POOL = arrayOf(
     IdentityTrustState.UNKNOWN,
     IdentityTrustState.TRUSTED,
     IdentityTrustState.VERIFIED,
+    IdentityTrustState.NOT_ESTABLISHED,
 )
 
 private fun genTrustState(rnd: Random): IdentityTrustState =
@@ -421,7 +424,7 @@ private fun genTrustState(rnd: Random): IdentityTrustState =
     fun warningEdgeRandom() {
         val rnd = Random(7)
         repeat(300) {
-            // The edge leg cycles the four trust states: every
+            // The edge leg cycles the five trust states: every
             // state must land on its warning kind.
             val trust = WARNING_POOL[rnd.nextInt(WARNING_POOL.size)]
             assertEquals(
@@ -432,11 +435,12 @@ private fun genTrustState(rnd: Random): IdentityTrustState =
     }
     @Test
     fun pinnedEdgeCases() {
-        // The four trust states map one by one; VERIFIED lands on NONE.
+        // Every trust state maps one by one; VERIFIED and NOT_ESTABLISHED land on NONE.
         assertEquals(WarningKind.CHANGED, IdentitySafetyPolicy.warningKind(IdentityTrustState.CHANGED))
         assertEquals(WarningKind.UNKNOWN, IdentitySafetyPolicy.warningKind(IdentityTrustState.UNKNOWN))
         assertEquals(WarningKind.TRUSTED, IdentitySafetyPolicy.warningKind(IdentityTrustState.TRUSTED))
         assertEquals(WarningKind.NONE, IdentitySafetyPolicy.warningKind(IdentityTrustState.VERIFIED))
+        assertEquals(WarningKind.NONE, IdentitySafetyPolicy.warningKind(IdentityTrustState.NOT_ESTABLISHED))
         // Four warning kinds in declaration order.
         assertEquals(
             listOf(

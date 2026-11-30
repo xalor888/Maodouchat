@@ -134,15 +134,30 @@ class IdentityVerificationControllerTest {
     }
 
     @Test
-    fun refreshEmptyStatesIsUnknown() = runTest(dispatcher) {
+    fun refreshEmptyStatesIsNotEstablished() = runTest(dispatcher) {
         val harness = Harness(state(), dispatcher)
         harness.controller().refreshIdentitySafetyState("u2")
         harness.settle()
         val value = harness.uiState.value
-        assertEquals("IDENTITY_UNKNOWN_WARNING", value.identityWarning)
-        assertEquals(IdentityTrustState.UNKNOWN, value.trustState)
+        assertNull(value.identityWarning)
+        assertEquals(IdentityTrustState.NOT_ESTABLISHED, value.trustState)
         assertNull(value.safetyCode)
         assertNull(value.contactIdentityFingerprint)
+        assertFalse(value.canVerifyIdentity)
+    }
+
+    // 回归守卫：全新会话（对方一台设备都没有）顶部不许弹红条。
+    // 谁把空列表改回 UNKNOWN，identityWarning 会重新变成非 null，这里就红。
+    @Test
+    fun emptyDeviceListShowsNoWarning() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher)
+        harness.safetyStatesResult = Result.success(emptyList())
+        harness.controller().refreshIdentitySafetyState("u2")
+        harness.settle()
+        val value = harness.uiState.value
+        assertNull(value.identityWarning)
+        assertEquals(IdentityTrustState.NOT_ESTABLISHED, value.trustState)
+        assertTrue(value.deviceSafetyStates.isEmpty())
         assertFalse(value.canVerifyIdentity)
     }
 

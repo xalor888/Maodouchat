@@ -1,6 +1,6 @@
 // Fuzz / random-oracle tests for AggregateTrust (checklist line 931,
 // 97th block). Test-only, zero production changes. The oracle is
-// hand-written: plain logic read from the production file. IdentitySafetyPolicy.aggregateTrust is worst-wins: CHANGED over UNKNOWN over TRUSTED over VERIFIED; an empty list is UNKNOWN.
+// hand-written: plain logic read from the production file. IdentitySafetyPolicy.aggregateTrust is worst-wins: CHANGED over UNKNOWN over TRUSTED over VERIFIED; an empty list is NOT_ESTABLISHED (no session yet, distinct from UNKNOWN's "device exists but unverified").
 package com.maodouchat.domain.messaging
 
 import kotlin.random.Random
@@ -388,11 +388,12 @@ private fun substringBeforeOracle(s: String, delim: Char): String {
 
 // Hand-written reimplementation of
 // IdentitySafetyPolicy.aggregateTrust: worst wins, CHANGED over
-// UNKNOWN over TRUSTED over VERIFIED; an empty list is UNKNOWN.
+// UNKNOWN over TRUSTED over VERIFIED; an empty list is
+// NOT_ESTABLISHED (no device/session yet, not "unverified device").
 // The branch order is hand-written here, never the production
 // function.
 private fun aggregateTrustOracle(states: List<DeviceSafetyState>): IdentityTrustState {
-    if (states.isEmpty()) return IdentityTrustState.UNKNOWN
+    if (states.isEmpty()) return IdentityTrustState.NOT_ESTABLISHED
     if (states.any { it.trustState == IdentityTrustState.CHANGED }) {
         return IdentityTrustState.CHANGED
     }
@@ -474,9 +475,9 @@ private fun genTrustDeviceList(rnd: Random): List<DeviceSafetyState> {
     }
     @Test
     fun pinnedEdgeCases() {
-        // An empty list is UNKNOWN.
+        // An empty list is NOT_ESTABLISHED, not UNKNOWN.
         assertEquals(
-            IdentityTrustState.UNKNOWN,
+            IdentityTrustState.NOT_ESTABLISHED,
             IdentitySafetyPolicy.aggregateTrust(emptyList())
         )
         // All VERIFIED stays VERIFIED; a single TRUSTED drops it.
