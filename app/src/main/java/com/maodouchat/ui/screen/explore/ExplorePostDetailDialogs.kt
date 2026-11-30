@@ -3,9 +3,8 @@ package com.maodouchat.ui.screen.explore
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,10 +28,10 @@ internal fun PostDetailCommentMenuDialog(
     onReport: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.explore_comment_actions), style = MaterialTheme.typography.titleMedium) },
-        text = {
+        title = stringResource(R.string.explore_comment_actions),
+        content = {
             Column {
                 TextButton(onClick = onReply, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.explore_comment_reply), modifier = Modifier.fillMaxWidth())
@@ -70,10 +69,10 @@ internal fun PostDetailEditCommentDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.explore_edit_comment), style = MaterialTheme.typography.titleMedium) },
-        text = {
+        title = stringResource(R.string.explore_edit_comment),
+        content = {
             OutlinedTextField(
                 value = text,
                 onValueChange = onTextChange,

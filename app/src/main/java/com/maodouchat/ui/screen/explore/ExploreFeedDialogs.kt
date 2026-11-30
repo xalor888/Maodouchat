@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -70,20 +70,20 @@ internal fun ExploreFeedDialogs(
     }
 
     if (uiState.postPendingDeleteId != null) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = viewModel::cancelDeletePost,
-            title = { Text(stringResource(R.string.explore_delete_post)) },
-            text = { Text(stringResource(R.string.explore_delete_post_message)) },
+            title = stringResource(R.string.explore_delete_post),
+            message = stringResource(R.string.explore_delete_post_message),
             confirmButton = { TextButton(onClick = viewModel::confirmDeletePost) { Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = viewModel::cancelDeletePost) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 
     if (uiState.postPendingEditId != null) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = viewModel::cancelEditPost,
-            title = { Text(stringResource(R.string.explore_edit_post)) },
-            text = {
+            title = stringResource(R.string.explore_edit_post),
+            content = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = uiState.editPostText,
