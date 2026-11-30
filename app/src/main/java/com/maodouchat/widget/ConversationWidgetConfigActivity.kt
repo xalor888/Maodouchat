@@ -17,6 +17,7 @@ import com.maodouchat.data.repository.ChatRepository
 import com.maodouchat.domain.conversation.WidgetConfig
 import com.maodouchat.network.TokenManager
 import com.maodouchat.security.AppLockEntryPolicy
+import com.maodouchat.security.AppLockManager
 import com.maodouchat.security.AppLockRecovery
 import com.maodouchat.ui.screen.lock.AppLockGate
 import androidx.lifecycle.lifecycleScope
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
 class ConversationWidgetConfigActivity : FragmentActivity() {
 
     private var widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var requiresUnlock by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,13 +58,12 @@ class ConversationWidgetConfigActivity : FragmentActivity() {
         // Exported entry point: the main task may be locked/backgrounded. Decide the
         // app-lock gate before composing anything that touches the chat database.
         val initialConfig = ConversationWidgetData.widgetConfig(this, widgetId)
-        val requiresUnlock = AppLockEntryPolicy.requiresUnlock(this)
+        requiresUnlock = AppLockEntryPolicy.requiresUnlock(this)
         setContent {
-            var locked by remember { mutableStateOf(requiresUnlock) }
             AppLockGate(
-                locked = locked,
+                locked = requiresUnlock,
                 onUnlocked = {
-                    locked = false
+                    requiresUnlock = false
                     AppLockEntryPolicy.noteUnlocked(this)
                 },
                 onForgotPin = {
@@ -86,6 +87,22 @@ class ConversationWidgetConfigActivity : FragmentActivity() {
                     onSave = { chatIds, badge, compact -> saveAndFinish(chatIds, badge, compact) },
                 )
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-lock if this exported surface stayed open beyond the configured timeout.
+        if (!requiresUnlock && AppLockEntryPolicy.requiresUnlock(this)) {
+            requiresUnlock = true
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Keep the lock timeout meaningful when the main task never sees this pause.
+        if (AppLockManager.isEnabled(this)) {
+            AppLockManager.noteBackground(this)
         }
     }
 
