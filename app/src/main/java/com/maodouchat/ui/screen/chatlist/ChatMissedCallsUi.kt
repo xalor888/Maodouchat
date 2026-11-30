@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +25,9 @@ import com.maodouchat.domain.calls.CallLogRow
 import com.maodouchat.core.model.MissedCall
 import com.maodouchat.domain.calls.MissedCallSuffixKind
 import com.maodouchat.domain.calls.missedCallSuffixKind
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.LocalChatPalette
 import androidx.compose.foundation.background
@@ -61,7 +63,12 @@ internal fun MissedCallsCard(calls: List<MissedCall>, onOpen: () -> Unit) {
             Text(title, fontWeight = FontWeight.SemiBold)
             Text(calls.firstOrNull()?.callerName.orEmpty(), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        TextButton(onClick = onOpen) { Text(stringResource(R.string.schedule_view_all)) }
+        MaodouButton(
+            onClick = onOpen,
+            style = MaodouButtonStyle.Text,
+        ) {
+            Text(stringResource(R.string.schedule_view_all))
+        }
     }
 }
 
@@ -75,10 +82,10 @@ internal fun MissedCallsSheet(
     onDeleteRow: (CallLogRow) -> Unit = {}
 ) {
     val motion = LocalMotionSettings.current
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.call_log_title)) },
-        text = {
+        title = stringResource(R.string.call_log_title),
+        content = {
             if (rows.isEmpty()) Text(stringResource(R.string.missed_calls_empty))
             else LazyColumn {
                 items(rows, key = { it.id }) { call ->
@@ -123,8 +130,16 @@ internal fun MissedCallsSheet(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClear) { Text(stringResource(R.string.chat_delete)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } }
+        confirmButton = {
+            TextButton(onClick = onClear) {
+                Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel), color = LocalChatPalette.current.textSecondary)
+            }
+        }
     )
 }
 

@@ -29,8 +29,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -76,6 +74,9 @@ import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MotionPolicy
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.UnreadRed
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouDialog
 
 // 全局搜索：查询先经 180ms 防抖再查本地索引；筛选芯片拆到 GlobalSearchFilterChips，
 // 空态文案由 globalSearchEmptyResultsText 统一生成，并给非 All 筛选提供“查看全部”回退。
@@ -181,9 +182,10 @@ fun GlobalSearchScreen(
                     }
                 }
                 if (aiSearchEnabled && state.mode == GlobalSearchMode.AI) {
-                    Button(
+                    MaodouButton(
                         onClick = viewModel::requestAiSearch,
                         enabled = state.query.isNotBlank() && !state.isIndexing && !state.isSearching,
+                        style = MaodouButtonStyle.Filled,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isSearching) {
@@ -230,11 +232,17 @@ fun GlobalSearchScreen(
                     )
                     if (state.query.isNotBlank() && !state.isSearching && !state.isIndexing) {
                         if (state.mode == GlobalSearchMode.AI) {
-                            TextButton(onClick = viewModel::retryLastAiSearch) {
+                            MaodouButton(
+                                onClick = viewModel::retryLastAiSearch,
+                                style = MaodouButtonStyle.Text,
+                            ) {
                                 Text(stringResource(R.string.global_search_ai_retry), color = MaterialTheme.colorScheme.primary)
                             }
                         } else {
-                            TextButton(onClick = viewModel::retryLastKeywordSearch) {
+                            MaodouButton(
+                                onClick = viewModel::retryLastKeywordSearch,
+                                style = MaodouButtonStyle.Text,
+                            ) {
                                 Text(stringResource(R.string.global_search_keyword_retry), color = MaterialTheme.colorScheme.primary)
                             }
                         }
@@ -330,22 +338,9 @@ fun GlobalSearchScreen(
         }
     }
 
-    if (state.showAiConsent) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissAiConsent,
-            title = { Text(stringResource(R.string.chat_ai_consent_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.global_search_ai_consent_data), color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.chat_ai_consent_privacy), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::acceptAiConsent) { Text(stringResource(R.string.chat_ai_accept), color = MaterialTheme.colorScheme.primary) }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissAiConsent) { Text(stringResource(R.string.chat_later)) }
-            }
-        )
-    }
+    GlobalSearchAiConsentDialog(
+        showAiConsent = state.showAiConsent,
+        onAccept = viewModel::acceptAiConsent,
+        onDismiss = viewModel::dismissAiConsent,
+    )
 }

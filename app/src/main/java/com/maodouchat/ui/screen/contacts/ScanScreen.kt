@@ -24,14 +24,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -54,6 +51,9 @@ import com.maodouchat.R
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.maodouchat.core.model.User
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.MaodouchatTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,15 +79,15 @@ fun ScanScreen(
 ) {
     val context = LocalContext.current
     if (!RuntimeFlags.isEnabled(context, RuntimeFlags.QR_CODE)) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = onBack,
             confirmButton = {
                 TextButton(onClick = onBack) {
-                    Text(stringResource(R.string.common_back))
+                    Text(stringResource(R.string.common_back), color = MaterialTheme.colorScheme.primary)
                 }
             },
-            title = { Text(stringResource(R.string.contacts_scan_align)) },
-            text = { Text(stringResource(R.string.qr_code_disabled)) }
+            title = stringResource(R.string.contacts_scan_align),
+            message = stringResource(R.string.qr_code_disabled),
         )
         return
     }
@@ -185,7 +185,10 @@ fun ScanScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(stringResource(R.string.contacts_camera_permission_needed), style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White)
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { cameraPermLauncher.launch(android.Manifest.permission.CAMERA) }) {
+                    MaodouButton(
+                        onClick = { cameraPermLauncher.launch(android.Manifest.permission.CAMERA) },
+                        style = MaodouButtonStyle.Filled,
+                    ) {
                         Text(stringResource(R.string.contacts_camera_grant))
                     }
                 }
@@ -202,8 +205,9 @@ fun ScanScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedButton(
+            MaodouButton(
                 onClick = { galleryQrLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                style = MaodouButtonStyle.Outlined,
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
                 Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -211,7 +215,7 @@ fun ScanScreen(
                 Text(stringResource(R.string.contacts_scan_from_gallery))
             }
             if (!cameraGranted) {
-                Button(
+                MaodouButton(
                     onClick = {
                         val options = ScanOptions().apply {
                             setDesiredBarcodeFormats(ScanOptions.QR_CODE)
@@ -222,6 +226,7 @@ fun ScanScreen(
                         }
                         scanLauncher.launch(options)
                     },
+                    style = MaodouButtonStyle.Filled,
                     modifier = Modifier.weight(1f).height(48.dp)
                 ) {
                     Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(20.dp))

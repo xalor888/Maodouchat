@@ -25,7 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,12 +35,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
-import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.domain.conversation.GlobalSearchHit
 import com.maodouchat.domain.conversation.GlobalSearchHitIconKind
 import com.maodouchat.domain.conversation.globalSearchHitIconKind
-import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import java.text.DateFormat
 import java.util.Date
 
@@ -100,13 +101,27 @@ internal fun GlobalSearchEmpty(
     onAction: (() -> Unit)? = null
 ) {
     // 统一空态组件（图标 + 标题 + 行动），不再用裸 Text 拼一个只有图标的空态。
-    EmptyState(
+    MaodouEmptyState(
         modifier = Modifier.fillMaxSize(),
-        icon = Icons.Outlined.Search,
         title = message,
-        actionText = actionLabel,
-        onAction = onAction,
-        type = EmptyStateType.SEARCH,
+        icon = {
+            Icon(
+                Icons.Outlined.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(MaodouDesign.Size.iconLarge),
+            )
+        },
+        action = {
+            if (actionLabel != null && onAction != null) {
+                MaodouButton(
+                    onClick = onAction,
+                    style = MaodouButtonStyle.Tonal,
+                ) {
+                    Text(actionLabel)
+                }
+            }
+        },
     )
 }
 
@@ -128,7 +143,10 @@ internal fun RecentSearchesSection(
                     color = LocalChatPalette.current.textSecondary,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onClearAll) {
+                MaodouButton(
+                    onClick = onClearAll,
+                    style = MaodouButtonStyle.Text,
+                ) {
                     Text(stringResource(R.string.global_search_recent_clear), color = LocalChatPalette.current.textSecondary)
                 }
             }

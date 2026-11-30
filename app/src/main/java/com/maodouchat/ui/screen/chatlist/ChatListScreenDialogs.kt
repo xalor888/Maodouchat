@@ -3,7 +3,6 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +18,9 @@ import com.maodouchat.R
 import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.conversation.SecretChatPolicy
 import com.maodouchat.domain.conversation.copyableName
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
+import ui.feice.mochi.basic.MochiToastState
 
 /**
  * 会话列表的对话框组（G136 从 `ChatListScreen.kt` 拆出，原 174 行）。
@@ -42,6 +43,7 @@ internal fun ChatListScreenDialogs(
     folderMoveChat: Chat?,
     showBatchDeleteConfirm: Boolean,
     showThirdPartyServerDialog: Boolean,
+    toastState: MochiToastState,
     onMenuChatChange: (Chat?) -> Unit,
     onClearHistoryChatChange: (Chat?) -> Unit,
     onSilentUntilChatChange: (Chat?) -> Unit,
@@ -122,7 +124,7 @@ internal fun ChatListScreenDialogs(
                     if (name.isNotBlank()) {
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText(copyChatNameLabel, name))
-                        android.widget.Toast.makeText(context, copiedTip, android.widget.Toast.LENGTH_SHORT).show()
+                        toastState.show(copiedTip)
                     }
                     onMenuChatChange(null)
                 }
@@ -133,7 +135,7 @@ internal fun ChatListScreenDialogs(
                 onClick = {
                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText(copyChatIdLabel, chat.id))
-                    android.widget.Toast.makeText(context, copiedTip, android.widget.Toast.LENGTH_SHORT).show()
+                    toastState.show(copiedTip)
                     onMenuChatChange(null)
                 }
             )
@@ -173,10 +175,10 @@ internal fun ChatListScreenDialogs(
     // 9.286：第三方服务器提醒弹窗——确认名/地址与信任提示，「我知道了」后不再显示
     if (showThirdPartyServerDialog) {
         val thirdPartyInfo by com.maodouchat.network.ServerIdentity.current.collectAsState()
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onShowThirdPartyServerDialogChange(false)},
-            title = { Text(stringResource(R.string.home_third_server_title)) },
-            text = {
+            title = stringResource(R.string.home_third_server_title),
+            content = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         stringResource(
@@ -196,16 +198,16 @@ internal fun ChatListScreenDialogs(
                 TextButton(onClick = {
                     com.maodouchat.network.ServerIdentity.acknowledgeWarning(context, com.maodouchat.network.ApiConfig.BASE_URL)
                     onShowThirdPartyServerDialogChange(false)
-                }) { Text(stringResource(R.string.home_third_server_ack)) }
+                }) { Text(stringResource(R.string.home_third_server_ack), color = MaterialTheme.colorScheme.primary) }
             }
         )
     }
 
     if (showBatchDeleteConfirm) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onShowBatchDeleteConfirmChange(false)},
-            title = { Text(stringResource(R.string.chat_delete_title), color = MaterialTheme.colorScheme.onSurface) },
-            text = { Text(stringResource(R.string.chat_list_batch_delete_confirm, state.selectedChatIds.size)) },
+            title = stringResource(R.string.chat_delete_title),
+            message = stringResource(R.string.chat_list_batch_delete_confirm, state.selectedChatIds.size),
             confirmButton = {
                 TextButton(onClick = {
                     onShowBatchDeleteConfirmChange(false)
@@ -213,17 +215,19 @@ internal fun ChatListScreenDialogs(
                 }) { Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed) }
             },
             dismissButton = {
-                TextButton(onClick = { onShowBatchDeleteConfirmChange(false)}) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { onShowBatchDeleteConfirmChange(false)}) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
             }
         )
     }
 
     // 1.171：清空本地聊天记录确认
     clearHistoryChat?.let { chat ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onClearHistoryChatChange(null)},
-            title = { Text(stringResource(R.string.chat_clear_local_history)) },
-            text = { Text(stringResource(R.string.chat_clear_local_history_confirm, chat.groupName?.takeIf(String::isNotBlank) ?: chat.participants.firstOrNull()?.displayName.orEmpty())) },
+            title = stringResource(R.string.chat_clear_local_history),
+            message = stringResource(R.string.chat_clear_local_history_confirm, chat.groupName?.takeIf(String::isNotBlank) ?: chat.participants.firstOrNull()?.displayName.orEmpty()),
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.clearLocalChatHistory(chat.id)
@@ -231,7 +235,9 @@ internal fun ChatListScreenDialogs(
                 }) { Text(stringResource(R.string.chat_clear_history_yes), color = LocalChatPalette.current.unreadRed) }
             },
             dismissButton = {
-                TextButton(onClick = { onClearHistoryChatChange(null)}) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { onClearHistoryChatChange(null)}) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
             }
         )
     }}

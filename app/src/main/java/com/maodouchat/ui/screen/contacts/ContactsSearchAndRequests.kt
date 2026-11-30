@@ -22,14 +22,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GroupAdd
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +47,9 @@ import com.maodouchat.domain.conversation.ContactSearchActionKind
 import com.maodouchat.domain.conversation.contactSearchActionKind
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
-import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -90,15 +90,23 @@ internal fun SearchResultList(
             return
         }
         if (results.isEmpty()) {
-            EmptyState(
-                type = EmptyStateType.SEARCH,
+            MaodouEmptyState(
                 title = stringResource(
                     if (searchFailed) R.string.contacts_search_failed
                     else R.string.contacts_no_matching_users
                 ),
-                subtitle = stringResource(R.string.chat_empty_search_subtitle),
-                actionText = if (onClearSearch != null) stringResource(R.string.common_clear) else null,
-                onAction = onClearSearch,
+                message = stringResource(R.string.chat_empty_search_subtitle),
+                icon = { ContactsEmptyStateIcon(EmptyStateType.SEARCH) },
+                action = {
+                    if (onClearSearch != null) {
+                        MaodouButton(
+                            onClick = onClearSearch,
+                            style = MaodouButtonStyle.Tonal,
+                        ) {
+                            Text(stringResource(R.string.common_clear))
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             )
             return
@@ -176,8 +184,9 @@ internal fun SearchUserRow(
         }
         when (contactSearchActionKind(isFriend, requestPending)) {
             ContactSearchActionKind.START_CHAT -> {
-                TextButton(
+                MaodouButton(
                     onClick = onOpenChat,
+                    style = MaodouButtonStyle.Text,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(stringResource(R.string.contacts_start_chat), color = MaterialTheme.colorScheme.primary)
@@ -191,8 +200,9 @@ internal fun SearchUserRow(
                 )
             }
             ContactSearchActionKind.ADD_FRIEND -> {
-                TextButton(
+                MaodouButton(
                     onClick = onAddFriend,
+                    style = MaodouButtonStyle.Text,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(stringResource(R.string.contacts_add_friend), color = MaterialTheme.colorScheme.primary)
@@ -260,26 +270,29 @@ internal fun FriendRequestRow(
                 }
             }
             if (onAccept != null && onReject != null) {
-                TextButton(
+                MaodouButton(
                     onClick = onReject,
                     enabled = !busy,
+                    style = MaodouButtonStyle.Text,
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(stringResource(R.string.contacts_friend_reject), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Button(
+                MaodouButton(
                     onClick = onAccept,
                     enabled = !busy,
+                    style = MaodouButtonStyle.Filled,
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     modifier = Modifier.padding(start = 4.dp).defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(stringResource(R.string.contacts_friend_accept))
                 }
             } else if (onCancel != null) {
-                TextButton(
+                MaodouButton(
                     onClick = onCancel,
                     enabled = !busy,
+                    style = MaodouButtonStyle.Text,
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
@@ -338,17 +351,19 @@ internal fun GroupInviteRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            TextButton(
+            MaodouButton(
                 onClick = onDecline,
                 enabled = !busy,
+                style = MaodouButtonStyle.Text,
                 contentPadding = PaddingValues(horizontal = 10.dp),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
                 Text(stringResource(R.string.contacts_group_invite_decline), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Button(
+            MaodouButton(
                 onClick = onAccept,
                 enabled = !busy,
+                style = MaodouButtonStyle.Filled,
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.padding(start = 4.dp).defaultMinSize(minHeight = 48.dp)
             ) {

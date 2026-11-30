@@ -1,10 +1,8 @@
 package com.maodouchat.ui.screen.chatlist
 
 import android.annotation.SuppressLint
-import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,6 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.NotificationCenterItem
+import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.theme.LocalChatPalette
+import ui.feice.mochi.basic.MochiToastState
 
 /** 通知中心对话框簇：清空全部确认 / 清除会话通知 / 长按操作菜单（从 NotificationCenterScreen 尾部纯搬移）。 */
 @Composable
@@ -23,6 +24,7 @@ internal fun NotificationCenterDialogs(
     clearChatId: String?,
     notifyMenuFor: Pair<NotificationCenterItem, String?>?,
     viewModel: NotificationCenterViewModel,
+    toastState: MochiToastState,
     onShowClearConfirmChange: (Boolean) -> Unit,
     onClearChatIdChange: (String?) -> Unit,
     onNotifyMenuForChange: (Pair<NotificationCenterItem, String?>?) -> Unit
@@ -30,10 +32,10 @@ internal fun NotificationCenterDialogs(
     val context = LocalContext.current
 
     if (showClearConfirm) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onShowClearConfirmChange(false) },
-            title = { Text(stringResource(R.string.notif_center_clear_all)) },
-            text = { Text(stringResource(R.string.notif_center_clear_confirm)) },
+            title = stringResource(R.string.notif_center_clear_all),
+            message = stringResource(R.string.notif_center_clear_confirm),
             confirmButton = {
                 TextButton(onClick = { viewModel.clearAll(); onShowClearConfirmChange(false) }) {
                     Text(stringResource(R.string.notif_center_clear_confirm_ok), color = MaterialTheme.colorScheme.error)
@@ -41,7 +43,7 @@ internal fun NotificationCenterDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { onShowClearConfirmChange(false) }) {
-                    Text(stringResource(R.string.common_cancel))
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
             }
         )
@@ -49,10 +51,10 @@ internal fun NotificationCenterDialogs(
 
     // 1.170：清除某个会话的全部通知
     clearChatId?.let { chatId ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onClearChatIdChange(null) },
-            title = { Text(stringResource(R.string.notif_center_clear_chat_title)) },
-            text = { Text(stringResource(R.string.notif_center_clear_chat_confirm)) },
+            title = stringResource(R.string.notif_center_clear_chat_title),
+            message = stringResource(R.string.notif_center_clear_chat_confirm),
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.removeChat(chatId)
@@ -63,7 +65,7 @@ internal fun NotificationCenterDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { onClearChatIdChange(null) }) {
-                    Text(stringResource(R.string.common_cancel))
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
             }
         )
@@ -71,10 +73,10 @@ internal fun NotificationCenterDialogs(
 
     // 1.268：长按操作菜单（复制通知内容 / 清除该会话通知）
     notifyMenuFor?.let { (item, chatId) ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onNotifyMenuForChange(null) },
-            title = { Text(stringResource(R.string.notif_center_actions)) },
-            text = {
+            title = stringResource(R.string.notif_center_actions),
+            content = {
                 Column {
                     TextButton(onClick = {
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -86,7 +88,7 @@ internal fun NotificationCenterDialogs(
                             }
                         }
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.notif_center_actions), copyText))
-                        Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
+                        toastState.show(context.getString(R.string.chat_copied))
                         onNotifyMenuForChange(null)
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.chat_copy), modifier = Modifier.fillMaxWidth())
@@ -110,7 +112,11 @@ internal fun NotificationCenterDialogs(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { onNotifyMenuForChange(null) }) { Text(stringResource(R.string.common_cancel)) } }
+            dismissButton = {
+                TextButton(onClick = { onNotifyMenuForChange(null) }) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            }
         )
     }
 }

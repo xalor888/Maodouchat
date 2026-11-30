@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.navigation.ContactsCreateIntent
 import com.maodouchat.navigation.MainTab
@@ -30,6 +31,7 @@ internal fun ChatListFab(
     viewModel: ChatListViewModel,
     liquidGlass: Boolean,
     notifUnread: Int,
+    bottomBarOverlays: Boolean,
     showCreateMenu: Boolean,
     showBatchDeleteConfirm: Boolean,
     showThirdPartyServerDialog: Boolean,
@@ -45,7 +47,8 @@ internal fun ChatListFab(
         Box(
             Modifier
                 .navigationBarsPadding()
-                .padding(bottom = PinnedBottomNavMetrics.BarHeight)
+                // 底部有 tab 栏时才抬高；宽屏（Medium/Expanded）底部没有栏，贴着系统导航条即可。
+                .padding(bottom = if (bottomBarOverlays) PinnedBottomNavMetrics.BarHeight else 0.dp)
         ) {
             FloatingActionButton(
                 onClick = { onShowCreateMenuChange(true) },

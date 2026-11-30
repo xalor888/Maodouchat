@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +58,8 @@ import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SwipeableChatItem
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 
 /**
  * 会话列表主体：支持独立搜索态（最近搜索 + 分组结果）、按文件夹独立保留滚动位置、单开滑动互斥、底部悬浮边缘穿透。
@@ -66,6 +70,7 @@ internal fun ChatListContent(
     state: ChatListUiState,
     viewModel: ChatListViewModel,
     floatingDock: Boolean,
+    bottomBarOverlays: Boolean,
     motion: com.maodouchat.ui.theme.MotionSettings,
     menuChat: Chat?,
     publicBanner: String?,
@@ -92,6 +97,7 @@ internal fun ChatListContent(
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var inlineSearchOpen by rememberSaveable { mutableStateOf(false) }
     var recentSearches by remember(inlineSearchOpen) { mutableStateOf(RecentSearches.load(context)) }
     val searchFocusRequester = remember { FocusRequester() }
@@ -159,12 +165,13 @@ internal fun ChatListContent(
                 modifier = Modifier.weight(1f)
             )
             AnimatedVisibility(visible = isSearchActive) {
-                TextButton(
+                MaodouButton(
                     onClick = {
                         viewModel.onSearchQueryChange("")
                         inlineSearchOpen = false
                         focusManager.clearFocus()
                     },
+                    style = MaodouButtonStyle.Text,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(stringResource(R.string.common_cancel))
@@ -178,6 +185,7 @@ internal fun ChatListContent(
                 recentQueries = recentSearches,
                 state = state,
                 floatingDock = floatingDock,
+                bottomBarOverlays = bottomBarOverlays,
                 onSelectRecent = { term ->
                     viewModel.onSearchQueryChange(term)
                     inlineSearchOpen = true
@@ -234,8 +242,9 @@ internal fun ChatListContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(
+                MaodouButton(
                     onClick = { viewModel.setUnreadPriorityEnabled(false) },
+                    style = MaodouButtonStyle.Text,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(stringResource(R.string.chat_unread_priority_hint_dismiss))
@@ -307,6 +316,9 @@ internal fun ChatListContent(
                                 contentPadding = PaddingValues(
                                     bottom = when {
                                         state.selectionMode -> 112.dp
+                                        // 底部有 tab 栏才留出整条让位空间；宽屏底部没有栏，
+                                        // 只留系统导航条 inset（+ 一小段间距），否则会多出一大片死区。
+                                        !bottomBarOverlays -> navigationBarInset + 12.dp
                                         floatingDock -> FloatingBottomBarContentPadding
                                         else -> 84.dp
                                     }

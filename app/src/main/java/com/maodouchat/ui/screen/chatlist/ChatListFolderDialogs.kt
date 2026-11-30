@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -112,10 +112,10 @@ internal fun ChatListFolderDialogs(
     }
 
     if (showCreateFolder) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onShowCreateFolderChange(false); onCreateFolderErrorChange(null)},
-            title = { Text(stringResource(R.string.chat_folder_create)) },
-            text = {
+            title = stringResource(R.string.chat_folder_create),
+            content = {
                 Column {
                     TextField(value = createFolderName, onValueChange = { onCreateFolderNameChange(it)}, singleLine = true)
                     createFolderError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -125,9 +125,13 @@ internal fun ChatListFolderDialogs(
                 TextButton(onClick = {
                     if (viewModel.createFolder(createFolderName)) { onShowCreateFolderChange(false); onCreateFolderNameChange(""); onCreateFolderErrorChange(null)}
                     else onCreateFolderErrorChange(folderCreateFailedTip)
-                }) { Text(stringResource(R.string.chat_folder_create)) }
+                }) { Text(stringResource(R.string.chat_folder_create), color = MaterialTheme.colorScheme.primary) }
             },
-            dismissButton = { TextButton(onClick = { onShowCreateFolderChange(false)}) { Text(stringResource(android.R.string.cancel)) } }
+            dismissButton = {
+                TextButton(onClick = { onShowCreateFolderChange(false)}) {
+                    Text(stringResource(android.R.string.cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            }
         )
     }
 
@@ -141,10 +145,10 @@ internal fun ChatListFolderDialogs(
         val previewTarget = ChatFolderDragPreviewPolicy.dragPreviewTarget(
             dragIndex, dragFolder?.second ?: 0f, rowPitchPx, sortedFolders.size
         )
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onShowFolderManagerChange(false); dragFolder = null },
-            title = { Text(stringResource(R.string.chat_folder_manage)) },
-            text = {
+            title = stringResource(R.string.chat_folder_manage),
+            content = {
                 Column {
                     if (sortedFolders.isEmpty()) Text(stringResource(R.string.chat_folder_list_empty))
                     else sortedFolders.forEachIndexed { index, folder ->
@@ -218,15 +222,19 @@ internal fun ChatListFolderDialogs(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { onShowFolderManagerChange(false); dragFolder = null }) { Text(stringResource(android.R.string.ok)) } }
+            confirmButton = {
+                TextButton(onClick = { onShowFolderManagerChange(false); dragFolder = null }) {
+                    Text(stringResource(android.R.string.ok), color = MaterialTheme.colorScheme.primary)
+                }
+            }
         )
     }
 
     renameFolderId?.let { fid ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onRenameFolderIdChange(null); onRenameFolderErrorChange(null)},
-            title = { Text(stringResource(R.string.chat_folder_manage)) },
-            text = {
+            title = stringResource(R.string.chat_folder_manage),
+            content = {
                 Column {
                     TextField(value = renameFolderName, onValueChange = { onRenameFolderNameChange(it)}, singleLine = true)
                     renameFolderError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -236,17 +244,21 @@ internal fun ChatListFolderDialogs(
                 TextButton(onClick = {
                     if (viewModel.renameFolder(fid, renameFolderName)) { onRenameFolderIdChange(null); onRenameFolderErrorChange(null)}
                     else onRenameFolderErrorChange(folderRenameFailedTip)
-                }) { Text(stringResource(android.R.string.ok)) }
+                }) { Text(stringResource(android.R.string.ok), color = MaterialTheme.colorScheme.primary) }
             },
-            dismissButton = { TextButton(onClick = { onRenameFolderIdChange(null)}) { Text(stringResource(android.R.string.cancel)) } }
+            dismissButton = {
+                TextButton(onClick = { onRenameFolderIdChange(null)}) {
+                    Text(stringResource(android.R.string.cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            }
         )
     }
 
     folderMoveChat?.let { chat ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onFolderMoveChatChange(null)},
-            title = { Text(stringResource(R.string.chat_folder_manage)) },
-            text = {
+            title = stringResource(R.string.chat_folder_manage),
+            content = {
                 Column {
                     TextButton(onClick = { viewModel.moveChatToFolder(chat.id, null); onFolderMoveChatChange(null)}) { Text(stringResource(R.string.chat_folder_show_all)) }
                     state.folders.forEach { folder ->
@@ -254,18 +266,24 @@ internal fun ChatListFolderDialogs(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { onFolderMoveChatChange(null)}) { Text(stringResource(android.R.string.cancel)) } }
+            confirmButton = {
+                TextButton(onClick = { onFolderMoveChatChange(null)}) {
+                    Text(stringResource(android.R.string.cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            }
         )
     }
 
     state.ownerTransferRequiredChatId?.let { chatId ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { viewModel.clearOwnerTransferRequired() },
             // 9.150：正文误用 chat_group（"群聊"），改用专为转让群主提示定义的字符串
-            title = { Text(stringResource(R.string.chat_owner_transfer_required_title)) },
-            text = { Text(stringResource(R.string.chat_owner_transfer_required_message)) },
+            title = stringResource(R.string.chat_owner_transfer_required_title),
+            message = stringResource(R.string.chat_owner_transfer_required_message),
             confirmButton = {
-                TextButton(onClick = { viewModel.clearOwnerTransferRequired(); onOpenGroupDetail(chatId) }) { Text(stringResource(android.R.string.ok)) }
+                TextButton(onClick = { viewModel.clearOwnerTransferRequired(); onOpenGroupDetail(chatId) }) {
+                    Text(stringResource(android.R.string.ok), color = MaterialTheme.colorScheme.primary)
+                }
             }
         )
     }}

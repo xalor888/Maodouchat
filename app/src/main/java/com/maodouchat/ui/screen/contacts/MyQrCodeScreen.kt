@@ -36,14 +36,11 @@ import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -72,6 +69,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.util.MediaExport
 import com.maodouchat.util.QrCodeGenerator
 import kotlinx.coroutines.Dispatchers
@@ -260,34 +259,38 @@ fun MyQrCodeScreen(
 
             val validBitmap = state.qrBitmap?.takeIf { !it.isRecycled }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
+                MaodouButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("maodouchat_id", state.userId))
                         Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
                     },
                     enabled = state.userId.isNotBlank(),
+                    style = MaodouButtonStyle.Outlined,
                     modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(stringResource(R.string.contacts_copy_id))
                 }
-                FilledTonalButton(
+                MaodouButton(
                     onClick = {
-                        val bmp = validBitmap ?: return@FilledTonalButton
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) {
-                                MediaExport.saveBitmapToGallery(
-                                    context,
-                                    bmp,
-                                    "maodouchat-qr-${state.userId.take(12)}"
-                                )
+                        val bmp = validBitmap
+                        if (bmp != null) {
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) {
+                                    MediaExport.saveBitmapToGallery(
+                                        context,
+                                        bmp,
+                                        "maodouchat-qr-${state.userId.take(12)}"
+                                    )
+                                }
+                                Toast.makeText(context, if (ok) qrSavedMsg else qrSaveFailedMsg, Toast.LENGTH_SHORT).show()
                             }
-                            Toast.makeText(context, if (ok) qrSavedMsg else qrSaveFailedMsg, Toast.LENGTH_SHORT).show()
                         }
                     },
                     enabled = validBitmap != null,
+                    style = MaodouButtonStyle.Tonal,
                     modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Outlined.Save, null, modifier = Modifier.size(16.dp))
@@ -297,7 +300,7 @@ fun MyQrCodeScreen(
             }
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
+                MaodouButton(
                     onClick = {
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -310,47 +313,51 @@ fun MyQrCodeScreen(
                         }
                     },
                     enabled = state.userId.isNotBlank(),
+                    style = MaodouButtonStyle.Outlined,
                     modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Outlined.Share, null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(stringResource(R.string.contacts_share_id))
                 }
-                OutlinedButton(
+                MaodouButton(
                     onClick = {
-                        val bmp = validBitmap ?: return@OutlinedButton
-                        scope.launch {
-                            val uri = withContext(Dispatchers.IO) {
-                                runCatching {
-                                    val cacheDir = File(context.cacheDir, "maodouchat_media").apply { mkdirs() }
-                                    val file = File(cacheDir, "maodouchat-qr-${state.userId.take(12)}.png")
-                                    FileOutputStream(file).use { out ->
-                                        if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) return@runCatching null
-                                    }
-                                    FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.fileprovider",
-                                        file
-                                    )
-                                }.getOrNull()
-                            }
-                            if (uri != null) {
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "image/png"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        val bmp = validBitmap
+                        if (bmp != null) {
+                            scope.launch {
+                                val uri = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val cacheDir = File(context.cacheDir, "maodouchat_media").apply { mkdirs() }
+                                        val file = File(cacheDir, "maodouchat-qr-${state.userId.take(12)}.png")
+                                        FileOutputStream(file).use { out ->
+                                            if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) return@runCatching null
+                                        }
+                                        FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            file
+                                        )
+                                    }.getOrNull()
                                 }
-                                runCatching {
-                                    context.startActivity(Intent.createChooser(intent, shareQrChooserTitle))
-                                }.onFailure {
+                                if (uri != null) {
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "image/png"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    runCatching {
+                                        context.startActivity(Intent.createChooser(intent, shareQrChooserTitle))
+                                    }.onFailure {
+                                        Toast.makeText(context, shareFailedMsg, Toast.LENGTH_SHORT).show()
+                                    }
+                                } else {
                                     Toast.makeText(context, shareFailedMsg, Toast.LENGTH_SHORT).show()
                                 }
-                            } else {
-                                Toast.makeText(context, shareFailedMsg, Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
                     enabled = validBitmap != null,
+                    style = MaodouButtonStyle.Outlined,
                     modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Outlined.QrCode, null, modifier = Modifier.size(16.dp))
@@ -359,8 +366,9 @@ fun MyQrCodeScreen(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Button(
+            MaodouButton(
                 onClick = onOpenScan,
+                style = MaodouButtonStyle.Filled,
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
             ) {
                 Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))

@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouLeadingIconTile
 
 /**
  * 2x2 Material 3 quick-actions card grid on Contacts screen:
@@ -138,20 +140,13 @@ private fun QuickActionTile(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = CircleShape,
-                color = iconBg,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
+            // 图标块复用设置页同款的 MaodouLeadingIconTile：圆角方块 + 主色淡底，
+            // 尺寸（32dp 底 / 18dp 图标）与设置页列表行完全一致。
+            MaodouLeadingIconTile(
+                icon = icon,
+                tint = iconTint,
+                containerColor = iconBg,
+            )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = label,
@@ -202,9 +197,10 @@ internal fun ContactsSectionHeaderRow(
             }
         }
         if (showBatchActions && onAcceptAll != null && onRejectAll != null) {
-            TextButton(
+            MaodouButton(
                 onClick = onAcceptAll,
                 enabled = !busy,
+                style = MaodouButtonStyle.Text,
                 contentPadding = PaddingValues(horizontal = 10.dp),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
@@ -214,9 +210,10 @@ internal fun ContactsSectionHeaderRow(
                     style = MaterialTheme.typography.labelMedium
                 )
             }
-            TextButton(
+            MaodouButton(
                 onClick = onRejectAll,
                 enabled = !busy,
+                style = MaodouButtonStyle.Text,
                 contentPadding = PaddingValues(horizontal = 10.dp),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
