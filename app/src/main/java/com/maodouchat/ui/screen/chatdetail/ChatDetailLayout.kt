@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.maodouchat.ui.layout.WindowWidthClassThresholds
 
 /** Shell for the chat's existing top bar, snackbar host, and padded content. */
 @Composable
@@ -60,6 +61,17 @@ internal fun ChatDetailComposerBottomBar(
         content = content,
     )
 }
+
+/**
+ * 横屏手机 + IME：收起聊天顶栏，把高度让给消息列表。
+ *
+ * 411dp 高的手机横屏弹出键盘（IME 约 252dp）时，顶栏 84dp + 输入区 66dp + IME 252dp
+ * 已经超过屏高，Scaffold body 只剩个位数 dp，`weight(1f)` 的消息列表被压到 0。
+ * 输入时顶栏没有必须保留的操作（返回键先收键盘），收起后 body 拿到状态栏 inset
+ * 以上的全部剩余高度，消息列表保持可滚动；键盘收起后顶栏自动回来。
+ */
+internal fun shouldCollapseChatTopBarForIme(imeVisible: Boolean, windowHeightDp: Int): Boolean =
+    imeVisible && windowHeightDp < WindowWidthClassThresholds.MIN_LANDSCAPE_HEIGHT_DP
 
 /** Fixed timeline viewport that preserves the overlay coordinate space used by chat controls. */
 @Composable
