@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarHostState
@@ -114,6 +113,26 @@ internal fun ChatDetailContentPane(
                 onVoiceCall = onVoiceCall,
                 onVideoCall = onVideoCall,
             )
+        },
+        // 输入区放 bottomBar：横屏 IME 时 body 只剩 ~59dp，留在 body 里会被压成 0 高度不绘制。
+        bottomBar = {
+            ChatDetailComposerBottomBar {
+                // 输入区
+                // G355：输入区接线抽到 ChatDetailComposerSection.kt，纯搬移不改判断。
+                ChatDetailComposerSection(
+                    state = state,
+                    viewModel = viewModel,
+                    aiPanels = aiPanels,
+                    aiResults = aiResults,
+                    schedule = schedule,
+                    targets = targets,
+                    flows = flows,
+                    pickers = pickers,
+                    sendPending = sendPending,
+                    listScrollScope = listScrollScope,
+                    onOpenAiTasks = onOpenAiTasks,
+                )
+            }
         }
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(chatLiquidBackdrop).background(appearanceDerived.backgroundColor)) {
@@ -124,7 +143,9 @@ internal fun ChatDetailContentPane(
                 // 9.205：用主题真实深浅替代系统深浅/palette 身份比较（TG 主题与强制模式下不再误判）
                 isDarkChat = com.maodouchat.ui.theme.LocalDarkTheme.current,
             )
-        Column(modifier = Modifier.fillMaxSize().padding(paddingValues).imePadding()) {
+        // 输入区已移到 Scaffold.bottomBar：这里的 bottom padding 已包含输入区高度（含 IME/导航栏），
+        // 不能再叠加 imePadding，否则会算两遍。
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             // G344：横幅栈组装抽到 ChatDetailBanners.kt 的 ChatDetailBannerStack，纯搬移不改判断。
             ChatDetailBannerStack(
                 state = state,
@@ -186,6 +207,8 @@ internal fun ChatDetailContentPane(
             }
 
             // G353：输入区上方状态条带抽到 ChatDetailComposerStrips.kt，纯搬移不改判断。
+            // 留在 body 里（不随输入区下沉）：横屏 IME 时 body 高度为 0，条带自然收起，
+            // 不会盖住顶栏；竖屏/无键盘时它仍贴在输入区正上方，几何与修复前一致。
             ChatDetailComposerStrips(
                 state = state,
                 viewModel = viewModel,
@@ -194,21 +217,6 @@ internal fun ChatDetailContentPane(
                 resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel, msg.senderId == state.currentUserId) },
             )
 
-            // 输入区
-            // G355：输入区接线抽到 ChatDetailComposerSection.kt，纯搬移不改判断。
-            ChatDetailComposerSection(
-                state = state,
-                viewModel = viewModel,
-                aiPanels = aiPanels,
-                aiResults = aiResults,
-                schedule = schedule,
-                targets = targets,
-                flows = flows,
-                pickers = pickers,
-                sendPending = sendPending,
-                listScrollScope = listScrollScope,
-                onOpenAiTasks = onOpenAiTasks,
-            )
             }
         }
     }

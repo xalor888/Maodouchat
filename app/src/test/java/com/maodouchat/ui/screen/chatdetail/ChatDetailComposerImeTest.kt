@@ -1,0 +1,107 @@
+package com.maodouchat.ui.screen.chatdetail
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * 钉死「IME 可见时输入栏必须保有非零高度」。
+ *
+ * 修复前输入区在 body 的 `imePadding()` Column 里：横屏 IME 把整列压到 ~59dp（小于输入区
+ * 自然高度 66dp），Column 按剩余高度测量非 weight 子项，输入框被压成 0 高度、整块不绘制。
+ * 修复后输入区是 `Scaffold.bottomBar`，按自身高度测量，再由 Scaffold 计入 body 的 bottom padding。
+ */
+@RunWith(AndroidJUnit4::class)
+class ChatDetailComposerImeTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun setChatScaffold(imeDp: Int, navDp: Int) {
+        compose.setContent {
+            ChatDetailScaffold(
+                snackbarHost = {},
+                topBar = { Box(Modifier.fillMaxWidth().height(TOP_BAR_HEIGHT)) },
+                bottomBar = {
+                    ChatDetailComposerBottomBar(
+                        imeInsets = WindowInsets(bottom = imeDp.dp),
+                        navigationBarInsets = WindowInsets(bottom = navDp.dp),
+                    ) {
+                        Box(Modifier.testTag("composer").fillMaxWidth().height(COMPOSER_HEIGHT))
+                    }
+                },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    Box(Modifier.testTag("bodyContent").fillMaxSize())
+                }
+            }
+        }
+    }
+
+    /** 横屏 924×411dp + IME：输入栏必须完整（66dp）且底边正好压在键盘上沿。 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w924dp-h411dp-land")
+    fun landscapeIme_keepsComposerVisibleAboveKeyboard() {
+        // 实测：键盘画到屏幕底部（手势条压在键盘上），ime 已含导航栏区域；nav 仍报 24dp 也不能叠加。
+        setChatScaffold(imeDp = 252, navDp = 24)
+
+        compose.onNodeWithTag("composer").assertHeightIsEqualTo(COMPOSER_HEIGHT)
+        val composer = compose.onNodeWithTag("composer").getUnclippedBoundsInRoot()
+        // 键盘上沿 = 411 - max(252, 24) = 159dp；输入栏顶 = 159 - 66 = 93dp。
+        assertEquals(93f, composer.top.value, 0.5f)
+        assertEquals(159f, composer.bottom.value, 0.5f)
+    }
+
+    /** 横屏无 IME：输入栏贴导航栏上沿，body 正好结束在输入栏顶部（不多出下边距、不被盖住）。 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w924dp-h411dp-land")
+    fun landscapeWithoutIme_hasNoExtraBottomGap() {
+        setChatScaffold(imeDp = 0, navDp = 24)
+
+        compose.onNodeWithTag("composer").assertHeightIsEqualTo(COMPOSER_HEIGHT)
+        val composer = compose.onNodeWithTag("composer").getUnclippedBoundsInRoot()
+        assertEquals(321f, composer.top.value, 0.5f)
+        assertEquals(387f, composer.bottom.value, 0.5f)
+
+        val body = compose.onNodeWithTag("bodyContent").getUnclippedBoundsInRoot()
+        assertEquals(composer.top.value, body.bottom.value, 0.5f)
+    }
+
+    /** 竖屏 411×924dp + IME：几何与修复前一致——输入栏在键盘上沿，body 在输入栏上方。 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h924dp-port")
+    fun portraitIme_keepsBodyAboveComposerAndComposerAboveKeyboard() {
+        setChatScaffold(imeDp = 336, navDp = 24)
+
+        compose.onNodeWithTag("composer").assertHeightIsEqualTo(COMPOSER_HEIGHT)
+        val composer = compose.onNodeWithTag("composer").getUnclippedBoundsInRoot()
+        // 键盘上沿 = 924 - max(336, 24) = 588dp；输入栏顶 = 588 - 66 = 522dp。
+        // 若误写成 ime+nav 叠加会变成 924-360=564dp，这条断言会失败。
+        assertEquals(522f, composer.top.value, 0.5f)
+        assertEquals(588f, composer.bottom.value, 0.5f)
+
+        val body = compose.onNodeWithTag("bodyContent").getUnclippedBoundsInRoot()
+        assertEquals(composer.top.value, body.bottom.value, 0.5f)
+    }
+
+    private companion object {
+        val TOP_BAR_HEIGHT = 100.dp
+        val COMPOSER_HEIGHT = 66.dp
+    }
+}
