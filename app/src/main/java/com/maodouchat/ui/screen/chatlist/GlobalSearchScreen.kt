@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,6 +77,11 @@ import com.maodouchat.ui.theme.MotionPolicy
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.UnreadRed
 
+// 全局搜索：查询先经 180ms 防抖再查本地索引；筛选芯片拆到 GlobalSearchFilterChips，
+// 空态文案由 globalSearchEmptyResultsText 统一生成，并给非 All 筛选提供“查看全部”回退。
+// 结果数头部与结果列表同滚，长列表滚动时不额外占用固定高度。
+// 切换筛选会自增 generation，旧筛选的在途查询不能覆盖新结果。
+// 键盘弹出时用 imePadding 避让，输入法回车只收起键盘。
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalSearchScreen(
@@ -200,38 +204,10 @@ fun GlobalSearchScreen(
                         color = LocalChatPalette.current.textHint
                     )
                 } else {
-                    androidx.compose.foundation.layout.FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        SearchFilterType.entries.forEach { filter ->
-                            val selected = state.filterType == filter
-                            FilterChip(
-                                selected = selected,
-                                onClick = { viewModel.setFilterType(filter) },
-                                label = {
-                                    Text(
-                                        stringResource(filter.labelRes),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                },
-                                modifier = Modifier.height(28.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    borderColor = MaterialTheme.colorScheme.outlineVariant,
-                                    selectedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                )
-                            )
-                        }
-                    }
+                    GlobalSearchFilterChips(
+                        selected = state.filterType,
+                        onSelect = viewModel::setFilterType
+                    )
                 }
             }
 
