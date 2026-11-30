@@ -7,8 +7,8 @@ import kotlin.test.assertNotEquals
 class AttachMenuModelsTest {
 
     @Test
-    fun `all fifteen kinds exist`() {
-        assertEquals(15, AttachMenuKind.entries.size)
+    fun `all sixteen kinds exist`() {
+        assertEquals(16, AttachMenuKind.entries.size)
     }
 
     @Test
@@ -23,6 +23,7 @@ class AttachMenuModelsTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.VIEW_ONCE,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,

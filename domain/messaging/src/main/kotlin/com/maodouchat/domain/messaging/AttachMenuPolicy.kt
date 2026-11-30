@@ -15,6 +15,7 @@ object AttachMenuPolicy {
                 addAll(
                     listOf(
                         AttachMenuKind.IMAGE,
+                        AttachMenuKind.CAMERA,
                         AttachMenuKind.PASTE,
                         AttachMenuKind.VIDEO,
                         AttachMenuKind.FILE,
@@ -27,6 +28,7 @@ object AttachMenuPolicy {
         }
         val items = mutableListOf(
             AttachMenuKind.IMAGE,
+            AttachMenuKind.CAMERA,
         )
         if (!isGroup && viewOnceEnabled) items += AttachMenuKind.VIEW_ONCE
         items += listOf(

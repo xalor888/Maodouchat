@@ -731,11 +731,18 @@
     <string name="chat_ai_working">AI 正在生成</string>
     <string name="chat_clear_ai_suggestions">清除 AI 建议</string>
     <string name="chat_attachment_image">图片</string>
+    <string name="chat_attachment_camera">拍照</string>
     <string name="chat_attachment_video">视频</string>
     <string name="chat_attachment_file">文件</string>
     <string name="chat_attachment_voice">语音</string>
     <string name="chat_attachment_location">位置</string>
     <string name="chat_attachment_file_too_large">文件不能超过 100 MB</string>
+    <string name="chat_camera_unavailable">无法调起相机，请检查设备是否有相机应用</string>
+    <plurals name="chat_pending_media_count">
+        <item quantity="other">已选 %d 个</item>
+    </plurals>
+    <string name="chat_pending_media_clear">全部取消</string>
+    <string name="chat_pending_media_remove">移除已选项</string>
     <string name="chat_attachment_integrity_failed">附件完整性校验失败，请重新获取</string>
     <string name="chat_attachment_upload_failed">附件发送失败，请重试</string>
     <string name="chat_attachment_download_failed">附件下载失败，请重试</string>

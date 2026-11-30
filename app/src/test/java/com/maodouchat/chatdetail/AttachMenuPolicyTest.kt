@@ -100,6 +100,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
                 AttachMenuKind.FILE,
@@ -175,6 +176,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.VIEW_ONCE,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
@@ -204,6 +206,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -235,7 +238,7 @@ class AttachMenuPolicyTest {
     }
 
     @Test
-    fun channelWithoutAiHasSixTilesEndingSilent() {
+    fun channelWithoutAiHasSevenTilesEndingSilent() {
         val items = AttachMenuPolicy.items(
             isGroup = true,
             isChannel = true,
@@ -243,7 +246,7 @@ class AttachMenuPolicyTest {
             contactCardEnabled = true,
             nudgeEnabled = true,
         )
-        assertEquals(6, items.size)
+        assertEquals(7, items.size)
         assertFalse(AttachMenuKind.AI in items)
         assertEquals(AttachMenuKind.SILENT, items.last())
     }
@@ -276,6 +279,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -311,6 +315,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
                 AttachMenuKind.FILE,
@@ -349,6 +354,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -369,6 +375,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -394,7 +401,7 @@ class AttachMenuPolicyTest {
             nudgeEnabled = true,
             aiEnabled = true,
         )
-        assertEquals(14, items.size)
+        assertEquals(15, items.size)
         assertEquals(AttachMenuKind.CONTACT_CARD, items[items.size - 3])
         assertEquals(AttachMenuKind.AI, items[items.size - 2])
         assertEquals(AttachMenuKind.SILENT, items.last())
@@ -405,7 +412,7 @@ class AttachMenuPolicyTest {
         val flagsOn = AttachMenuPolicy.items(true, true, true, true, true)
         val flagsOff = AttachMenuPolicy.items(true, true, false, false, false)
         assertEquals(flagsOn, flagsOff)
-        assertEquals(6, flagsOff.size)
+        assertEquals(7, flagsOff.size)
     }
 
     @Test
@@ -421,6 +428,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.VIEW_ONCE,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
@@ -444,6 +452,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -463,6 +472,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.VIEW_ONCE,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
@@ -485,7 +495,7 @@ class AttachMenuPolicyTest {
         val off = AttachMenuPolicy.items(true, true, true, true, false)
         val on = AttachMenuPolicy.items(true, true, true, true, true)
         assertEquals(off, on)
-        assertEquals(6, on.size)
+        assertEquals(7, on.size)
         assertFalse(AttachMenuKind.NUDGE in on)
     }
 
@@ -493,6 +503,7 @@ class AttachMenuPolicyTest {
     fun baseTilesPresentInEveryMode() {
         val base = listOf(
             AttachMenuKind.IMAGE,
+            AttachMenuKind.CAMERA,
             AttachMenuKind.PASTE,
             AttachMenuKind.VIDEO,
             AttachMenuKind.FILE,
@@ -513,6 +524,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -534,6 +546,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -553,6 +566,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -575,6 +589,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -630,6 +645,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.VIEW_ONCE,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
@@ -651,6 +667,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -681,6 +698,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
                 AttachMenuKind.FILE,
@@ -696,6 +714,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
                 AttachMenuKind.FILE,
@@ -712,6 +731,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,
@@ -732,6 +752,7 @@ class AttachMenuPolicyTest {
         assertEquals(
             listOf(
                 AttachMenuKind.IMAGE,
+                AttachMenuKind.CAMERA,
                 AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO,

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -74,6 +75,8 @@ internal fun ChatDetailAttachMenu(
     onPasteFromClipboard: () -> Unit,
     onSendVideo: () -> Unit,
     onSendFile: () -> Unit,
+    /** 拍照：直接调起系统相机（与「图片」的相册路径不同，故单列一个入口）。 */
+    onSendCamera: () -> Unit,
     onSendGif: () -> Unit,
     onSendSticker: (String) -> Unit,
     onSendLocation: () -> Unit,
@@ -136,6 +139,13 @@ AnimatedVisibility(
                     onClick = { dismissThen(onSendImage) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
+                AttachMenuKind.CAMERA -> AttachMenuItem(
+                    icon = Icons.Outlined.CameraAlt,
+                    label = stringResource(R.string.chat_attachment_camera),
+                    enabled = attachmentsEnabled,
+                    onClick = { dismissThen(onSendCamera) },
+                    onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
+                )
                 AttachMenuKind.VIEW_ONCE -> AttachMenuItem(
                     icon = Icons.Outlined.VisibilityOff,
                     label = stringResource(R.string.chat_view_once_send),
@@ -158,7 +168,7 @@ AnimatedVisibility(
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.VIDEO -> AttachMenuItem(
-                    icon = Icons.Outlined.CameraAlt,
+                    icon = Icons.Outlined.Videocam,
                     label = stringResource(R.string.chat_attachment_video),
                     enabled = attachmentsEnabled,
                     onClick = { dismissThen(onSendVideo) },

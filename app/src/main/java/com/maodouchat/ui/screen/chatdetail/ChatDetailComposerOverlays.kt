@@ -90,6 +90,10 @@ internal fun ChatDetailComposerOverlays(
     onPasteFromClipboard: () -> Unit,
     onSendVideo: () -> Unit,
     onSendFile: () -> Unit,
+    /** 拍照：直接调起系统相机。 */
+    onSendCamera: () -> Unit,
+    /** 多选待发附件条（null = 当前没有待发附件，条不渲染）。 */
+    pendingMedia: ChatDetailPendingMediaUi?,
     onSendGif: () -> Unit,
     onSendSticker: (String) -> Unit,
     onInsertEmoji: (String) -> Unit,
@@ -154,6 +158,7 @@ ChatDetailAttachMenu(
     onPasteFromClipboard = onPasteFromClipboard,
     onSendVideo = onSendVideo,
     onSendFile = onSendFile,
+    onSendCamera = onSendCamera,
     onSendGif = onSendGif,
     onSendSticker = onSendSticker,
     onSendLocation = onSendLocation,
@@ -202,6 +207,17 @@ if (showContactCardPicker) {
 
 // 输入区
 Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
+    // 多选待发附件条：紧贴输入框正上方（Telegram 的位置）。
+    // 放在这一列的最前面，是为了让「选了多少」离输入框最近——
+    // 表情/mention/命令条都是临时浮层，插在它们后面会被顶得更远。
+    pendingMedia?.let { ui ->
+        ChatDetailPendingMediaBar(
+            items = ui.items,
+            onRemove = ui.onRemove,
+            onClear = ui.onClear,
+            onSend = ui.onSend,
+        )
+    }
     // G89：@提及候选选择器（61 行）抽到 ChatDetailMentionPicker.kt，纯搬移不改判断。
     MentionCandidatePicker(
         candidates = mentionCandidates,

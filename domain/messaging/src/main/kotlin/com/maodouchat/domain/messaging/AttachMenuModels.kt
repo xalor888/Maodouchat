@@ -5,6 +5,7 @@ package com.maodouchat.domain.messaging
  */
 enum class AttachMenuKind {
     IMAGE,
+    CAMERA,
     VIEW_ONCE,
     SPOILER,
     PASTE,
