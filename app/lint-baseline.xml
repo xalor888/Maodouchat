@@ -448,42 +448,42 @@
         id="Aligned16KB"
         message="The native library `arm64-v8a/libjingle_peerconnection_so.so` (from `io.getstream:stream-webrtc-android:1.1.1`) is not 16 KB aligned">
         <location
-            file="$GRADLE_USER_HOME/caches/8.14.5/transforms/39173380f6dbcd0b4c6c40e532db8ca3/transformed/stream-webrtc-android-1.1.1/jni/arm64-v8a/libjingle_peerconnection_so.so"/>
+            file="$GRADLE_USER_HOME/caches/9.5.0/transforms/77a82d2625f5f787d395567de7286104/transformed/stream-webrtc-android-1.1.1/jni/arm64-v8a/libjingle_peerconnection_so.so"/>
     </issue>
 
     <issue
         id="Aligned16KB"
         message="The native library `arm64-v8a/libjingle_peerconnection_so.so` (from `io.getstream:stream-webrtc-android:1.1.1`) is not 16 KB aligned">
         <location
-            file="$GRADLE_USER_HOME/caches/8.14.5/transforms/39173380f6dbcd0b4c6c40e532db8ca3/transformed/stream-webrtc-android-1.1.1/jni/arm64-v8a/libjingle_peerconnection_so.so"/>
+            file="$GRADLE_USER_HOME/caches/9.5.0/transforms/77a82d2625f5f787d395567de7286104/transformed/stream-webrtc-android-1.1.1/jni/arm64-v8a/libjingle_peerconnection_so.so"/>
     </issue>
 
     <issue
         id="Aligned16KB"
         message="The native library `arm64-v8a/libsignal_jni.so` (from `org.signal:libsignal-android:0.41.0`) is not 16 KB aligned">
         <location
-            file="$GRADLE_USER_HOME/caches/8.14.5/transforms/903a9cb7be8e08b657b08b7612b6976e/transformed/libsignal-android-0.41.0/jni/arm64-v8a/libsignal_jni.so"/>
+            file="$GRADLE_USER_HOME/caches/9.5.0/transforms/35d651d8ba38c940becb01dea1c06547/transformed/libsignal-android-0.41.0/jni/arm64-v8a/libsignal_jni.so"/>
     </issue>
 
     <issue
         id="Aligned16KB"
         message="The native library `arm64-v8a/libsignal_jni.so` (from `org.signal:libsignal-android:0.41.0`) is not 16 KB aligned">
         <location
-            file="$GRADLE_USER_HOME/caches/8.14.5/transforms/903a9cb7be8e08b657b08b7612b6976e/transformed/libsignal-android-0.41.0/jni/arm64-v8a/libsignal_jni.so"/>
+            file="$GRADLE_USER_HOME/caches/9.5.0/transforms/35d651d8ba38c940becb01dea1c06547/transformed/libsignal-android-0.41.0/jni/arm64-v8a/libsignal_jni.so"/>
     </issue>
 
     <issue
         id="Aligned16KB"
         message="The native library `arm64-v8a/libsqlcipher.so` (from `net.zetetic:android-database-sqlcipher:4.5.4`) is not 16 KB aligned">
         <location
-            file="$GRADLE_USER_HOME/caches/8.14.5/transforms/e5719521cab89a41ec36ddb83f783f00/transformed/android-database-sqlcipher-4.5.4/jni/arm64-v8a/libsqlcipher.so"/>
+            file="$GRADLE_USER_HOME/caches/9.5.0/transforms/0da23973c604c78defcd3fc184446481/transformed/android-database-sqlcipher-4.5.4/jni/arm64-v8a/libsqlcipher.so"/>
     </issue>
 
     <issue
         id="Aligned16KB"
         message="The native library `arm64-v8a/libsqlcipher.so` (from `net.zetetic:android-database-sqlcipher:4.5.4`) is not 16 KB aligned">
         <location
-            file="$GRADLE_USER_HOME/caches/8.14.5/transforms/e5719521cab89a41ec36ddb83f783f00/transformed/android-database-sqlcipher-4.5.4/jni/arm64-v8a/libsqlcipher.so"/>
+            file="$GRADLE_USER_HOME/caches/9.5.0/transforms/0da23973c604c78defcd3fc184446481/transformed/android-database-sqlcipher-4.5.4/jni/arm64-v8a/libsqlcipher.so"/>
     </issue>
 
     
