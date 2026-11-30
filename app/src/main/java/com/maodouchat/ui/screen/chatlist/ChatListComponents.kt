@@ -143,7 +143,7 @@ internal fun ChatListItem(
                     if (!isDeleting) onLongClick()
                 }
             )
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(start = 11.dp, top = 9.dp, end = 15.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelecting) {
