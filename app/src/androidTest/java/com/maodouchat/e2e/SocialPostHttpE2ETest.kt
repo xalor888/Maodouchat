@@ -40,7 +40,10 @@ import java.util.concurrent.TimeUnit
  * 4. 评论只有评论作者能编辑/删除（发帖人也不行）；评论点赞幂等；回复 parentId 正确；
  * 5. 拉黑作者后，其动态从对方详情与 feed 中消失，解除后恢复。
  *
- * 本类目前**只做编译验证**，尚未占用设备窗口实测（协调者排期：设备优先给功能审计）。
+ * 已在 emulator-5554 上通过 `scripts/two-device-http-e2e.sh` 实测。
+ *
+ * 注意：服务端默认启用 `rule_post_flood`（同一用户 1 分钟超过 5 条动态即 429），
+ * 所以本类按用例分散作者，避免测试自身触发产品的真实限流策略。
  */
 @RunWith(AndroidJUnit4::class)
 class SocialPostHttpE2ETest {
@@ -247,7 +250,7 @@ class SocialPostHttpE2ETest {
 
     @Test
     fun postVisibilityFollowsTheRealPolicyForPublicContactsAndPrivate() {
-        val author = login("bob@example.com", "u3")
+        val author = login("emma@example.com", "u11")
         val peer = login("sunqi@example.com", "u13")
         resetRelationship(author, peer)
 
@@ -259,11 +262,10 @@ class SocialPostHttpE2ETest {
         assertEquals(200, call("GET", "/api/posts/$publicId", peer.token).code)
         assertEquals("CONTACTS 对非好友必须 404", 404, call("GET", "/api/posts/$contactsId", peer.token).code)
         assertEquals("PRIVATE 对非好友必须 404", 404, call("GET", "/api/posts/$privateId", peer.token).code)
-        assertEquals(
-            "非好友的按作者 feed 只应包含 PUBLIC",
-            setOf(publicId),
-            postIds(peer, author.userId),
-        )
+        val strangerFeed = postIds(peer, author.userId)
+        assertTrue("非好友的按作者 feed 必须包含 PUBLIC；实际=$strangerFeed", publicId in strangerFeed)
+        assertFalse("CONTACTS 不得出现在非好友 feed；实际=$strangerFeed", contactsId in strangerFeed)
+        assertFalse("PRIVATE 不得出现在非好友 feed；实际=$strangerFeed", privateId in strangerFeed)
         // 不可见时交互也必须 404（点赞/评论都先过可见性）。
         assertEquals("不可见动态点赞必须 404", 404, call("POST", "/api/posts/$privateId/like", peer.token).code)
         assertEquals("不可见动态评论必须 404", 404, comment(peer, privateId, "sneaky").code)
@@ -272,25 +274,23 @@ class SocialPostHttpE2ETest {
         makeFriends(author, peer)
         assertEquals("CONTACTS 对好友必须可见", 200, call("GET", "/api/posts/$contactsId", peer.token).code)
         assertEquals("PRIVATE 对好友也必须 404", 404, call("GET", "/api/posts/$privateId", peer.token).code)
-        assertEquals(
-            "好友的按作者 feed 应包含 PUBLIC + CONTACTS，不含 PRIVATE",
-            setOf(publicId, contactsId),
-            postIds(peer, author.userId),
-        )
+        val contactFeed = postIds(peer, author.userId)
+        assertTrue("好友 feed 必须包含 PUBLIC；实际=$contactFeed", publicId in contactFeed)
+        assertTrue("好友 feed 必须包含 CONTACTS；实际=$contactFeed", contactsId in contactFeed)
+        assertFalse("PRIVATE 不得出现在好友 feed；实际=$contactFeed", privateId in contactFeed)
 
         // 作者自己始终能看到全部三条。
-        assertEquals(
-            "作者必须能看到自己的全部动态",
-            setOf(publicId, contactsId, privateId),
-            postIds(author, author.userId),
-        )
+        val ownFeed = postIds(author, author.userId)
+        assertTrue("作者 feed 必须包含自己的 PUBLIC", publicId in ownFeed)
+        assertTrue("作者 feed 必须包含自己的 CONTACTS", contactsId in ownFeed)
+        assertTrue("作者 feed 必须包含自己的 PRIVATE", privateId in ownFeed)
         // 非法可见范围在发布时被拒。
         assertError(publish(author, "bad-visibility", "FRIENDS"), 400, "动态内容无效")
     }
 
     @Test
     fun onlyTheAuthorCanEditOrDeleteAPostAndEditsArePersisted() {
-        val author = login("bob@example.com", "u3")
+        val author = login("david@example.com", "u10")
         val peer = login("sunqi@example.com", "u13")
         resetRelationship(author, peer)
         val postId = publish(author, "edit-post-${UUID.randomUUID()}", "PUBLIC").id()!!
@@ -311,9 +311,9 @@ class SocialPostHttpE2ETest {
 
     @Test
     fun commentAuthorshipGovernsEditAndDeleteAndRepliesCarryParentId() {
-        val author = login("bob@example.com", "u3")
+        val author = login("david@example.com", "u10")
         val commenter = login("sunqi@example.com", "u13")
-        val third = login("david@example.com", "u10")
+        val third = login("bob@example.com", "u3")
         resetRelationship(author, commenter)
         val postId = publish(author, "comment-ownership-${UUID.randomUUID()}", "PUBLIC").id()!!
 
@@ -344,7 +344,17 @@ class SocialPostHttpE2ETest {
         assertEquals("重复评论点赞必须幂等", 1, likedAgain.intOr("likeCount", 0))
         val seenByCommenter = comments(commenter, postId).single { it["id"]!!.jsonPrimitive.content == commentId }
         assertEquals(1, seenByCommenter["likeCount"]!!.jsonPrimitive.content.toInt())
-        assertEquals(true, seenByCommenter["likedByMe"]!!.jsonPrimitive.content.toBooleanStrict())
+        // likedByMe 是「当前请求者是否点过赞」：评论者本人没点赞，默认 false 会被服务端省略。
+        assertFalse(
+            "评论者本人未点赞，likedByMe 应为 false；实际=$seenByCommenter",
+            seenByCommenter["likedByMe"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false,
+        )
+        val seenByLiker = comments(third, postId).single { it["id"]!!.jsonPrimitive.content == commentId }
+        assertEquals(
+            "点赞者视角 likedByMe 必须为 true；实际=$seenByLiker",
+            true,
+            seenByLiker["likedByMe"]!!.jsonPrimitive.content.toBooleanStrict(),
+        )
 
         // 回复必须带 parentId。
         val reply = comment(author, postId, "reply-to-comment", replyToId = commentId)
@@ -368,7 +378,7 @@ class SocialPostHttpE2ETest {
 
     @Test
     fun blockingAnAuthorHidesTheirPostsFromFeedAndDetailUntilUnblocked() {
-        val author = login("bob@example.com", "u3")
+        val author = login("david@example.com", "u10")
         val viewer = login("sunqi@example.com", "u13")
         resetRelationship(author, viewer)
         val postId = publish(author, "blocked-author-${UUID.randomUUID()}", "PUBLIC").id()!!
