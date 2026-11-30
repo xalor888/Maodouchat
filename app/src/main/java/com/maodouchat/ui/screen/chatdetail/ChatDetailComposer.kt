@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -133,6 +134,9 @@ internal fun ComposerPane(
     var showDraftTranslationLanguages by composerState.translationLanguages
     var showQuickPhrases by composerState.quickPhrases
     var showContactCardPicker by composerState.contactCardPicker
+    // 表情面板点 emoji：送到输入框光标处插入（而非直接拼到文本末尾）。
+    // 由输入框消费后清空，避免同一个 emoji 连点两次时第二次不生效。
+    var pendingEmojiInsert by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val attachmentDisabledText = disabledAttachmentMessage ?: stringResource(R.string.chat_attachment_unsupported)
     val mentionQuery = remember(value, isGroupChat) {
@@ -212,6 +216,7 @@ internal fun ComposerPane(
         ChatDetailComposerOverlays(
             value = value,
             onValueChange = onValueChange,
+            onInsertEmoji = { pendingEmojiInsert = it },
             isGroupChat = isGroupChat,
             isChannelChat = isChannelChat,
             aiEnabled = aiEnabled,
@@ -280,6 +285,8 @@ internal fun ComposerPane(
         ChatDetailComposerMainRow(
             value = value,
             onValueChange = onValueChange,
+            pendingInsert = pendingEmojiInsert,
+            onInsertConsumed = { pendingEmojiInsert = null },
             isGroupChat = isGroupChat,
             aiEnabled = aiEnabled,
             isSecretChat = isSecretChat,

@@ -89,6 +89,8 @@ internal fun ChatDetailComposerMainRow(
     onOpenAiTasks: () -> Unit,
     onAiEnabledChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    pendingInsert: String? = null,
+    onInsertConsumed: () -> Unit = {},
 ) {
     var holdCancelArmed by remember { mutableStateOf(false) }
     val density = LocalDensity.current
@@ -114,6 +116,8 @@ Row(
         onValueChange = onValueChange,
         isSending = isSending,
         onSend = onSend,
+        pendingInsert = pendingInsert,
+        onInsertConsumed = onInsertConsumed,
         modifier = Modifier.weight(1f),
     )
     IconButton(
