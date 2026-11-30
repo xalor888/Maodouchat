@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.PinnedMessageDto
 import com.maodouchat.core.model.Message
@@ -30,6 +29,7 @@ import com.maodouchat.domain.messaging.MessageLookupPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 置顶消息横幅（从 ChatDetailBanners.kt 拆出，纯搬移）。
 
@@ -62,15 +62,15 @@ internal fun PinnedMessagesBanner(
                     pinIndex = (safeIndex + 1) % pins.size
                 }
             }
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.sm)
     ) {
         Icon(
             Icons.Outlined.PushPin,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconSmall)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = if (pins.size > 1) {

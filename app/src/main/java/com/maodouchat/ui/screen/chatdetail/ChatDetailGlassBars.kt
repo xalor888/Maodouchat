@@ -38,6 +38,7 @@ import com.maodouchat.ui.theme.LocalDarkTheme
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.liquidGlass
 
 /**
@@ -96,10 +97,10 @@ internal fun ComposerEditingStrip(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
+            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
-            .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = MaodouDesign.Spacing.compact, end = MaodouDesign.Spacing.xs, top = MaodouDesign.Spacing.tight, bottom = MaodouDesign.Spacing.tight),
     ) {
         Box(
             modifier = Modifier
@@ -108,14 +109,14 @@ internal fun ComposerEditingStrip(
                 .clip(RoundedCornerShape(2.dp))
                 .background(MaterialTheme.colorScheme.primary),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Icon(
             imageVector = Icons.Default.Edit,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(MaodouDesign.Size.iconSmall),
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.chat_editing_bar),
@@ -131,12 +132,12 @@ internal fun ComposerEditingStrip(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = onCancel, modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.common_cancel),
                 tint = accessibleSecondaryText(),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(MaodouDesign.Size.iconDense),
             )
         }
     }
@@ -152,13 +153,13 @@ internal fun SilentSendStatusPill(
     if (!visible) return
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = 3.dp)
+            .clip(MaodouDesign.DesignShapes.control)
             .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
-            .padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            .padding(start = MaodouDesign.Spacing.compact, end = MaodouDesign.Spacing.xs, top = 2.dp, bottom = 2.dp),
     ) {
         Icon(
             imageVector = Icons.Default.NotificationsOff,
@@ -172,12 +173,12 @@ internal fun SilentSendStatusPill(
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onDisable, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = onDisable, modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.common_close),
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(MaodouDesign.Size.iconSmall),
             )
         }
     }
