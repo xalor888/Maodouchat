@@ -69,7 +69,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             "ACCOUNT_LOCKED" -> text(R.string.login_error_account_locked)
             "EMAIL_DOMAIN_BLOCKED" -> text(R.string.login_error_domain_blocked)
             "TOTP_REQUIRED" -> text(R.string.login_totp_required)
+            "TOTP_INVALID" -> text(R.string.login_totp_invalid)
             else -> when (api.statusCode) {
+                409 -> text(R.string.login_error_email_registered)
+                429 -> text(R.string.login_error_rate_limited)
                 503 -> text(R.string.login_error_maintenance)
                 else -> null
             }
@@ -150,6 +153,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         val state = _uiState.value
         if (state.isLoading) return
 
+        LoginSubmitValidationPolicy.validateEmail(state.email, ::isValidEmail)?.let { failure ->
+            _uiState.update { it.copy(errorMessage = text(failureMessage(failure))) }
+            return
+        }
+        // 注册/重置密码走服务端新口令下限 8 位；登录保持 6 位以兼容历史账号。
+        // 此前客户端只查 6 位，6–7 位密码提交后才被服务端以「参数无效」拒绝。
+        if (state.selectedTab != 0 && state.password.isNotEmpty() && state.password.length < 8) {
+            _uiState.update { it.copy(errorMessage = text(R.string.error_password_min_length_8)) }
+            return
+        }
+
         // 校验链在 LoginSubmitValidationPolicy（按序短路）；文案映射见 failureMessage。
         LoginSubmitValidationPolicy.validate(state, ::isValidEmail)?.let { failure ->
             _uiState.update { it.copy(errorMessage = text(failureMessage(failure))) }
@@ -165,12 +179,20 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 try {
                     AuthNetworkRepository().resetPassword(state.email, state.code, state.password).fold(
                         onSuccess = {
+                            // 旧验证码倒计时协程仍在跑的话，切回找回页会看到上一轮的秒数。
+                            countdownJob?.cancel()
+                            countdownJob = null
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
                                     selectedTab = 0,
                                     code = "",
                                     password = "",
+                                    passwordConfirm = "",
+                                    totpCode = "",
+                                    requiresTotp = false,
+                                    codeSent = false,
+                                    codeCountdown = 0,
                                     infoMessage = text(R.string.login_reset_success),
                                     errorMessage = null
                                 )
@@ -213,11 +235,18 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 result.fold(
                     onSuccess = { auth ->
                         if (auth.requiresTotp) {
+                            // 服务端对「已启用 TOTP 但码错误」也回 requiresTotp（不区分缺码/错码）。
+                            // 用户这次已经填过码 → 明确提示错误，否则同一句「需要二次验证码」会让人
+                            // 以为输入没生效。
+                            val codeWasEntered = state.totpCode.isNotBlank()
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
                                     requiresTotp = true,
-                                    errorMessage = text(R.string.login_totp_required),
+                                    errorMessage = text(
+                                        if (codeWasEntered) R.string.login_totp_invalid
+                                        else R.string.login_totp_required
+                                    ),
                                     infoMessage = text(R.string.login_totp_hint)
                                 )
                             }

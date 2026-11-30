@@ -275,6 +275,7 @@
     <string name="error_invalid_email">Enter a valid email address</string>
     <string name="error_enter_password">Enter your password</string>
     <string name="error_password_min_length">Password must be at least 6 characters</string>
+    <string name="error_password_min_length_8">Password must be at least 8 characters</string>
     <string name="login_confirm_password">Confirm password</string>
     <string name="login_password_confirm_mismatch">Passwords do not match</string>
     <string name="login_require_code_first">Request a verification code first</string>
@@ -2397,6 +2398,7 @@
     <string name="developer_bots_open_chat_failed">Could not open a chat with this bot</string>
     <string name="ai_offline_suggestions_hint">Cloud AI unavailable — showing offline reply suggestions</string>
     <string name="login_totp_required">Authenticator code required</string>
+    <string name="login_totp_invalid">Incorrect verification code. Try again.</string>
     <string name="login_totp_hint">Enter the 6-digit code from your authenticator app</string>
     <string name="login_totp_label">2FA code or recovery code</string>
     <string name="settings_totp_title">Two-factor authentication</string>
@@ -2680,6 +2682,8 @@
     <string name="login_maintenance_mode">Server under maintenance</string>
     <string name="login_error_invalid_credentials">Incorrect account or password</string>
     <string name="login_error_account_locked">Account temporarily locked, try again later</string>
+    <string name="login_error_email_registered">This email is already registered. Sign in or reset your password.</string>
+    <string name="login_error_rate_limited">Too many attempts. Please try again later.</string>
     <string name="login_error_domain_blocked">This email domain cannot register</string>
     <string name="login_error_maintenance">Server under maintenance, try again later</string>
     <string name="login_advanced">Advanced</string>

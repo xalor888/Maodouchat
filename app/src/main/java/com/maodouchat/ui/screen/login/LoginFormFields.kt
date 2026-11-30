@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -55,6 +56,7 @@ internal fun LoginFormFields(
     onPasswordConfirmChange: (String) -> Unit,
     onTogglePasswordVisibility: () -> Unit,
     onSendVerificationCode: () -> Unit,
+    onFieldFocused: () -> Unit = {},
 ) {
     // 注册模式：用户名
     if (state.selectedTab == 1) {
@@ -67,7 +69,7 @@ internal fun LoginFormFields(
                 focusedContainerColor = LocalChatPalette.current.chatInputBackground, unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
                 focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
                 cursorColor = MaterialTheme.colorScheme.primary, focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-            ), modifier = Modifier.fillMaxWidth()
+            ), modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFieldFocused() }
         )
     }
 
@@ -82,7 +84,7 @@ internal fun LoginFormFields(
             focusedContainerColor = LocalChatPalette.current.chatInputBackground, unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
             focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
             cursorColor = MaterialTheme.colorScheme.primary, focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-        ), modifier = Modifier.fillMaxWidth()
+        ), modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFieldFocused() }
     )
 
     if (state.selectedTab == 0 && state.requiresTotp) {
@@ -104,7 +106,7 @@ internal fun LoginFormFields(
                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
                 unfocusedTextColor = MaterialTheme.colorScheme.onSurface
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFieldFocused() }
         )
     }
 
@@ -124,7 +126,7 @@ internal fun LoginFormFields(
                     focusedContainerColor = LocalChatPalette.current.chatInputBackground, unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
                     focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
                     cursorColor = MaterialTheme.colorScheme.primary, focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                ), modifier = Modifier.weight(1f)
+                ), modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) onFieldFocused() }
             )
             Spacer(modifier = Modifier.width(8.dp))
             TextButton(
@@ -166,7 +168,7 @@ internal fun LoginFormFields(
             focusedContainerColor = LocalChatPalette.current.chatInputBackground, unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
             focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
             cursorColor = MaterialTheme.colorScheme.primary, focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-        ), modifier = Modifier.fillMaxWidth()
+        ), modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFieldFocused() }
     )
 
     // 注册：确认密码
@@ -189,7 +191,7 @@ internal fun LoginFormFields(
                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
                 unfocusedTextColor = MaterialTheme.colorScheme.onSurface
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFieldFocused() }
         )
     }
 
