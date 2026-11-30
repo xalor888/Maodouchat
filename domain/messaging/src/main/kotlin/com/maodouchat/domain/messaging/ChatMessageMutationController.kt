@@ -141,7 +141,9 @@ class ChatMessageMutationController(
             return
         }
         scope.launch {
-            val meta = original.parsedMeta().copy(aiAssisted = false, aiAssistantMode = null)
+            // 正文一改，AI 标记与**译文缓存**一起作废：译文凭的是旧正文，
+            // 留着它气泡里挂的就是一条已经不存在的正文的译文。
+            val meta = MessageEditMetaPolicy.invalidateContentDerived(original.parsedMeta())
             val optimistic = original.toOptimisticEdit(composeContentWithMeta(trimmed, meta))
             updateState { it.copy(groupEncryptionWarning = null) }
             val outcome = mutationCoordinator.edit(

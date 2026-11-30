@@ -4,6 +4,7 @@ import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.ConversationMessageMutationCoordinator
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageMutationProjection
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.core.model.MessagingV2EventOutbox
@@ -102,6 +103,7 @@ class ChatMessageMutationControllerTest {
             revokeEnabled: Boolean = true,
             editEnabled: Boolean = true,
             requireReactions: Boolean = true,
+            composeContentWithMeta: (String, MessageMeta) -> String = { text, _ -> text },
         ): ChatMessageMutationController {
             val mutationCoordinator = ConversationMessageMutationCoordinator(facade())
             val reactionCoordinator = ConversationReactionCoordinator(facade())
@@ -113,7 +115,7 @@ class ChatMessageMutationControllerTest {
                 updateState = { transform -> current = transform(current) },
                 text = { message -> "text:${message.name}" },
                 currentGroupRevision = { null },
-                composeContentWithMeta = { text, _ -> text },
+                composeContentWithMeta = composeContentWithMeta,
                 requireReactions = { requireReactions },
                 projectMessageMutation = ::applyProjection,
                 mutationCoordinator = mutationCoordinator,
@@ -249,6 +251,28 @@ class ChatMessageMutationControllerTest {
         assertEquals(listOf("m1"), harness.attempted)
         assertEquals("new text", harness.current.messages.single().content)
         assertNull(harness.current.groupEncryptionWarning)
+    }
+
+    @Test
+    fun editInvalidatesTheTranslationsOfThePreviousBody() = runTest(dispatcher) {
+        var captured: MessageMeta? = null
+        val translated = message(
+            content = "body<meta>{\"translations\":{\"en\":\"I go home\"}," +
+                "\"preferredTranslationLanguage\":\"en\"}</meta>",
+        )
+        val harness = Harness(state(listOf(translated)), dispatcher)
+
+        harness.controller(composeContentWithMeta = { text, meta ->
+            captured = meta
+            text
+        }).editTextMessage("m1", "new text")
+        harness.settle()
+
+        assertTrue(
+            captured!!.translations.isEmpty(),
+            "编辑正文后旧正文的译文必须作废（气泡里不能挂着旧内容的译文）",
+        )
+        assertNull(captured!!.preferredTranslationLanguage)
     }
 
     @Test
