@@ -47,6 +47,16 @@
     <!-- 密聊防截屏：API 34+ registerScreenCaptureCallback 需此 normal 权限 -->
     <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
 
+    <!-- Android 11+（API 30）包可见性：不声明 <queries> 时 resolveActivity 对 ACTION_VIEW
+         一律返回 null，「用其它应用打开文件」永远只会弹「没有可打开的应用」。
+         声明 VIEW + 任意 mimeType，让文件类外部应用在可见范围内被正确解析。 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MaodouchatApp"
         android:allowBackup="false"
