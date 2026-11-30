@@ -27,7 +27,8 @@ fun initDatabase() {
 internal fun createSchemaTables() {
     SchemaUtils.createMissingTablesAndColumns(
             Users, Chats, ChatParticipants, ChatUserSettings, GroupAuditLogs,
-            EncryptedAttachments, SignalKeys, SignalDevices, SignalingMessages, Posts, PostImageClaims, PostLikes, PostComments, CommentLikes,
+            EncryptedAttachments, SignalKeys, SignalDevices, SignalingMessages, SignalingWatermarks,
+            Posts, PostImageClaims, PostLikes, PostComments, CommentLikes,
             BlockedUsers, UserLocations, AuthSessions, RefreshTokens, RevokedAccessTokens, StarMessages, PinnedMessages,
             NotificationPreferences,
             PushTokens, GroupPolls, GroupPollVotes, BotApps, BotCommandLogs, BotUpdateInbox, BotWebhookOutbox, Reports, ModerationAuditLog, AiAuditLogs, ModerationRules,

@@ -2,15 +2,16 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.model.SendSignalRequest
 import com.maodouchat.server.repository.SignalingMessage
+import com.maodouchat.server.repository.SignalingStoreOutcome
 import com.maodouchat.server.repository.consumeForUser
-import com.maodouchat.server.repository.store
-import com.maodouchat.server.repository.storeTerminalAndClearOthers
+import com.maodouchat.server.repository.storeMonotonic
 import io.ktor.http.HttpStatusCode
 
-// 通话信令发送/挂断：校验 → 顺序准入 → 邀请限流 → 落库；终端信令同事务清旧信令并撤销会话级 TURN。
+// 通话信令发送/挂断：校验 → 顺序准入（含预检）→ 邀请限流 → 单调落库；终端信令同事务清旧信令并撤销会话级 TURN。
 fun CallSignalingService.send(request: SendSignalRequest, fromUserId: String): SendOutcome {
     val rejected = validate(request, fromUserId)
     if (rejected != null) return rejected
+    // 预检只用于「旧信令不消耗邀请配额」；真正的准入在 storeMonotonic 的事务内原子完成。
     val stale = rejectIfStale(request, fromUserId)
     if (stale != null) return stale
 
@@ -27,20 +28,25 @@ fun CallSignalingService.send(request: SendSignalRequest, fromUserId: String): S
         }
     }
 
-    if (isTerminal(request.type)) {
-        signalingRepository.storeTerminalAndClearOthers(
-            fromUserId, request.toUserId, request.type, request.payload,
-            request.callId, request.groupId, request.groupMemberIds, request.groupInvite,
-            request.epoch, request.sequence, request.idempotencyKey,
-        )
-        revokeTurnForCall(request.callId, fromUserId, request.toUserId)
-    } else {
-        signalingRepository.store(
-            fromUserId, request.toUserId, request.type, request.payload,
-            request.callId, request.groupId, request.groupMemberIds, request.groupInvite,
-            request.epoch, request.sequence, request.idempotencyKey,
-        )
+    val terminal = isTerminal(request.type)
+    val stored = signalingRepository.storeMonotonic(
+        fromUserId = fromUserId,
+        toUserId = request.toUserId,
+        type = request.type,
+        payload = request.payload,
+        callId = request.callId,
+        groupId = request.groupId,
+        groupMemberIds = request.groupMemberIds,
+        groupInvite = request.groupInvite,
+        epoch = request.epoch,
+        sequence = request.sequence,
+        idempotencyKey = request.idempotencyKey,
+        terminal = terminal,
+    )
+    if (stored is SignalingStoreOutcome.Stale) {
+        return Rejected(HttpStatusCode.Conflict, "信令顺序已过期", "CALL_SIGNAL_STALE")
     }
+    if (terminal) revokeTurnForCall(request.callId, fromUserId, request.toUserId)
     return Stored(request)
 }
 
@@ -49,11 +55,23 @@ fun CallSignalingService.hangUp(request: SendSignalRequest, userId: String): Sen
     if (rejected != null) return rejected
     val stale = rejectIfStale(request, userId)
     if (stale != null) return stale
-    signalingRepository.storeTerminalAndClearOthers(
-        userId, request.toUserId, "hang-up", request.payload,
-        request.callId, request.groupId, request.groupMemberIds, request.groupInvite,
-        request.epoch, request.sequence, request.idempotencyKey,
+    val stored = signalingRepository.storeMonotonic(
+        fromUserId = userId,
+        toUserId = request.toUserId,
+        type = "hang-up",
+        payload = request.payload,
+        callId = request.callId,
+        groupId = request.groupId,
+        groupMemberIds = request.groupMemberIds,
+        groupInvite = request.groupInvite,
+        epoch = request.epoch,
+        sequence = request.sequence,
+        idempotencyKey = request.idempotencyKey,
+        terminal = true,
     )
+    if (stored is SignalingStoreOutcome.Stale) {
+        return Rejected(HttpStatusCode.Conflict, "信令顺序已过期", "CALL_SIGNAL_STALE")
+    }
     revokeTurnForCall(request.callId, userId, request.toUserId)
     return Stored(request.copy(type = "hang-up"))
 }

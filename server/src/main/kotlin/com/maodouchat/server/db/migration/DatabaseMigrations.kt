@@ -7,6 +7,8 @@ import com.maodouchat.server.db.backfillMissingSignalDevices
 import com.maodouchat.server.db.backfillSignalDeviceConfirmation
 import com.maodouchat.server.db.backfillSignalKeyDeviceIds
 import com.maodouchat.server.db.retireLegacyMessagingTables
+import com.maodouchat.server.db.SignalingWatermarks
+import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
 
@@ -74,6 +76,14 @@ internal object DatabaseMigrations {
                 backfillSignalKeyDeviceIds()
                 backfillSignalDeviceConfirmation()
                 backfillMissingSignalDevices()
+            }
+        },
+        object : DatabaseMigration {
+            override val version = 6
+            override val description = "Add signaling_watermarks so monotonic admission survives queue consumption"
+
+            override fun apply() {
+                SchemaUtils.createMissingTablesAndColumns(SignalingWatermarks)
             }
         },
     )

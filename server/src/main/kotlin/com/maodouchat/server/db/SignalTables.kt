@@ -67,3 +67,26 @@ object SignalingMessages : Table("signaling_messages") {
         index("idx_signaling_group_call", false, groupId, callId)
     }
 }
+
+/**
+ * 通话信令单调准入水位：每个 (发送方, callId) 独立一行。
+ *
+ * 与 [SignalingMessages] 解耦：接收端 consume 只删队列表，不动水位；终端信令清同 call 的
+ * 队列行也不清水位。只有超过 [com.maodouchat.server.repository.SignalingRepository.WATERMARK_TTL_MS]
+ * 的水位会被后台清扫，避免「延迟超过保留期的旧信令重新被接受」之外的表膨胀。
+ *
+ * (0,0) 是遗留客户端，按 [com.maodouchat.server.service.CallSignalingOrderPolicy] 始终放行，
+ * 不写水位。
+ */
+object SignalingWatermarks : Table("signaling_watermarks") {
+    val fromUserId = varchar("from_user_id", 50) references Users.id
+    val callId = varchar("call_id", 100)
+    val maxEpoch = long("max_epoch").default(0L)
+    val maxSequence = long("max_sequence").default(0L)
+    val updatedAt = long("updated_at")
+    override val primaryKey = PrimaryKey(fromUserId, callId)
+
+    init {
+        index("idx_signaling_watermarks_updated", false, updatedAt)
+    }
+}

@@ -88,6 +88,7 @@ class AccountLifecycleService {
             SignalKeys.deleteWhere { SignalKeys.userId eq userId }
             SignalDevices.deleteWhere { SignalDevices.userId eq userId }
             SignalingMessages.deleteWhere { (SignalingMessages.fromUserId eq userId) or (SignalingMessages.toUserId eq userId) }
+            SignalingWatermarks.deleteWhere { SignalingWatermarks.fromUserId eq userId }
             PostLikes.deleteWhere { PostLikes.userId eq userId }
             PostComments.deleteWhere { PostComments.authorId eq userId }
             CommentLikes.deleteWhere { CommentLikes.userId eq userId }
