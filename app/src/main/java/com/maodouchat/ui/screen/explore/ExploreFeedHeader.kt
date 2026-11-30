@@ -23,14 +23,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.maodouchat.R
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.glassSurface
 
 @Composable
 internal fun ExploreFeedHeader(
@@ -52,14 +50,12 @@ internal fun ExploreFeedHeader(
 
     val headerSurface = if (backdrop != null) {
         val tint = baseBg.copy(alpha = 0.72f)
-        Modifier.drawBackdrop(
+        Modifier.glassSurface(
             backdrop = backdrop,
-            shape = { RectangleShape },
-            effects = {
-                vibrancy()
-                blur(6.dp.toPx() * glassBlur)
-            },
-            onDrawSurface = { drawRect(tint) }
+            shape = RectangleShape,
+            tint = tint,
+            blurRadius = 6.dp * glassBlur,
+            fallbackTint = baseBg.copy(alpha = 0.96f),
         )
     } else {
         Modifier.background(baseBg.copy(alpha = 0.96f))

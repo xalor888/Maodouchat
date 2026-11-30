@@ -52,12 +52,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
+import com.maodouchat.ui.theme.glassSurface
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 
 @Composable
@@ -99,22 +97,13 @@ fun SearchBar(
     )
 
     val baseSurface = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassSurfaceModifier = if (backdrop != null) {
-        val overlay = baseSurface.copy(alpha = 0.68f)
-        Modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                vibrancy()
-                blur(6.dp.toPx() * glassBlur)
-            },
-            onDrawSurface = { drawRect(overlay) }
-        )
-    } else {
-        Modifier
-            .clip(shape)
-            .background(baseSurface)
-    }
+    val glassSurfaceModifier = Modifier.glassSurface(
+        backdrop = backdrop,
+        shape = shape,
+        tint = baseSurface.copy(alpha = 0.68f),
+        blurRadius = 6.dp * glassBlur,
+        fallbackTint = baseSurface,
+    )
 
     Box(
         modifier = modifier
