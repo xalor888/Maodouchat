@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -58,7 +60,13 @@ import com.maodouchat.ui.theme.LocalMotionSettings
 @Composable
 fun PasscodeLockScreen(
     onUnlocked: () -> Unit = {},
-    onFailed: () -> Unit = {}
+    onFailed: () -> Unit = {},
+    /**
+     * "Forgot PIN" outlet. When non-null the lock screen offers a destructive
+     * sign-out-and-erase recovery; the caller owns the purge (see AppLockRecovery)
+     * and is expected to leave the lock surface afterwards.
+     */
+    onForgotPin: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findFragmentActivity() }
@@ -71,6 +79,8 @@ fun PasscodeLockScreen(
     val lockPromptTitle = stringResource(R.string.lock_prompt_title)
     val lockCredentialSubtitle = stringResource(R.string.lock_credential_subtitle)
     var isAuthenticating by remember { mutableStateOf(false) }
+    var isRecovering by remember { mutableStateOf(false) }
+    var showForgotPinDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val shakeOffset = remember { Animatable(0f) }
     val coroutineScope = rememberCoroutineScope()
@@ -235,7 +245,72 @@ fun PasscodeLockScreen(
                     Text(stringResource(R.string.lock_retry_action), color = MaterialTheme.colorScheme.primary)
                 }
             }
+            if (onForgotPin != null && !isAuthenticating) {
+                TextButton(
+                    onClick = { showForgotPinDialog = true },
+                    enabled = !isRecovering,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.lock_forgot_pin_action),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            if (isRecovering) {
+                Text(
+                    text = stringResource(R.string.lock_forgot_pin_working),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
+    }
+
+    if (showForgotPinDialog && onForgotPin != null) {
+        AlertDialog(
+            onDismissRequest = { if (!isRecovering) showForgotPinDialog = false },
+            icon = {
+                Icon(
+                    Icons.Outlined.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            title = { Text(stringResource(R.string.lock_forgot_pin_title)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.lock_forgot_pin_warning),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (isRecovering) return@TextButton
+                        isRecovering = true
+                        showForgotPinDialog = false
+                        onForgotPin.invoke()
+                    },
+                    enabled = !isRecovering,
+                ) {
+                    Text(
+                        text = stringResource(R.string.lock_forgot_pin_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showForgotPinDialog = false },
+                    enabled = !isRecovering,
+                ) {
+                    Text(stringResource(R.string.lock_forgot_pin_cancel))
+                }
+            }
+        )
     }
 }
 

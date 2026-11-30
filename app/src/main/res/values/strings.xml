@@ -876,6 +876,12 @@
     <string name="lock_auth_cancelled">验证已取消</string>
     <string name="lock_auth_unavailable">设备生物识别或锁屏凭据当前不可用</string>
     <string name="lock_retry_action">重试验证</string>
+    <string name="lock_forgot_pin_action">忘记 PIN？</string>
+    <string name="lock_forgot_pin_title">退出登录并清除本机数据？</string>
+    <string name="lock_forgot_pin_warning">你当前无法验证设备凭据。继续将退出登录并清除本机数据（含本机加密消息、媒体与密钥），此操作不可撤销；之后可用账号密码重新登录。</string>
+    <string name="lock_forgot_pin_confirm">退出并清除</string>
+    <string name="lock_forgot_pin_cancel">取消</string>
+    <string name="lock_forgot_pin_working">正在清除本机数据…</string>
     <string name="settings_app_lock">App 锁定</string>
     <string name="settings_app_lock_subtitle">冷启动或离开应用超时后，使用生物识别或设备密码解锁。开关仅本机（依赖本机生物识别）；超时档位可多端同步</string>
     <string name="settings_app_lock_unavailable">请先在系统设置中配置指纹、面容或锁屏密码</string>

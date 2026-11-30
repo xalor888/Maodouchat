@@ -17,7 +17,10 @@ import com.maodouchat.data.repository.ChatRepository
 import com.maodouchat.domain.conversation.WidgetConfig
 import com.maodouchat.network.TokenManager
 import com.maodouchat.security.AppLockEntryPolicy
+import com.maodouchat.security.AppLockRecovery
 import com.maodouchat.ui.screen.lock.AppLockGate
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 /**
  * B5 主屏小组件 · 实例配置页（manifest 声明见 AndroidManifest.xml 追加段）。
@@ -61,6 +64,12 @@ class ConversationWidgetConfigActivity : FragmentActivity() {
                 onUnlocked = {
                     locked = false
                     AppLockEntryPolicy.noteUnlocked(this)
+                },
+                onForgotPin = {
+                    lifecycleScope.launch {
+                        AppLockRecovery.signOutAndEraseLocalData(this@ConversationWidgetConfigActivity)
+                        finish()
+                    }
                 },
             ) {
                 // Only composed once unlocked: the chat list (titles/unread) must not
