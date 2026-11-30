@@ -29,8 +29,10 @@ fun accentFor(id: String, dark: Boolean): Color? =
 data class BubbleShapes(val sent: androidx.compose.ui.graphics.Shape, val received: androidx.compose.ui.graphics.Shape)
 
 val BUBBLE_SHAPE_DEFAULT = BubbleShapes(
-    sent = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-    received = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    // TG：SharedConfig.java:320 bubbleRadius 默认 17，ChatMessageCell.java:11002-11003
+    // 取 rad = dp(bubbleRadius - 2) = dp(15) —— 这里对齐 15dp
+    sent = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
+    received = androidx.compose.foundation.shape.RoundedCornerShape(15.dp)
 )
 val BUBBLE_SHAPE_TG = BubbleShapes(
     sent = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
