@@ -25,6 +25,7 @@ import com.maodouchat.domain.messaging.SilentUntilLabelKind
 import com.maodouchat.domain.messaging.SilentUntilPolicy
 import com.maodouchat.domain.messaging.silentUntilLabelKind
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.domain.messaging.ChatPinUnlockPolicy
@@ -150,7 +151,7 @@ internal fun ChatContactActionsDialog(
         onDismissRequest = { onDismiss() },
         title = { Text(contactDisplayName.ifBlank { stringResource(R.string.chat_contact) }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                 Text(
                     text = stringResource(if (isContactBlocked) R.string.chat_blocked_description else R.string.chat_block_description),
                     style = MaterialTheme.typography.bodyMedium,
@@ -173,7 +174,7 @@ internal fun ChatContactActionsDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (isBlockingContact) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    if (isBlockingContact) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                     else Text(stringResource(if (isContactBlocked) R.string.chat_unblock_user else R.string.chat_block_user), color = if (isContactBlocked) Primary else UnreadRed)
                 }
                 TextButton(

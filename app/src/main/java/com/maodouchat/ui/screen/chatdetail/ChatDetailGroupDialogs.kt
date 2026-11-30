@@ -18,11 +18,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.GroupCallPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** 会话详情的「群组与实时功能」对话框：位置分享时长、群公告、群通话类型选择（从 ChatDetailDialogs 按专题拆出，零行为改动）。 */
 
@@ -131,20 +131,20 @@ internal fun GroupCallTypeDialog(
                     color = LocalChatPalette.current.textSecondary
                 )
                 if (needsMemberPick) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(MaodouDesign.Spacing.xs))
                     Text(
                         stringResource(R.string.call_select_members_needed_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = LocalChatPalette.current.textHint
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(MaodouDesign.Spacing.sm))
                 TextButton(
                     onClick = { onPick(CallType.AUDIO) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Outlined.Call, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.md))
                     Text(stringResource(R.string.chat_voice_call), modifier = Modifier.weight(1f))
                 }
                 TextButton(
@@ -152,7 +152,7 @@ internal fun GroupCallTypeDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Outlined.Videocam, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.md))
                     Text(stringResource(R.string.chat_video_call), modifier = Modifier.weight(1f))
                 }
             }
