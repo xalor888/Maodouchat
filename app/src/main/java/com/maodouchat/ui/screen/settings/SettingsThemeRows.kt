@@ -3,10 +3,10 @@ package com.maodouchat.ui.screen.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,12 +68,12 @@ internal fun AccentColorRow(
             color = LocalChatPalette.current.textSecondary,
         )
         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
-        Row(
+        FlowRow(
             modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+            maxItemsInEachRow = 4,
         ) {
             val defaultSelected = current == "none"
             val defaultLabel = stringResource(R.string.general_accent_default_short)

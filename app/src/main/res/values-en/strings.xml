@@ -1013,6 +1013,9 @@
     <string name="missed_calls_empty">No missed calls</string>
     <string name="call_log_title">Call history</string>
     <string name="call_history_empty">No calls yet</string>
+    <string name="call_history_empty_subtitle">Answered and outgoing calls will appear here</string>
+    <string name="call_history_empty_hint">Clear the filters and try again</string>
+    <string name="call_history_clear_filters">Clear filters</string>
     <string name="call_history_incoming">Incoming</string>
     <string name="call_history_outgoing">Outgoing</string>
     <string name="call_history_unknown_peer">Unknown contact</string>
@@ -1209,6 +1212,8 @@
     <string name="message_edited">Edited</string>
     <string name="message_reply">Reply</string>
     <string name="message_image">Image message</string>
+    <string name="chat_image_load_failed">Couldn’t load image</string>
+    <string name="chat_image_tap_retry">Tap to retry</string>
     <string name="message_pause">Pause</string>
     <string name="message_play">Play</string>
     <string name="message_transcribing">Transcribing…</string>
@@ -1493,6 +1498,7 @@
     <string name="profile_saving">Saving</string>
     <string name="profile_maodou_id">Maodouchat ID: %1$s</string>
     <string name="profile_id_copied">Full ID copied</string>
+    <string name="profile_id_copy">Copy Maodouchat ID</string>
     <string name="profile_my_qr">My QR code</string>
     <string name="settings_set_username">Set username</string>
     <string name="settings_username_title">Set username</string>
@@ -1524,7 +1530,7 @@
     <string name="ai_privacy_auto_translate">Auto-translate incoming messages</string>
     <string name="ai_privacy_auto_translate_hint">When on, incoming foreign-language messages are translated with the model configured on this device. Chat plaintext is not sent to the Maodou server.</string>
     <string name="privacy_searchable_title">Allow discovery</string>
-    <string name="privacy_searchable_subtitle">Do not appear in the public contact directory</string>
+    <string name="privacy_searchable_subtitle">When off, you will not appear in the public contact directory</string>
     <string name="privacy_default_post_visibility">Default post audience</string>
     <string name="blocked_loading">Loading</string>
     <string name="blocked_search_hint">Search blocked users</string>
@@ -1850,7 +1856,7 @@
     <string name="agent_provider_saved">On-device model saved</string>
     <string name="ai_privacy_global_disabled_hint">Chat AI features are unavailable when this is off</string>
     <string name="ai_privacy_local_consent">AI consent on this device</string>
-    <string name="ai_privacy_local_consent_hint">You will be asked to review data processing again before the next AI request</string>
+    <string name="ai_privacy_local_consent_hint">When off, you will be asked to review data processing again before the next AI request</string>
     <string name="ai_privacy_recent_calls">Recent AI requests</string>
     <string name="ai_privacy_audit_hint">Records feature, status, model, and input size without storing chat plaintext</string>
     <string name="ai_privacy_loading">Loading</string>
@@ -1919,9 +1925,9 @@
     <string name="notifications_syncing">Syncing notification settings</string>
     <string name="notifications_saving">Saving to your account</string>
     <string name="notifications_enable_title">Allow message notifications</string>
-    <string name="notifications_enable_subtitle">Turn off notification banners and sounds</string>
+    <string name="notifications_enable_subtitle">When off, banners and sounds are disabled</string>
     <string name="notifications_sound_title">Message sounds</string>
-    <string name="notifications_sound_subtitle">Play a sound for new messages, including a short in-chat cue. Incoming-call ringing uses a separate system channel</string>
+    <string name="notifications_sound_subtitle">Play a sound for new messages</string>
     <string name="notifications_vibration_title">Vibration</string>
     <string name="notifications_vibration_subtitle">Vibrate for new messages</string>
     <string name="notifications_preview_title">Notification previews</string>
@@ -2271,7 +2277,7 @@
     <string name="call_network_measuring">Measuring network…</string>
     <string name="call_ice_stun_only">STUN only (no TURN) — may fail on strict NAT</string>
     <string name="notifications_push_channel_title">Message channel</string>
-    <string name="notifications_push_ready">WebSocket connected; keep-alive is running</string>
+    <string name="notifications_push_ready">WebSocket connected</string>
     <string name="notifications_push_configured_not_ready">Keep-alive enabled; waiting for the socket</string>
     <string name="notifications_push_missing">Socket not ready (stay signed in and allow background running)</string>
     <string name="notifications_push_vendor_note">No FCM or vendor push; background delivery uses a foreground keep-alive WebSocket</string>
@@ -2688,6 +2694,7 @@
     <string name="chat_open_link_failed">Unable to open link</string>
     <string name="login_maintenance_mode">Server under maintenance</string>
     <string name="login_error_invalid_credentials">Incorrect account or password</string>
+    <string name="login_error_code_invalid">Incorrect or expired verification code</string>
     <string name="login_error_account_locked">Account temporarily locked, try again later</string>
     <string name="login_error_email_registered">This email is already registered. Sign in or reset your password.</string>
     <string name="login_error_rate_limited">Too many attempts. Please try again later.</string>
