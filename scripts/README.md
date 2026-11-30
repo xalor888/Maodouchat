@@ -1,10 +1,10 @@
 # scripts/ 分类清单
 
-本目录 35 个脚本（不含本文件），分四类。**分类的理由**：G199b/G200b 盘「无人调用资产」时发现
+本目录 39 个脚本（不含本文件），分四类。**分类的理由**：G199b/G200b 盘「无人调用资产」时发现
 14 个一次性重构脚本和 4 个真工具混在一起——`scripts/` 是「想复用工具时第一个看的地方」，
 不分类就等于把噪音和工具摆同一个抽屉。
 
-## 1. CI 门禁（`.github/workflows/ci.yml` 调用）
+## 1. CI 门禁（`.github/workflows/ci.yml` / `release.yml` 调用）
 
 | 脚本 | 职责 |
 |---|---|
@@ -14,6 +14,8 @@
 | `check-string-parity.py` | `values/` 与 `values-en/` 字符串名 parity（G199b 从「无人调用」状态接回） |
 | `two-device-http-e2e.sh` | 双设备真 HTTP E2E |
 | `rehearse-pg-restore.sh` | PG 恢复演练 |
+| `release-prev-tag.sh` | 选「上一个正式版 tag」（版本号严格小于当前版本、排除预发布），给 `release.yml` 生成变更日志用 |
+| `test-release-prev-tag.sh` | 上面这个选择器的回归测试：老写法会选到**正在发布的 tag 自己** → Release 的「本次变更」为空 |
 
 ## 2. 生产运维（凭据相关，CI 不跑）
 
