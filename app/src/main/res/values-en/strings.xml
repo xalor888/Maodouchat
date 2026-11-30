@@ -2517,6 +2517,8 @@
     <string name="group_play_pk_left_hint">Left (≤120 chars)</string>
     <string name="group_play_pk_right_hint">Right (≤120 chars)</string>
     <string name="group_play_pk_create">Start PK</string>
+    <string name="group_play_pk_end">End PK</string>
+    <string name="group_play_pk_ended">PK ended</string>
     <string name="group_play_pk_vote_left">Vote left</string>
     <string name="group_play_pk_vote_right">Vote right</string>
     <string name="group_play_back">Back</string>

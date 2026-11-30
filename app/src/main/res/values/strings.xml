@@ -2487,6 +2487,8 @@
     <string name="group_play_pk_left_hint">左方（≤120 字）</string>
     <string name="group_play_pk_right_hint">右方（≤120 字）</string>
     <string name="group_play_pk_create">发起 PK</string>
+    <string name="group_play_pk_end">结束 PK</string>
+    <string name="group_play_pk_ended">PK 已结束</string>
     <string name="group_play_pk_vote_left">投左边</string>
     <string name="group_play_pk_vote_right">投右边</string>
     <string name="group_play_back">返回</string>
