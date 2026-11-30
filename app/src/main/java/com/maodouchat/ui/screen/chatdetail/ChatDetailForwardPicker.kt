@@ -207,16 +207,17 @@ internal fun ChatDetailForwardPicker(
                         val fwlEnabled = com.maodouchat.util.SecretForwardWhitelistPrefs.isEnabled(context)
                         visibleForwardTargets.forEach { chat ->
                             val whitelisted = !fwlEnabled || com.maodouchat.util.SecretForwardWhitelistPrefs.isForwardAllowed(context, chat.id)
+                            val selectable = !isSecretSource || whitelisted
                             TextButton(
                                 onClick = {
                                     // 1.34：点击勾选/取消目标会话（白名单目标可勾选）
-                                    if (whitelisted) {
+                                    if (selectable) {
                                         selectedForwardChatIds =
                                             if (selectedForwardChatIds.contains(chat.id)) selectedForwardChatIds - chat.id
                                             else selectedForwardChatIds + chat.id
                                     }
                                 },
-                                enabled = !secretSource || whitelisted,
+                                enabled = selectable,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

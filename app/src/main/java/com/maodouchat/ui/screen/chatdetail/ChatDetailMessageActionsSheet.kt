@@ -53,8 +53,8 @@ internal fun ChatDetailMessageActionsSheet(
     onMessageToTranslate: (Message?) -> Unit,
     onMessageToReport: (Message?) -> Unit,
     onMessageForReadReceipts: (Message?) -> Unit,
-    onMessageToAnalyzeImage: (Message?) -> Unit,
-    onMessageToAnalyzeFile: (Message?) -> Unit,
+    onMessageToAnalyzeImage: (Message?) -> Unit, onMessageToAnalyzeFile: (Message?) -> Unit,
+    onMessageToInfo: (Message?) -> Unit,
     onEditDraft: (String) -> Unit,
     onReplyTarget: (Message?) -> Unit,
     onSelectedMessageIds: (Set<String>) -> Unit,
@@ -62,9 +62,8 @@ internal fun ChatDetailMessageActionsSheet(
         val isOwn = message.senderId == state.currentUserId
         val withinEditWindow = MessageEditWindowPolicy.withinWindow(System.currentTimeMillis(), message.timestamp)
         val canForward = isMessageForwardable(message.type, isSecretChat = state.isSecretChat == true, forwardBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_FORWARD_BLOCK))
-        val meta = message.parsedMeta()
-        val voiceTranscript = meta.voiceTranscript
-        val displayedTranslation = meta.displayedTranslation()
+        val voiceTranscript = message.parsedMeta().voiceTranscript
+        val displayedTranslation = message.parsedMeta().displayedTranslation()
         ModalBottomSheet(onDismissRequest = onMessageToActionsDismiss) {
             Column(
                 modifier = Modifier
@@ -143,6 +142,7 @@ internal fun ChatDetailMessageActionsSheet(
                         onMessageToEdit = onMessageToEdit,
                         onMessageToRevoke = onMessageToRevoke,
                         onMessageToReport = onMessageToReport,
+                        onMessageToInfo = onMessageToInfo,
                         onMessageToDelete = onMessageToDelete,
                         onMessageToActions = onMessageToActions,
                     )

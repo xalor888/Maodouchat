@@ -407,7 +407,10 @@
     <string name="chat_quick_react">Quick react with a heart</string>
     <string name="chat_forward_selected" tools:ignore="PluralsCandidate">Forward %1$d messages to</string>
     <string name="chat_delete_selected_title">Delete selected messages</string>
-    <string name="chat_delete_selected_message" tools:ignore="PluralsCandidate">Delete the selected %1$d messages from this device? This will not recall them from other devices.</string>
+    <plurals name="chat_delete_selected_message">
+        <item quantity="one">Delete the selected %1$d message from this device? This will not recall it from other devices.</item>
+        <item quantity="other">Delete the selected %1$d messages from this device? This will not recall them from other devices.</item>
+    </plurals>
     <string name="chat_batch_delete_skipped_others" tools:ignore="PluralsCandidate">%1$d messages from others will not be deleted</string>
     <string name="chat_batch_delete_capped" tools:ignore="PluralsCandidate">Over 60 messages; only 60 deleted now, delete the remaining %1$d again</string>
     <plurals name="chat_batch_delete_done">
@@ -565,6 +568,14 @@
     <string name="chat_semantic_search_candidates" tools:ignore="PluralsCandidate">Uploads up to the latest %1$d searchable messages in this filter (not full-library vectors)</string>
     <string name="chat_semantic_search_candidates_empty">No candidate messages in the current filter to upload</string>
     <string name="chat_message_actions">Message actions</string>
+    <string name="chat_message_info">Message info</string>
+    <string name="chat_message_info_sender">Sender</string>
+    <string name="chat_message_info_sent_at">Sent</string>
+    <string name="chat_message_info_edited_at">Edited</string>
+    <string name="chat_message_info_forwarded_from">Forwarded from</string>
+    <string name="chat_message_info_reply_to">Reply to</string>
+    <string name="chat_message_info_id">Message ID</string>
+    <string name="chat_message_info_you">You</string>
     <string name="chat_ai_section_context">AI</string>
     <string name="chat_ai_entry_primary_hint">Main entry: rewrite / summarize / smart replies</string>
     <string name="chat_ai_entry_context_hint">Long-press: translate / transcribe / analyze</string>

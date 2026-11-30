@@ -33,6 +33,7 @@ internal fun ChatDetailMessageManageActions(
     onMessageToEdit: (Message?) -> Unit,
     onMessageToRevoke: (Message?) -> Unit,
     onMessageToReport: (Message?) -> Unit,
+    onMessageToInfo: (Message?) -> Unit,
     onMessageToDelete: (Message?) -> Unit,
     onMessageToActions: (Message?) -> Unit,
 ) {
@@ -108,6 +109,13 @@ internal fun ChatDetailMessageManageActions(
             modifier = Modifier.fillMaxWidth()
         ) { Text(stringResource(R.string.chat_read_details), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
+    TextButton(
+        onClick = {
+            onMessageToInfo(message)
+            onMessageToActions(null)
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.chat_message_info), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     if (MessageActionAvailabilityPolicy.canEdit(isOwn, withinEditWindow, message.type)) {
         TextButton(
             onClick = {

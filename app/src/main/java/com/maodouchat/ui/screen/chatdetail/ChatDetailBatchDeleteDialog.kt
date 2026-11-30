@@ -57,7 +57,7 @@ internal fun ChatDetailBatchDeleteDialog(
         title = { Text(stringResource(R.string.chat_delete_selected_title)) },
         text = {
             Column {
-                Text(stringResource(R.string.chat_delete_selected_message, batch.cappedCount))
+                Text(pluralStringResource(R.plurals.chat_delete_selected_message, batch.cappedCount, batch.cappedCount))
                 if (batch.skippedCount > 0) {
                     Text(
                         stringResource(R.string.chat_batch_delete_skipped_others, batch.skippedCount),
