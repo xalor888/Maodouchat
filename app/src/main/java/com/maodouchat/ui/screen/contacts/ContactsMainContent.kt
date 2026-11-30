@@ -47,7 +47,6 @@ internal fun ContactsMainListArea(
     visibleOutgoing: List<FriendRequestItem>,
     visibleInvites: List<GroupInviteItem>,
     grouped: Map<String, List<User>>,
-    letters: List<String>,
     requestQuery: String,
     bottomPadding: Dp,
     listState: LazyListState,
@@ -69,7 +68,6 @@ internal fun ContactsMainListArea(
     onShowAllOnline: () -> Unit,
     onOpenContactChat: (User) -> Unit,
     onLongClickContact: (User) -> Unit,
-    onLetterBucketSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
@@ -83,7 +81,7 @@ internal fun ContactsMainListArea(
                 modifier = Modifier
                     .fillMaxSize()
                     .imePadding(),
-                contentPadding = PaddingValues(bottom = bottomPadding)
+                contentPadding = PaddingValues(bottom = bottomPadding, end = 36.dp)
             ) {
                 if (visibleIncoming.isNotEmpty()) {
                     item(key = "incoming_header", contentType = "section_header") {
@@ -256,14 +254,5 @@ internal fun ContactsMainListArea(
             }
         }
 
-        if (letters.isNotEmpty()) {
-            AlphabetScroller(
-                letters = letters,
-                onLetterClick = onLetterBucketSelected,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(top = 8.dp, bottom = bottomPadding)
-            )
-        }
     }
 }

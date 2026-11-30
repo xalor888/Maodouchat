@@ -260,7 +260,6 @@ fun ContactsScreen(
                         visibleOutgoing = visibleOutgoing,
                         visibleInvites = visibleInvites,
                         grouped = grouped,
-                        letters = letters,
                         requestQuery = requestQuery,
                         bottomPadding = bottomPadding,
                         listState = listState,
@@ -307,12 +306,13 @@ fun ContactsScreen(
                         onShowAllOnline = { viewModel.setOnlineOnly(false) },
                         onOpenContactChat = { viewModel.createDirectChat(it) },
                         onLongClickContact = { contactActionTarget = it },
-                        onLetterBucketSelected = { scrollToBucket = it },
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
+
+        ContactsAlphabetOverlay(letters, { scrollToBucket = it })
 
         if (state.isCreatingChat) {
             Box(
