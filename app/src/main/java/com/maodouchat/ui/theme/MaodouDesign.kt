@@ -83,7 +83,8 @@ object MaodouDesign {
         val compactButtonHeight: Dp = 38.dp
         val capsuleHeight: Dp = 42.dp
         val minTouchTarget: Dp = 48.dp
-        val listRowMinHeight: Dp = 52.dp
+        /** 设置一级页单行行高：TG SettingsActivity.java:1240、Cells/TextCell.java:64（50dp）。 */
+        val listRowMinHeight: Dp = 50.dp
         val leadingTileSize: Dp = 32.dp
         /** 设置页行首图标块边长：TG SettingsActivity.java:1194（iconLayout 28×28dp）。 */
         val settingsLeadingTileSize: Dp = 28.dp
