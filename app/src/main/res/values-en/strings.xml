@@ -1240,6 +1240,9 @@
     <string name="group_detail_invite_copy">Copy invite link</string>
     <string name="group_detail_invite_copied">Invite link copied</string>
     <string name="group_detail_invite_limit_note">Refresh the QR so the new expiry and use limit take effect.</string>
+    <string name="group_detail_invite_rotate_confirm_title">Refresh invite link?</string>
+    <string name="group_detail_invite_rotate_confirm_message">The current link and QR code will stop working immediately, and anyone you shared them with won\'t be able to join. This can\'t be undone.</string>
+    <string name="group_detail_invite_rotate_confirm_action">Refresh and revoke old link</string>
     <string name="group_detail_share">Share</string>
     <string name="group_detail_mute_5_minutes">5 minutes</string>
     <string name="group_detail_mute_10_minutes">10 minutes</string>

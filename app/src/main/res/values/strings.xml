@@ -1222,6 +1222,9 @@
     <string name="group_detail_invite_copy">复制邀请链接</string>
     <string name="group_detail_invite_copied">邀请链接已复制</string>
     <string name="group_detail_invite_limit_note">刷新二维码后，新的有效期与次数上限才会生效。</string>
+    <string name="group_detail_invite_rotate_confirm_title">刷新邀请链接？</string>
+    <string name="group_detail_invite_rotate_confirm_message">当前链接和二维码会立即失效，已分享出去的人将无法再加入。此操作不可撤销。</string>
+    <string name="group_detail_invite_rotate_confirm_action">刷新并作废旧链接</string>
     <string name="group_detail_share">分享</string>
     <string name="group_detail_mute_5_minutes">5 分钟</string>
     <string name="group_detail_mute_10_minutes">10 分钟</string>
