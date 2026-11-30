@@ -202,7 +202,11 @@ fun PostDetailScreen(
                             Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.SM, isOnline = post.author.isOnline)
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(post.author.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(post.author.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    // 1.138：作者在线状态与名字同行（与动态流卡片 ExplorePostCards 一致）
+                                    if (post.author.isOnline) Text(stringResource(R.string.chat_online), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
                                 // 1.123：作者状态（个性签名，非空时显示，一行省略）
                                 if (post.author.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status) != stringResource(R.string.chat_online)) {
                                     Text(
@@ -213,6 +217,8 @@ fun PostDetailScreen(
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
+                                // 1.138：离线时补最后在线时间，放在作者信息列内，避免掉到头像下方、贴卡片左缘
+                                if (!post.author.isOnline && post.author.lastSeen > 0L) Text(stringResource(R.string.user_last_seen_prefix) + " " + android.text.format.DateUtils.getRelativeTimeSpanString(post.author.lastSeen, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 Text(relativeTime(post.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                             }
                             // 1.173：详情页屏蔽该作者（他人动态）
@@ -235,25 +241,6 @@ fun PostDetailScreen(
                                     )
                                 }
                             }
-                        }
-                        // 1.138：作者在线/最后在线状态（在线点已示，补文字更明确）
-                        if (post.author.isOnline) {
-                            Text(
-                                stringResource(R.string.chat_online),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        } else if (post.author.lastSeen > 0L) {
-                            Text(
-                                stringResource(R.string.user_last_seen_prefix) + " " +
-                                    android.text.format.DateUtils.getRelativeTimeSpanString(
-                                        post.author.lastSeen,
-                                        System.currentTimeMillis(),
-                                        android.text.format.DateUtils.MINUTE_IN_MILLIS
-                                    ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = LocalChatPalette.current.textSecondary
-                            )
                         }
                         if (post.content.isNotBlank()) {
                             Spacer(modifier = Modifier.height(8.dp))
