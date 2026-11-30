@@ -173,4 +173,11 @@ internal object DatabaseMigrationsRecent {
         }
     }
 
+    val MIGRATION_41_42 = object : Migration(41, 42) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // V2 消息正文已剥离 <meta>，元数据只能靠该列跨进程/重启保留。
+            db.execSQL("ALTER TABLE messages ADD COLUMN metaJson TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
 }

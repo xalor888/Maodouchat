@@ -106,6 +106,8 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     // 读字符串，配置变化时能刷新，lint 也不报 LocalContextGetResourceValueCall。
     val resources = androidx.compose.ui.platform.LocalResources.current
     val previewEncryptedLabel = stringResource(R.string.message_preview_encrypted)
+    val replyTargetMissingLabel = stringResource(R.string.chat_reply_target_not_found)
+    val replySelfLabel = stringResource(R.string.chat_message_info_you)
     val transcriptCopiedTip = stringResource(R.string.chat_transcript_copied)
     val contactCardTapHint = stringResource(R.string.chat_contact_card_tap_hint)
     val itemPlacementSpec = motion.listItemPlacementSpec()
@@ -163,7 +165,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         val isOwn = message.senderId == state.currentUserId
         val isSearchHit = searchResults.getOrNull(searchIndex)?.id == message.id ||
             navigationHighlightMessageId == message.id
-        val meta = remember(message.id, message.content) { message.parsedMeta() }
+        val meta = remember(message.id, message.content, message.meta) { message.parsedMeta() }
         val displayContent = remember(message.id, message.content) { message.parsedContent() }
         val displayMessage = remember(message, displayContent, meta) {
             message.copy(content = displayContent, meta = meta)
@@ -195,18 +197,30 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 showSenderName = item.showSenderName,
                 isGroupEdge = item.isGroupEdge,
                 senderName = resolveSenderName(message, isOwn),
-                replyToPreview = meta.replyToId?.let(messagesById::get)?.let {
-                    ReplyPreview(
-                        senderName = resolveSenderName(it, false) ?: "",
-                        preview = MessagePreviewText.replyOrQuote(
-                            message = it,
-                            mediaLabel = { type ->
-                                forwardPreviewText(type)?.let { resources.getString(chatMessagePreviewTextResId(it)) }
-                                    ?: previewEncryptedLabel
+                replyToPreview = meta.replyToId?.let { replyToId ->
+                    val replyTo = messagesById[replyToId]
+                    when {
+                        replyTo != null -> ReplyPreview(
+                            // 1:1 会话里 senderDisplayName(isOwn=false) 恒返回联系人名；回复自己
+                            // 的消息时必须显式判定作者，否则引用块会错误显示成对方的昵称。
+                            senderName = if (replyTo.senderId == state.currentUserId) {
+                                replySelfLabel
+                            } else {
+                                resolveSenderName(replyTo, false) ?: ""
                             },
-                            encryptedPlaceholder = previewEncryptedLabel,
-                        ).let(ReplyPreviewPolicy::preview)
-                    )
+                            preview = MessagePreviewText.replyOrQuote(
+                                message = replyTo,
+                                mediaLabel = { type ->
+                                    forwardPreviewText(type)?.let { resources.getString(chatMessagePreviewTextResId(it)) }
+                                        ?: previewEncryptedLabel
+                                },
+                                encryptedPlaceholder = previewEncryptedLabel,
+                            ).let(ReplyPreviewPolicy::preview)
+                        )
+                        // 目标可能只是尚未翻页加载；等更早历史翻完仍不存在才按已删除降级。
+                        state.hasMoreOlderMessages -> null
+                        else -> ReplyPreview(senderName = "", preview = replyTargetMissingLabel)
+                    }
                 },
                 isSearchHit = isSearchHit,
                 animateEntry = index == 0,

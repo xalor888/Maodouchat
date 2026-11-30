@@ -62,6 +62,7 @@ import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.navigation.AppLinkOpener
 import com.maodouchat.domain.messaging.MarkdownDetectionPolicy
 
@@ -166,21 +167,12 @@ internal fun TextBubble(
             }
 
             if (replyToPreview != null) {
-                Box(
-                    modifier = Modifier
-                        .padding(bottom = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                        .background(if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.6f) else palette.chatInputBackground)
-                        .then(if (onReplyPreviewClick != null) Modifier.clickable { onReplyPreviewClick(message) } else Modifier)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.message_reply_preview, replyToPreview.senderName, replyToPreview.preview),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint,
-                        maxLines = 1
-                    )
-                }
+                ReplyQuoteBlock(
+                    preview = replyToPreview,
+                    isOwnMessage = isOwnMessage,
+                    onClick = onReplyPreviewClick?.let { click -> { click(message) } },
+                    modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs),
+                )
             }
 
             // 9.267：TG 式角尾——showAvatar 即组尾（含单条消息组），尾角侧用小圆角
