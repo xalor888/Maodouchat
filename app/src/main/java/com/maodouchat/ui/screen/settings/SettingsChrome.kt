@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -41,9 +42,9 @@ import com.maodouchat.ui.theme.MaodouDesign
 /**
  * 设置域共用几何：真实底栏高度 + 系统导航栏 inset。
  *
- * `FloatingBottomBarContentPadding`（`ui/component/LiquidBottomTabs.kt:49`）是一个写死的 128dp，
- * 既没有把导航栏 inset 算进去，也不区分悬浮胶囊/固定底栏两种形态。设置页不再引用它，
- * 改为按底栏真实几何（胶囊 64 + 上下外边距 8/10，或固定栏 64）+ navigationBars inset 计算。
+ * 悬浮胶囊底栏高 64dp + 上下外边距 8/10dp = 82dp；一级页在真实几何 + navigationBars inset
+ * 之外再与项目统一 token `FloatingBottomBarContentPadding`（128dp）取较大值，
+ * 保证窄屏/手势条机型滚到底时最后一行仍完整可见、可点。
  */
 internal object SettingsChrome {
     /** 悬浮胶囊底栏：64dp 胶囊 + 8dp 上边距 + 10dp 下边距。 */
@@ -61,7 +62,8 @@ internal object SettingsChrome {
 internal fun rememberSettingsBottomPadding(floatingDock: Boolean = true): Dp {
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val dock = if (floatingDock) SettingsChrome.FloatingDockHeight else SettingsChrome.PinnedDockHeight
-    return dock + navigationBar + MaodouDesign.Spacing.md
+    val geometry = dock + navigationBar + MaodouDesign.Spacing.md
+    return if (floatingDock) geometry.coerceAtLeast(FloatingBottomBarContentPadding) else geometry
 }
 
 /** 设置二级页（全屏、无底栏）的列表底部留白：导航栏 inset + 一个段落间距。 */
