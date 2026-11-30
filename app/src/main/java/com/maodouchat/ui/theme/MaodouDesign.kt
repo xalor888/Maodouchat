@@ -57,6 +57,8 @@ object MaodouDesign {
     object DesignShapes {
         val extraSmall: Shape = RoundedCornerShape(Radius.xs)
         val small: Shape = RoundedCornerShape(Radius.sm)
+        /** 10dp 小容器圆角：对话框内次级卡片、提示块。来源：chatdetail 12 处 RoundedCornerShape(10.dp)。 */
+        val chip: Shape = RoundedCornerShape(10.dp)
         val control: Shape = RoundedCornerShape(Radius.control)
         val medium: Shape = RoundedCornerShape(Radius.control)
         val card: Shape = RoundedCornerShape(Radius.card)
@@ -90,8 +92,16 @@ object MaodouDesign {
         /** 18dp 图标：搜索框内前导图标、区块标题图标。来源：chatlist 6 个文件。 */
         val iconDense: Dp = 18.dp
         val iconCompact: Dp = 20.dp
+        /** 22dp 操作图标：输入栏工具栏图标（附件/表情）、AI 入口与摘要图标、22dp 进度圈。来源：chatdetail 12 个文件共 18 处 .size(22.dp)。 */
+        val iconAction: Dp = 22.dp
         val iconMedium: Dp = 24.dp
+        /** 28dp 图标：聊天顶栏返回/视频通话、公告与媒体分类列表的前导图标。来源：chatdetail 3 个文件共 5 处 .size(28.dp)。 */
+        val iconWide: Dp = 28.dp
         val iconLarge: Dp = 32.dp
+        /** 36dp 紧凑控件：状态条/横幅内的收起、重试、关闭等次级 IconButton，以及锁屏页锁图标。来源：chatdetail 4 个文件共 9 处 .size(36.dp)。 */
+        val controlDense: Dp = 36.dp
+        /** 40dp 控件底座：输入栏圆形按钮、表情/媒体格子、工具条图标底与 40dp IconButton。来源：chatdetail 10 个文件共 24 处 .size(40.dp)。 */
+        val controlTile: Dp = 40.dp
         val emptyIcon: Dp = 64.dp
 
         val avatarSmall: Dp = 36.dp
