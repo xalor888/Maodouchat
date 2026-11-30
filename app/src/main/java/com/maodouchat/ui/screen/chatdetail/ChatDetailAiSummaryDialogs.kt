@@ -52,6 +52,7 @@ import com.maodouchat.domain.messaging.AiSummaryScopeOptionPolicy
 import com.maodouchat.core.model.AiSummaryScope
 import com.maodouchat.core.model.AiSummaryHistoryUi
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
@@ -85,8 +86,8 @@ internal fun AiSummaryScopeDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_summary_scope_title))
             }
         },
@@ -96,14 +97,14 @@ internal fun AiSummaryScopeDialog(
                     stringResource(R.string.chat_ai_summary_style_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs)
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(bottom = MaodouDesign.Spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     styleOptions.forEach { (styleId, labelRes) ->
                         FilterChip(
@@ -136,7 +137,7 @@ internal fun AiSummaryScopeDialog(
                         enabled = enabled,
                         onClick = { onSelect(scope, selectedStyle) },
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.compact)
                     ) {
                         Icon(
                             icon,
@@ -144,7 +145,7 @@ internal fun AiSummaryScopeDialog(
                             tint = if (enabled) Primary else TextHint,
                             modifier = Modifier.size(21.dp)
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 scope.localizedLabel(),
@@ -161,10 +162,10 @@ internal fun AiSummaryScopeDialog(
                         }
                     }
                 }
-                HorizontalDivider(modifier = Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                HorizontalDivider(modifier = Modifier.padding(top = MaodouDesign.Spacing.tight), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                 Text(
                     stringResource(R.string.chat_ai_summary_scope_privacy),
-                    modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp),
+                    modifier = Modifier.padding(top = MaodouDesign.Spacing.compact, start = MaodouDesign.Spacing.sm, end = MaodouDesign.Spacing.sm),
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textHint
                 )
@@ -191,8 +192,8 @@ internal fun AiSummaryHistoryDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_summary_history_title))
             }
         },
@@ -202,18 +203,18 @@ internal fun AiSummaryHistoryDialog(
                     modifier = Modifier.fillMaxWidth().height(96.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                 }
                 summaries.isEmpty() -> Text(
                     stringResource(R.string.chat_ai_summary_history_empty),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.sectionGap),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalChatPalette.current.textHint,
                     textAlign = TextAlign.Center
                 )
                 else -> Column(
                     modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     if (summaries.size >= 4) {
                         OutlinedTextField(
@@ -237,7 +238,7 @@ internal fun AiSummaryHistoryDialog(
                     if (filteredSummaries.isEmpty()) {
                         Text(
                             stringResource(R.string.chat_ai_summary_history_search_empty),
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.lg),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalChatPalette.current.textHint,
                             textAlign = TextAlign.Center
@@ -247,7 +248,7 @@ internal fun AiSummaryHistoryDialog(
                             TextButton(
                                 onClick = { onSelect(item.cacheKey) },
                                 modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                                contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.compact)
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {

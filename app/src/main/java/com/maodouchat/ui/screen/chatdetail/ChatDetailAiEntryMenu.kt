@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 输入框 AI 入口的下拉菜单（G94 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 177 行）。
@@ -64,14 +65,14 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         color = LocalChatPalette.current.textHint,
         modifier = Modifier
             .widthIn(max = 280.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
     )
     // 草稿改写：只动输入框内容
     Text(
         stringResource(R.string.chat_ai_section_draft),
         style = MaterialTheme.typography.labelSmall,
         color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
     )
     DropdownMenuItem(
         text = { Text(stringResource(R.string.chat_ai_polish)) },
@@ -132,13 +133,13 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         stringResource(R.string.chat_ai_section_chat),
         style = MaterialTheme.typography.labelSmall,
         color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
     )
     Text(
         stringResource(R.string.chat_ai_smart_replies),
         style = MaterialTheme.typography.labelSmall,
         color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs)
     )
     listOf(
         "friendly" to R.string.chat_ai_reply_tone_friendly,
@@ -211,7 +212,7 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         stringResource(R.string.chat_ai_section_settings),
         style = MaterialTheme.typography.labelSmall,
         color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
     )
     DropdownMenuItem(
         text = { Text(stringResource(if (aiEnabled) R.string.chat_ai_disable else R.string.chat_ai_enable)) },
@@ -223,7 +224,7 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         color = LocalChatPalette.current.textHint,
         modifier = Modifier
             .widthIn(max = 280.dp)
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+            .padding(start = MaodouDesign.Spacing.lg, end = MaodouDesign.Spacing.lg, top = MaodouDesign.Spacing.xs)
     )
     Text(
         stringResource(R.string.chat_ai_menu_footer),
@@ -231,7 +232,7 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         color = LocalChatPalette.current.textHint,
         modifier = Modifier
             .widthIn(max = 280.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     )
 }
 

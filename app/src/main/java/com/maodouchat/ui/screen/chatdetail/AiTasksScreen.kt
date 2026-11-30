@@ -56,6 +56,7 @@ import com.maodouchat.domain.messaging.AiTaskSearchPolicy
 import com.maodouchat.ui.component.rememberSecretPageWatermarkPayload
 import com.maodouchat.ui.component.secretPageBlindWatermark
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,9 +105,8 @@ fun AiTasksScreen(
             )
             IconButton(
                 onClick = onBack,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(4.dp)
+                modifier = Modifier.align(Alignment.TopStart)
+                    .padding(MaodouDesign.Spacing.xs)
             ) {
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowBack,
@@ -198,7 +198,7 @@ fun AiTasksScreen(
                 }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    contentPadding = PaddingValues(bottom = MaodouDesign.Spacing.xl)
                 ) {
                     item(key = "summary", contentType = "summary") {
                         AiTaskSummary(pendingCount = pendingCount, completedCount = completedCount)
@@ -207,7 +207,7 @@ fun AiTasksScreen(
                         AiTaskFilterStrip(
                             selected = taskFilter,
                             onSelect = { taskFilter = it },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                         )
                     }
                     if (showTaskSearch) {
@@ -220,8 +220,8 @@ fun AiTasksScreen(
                                 placeholder = { Text(stringResource(R.string.ai_tasks_search_hint)) },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .padding(bottom = 8.dp)
+                                    .padding(horizontal = MaodouDesign.Spacing.lg)
+                                    .padding(bottom = MaodouDesign.Spacing.sm)
                             )
                         }
                     }
@@ -234,7 +234,7 @@ fun AiTasksScreen(
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LocalChatPalette.current.textSecondary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)
+                                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xl)
                             )
                         }
                     } else {
@@ -286,8 +286,8 @@ private fun AiTaskSummary(pendingCount: Int, completedCount: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sectionGap)
     ) {
         Text(
             stringResource(R.string.ai_tasks_pending_count, pendingCount),

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -49,6 +48,7 @@ import com.maodouchat.domain.messaging.formatAiTaskDue
 import com.maodouchat.core.model.AiGroupTask
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionPolicy
 import com.maodouchat.ui.theme.MotionTokens
 
@@ -82,20 +82,20 @@ internal fun GroupAiAssistantDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_group_ai_title))
                 Spacer(modifier = Modifier.weight(1f))
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = MaodouDesign.DesignShapes.chip,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                    modifier = Modifier.padding(start = 8.dp)
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.sm)
                 ) {
                     Text(
                         stringResource(R.string.chat_group_ai_private_preview),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
                     )
                 }
             }
@@ -103,7 +103,7 @@ internal fun GroupAiAssistantDialog(
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 Text(stringResource(R.string.chat_group_ai_question, question), style = MaterialTheme.typography.labelMedium, color = LocalChatPalette.current.textSecondary)
                 // 回答带渐入
@@ -154,9 +154,9 @@ internal fun GroupAiAssistantDialog(
                                     Icons.Outlined.CheckBoxOutlineBlank,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(MaodouDesign.Size.iconDense)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -194,13 +194,13 @@ internal fun GroupAiAssistantDialog(
                     ) {
                         when {
                             isSavingTasks -> CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense),
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                             tasksSaved -> {
-                                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                                Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                                 Text(stringResource(R.string.ai_tasks_saved))
                             }
                             else -> Text(stringResource(R.string.ai_tasks_save))
