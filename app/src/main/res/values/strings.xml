@@ -984,7 +984,6 @@
     <string name="call_history_clear_confirm_message">将删除本机全部通话记录，并同步清除会话列表里的未接来电标记。此操作无法撤销。</string>
     <string name="call_history_clear_confirm_action">清空</string>
     <string name="call_history_open_profile">查看资料</string>
-    <string name="call_history_only_missed">只看未接</string>
     <string name="call_history_filter_all">全部</string>
     <string name="call_history_filter_missed">未接</string>
     <string name="call_history_filter_dialed">已拨</string>
@@ -1418,7 +1417,6 @@
     <string name="call_audio_route_earpiece">听筒</string>
     <string name="call_audio_route_speaker">扬声器</string>
     <string name="call_audio_route_current">%1$s</string>
-    <string name="call_network_unstable">网络不稳定，通话质量可能受影响</string>
 
     <string name="settings_title">设置</string>
     <string name="settings_account_security">安全中心</string>

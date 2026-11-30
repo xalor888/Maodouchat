@@ -1002,7 +1002,6 @@
     <string name="call_history_clear_confirm_message">This deletes all call history on this device and clears missed-call badges in the chat list. This can\'t be undone.</string>
     <string name="call_history_clear_confirm_action">Clear</string>
     <string name="call_history_open_profile">View profile</string>
-    <string name="call_history_only_missed">Missed only</string>
     <string name="call_history_filter_all">All</string>
     <string name="call_history_filter_missed">Missed</string>
     <string name="call_history_filter_dialed">Dialed</string>
@@ -1437,7 +1436,6 @@
     <string name="call_audio_route_earpiece">Earpiece</string>
     <string name="call_audio_route_speaker">Speaker</string>
     <string name="call_audio_route_current">%1$s</string>
-    <string name="call_network_unstable">Network unstable, call quality may drop</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_account_security">Security Center</string>
