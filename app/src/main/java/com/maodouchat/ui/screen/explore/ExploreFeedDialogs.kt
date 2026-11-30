@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.maodouchat.ui.component.mochi.MaodouDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -17,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.ui.component.mochi.MaodouChip
+import com.maodouchat.ui.component.mochi.MaodouDialog
 
 @Composable
 internal fun ExploreFeedDialogs(
@@ -94,10 +94,10 @@ internal fun ExploreFeedDialogs(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         viewModel.visibilityOptions.forEach { option ->
-                            FilterChip(
+                            MaodouChip(
+                                label = option.label,
                                 selected = uiState.editPostVisibility == option.value,
-                                onClick = { viewModel.onEditPostVisibilitySelected(option.value) },
-                                label = { Text(option.label, style = MaterialTheme.typography.labelSmall) }
+                                onClick = { viewModel.onEditPostVisibilitySelected(option.value) }
                             )
                         }
                     }

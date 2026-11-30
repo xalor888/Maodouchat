@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
 import android.Manifest
+import com.maodouchat.ui.component.mochi.MaodouChip
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 
 import android.widget.Toast
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -226,13 +226,11 @@ fun NearbyScreen(
                         NearbyPolicy.RADIUS_OPTIONS_KM.forEach { option ->
                             val selected = kotlin.math.abs(state.radiusKm - option) < 0.01
                             val optionLabel = formatNearbyRadiusOption(option)
-                            FilterChip(
+                            MaodouChip(
+                                label = stringResource(R.string.explore_nearby_radius_km, optionLabel),
                                 selected = selected,
                                 onClick = { viewModel.setRadiusKm(option) },
-                                enabled = !state.isLoading,
-                                label = {
-                                    Text(stringResource(R.string.explore_nearby_radius_km, optionLabel))
-                                }
+                                enabled = !state.isLoading
                             )
                         }
                     }

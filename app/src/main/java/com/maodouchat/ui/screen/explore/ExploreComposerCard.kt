@@ -22,11 +22,11 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AssistChip
+import com.maodouchat.ui.component.mochi.MaodouChip
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -227,10 +227,10 @@ private fun VisibilitySelector(
         Text(stringResource(R.string.explore_visibility_title), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
-                FilterChip(
+                MaodouChip(
+                    label = visibilityOptionLabel(option.value),
                     selected = selectedVisibility == option.value,
-                    onClick = { onVisibilitySelected(option.value) },
-                    label = { Text(visibilityOptionLabel(option.value)) }
+                    onClick = { onVisibilitySelected(option.value) }
                 )
             }
         }
