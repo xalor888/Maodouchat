@@ -293,7 +293,6 @@ internal fun ChatMessageRow(
                     isOwnMessage = state.isOwn,
                     isGroupChat = state.isGroupChat,
                     groupReadCount = state.groupReadCount,
-                    onReply = onReply,
                     onStatusClick = onStatusClick
                 )
             }

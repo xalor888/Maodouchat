@@ -3,14 +3,11 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +19,6 @@ import com.maodouchat.domain.conversation.ChatListReceiptPolicy
 import com.maodouchat.core.model.ReadCountUi
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
-import com.maodouchat.core.model.MessageType
 import com.maodouchat.ui.component.MessageStatusIcon
 
 @Composable
@@ -31,11 +27,10 @@ internal fun MessageActionRow(
     isOwnMessage: Boolean,
     isGroupChat: Boolean,
     groupReadCount: ReadCountUi?,
-    onReply: (Message) -> Unit,
     onStatusClick: ((Message) -> Unit)?
 ) {
-    val showReply = message.type in setOf(MessageType.TEXT, MessageType.MARKDOWN)
-    if (!isOwnMessage && !showReply && groupReadCount == null) return
+    // 回复入口只保留长按菜单/滑动手势；气泡下方的裸 "Reply" 文本按钮是重复入口，已移除。
+    if (!isOwnMessage && groupReadCount == null) return
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -60,23 +55,6 @@ internal fun MessageActionRow(
                         message.status,
                         isGroup = isGroupChat
                     )
-                )
-            }
-        }
-
-        if (showReply) {
-            TextButton(
-                onClick = { onReply(message) },
-                contentPadding = PaddingValues(horizontal = 4.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.message_reply),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isOwnMessage) {
-                        com.maodouchat.ui.theme.LocalSentBubbleContentSecondary.current
-                    } else {
-                        com.maodouchat.ui.theme.TextHint
-                    }
                 )
             }
         }
