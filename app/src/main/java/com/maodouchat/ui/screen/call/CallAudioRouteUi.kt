@@ -35,11 +35,11 @@ internal fun audioRouteIcon(route: CallAudioRoute?) = when (route) {
     CallAudioRoute.SPEAKER, null -> Icons.AutoMirrored.Filled.VolumeUp
 }
 
-private fun audioRouteLabel(route: CallAudioRoute): Int = when (callAudioRouteKind(route)) {
+internal fun audioRouteLabelRes(route: CallAudioRoute?): Int = when (route?.let(::callAudioRouteKind)) {
     CallAudioRouteKind.BLUETOOTH -> R.string.call_audio_route_bluetooth
     CallAudioRouteKind.WIRED -> R.string.call_audio_route_wired
     CallAudioRouteKind.EARPIECE -> R.string.call_audio_route_earpiece
-    CallAudioRouteKind.SPEAKER -> R.string.call_audio_route_speaker
+    CallAudioRouteKind.SPEAKER, null -> R.string.call_audio_route_speaker
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,7 +62,7 @@ internal fun CallAudioRouteSheet(
         )
         CallAudioRoute.entries.filter { it in availableAudioRoutes }.forEach { route ->
             ListItem(
-                headlineContent = { Text(stringResource(audioRouteLabel(route))) },
+                headlineContent = { Text(stringResource(audioRouteLabelRes(route))) },
                 leadingContent = { Icon(audioRouteIcon(route), contentDescription = null) },
                 trailingContent = { RadioButton(selected = route == selectedAudioRoute, onClick = null) },
                 modifier = Modifier.clickable {

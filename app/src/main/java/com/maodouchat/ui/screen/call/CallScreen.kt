@@ -1,11 +1,9 @@
 package com.maodouchat.ui.screen.call
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,29 +11,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.SwitchCamera
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.outlined.SignalCellularConnectedNoInternet0Bar
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,31 +29,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.maodouchat.R
-import com.maodouchat.ui.component.Avatar
-import com.maodouchat.ui.component.AvatarSize
-import com.maodouchat.ui.theme.MaodouchatTheme
-import com.maodouchat.ui.theme.UnreadRed
-import com.maodouchat.ui.theme.rememberMotionPulse
-import com.maodouchat.domain.calls.CallState
-import com.maodouchat.domain.calls.CallAudioRoute
-import com.maodouchat.domain.calls.NetworkQuality
 import com.maodouchat.core.model.CallType
+import com.maodouchat.domain.calls.CallAudioRoute
+import com.maodouchat.domain.calls.CallState
 import com.maodouchat.domain.calls.GroupCallParticipantUi
 import com.maodouchat.domain.calls.GroupCallPolicy
+import com.maodouchat.domain.calls.NetworkQuality
+import com.maodouchat.ui.theme.MaodouchatTheme
+import com.maodouchat.ui.theme.rememberMotionPulse
 
-/** 音视频通话页面 */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 音视频通话全屏页。
+ *
+ * 四态：来电响铃（接听/挂断）· 去电呼叫 · 通话中（静音/画中画/音频路由/摄像头/挂断）· 已结束。
+ * 背景是深色渐变而不是纯黑：纯黑在视频被裁切/网络抖动时与控件融为一体，看不出边界；
+ * 渐变让「玻璃控件」有可依附的层次。
+ *
+ * 结构拆分：联系人区 → `CallContactHeader`，底部控制 → `CallControls`（都在同包 `CallScreenControls.kt`）。
+ * 本文件只负责场景层（远端视频 / 群网格 / 本地画中画）与顶部状态条。
+ */
 @Composable
 fun CallScreen(
     contactName: String,
@@ -121,7 +107,13 @@ fun CallScreen(
     // 已经调用 endCall(notifyPeer=true) 处理超时；重复调用会导致双 hang-up 信号
 
     Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF111111)),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF1C2230), Color(0xFF101216), Color(0xFF07080A))
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
         // 远端视频（全屏背景）
@@ -145,7 +137,8 @@ fun CallScreen(
                 onRendererReleased = onGroupRemoteRendererReleased,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 150.dp, bottom = 190.dp, start = 12.dp, end = 12.dp)
+                    .statusBarsPadding()
+                    .padding(top = 96.dp, bottom = 232.dp, start = 12.dp, end = 12.dp)
             )
         }
 
@@ -168,267 +161,73 @@ fun CallScreen(
             )
         }
 
-        // 顶部网络质量指示器 + ICE 重连提示条
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                // 9.247：同 PiP 小窗，状态栏 insets + 固定边距替代硬编码 56dp
-                .statusBarsPadding()
-                .padding(top = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (callState == CallState.CONNECTED) {
-                NetworkQualityPill(quality = networkQuality)
-            }
-            if (isGroupCall && groupParticipants.isNotEmpty()) {
-                Text(
-                    text = stringResource(
-                        R.string.call_group_mesh_capacity,
-                        groupParticipants.size,
-                        GroupCallPolicy.MAX_MESH_MEMBERS
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.75f),
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0x99000000))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                )
-            }
-            AnimatedVisibility(
-                visible = iceStunOnly &&
-                    (callState == CallState.CALLING ||
-                        callState == CallState.RINGING ||
-                        callState == CallState.CONNECTED),
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Text(
-                    text = stringResource(R.string.call_ice_stun_only),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFFFC107),
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xCC000000))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                )
-            }
-            AnimatedVisibility(
-                visible = networkReconnecting && callState == CallState.CONNECTED,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xCC000000))
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                ) {
-                    Icon(
-                        Icons.Outlined.SignalCellularConnectedNoInternet0Bar,
-                        contentDescription = null,
-                        tint = Color(0xFFFFC107),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.call_network_reconnecting),
-                        color = Color(0xFFFFC107),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            }
-        }
+        CallStatusBanner(
+            callState = callState,
+            networkQuality = networkQuality,
+            networkReconnecting = networkReconnecting,
+            iceStunOnly = iceStunOnly,
+            isGroupCall = isGroupCall,
+            participantCount = groupParticipants.size,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
 
+        // 主内容列：联系人区在上、控制区在下。insets 由内层各自消费，
+        // 这里不再用固定的 96dp/72dp 顶部/底部内边距（小屏会裁掉挂断键）。
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
-            // 底部留出 72dp（100-28 近似值），避免小屏或横屏下操作按钮被裁剪
-            modifier = Modifier.fillMaxSize().fillMaxHeight().padding(horizontal = 24.dp).padding(top = 96.dp, bottom = 72.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = 64.dp)
         ) {
-            // 顶部：联系人信息
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!isGroupCall) {
-                    Box(
-                        modifier = Modifier
-                            .size(120.dp)
-                            .graphicsLayer {
-                                if (callState == CallState.CALLING || callState == CallState.RINGING) {
-                                    scaleX = pulseScale
-                                    scaleY = pulseScale
-                                } else {
-                                    scaleX = 1f
-                                    scaleY = 1f
-                                }
+            CallContactHeader(
+                contactName = contactName,
+                contactAvatar = contactAvatar,
+                callType = callType,
+                callState = callState,
+                isIncoming = isIncoming,
+                isGroupCall = isGroupCall,
+                duration = duration,
+                isInitializing = isInitializing,
+                nativeDownloadProgress = nativeDownloadProgress,
+                errorMessage = errorMessage,
+                pulseScale = pulseScale,
+                onDismissError = onDismissError
+            )
+            CallControls(
+                callState = callState,
+                isIncoming = isIncoming,
+                callType = callType,
+                isMuted = isMuted,
+                isVideoOff = isVideoOff,
+                availableAudioRoutes = availableAudioRoutes,
+                selectedAudioRoute = selectedAudioRoute,
+                onToggleMute = { isMuted = it; onToggleMute(it) },
+                onToggleVideo = { isVideoOff = !it; onToggleVideo(it) },
+                onSwitchCamera = onSwitchCamera,
+                onOpenAudioRoutes = { showAudioRoutes = true },
+                onMinimize = {
+                    val activity = context as? android.app.Activity
+                    if (activity != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                        activity.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+                    ) {
+                        runCatching {
+                            val builder = android.app.PictureInPictureParams.Builder()
+                                .setAspectRatio(android.util.Rational(16, 9))
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                // 同 MainActivity：lint 建议 autoEnter + sourceRectHint（本按钮为显式入口）
+                                val rect = android.graphics.Rect()
+                                activity.window.decorView.getGlobalVisibleRect(rect)
+                                builder.setAutoEnterEnabled(true).setSourceRectHint(rect)
                             }
-                    ) {
-                        Avatar(name = contactName, avatarUrl = contactAvatar, size = AvatarSize.LG)
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                Text(contactName, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 24.sp), color = Color.White)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = when {
-                        errorMessage != null -> errorMessage
-                        isInitializing && nativeDownloadProgress in 1..99 ->
-                            stringResource(R.string.call_webrtc_downloading, nativeDownloadProgress)
-                        isInitializing -> stringResource(R.string.call_establishing)
-                        callState == CallState.CALLING -> if (callType == CallType.VIDEO) stringResource(R.string.call_calling_video) else stringResource(R.string.call_calling)
-                        callState == CallState.RINGING -> if (isIncoming) stringResource(R.string.call_incoming_ringing) else stringResource(R.string.call_remote_ringing)
-                        callState == CallState.CONNECTED -> if (callType == CallType.AUDIO) stringResource(R.string.call_audio_connected, duration) else stringResource(R.string.call_video_connected, duration)
-                        callState == CallState.DISCONNECTED -> stringResource(R.string.call_ended)
-                        else -> ""
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (errorMessage != null) UnreadRed else Color.White.copy(alpha = 0.7f)
-                )
-                if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = onDismissError) {
-                        Text(stringResource(R.string.chat_acknowledge), color = Color.White)
-                    }
-                }
-            }
-
-            // 底部：接通后次级操作一排、挂断独立居中，避免视频通话五个按钮挤出小屏。
-            if (isIncoming && callState == CallState.RINGING) {
-                Row(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FloatingActionButton(
-                        onClick = onAccept,
-                        containerColor = Color(0xFF34C759),
-                        shape = CircleShape,
-                        modifier = Modifier.size(72.dp)
-                    ) {
-                        Icon(Icons.Filled.Call, contentDescription = stringResource(R.string.call_accept), tint = Color.White, modifier = Modifier.size(32.dp))
-                    }
-                    FloatingActionButton(
-                        onClick = onHangUp,
-                        containerColor = UnreadRed,
-                        shape = CircleShape,
-                        modifier = Modifier.size(72.dp)
-                    ) {
-                        Icon(Icons.Filled.CallEnd, contentDescription = stringResource(R.string.call_hang_up), tint = Color.White, modifier = Modifier.size(32.dp))
-                    }
-                }
-            } else if (callState == CallState.CONNECTED) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FloatingActionButton(
-                        onClick = { isMuted = !isMuted; onToggleMute(isMuted) },
-                        containerColor = if (isMuted) Color.White else Color.White.copy(alpha = 0.2f),
-                        shape = CircleShape,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(
-                            if (isMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                            contentDescription = if (isMuted) stringResource(R.string.call_unmute) else stringResource(R.string.call_mute),
-                            tint = if (isMuted) UnreadRed else Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    // 0.70：通话最小化按钮（PiP 显式入口，此前只能按 HOME 触发）
-                    FloatingActionButton(
-                        onClick = {
-                            val activity = context as? android.app.Activity
-                            if (activity != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-                                activity.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
-                            ) {
-                                runCatching {
-                                    val builder = android.app.PictureInPictureParams.Builder()
-                                        .setAspectRatio(android.util.Rational(16, 9))
-                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                                        // 同 MainActivity：lint 建议 autoEnter + sourceRectHint（本按钮为显式入口）
-                                        val rect = android.graphics.Rect()
-                                        activity.window.decorView.getGlobalVisibleRect(rect)
-                                        builder.setAutoEnterEnabled(true).setSourceRectHint(rect)
-                                    }
-                                    activity.enterPictureInPictureMode(builder.build())
-                                }
-                            }
-                        },
-                        containerColor = Color.White.copy(alpha = 0.2f),
-                        shape = CircleShape,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.PictureInPictureAlt,
-                            contentDescription = stringResource(R.string.call_minimize),
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    if (availableAudioRoutes.isNotEmpty()) {
-                        FloatingActionButton(
-                            onClick = { showAudioRoutes = true },
-                            containerColor = Color.White.copy(alpha = 0.2f),
-                            shape = CircleShape,
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            Crossfade(targetState = selectedAudioRoute, label = "audioRouteIcon") { route ->
-                                Icon(
-                                    audioRouteIcon(route),
-                                    contentDescription = stringResource(R.string.call_audio_route),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
+                            activity.enterPictureInPictureMode(builder.build())
                         }
                     }
-
-                    if (callType == CallType.VIDEO) {
-                    FloatingActionButton(
-                        // 与静音 FAB 完全对齐：本地先翻 isVideoOff（true=已关），再取反后传给 ViewModel（true=开启）
-                        onClick = { isVideoOff = !isVideoOff; onToggleVideo(!isVideoOff) },
-                        containerColor = if (isVideoOff) Color.White else Color.White.copy(alpha = 0.2f),
-                        shape = CircleShape,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(
-                            if (isVideoOff) Icons.Filled.VideocamOff else Icons.Filled.Videocam,
-                            contentDescription = if (isVideoOff) stringResource(R.string.call_camera_on) else stringResource(R.string.call_camera_off),
-                            tint = if (isVideoOff) UnreadRed else Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    FloatingActionButton(
-                        onClick = onSwitchCamera,
-                        containerColor = Color.White.copy(alpha = 0.2f),
-                        shape = CircleShape,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(Icons.Filled.SwitchCamera, contentDescription = stringResource(R.string.call_switch_camera), tint = Color.White, modifier = Modifier.size(24.dp))
-                    }
-                    }
-                    }
-                    Spacer(modifier = Modifier.height(18.dp))
-                    FloatingActionButton(
-                        onClick = onHangUp,
-                        containerColor = UnreadRed,
-                        shape = CircleShape,
-                        modifier = Modifier.size(72.dp)
-                    ) {
-                        Icon(Icons.Filled.CallEnd, contentDescription = stringResource(R.string.call_hang_up), tint = Color.White, modifier = Modifier.size(32.dp))
-                    }
-                }
-            } else {
-                FloatingActionButton(
-                    onClick = onHangUp,
-                    containerColor = UnreadRed,
-                    shape = CircleShape,
-                    modifier = Modifier.size(72.dp)
-                ) {
-                    Icon(Icons.Filled.CallEnd, contentDescription = stringResource(R.string.call_hang_up), tint = Color.White, modifier = Modifier.size(32.dp))
-                }
-            }
+                },
+                onAccept = onAccept,
+                onHangUp = onHangUp
+            )
         }
     }
 
@@ -439,6 +238,92 @@ fun CallScreen(
             onSelectAudioRoute = onSelectAudioRoute,
             onDismissRequest = { showAudioRoutes = false },
         )
+    }
+}
+
+/** 顶部状态条：网络质量药丸 + 群容量 + ICE/重连提示。 */
+@Composable
+private fun CallStatusBanner(
+    callState: CallState,
+    networkQuality: NetworkQuality,
+    networkReconnecting: Boolean,
+    iceStunOnly: Boolean,
+    isGroupCall: Boolean,
+    participantCount: Int,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (callState == CallState.CONNECTED) {
+            NetworkQualityPill(quality = networkQuality)
+        }
+        if (isGroupCall && participantCount > 0) {
+            Text(
+                text = stringResource(
+                    R.string.call_group_mesh_capacity,
+                    participantCount,
+                    GroupCallPolicy.MAX_MESH_MEMBERS
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.75f),
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0x99000000))
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+        }
+        AnimatedVisibility(
+            visible = iceStunOnly &&
+                (callState == CallState.CALLING ||
+                    callState == CallState.RINGING ||
+                    callState == CallState.CONNECTED),
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Text(
+                text = stringResource(R.string.call_ice_stun_only),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFFFFC107),
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xCC000000))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+        AnimatedVisibility(
+            visible = networkReconnecting && callState == CallState.CONNECTED,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xCC000000))
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.SignalCellularConnectedNoInternet0Bar,
+                    contentDescription = null,
+                    tint = Color(0xFFFFC107),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.call_network_reconnecting),
+                    color = Color(0xFFFFC107),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
     }
 }
 

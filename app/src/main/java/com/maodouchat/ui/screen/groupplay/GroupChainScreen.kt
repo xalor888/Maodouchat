@@ -5,34 +5,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -190,7 +183,6 @@ class GroupChainViewModel(application: Application, savedStateHandle: SavedState
 
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupChainScreen(
     onBack: () -> Unit,
@@ -198,25 +190,15 @@ fun GroupChainScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.group_play_chain_title), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.group_play_back), tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
+    GroupPlayScaffold(
+        title = stringResource(R.string.group_play_chain_title),
+        onBack = onBack
+    ) {
+        item {
+            GroupPlayCard(
+                title = stringResource(R.string.group_play_chain_create),
+                subtitle = stringResource(R.string.group_play_chain_create_subtitle)
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = state.title,
@@ -233,64 +215,141 @@ fun GroupChainScreen(
                     Button(
                         onClick = { viewModel.createChain() },
                         enabled = !state.creating,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        if (state.creating) CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
-                        else Text(stringResource(R.string.group_play_chain_create))
+                        if (state.creating) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.group_play_chain_create))
+                        }
                     }
                 }
             }
+        }
 
-            state.error?.let { err ->
-                item { Text(err, color = MaterialTheme.colorScheme.error) }
+        item {
+            Text(
+                stringResource(R.string.group_play_chain_list_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        when {
+            state.loading -> item { GroupPlayLoadingState() }
+            state.error != null && state.chains.isEmpty() ->
+                item { GroupPlayErrorState(message = state.error.orEmpty(), onRetry = viewModel::refresh) }
+            state.chains.isEmpty() -> item {
+                GroupPlayEmptyState(
+                    title = stringResource(R.string.group_play_chain_empty_title),
+                    description = stringResource(R.string.group_play_chain_empty_desc)
+                )
             }
+        }
 
-            if (state.loading) {
-                item { CircularProgressIndicator(modifier = Modifier.padding(24.dp)) }
-            }
+        state.error?.takeIf { state.chains.isNotEmpty() }?.let { err ->
+            item { Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
 
-            items(state.chains, key = { it.id }) { chain ->
+        items(state.chains, key = { it.id }) { chain ->
+            val detail = state.detail
+            val expanded = detail != null && detail.chainId == chain.id
+            GroupPlayCard(
+                trailing = if (chain.myJoined) {
+                    {
+                        Text(
+                            stringResource(R.string.group_play_chain_joined),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                } else null
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { viewModel.openChain(chain.id) }
-                        .padding(vertical = 8.dp)
+                        .heightIn(min = 48.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(chain.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        if (chain.myJoined) {
+                    Text(
+                        chain.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        chain.topic,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.group_play_chain_progress, chain.entryCount, chain.maxEntries),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!chain.active) {
                             Text(
-                                stringResource(R.string.group_play_chain_joined),
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.bodySmall
+                                stringResource(R.string.group_play_closed),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    Text(
-                        "${chain.entryCount}/${chain.maxEntries} · ${chain.topic}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
                 }
-                HorizontalDivider()
-            }
 
-            // 接龙明细（内嵌展示）
-            val detail = state.detail
-            if (detail != null) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row {
-                            Text("${detail.title}（${detail.entryCount}/${detail.maxEntries}）", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            Text("✕", modifier = Modifier.clickable { viewModel.closeDetail() })
+                if (expanded && detail != null) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(R.string.group_play_chain_detail_title, detail.entryCount, detail.maxEntries),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { viewModel.closeDetail() },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.group_play_close),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (detail.entries.isEmpty()) {
+                            Text(
+                                stringResource(R.string.group_play_chain_detail_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         detail.entries.forEach { entry ->
                             Text(
                                 "${entry.sequence}. ${entry.userId}: ${entry.content}",
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        if (detail.active && !detail.myJoined) {
+                        if (!detail.active) {
+                            Text(
+                                stringResource(R.string.group_play_chain_ended),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else if (detail.myJoined) {
+                            Text(
+                                stringResource(R.string.group_play_chain_joined),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        } else {
                             OutlinedTextField(
                                 value = state.entryInput,
                                 onValueChange = viewModel::updateEntryInput,
@@ -300,12 +359,14 @@ fun GroupChainScreen(
                             Button(
                                 onClick = { viewModel.joinChain() },
                                 enabled = !detail.submitting,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             ) {
-                                Text(stringResource(R.string.group_play_chain_join))
+                                if (detail.submitting) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Text(stringResource(R.string.group_play_chain_join))
+                                }
                             }
-                        } else if (detail.myJoined) {
-                            Text(stringResource(R.string.group_play_chain_joined), color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

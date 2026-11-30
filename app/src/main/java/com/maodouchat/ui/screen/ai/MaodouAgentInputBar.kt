@@ -83,7 +83,8 @@ internal fun AgentInputBar(
             val canSend = draft.isNotBlank() && !running && !hasPending
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    // 48dp：此前 44dp 低于最小触控目标，无障碍审计会判过小。
+                    .size(48.dp)
                     .clip(CircleShape)
                     .linearPressEffect()
                     .background(

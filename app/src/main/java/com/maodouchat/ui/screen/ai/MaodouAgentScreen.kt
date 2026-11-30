@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,10 +39,8 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size, streamingText) {
-        val totalCount = messages.size + (if (streamingText.isNotBlank()) 1 else 0)
-        if (totalCount > 0) {
-            listState.animateScrollToItem(totalCount - 1)
-        }
+        val total = messages.size + if (streamingText.isNotBlank()) 1 else 0
+        if (total > 0) listState.animateScrollToItem(total - 1)
     }
 
     Column(
@@ -49,6 +48,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .imePadding()
+            .navigationBarsPadding()
     ) {
         AgentTopBar(running = running, onBack = onBack)
 

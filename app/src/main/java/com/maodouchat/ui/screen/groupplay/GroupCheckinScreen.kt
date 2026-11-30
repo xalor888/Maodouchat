@@ -1,38 +1,30 @@
 package com.maodouchat.ui.screen.groupplay
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -121,7 +113,6 @@ class GroupCheckinViewModel(application: Application, savedStateHandle: SavedSta
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupCheckinScreen(
     onBack: () -> Unit,
@@ -129,45 +120,36 @@ fun GroupCheckinScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.group_play_checkin_title), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.group_play_back), tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = { viewModel.checkIn() },
-                        enabled = !state.checkedIn && !state.checking,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (state.checking) CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
-                        else Text(stringResource(if (state.checkedIn) R.string.group_play_checkin_done else R.string.group_play_checkin_now))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Text(
-                            pluralStringResource(R.plurals.group_play_checkin_streak, state.streak, state.streak),
-                            style = MaterialTheme.typography.titleMedium
+    GroupPlayScaffold(
+        title = stringResource(R.string.group_play_checkin_title),
+        onBack = onBack
+    ) {
+        item {
+            GroupPlayCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        StreakStat(
+                            value = state.streak.toString(),
+                            label = stringResource(R.string.group_play_checkin_streak_label),
+                            modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            pluralStringResource(R.plurals.group_play_checkin_total, state.totalCount, state.totalCount),
-                            style = MaterialTheme.typography.bodyMedium
+                        StreakStat(
+                            value = pluralStringResource(
+                                R.plurals.group_play_checkin_total,
+                                state.totalCount,
+                                state.totalCount
+                            ),
+                            label = stringResource(R.string.group_play_checkin_total_label),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StreakStat(
+                            value = if (state.todayRank > 0) "#${state.todayRank}" else "—",
+                            label = stringResource(R.string.group_play_checkin_rank_label),
+                            modifier = Modifier.weight(1f)
                         )
                     }
+                    // 连续天数可视化：最近 7 天圆点，天数越多点亮越多（不臆造具体某天，只表达连续强度）
+                    CheckinStreakDots(streak = state.streak)
                     if (state.todayRank > 0) {
                         Text(
                             stringResource(
@@ -175,54 +157,114 @@ fun GroupCheckinScreen(
                                 state.todayRank,
                                 state.todayCount.coerceAtLeast(state.todayRank)
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Text(
-                            pluralStringResource(
-                                R.plurals.group_play_voters_count,
-                                state.todayCount,
-                                state.todayCount
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
+                    Button(
+                        onClick = { viewModel.checkIn() },
+                        enabled = !state.checkedIn && !state.checking && !state.loading,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        if (state.checking) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(if (state.checkedIn) R.string.group_play_checkin_done else R.string.group_play_checkin_now))
+                        }
+                    }
                 }
             }
+        }
 
-            state.error?.let { err ->
-                item { Text(err, color = MaterialTheme.colorScheme.error) }
-            }
+        item {
+            Text(
+                stringResource(R.string.group_play_checkin_leaderboard),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
 
-            item {
-                Text(stringResource(R.string.group_play_checkin_leaderboard), style = MaterialTheme.typography.titleMedium)
+        when {
+            state.loading -> item { GroupPlayLoadingState() }
+            state.error != null -> item { GroupPlayErrorState(message = state.error.orEmpty(), onRetry = viewModel::refresh) }
+            state.ranking.isEmpty() -> item {
+                GroupPlayEmptyState(
+                    title = stringResource(R.string.group_play_checkin_empty_title),
+                    description = stringResource(R.string.group_play_checkin_empty_desc)
+                )
             }
-            if (state.loading) {
-                item { CircularProgressIndicator(modifier = Modifier.padding(24.dp)) }
-            }
-            items(state.ranking, key = { it.userId }) { entry ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        }
+
+        itemsIndexed(state.ranking, key = { _, entry -> entry.userId }) { index, entry ->
+            GroupPlayCard {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "${entry.totalCount}",
+                        text = "${index + 1}",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.width(40.dp)
+                        modifier = Modifier.width(32.dp)
                     )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = entry.userId,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                        Text(
+                            pluralStringResource(R.plurals.group_play_checkin_streak, entry.streak, entry.streak),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Text(
-                        text = entry.userId,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = pluralStringResource(R.plurals.group_play_checkin_streak, entry.streak, entry.streak),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
+                        text = entry.totalCount.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                HorizontalDivider()
             }
+        }
+    }
+}
+
+@Composable
+private fun StreakStat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            value,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun CheckinStreakDots(streak: Int) {
+    val days = 7
+    val lit = streak.coerceIn(0, days)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(days) { i ->
+            val active = i < lit
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    )
+            )
         }
     }
 }
