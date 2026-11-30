@@ -95,9 +95,9 @@ internal fun SettingsSegmentedRow(
             .height(MaodouDesign.Size.listRowMinHeight)
             .clip(MaodouDesign.DesignShapes.capsule)
             .background(scheme.surfaceContainerHighest)
-            .padding(2.dp)
+            .padding(MaodouDesign.Spacing.xxs)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, label ->
@@ -123,7 +123,7 @@ internal fun SettingsSegmentedRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight),
                 )
             }
         }
@@ -164,7 +164,7 @@ internal fun SettingsLoadingRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(MaodouDesign.Size.iconDense),
             strokeWidth = 2.dp,
             color = MaterialTheme.colorScheme.primary,
         )

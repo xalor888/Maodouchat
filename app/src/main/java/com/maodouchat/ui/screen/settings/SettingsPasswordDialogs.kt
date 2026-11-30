@@ -110,12 +110,12 @@ internal fun PasswordStrengthIndicator(strength: PasswordStrengthResult) {
         Level.STRONG -> MaterialTheme.colorScheme.primary to stringResource(R.string.password_strength_strong)
         Level.VERY_STRONG -> MaterialTheme.colorScheme.primary to stringResource(R.string.password_strength_very_strong)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.password_strength_label), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
             Text(label, style = MaterialTheme.typography.bodySmall, color = color)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
             repeat(4) { idx ->
                 val filled = idx < strength.score
                 Box(
