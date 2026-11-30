@@ -1,6 +1,8 @@
 package com.maodouchat.ui.screen.contacts
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,6 +39,7 @@ import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.theme.MotionSettings
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ContactsMainListArea(
     state: ContactsUiState,
@@ -192,7 +195,7 @@ internal fun ContactsMainListArea(
                 }
 
                 grouped.forEach { (letter, users) ->
-                    item(key = "header_$letter", contentType = "letter_header") {
+                    stickyHeader(key = "header_$letter", contentType = "letter_header") {
                         Text(
                             letter,
                             style = MaterialTheme.typography.labelLarge.copy(
@@ -201,7 +204,10 @@ internal fun ContactsMainListArea(
                             ),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.background)
+                                .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
                         )
                     }
 
