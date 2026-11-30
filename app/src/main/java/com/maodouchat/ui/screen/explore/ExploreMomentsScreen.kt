@@ -67,6 +67,7 @@ import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -254,7 +255,7 @@ fun MomentsScreen(
                                         Icon(
                                             if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = stringResource(R.string.explore_like),
-                                            tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (post.likedByMe) LikeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                         )
                                     }

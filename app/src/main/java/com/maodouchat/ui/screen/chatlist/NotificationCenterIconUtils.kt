@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.ui.graphics.Color
+import com.maodouchat.ui.theme.LikeAccent
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.maodouchat.core.model.NotificationCenterItem
 import com.maodouchat.domain.conversation.NotificationIconKind
@@ -23,7 +24,7 @@ internal fun iconForType(item: NotificationCenterItem): Pair<ImageVector, Color>
     // 非 Composable：不能读 MaterialTheme.colorScheme。图标色用常量。
     return when (notificationIconKind(item.type, item.extra["kind"].orEmpty())) {
         NotificationIconKind.COMMENT -> Icons.Outlined.ChatBubbleOutline to Primary
-        NotificationIconKind.LIKE -> Icons.Outlined.Favorite to Color(0xFFE91E63)
+        NotificationIconKind.LIKE -> Icons.Outlined.Favorite to LikeAccent
         NotificationIconKind.MISSED_CALL -> Icons.AutoMirrored.Outlined.PhoneMissed to UnreadRed
         NotificationIconKind.AI_TASK -> Icons.Outlined.ChecklistRtl to Primary
         NotificationIconKind.GROUP_INVITE -> Icons.Outlined.Public to Primary

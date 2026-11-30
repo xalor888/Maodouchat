@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +59,7 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.launch
 
@@ -264,7 +264,7 @@ internal fun CommentsDialog(
                                             Icon(
                                                 if (comment.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                                 contentDescription = stringResource(R.string.explore_comment_like),
-                                                tint = if (comment.likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
+                                                tint = if (comment.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary,
                                                 modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                             )
                                         }
@@ -272,7 +272,7 @@ internal fun CommentsDialog(
                                             Text(
                                                 comment.likeCount.toString(),
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = if (comment.likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary
+                                                color = if (comment.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary
                                             )
                                         }
                                         // 1.246：举报评论（他人评论）

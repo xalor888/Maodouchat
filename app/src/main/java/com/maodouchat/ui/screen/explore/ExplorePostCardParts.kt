@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
@@ -31,6 +30,7 @@ import com.maodouchat.domain.conversation.ExploreVisibilityOption
 import com.maodouchat.domain.conversation.exploreVisibilityOption
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.runtime.getValue
 
@@ -62,7 +62,7 @@ internal fun AnimatedLikeButton(likedByMe: Boolean, onLike: () -> Unit) {
         Icon(
             imageVector = if (likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
             contentDescription = stringResource(R.string.explore_like),
-            tint = if (likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
+            tint = if (likedByMe) LikeAccent else LocalChatPalette.current.textSecondary,
             modifier = Modifier
                 .size(MaodouDesign.Size.iconCompact)
                 .graphicsLayer {

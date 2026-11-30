@@ -60,6 +60,7 @@ import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouchatTheme
+import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -250,7 +251,7 @@ fun AuthorProfileScreen(
                                         Icon(
                                             imageVector = if (post.likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = stringResource(R.string.explore_like),
-                                            tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
+                                            tint = if (post.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary,
                                             modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
