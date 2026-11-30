@@ -240,8 +240,32 @@ jobs:
           if-no-files-found: error
 
       - name: Generate release notes
+        env:
+          CURRENT_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          PREV_TAG="$(git tag --sort=-version:refname | grep '^v' | sed -n '2p' || true)"
+          set -euo pipefail
+          # 选「上一个正式版 tag」：版本号**严格小于**当前版本、且排除预发布（-rc/-beta/...）。
+          # 不能用 `git tag --sort=-version:refname | grep '^v' | sed -n '2p'`——那个排序里
+          # **预发布排在正式版之前**（1.4.0-rc1 > 1.4.0），仓库里同时存在 vX.Y.Z 和
+          # vX.Y.Z-rcN 时第 2 行常常就是**正在发布的 tag 自己**，于是 `git log vX.Y.Z..HEAD`
+          # 为空、Release 的「### 本次变更」是空的（实测 v1.4.0 的正文只有 399 字节）。
+          # 详见 scripts/release-prev-tag.sh。
+          PREV_TAG="$(bash scripts/release-prev-tag.sh "$CURRENT_TAG")"
+          CHANGES=""
+          if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" = "$CURRENT_TAG" ]; then
+            echo "::warning::PREV_TAG 与当前 tag 相同（不该发生），回退到最近 30 条提交。"
+            PREV_TAG=""
+          fi
+          if [ -n "$PREV_TAG" ]; then
+            CHANGES="$(git log --oneline --no-decorate "$PREV_TAG..HEAD")"
+            if [ -z "$CHANGES" ]; then
+              echo "::warning::\`$PREV_TAG..HEAD\` 为空（没有可列出的变更），回退到最近 30 条提交。"
+              PREV_TAG=""
+            fi
+          fi
+          if [ -z "$PREV_TAG" ]; then
+            CHANGES="$(git log --oneline --no-decorate -30)"
+          fi
           {
             echo "## Maodouchat v${{ steps.version.outputs.version }}"
             echo ""
@@ -257,11 +281,7 @@ jobs:
             echo "> App 内「设置 → 服务器」填入你的地址即可切换为第三方服务器模式。"
             echo ""
             echo "### 本次变更"
-            if [ -n "$PREV_TAG" ]; then
-              git log --oneline --no-decorate "$PREV_TAG..HEAD"
-            else
-              git log --oneline --no-decorate -30
-            fi
+            printf '%s\n' "$CHANGES"
           } > RELEASE_NOTES.md
 
       - name: Publish GitHub Release
