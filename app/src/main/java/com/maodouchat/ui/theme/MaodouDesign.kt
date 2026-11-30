@@ -104,6 +104,10 @@ object MaodouDesign {
         val controlDense: Dp = 36.dp
         /** 40dp 控件底座：输入栏圆形按钮、表情/媒体格子、工具条图标底与 40dp IconButton。来源：chatdetail 10 个文件共 24 处 .size(40.dp)。 */
         val controlTile: Dp = 40.dp
+        /** 聊天输入栏圆形按钮边长：TG ChatActivityEnterView.java:2755（44×44dp）。 */
+        val composerButton: Dp = 44.dp
+        /** 聊天输入栏按钮图标：TG ChatActivityEnterView.java:2718、:2721（44dp 按钮内约 26dp 图标）。 */
+        val composerIcon: Dp = 26.dp
         /** 48dp 表情/贴纸格：表情与贴纸面板每行 6 格的固定格子边长，同时就是该格的触摸目标。来源：chatdetail 3 个文件各 1 处。 */
         val expressionCell: Dp = 48.dp
         val emptyIcon: Dp = 64.dp
