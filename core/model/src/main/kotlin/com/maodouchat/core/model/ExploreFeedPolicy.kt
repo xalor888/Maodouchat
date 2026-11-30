@@ -41,6 +41,18 @@ object ExploreFeedPolicy {
             if (post.id == postId && post.commentCount > 0) post.copy(commentCount = post.commentCount - 1) else post
         }
 
+    /**
+     * 单条帖子的版本：详情页展示的是 `detailPost` 快照，光改 `posts` 不会让页面上的
+     * 「Comments (n)」和卡片计数变化——两条路径必须一起改。
+     */
+    fun incrementCommentCount(post: PostDto?, postId: String): PostDto? =
+        post?.let { if (it.id == postId) it.copy(commentCount = it.commentCount + 1) else it }
+
+    fun decrementCommentCount(post: PostDto?, postId: String): PostDto? =
+        post?.let {
+            if (it.id == postId && it.commentCount > 0) it.copy(commentCount = it.commentCount - 1) else it
+        }
+
     /** Fullscreen gallery: clamp index when urls change mid-session. */
     fun clampImageIndex(index: Int, size: Int): Int {
         if (size <= 0) return 0
