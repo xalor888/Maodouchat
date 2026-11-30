@@ -90,6 +90,8 @@ internal fun ChatDetailComposerOverlays(
     onPasteFromClipboard: () -> Unit,
     onSendVideo: () -> Unit,
     onSendFile: () -> Unit,
+    /** 拍照：直接调起系统相机。 */
+    onSendCamera: () -> Unit,
     onSendGif: () -> Unit,
     onSendSticker: (String) -> Unit,
     onInsertEmoji: (String) -> Unit,
@@ -154,6 +156,7 @@ ChatDetailAttachMenu(
     onPasteFromClipboard = onPasteFromClipboard,
     onSendVideo = onSendVideo,
     onSendFile = onSendFile,
+    onSendCamera = onSendCamera,
     onSendGif = onSendGif,
     onSendSticker = onSendSticker,
     onSendLocation = onSendLocation,

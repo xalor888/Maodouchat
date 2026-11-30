@@ -750,11 +750,13 @@
     <string name="chat_ai_working">AI is generating</string>
     <string name="chat_clear_ai_suggestions">Clear AI suggestions</string>
     <string name="chat_attachment_image">Image</string>
+    <string name="chat_attachment_camera">Camera</string>
     <string name="chat_attachment_video">Video</string>
     <string name="chat_attachment_file">File</string>
     <string name="chat_attachment_voice">Voice</string>
     <string name="chat_attachment_location">Location</string>
     <string name="chat_attachment_file_too_large">Files can’t exceed 100 MB</string>
+    <string name="chat_camera_unavailable">Couldn’t open the camera. Check that a camera app is available.</string>
     <string name="chat_attachment_integrity_failed">Attachment integrity check failed. Download it again.</string>
     <string name="chat_attachment_upload_failed">Couldn’t send the attachment. Try again.</string>
     <string name="chat_attachment_download_failed">Couldn’t download the attachment. Try again.</string>

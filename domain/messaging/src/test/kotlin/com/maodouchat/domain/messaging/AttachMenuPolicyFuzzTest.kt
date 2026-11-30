@@ -23,6 +23,7 @@ internal fun menuOracle171(
             addAll(
                 listOf(
                     AttachMenuKind.IMAGE,
+                    AttachMenuKind.CAMERA,
                     AttachMenuKind.PASTE,
                     AttachMenuKind.VIDEO,
                     AttachMenuKind.FILE,
@@ -33,7 +34,7 @@ internal fun menuOracle171(
             add(AttachMenuKind.SILENT)
         }
     }
-    val items = mutableListOf(AttachMenuKind.IMAGE)
+    val items = mutableListOf(AttachMenuKind.IMAGE, AttachMenuKind.CAMERA)
     if (!isGroup && viewOnceEnabled) items += AttachMenuKind.VIEW_ONCE
     items += listOf(
         AttachMenuKind.SPOILER,
@@ -118,7 +119,8 @@ class AttachMenuPolicyFuzzTest {
     fun pinnedBoundaries() {
         // (case, expected kinds) -- hand-written from the policy text.
         val plain = listOf(
-            AttachMenuKind.IMAGE, AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
+            AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+            AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
             AttachMenuKind.VIDEO, AttachMenuKind.FILE, AttachMenuKind.VOICE,
             AttachMenuKind.LOCATION, AttachMenuKind.LIVE_LOCATION,
             AttachMenuKind.SCHEDULE, AttachMenuKind.QUICK_PHRASES,
@@ -127,35 +129,41 @@ class AttachMenuPolicyFuzzTest {
         val cases = listOf(
             MenuCase171(false, false, false, false, false, false) to plain,
             MenuCase171(false, false, true, false, false, false) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.VIEW_ONCE, AttachMenuKind.SPOILER,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.VIEW_ONCE, AttachMenuKind.SPOILER,
                 AttachMenuKind.PASTE, AttachMenuKind.VIDEO, AttachMenuKind.FILE,
                 AttachMenuKind.VOICE, AttachMenuKind.LOCATION,
                 AttachMenuKind.LIVE_LOCATION, AttachMenuKind.SCHEDULE,
                 AttachMenuKind.QUICK_PHRASES, AttachMenuKind.SILENT
             ),
             MenuCase171(true, false, false, false, false, false) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO, AttachMenuKind.FILE, AttachMenuKind.VOICE,
                 AttachMenuKind.LOCATION, AttachMenuKind.SCHEDULE,
                 AttachMenuKind.QUICK_PHRASES, AttachMenuKind.SILENT
             ),
             MenuCase171(false, true, false, false, false, false) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.PASTE, AttachMenuKind.VIDEO,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.PASTE, AttachMenuKind.VIDEO,
                 AttachMenuKind.FILE, AttachMenuKind.SCHEDULE, AttachMenuKind.SILENT
             ),
             MenuCase171(false, true, false, false, false, true) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.PASTE, AttachMenuKind.VIDEO,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.PASTE, AttachMenuKind.VIDEO,
                 AttachMenuKind.FILE, AttachMenuKind.SCHEDULE, AttachMenuKind.AI,
                 AttachMenuKind.SILENT
             ),
             // Channel wins over group even when both flags are set.
             MenuCase171(true, true, true, true, true, true) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.PASTE, AttachMenuKind.VIDEO,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.PASTE, AttachMenuKind.VIDEO,
                 AttachMenuKind.FILE, AttachMenuKind.SCHEDULE, AttachMenuKind.AI,
                 AttachMenuKind.SILENT
             ),
             MenuCase171(false, false, false, true, false, false) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO, AttachMenuKind.FILE, AttachMenuKind.VOICE,
                 AttachMenuKind.LOCATION, AttachMenuKind.LIVE_LOCATION,
                 AttachMenuKind.SCHEDULE, AttachMenuKind.QUICK_PHRASES,
@@ -164,7 +172,8 @@ class AttachMenuPolicyFuzzTest {
             // Nudge changes nothing: the tile stays overflow-only.
             MenuCase171(false, false, false, false, true, false) to plain,
             MenuCase171(false, false, false, false, false, true) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO, AttachMenuKind.FILE, AttachMenuKind.VOICE,
                 AttachMenuKind.LOCATION, AttachMenuKind.LIVE_LOCATION,
                 AttachMenuKind.SCHEDULE, AttachMenuKind.QUICK_PHRASES,
@@ -172,7 +181,8 @@ class AttachMenuPolicyFuzzTest {
             ),
             // Group with everything on: 1:1-only tiles still suppressed.
             MenuCase171(true, false, true, true, true, true) to listOf(
-                AttachMenuKind.IMAGE, AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
+                AttachMenuKind.IMAGE, AttachMenuKind.CAMERA,
+                AttachMenuKind.SPOILER, AttachMenuKind.PASTE,
                 AttachMenuKind.VIDEO, AttachMenuKind.FILE, AttachMenuKind.VOICE,
                 AttachMenuKind.LOCATION, AttachMenuKind.SCHEDULE,
                 AttachMenuKind.QUICK_PHRASES, AttachMenuKind.CONTACT_CARD,

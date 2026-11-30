@@ -36,6 +36,13 @@ internal fun ChatDetailComposerSection(
 ) {
     val context = LocalContext.current
     val secretActive = state.isSecretChat == true
+    // 拍照入口（与既有 9 个 picker 分开，见 ChatDetailCameraPickers.kt）。
+    val cameraPickers = rememberChatDetailCameraPickers(
+        onCameraCaptured = { uri -> sendPending.onPicked(uri, isVideo = false) },
+        onCameraUnavailable = {
+            Toast.makeText(context, context.getString(R.string.chat_camera_unavailable), Toast.LENGTH_SHORT).show()
+        },
+    )
     ComposerPane(
         value = state.inputText,
         onValueChange = { viewModel.onInputChange(it) },
@@ -74,6 +81,7 @@ internal fun ChatDetailComposerSection(
             if (state.chat?.isGroup == true) {
                 Toast.makeText(context, context.getString(R.string.view_once_direct_only), Toast.LENGTH_SHORT).show()
             } else {
+                // 阅后即燃是**逐条消息**的标记，多选没法逐条表达 → 这里保持单选。
                 sendPending.viewOnce = true
                 sendPending.spoiler = false
                 listScrollScope.launch {
@@ -86,6 +94,7 @@ internal fun ChatDetailComposerSection(
             }
         },
         onSendSpoilerImage = {
+            // 剧透同理（逐条消息的标记）→ 保持单选。
             sendPending.spoiler = true
             sendPending.viewOnce = false
             listScrollScope.launch {
@@ -151,6 +160,13 @@ internal fun ChatDetailComposerSection(
                     .onFailure {
                         Toast.makeText(context, context.getString(R.string.chat_image_picker_unavailable), Toast.LENGTH_SHORT).show()
                     }
+            }
+        },
+        onSendCamera = {
+            // 拍照权限与失败都在 ChatDetailCameraPickers 里处理完，这里只管发起。
+            listScrollScope.launch {
+                kotlinx.coroutines.yield()
+                cameraPickers.launchCamera()
             }
         },
         onSendGif = { aiPanels.showGifSearch = true },

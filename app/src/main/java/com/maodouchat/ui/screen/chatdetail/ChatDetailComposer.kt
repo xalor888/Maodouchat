@@ -74,6 +74,8 @@ internal fun ComposerPane(
     onPasteFromClipboard: () -> Unit = {},
     onSendVideo: () -> Unit,
     onSendFile: () -> Unit,
+    /** 拍照：直接调起系统相机。 */
+    onSendCamera: () -> Unit = {},
     onSendGif: () -> Unit,
     onSendSticker: (String) -> Unit,
     onSendLocation: () -> Unit,
@@ -259,6 +261,7 @@ internal fun ComposerPane(
             onPasteFromClipboard = onPasteFromClipboard,
             onSendVideo = onSendVideo,
             onSendFile = onSendFile,
+            onSendCamera = onSendCamera,
             onSendGif = onSendGif,
             onSendSticker = onSendSticker,
             onSendLocation = onSendLocation,
