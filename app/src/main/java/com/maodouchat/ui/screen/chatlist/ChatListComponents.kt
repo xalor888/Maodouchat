@@ -3,7 +3,6 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -57,6 +56,7 @@ import com.maodouchat.ui.component.mochi.MaodouStatusChip
 import com.maodouchat.ui.screen.chatdetail.chatMessagePreviewTextResId
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.HapticGate
 import com.maodouchat.util.RuntimeFlags
 
@@ -153,7 +153,7 @@ internal fun ChatListItem(
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         }
         Avatar(
             name = displayName,
@@ -173,7 +173,7 @@ internal fun ChatListItem(
                     modifier = Modifier.weight(1f)
                 )
                 if (isSecret || chat.isSecret) {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                     MaodouStatusChip(
                         text = stringResource(R.string.secret_chat_list_indicator),
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -181,7 +181,7 @@ internal fun ChatListItem(
                     )
                 }
                 if (chat.pinnedAt > 0L) {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                     Icon(
                         imageVector = Icons.Filled.PushPin,
                         contentDescription = stringResource(R.string.chat_pin),
@@ -189,7 +189,7 @@ internal fun ChatListItem(
                         modifier = Modifier.size(13.dp).rotate(40f)
                     )
                 }
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                 Text(
                     text = formattedTime,
                     style = ChatListTimeStyle,
@@ -209,11 +209,11 @@ internal fun ChatListItem(
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.error
                     )
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                 }
                 if (!draftText.isNullOrBlank() && scheduledLabel == null && typingPreview == null) {
                     Icon(Icons.Outlined.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                 }
                 Text(
                     text = if (searchQuery.isNotBlank()) accentHighlightedText(finalPreview, searchQuery) else AnnotatedString(finalPreview),
@@ -224,20 +224,20 @@ internal fun ChatListItem(
                     modifier = Modifier.weight(1f)
                 )
                 if (receipt?.fromMe == true && scheduledLabel == null && typingPreview == null && draftText.isNullOrBlank()) {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                     MessageStatusIcon(status = receipt.status, tint = LocalChatPalette.current.textHint)
                 }
                 if (chat.notificationsMuted) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                     Icon(
                         Icons.Outlined.NotificationsOff,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(MaodouDesign.Size.iconSmall),
                         tint = MaterialTheme.colorScheme.outline
                     )
                 }
                 if (hasUnread) {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                     ChatListUnreadBadge(
                         unreadLabel = unreadLabel,
                         notificationsMuted = chat.notificationsMuted,
