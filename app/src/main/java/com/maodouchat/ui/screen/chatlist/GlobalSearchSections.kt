@@ -3,13 +3,11 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,9 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.domain.conversation.GlobalSearchHit
 import com.maodouchat.domain.conversation.GlobalSearchHitIconKind
 import com.maodouchat.domain.conversation.globalSearchHitIconKind
+import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.theme.LocalChatPalette
 import java.text.DateFormat
 import java.util.Date
@@ -99,19 +99,15 @@ internal fun GlobalSearchEmpty(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(42.dp))
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textHint)
-            if (actionLabel != null && onAction != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                TextButton(onClick = onAction) {
-                    Text(actionLabel, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
+    // 统一空态组件（图标 + 标题 + 行动），不再用裸 Text 拼一个只有图标的空态。
+    EmptyState(
+        modifier = Modifier.fillMaxSize(),
+        icon = Icons.Outlined.Search,
+        title = message,
+        actionText = actionLabel,
+        onAction = onAction,
+        type = EmptyStateType.SEARCH,
+    )
 }
 
 @Composable
