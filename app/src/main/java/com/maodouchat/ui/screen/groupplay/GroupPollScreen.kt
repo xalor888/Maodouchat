@@ -108,26 +108,12 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
                 _uiState.value = _uiState.value.copy(loading = false, error = localizedString(R.string.group_play_load_failed))
                 return@launch
             }
-            _closablePollIds.value = parseClosablePollIds(resp.body)
+            _closablePollIds.value = parseClosablePollIds(
+                resp.body,
+                com.maodouchat.session.CurrentSession.ownerUserId(),
+            )
             _uiState.value = _uiState.value.copy(loading = false, polls = polls)
         }
-    }
-
-    /** PollDto 带 creatorId，但共享的 PollListItem 不含；这里只为本页解析“我创建的”。 */
-    private fun parseClosablePollIds(body: String): Set<String> {
-        val me = com.maodouchat.session.CurrentSession.ownerUserId()
-        if (me.isBlank()) return emptySet()
-        return runCatching {
-            val array = org.json.JSONArray(body)
-            buildSet {
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    if (item.optString("creatorId") == me) {
-                        item.optString("id").takeIf(String::isNotBlank)?.let(::add)
-                    }
-                }
-            }
-        }.getOrDefault(emptySet())
     }
 
     fun updateQuestion(q: String) {
