@@ -145,6 +145,7 @@ internal fun MainContainer(navController: NavHostController) {
                     onChatSelected = onChatSelected,
                     onNavigateToTab = { selectedTab = it },
                     liquidBackdrop = liquidBackdrop,
+                    showDockFade = true,
                     modifier = Modifier.fillMaxSize(),
                 )
                 BottomNavBar(
@@ -166,6 +167,8 @@ internal fun MainContainer(navController: NavHostController) {
                         onChatSelected = onChatSelected,
                         onNavigateToTab = { selectedTab = it },
                         liquidBackdrop = liquidBackdrop,
+                        // 宽屏没有底部悬浮 dock（换成左侧 rail），不需要渐隐遮罩。
+                        showDockFade = false,
                         modifier = Modifier.fillMaxSize(),
                     )
                 },
@@ -196,6 +199,7 @@ private fun MainTabContent(
     onChatSelected: (String) -> Unit,
     onNavigateToTab: (Int) -> Unit,
     liquidBackdrop: LayerBackdrop,
+    showDockFade: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val motion = LocalMotionSettings.current
@@ -267,7 +271,8 @@ private fun MainTabContent(
                 }
             )
         }
-        val dockFadeActive = com.maodouchat.ui.theme.LocalLiquidGlassEnabled.current &&
+        val dockFadeActive = showDockFade &&
+            com.maodouchat.ui.theme.LocalLiquidGlassEnabled.current &&
             com.maodouchat.util.ChromePreferences.floatingDock.collectAsState().value
         if (dockFadeActive) {
             val fadeColor = MaterialTheme.colorScheme.background
