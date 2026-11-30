@@ -2599,6 +2599,7 @@
     <string name="notification_announcement_title">系统公告</string>
     <!-- B5 区块 · 平板双栏布局（AdaptiveLayout），2026-08-01 -->
     <string name="two_pane_empty_hint">选择一个会话开始聊天</string>
+    <string name="two_pane_empty_title">未选择会话</string>
 
     <!-- B2 区块 · 密聊防泄漏扩展（Surface #71–#78），2026-08-01 -->
     <string name="secret_screenshot_burn_title">截屏即焚</string>
