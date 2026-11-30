@@ -45,6 +45,8 @@ object MessageNotificationService {
         val tapIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(NotificationIntents.EXTRA_OPEN_CHAT_ID, chatId)
+            // 与「稍后提醒」一致：点消息通知落到原消息并高亮，而不是只打开会话。
+            putExtra(NotificationIntents.EXTRA_OPEN_MESSAGE_ID, messageId)
             // Unique data URI so two chatIds whose hashCode() collides still yield distinct
             // PendingIntents (extras are NOT part of PendingIntent identity); without this,
             // FLAG_UPDATE_CURRENT would overwrite one chat's tap target with the other's.
