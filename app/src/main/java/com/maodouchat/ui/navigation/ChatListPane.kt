@@ -21,6 +21,8 @@ internal fun ChatListPane(
     onNavigateToTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
     openMissedCallsRequest: Long = 0L,
+    scrollToTopTrigger: Long = 0L,
+    onSelectionModeChange: (Boolean) -> Unit = {},
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         ChatListScreen(
@@ -49,6 +51,8 @@ internal fun ChatListPane(
             onOpenProfile = { userId ->
                 navController.navigate(Routes.authorProfile(userId)) { launchSingleTop = true }
             },
+            scrollToTopTrigger = scrollToTopTrigger,
+            onSelectionModeChange = onSelectionModeChange,
         )
     }
 }

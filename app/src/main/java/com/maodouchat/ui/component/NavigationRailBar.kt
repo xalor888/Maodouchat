@@ -73,9 +73,13 @@ internal object NavigationRailMetrics {
     val BottomPadding = 12.dp
 }
 
-/** 四个主 Tab 的图标 / 标签 / 角标——底部导航栏与左侧导航栏共用。 */
+/**
+ * 四个主 Tab 的图标 / 标签 / 角标——底部导航栏与左侧导航栏共用。
+ *
+ * @param contactsBadgeCount 通讯录角标（好友申请待处理数），与底部栏同一个来源。
+ */
 @Composable
-fun rememberMainTabItems(): List<LiquidBottomTabItem> {
+fun rememberMainTabItems(contactsBadgeCount: Int = 0): List<LiquidBottomTabItem> {
     val unreadTotal by UnreadBadgeStore.totalUnread.collectAsState()
     val exploreBadge by ExploreBadgeStore.count.collectAsState()
     return listOf(
@@ -89,6 +93,7 @@ fun rememberMainTabItems(): List<LiquidBottomTabItem> {
             icon = Icons.Outlined.Group,
             selectedIcon = Icons.Filled.Group,
             label = stringResource(R.string.nav_contacts),
+            badgeCount = contactsBadgeCount,
         ),
         LiquidBottomTabItem(
             icon = Icons.Outlined.Explore,

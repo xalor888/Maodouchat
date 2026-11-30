@@ -31,6 +31,7 @@ internal fun AdaptiveShell(
     listPane: @Composable () -> Unit,
     detailPane: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    contactsBadgeCount: Int = 0,
 ) {
     if (widthClass == WindowWidthClass.Compact) {
         listPane()
@@ -42,7 +43,7 @@ internal fun AdaptiveShell(
             selectedTab = selectedTab,
             onTabSelected = onTabSelected,
             expanded = widthClass == WindowWidthClass.Expanded,
-            tabs = rememberMainTabItems(),
+            tabs = rememberMainTabItems(contactsBadgeCount = contactsBadgeCount),
             modifier = Modifier.fillMaxHeight(),
         )
         Box(
