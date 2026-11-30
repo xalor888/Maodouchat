@@ -76,5 +76,32 @@ internal object DatabaseMigrations {
                 backfillMissingSignalDevices()
             }
         },
+        object : DatabaseMigration {
+            override val version = 6
+            override val description = "Add signaling_watermarks so monotonic admission survives queue consumption"
+
+            override fun apply() {
+                // 用裸 SQL 而不是 SchemaUtils：MigrationRunner 把整个 run 放在一个事务里，
+                // SchemaUtils 的 DDL 会绕过这个事务提前提交，导致 v99 失败时版本表留下 v6。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS signaling_watermarks (
+                        from_user_id VARCHAR(50) NOT NULL,
+                        call_id VARCHAR(100) NOT NULL,
+                        max_epoch BIGINT NOT NULL DEFAULT 0,
+                        max_sequence BIGINT NOT NULL DEFAULT 0,
+                        updated_at BIGINT NOT NULL,
+                        CONSTRAINT pk_signaling_watermarks PRIMARY KEY (from_user_id, call_id),
+                        CONSTRAINT fk_signaling_watermarks_from_user
+                            FOREIGN KEY (from_user_id) REFERENCES users(id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_signaling_watermarks_updated " +
+                        "ON signaling_watermarks (updated_at)"
+                )
+            }
+        },
     )
 }

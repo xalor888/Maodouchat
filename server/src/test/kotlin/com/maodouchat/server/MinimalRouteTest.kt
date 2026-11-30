@@ -3516,3 +3516,139 @@ class MessagingV2TwoDeviceDeliveryTest {
             hits
         }
 }
+
+/**
+ * B09 回归：单调准入的水位必须独立于消息队列。
+ *
+ * 旧实现用 `signaling_messages` 里尚未被取走的行推导游标；接收端 `GET /api/signaling/pending`
+ * 取走（删除）后游标归零，更旧的 (epoch, sequence) 会被重新接受。这里在真实路由上钉住修复。
+ */
+class SignalingWatermarkAfterConsumeRouteTest {
+    @Test
+    fun `stale signal is rejected after pending is consumed`() = testApplication {
+        application { moduleUnderTest(seedDemoUsers = false) }
+
+        suspend fun register(name: String, email: String): Pair<String, String> {
+            val response = client.post("/api/auth/register") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"name":"$name","email":"$email","password":"password123"}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            val body = Json.parseToJsonElement(response.bodyAsText()) as JsonObject
+            return body["token"]!!.jsonPrimitive.content to body["userId"]!!.jsonPrimitive.content
+        }
+
+        val (aliceToken, _) = register("Alice", "wm-alice@example.com")
+        val (bobToken, bobId) = register("Bob", "wm-bob@example.com")
+
+        val chat = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":["$bobId"],"isGroup":false}""")
+        }
+        assertEquals(HttpStatusCode.Created, chat.status, chat.bodyAsText())
+
+        suspend fun send(
+            callId: String,
+            type: String,
+            epoch: Long,
+            sequence: Long,
+            payload: String,
+        ): HttpResponse = client.post("/api/signaling/send") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"toUserId":"$bobId","type":"$type","payload":"$payload","callId":"$callId","epoch":$epoch,"sequence":$sequence}"""
+            )
+        }
+
+        // 先接受 (9,10)，B 取走后队列表为空。
+        assertEquals(HttpStatusCode.OK, send("call_wm", "ice-candidate", 9, 10, "audio|0|cand").status)
+        val consumed = client.get("/api/signaling/pending") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+        }
+        assertEquals(HttpStatusCode.OK, consumed.status)
+        assertTrue(consumed.bodyAsText().contains("\"callId\":\"call_wm\""))
+
+        // 队列已空，但水位还在：更旧的 (9,9) 必须 409，而不是被重新接受。
+        val stale = send("call_wm", "offer", 9, 9, "offer-sdp")
+        assertEquals(HttpStatusCode.Conflict, stale.status, stale.bodyAsText())
+        assertTrue(stale.bodyAsText().contains("CALL_SIGNAL_STALE"), stale.bodyAsText())
+
+        // 不落后的 (9,11) 仍然接受，且只投递这一条。
+        assertEquals(HttpStatusCode.OK, send("call_wm", "offer", 9, 11, "offer-sdp").status)
+        val pending = client.get("/api/signaling/pending") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+        }
+        val messages = Json.parseToJsonElement(pending.bodyAsText()).jsonArray.map { it.jsonObject }
+        assertEquals(1, messages.size, pending.bodyAsText())
+        assertEquals("offer", messages.single()["type"]?.jsonPrimitive?.content)
+        assertEquals(11L, messages.single()["sequence"]?.jsonPrimitive?.content?.toLong())
+    }
+}
+
+/**
+ * B09 回归：终端信令会清空同 call 的队列行（hang-up/busy/reject），但水位不能跟着被清掉，
+ * 否则挂断后任何迟到旧信令都会被重新接受。
+ */
+class SignalingWatermarkAfterTerminalRouteTest {
+    @Test
+    fun `terminal hang-up clears queue but keeps the monotonic watermark`() = testApplication {
+        application { moduleUnderTest(seedDemoUsers = false) }
+
+        suspend fun register(name: String, email: String): Pair<String, String> {
+            val response = client.post("/api/auth/register") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"name":"$name","email":"$email","password":"password123"}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            val body = Json.parseToJsonElement(response.bodyAsText()) as JsonObject
+            return body["token"]!!.jsonPrimitive.content to body["userId"]!!.jsonPrimitive.content
+        }
+
+        val (aliceToken, _) = register("Alice", "wm-term-alice@example.com")
+        val (bobToken, bobId) = register("Bob", "wm-term-bob@example.com")
+
+        val chat = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":["$bobId"],"isGroup":false}""")
+        }
+        assertEquals(HttpStatusCode.Created, chat.status, chat.bodyAsText())
+
+        suspend fun send(
+            callId: String,
+            type: String,
+            epoch: Long,
+            sequence: Long,
+            payload: String = "",
+            path: String = "/api/signaling/send",
+        ): HttpResponse = client.post(path) {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"toUserId":"$bobId","type":"$type","payload":"$payload","callId":"$callId","epoch":$epoch,"sequence":$sequence}"""
+            )
+        }
+
+        assertEquals(HttpStatusCode.OK, send("call_wm_term", "offer", 11, 1, "offer-sdp").status)
+        assertEquals(
+            HttpStatusCode.OK,
+            send("call_wm_term", "hang-up", 11, 2, path = "/api/signaling/hangup").status,
+        )
+        // B 取走终端信令：同 call 的 offer 已在发送端被清掉。
+        val consumed = client.get("/api/signaling/pending") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+        }
+        assertEquals(HttpStatusCode.OK, consumed.status)
+        assertTrue(consumed.bodyAsText().contains("\"type\":\"hang-up\""), consumed.bodyAsText())
+
+        // 队列被终端信令清空后，迟到的更旧信令仍然必须 409。
+        val stale = send("call_wm_term", "ice-candidate", 11, 1, "audio|0|cand")
+        assertEquals(HttpStatusCode.Conflict, stale.status, stale.bodyAsText())
+        assertTrue(stale.bodyAsText().contains("CALL_SIGNAL_STALE"), stale.bodyAsText())
+
+        // 更新的序号恢复投递。
+        assertEquals(HttpStatusCode.OK, send("call_wm_term", "ice-candidate", 11, 3, "audio|0|cand").status)
+    }
+}

@@ -1,15 +1,36 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.SignalingMessages
+import com.maodouchat.server.db.SignalingWatermarks
 import com.maodouchat.server.service.Cursor
+import com.maodouchat.server.service.isUniqueViolation
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
-fun SignalingRepository.store(
+/** 单调准入后的落库结果。 */
+sealed interface SignalingStoreOutcome {
+    data class Stored(val id: String) : SignalingStoreOutcome
+
+    /** 请求的 (epoch, sequence) 落后于该 (发送方, callId) 已接受的水位。 */
+    data object Stale : SignalingStoreOutcome
+}
+
+/**
+ * 单调准入 + 落库（同一事务）。
+ *
+ * 水位在 `signaling_watermarks`，与消息队列解耦：`consume` 只删队列表行，终端信令只清同 call
+ * 的队列行，都不会回退水位。并发首次写入同一 (发送方, callId) 时两个事务都可能看不到水位行，
+ * 后提交者会撞主键；在事务外捕获唯一冲突并重试一次，此时水位行已存在，按单调规则重新判定。
+ *
+ * 无 callId / 遗留 (0,0) 不参与水位（[CallSignalingOrderPolicy] 的既有语义）。
+ */
+fun SignalingRepository.storeMonotonic(
     fromUserId: String,
     toUserId: String,
     type: String,
@@ -21,72 +42,117 @@ fun SignalingRepository.store(
     epoch: Long = 0,
     sequence: Long = 0,
     idempotencyKey: String = "",
-): String {
-    return transaction {
-        storeInTx(fromUserId, toUserId, type, payload, callId, groupId, groupMemberIds, groupInvite, epoch, sequence, idempotencyKey)
+    terminal: Boolean = false,
+): SignalingStoreOutcome {
+    return try {
+        storeMonotonicOnce(
+            fromUserId, toUserId, type, payload, callId, groupId, groupMemberIds, groupInvite,
+            epoch, sequence, idempotencyKey, terminal,
+        )
+    } catch (error: Exception) {
+        // PostgreSQL 的唯一冲突会 abort 整个事务，必须在事务外重试。
+        if (!isUniqueViolation(error)) throw error
+        storeMonotonicOnce(
+            fromUserId, toUserId, type, payload, callId, groupId, groupMemberIds, groupInvite,
+            epoch, sequence, idempotencyKey, terminal,
+        )
     }
 }
 
-// 同 callId + 发送方已接受的最大 (epoch, sequence) 游标；无记录时 null。
-// 遗留 0/0 行不参与游标，避免挡住已编号客户端。
+private fun SignalingRepository.storeMonotonicOnce(
+    fromUserId: String,
+    toUserId: String,
+    type: String,
+    payload: String,
+    callId: String,
+    groupId: String,
+    groupMemberIds: List<String>,
+    groupInvite: Boolean,
+    epoch: Long,
+    sequence: Long,
+    idempotencyKey: String,
+    terminal: Boolean,
+): SignalingStoreOutcome = transaction {
+    if (!admitInTx(fromUserId, callId, epoch, sequence)) {
+        return@transaction SignalingStoreOutcome.Stale
+    }
+    val normalizedType = if (terminal) {
+        val lowered = type.lowercase()
+        require(lowered in TERMINAL_SIGNAL_TYPES) { "not_terminal_signal:$type" }
+        lowered
+    } else {
+        type
+    }
+    val id = storeInTx(
+        fromUserId, toUserId, normalizedType, payload, callId, groupId, groupMemberIds, groupInvite,
+        epoch, sequence, idempotencyKey,
+    )
+    if (terminal && callId.isNotBlank()) {
+        clearForCallExcludingInTx(fromUserId, toUserId, callId, id)
+    }
+    SignalingStoreOutcome.Stored(id)
+}
+
+/**
+ * 原子推进水位；返回 false 表示请求落后于已接受水位。
+ *
+ * 条件 UPDATE 一条语句同时完成「比较 + 推进」，并发请求由数据库行锁串行化：
+ * - 更新 1 行 → 接受（含相同 cursors 的幂等重放）；
+ * - 更新 0 行且水位行存在 → 更旧，拒绝；
+ * - 更新 0 行且不存在 → 首次写入，INSERT（并发撞主键由 [storeMonotonic] 重试）。
+ */
+private fun SignalingRepository.admitInTx(
+    fromUserId: String,
+    callId: String,
+    epoch: Long,
+    sequence: Long,
+): Boolean {
+    if (callId.isBlank()) return true
+    if (epoch == 0L && sequence == 0L) return true
+    val now = System.currentTimeMillis()
+    val updated = SignalingWatermarks.update({
+        (SignalingWatermarks.fromUserId eq fromUserId) and
+            (SignalingWatermarks.callId eq callId) and
+            (
+                (SignalingWatermarks.maxEpoch less epoch) or
+                    ((SignalingWatermarks.maxEpoch eq epoch) and (SignalingWatermarks.maxSequence lessEq sequence))
+                )
+    }) {
+        it[maxEpoch] = epoch
+        it[maxSequence] = sequence
+        it[updatedAt] = now
+    }
+    if (updated > 0) return true
+
+    val exists = SignalingWatermarks.selectAll().where {
+        (SignalingWatermarks.fromUserId eq fromUserId) and (SignalingWatermarks.callId eq callId)
+    }.count() > 0
+    if (exists) return false
+
+    SignalingWatermarks.insert {
+        it[SignalingWatermarks.fromUserId] = fromUserId
+        it[SignalingWatermarks.callId] = callId
+        it[maxEpoch] = epoch
+        it[maxSequence] = sequence
+        it[updatedAt] = now
+    }
+    return true
+}
+
+/**
+ * 同 callId + 发送方的已接受水位；无记录（含遗留 0/0 从未写过水位）时 null。
+ *
+ * 只读水位表，不读消息队列——这正是「pending 被取走后仍能拒绝旧信令」的关键。
+ */
 fun SignalingRepository.latestCursor(callId: String, fromUserId: String): Cursor? {
     if (callId.isBlank() || fromUserId.isBlank()) return null
     return transaction {
-        SignalingMessages.selectAll().where {
-            (SignalingMessages.callId eq callId) and
-                (SignalingMessages.fromUserId eq fromUserId) and
-                (
-                    (SignalingMessages.epoch greater 0L) or
-                        (SignalingMessages.sequence greater 0L)
-                )
-        }.orderBy(
-            SignalingMessages.epoch to SortOrder.DESC,
-            SignalingMessages.sequence to SortOrder.DESC,
-        ).limit(1)
-            .firstOrNull()
-            ?.let {
-                Cursor(
-                    epoch = it[SignalingMessages.epoch],
-                    sequence = it[SignalingMessages.sequence],
-                )
-            }
-    }
-}
-
-// 终端信令与清理同 callId 旧信令放在同一事务：避免 store 已提交、clear 未执行的窗口。
-fun SignalingRepository.storeTerminalAndClearOthers(
-    fromUserId: String,
-    toUserId: String,
-    type: String,
-    payload: String,
-    callId: String,
-    groupId: String = "",
-    groupMemberIds: List<String> = emptyList(),
-    groupInvite: Boolean = false,
-    epoch: Long = 0,
-    sequence: Long = 0,
-    idempotencyKey: String = "",
-): String {
-    val normalizedType = type.lowercase()
-    require(normalizedType in TERMINAL_SIGNAL_TYPES) { "not_terminal_signal:$type" }
-    return transaction {
-        val id = storeInTx(
-            fromUserId,
-            toUserId,
-            normalizedType,
-            payload,
-            callId,
-            groupId,
-            groupMemberIds,
-            groupInvite,
-            epoch,
-            sequence,
-            idempotencyKey,
-        )
-        if (callId.isNotBlank()) {
-            clearForCallExcludingInTx(fromUserId, toUserId, callId, id)
+        SignalingWatermarks.selectAll().where {
+            (SignalingWatermarks.fromUserId eq fromUserId) and
+                (SignalingWatermarks.callId eq callId)
+        }.firstOrNull()?.let {
+            Cursor(it[SignalingWatermarks.maxEpoch], it[SignalingWatermarks.maxSequence])
         }
-        id
     }
 }
 

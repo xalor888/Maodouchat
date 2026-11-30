@@ -40,6 +40,13 @@ internal fun CallSignalingService.validate(
     return null
 }
 
+/**
+ * 发送前的顺序预检：只读持久化水位（[com.maodouchat.server.repository.latestCursor]），
+ * 用于在邀请限流之前挡掉旧信令，避免重试烧掉每分钟邀请配额。
+ *
+ * 它不是最终判定——真正「比较 + 推进水位 + 落库」在同一事务内由
+ * [com.maodouchat.server.repository.storeMonotonic] 原子完成，因此并发下也不会漏判。
+ */
 internal fun CallSignalingService.rejectIfStale(
     request: SendSignalRequest,
     fromUserId: String,

@@ -1,6 +1,7 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.SignalingMessages
+import com.maodouchat.server.db.SignalingWatermarks
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
@@ -14,6 +15,8 @@ internal fun SignalingRepository.purgeStaleInTx() {
     if (!lastPurgeAt.compareAndSet(last, now)) return
     val cutoff = now - SignalingRepository.SIGNALING_TTL_MS
     SignalingMessages.deleteWhere { SignalingMessages.timestamp less cutoff }
+    val watermarkCutoff = now - SignalingRepository.WATERMARK_TTL_MS
+    SignalingWatermarks.deleteWhere { SignalingWatermarks.updatedAt less watermarkCutoff }
 }
 
 internal fun SignalingRepository.clearForCallExcludingInTx(userId1: String, userId2: String, callId: String, excludeId: String) {

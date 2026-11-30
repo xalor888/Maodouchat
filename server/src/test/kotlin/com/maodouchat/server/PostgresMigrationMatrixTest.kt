@@ -80,8 +80,8 @@ class PostgresMigrationMatrixTest {
         assertEquals(listOf(1, 2, 3), MigrationRunner(upToV3).run())
         assertEquals(3, appliedMigrationVersion())
 
-        // 现在按真实启动路径升级：只应补 4、5。
-        assertEquals(listOf(4, 5), runDatabaseMigrations())
+        // 现在按真实启动路径升级：只应补 4、5、6。
+        assertEquals(listOf(4, 5, 6), runDatabaseMigrations())
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
     }
 
