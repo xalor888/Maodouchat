@@ -2168,6 +2168,7 @@
     <string name="ai_tasks_owner">Owner: %1$s</string>
     <string name="ai_tasks_due">Due: %1$s</string>
     <string name="ai_tasks_delete">Delete task</string>
+    <string name="ai_tasks_toggle_completed">Mark “%1$s” as done</string>
     <string name="ai_tasks_delete_confirm_title">Delete task?</string>
     <string name="ai_tasks_delete_confirm_message">Delete “%1$s”? This action can\'t be undone.</string>
     <string name="ai_tasks_delete_confirm">Delete</string>

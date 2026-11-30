@@ -1,6 +1,8 @@
 package com.maodouchat.ui.screen.config
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
@@ -10,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -707,5 +710,554 @@ class SemanticsAuditTest {
         }
         // 实测 4 个可点击（返回 + 机器人行等）；阈值取下界 3。
         assertClean("developerbots", minClickables = 3)
+    }
+
+    // ==================================================================
+    // 2026-11-30 深水区扩面：聊天详情「气泡内部」/ 多选工具条 / 长按操作面板、
+    // 群玩投票卡、AI 任务行。
+    //
+    // 为什么另起用例而不是扩 origin/main 已有的 chatDetailScreenSemanticsAreClean：
+    // 已有那条只覆盖**空时间线**（顶栏 + 输入区，实测 11 个可点击），气泡、引用块、
+    // 反应条、多选工具条、长按面板一行都没渲染过——这些恰好是按钮最密的地方。
+    // 所以这里按「组件 + 合成状态」再开一组，把每一块单独铺开审计。
+    //
+    // 群玩 / AI 任务同理：origin/main 已有 groupPoll / groupPk / groupChain /
+    // groupCheckin / aiTasks 这几条**屏级**用例，但它们渲染的是「空态页面」——
+    // 群玩页没有投票、任务列表没有任务行，于是
+    //   - 群玩：气泡里那张 InteractivePollCard（用户真正会点的那张）从没被渲染过；
+    //   - AI 任务：AiTaskRow（完成勾选框 / 加日历 / 删除）从没被渲染过。
+    // 这两条「会话内形态」才是缺口，下面按组件 + 合成状态补上。
+    // ==================================================================
+
+    /**
+     * 触控目标这条断言的**真实边界**（2026-11-30 在 Robolectric 上实测钉死）。
+     *
+     * 结论：当前 Compose（1.11.1 / BOM 2026.05.00）下，「触控目标 < 48dp」
+     * 这条断言**结构上不可达**——它既不会误报，也永远不会真报，只给虚假的安全感。
+     * 依据（源码）：
+     * - `SemanticsConfiguration.useMinimumTouchTarget = (OnClick != null)`；
+     * - `NodeCoordinator.touchBoundsInRoot()` 用 `calculateMinimumTouchTargetPadding`
+     *   把任何带 OnClick 的节点撑到 `ViewConfiguration.minimumTouchTargetSize`（48dp），
+     *   且向上遍历父级时 `clipBounds = false`（父级裁剪不会把它切小）；
+     * - `Modifier.clickable` 自己还有 extendedTouchPadding 兜底。
+     *
+     * 这条用例把该事实钉死：30dp 的点击区，**布局**只有 30dp，**触控**却是 48dp。
+     * 静态扫「`.size(30.dp)` → 触控目标过小」得到的结论全是假阳性——本任务的
+     * 协调者当初就是这么被误导的。将来框架不再兜底、或审计改用布局尺寸时，
+     * 这条用例会先红，团队再决定规则怎么改，而不是默默失效。
+     */
+    @Test
+    fun probeTouchTargetIsEnforcedByFrameworkNotByLayout() {
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(
+                modifier = androidx.compose.ui.Modifier
+                    .size(30.dp)
+                    .clickable { }
+            ) {
+                androidx.compose.material3.Text("小目标", modifier = androidx.compose.ui.Modifier)
+            }
+        }
+        val (count, _, issues) = auditScreen("self-check-touch-target")
+        assert(count == 1) { "自检区应只有 1 个可点击节点，实际 $count" }
+        // 框架把触控区撑到 48dp → 审计不会报「触控目标过小」。
+        assert(issues.none { it.label == "touch-target-too-small" }) {
+            "框架已把触控区撑到 48dp，不该报触控目标过小：$issues"
+        }
+        // 但**布局**仍然只有 30dp——这正是静态扫描看到、且是假阳性的那个数字。
+        // 注意：可点击的是 root 的**子节点**，root 自身 config 里没有 OnClick，
+        // 所以不能扫 root 再 filter，必须按「带点击动作」直接找节点。
+        val node = compose.onNode(hasClickAction()).fetchSemanticsNode()
+        val d = density()
+        val layoutDp = (node.boundsInRoot.width / d).roundToInt()
+        val touchDp = (node.touchBoundsInRoot.width / d).roundToInt()
+        assert(layoutDp == 30) { "布局宽度应仍是 30dp（.size(30.dp)），实测 $layoutDp" }
+        assert(touchDp >= 48) { "触控宽度应被框架撑到 ≥48dp，实测 $touchDp" }
+    }
+
+    /**
+     * 「无名字点击区」这条探测的**正控制**（负控制在 [probeDetectsDeliberatelyUnnamedButton]）。
+     *
+     * 为什么必须有这条：这一条正是静态扫描最容易看走眼的形态——`IconButton` 里套一个
+     * `Icon(..., contentDescription = null)`，图标按钮就彻底没名字了。若探针抓不到它，
+     * 整个「可点击但读不出名字」这条断言就只剩理论价值。
+     */
+    @Test
+    fun probeDetectsIconButtonWithoutContentDescription() {
+        compose.setContent {
+            androidx.compose.material3.IconButton(onClick = {}) {
+                androidx.compose.material3.Icon(
+                    Icons.Filled.Add,
+                    contentDescription = null,
+                )
+            }
+        }
+        val (count, _, issues) = auditScreen("self-check-unnamed-icon-button")
+        assert(count == 1) { "自检区应只有 1 个可点击节点，实际 $count" }
+        assert(issues.size == 1 && issues.single().label == "clickable-without-name") {
+            "自检失败：图标按钮没名字却未被识别，实际问题=$issues"
+        }
+    }
+
+    // ---------- 聊天详情深水区（一）：消息气泡内部（状态行 / 引用块 / 反应条 / 群已读环） ----------
+
+    private fun auditMessage(
+        id: String,
+        content: String = "hello",
+        senderId: String = "peer-1",
+        reactions: List<com.maodouchat.core.model.MessageReaction> = emptyList(),
+        starred: Boolean = false,
+        type: com.maodouchat.core.model.MessageType = com.maodouchat.core.model.MessageType.TEXT,
+        meta: com.maodouchat.core.model.MessageMeta = com.maodouchat.core.model.MessageMeta(),
+    ) = com.maodouchat.core.model.Message(
+        id = id,
+        chatId = "audit-chat-1",
+        senderId = senderId,
+        content = content,
+        type = type,
+        timestamp = 1_700_000_000_000L,
+        reactions = reactions,
+        starred = starred,
+        meta = meta,
+    )
+
+    private fun auditRowState(
+        message: com.maodouchat.core.model.Message,
+        isOwn: Boolean = false,
+        replyToPreview: com.maodouchat.domain.messaging.ReplyPreview? = null,
+        groupReadCount: com.maodouchat.core.model.ReadCountUi? = null,
+    ) = com.maodouchat.domain.messaging.ChatMessageRowState(
+        message = message,
+        isOwn = isOwn,
+        showAvatar = !isOwn,
+        showSenderName = !isOwn,
+        isGroupEdge = true,
+        senderName = if (isOwn) null else "alice",
+        replyToPreview = replyToPreview,
+        isSearchHit = false,
+        animateEntry = false,
+        isAnimatingRemoval = false,
+        isSelected = false,
+        selectionMode = false,
+        currentUserId = "me",
+        isVoiceTranscribing = false,
+        isTranslating = false,
+        fileTransferProgress = null,
+        fileTransferState = null,
+        fileTransferError = null,
+        mediaDownloadFailed = false,
+        safetyWarning = null,
+        isGroupChat = groupReadCount != null,
+        groupReadCount = groupReadCount,
+    )
+
+    @Test
+    fun chatDetailMessageBubbleSemanticsAreClean() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val own = auditMessage("m-own", senderId = "me")
+        val replied = auditMessage("m-replied")
+        val reacted = auditMessage(
+            "m-reacted",
+            reactions = listOf(com.maodouchat.core.model.MessageReaction(userId = "me", emoji = "👍")),
+        )
+        val groupMsg = auditMessage("m-group")
+        // 语音消息：气泡内有「播放/暂停圆钮」「倍速」「听筒/扬声器」三处小点击区。
+        val voiceMsg = auditMessage(
+            "m-voice",
+            type = com.maodouchat.core.model.MessageType.VOICE,
+            meta = com.maodouchat.core.model.MessageMeta(voiceDurationMs = 3_000L),
+        )
+        compose.setContent {
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier.fillMaxSize()
+            ) {
+                // 自己的消息 → 气泡下方的发送状态行（✓ 状态图标可点开阅读详情）。
+                com.maodouchat.ui.screen.chatdetail.ChatMessageRow(
+                    state = auditRowState(own, isOwn = true),
+                    onImageClick = {}, onVideoClick = {}, onReply = {}, onReplyPreviewClick = {},
+                    onBoundsMeasured = { _, _ -> }, onFileClick = {},
+                    onPauseFileTransfer = {}, onResumeFileTransfer = {}, onCancelFileTransfer = {},
+                    onRequestMediaAttachment = {}, onDismissSafety = null,
+                    onQuickReaction = {}, onToggleSelection = {}, onLongPress = {},
+                    onStatusClick = {},
+                )
+                // 对方消息 + 引用块（点击回跳原消息）。
+                com.maodouchat.ui.screen.chatdetail.ChatMessageRow(
+                    state = auditRowState(
+                        replied,
+                        replyToPreview = com.maodouchat.domain.messaging.ReplyPreview("bob", "原消息正文"),
+                    ),
+                    onImageClick = {}, onVideoClick = {}, onReply = {}, onReplyPreviewClick = {},
+                    onBoundsMeasured = { _, _ -> }, onFileClick = {},
+                    onPauseFileTransfer = {}, onResumeFileTransfer = {}, onCancelFileTransfer = {},
+                    onRequestMediaAttachment = {}, onDismissSafety = null,
+                    onQuickReaction = {}, onToggleSelection = {}, onLongPress = {},
+                )
+                // 带表情反应的消息 → 气泡下方反应 chip。
+                com.maodouchat.ui.screen.chatdetail.ChatMessageRow(
+                    state = auditRowState(reacted),
+                    onImageClick = {}, onVideoClick = {}, onReply = {}, onReplyPreviewClick = {},
+                    onBoundsMeasured = { _, _ -> }, onFileClick = {},
+                    onPauseFileTransfer = {}, onResumeFileTransfer = {}, onCancelFileTransfer = {},
+                    onRequestMediaAttachment = {}, onDismissSafety = null,
+                    onQuickReaction = {}, onToggleSelection = {}, onLongPress = {},
+                    onReactionClick = { _, _ -> },
+                )
+                // 群聊消息 → 气泡下方的已读进度环。
+                com.maodouchat.ui.screen.chatdetail.ChatMessageRow(
+                    state = auditRowState(groupMsg, groupReadCount = com.maodouchat.core.model.ReadCountUi(2, 5)),
+                    onImageClick = {}, onVideoClick = {}, onReply = {}, onReplyPreviewClick = {},
+                    onBoundsMeasured = { _, _ -> }, onFileClick = {},
+                    onPauseFileTransfer = {}, onResumeFileTransfer = {}, onCancelFileTransfer = {},
+                    onRequestMediaAttachment = {}, onDismissSafety = null,
+                    onQuickReaction = {}, onToggleSelection = {}, onLongPress = {},
+                    onStatusClick = {},
+                )
+                // 语音消息气泡（播放圆钮 / 倍速 / 听筒切换）。
+                com.maodouchat.ui.screen.chatdetail.ChatMessageRow(
+                    state = auditRowState(voiceMsg),
+                    onImageClick = {}, onVideoClick = {}, onReply = {}, onReplyPreviewClick = {},
+                    onBoundsMeasured = { _, _ -> }, onFileClick = {},
+                    onPauseFileTransfer = {}, onResumeFileTransfer = {}, onCancelFileTransfer = {},
+                    onRequestMediaAttachment = {}, onDismissSafety = null,
+                    onQuickReaction = {}, onToggleSelection = {}, onLongPress = {},
+                    onStatusClick = {},
+                )
+                // 群聊里「点击发送者名字 → 打开资料」：生产路径 onSenderClick 恒非空，
+                // 所以发送者名是**真的可点**节点，名字就是那行文字。
+                com.maodouchat.ui.screen.chatdetail.ChatMessageRow(
+                    state = auditRowState(auditMessage("m-sender")),
+                    onImageClick = {}, onVideoClick = {}, onReply = {}, onReplyPreviewClick = {},
+                    onBoundsMeasured = { _, _ -> }, onFileClick = {},
+                    onPauseFileTransfer = {}, onResumeFileTransfer = {}, onCancelFileTransfer = {},
+                    onRequestMediaAttachment = {}, onDismissSafety = null,
+                    onQuickReaction = {}, onToggleSelection = {}, onLongPress = {},
+                    onSenderClick = {},
+                )
+            }
+        }
+        // 回归断言（2026-11-30 修复）：语音气泡里「扬声器 / 听筒」切换钮的可见字形
+        // 只有「S」/「T」——不给描述的话 TalkBack 只会念出一个字母，
+        // 用户既不知道这个钮是干什么的，也不知道当前走的是哪一路。
+        assert(
+            compose.onAllNodes(
+                androidx.compose.ui.test.hasContentDescription(
+                    ctx.getString(com.maodouchat.R.string.message_voice_speaker)
+                )
+            ).fetchSemanticsNodes().isNotEmpty()
+        ) {
+            "语音气泡的输出设备切换钮缺少可访问名称（应说明当前是扬声器还是听筒）"
+        }
+        // 实测 20 个可点击（气泡本体 + 发送状态行 + 引用块 + 反应 chip + 群已读环 +
+        // 语音气泡的播放/倍速/听筒 + 发送者名；含屏外被裁剪的行）。
+        // 阈值取下界 12——设备屏高与 Robolectric（320dp 宽）不同，落屏行数会变。
+        assertClean("chatdetail-bubble", minClickables = 12, minHeadings = 0)
+    }
+
+    // ---------- 聊天详情深水区（二）：多选工具条 ----------
+
+    @Test
+    fun chatDetailSelectionToolbarSemanticsAreClean() {
+        val messages = listOf(auditMessage("m-1"), auditMessage("m-2"))
+        compose.setContent {
+            com.maodouchat.ui.screen.chatdetail.ChatDetailSelectionToolbar(
+                visible = true,
+                selectedMessages = listOf(messages[0]),
+                allMessages = messages,
+                selectedIds = setOf("m-1"),
+                chatIsGroup = false,
+                myMemberRole = null,
+                pinnedMessageIds = emptySet(),
+                isSecretChat = false,
+                preparingAttachmentMessageIds = emptySet(),
+                onSelectAll = {}, onClearSelection = {}, onForward = {},
+                onToggleStar = { _, _ -> }, onDelete = {}, onTogglePin = { _, _ -> },
+                onCopied = {}, onCopyFailed = {},
+            )
+        }
+        // 实测 8 个可点击（全选/清空/取消/转发/复制/置星/置顶/删除）；阈值取下界 6。
+        assertClean("chatdetail-selection", minClickables = 6, minHeadings = 0)
+    }
+
+    // ---------- 聊天详情深水区（三）：长按操作面板 ----------
+
+    @Test
+    fun chatDetailLongPressPanelSemanticsAreClean() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val message = auditMessage("m-actions", senderId = "me")
+        // 真 VM 需要真实 Room 里有这个会话（与已有 chatDetailScreenSemanticsAreClean 同款播种）。
+        val db = com.maodouchat.data.local.AppDatabase.getInstance(ctx)
+        kotlinx.coroutines.runBlocking {
+            db.chatDao().deleteAllChats()
+            db.chatDao().insertChats(
+                listOf(
+                    com.maodouchat.data.local.entity.ChatEntity(
+                        id = "audit-chat-1",
+                        isGroup = false,
+                        lastMessage = "hi",
+                        lastMessageTime = 1_000L,
+                    )
+                )
+            )
+        }
+        val vm = com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel(
+            application(),
+            androidx.lifecycle.SavedStateHandle(mapOf("chatId" to "audit-chat-1")),
+        )
+        compose.setContent {
+            com.maodouchat.ui.screen.chatdetail.ChatDetailMessageActionsSheet(
+                onMessageToActionsDismiss = {},
+                chatCopiedMsg = "",
+                chatTranslationCopiedMsg = "",
+                chatTranscriptCopiedMsg = "",
+                chatClipboardMessageLabel = "",
+                chatClipboardTranslationLabel = "",
+                chatClipboardTranscriptLabel = "",
+                chatAiSurfacesVisible = true,
+                message = message,
+                state = com.maodouchat.core.model.ChatDetailUiState(
+                    currentUserId = "me",
+                    // AI 段落要开着才渲染（否则按钮是 disabled，探针数不到）。
+                    aiEnabled = true,
+                ),
+                viewModel = vm,
+                context = ctx,
+                senderName = null,
+                onMessageToActions = {}, onMessageToDelete = {}, onMessageToRevoke = {},
+                onMessagesToForward = {}, onMessageToEdit = {}, onMessageToRemind = {},
+                onMessageToTranslate = {}, onMessageToReport = {}, onMessageForReadReceipts = {},
+                onMessageToAnalyzeImage = {}, onMessageToAnalyzeFile = {}, onMessageToInfo = {},
+                onEditDraft = {}, onReplyTarget = {}, onSelectedMessageIds = {},
+            )
+        }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(
+                androidx.compose.ui.test.hasText(
+                    ctx.getString(com.maodouchat.R.string.chat_message_actions)
+                )
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        // 回归断言（2026-11-30 修复）：长按面板的标题要标成 heading，
+        // TalkBack 才能在浮层内用「按标题导航」跳到它。
+        assert(
+            compose.onAllNodes(
+                androidx.compose.ui.test.hasText(
+                    ctx.getString(com.maodouchat.R.string.chat_message_actions)
+                ) and androidx.compose.ui.test.isHeading()
+            ).fetchSemanticsNodes().isNotEmpty()
+        ) {
+            "长按操作面板的标题应带 heading() 语义（TalkBack 标题导航）"
+        }
+        try {
+            assertClean("chatdetail-longpress", minClickables = 5, minHeadings = 1)
+        } finally {
+            // 失败也要清干净：残留会话行会污染后面的 chatlist 审计。
+            kotlinx.coroutines.runBlocking { db.chatDao().deleteAllChats() }
+        }
+    }
+
+    // ---------- 聊天详情深水区（四）：附件菜单 ----------
+
+    @Test
+    fun chatDetailAttachMenuSemanticsAreClean() {
+        compose.setContent {
+            com.maodouchat.ui.screen.chatdetail.ChatDetailAttachMenu(
+                visible = true,
+                isGroup = false,
+                isChannel = false,
+                aiEnabled = true,
+                attachmentsEnabled = true,
+                value = "",
+                onScheduleSend = {},
+                disabledMessage = "",
+                onSendImage = {},
+                onSendViewOnceImage = {},
+                onSendSpoilerImage = {},
+                onPasteFromClipboard = {},
+                onSendVideo = {},
+                onSendFile = {},
+                onSendCamera = {},
+                onSendGif = {},
+                onSendSticker = {},
+                onSendLocation = {},
+                onSendLiveLocation = {},
+                onSendNudge = {},
+                onRecordStart = {},
+                isAiWorking = false,
+                onLoadForwardTargets = {},
+                isUpdatingAiSetting = false,
+                silentSend = false,
+                onToggleSilentSend = {},
+                onOpenAiMenu = {},
+                onOpenQuickPhrases = {},
+                onOpenContactCardPicker = {},
+                onDismiss = {},
+            )
+        }
+        // 实测 14 个可点击（图片/阅后即焚/剧透/剪贴板/视频/文件/拍照/语音/位置/实时位置/
+        // 定时/短语/名片/静音）；阈值取下界 10。
+        assertClean("chatdetail-attach", minClickables = 10, minHeadings = 0)
+    }
+
+    // ---------- 聊天详情深水区（五）：转发选择器（多选 → 转发的下一步） ----------
+
+    @Test
+    fun chatDetailForwardPickerSemanticsAreClean() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val messages = listOf(auditMessage("m-fwd-1"), auditMessage("m-fwd-2"))
+        compose.setContent {
+            com.maodouchat.ui.screen.chatdetail.ChatDetailForwardPicker(
+                messages = messages,
+                forwardTargets = listOf(
+                    com.maodouchat.core.model.Chat(
+                        id = "chat-1",
+                        participants = listOf(com.maodouchat.core.model.User(id = "peer-1", name = "alice")),
+                    ),
+                ),
+                currentUserId = "me",
+                onCancel = {},
+                onForwardBatch = { _, _, _ -> },
+                onSendTextToChat = { _, _ -> },
+                onSelectionCleared = {},
+                onLoadForwardTargets = {},
+            )
+        }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            // 传 2 条消息 → 标题是「转发 %1$d 条消息到」的格式化结果（不是「转发给」）。
+            // 保留 2 条是刻意的：单条时 ForwardMergePolicy.isMergeable 为 false，
+            // 「合并转发」开关根本不渲染，下面那条回归断言就失去意义。
+            compose.onAllNodes(
+                androidx.compose.ui.test.hasText(
+                    ctx.getString(com.maodouchat.R.string.chat_forward_selected, messages.size)
+                )
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        // 回归断言（2026-11-30 修复）：「合并转发」开关必须带标题的可访问名称——
+        // 标题/副标题在左侧另一棵子树里，不给描述的话 TalkBack 只念「开关，已关闭」。
+        assert(
+            compose.onAllNodes(
+                androidx.compose.ui.test.hasContentDescription(
+                    ctx.getString(com.maodouchat.R.string.chat_forward_merge_title)
+                )
+            ).fetchSemanticsNodes().isNotEmpty()
+        ) {
+            "转发选择器的「合并转发」开关缺少可访问名称"
+        }
+        // 实测 6 个已放置可点击（搜索框/备注框/合并转发开关/取消/刷新/转发）；
+        // 阈值取下界 5（会话行在屏外是否落屏随设备高度变化）。
+        assertClean("chatdetail-forward", minClickables = 5, minHeadings = 0)
+    }
+
+    // ---------- 群玩深水区：投票卡（可投票态） ----------
+
+    @Test
+    fun groupPlayPollCardSemanticsAreClean() {
+        val poll = com.maodouchat.domain.groups.PollListItem(
+            id = "poll-1",
+            question = "今天吃什么？",
+            options = listOf("火锅", "烧烤"),
+            multi = false,
+            anonymous = false,
+            closed = false,
+            counts = listOf(3, 1),
+            totalVoters = 4,
+            myVotes = listOf(0),
+        )
+        compose.setContent {
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier.fillMaxSize()
+            ) {
+                com.maodouchat.ui.screen.groupplay.PollCard(
+                    poll = poll,
+                    voting = false,
+                    onVote = {},
+                    canClose = true,
+                    closing = false,
+                    onClose = {},
+                )
+            }
+        }
+        // 实测 3 个可点击（结束投票 + 两个选项行）；阈值取下界 2。
+        assertClean("groupplay-pollcard", minClickables = 2, minHeadings = 0)
+    }
+
+    // ---------- 群玩深水区（二）：**会话内**的投票卡（群玩卡片的真实形态） ----------
+
+    /**
+     * 为什么 [groupPlayPollCardSemanticsAreClean] 之外还要这一条：
+     * 群玩投票在聊天里有**两种形态**——
+     * - `groupplay.PollCard`：群玩「投票管理」页里的卡片（origin/main 的 groupPoll 用例已覆盖），
+     * - `ui/component/InteractivePollCard`：**聊天气泡里**那张卡，用户在对话里直接投票的那张。
+     * 后者只在消息气泡里出现（TextMessageBubble → InteractivePollCard），
+     * 群玩页的用例**一次都没渲染过它**——而它才是用户停留最久、点得最多的那张卡。
+     */
+    @Test
+    fun groupPlayInConversationPollCardSemanticsAreClean() {
+        val pollJson = kotlinx.serialization.json.buildJsonObject {
+            put("id", kotlinx.serialization.json.JsonPrimitive("poll-1"))
+            put("q", kotlinx.serialization.json.JsonPrimitive("今天吃什么？"))
+            put(
+                "options",
+                kotlinx.serialization.json.buildJsonArray {
+                    add(kotlinx.serialization.json.JsonPrimitive("火锅"))
+                    add(kotlinx.serialization.json.JsonPrimitive("烧烤"))
+                }
+            )
+        }
+        compose.setContent {
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier.fillMaxSize()
+            ) {
+                com.maodouchat.ui.component.InteractivePollCard(
+                    pollJson = pollJson,
+                    isOwnMessage = false,
+                    onVote = { _, _ -> },
+                )
+            }
+        }
+        // 实测 2 个可点击（两个选项行）；阈值取下界 2（选项数随投票配置变）。
+        assertClean("groupplay-inchat-pollcard", minClickables = 2, minHeadings = 0)
+    }
+
+    // ---------- AI 任务深水区：任务行（完成框 / 日历 / 删除） ----------
+
+    @Test
+    fun aiTaskRowSemanticsAreClean() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val task = com.maodouchat.data.local.entity.AiTaskEntity(
+            id = "task-1",
+            chatId = "audit-chat-1",
+            sourceQuery = "总结",
+            title = "整理这周会议纪要",
+            owner = "alice",
+            dueText = "明天 18:00",
+            dueAt = 1_700_100_000_000L,
+            isCompleted = false,
+        )
+        compose.setContent {
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier.fillMaxSize()
+            ) {
+                com.maodouchat.ui.screen.chatdetail.AiTaskRow(
+                    task = task,
+                    isMutating = false,
+                    onCompletedChange = {},
+                    onAddToCalendar = {},
+                    onDelete = {},
+                )
+            }
+        }
+        // 回归断言（2026-11-30 修复）：完成勾选框必须带任务标题的可访问名称——
+        // 标题在右侧另一棵子树里，不给描述的话 TalkBack 只会念「复选框，未选中」。
+        assert(
+            compose.onAllNodes(
+                androidx.compose.ui.test.hasContentDescription(
+                    ctx.getString(com.maodouchat.R.string.ai_tasks_toggle_completed, task.title)
+                )
+            ).fetchSemanticsNodes().isNotEmpty()
+        ) {
+            "AI 任务行的完成勾选框缺少可访问名称（应含任务标题）"
+        }
+        // 实测 3 个可点击（完成勾选框 / 加日历 / 删除）；阈值取下界 2。
+        assertClean("aitask-row", minClickables = 2, minHeadings = 0)
     }
 }

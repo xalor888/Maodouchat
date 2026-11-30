@@ -43,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,6 +106,8 @@ internal fun AiTaskRow(
     val dueLabel = remember(task.dueText, formattedDueAt) {
         aiTaskDueLabel(task.dueText, formattedDueAt)
     }
+    // 勾选框的可访问名称：带上任务标题，否则 TalkBack 读不出「勾的是哪条」。
+    val toggleCompletedLabel = stringResource(R.string.ai_tasks_toggle_completed, task.title)
     val dueColor = if (isAiTaskOverdue(task.isCompleted, task.dueAt, System.currentTimeMillis())) {
         MaterialTheme.colorScheme.error
     } else {
@@ -127,10 +131,16 @@ internal fun AiTaskRow(
             checked = task.isCompleted,
             onCheckedChange = onCompletedChange,
             enabled = !isMutating,
-            modifier = Modifier.graphicsLayer {
-                scaleX = impulse
-                scaleY = impulse
-            }
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = impulse
+                    scaleY = impulse
+                }
+                // 无障碍：勾选框本身没有文字，若不给描述，TalkBack 只会念
+                // 「复选框，未选中」，用户不知道勾的是哪条任务（标题在右侧另一棵子树里）。
+                .semantics {
+                    contentDescription = toggleCompletedLabel
+                }
         )
         Column(
             modifier = Modifier.weight(1f).padding(top = 3.dp),
