@@ -88,4 +88,45 @@ class AdaptiveLayoutStateTest {
             assertEquals(false, state.isTwoPane)
         }
     }
+
+    @Test
+    fun `dragging the divider moves the pane by the dragged share of the row`() {
+        // 缺陷：拖拽换算拿**分隔条自己**的宽度（4dp）当分母，
+        // 于是拖 1px 就等于整行宽度的一部分，左栏直接被夹到边界（拖不动）。
+        // 正确口径：位移占**整行宽度**的比例。
+        val rowWidth = 2000
+        val afterTenPercent = fractionAfterDrag(
+            currentFraction = 0.32f,
+            dragPx = rowWidth * 0.10f,
+            rowWidthPx = rowWidth,
+        )
+        assertEquals(0.42f, afterTenPercent, 0.001f)
+
+        val afterTinyDrag = fractionAfterDrag(
+            currentFraction = 0.32f,
+            dragPx = 4f,
+            rowWidthPx = rowWidth,
+        )
+        assertEquals(0.322f, afterTinyDrag, 0.0001f)
+    }
+
+    @Test
+    fun `dragging the divider is clamped into the allowed range`() {
+        val rowWidth = 1000
+        assertEquals(
+            AdaptiveLayoutConstants.MAX_LIST_FRACTION,
+            fractionAfterDrag(0.4f, 900f, rowWidth),
+            0.0001f,
+        )
+        assertEquals(
+            AdaptiveLayoutConstants.MIN_LIST_FRACTION,
+            fractionAfterDrag(0.4f, -900f, rowWidth),
+            0.0001f,
+        )
+    }
+
+    @Test
+    fun `dragging with an unmeasured row keeps the fraction`() {
+        assertEquals(0.32f, fractionAfterDrag(0.32f, 40f, 0), 0.0001f)
+    }
 }

@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -155,7 +159,14 @@ fun AdaptiveLayout(
         return
     }
     val fraction = state.listPaneFraction
-    Row(modifier = modifier.fillMaxSize()) {
+    // 双栏整行宽度：拖拽分隔条时用它换算左栏比例。
+    // （分隔条本身只有 4dp 宽，拿它当分母会让拖拽一动就顶到边界。）
+    var rowWidthPx by remember { mutableIntStateOf(0) }
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .onSizeChanged { rowWidthPx = it.width },
+    ) {
         Box(
             modifier = Modifier
                 .weight(fraction)
@@ -164,7 +175,8 @@ fun AdaptiveLayout(
             listPane()
         }
         AdaptiveDivider(
-            fraction = fraction,
+            fractionProvider = { state.listPaneFraction },
+            rowWidthPx = rowWidthPx,
             onFractionChange = state.onListPaneFractionChange,
             onReset = state.onResetFraction,
         )
@@ -178,10 +190,27 @@ fun AdaptiveLayout(
     }
 }
 
+/**
+ * 拖拽分隔条后的左栏比例（纯函数，便于单测）。
+ *
+ * @param currentFraction 当前左栏比例
+ * @param dragPx 本次拖动的水平位移（像素，向右为正）
+ * @param rowWidthPx 双栏整行宽度（像素）
+ */
+fun fractionAfterDrag(currentFraction: Float, dragPx: Float, rowWidthPx: Int): Float {
+    if (rowWidthPx <= 0) return currentFraction
+    val next = currentFraction + dragPx / rowWidthPx
+    return next.coerceIn(
+        AdaptiveLayoutConstants.MIN_LIST_FRACTION,
+        AdaptiveLayoutConstants.MAX_LIST_FRACTION,
+    )
+}
+
 /** 可拖拽分隔条：拖动调宽、双击重置默认宽度 */
 @Composable
 private fun AdaptiveDivider(
-    fraction: Float,
+    fractionProvider: () -> Float,
+    rowWidthPx: Int,
     onFractionChange: (Float) -> Unit,
     onReset: () -> Unit,
 ) {
@@ -196,11 +225,18 @@ private fun AdaptiveDivider(
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { onReset() })
             }
-            .pointerInput(fraction) {
+            .pointerInput(rowWidthPx) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()
-                    val next = fraction + dragAmount.x / size.width
-                    onFractionChange(next.coerceIn(min, max))
+                    // 比例按**整行宽度**换算：分隔条自己只有 4dp 宽，
+                    // 拿它当分母会让左栏一动就被夹到边界。
+                    onFractionChange(
+                        fractionAfterDrag(
+                            currentFraction = fractionProvider(),
+                            dragPx = dragAmount.x,
+                            rowWidthPx = rowWidthPx,
+                        ),
+                    )
                 }
             }
     )
