@@ -68,7 +68,7 @@ fun NotificationCenterScreen(
     var filter by rememberSaveable { mutableStateOf(NotifFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val motion = LocalMotionSettings.current
-
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.markAllRead() } }
     val filteredItems = remember(items, filter, searchQuery) {
         val typeFiltered = items.filter { item -> filter.matches(item) }
         NotificationCenterFilterPolicy.filter(typeFiltered, searchQuery)
