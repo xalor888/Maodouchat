@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.AiSummaryScope
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -33,10 +34,10 @@ internal fun AiConsentDialog(
     onAccept: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_ai_consent_title)) },
-        text = {
+        title = stringResource(R.string.chat_ai_consent_title),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 Text(
                     stringResource(R.string.chat_ai_consent_data),

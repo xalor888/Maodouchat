@@ -35,6 +35,7 @@ import com.maodouchat.domain.messaging.DisappearingMessageLabel
 import com.maodouchat.domain.messaging.QuietHoursPreset
 import com.maodouchat.domain.messaging.QuietHoursPresetLabelKind
 import com.maodouchat.domain.messaging.quietHoursPresetLabelKind
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
@@ -114,10 +115,10 @@ internal fun DisappearingMessagesDialog(
     onDismiss: () -> Unit
 ) {
     val options = DisappearingMessagePolicy.ALLOWED_SECONDS
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.disappear_title)) },
-        text = {
+        title = stringResource(R.string.disappear_title),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                 Text(
                     text = stringResource(R.string.disappear_desc),

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import com.maodouchat.core.model.User
 import com.maodouchat.domain.contacts.ContactCardPickerFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
@@ -191,10 +191,10 @@ internal fun ContactCardPickerDialog(
     val filteredContacts = remember(contacts, pickerQuery) {
         ContactCardPickerFilterPolicy.filter(contacts, pickerQuery)
     }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.contact_card_picker_title)) },
-        text = {
+        title = stringResource(R.string.contact_card_picker_title),
+        content = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = pickerQuery,

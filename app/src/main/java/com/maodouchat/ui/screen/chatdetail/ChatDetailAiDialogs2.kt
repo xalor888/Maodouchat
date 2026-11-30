@@ -36,11 +36,11 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.AiFileAnalysisMode
 import com.maodouchat.core.model.AiImageAnalysisMode
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 /** 图片/文件分析对话框：分析模式选择、提问输入与结果展示。所需输入全经参数传入。 */
-
 @Composable
 internal fun AiImageAnalysisModeDialog(
     onSelect: (AiImageAnalysisMode) -> Unit,
@@ -195,10 +195,10 @@ internal fun AiFileQuestionDialog(
     onSubmit: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_ai_file_question_title)) },
-        text = {
+        title = stringResource(R.string.chat_ai_file_question_title),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
                 if (fileName.isNotBlank()) {
                     Text(fileName, style = MaterialTheme.typography.labelMedium, color = LocalChatPalette.current.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
