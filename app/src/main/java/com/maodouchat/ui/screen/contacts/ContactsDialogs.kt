@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.contacts.ContactsUiState
 import com.maodouchat.core.model.User
+import com.maodouchat.ui.screen.chatdetail.ReportDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 
 /** 通讯录屏尾部对话框簇：通知/建群/建频道/长按操作/拉黑确认/删好友确认/改备注/好友申请（从 ContactsListScreen.kt 纯搬移）。 */
@@ -43,6 +44,7 @@ internal fun ContactsDialogs(
     friendRequestTarget: User?,
     onFriendRequestTargetChange: (User?) -> Unit,
 ) {
+    var reportTarget by remember { mutableStateOf<User?>(null) }
     val dialogMessage = state.errorMessage ?: state.infoMessage
     dialogMessage?.let { message ->
         AlertDialog(
@@ -108,9 +110,24 @@ internal fun ContactsDialogs(
                         onClick = { onContactActionTargetChange(null); onBlockContactTargetChange(user) },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.contacts_action_block), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
+                    TextButton(
+                        onClick = { onContactActionTargetChange(null); reportTarget = user },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.chat_report_user), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
                 }
             },
             confirmButton = { TextButton(onClick = { onContactActionTargetChange(null) }) { Text(stringResource(R.string.common_cancel)) } }
+        )
+    }
+
+    reportTarget?.let { user ->
+        ReportDialog(
+            title = stringResource(R.string.chat_report_user),
+            onDismiss = { reportTarget = null },
+            onReport = { reason, description ->
+                viewModel.reportUser(user, reason, description)
+                reportTarget = null
+            }
         )
     }
 
