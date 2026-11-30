@@ -3,9 +3,10 @@ package com.maodouchat.crypto
 import android.util.Base64
 import android.util.Log
 import com.maodouchat.core.crypto.DeviceIdMigrationCoordinator
+import com.maodouchat.core.crypto.DeviceResetPolicy
 import com.maodouchat.core.crypto.SignalDeviceIdRecoveryPolicy
 import com.maodouchat.core.crypto.SignalProtocolConstants
-import com.maodouchat.core.model.DevicePendingApprovalException
+import com.maodouchat.core.model.DeviceResetRequiredException
 import com.maodouchat.core.model.DeviceStatusUnavailableException
 import com.maodouchat.core.model.IdentityRecoveryFailedException
 import com.maodouchat.data.local.entity.SignalKeyEntity
@@ -191,13 +192,18 @@ internal class SignalDeviceIdCoordinator(
                 when {
                     SignalDeviceIdRecoveryPolicy.isConfirmedDeviceStatus(current.status) -> {
                         context.devicePendingApproval = false
+                        context.markDeviceResetRequired(false)
                         Result.success(Unit)
                     }
                     SignalDeviceIdRecoveryPolicy.isPendingDeviceStatus(current.status) -> {
                         context.devicePendingApproval = true
-                        Result.failure(
-                            DevicePendingApprovalException(context.localDeviceId)
+                        // D10：没有其它 CONFIRMED 设备时，用户无法自助批准——只有显式
+                        // 重置身份能解开「新设备永远 PENDING + 旧设备删不掉」的死锁。
+                        val failure = DeviceResetPolicy.pendingDeviceFailure(devices, context.localDeviceId)
+                        context.markDeviceResetRequired(
+                            failure is DeviceResetRequiredException
                         )
+                        Result.failure(failure)
                     }
                     else -> Result.failure(
                         DeviceStatusUnavailableException(

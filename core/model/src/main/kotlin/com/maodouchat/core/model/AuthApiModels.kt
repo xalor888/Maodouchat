@@ -82,6 +82,15 @@ data class ConfirmDeviceRequest(
     val signature: String
 )
 
+/**
+ * D10：显式身份重置的二次确认凭证。密码或邮箱验证码二选一（服务端先看密码）。
+ */
+@Serializable
+data class ResetDeviceIdentityRequest(
+    val password: String = "",
+    val code: String = "",
+)
+
 @Serializable
 data class DeviceInfoDto(
     val userId: String,

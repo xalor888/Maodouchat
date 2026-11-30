@@ -4,6 +4,7 @@ import com.maodouchat.server.db.SignalDevices
 import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import at.favre.lib.crypto.bcrypt.BCrypt
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -18,6 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -131,6 +134,68 @@ class DeviceRegistryTest {
         assertEquals(DeleteDeviceResult.NOT_FOUND, registry.deleteDeviceGuarded(USER_ID, 2))
     }
 
+    @Test
+    fun `reset clears devices and the next upload auto-confirms as first device`() {
+        setupDb()
+        val registry = DeviceRegistry()
+        val repository = SignalKeyRepository(deviceRegistry = registry)
+        val oldIdentity = newIdentity()
+        val firstSession = insertAuthSession(1)
+        registry.touchDevice(USER_ID, 1)
+        insertIdentityKey(1, oldIdentity.publicKey)
+        assertEquals(
+            UploadKeyPackageResult.UPLOADED,
+            uploadWith(repository, firstSession, 1, oldIdentity),
+        )
+        assertTrue(registry.isDeviceConfirmed(USER_ID, 1))
+
+        val outcome = registry.resetDeviceIdentity(USER_ID)
+        assertNotNull(outcome)
+        assertEquals(listOf(1), outcome.clearedDeviceIds)
+        assertNull(deviceStatus(1))
+        assertTrue(keyRowCount() == 0)
+        assertEquals(setOf(firstSession), outcome.detachedSessionIds)
+        assertNull(sessionDeviceId(firstSession), "旧会话保留但解绑，允许重新绑定")
+        assertNull(sessionRevokedAt(firstSession), "reset 不吊销登录态")
+
+        val newIdentity = newIdentity()
+        val secondSession = insertAuthSession(null)
+        assertEquals(
+            UploadKeyPackageResult.UPLOADED,
+            uploadWith(repository, secondSession, 2, newIdentity),
+        )
+        assertEquals(DEVICE_STATUS_CONFIRMED, deviceStatus(2))
+        assertTrue(registry.isDeviceConfirmed(USER_ID, 2))
+    }
+
+    @Test
+    fun `reset detaches every bound auth session without revoking it`() {
+        setupDb()
+        val registry = DeviceRegistry()
+        registry.touchDevice(USER_ID, 1)
+        registry.touchDevice(USER_ID, 2)
+        val sessionA = insertAuthSession(1)
+        val sessionB = insertAuthSession(2)
+        val unbound = insertAuthSession(null)
+
+        val outcome = registry.resetDeviceIdentity(USER_ID)
+        assertNotNull(outcome)
+        assertEquals(setOf(sessionA, sessionB), outcome.detachedSessionIds)
+        assertEquals(null, sessionDeviceId(sessionA))
+        assertEquals(null, sessionDeviceId(sessionB))
+        assertEquals(null, sessionDeviceId(unbound))
+        assertEquals(null, sessionRevokedAt(sessionA), "reset 保留登录态，只解绑设备")
+        assertEquals(null, sessionRevokedAt(sessionB))
+    }
+
+    @Test
+    fun `reset requires the current password at credential level`() {
+        setupDb()
+        val userRepo = UserRepository()
+        assertFalse(userRepo.verifyPassword(USER_ID, "wrong-password"))
+        assertTrue(userRepo.verifyPassword(USER_ID, TEST_PASSWORD))
+    }
+
     // ---- fixtures ----
 
     private fun setupDb() {
@@ -143,9 +208,65 @@ class DeviceRegistryTest {
                 it[Users.id] = USER_ID
                 it[Users.name] = "device-test"
                 it[Users.email] = "device-test@example.test"
-                it[Users.passwordHash] = "x"
+                it[Users.passwordHash] = BCrypt.withDefaults()
+                    .hashToString(12, TEST_PASSWORD.toCharArray())
             }
         }
+    }
+
+    private fun insertAuthSession(signalDeviceId: Int?): String {
+        val sessionId = "session-${UUID.randomUUID()}"
+        transaction {
+            com.maodouchat.server.db.AuthSessions.insert {
+                it[com.maodouchat.server.db.AuthSessions.id] = sessionId
+                it[com.maodouchat.server.db.AuthSessions.userId] = USER_ID
+                it[com.maodouchat.server.db.AuthSessions.signalDeviceId] = signalDeviceId
+                it[createdAt] = System.currentTimeMillis()
+                it[updatedAt] = System.currentTimeMillis()
+            }
+        }
+        return sessionId
+    }
+
+    private fun uploadWith(
+        repository: SignalKeyRepository,
+        sessionId: String,
+        deviceId: Int,
+        identity: IdentityMaterial,
+    ): UploadKeyPackageResult {
+        val signedPreKeyPair = org.signal.libsignal.protocol.ecc.Curve.generateKeyPair()
+        return repository.uploadKeyPackage(
+            userId = USER_ID,
+            authSessionId = sessionId,
+            deviceId = deviceId,
+            identityKey = identity.publicKey,
+            registrationId = 1000 + deviceId,
+            signedPreKeyId = deviceId,
+            signedPreKey = Base64.getEncoder().encodeToString(signedPreKeyPair.publicKey.serialize()),
+            signedPreKeySignature = Base64.getEncoder().encodeToString(
+                org.signal.libsignal.protocol.ecc.Curve.calculateSignature(
+                    identity.privateKey,
+                    signedPreKeyPair.publicKey.serialize(),
+                )
+            ),
+            preKeys = emptyList(),
+        )
+    }
+
+    private fun keyRowCount(): Int = transaction {
+        SignalKeys.selectAll().where { SignalKeys.userId eq USER_ID }.count().toInt()
+    }
+
+    private fun sessionDeviceId(sessionId: String): Int? = transaction {
+        com.maodouchat.server.db.AuthSessions.selectAll().where {
+            com.maodouchat.server.db.AuthSessions.id eq sessionId
+        }.firstOrNull()?.get(com.maodouchat.server.db.AuthSessions.signalDeviceId)
+    }
+
+    private fun sessionRevokedAt(sessionId: String): Long? = transaction {
+        com.maodouchat.server.db.AuthSessions.selectAll().where {
+            com.maodouchat.server.db.AuthSessions.id eq sessionId
+        }.firstOrNull()?.get(com.maodouchat.server.db.AuthSessions.revokedAt)
     }
 
     private fun insertIdentityKey(deviceId: Int, publicKeyBase64: String) {
@@ -201,6 +322,7 @@ class DeviceRegistryTest {
 
     private companion object {
         const val USER_ID = "device-user"
+        const val TEST_PASSWORD = "password123"
         val counter = AtomicInteger()
     }
 }

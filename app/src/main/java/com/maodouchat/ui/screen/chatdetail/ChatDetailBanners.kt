@@ -33,6 +33,8 @@ internal fun ChatDetailBannerStack(
     chatAiSurfacesVisible: Boolean,
 ) {
     val context = LocalContext.current
+// D10：身份死锁恢复卡片永远置顶——没有它用户既发不出加密消息也没有任何出口。
+DeviceIdentityResetBanner()
 if (state.pinnedMessages.isNotEmpty()) {
     PinnedMessagesBanner(
         pins = state.pinnedMessages,
