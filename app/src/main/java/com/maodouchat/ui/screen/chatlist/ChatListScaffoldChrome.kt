@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ChatFolderPolicy
+import com.maodouchat.navigation.ContactsCreateIntent
 import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
 
@@ -220,6 +221,7 @@ internal fun ChatListTopBar(
                             text = { Text(stringResource(R.string.contacts_start_group)) },
                             onClick = {
                                 onShowCreateMenuChange(false)
+                                ContactsCreateIntent.request(ContactsCreateIntent.Kind.NEW_GROUP)
                                 onNavigateToTab(MainTab.CONTACTS)
                             },
                             leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) }
@@ -228,6 +230,7 @@ internal fun ChatListTopBar(
                             text = { Text(stringResource(R.string.chat_create_channel)) },
                             onClick = {
                                 onShowCreateMenuChange(false)
+                                ContactsCreateIntent.request(ContactsCreateIntent.Kind.NEW_CHANNEL)
                                 onNavigateToTab(MainTab.CONTACTS)
                             },
                             leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) }

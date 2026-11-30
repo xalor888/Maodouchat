@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
+import com.maodouchat.navigation.ContactsCreateIntent
 import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.component.PinnedBottomNavMetrics
 
@@ -69,6 +70,7 @@ internal fun ChatListFab(
                     text = { Text(stringResource(R.string.contacts_start_group)) },
                     onClick = {
                         onShowCreateMenuChange(false)
+                        ContactsCreateIntent.request(ContactsCreateIntent.Kind.NEW_GROUP)
                         onNavigateToTab(MainTab.CONTACTS)
                     },
                     leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) }
@@ -77,6 +79,7 @@ internal fun ChatListFab(
                     text = { Text(stringResource(R.string.chat_create_channel)) },
                     onClick = {
                         onShowCreateMenuChange(false)
+                        ContactsCreateIntent.request(ContactsCreateIntent.Kind.NEW_CHANNEL)
                         onNavigateToTab(MainTab.CONTACTS)
                     },
                     leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) }

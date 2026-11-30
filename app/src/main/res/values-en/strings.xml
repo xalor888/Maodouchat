@@ -2119,6 +2119,7 @@
     <string name="global_search_empty_initial">Search decrypted messages on this device</string>
     <string name="global_search_ai_ready">Enter a natural-language query, then run AI search</string>
     <string name="global_search_empty_results">No relevant messages found</string>
+    <string name="global_search_empty_results_filtered">No matching %1$s. Try another keyword or filter.</string>
     <string name="global_search_recent_title">Recent searches</string>
     <string name="global_search_recent_clear">Clear</string>
     <string name="global_search_ai_consent_data">Cross-chat AI search processes a small set of locally recalled message excerpts for semantic ranking.</string>
