@@ -353,7 +353,7 @@
     <string name="chat_online">在线</string>
     <string name="chat_offline">离线</string>
     <string name="chat_scroll_to_latest">回到最新消息</string>
-    <string name="chat_draft_prefix">草稿</string>
+    <string name="chat_draft_prefix">草稿 · </string>
     <string name="chat_scheduled_list_preview">定时 %1$d 条待发送</string>
     <string name="chat_clear_draft">清除草稿</string>
     <string name="chat_draft_restored">已恢复上次编辑的草稿</string>
