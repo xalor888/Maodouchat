@@ -22,6 +22,7 @@ internal object AiArchiveScoring {
             val chatMessages = database.messageDao()
                 .getSearchableMessagesForChat(chatId, limit = 4_000)
                 .map { it.toDomain() }
+                .let(AiMessageWindow::chronological)
             val scored = ArchiveSuggestionScoring.score(chat.toDomain(), chatMessages, now) ?: continue
             val reason = AiArchiveReason.buildReason(context, scored.idleDays, scored.recent30)
             results += ArchiveSuggestion(chatId = chatId, score = scored.score, reason = reason)

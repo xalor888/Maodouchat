@@ -24,7 +24,7 @@ internal object AiProfileNarrative {
             database.messageDao().getSearchableMessagesForChat(chatId, limit = 200)
                 .map { it.toDomain() }
                 .filter { it.senderId != selfSenderId() }
-                .takeLast(AiProfileNarrativePolicy.MAX_CONTEXT_MESSAGES)
+                .let { AiMessageWindow.latestChronological(it, AiProfileNarrativePolicy.MAX_CONTEXT_MESSAGES) }
         }
         if (messages.isEmpty()) return ""
         val contextMessages = messages.mapNotNull { message ->

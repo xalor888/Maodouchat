@@ -28,7 +28,7 @@ internal object AiWeeklyReportGeneration {
                 .getSearchableMessagesForChat(chatId, limit = AiWeeklyReportPolicy.QUERY_LIMIT)
                 .map { it.toDomain() }
                 .filter { it.timestamp in weekStart until weekEnd }
-                .takeLast(AiWeeklyReportPolicy.MAX_REPORT_MESSAGES)
+                .let { AiMessageWindow.latestChronological(it, AiWeeklyReportPolicy.MAX_REPORT_MESSAGES) }
         }
         if (messages.isEmpty()) return null
         val contextMessages = messages.mapNotNull { message ->

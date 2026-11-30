@@ -44,8 +44,10 @@ internal object AiPrivacyConsentWrites {
             putBoolean(AiPrivacyKeys.scopedKey(AiPrivacyKeys.CONSENT, account.userId), false)
             putBoolean(AiPrivacyKeys.scopedKey(AiPrivacyKeys.USER_ENABLED, account.userId), false)
             putBoolean(AiPrivacyKeys.scopedKey(AiPrivacyKeys.LOCAL_SAFETY, account.userId), false)
+            putBoolean(AiPrivacyKeys.scopedKey(AiPrivacyKeys.AUTO_TRANSLATE, account.userId), false)
             remove(AiPrivacyKeys.scopedKey(AiPrivacyKeys.DISMISSED_SAFETY_IDS, account.userId))
         }
+        ImageOcrPreferences.setEnabled(context, false)
     }
 
     private fun putBoolean(context: Context, key: String, value: Boolean) {

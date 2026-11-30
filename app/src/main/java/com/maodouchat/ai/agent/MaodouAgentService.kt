@@ -95,7 +95,12 @@ object MaodouAgentService {
     fun approvePending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
-        val provider = LocalAiProviderStore.activeProvider(context) ?: return
+        val provider = LocalAiProviderStore.activeProvider(context)
+        if (provider == null || provider.apiKey.isBlank()) {
+            ballState.value = BallState.IDLE
+            errorMessage.value = LocalAiGateway.missingProviderMessage()
+            return
+        }
         runEngine(context, provider, approvedCall = pending.call)
     }
 

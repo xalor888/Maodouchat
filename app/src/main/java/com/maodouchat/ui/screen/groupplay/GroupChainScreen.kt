@@ -64,6 +64,11 @@ class GroupChainViewModel(application: Application, savedStateHandle: SavedState
                     }
                 }
             }
+        } else {
+            _uiState.value = _uiState.value.copy(
+                loading = false,
+                error = text(R.string.group_play_load_failed),
+            )
         }
     }
 

@@ -43,7 +43,7 @@ object AiEmotionReply {
             // 目标会话不在最新窗口时取不到上下文，情绪检测与回复生成失真（同 8.48 分类器修复）
             database.messageDao().getSearchableMessagesForChat(chatId, limit = MAX_CONTEXT_MESSAGES)
                 .map { it.toDomain() }
-                .takeLast(MAX_CONTEXT_MESSAGES)
+                .let { AiMessageWindow.latestChronological(it, MAX_CONTEXT_MESSAGES) }
         }
         val plainTexts = messages.map { it.parsedContent() }
         val emotion = detectEmotion(plainTexts)
