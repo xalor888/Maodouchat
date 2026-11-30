@@ -10,6 +10,7 @@
 - 覆盖：**6 / 12 个功能簇**（登录、会话列表、聊天详情、群聊、设置、搜索）；实际点测 **约 78 个功能点**
 - 待测范围（`docs/feature-inventory.md` 中标注「完整 / 基本完整」的条目）：**约 178 条**（172 条「完整」+ 3 条「基本完整」+ 3 条「完整*」）
 - 确认缺陷：**10 条**（P0 崩溃/数据丢失 3 条、P1 主路径不可用 3 条、P2 体验缺陷 4 条）
+- 修复进度：**4 条已修**（D4 / D7 / D8 / D9，均已合并到 main），**6 条未修**（D1 / D2 / D3 / D5 / D6 / D10）
 - 存疑：**2 条**（复现不稳定，未计入主清单）
 - 未覆盖：6 个功能簇（通话、群玩、AI、锁屏/密聊、通讯录交互、发现），原因见文末
 
@@ -92,6 +93,7 @@
 #### D4 · 会话列表「+」菜单里的「Start group chat / New channel」都只是跳到通讯录 Tab，不打开对应创建页
 
 - **严重度**：P1 · 主路径不可用（入口语义与行为不符，用户找不到建群/建频道页）
+- **状态**：✅ **已修复** — PR #2300（`9e921e99f`）在两份实现里都补上了 `ContactsCreateIntent.request(NEW_GROUP / NEW_CHANNEL)`；回归测试 `ChatListFabRoutingTest` 已转 **GREEN**
 - **位置**：`app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListFab.kt:64-80`（三处 `onClick` 都只有 `onNavigateToTab(MainTab.CONTACTS)`）；同一逻辑在 `app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListScaffoldChrome.kt:186-200` 重复一份
 - **复现**：
   1. 在 Chats 页点右上角 `+`
@@ -155,6 +157,7 @@
 #### D8 · 附件菜单发送后不自动收起
 
 - **严重度**：P2 · 体验缺陷（遮挡消息区，需手动关闭）
+- **状态**：✅ **已修复** — PR #2300（`9e921e99f`）
 - **位置**：未定位（`ChatDetailComposer.kt:155` 的 `showAttachMenu` 状态在发送回调中未复位）
 - **复现**：
   1. 进入单聊 → 点 `+` → `Image` → 选图 → `Send`
@@ -167,6 +170,7 @@
 #### D9 · 全局搜索的类型筛选（Images / Files）结果为空时无空态文案
 
 - **严重度**：P2 · 体验缺陷（用户无法区分「无结果」与「页面卡死/加载中」）
+- **状态**：✅ **已修复** — PR #2300（`9e921e99f`）为带筛选的空结果补了空态（`GlobalSearchEmptyText.kt`）
 - **位置**：未定位（全局搜索分页结果为空的分支缺少空态 Composable；已有文案 `chat_search_no_results` / `chat_semantic_search_no_results` 未被该分支使用）
 - **复现**：
   1. Chats → 搜索图标进全局搜索
@@ -175,6 +179,22 @@
 - **期望**：任何类型筛选无结果时都显示空态，例如 `No matching images` / `No matching files`
 - **实际**：`Images` 整页纯空白、无任何文字；`Files` 同样纯空白。只有 `All` 分支有空态 `No relevant messages found`
 - **证据**：`/tmp/md/audit/R05-images-empty.png`（Images 空态，整页空白）、`/tmp/md/audit/R08-images-nohit.png`（Images + 无命中查询，仍空白）、`/tmp/md/audit/R09-files-empty.png`（Files 同样空白）、对照 `/tmp/md/audit/R07-all-nohit.png`（All 显示 `No relevant messages found`）；早期证据 `/tmp/md/audit/B41-images-filter.png`、`/tmp/md/audit/B40-searchresults.png`、`/tmp/md/audit/B42-images-empty-query.png`
+
+---
+
+## 已排除的误报（保留排查记录，防止后人重复踩坑）
+
+### X1 · 「发送失败的图片气泡渲染成空会话列表占位 UI」——**误报，非缺陷**
+
+- **曾被当成**：图片消息气泡里出现了 `No chats yet` / `Add friend or scan a code to start your first encrypted chat` / `Add contact` + `Scan`，看起来像把聊天列表的空态 Composable 误用成了图片占位符（P1，功能不可用）
+- **排查结论**：**气泡渲染是正确的**——它显示的就是我选中的那张图片本身
+- **证据链**：
+  1. `/tmp/md/audit/R24-after-send.png`：气泡内是 `No chats yet` 卡片 + 右下角 `Send failed`
+  2. `/tmp/md/audit/R26-picker.png`：重新打开同一个相册选图器，`Recent` 九宫格里全是审计过程中留在设备上的 **App 截图**——包括登录页（还带着输入到一半的 `a@test.local`）、注册页、以及**一张内容就是 `No chats yet` 空会话列表**的截图
+  3. 也就是说，我选中的那张「照片」本身就是一张 App 截图，气泡如实渲染了它
+- **为什么容易误判**：审计设备 `/sdcard/Pictures` 里混入了大量 App 自身截图，选图时从缩略图分辨不出内容；再加上该消息同时处于 `Send failed` 状态，视觉上很像「占位 UI 错乱」
+- **如何避免**：真机验证图片气泡时，必须先把一张**内容已知且唯一**的测试图推入相册（本次的 `audit-test.jpg` / `audit-test.png`），不要用设备上来源不明的截图
+- **结论**：不计入缺陷清单，D1–D10 编号不变
 
 ---
 

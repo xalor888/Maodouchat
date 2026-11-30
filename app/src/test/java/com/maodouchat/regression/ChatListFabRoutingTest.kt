@@ -1,7 +1,6 @@
 package com.maodouchat.regression
 
 import java.io.File
-import org.junit.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,17 +13,20 @@ import kotlin.test.assertTrue
  * 期望行为：`Start group chat` 应直接打开建群页（选成员 + 填群名）；
  * `New channel` 应直接打开建频道页。两者都不该只是 `onNavigateToTab(MainTab.CONTACTS)`。
  *
- * 现状（main @ 5675ce01b）：`ChatListFab.kt` 三个 DropdownMenuItem 的 onClick
+ * 缺陷点（main @ 5675ce01b）：`ChatListFab.kt` 三个 DropdownMenuItem 的 onClick
  * 全是 `onNavigateToTab(MainTab.CONTACTS)`；`ChatListScaffoldChrome.kt` 重复同一份逻辑。
  *
  * 真机复现：Chats → 右上 `+` → `Start group chat` → 落到 Contacts 列表而非建群页。
  * 证据 `/tmp/md/audit/B47-newgroup.png`、`B48-contacts.png`。
  *
  * 为什么用源码文本断言而不是运行时断言：这两个 Composable 的导航目标是内联 lambda，
- * 单测环境（无 Robolectric UI 树）拿不到点击后的落点；而「所有菜单项指向同一个 Tab」
- * 本来就是源码属性，与 `ClientArchitectureTest` 用文本断言同一条思路，不引入新依赖。
+ * 单测环境（无 Robolectric UI 树）拿不到点击后的落点。
  *
- * 修复后删掉本文件里的 `@Ignore` 即可让它们转绿。
+ * **断言的是行为，不是实现**：修法可以多样（独立建群页 / 弹对话框 / 先发事件再跳 Tab），
+ * 只要「Start group chat / New channel 在跳 Tab 之前先发出了对应的创建意图」即可。
+ * 最初版本断言「onNavigateToTab(CONTACTS) 出现次数 < 3」，那是实现细节——
+ * PR #2300 用 `ContactsCreateIntent.request(...)` + 跳 Tab 的正确方式修好了，
+ * 却仍被那个断言判红（假红）。已改为意图断言。
  */
 class ChatListFabRoutingTest {
 
@@ -45,33 +47,55 @@ class ChatListFabRoutingTest {
     private val fab = "app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListFab.kt"
     private val chrome = "app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListScaffoldChrome.kt"
 
-    /** 统计某个文件里 `onNavigateToTab(MainTab.CONTACTS)` 出现次数。 */
-    private fun contactsTabNavigations(text: String): Int =
-        Regex(Regex.escape("onNavigateToTab(MainTab.CONTACTS)")).findAll(text).count()
-
-    @Ignore("D4 未修复：+ 菜单三项全部 onNavigateToTab(MainTab.CONTACTS)")
-    @Test
-    fun `ChatListFab create menu does not route every item to contacts tab`() {
-        val count = contactsTabNavigations(source(fab))
-        assertTrue(
-            count < 3,
-            "$fab 里有 $count 处 onNavigateToTab(MainTab.CONTACTS)。" +
-                "缺陷 D4：Add contact / Start group chat / New channel 三项全部只切 Tab，" +
-                "Start group chat 应直接进建群页、New channel 应直接进建频道页",
-        )
+    /**
+     * 取某个 `DropdownMenuItem(...)` 块的源码：
+     * 从 `R.string.<labelRes>` 锚点向前找 `DropdownMenuItem(`，再按括号配对取到收尾。
+     */
+    private fun menuItemBlock(text: String, labelRes: String): String {
+        val anchor = text.indexOf("R.string.$labelRes")
+        assertTrue(anchor >= 0, "找不到菜单项 $labelRes（入口被删了？）")
+        val start = text.lastIndexOf("DropdownMenuItem(", anchor)
+        assertTrue(start >= 0, "$labelRes 不在 DropdownMenuItem 里")
+        var depth = 0
+        var i = start + "DropdownMenuItem".length
+        while (i < text.length) {
+            when (text[i]) {
+                '(' -> depth++
+                ')' -> {
+                    depth--
+                    if (depth == 0) return text.substring(start, i + 1)
+                }
+            }
+            i++
+        }
+        throw AssertionError("$labelRes 的 DropdownMenuItem 块没有闭合")
     }
 
-    @Ignore("D4 未修复：+ 菜单三项全部 onNavigateToTab(MainTab.CONTACTS)")
+    private val menuSources = listOf(fab, chrome)
+
     @Test
-    fun `ChatListScaffoldChrome create menu does not route every item to contacts tab`() {
-        val count = contactsTabNavigations(source(chrome))
-        assertTrue(
-            count < 3,
-            "$chrome 里有 $count 处 onNavigateToTab(MainTab.CONTACTS)，与 $fab 是同一份重复逻辑（缺陷 D4）",
-        )
+    fun `start group chat requests a new group intent`() {
+        menuSources.forEach { path ->
+            val block = menuItemBlock(source(path), "contacts_start_group")
+            assertTrue(
+                block.contains("ContactsCreateIntent.Kind.NEW_GROUP"),
+                "$path 的 Start group chat 必须发出 ContactsCreateIntent.Kind.NEW_GROUP，" +
+                    "否则点了只会落到通讯录列表（缺陷 D4）。实际块：\n$block",
+            )
+        }
     }
 
-    @Ignore("D4 未修复：+ 菜单三项全部 onNavigateToTab(MainTab.CONTACTS)")
+    @Test
+    fun `new channel requests a new channel intent`() {
+        menuSources.forEach { path ->
+            val block = menuItemBlock(source(path), "chat_create_channel")
+            assertTrue(
+                block.contains("ContactsCreateIntent.Kind.NEW_CHANNEL"),
+                "$path 的 New channel 必须发出 ContactsCreateIntent.Kind.NEW_CHANNEL（缺陷 D4）。实际块：\n$block",
+            )
+        }
+    }
+
     @Test
     fun `start group chat entry exists in both menu implementations`() {
         // 防止「修 D4 时直接把菜单项删掉」这种假修复：入口必须还在，只是目标要改。
@@ -83,7 +107,6 @@ class ChatListFabRoutingTest {
         }
     }
 
-    @Ignore("D4 未修复：+ 菜单三项全部 onNavigateToTab(MainTab.CONTACTS)")
     @Test
     fun `both menu implementations stay in sync on item count`() {
         // 两份重复实现最容易出现「只改了一份」。这里冻结菜单项数量一致。
