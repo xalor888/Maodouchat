@@ -1073,6 +1073,7 @@ class SemanticsAuditTest {
                 onPasteFromClipboard = {},
                 onSendVideo = {},
                 onSendFile = {},
+                onSendCamera = {},
                 onSendGif = {},
                 onSendSticker = {},
                 onSendLocation = {},
@@ -1090,7 +1091,7 @@ class SemanticsAuditTest {
                 onDismiss = {},
             )
         }
-        // 实测 13 个可点击（图片/阅后即焚/剧透/剪贴板/视频/文件/语音/位置/实时位置/
+        // 实测 14 个可点击（图片/阅后即焚/剧透/剪贴板/视频/文件/拍照/语音/位置/实时位置/
         // 定时/短语/名片/静音）；阈值取下界 10。
         assertClean("chatdetail-attach", minClickables = 10, minHeadings = 0)
     }
