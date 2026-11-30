@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -56,6 +58,14 @@ import com.maodouchat.util.HapticGate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+/**
+ * 滑动触发阈值：行宽的 45%。
+ *
+ * TG `ui/DialogsActivity.java:2682` 的 `getSwipeThreshold` 返回 `0.45f`，ItemTouchHelper 把它乘在
+ * **item 宽度**上（即整行宽度），不是滑动动作块的宽度。
+ */
+private const val SWIPE_THRESHOLD_RATIO = 0.45f
 
 /**
  * Telegram-style swipeable chat row with Material 3 semantic colors:
@@ -85,8 +95,14 @@ fun SwipeableChatItem(
     val rightActionCount = if (onToggleRead != null) 2 else 1
     val openRightRevealPx = actionWidthPx * rightActionCount
     val openLeftRevealPx = actionWidthPx * 3f
-    val settleThreshold = actionWidthPx * 0.45f
     val fullDeleteThreshold = openLeftRevealPx * 0.92f
+    // 行宽（px）：触发阈值以行宽为基准，与 TG 的 ItemTouchHelper 同一口径。
+    var rowWidthPx by remember { mutableIntStateOf(0) }
+
+    fun settleThresholdPx(): Float {
+        val width = rowWidthPx
+        return if (width > 0) width * SWIPE_THRESHOLD_RATIO else actionWidthPx * SWIPE_THRESHOLD_RATIO
+    }
 
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -151,10 +167,11 @@ fun SwipeableChatItem(
                 onDragEnd = {
                     dragSnapJob?.cancel()
                     val x = offset.value
+                    val threshold = settleThresholdPx()
                     when {
                         x <= -fullDeleteThreshold -> fireAndClose { latestOnDelete() }
-                        x < -settleThreshold -> settle(-openLeftRevealPx)
-                        x > settleThreshold -> settle(openRightRevealPx)
+                        x < -threshold -> settle(-openLeftRevealPx)
+                        x > threshold -> settle(openRightRevealPx)
                         else -> close()
                     }
                     crossedSettleThreshold = false
@@ -172,7 +189,7 @@ fun SwipeableChatItem(
                 )
                 dragSnapJob?.cancel()
                 dragSnapJob = scope.launch { offset.snapTo(next) }
-                val crossed = abs(next) >= settleThreshold
+                val crossed = abs(next) >= settleThresholdPx()
                 if (crossed && !crossedSettleThreshold) {
                     HapticGate.perform(context, haptic, HapticFeedbackType.TextHandleMove)
                     latestOnOpenStateChange?.invoke(true)
@@ -187,6 +204,7 @@ fun SwipeableChatItem(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .onSizeChanged { rowWidthPx = it.width }
             .then(swipeModifier)
     ) {
         // Right-side actions (revealed on left swipe)
