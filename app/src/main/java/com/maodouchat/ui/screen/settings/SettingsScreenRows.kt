@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.maodouchat.ui.component.mochi.MaodouLeadingIconTile
 import com.maodouchat.ui.component.mochi.MaodouListCard
 import com.maodouchat.ui.component.mochi.MaodouListRow
 import com.maodouchat.ui.theme.MaodouDesign
@@ -39,8 +40,19 @@ internal fun SettingsItem(
         subtitle = subtitle,
         value = value,
         statusText = statusText,
-        leadingIcon = icon,
-        leadingIconTint = if (isDestructive) MaterialTheme.colorScheme.error else iconTint,
+        // TG：SettingsActivity.java:1174 行图标 24×24dp、:1194 图标块 28×28dp。
+        // mochi 封装层的默认是「图标块 32dp / 图标 18dp」（MaodouLeadingIconTile 的默认值），
+        // 那层正被 Mochi 推广波次改动，这里在设置页调用点显式覆盖成 TG 的尺寸。
+        leading = icon?.let { vector ->
+            {
+                MaodouLeadingIconTile(
+                    icon = vector,
+                    tint = if (isDestructive) MaterialTheme.colorScheme.error else iconTint,
+                    size = MaodouDesign.Size.settingsLeadingTileSize,
+                    iconSize = MaodouDesign.Size.settingsLeadingIconSize,
+                )
+            }
+        },
         destructive = isDestructive,
         chevron = !isDestructive,
         onClick = onClick,
