@@ -2487,6 +2487,9 @@
     <string name="group_play_poll_option_hint">Option %1$d</string>
     <string name="group_play_poll_add_option">+ Add option</string>
     <string name="group_play_poll_multi">Multiple choice</string>
+    <string name="group_play_poll_end">End poll</string>
+    <string name="group_play_poll_ended">Poll ended</string>
+    <string name="group_play_close_failed">Couldn\'t end it</string>
     <string name="group_play_poll_anonymous">Anonymous</string>
     <string name="group_play_poll_create">Create poll</string>
     <string name="group_play_poll_vote">Vote</string>

@@ -2459,6 +2459,9 @@
     <string name="group_play_poll_option_hint">选项 %1$d</string>
     <string name="group_play_poll_add_option">+ 添加选项</string>
     <string name="group_play_poll_multi">多选</string>
+    <string name="group_play_poll_end">结束投票</string>
+    <string name="group_play_poll_ended">投票已结束</string>
+    <string name="group_play_close_failed">结束失败</string>
     <string name="group_play_poll_anonymous">匿名</string>
     <string name="group_play_poll_create">创建投票</string>
     <string name="group_play_poll_vote">参与投票</string>

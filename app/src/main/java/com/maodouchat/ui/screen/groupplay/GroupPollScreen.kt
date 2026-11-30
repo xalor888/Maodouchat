@@ -68,6 +68,10 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
 
     private val _uiState = MutableStateFlow(GroupPollUiState())
     val uiState: StateFlow<GroupPollUiState> = _uiState.asStateFlow()
+    private val _closablePollIds = MutableStateFlow<Set<String>>(emptySet())
+    val closablePollIds: StateFlow<Set<String>> = _closablePollIds.asStateFlow()
+    private val _closingPollId = MutableStateFlow<String?>(null)
+    val closingPollId: StateFlow<String?> = _closingPollId.asStateFlow()
     // 1.314：i18n —— 用资源字符串替代硬编码中文错误文案
 
     init {
@@ -104,8 +108,26 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
                 _uiState.value = _uiState.value.copy(loading = false, error = localizedString(R.string.group_play_load_failed))
                 return@launch
             }
+            _closablePollIds.value = parseClosablePollIds(resp.body)
             _uiState.value = _uiState.value.copy(loading = false, polls = polls)
         }
+    }
+
+    /** PollDto 带 creatorId，但共享的 PollListItem 不含；这里只为本页解析“我创建的”。 */
+    private fun parseClosablePollIds(body: String): Set<String> {
+        val me = com.maodouchat.session.CurrentSession.ownerUserId()
+        if (me.isBlank()) return emptySet()
+        return runCatching {
+            val array = org.json.JSONArray(body)
+            buildSet {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    if (item.optString("creatorId") == me) {
+                        item.optString("id").takeIf(String::isNotBlank)?.let(::add)
+                    }
+                }
+            }
+        }.getOrDefault(emptySet())
     }
 
     fun updateQuestion(q: String) {
@@ -193,6 +215,26 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
             }
         }
     }
+
+    fun closePoll(pollId: String) {
+        if (_closingPollId.value != null) return
+        _closingPollId.value = pollId
+        viewModelScope.launch {
+            val resp = GroupPlayHttp.post(authToken(), "/api/polls/$pollId/close", "{}")
+            _closingPollId.value = null
+            if (resp.ok) {
+                _uiState.value = _uiState.value.copy(
+                    notice = localizedString(R.string.group_play_poll_ended),
+                    error = null,
+                )
+                refresh()
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    error = resp.errorText ?: localizedString(R.string.group_play_close_failed),
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -202,6 +244,8 @@ fun GroupPollScreen(
     viewModel: GroupPollViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val closablePollIds by viewModel.closablePollIds.collectAsStateWithLifecycle()
+    val closingPollId by viewModel.closingPollId.collectAsStateWithLifecycle()
 
 
     Scaffold(
@@ -328,7 +372,10 @@ fun GroupPollScreen(
                 PollCard(
                     poll = poll,
                     voting = state.votingPollId == poll.id,
-                    onVote = { indexes -> viewModel.vote(poll.id, indexes) }
+                    onVote = { indexes -> viewModel.vote(poll.id, indexes) },
+                    canClose = poll.id in closablePollIds,
+                    closing = closingPollId == poll.id,
+                    onClose = { viewModel.closePoll(poll.id) },
                 )
                 HorizontalDivider()
             }
@@ -337,12 +384,28 @@ fun GroupPollScreen(
 }
 
 @Composable
-private fun PollCard(poll: PollListItem, voting: Boolean, onVote: (List<Int>) -> Unit) {
+private fun PollCard(
+    poll: PollListItem,
+    voting: Boolean,
+    onVote: (List<Int>) -> Unit,
+    canClose: Boolean,
+    closing: Boolean,
+    onClose: () -> Unit,
+) {
     var pendingSelection by remember(poll.id, poll.myVotes) { mutableStateOf(poll.myVotes.toSet()) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             Text(poll.question, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             if (poll.closed) Text(stringResource(R.string.group_play_closed), color = MaterialTheme.colorScheme.outline)
+            else if (canClose) {
+                TextButton(onClick = onClose, enabled = !closing) {
+                    if (closing) {
+                        CircularProgressIndicator(modifier = Modifier.width(16.dp).height(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.group_play_poll_end))
+                    }
+                }
+            }
         }
         poll.options.forEachIndexed { index, option ->
             val count = poll.counts.getOrElse(index) { 0 }
