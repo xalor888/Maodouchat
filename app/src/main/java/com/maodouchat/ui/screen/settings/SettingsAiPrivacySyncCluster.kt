@@ -67,7 +67,7 @@ internal fun AiPrivacySettingsViewModel.refresh() {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = SettingsServerErrorText.localize(error.message, R.string.error_operation_failed) { id -> text(id) },
+                        errorMessage = SettingsServerErrorText.localize(error, R.string.error_operation_failed) { id -> text(id) },
                     )
                 }
             }

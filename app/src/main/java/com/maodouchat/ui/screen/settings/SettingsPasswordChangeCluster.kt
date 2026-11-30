@@ -98,7 +98,7 @@ fun SettingsViewModel.changePassword(old: String, new: String, confirm: String, 
                         expectedUserId = ownerUserId,
                     )
                     ) {
-                        _uiState.update { it.copy(isSaving = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_password_change_failed) { id -> text(id) }) }
+                        _uiState.update { it.copy(isSaving = false, errorMessage = SettingsServerErrorText.localize(error, R.string.settings_password_change_failed) { id -> text(id) }) }
                     }
                 }
             )
@@ -118,7 +118,7 @@ fun SettingsViewModel.changePassword(old: String, new: String, confirm: String, 
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_password_change_failed) { id -> text(id) },
+                        errorMessage = SettingsServerErrorText.localize(error, R.string.settings_password_change_failed) { id -> text(id) },
                     )
                 }
             }

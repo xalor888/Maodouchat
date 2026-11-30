@@ -59,7 +59,7 @@ internal class SettingsBlockedUsersController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(ownerUserId)) return@fold
-                        updateState { it.copy(isLoadingBlockedUsers = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_blocked_load_failed) { id -> text(id) }) }
+                        updateState { it.copy(isLoadingBlockedUsers = false, errorMessage = SettingsServerErrorText.localize(error, R.string.settings_blocked_load_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -102,7 +102,7 @@ internal class SettingsBlockedUsersController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(ownerUserId)) return@fold
-                        updateState { it.copy(isUpdatingBlockedUsers = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.chat_unblock_failed) { id -> text(id) }) }
+                        updateState { it.copy(isUpdatingBlockedUsers = false, errorMessage = SettingsServerErrorText.localize(error, R.string.chat_unblock_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {

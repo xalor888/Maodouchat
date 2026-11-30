@@ -92,7 +92,7 @@ internal fun SettingsTotpSection(userId: String) {
                         .onFailure { totpMessage = totpLoadFailedMessage }
                 },
                 onFailure = {
-                    if (isCurrentTotpOwner(ownerUserId)) totpMessage = SettingsServerErrorText.localize(it.message, totpLoadFailedMessage, knownServerErrorStrings)
+                    if (isCurrentTotpOwner(ownerUserId)) totpMessage = SettingsServerErrorText.localize(it, totpLoadFailedMessage, knownServerErrorStrings)
                 }
             )
         } finally {
@@ -214,7 +214,7 @@ internal fun SettingsTotpSection(userId: String) {
                                     totpCodeInput = ""
                                     totpMessage = totpEnabledMessage
                                 }.onFailure {
-                                    totpMessage = SettingsServerErrorText.localize(it.message, totpConfirmFailedMessage, knownServerErrorStrings)
+                                    totpMessage = SettingsServerErrorText.localize(it, totpConfirmFailedMessage, knownServerErrorStrings)
                                 }
                             } finally {
                                 if (isCurrentTotpOwner(ownerUserId)) totpBusy = false
@@ -260,7 +260,7 @@ internal fun SettingsTotpSection(userId: String) {
                                         }
                                         .onFailure { totpMessage = totpSetupFailedMessage }
                                 }.onFailure {
-                                    totpMessage = SettingsServerErrorText.localize(it.message, totpSetupFailedMessage, knownServerErrorStrings)
+                                    totpMessage = SettingsServerErrorText.localize(it, totpSetupFailedMessage, knownServerErrorStrings)
                                 }
                             } finally {
                                 if (isCurrentTotpOwner(ownerUserId)) totpBusy = false
@@ -304,7 +304,7 @@ internal fun SettingsTotpSection(userId: String) {
                                             totpCodeInput = ""
                                             totpMessage = totpDisabledMessage
                                         }.onFailure {
-                                            totpMessage = SettingsServerErrorText.localize(it.message, totpDisableFailedMessage, knownServerErrorStrings)
+                                            totpMessage = SettingsServerErrorText.localize(it, totpDisableFailedMessage, knownServerErrorStrings)
                                         }
                                     } finally {
                                         if (isCurrentTotpOwner(ownerUserId)) totpBusy = false

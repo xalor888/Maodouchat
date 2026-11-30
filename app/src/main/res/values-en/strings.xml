@@ -2882,6 +2882,9 @@
     <string name="settings_server_error_rate_limited">Too many requests. Please try again later.</string>
     <string name="settings_server_error_account_state">Account state is unavailable</string>
     <string name="settings_server_error_account_locked">Account temporarily locked, try again later</string>
+    <string name="settings_server_error_wrong_password">Incorrect password</string>
+    <string name="settings_server_error_totp_invalid">The verification code is incorrect or has expired</string>
+    <string name="settings_server_error_maintenance">The server is under maintenance, please try again later</string>
     <!-- Residual Chinese in the UI -->
     <string name="chat_export_share_text">Chat history export</string>
     <string name="secret_code_launcher_restored">Launcher icon restored</string>

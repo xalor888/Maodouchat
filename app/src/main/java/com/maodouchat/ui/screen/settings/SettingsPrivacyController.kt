@@ -94,7 +94,7 @@ internal class SettingsPrivacyController(
                 onFailure = { error ->
                     if (!settingsRepository.isCurrent(session)) return@fold
                     updateState {
-                        it.copy(errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_privacy_load_failed) { id -> text(id) })
+                        it.copy(errorMessage = SettingsServerErrorText.localize(error, R.string.settings_privacy_load_failed) { id -> text(id) })
                     }
                 },
             )
@@ -241,7 +241,7 @@ internal class SettingsPrivacyController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(privacyOwnerUserId)) return@fold
-                        updateState { it.copy(isSavingPrivacy = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_privacy_save_failed) { id -> text(id) }) }
+                        updateState { it.copy(isSavingPrivacy = false, errorMessage = SettingsServerErrorText.localize(error, R.string.settings_privacy_save_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {

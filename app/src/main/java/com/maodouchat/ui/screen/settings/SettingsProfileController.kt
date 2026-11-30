@@ -71,7 +71,7 @@ internal class SettingsProfileController(
                                 isSaving = false,
                                 errorMessage = text(
                                     R.string.status_save_failed,
-                                    SettingsServerErrorText.localize(error.message, R.string.call_unknown_error) { id -> text(id) }
+                                    SettingsServerErrorText.localize(error, R.string.call_unknown_error) { id -> text(id) }
                                 )
                             )
                         }
@@ -113,7 +113,7 @@ internal class SettingsProfileController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(profileOwnerUserId)) return@fold
-                        updateState { it.copy(isSaving = false, errorMessage = text(R.string.settings_profile_save_failed, SettingsServerErrorText.localize(error.message, R.string.call_unknown_error) { id -> text(id) })) }
+                        updateState { it.copy(isSaving = false, errorMessage = text(R.string.settings_profile_save_failed, SettingsServerErrorText.localize(error, R.string.call_unknown_error) { id -> text(id) })) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -164,7 +164,7 @@ internal class SettingsProfileController(
                         },
                         onFailure = { error ->
                             if (!isCurrentOwner(uploadOwnerUserId)) return@fold
-                            updateState { it.copy(isUploading = false, errorMessage = text(R.string.settings_upload_failed, SettingsServerErrorText.localize(error.message, R.string.call_unknown_error) { id -> text(id) })) }
+                            updateState { it.copy(isUploading = false, errorMessage = text(R.string.settings_upload_failed, SettingsServerErrorText.localize(error, R.string.call_unknown_error) { id -> text(id) })) }
                         }
                     )
                 } else if (isCurrentOwner(uploadOwnerUserId)) {
@@ -220,7 +220,7 @@ internal class SettingsProfileController(
                                 isUploading = false,
                                 errorMessage = text(
                                     R.string.settings_avatar_remove_failed,
-                                    SettingsServerErrorText.localize(error.message, R.string.call_unknown_error) { id -> text(id) }
+                                    SettingsServerErrorText.localize(error, R.string.call_unknown_error) { id -> text(id) }
                                 )
                             )
                         }
