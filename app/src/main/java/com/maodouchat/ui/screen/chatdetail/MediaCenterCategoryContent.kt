@@ -58,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.ui.component.FullscreenMediaGalleryDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 
 @Composable
@@ -72,6 +73,9 @@ internal fun MediaCenterCategoryContent(
     var searchExpanded by rememberSaveable(category) { mutableStateOf(false) }
     var previewMessage by remember { mutableStateOf<Message?>(null) }
     var exportTarget by remember { mutableStateOf<Message?>(null) }
+    val galleryMessages = remember(state.items, searchQuery) {
+        state.items.filter { it.category == MediaCenterCategory.MEDIA && (searchQuery.isBlank() || mediaCenterItemMatches(it, searchQuery)) }.map { it.message }
+    }
     val context = LocalContext.current
     val secretExportBlocked = stringResource(R.string.secret_chat_media_export_blocked)
     val exportSaved = stringResource(R.string.media_export_saved)
@@ -156,33 +160,12 @@ internal fun MediaCenterCategoryContent(
     }
 
     previewMessage?.let { msg ->
-        MediaCenterImageViewer(
-            message = msg,
+        FullscreenMediaGalleryDialog(
+            initialMessage = msg,
+            mediaMessages = galleryMessages,
+            senderNameFor = { "" },
+            isSecretChat = state.isSecretChat,
             onDismiss = { previewMessage = null },
-            secretChatId = if (state.isSecretChat) viewModel.chatId else null,
-            currentUserId = com.maodouchat.session.CurrentSession.ownerUserId(),
-            onSave = {
-                viewModel.saveMessageMedia(msg) { res ->
-                    val text = when (res) {
-                        is MediaExportResult.SecretBlocked -> secretExportBlocked
-                        is MediaExportResult.Success -> exportSaved
-                        is MediaExportResult.Failure -> exportSaveFailed
-                    }
-                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-                }
-            },
-            onShare = {
-                viewModel.shareMessageMedia(msg, shareMedia) { res ->
-                    val text = when (res) {
-                        is MediaExportResult.SecretBlocked -> secretExportBlocked
-                        is MediaExportResult.Success -> null
-                        is MediaExportResult.Failure -> exportShareFailed
-                    }
-                    if (text != null) {
-                        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
         )
     }
 
