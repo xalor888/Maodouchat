@@ -407,7 +407,10 @@
     <string name="chat_quick_react">Quick react with a heart</string>
     <string name="chat_forward_selected" tools:ignore="PluralsCandidate">Forward %1$d messages to</string>
     <string name="chat_delete_selected_title">Delete selected messages</string>
-    <string name="chat_delete_selected_message" tools:ignore="PluralsCandidate">Delete the selected %1$d messages from this device? This will not recall them from other devices.</string>
+    <plurals name="chat_delete_selected_message">
+        <item quantity="one">Delete the selected %1$d message from this device? This will not recall it from other devices.</item>
+        <item quantity="other">Delete the selected %1$d messages from this device? This will not recall them from other devices.</item>
+    </plurals>
     <string name="chat_batch_delete_skipped_others" tools:ignore="PluralsCandidate">%1$d messages from others will not be deleted</string>
     <string name="chat_batch_delete_capped" tools:ignore="PluralsCandidate">Over 60 messages; only 60 deleted now, delete the remaining %1$d again</string>
     <plurals name="chat_batch_delete_done">

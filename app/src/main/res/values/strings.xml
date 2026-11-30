@@ -397,7 +397,9 @@
     <string name="chat_quick_react">快捷回应红心</string>
     <string name="chat_forward_selected">转发 %1$d 条消息到</string>
     <string name="chat_delete_selected_title">删除所选消息</string>
-    <string name="chat_delete_selected_message">确定从本机删除所选的 %1$d 条消息吗？此操作不会撤回对方设备上的消息。</string>
+    <plurals name="chat_delete_selected_message">
+        <item quantity="other">确定从本机删除所选的 %1$d 条消息吗？此操作不会撤回对方设备上的消息。</item>
+    </plurals>
     <string name="chat_batch_delete_skipped_others">另有 %1$d 条他人的消息不会被删除</string>
     <string name="chat_batch_delete_capped">超过 60 条，本次仅删除 60 条，其余 %1$d 条请再次删除</string>
     <plurals name="chat_batch_delete_done">
