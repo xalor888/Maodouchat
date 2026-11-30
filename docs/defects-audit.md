@@ -9,7 +9,7 @@
 
 - 覆盖：**6 / 12 个功能簇**（登录、会话列表、聊天详情、群聊、设置、搜索）；实际点测 **约 78 个功能点**
 - 待测范围（`docs/feature-inventory.md` 中标注「完整 / 基本完整」的条目）：**约 178 条**（172 条「完整」+ 3 条「基本完整」+ 3 条「完整*」）
-- 确认缺陷：**10 条**（P0 崩溃/数据丢失 3 条、P1 主路径不可用 3 条、P2 体验缺陷 4 条）
+- 确认缺陷：**11 条**（P0 崩溃/数据丢失 3 条、P1 主路径不可用 4 条、P2 体验缺陷 4 条）
 - 存疑：**2 条**（复现不稳定，未计入主清单）
 - 未覆盖：6 个功能簇（通话、群玩、AI、锁屏/密聊、通讯录交互、发现），原因见文末
 
@@ -83,6 +83,11 @@
 - **期望**：PNG 与 JPEG 都能作为图片发送（PNG 魔数 `89 50 4E 47`）
 - **实际**：PNG 被拒，顶部灰条 `The file content does not match the selected media type`，消息显示红色感叹号；同流程选 JPEG 则正常发出
 - **证据**：`/tmp/md/audit/B29-state.png`（PNG 报错）、`/tmp/md/audit/B35-jpegsent.png`（JPEG 成功对照）
+- **二次复现（2026-11-30 09:40，独立账号）**：`/tmp/md/audit/R24-after-send.png`。logcat 原文：
+  `W ChatDetailViewModel: com.maodouchat.domain.messaging.AttachmentCryptoException: UNSUPPORTED_MEDIA_CONTENT`
+  `at com.maodouchat.attachment.AttachmentContentInspectorKt.validateAttachmentContent(AttachmentContentInspector.kt:25)`
+  `at com.maodouchat.attachment.DefaultAttachmentPreparationService.prepare-BWLJW6A(AttachmentPreparationService.kt:53)`
+- **附带发现（同一张截图）**：发送失败的图片气泡没有渲染成缩略图，而是渲染成了**空会话列表占位 UI**——气泡里是 `No chats yet` / `Add friend or scan a code to start your first encrypted chat` / `Add contact` + `Scan` 两个按钮。这是把某个 `EmptyState` Composable 错当成图片占位符用了，见 D11
 - **疑似根因**：`AttachmentContentPolicy` 的 IMAGE 分支只列了 JPEG 魔数；调用侧 `app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailMedia.kt:93` 对所有相册图片一律用 `MessageType.IMAGE`，未按实际格式分流；`app/src/main/java/com/maodouchat/attachment/AttachmentContentInspector.kt:25` 抛 `UNSUPPORTED_MEDIA_CONTENT` → `ChatFileTransferController.kt:214` → 文案 `chat_attachment_content_mismatch`
 
 #### D4 · 会话列表「+」菜单里的「Start group chat / New channel」都只是跳到通讯录 Tab，不打开对应创建页
@@ -96,6 +101,7 @@
 - **期望**：直接进入建群页（选成员 + 填群名）
 - **实际**：只切到 `Contacts` 标签页，用户必须再自己找到 `New group` 才能建群；`New channel` 同样只切 Tab
 - **证据**：`/tmp/md/audit/B47-newgroup.png`（点了 Start group chat）、`/tmp/md/audit/B48-contacts.png`（落到 Contacts 列表）
+- **二次复现（2026-11-30 09:28，独立账号 `u_be95d3c3`）**：三个菜单项逐个点，落点全部是 `Contacts` Tab，且没有打开任何建群/建频道页。截图 `/tmp/md/audit/R02-group-tap.png`（Start group chat）、`/tmp/md/audit/R03-channel-tap.png`（New channel）、`/tmp/md/audit/R04-addcontact-tap.png`（Add contact）；菜单本身在 `/tmp/md/audit/R01-fab-menu.png`
 - **对照（正常路径）**：Contacts → `New group` → 填名 → 勾成员 → `Create` 可成功建群（`/tmp/md/audit/B49-newgroup.png`、`/tmp/md/audit/B52-groupcreated.png`，建出 `Audit Group Test`）
 
 #### D5 · 「组件排版工作台」在跟随系统深色时整页白底，且拖拽排序完全不生效
@@ -112,6 +118,19 @@
 - **实际**：① 整页纯白底 + 深色文字，与其他页面严重不一致（`Edit Theme` 用 `MaterialTheme.colorScheme.background`，正常）；② 顺序完全不变，实测 3 次（700ms 滑动、2000ms 滑动、`input draganddrop` 1500ms）均无变化，前后 uiautomator 节点顺序完全一致
 - **证据**：`/tmp/md/audit/C24-drag-slow.png`（白底工作台，4 张卡片顺序未变）、`/tmp/md/audit/C22-workbench-before.png`、`/tmp/md/audit/C25-general-back.png`（同设备同模式下 General 页正常深色，作为对照）
 - **疑似根因**：深色部分用 `currentMode == "dark"` 而非 `MaodouchatTheme` 的 `useDark`（`ui/theme/Theme.kt:157-161` 已正确处理 `system`/`scheduled`/`oledBlack`）。拖拽部分：`detectDragGestures` 只在 36dp 手柄上，`verticalScroll` 父容器会抢手势，长距离拖拽时 `dragOffsetY` 达不到 220px 阈值（未最终定位）
+
+#### D11 · 图片消息气泡把「空会话列表」占位 UI 当作图片占位符渲染，点得到「Add contact」「Scan」
+
+- **严重度**：P1 · 主路径不可用（图片气泡显示的是无关页面内容，且气泡内出现可点击的「Add contact / Scan」按钮，会把人带去通讯录）
+- **位置**：未定位（图片气泡的 placeholder / 加载失败分支引用了聊天列表的空态 Composable；可疑入口 `app/src/main/java/com/maodouchat/ui/screen/chatdetail/` 下的图片气泡 Composable）
+- **复现**：
+  1. 进入任一单聊（本次 `Bob`）
+  2. 点 `+` → `Image` → 选一张相册照片 → `Send`（本次该 PNG 因 D3 被拒，消息进入 `Send failed` 状态）
+  3. 观察聊天区里那条图片消息气泡的内容
+- **期望**：图片气泡显示所选图片的缩略图；即使发送失败，也应显示缩略图 + 失败标记
+- **实际**：气泡里渲染的是**会话列表的空态页**：一个聊天气泡图标 + `No chats yet` + `Add friend or scan a code to start your first encrypted chat` + `Add contact` / `Scan` 两个按钮。气泡右下角才是真正的 `Send failed` 红感叹号
+- **证据**：`/tmp/md/audit/R24-after-send.png`（气泡内 `No chats yet` + `Add contact` + `Scan`，右侧 `Send failed`）
+- **备注**：这条与 D3 独立——D3 决定「PNG 被拒」，D11 决定「被拒之后气泡长什么样」。即使用 JPEG 发送成功，只要走的是同一个 placeholder 分支，用户仍会看到一个假空态卡片。修复 D3 后必须回归验证本条
 
 ### P2（体验缺陷）
 
@@ -140,6 +159,11 @@
 - **期望**：`Draft · audit test 001` 或 `Draft: audit test 001`
 - **实际**：`Draftaudit test 001`（中文本地化下为 `草稿audit test 001`）
 - **证据**：`/tmp/md/audit/B13-general2.png`、`/tmp/md/audit/B43-list.png`
+- **二次复现（2026-11-30 09:38 / 09:41，独立账号）**：草稿正文含空格时同样粘连。
+  `/tmp/md/audit/R19-draft-typed.png`（聊天页输入 `draft probe 001`，受 adb 空格截断只进了 `draft`）→
+  `/tmp/md/audit/R20-list-draft.png`（列表显示 `Draftdraft`）；
+  再用无空格串复现 `/tmp/md/audit/R22-list-draft2.png`（`DraftdraftDRAFTPROBE`）；
+  最后补齐带空格正文 `/tmp/md/audit/R25-draft-spaced.png`（`DraftdraftDRAFTPROBEaudit test 001`）。三次均为「前缀 + 正文，零分隔符」
 
 #### D8 · 附件菜单发送后不自动收起
 
@@ -151,17 +175,19 @@
 - **期望**：发送成功后附件九宫格自动收起，回到正常输入栏
 - **实际**：九宫格仍停留在屏幕上，需再点一次 `+` 或返回键才消失
 - **证据**：`/tmp/md/audit/B29-state.png`、`/tmp/md/audit/B35-jpegsent.png`
+- **二次复现（2026-11-30 09:40，独立账号）**：`/tmp/md/audit/R24-after-send.png`——图片 `Send` 之后（且这次还发送失败）附件九宫格仍然展开并占据约半屏（Image / Send view-once / Spoiler / Paste / Video / File / Voice / Location / Live location / Schedule / Quick phrase / Contact / Silent send 全部可见），消息区被压到只剩一条缝。用户必须再点一次 `+` 才能收起
 
-#### D9 · 全局搜索「Images」筛选结果为空时无空态文案
+#### D9 · 全局搜索的类型筛选（Images / Files）结果为空时无空态文案
 
 - **严重度**：P2 · 体验缺陷（用户无法区分「无结果」与「页面卡死/加载中」）
 - **位置**：未定位（全局搜索分页结果为空的分支缺少空态 Composable；已有文案 `chat_search_no_results` / `chat_semantic_search_no_results` 未被该分支使用）
 - **复现**：
-  1. Chats → 搜索图标进全局搜索 → 输入 `audit`
-  2. 点 `Images` 筛选
-- **期望**：显示类似 `No matching images`
-- **实际**：整页纯空白，无任何文字
-- **证据**：`/tmp/md/audit/B41-images-filter.png`；对照 `/tmp/md/audit/B40-searchresults.png`（`All` 下有 `audit test 001` 结果）、`/tmp/md/audit/B42-images-empty-query.png`（清空 query 后有 `Recent searches`，说明页面本身没坏）
+  1. Chats → 搜索图标进全局搜索
+  2. 点 `Images` 筛选（查询框为空，或有查询但无命中，均如此）
+  3. 对照：点 `All` 筛选
+- **期望**：任何类型筛选无结果时都显示空态，例如 `No matching images` / `No matching files`
+- **实际**：`Images` 整页纯空白、无任何文字；`Files` 同样纯空白。只有 `All` 分支有空态 `No relevant messages found`
+- **证据**：`/tmp/md/audit/R05-images-empty.png`（Images 空态，整页空白）、`/tmp/md/audit/R08-images-nohit.png`（Images + 无命中查询，仍空白）、`/tmp/md/audit/R09-files-empty.png`（Files 同样空白）、对照 `/tmp/md/audit/R07-all-nohit.png`（All 显示 `No relevant messages found`）；早期证据 `/tmp/md/audit/B41-images-filter.png`、`/tmp/md/audit/B40-searchresults.png`、`/tmp/md/audit/B42-images-empty-query.png`
 
 ---
 
@@ -237,13 +263,14 @@
 |---|---|
 | D1 | `C29-composer-repro.png`、`B06-composer-p0.png`、`B08-sent.png` |
 | D2 | `B18-sent.png`、`B54-groupsent.png`、`C29-composer-repro.png` |
-| D3 | `B29-state.png`（PNG 失败）、`B35-jpegsent.png`（JPEG 成功） |
-| D4 | `B47-newgroup.png`、`B48-contacts.png`、`B49-newgroup.png`、`B52-groupcreated.png` |
+| D3 | `R24-after-send.png`、`B29-state.png`（PNG 失败）、`B35-jpegsent.png`（JPEG 成功） |
+| D4 | `R01-fab-menu.png`、`R02-group-tap.png`、`R03-channel-tap.png`、`R04-addcontact-tap.png`、`B47-newgroup.png`、`B48-contacts.png`、`B49-newgroup.png`、`B52-groupcreated.png` |
 | D5 | `C24-drag-slow.png`、`C22-workbench-before.png`、`C25-general-back.png` |
 | D6 | `C12-privacy.png`、`C15-privacy-reopen.png`、`C19-priv-reopen2.png` |
-| D7 | `B13-general2.png`、`B43-list.png` |
-| D8 | `B29-state.png`、`B35-jpegsent.png` |
-| D9 | `B41-images-filter.png`、`B40-searchresults.png`、`B42-images-empty-query.png` |
+| D7 | `R19-draft-typed.png`、`R20-list-draft.png`、`R22-list-draft2.png`、`R25-draft-spaced.png`、`B13-general2.png`、`B43-list.png` |
+| D8 | `R24-after-send.png`、`B29-state.png`、`B35-jpegsent.png` |
+| D9 | `R05-images-empty.png`、`R08-images-nohit.png`、`R09-files-empty.png`、`R07-all-nohit.png`（对照）、`B41-images-filter.png`、`B40-searchresults.png`、`B42-images-empty-query.png` |
 | D10 | API 级复现，无 UI 截图 |
+| D11 | `R24-after-send.png` |
 | S1 | `B56-back2.png`、`B57-back3.png`、`C28-back-run1..3.png` |
 | S2 | `D04-dark-settings.png`、`D06-settings-bottom.png` |
