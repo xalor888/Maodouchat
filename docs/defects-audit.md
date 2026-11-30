@@ -9,11 +9,11 @@
 
 - 覆盖：**6 / 12 个功能簇**（登录、会话列表、聊天详情、群聊、设置、搜索）；实际点测 **约 78 个功能点**
 - 待测范围（`docs/feature-inventory.md` 中标注「完整 / 基本完整」的条目）：**约 178 条**（172 条「完整」+ 3 条「基本完整」+ 3 条「完整*」）
-- 确认缺陷：**9 条**（P0 崩溃/数据丢失 2 条、P1 主路径不可用 3 条、P2 体验缺陷 4 条）
+- 确认缺陷：**10 条**（P0 崩溃/数据丢失 3 条、P1 主路径不可用 3 条、P2 体验缺陷 4 条）
 - 存疑：**2 条**（复现不稳定，未计入主清单）
 - 未覆盖：6 个功能簇（通话、群玩、AI、锁屏/密聊、通讯录交互、发现），原因见文末
 
-**最重要的两条**：输入栏的发送/表情/AI 按钮在真机上被完全挤出屏幕（D1，可用「回车发送」绕行）；任何 E2EE 发送失败时把内部错误码 `signal_local_crypto_not_ready` 直接当用户可见文案（D2）。
+**最重要的三条**：输入栏的发送/表情/AI 按钮在真机上被完全挤出屏幕（D1，可用「回车发送」绕行）；任何 E2EE 发送失败时把内部错误码 `signal_local_crypto_not_ready` 直接当用户可见文案（D2）；单设备用户重装 App 后账号永久失去加密能力且无恢复入口（D10，API 级复现）。
 
 ---
 
@@ -48,6 +48,26 @@
 - **证据**：`/tmp/md/audit/B18-sent.png`（单聊）、`/tmp/md/audit/B54-groupsent.png`（群聊）、`/tmp/md/audit/C29-composer-repro.png`
 - **疑似根因**：`DefaultOutgoingConversationResolver.kt:149` 抛 `LocalCryptoNotReadyException`，其注释称 "callers may retry without user action"，但 UI 层直接把 `error.message` 当展示文案；`SignalDeviceIdCoordinator.kt:165-205` 的 PENDING 设备无自助批准入口
 - **环境说明**：触发条件是本机设备处于 `PENDING`（服务端「首设备自确认、后续新设备需批准」策略）。**这是真实产品缺陷**（错误码泄漏 + 无恢复路径），但「为什么这台设备是 PENDING」属测试环境限制，见文末
+- **关联**：「为什么这台设备是 PENDING 且永远无法变 CONFIRMED」的根因见 **D10**（身份死锁）。D2 是表现层，D10 是根因层
+
+#### D10 · 单设备用户重装 App 后永久失去加密能力（身份死锁）
+
+- **严重度**：P0 · 数据丢失 + 功能完全不可用（旧 identity 私钥随重装丢失，且账号再也无法产生任何可用的 E2EE 身份）
+- **位置**（三处策略叠加，缺一条账号级重置路径）：
+  - `server/src/main/kotlin/com/maodouchat/server/repository/DeviceRegistryConfirmation.kt:37`（`if (deviceId == approverDeviceId)` → 自批一律拒绝）
+  - `server/src/main/kotlin/com/maodouchat/server/repository/DeviceRegistryLifecycle.kt:58`（`LAST_CONFIRMED`：最后一个已确认设备删不掉）
+  - `server/src/main/kotlin/com/maodouchat/server/repository/DeviceRegistryRegistration.kt:50-66`（`initialDeviceStatus`：只要存在其它设备行/其它设备的 key，新设备一律 `PENDING`）
+- **复现**（对本地 H2 服务端，main `c7d5276a2` 跑完整 API 复现）：
+  1. 注册 → `POST /api/keys/upload` device1 identity=A → 200，首设备自确认 `CONFIRMED`
+  2. 重新登录 → `POST /api/keys/upload` device1 identity=B → 409 `DEVICE_IDENTITY_MISMATCH`
+  3. 客户端 recovery 换 device2 上传 B → 200，但 `status=PENDING`（因已有 device1 行）
+  4. `POST /api/keys/devices/2/confirm {approverDeviceId:2}` → 403 设备批准证明无效（`confirmDevice` 拒绝自批）
+  5. `DELETE /api/keys/devices/1`（最后一个 CONFIRMED）→ 400 至少保留一个已确认设备
+- **期望**：用户在「本账号已无其它 CONFIRMED 设备」时，能通过密码二次确认把加密身份重置到当前设备，重置后首设备自确认 `CONFIRMED`，E2EE 恢复正常
+- **实际**：新设备永远 `PENDING` 且无法自批、旧设备删不掉、旧 identity 私钥已随重装丢失 → `signal_local_crypto_not_ready` 永久存在，所有 E2EE 消息永久发不出去，客户端无任何恢复入口。**单设备用户重装 App = 账号加密能力永久死亡**
+- **证据**：API 级复现，无 UI 截图（见文末截图索引）
+- **修复方向**：新增 `POST /api/keys/devices/reset`（密码二次确认）+ 客户端在「无其它 CONFIRMED 设备」时提供重置入口
+- **备注**：本次审计的真机环境正是落在这个状态（设备 246/252 永久 PENDING），这也是 D2 里那条 `signal_local_crypto_not_ready` 横幅的实际来源
 
 ### P1（主路径不可用）
 
@@ -203,7 +223,7 @@
 
 ### 测试环境限制（与真实缺陷严格区分）
 
-1. **无法做双端收发**：乙账号（`b@test.local`）在服务端 `GET /api/keys/{userId}/devices` 下**没有任何 Signal 设备**；甲账号设备为 `91(CONFIRMED)` + `246/252(PENDING)`。`PENDING` 设备需在另一端批准才能建立加密会话，本次无法自助批准。因此**所有 E2EE 发送都会失败**——这是 D2 的触发条件，但「发不出去」本身不是 bug，D2 的 bug 是错误码泄漏 + 无恢复入口。
+1. **无法做双端收发**：乙账号（`b@test.local`）在服务端 `GET /api/keys/{userId}/devices` 下**没有任何 Signal 设备**；甲账号设备为 `91(CONFIRMED)` + `246/252(PENDING)`。`PENDING` 设备需在另一端批准才能建立加密会话，本次无法自助批准。因此**所有 E2EE 发送都会失败**——这是 D2 的触发条件，但「发不出去」本身不是 bug，D2 的 bug 是错误码泄漏 + 无恢复入口；「为什么会永久 PENDING」的根因是 D10。
 2. **只有一台模拟器**：宿主 24GB 内存，第二台 AVD 启动后数十秒即被系统回收（已试 headless 与带窗口两次），因此所有需要双端的场景（通话、已读回执、群成员管理）都无法验证。
 3. **审计期间设备曾被他人覆盖安装**：08:20 左右设备上被装过另一分支（PR #2294）的包，导致登录态下冷启动 100% 崩溃（RenderThread 栈溢出，`libhwui.so prepareTreeImpl` 递归）。恢复为 `origin/main` 基线包后恢复正常，**本文档所有结论均基于恢复后的基线包**。该崩溃属另一分支问题，不计入 main 的缺陷清单。
 
@@ -224,5 +244,6 @@
 | D7 | `B13-general2.png`、`B43-list.png` |
 | D8 | `B29-state.png`、`B35-jpegsent.png` |
 | D9 | `B41-images-filter.png`、`B40-searchresults.png`、`B42-images-empty-query.png` |
+| D10 | API 级复现，无 UI 截图 |
 | S1 | `B56-back2.png`、`B57-back3.png`、`C28-back-run1..3.png` |
 | S2 | `D04-dark-settings.png`、`D06-settings-bottom.png` |
