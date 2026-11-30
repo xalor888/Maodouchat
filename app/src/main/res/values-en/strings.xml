@@ -1764,6 +1764,9 @@
     <string name="ai_privacy_global_enabled_hint">Allow rewrite, reply suggestions, and summaries in chats. The model is configured on this device; chat plaintext is not sent through the Maodou server.</string>
     <string name="agent_title">Maodou assistant</string>
     <string name="agent_new_session">New chat</string>
+    <string name="agent_status_thinking">Thinking…</string>
+    <string name="agent_status_online">On-device · Private</string>
+    <string name="agent_session_created">New chat started</string>
     <string name="agent_approval_title">Needs your approval</string>
     <string name="agent_reject">Reject</string>
     <string name="agent_approve">Approve</string>

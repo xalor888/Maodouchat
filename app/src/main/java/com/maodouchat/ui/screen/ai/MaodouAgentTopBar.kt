@@ -76,7 +76,7 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                         modifier = Modifier.semantics { heading() }
                     )
                     Text(
-                        if (running) "正在思考..." else "端侧在线 · 隐私保护",
+                        stringResource(if (running) R.string.agent_status_thinking else R.string.agent_status_online),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (running) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary
                     )
@@ -96,7 +96,7 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
             IconButton(
                 onClick = {
                     MaodouAgentService.newSession(context)
-                    Toast.makeText(context, "已开启新会话", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.agent_session_created), Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.linearPressEffect()
             ) {

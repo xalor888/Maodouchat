@@ -1744,6 +1744,9 @@
     <string name="ai_privacy_global_enabled_hint">允许在聊天中改写、建议回复和摘要。模型由本机配置，聊天明文不经毛豆服务器。</string>
     <string name="agent_title">毛豆助手</string>
     <string name="agent_new_session">新对话</string>
+    <string name="agent_status_thinking">正在思考…</string>
+    <string name="agent_status_online">端侧在线 · 隐私保护</string>
+    <string name="agent_session_created">已开启新会话</string>
     <string name="agent_approval_title">需要你批准</string>
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>
