@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +34,7 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.screen.chatdetail.group.GroupMemberSectionUtils.roleLabel
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun GroupHeader(
@@ -49,7 +49,7 @@ fun GroupHeader(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 24.dp, vertical = 22.dp),
+            .padding(horizontal = MaodouDesign.Spacing.xl, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -65,7 +65,7 @@ fun GroupHeader(
                 modifier = Modifier.clickable(enabled = !groupAvatar.isNullOrBlank(), onClick = onShowAvatarFull)
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
         Text(
             text = groupName,
             style = MaterialTheme.typography.titleLarge,
@@ -75,7 +75,7 @@ fun GroupHeader(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
         Text(
             text = pluralStringResource(R.plurals.group_detail_header_summary, memberCount, memberCount, roleLabel(myRole)),
             style = MaterialTheme.typography.bodySmall,
@@ -93,8 +93,8 @@ fun GroupFeaturesCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(12.dp),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
+        shape = MaodouDesign.DesignShapes.control,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -130,21 +130,21 @@ fun GroupFeatureButton(action: GroupFeatureAction, modifier: Modifier = Modifier
         modifier = modifier
             .height(104.dp)
             .clickable(onClick = action.onClick)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(10.dp)),
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), MaodouDesign.DesignShapes.chip),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = action.icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconMedium)
             )
         }
         Spacer(modifier = Modifier.height(7.dp))

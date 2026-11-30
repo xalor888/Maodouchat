@@ -33,6 +33,7 @@ import com.maodouchat.data.local.entity.AiOperationState
 import com.maodouchat.domain.messaging.AiOperationTitleKind
 import com.maodouchat.domain.messaging.aiOperationTitleKind
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.TextSecondary
 import com.maodouchat.ui.theme.UnreadRed
 import java.util.Date
@@ -103,7 +104,7 @@ internal fun AiOperationStatusBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primaryFixed.copy(alpha = 0.42f))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isFailed) {
@@ -111,16 +112,16 @@ internal fun AiOperationStatusBar(
                 imageVector = Icons.Outlined.AutoAwesome,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconAction)
             )
         } else {
             CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(MaodouDesign.Size.iconAction),
                 strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(status, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
@@ -147,7 +148,7 @@ internal fun AiOperationStatusBar(
             }
         }
         if (isFailed) {
-            IconButton(onClick = { onRetry(operation.id) }, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = { onRetry(operation.id) }, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                 Icon(
                     imageVector = Icons.Outlined.Refresh,
                     contentDescription = stringResource(R.string.chat_ai_operation_retry),
@@ -159,7 +160,7 @@ internal fun AiOperationStatusBar(
             onClick = {
                 if (isFailed) onDismiss(operation.id) else onCancel(operation.id)
             },
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(MaodouDesign.Size.controlTile)
         ) {
             Icon(
                 imageVector = Icons.Outlined.Close,
@@ -187,16 +188,16 @@ internal fun AiDraftStreamBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Outlined.AutoAwesome,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconAction)
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -205,7 +206,7 @@ internal fun AiDraftStreamBar(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (isStreaming) {
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     CircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -229,28 +230,28 @@ internal fun AiDraftStreamBar(
         }
         when {
             isStreaming -> {
-                IconButton(onClick = onCancel, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onCancel, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.chat_ai_stream_cancel), tint = LocalChatPalette.current.textSecondary)
                 }
             }
             errorCode == null -> {
-                IconButton(onClick = onApply, enabled = preview.isNotBlank(), modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onApply, enabled = preview.isNotBlank(), modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                     Icon(Icons.Filled.Check, stringResource(R.string.chat_ai_stream_apply), tint = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = onDiscard, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onDiscard, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.chat_ai_stream_discard), tint = LocalChatPalette.current.textSecondary)
                 }
             }
             else -> {
                 if (isCancelled && preview.isNotBlank()) {
-                    IconButton(onClick = onApply, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = onApply, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                         Icon(Icons.Filled.Check, stringResource(R.string.chat_ai_stream_apply), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
-                IconButton(onClick = onRetry, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onRetry, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                     Icon(Icons.Outlined.Refresh, stringResource(R.string.chat_ai_stream_retry), tint = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = onDiscard, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onDiscard, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.chat_ai_stream_discard), tint = LocalChatPalette.current.textSecondary)
                 }
             }

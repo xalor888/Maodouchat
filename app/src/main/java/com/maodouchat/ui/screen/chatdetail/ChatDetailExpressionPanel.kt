@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GifBox
 import androidx.compose.material.icons.outlined.Settings
@@ -26,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.TextSecondary
@@ -64,17 +64,17 @@ internal fun ExpressionPanel(
             .fillMaxWidth()
             .height(if (mode == "STICKER") 280.dp else 224.dp)
             .background(LocalChatPalette.current.chatInputBackground)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                 listOf("EMOJI" to stringResource(R.string.chat_emoji), "STICKER" to stringResource(R.string.chat_sticker)).forEach { (key, label) ->
                     val selected = mode == key
                     TextButton(
                         onClick = { onModeChange(key) },
                         modifier = Modifier.background(
                             if (selected) Primary.copy(alpha = 0.12f) else Color.Transparent,
-                            RoundedCornerShape(8.dp)
+                            MaodouDesign.DesignShapes.small
                         )
                     ) { Text(label, color = if (selected) Primary else TextSecondary) }
                 }

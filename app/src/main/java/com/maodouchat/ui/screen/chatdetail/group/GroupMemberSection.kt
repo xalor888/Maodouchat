@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.User
 import com.maodouchat.ui.component.Avatar
@@ -46,6 +45,7 @@ import com.maodouchat.domain.groups.GroupMemberRoleKind
 import com.maodouchat.domain.groups.groupMemberRoleKind
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 
 object GroupMemberSectionUtils {
@@ -98,7 +98,7 @@ fun MemberRow(
 ) {
     var actionsExpanded by remember(member.userId) { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (!isMe) {
@@ -112,7 +112,7 @@ fun MemberRow(
         } else {
             Avatar(name = member.name, avatarUrl = member.avatar, size = AvatarSize.SM, isOnline = member.isOnline)
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         Column(modifier = Modifier.weight(1f).then(if (!isMe) Modifier.clickable { onOpenProfile() } else Modifier)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -200,18 +200,18 @@ fun MemberRow(
 @Composable
 fun CandidateRow(user: User, enabled: Boolean, onAdd: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.SM, isOnline = user.isOnline)
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(user.displayName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (user.status.isNotBlank()) Text(user.status, style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         TextButton(onClick = onAdd, enabled = enabled) {
-            Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(4.dp))
+            Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
             Text(stringResource(R.string.chat_add))
         }
     }
@@ -223,6 +223,6 @@ fun EmptyRow(text: String) {
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = LocalChatPalette.current.textHint,
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(16.dp)
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(MaodouDesign.Spacing.lg)
     )
 }

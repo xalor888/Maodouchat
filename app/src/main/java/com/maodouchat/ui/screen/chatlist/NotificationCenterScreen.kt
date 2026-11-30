@@ -41,7 +41,7 @@ import com.maodouchat.ui.component.mochi.MaodouToastHost
 import com.maodouchat.ui.component.mochi.rememberMaodouToastState
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
-import com.maodouchat.ui.theme.MaodouDimens
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionTokens
 
 @Composable
@@ -91,7 +91,7 @@ fun NotificationCenterScreen(
                         onSelect = { filter = it },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = MaodouDimens.ScreenPadding, vertical = 8.dp)
+                            .padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = MaodouDesign.Spacing.sm)
                     )
                     if (showSearch) {
                         OutlinedTextField(
@@ -102,8 +102,8 @@ fun NotificationCenterScreen(
                             placeholder = { Text(stringResource(R.string.notif_center_search_hint)) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = MaodouDimens.ScreenPadding)
-                                .padding(bottom = 8.dp)
+                                .padding(horizontal = MaodouDesign.Spacing.screenHorizontal)
+                                .padding(bottom = MaodouDesign.Spacing.sm)
                         )
                     }
                     if (filteredItems.isEmpty()) {

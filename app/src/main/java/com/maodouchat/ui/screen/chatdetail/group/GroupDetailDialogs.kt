@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.maodouchat.R
 import com.maodouchat.ui.component.ZoomableAsyncImage
@@ -35,6 +34,7 @@ import com.maodouchat.domain.groups.groupMutePresetLabelKind
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.groups.GroupDetailUiState
 import com.maodouchat.domain.groups.OwnedBotUi
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun GroupAvatarPreview(avatarUrl: String, groupName: String, onDismiss: () -> Unit) {
@@ -119,7 +119,7 @@ fun MuteMemberDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.group_detail_set_mute)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                 Text(member.displayName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 if (GroupMutePolicy.isActiveMute(member.mutedUntil, now)) {
                     Text(
@@ -268,7 +268,7 @@ fun BotPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.group_play_invite_bot_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                 if (ownedBots.isEmpty()) {
                     Text(stringResource(R.string.group_play_invite_bot_empty))
                 } else {

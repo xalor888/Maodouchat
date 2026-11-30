@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.maodouchat.domain.calls.State
 import com.maodouchat.domain.calls.CallHistoryTime
+import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -50,15 +51,15 @@ internal fun MissedCallsCard(calls: List<MissedCall>, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f))
             .combinedClickable(onClick = onOpen)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Filled.Call, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.compact))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.SemiBold)
             Text(calls.firstOrNull()?.callerName.orEmpty(), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -101,7 +102,7 @@ internal fun MissedCallsSheet(
                                 onClick = { onOpenChat(call.peerId, call.peerName, call.video) },
                                 onLongClick = { onDeleteRow(call) }
                             )
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = MaodouDesign.Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -110,7 +111,7 @@ internal fun MissedCallsSheet(
                             contentDescription = null,
                             tint = if (call.state == State.MISSED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(MaodouDesign.Spacing.compact))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(call.peerName, fontWeight = FontWeight.Medium)
                             val durationText = CallHistoryTime.formatDuration(call.durationMs)

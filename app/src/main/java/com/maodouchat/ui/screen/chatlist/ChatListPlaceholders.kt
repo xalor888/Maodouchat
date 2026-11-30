@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.domain.conversation.ChatListEmptyKind
@@ -36,8 +35,8 @@ internal fun ShimmerChatList() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(vertical = MaodouDesign.Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
     ) {
         repeat(8) { ShimmerChatRow() }
     }
@@ -138,7 +137,7 @@ internal fun EmptyChatState(
                         Text(stringResource(R.string.chat_empty_action_add))
                     }
                     if (onScan != null) {
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                         MaodouButton(
                             onClick = onScan,
                             style = MaodouButtonStyle.Outlined,

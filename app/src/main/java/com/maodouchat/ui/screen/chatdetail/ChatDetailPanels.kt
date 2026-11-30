@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Secondary
 
 @Composable
@@ -34,7 +35,7 @@ internal fun RestoredDraftPanel(
         modifier = modifier
             .fillMaxWidth()
             .background(Secondary.copy(alpha = 0.12f))
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs),
     ) {
         Icon(
             Icons.Outlined.EditNote,
@@ -42,7 +43,7 @@ internal fun RestoredDraftPanel(
             tint = Secondary,
             modifier = Modifier.size(14.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.tight))
         Text(
             stringResource(R.string.chat_draft_restored),
             style = MaterialTheme.typography.labelMedium,

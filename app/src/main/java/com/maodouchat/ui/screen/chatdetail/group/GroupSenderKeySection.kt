@@ -22,12 +22,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.crypto.SenderKeyCoveragePolicy
 import com.maodouchat.core.model.SenderKeyDistributionStatusDto
 import com.maodouchat.domain.groups.GroupMemberUi
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.core.crypto.Reason
 import com.maodouchat.domain.groups.SenderKeyTargetFilter
@@ -55,8 +55,8 @@ fun GroupSenderKeyStatusSection(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
     ) {
         val targetStatuses = status?.targets?.map { it.status }.orEmpty()
         val assessment = remember(status, memberRevision, targetStatuses) {
@@ -146,7 +146,7 @@ fun GroupSenderKeyStatusSection(
         if (status.targets.size > 1) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
             ) {
                 SenderKeyTargetFilter.entries.forEach { filter ->
                     val selected = targetFilter == filter

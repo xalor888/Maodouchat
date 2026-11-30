@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextSecondary
 import com.maodouchat.ui.theme.UnreadRed
@@ -41,10 +42,10 @@ internal fun GroupEncryptionWarningBanner(warning: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
-        Icon(Icons.Outlined.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(8.dp))
+        Icon(Icons.Outlined.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Text(warning, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
     }
 }
@@ -60,15 +61,15 @@ internal fun SecretChatBanner(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.sm)
     ) {
         Icon(
             Icons.Outlined.VisibilityOff,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconSmall)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.secret_chat_banner),
@@ -93,8 +94,8 @@ internal fun SecretChatBanner(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 4.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.xs)
             ) {
                 Icon(
                     Icons.Outlined.Security,
@@ -137,10 +138,10 @@ internal fun SecurityWarningBanner(
             .fillMaxWidth()
             .background(UnreadRed.copy(alpha = if (sticky) 0.16f else 0.08f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
-        Icon(Icons.Outlined.Security, contentDescription = null, tint = LocalChatPalette.current.unreadRed, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(8.dp))
+        Icon(Icons.Outlined.Security, contentDescription = null, tint = LocalChatPalette.current.unreadRed, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Text(
             warning,
             color = LocalChatPalette.current.unreadRed,

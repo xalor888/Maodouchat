@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material3.Button
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupAnnouncementPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun GroupAnnouncementCard(
@@ -51,25 +51,25 @@ fun GroupAnnouncementCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
             .clickable(enabled = canToggle) { expanded = !expanded },
-        shape = RoundedCornerShape(12.dp),
+        shape = MaodouDesign.DesignShapes.control,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Outlined.Campaign,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     stringResource(R.string.group_detail_announcement),
                     style = MaterialTheme.typography.titleSmall,
@@ -111,8 +111,8 @@ fun AnnouncementRow(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(16.dp, 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(MaodouDesign.Spacing.lg, MaodouDesign.Spacing.compact),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
     ) {
         Text(stringResource(R.string.group_detail_announcement), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
         TextField(
@@ -124,13 +124,13 @@ fun AnnouncementRow(
             placeholder = { Text(if (canManage) stringResource(R.string.group_detail_announcement_input) else stringResource(R.string.group_detail_no_announcement)) },
             modifier = Modifier.fillMaxWidth(),
             colors = groupTextFieldColors(),
-            shape = RoundedCornerShape(10.dp)
+            shape = MaodouDesign.DesignShapes.chip
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${value.length}/${GroupAnnouncementPolicy.MAX_LENGTH}", style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint, modifier = Modifier.weight(1f))
             if (canManage) {
                 TextButton(onClick = { onValueChange("") }, enabled = enabled && value.isNotBlank()) { Text(stringResource(R.string.common_clear)) }
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Button(onClick = onSave, enabled = saveEnabled) { Text(stringResource(R.string.group_detail_save_announcement)) }
             }
         }

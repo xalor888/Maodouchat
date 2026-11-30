@@ -18,13 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.GroupAuditLogDto
 import com.maodouchat.domain.groups.GroupAuditActionLabelKind
 import com.maodouchat.domain.groups.groupAuditActionLabelKind
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun GroupAuditRow(audit: GroupAuditLogDto) {
@@ -33,16 +33,16 @@ fun GroupAuditRow(audit: GroupAuditLogDto) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             Icons.Outlined.History,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconMedium)
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.md))
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(

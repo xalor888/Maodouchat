@@ -19,9 +19,17 @@ object MaodouDesign {
 
     object Spacing {
         val xxs: Dp = 2.dp
+        /** 3dp 密集堆叠：设置行内标题与副标题之间的细间距。来源：settings 4 个文件的 spacedBy。 */
+        val dense: Dp = 3.dp
         val xs: Dp = 4.dp
+        /** 6dp 细间距：图标与文字、chip 之间的小间隙。来源：chatlist/chatdetail 中 8+ 个文件的 spacedBy/padding。 */
+        val tight: Dp = 6.dp
         val sm: Dp = 8.dp
+        /** 10dp 紧凑间距：列表块内 padding 与纵向堆叠。来源：chatlist 中 9 个文件的 padding/spacedBy。 */
+        val compact: Dp = 10.dp
         val md: Dp = 12.dp
+        /** 14dp 行内槽：列表行左右内边距、头像/图标与文本之间的间距。来源：chatlist 6 个文件。 */
+        val rowGutter: Dp = 14.dp
         val lg: Dp = 16.dp
         val xl: Dp = 24.dp
         val xxl: Dp = 32.dp
@@ -41,6 +49,8 @@ object MaodouDesign {
         val control: Dp = 12.dp
         val md: Dp = 14.dp
         val card: Dp = 16.dp
+        /** 18dp 圆角：胶囊状容器（文件夹条、批量操作条、全局搜索快捷入口）。来源：chatlist 3 个文件。 */
+        val pill: Dp = 18.dp
         val lg: Dp = 20.dp
         val sheet: Dp = 24.dp
         val dialog: Dp = 26.dp
@@ -49,9 +59,13 @@ object MaodouDesign {
     object DesignShapes {
         val extraSmall: Shape = RoundedCornerShape(Radius.xs)
         val small: Shape = RoundedCornerShape(Radius.sm)
+        /** 10dp 小容器圆角：对话框内次级卡片、提示块。来源：chatdetail 12 处 RoundedCornerShape(10.dp)。 */
+        val chip: Shape = RoundedCornerShape(10.dp)
         val control: Shape = RoundedCornerShape(Radius.control)
         val medium: Shape = RoundedCornerShape(Radius.control)
         val card: Shape = RoundedCornerShape(Radius.card)
+        /** [Radius.pill] 对应的 Shape，用于胶囊状容器。 */
+        val pill: Shape = RoundedCornerShape(Radius.pill)
         val large: Shape = RoundedCornerShape(Radius.lg)
         val extraLarge: Shape = RoundedCornerShape(Radius.sheet)
         val dialog: Shape = RoundedCornerShape(Radius.dialog)
@@ -77,9 +91,19 @@ object MaodouDesign {
         val settingsLeadingIconSize: Dp = 24.dp
 
         val iconSmall: Dp = 16.dp
+        /** 18dp 图标：搜索框内前导图标、区块标题图标。来源：chatlist 6 个文件。 */
+        val iconDense: Dp = 18.dp
         val iconCompact: Dp = 20.dp
+        /** 22dp 操作图标：输入栏工具栏图标（附件/表情）、AI 入口与摘要图标、22dp 进度圈。来源：chatdetail 12 个文件共 18 处 .size(22.dp)。 */
+        val iconAction: Dp = 22.dp
         val iconMedium: Dp = 24.dp
+        /** 28dp 图标：聊天顶栏返回/视频通话、公告与媒体分类列表的前导图标。来源：chatdetail 3 个文件共 5 处 .size(28.dp)。 */
+        val iconWide: Dp = 28.dp
         val iconLarge: Dp = 32.dp
+        /** 36dp 紧凑控件：状态条/横幅内的收起、重试、关闭等次级 IconButton，以及锁屏页锁图标。来源：chatdetail 4 个文件共 9 处 .size(36.dp)。 */
+        val controlDense: Dp = 36.dp
+        /** 40dp 控件底座：输入栏圆形按钮、表情/媒体格子、工具条图标底与 40dp IconButton。来源：chatdetail 10 个文件共 24 处 .size(40.dp)。 */
+        val controlTile: Dp = 40.dp
         val emptyIcon: Dp = 64.dp
 
         val avatarSmall: Dp = 36.dp

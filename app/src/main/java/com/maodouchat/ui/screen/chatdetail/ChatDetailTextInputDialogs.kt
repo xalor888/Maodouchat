@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,6 +55,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.GifSearchPolicy
 import com.maodouchat.domain.messaging.LocalGifItem
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 import kotlinx.coroutines.Dispatchers
@@ -129,14 +129,14 @@ internal fun GifSearchDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalChatPalette.current.textSecondary
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 if (needsPermission) {
                     Text(
                         text = stringResource(R.string.gif_search_permission),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     TextButton(onClick = onRequestPermission) {
                         Text(stringResource(R.string.gif_search_grant))
                     }
@@ -153,12 +153,12 @@ internal fun GifSearchDialog(
                             unfocusedBorderColor = Outline
                         )
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     when {
                         loading -> {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                                Spacer(modifier = Modifier.width(8.dp))
+                                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                                 Text(
                                     text = stringResource(R.string.gif_search_loading),
                                     style = MaterialTheme.typography.bodySmall,
@@ -181,7 +181,7 @@ internal fun GifSearchDialog(
                                 text = pluralStringResource(R.plurals.gif_search_count, filtered.size, filtered.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LocalChatPalette.current.textHint,
-                                modifier = Modifier.padding(bottom = 4.dp)
+                                modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs)
                             )
                             Column(
                                 modifier = Modifier
@@ -192,14 +192,14 @@ internal fun GifSearchDialog(
                                 filtered.chunked(3).forEach { row ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                                     ) {
                                         row.forEach { item ->
                                             Box(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(88.dp)
-                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .clip(MaodouDesign.DesignShapes.chip)
                                                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
                                                     .clickable {
                                                         onPickUri(item.uriString.toUri(), item.id)
@@ -218,13 +218,13 @@ internal fun GifSearchDialog(
                                             Spacer(modifier = Modifier.weight(1f))
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                                 }
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                 TextButton(onClick = onBrowseFiles, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.gif_search_browse), modifier = Modifier.fillMaxWidth())
                 }

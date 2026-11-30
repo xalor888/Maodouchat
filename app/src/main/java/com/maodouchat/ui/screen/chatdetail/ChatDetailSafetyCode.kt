@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
@@ -50,6 +49,7 @@ import com.maodouchat.domain.messaging.DeviceSafetyFilterPolicy
 import com.maodouchat.domain.messaging.IdentityTrustLabelKind
 import com.maodouchat.domain.messaging.identityTrustLabelKind
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
@@ -95,7 +95,7 @@ internal fun SafetyCodeDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_safety_title, contactName)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.unreadRed) }
                 if (sticky) {
                     Text(
@@ -107,8 +107,8 @@ internal fun SafetyCodeDialog(
                 deviceSafetyWarning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.unreadRed) }
                 if (isLoadingDeviceSafety) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Text(stringResource(R.string.chat_safety_loading), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                     }
                 }
@@ -181,7 +181,7 @@ internal fun SafetyCodeDialog(
                                 .fillMaxWidth()
                                 .heightIn(max = 320.dp)
                                 .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                         ) {
                             filteredDevices.forEach { device ->
                                 DeviceSafetyRow(
@@ -234,11 +234,11 @@ internal fun DeviceSafetyRow(
     val context = LocalContext.current
     val displayCode = SafetyCodePolicy.formatForDisplay(device.safetyCode)
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
-            .padding(10.dp)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f), MaodouDesign.DesignShapes.control)
+            .padding(MaodouDesign.Spacing.compact)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -308,14 +308,14 @@ internal fun SafetyQrCard(
     }
     if (bitmap != null) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Box(modifier = Modifier.background(Color.White, RoundedCornerShape(8.dp)).padding(6.dp)) {
+            Box(modifier = Modifier.background(Color.White, MaodouDesign.DesignShapes.small).padding(MaodouDesign.Spacing.tight)) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
                     contentDescription = stringResource(R.string.chat_identity_qr),
                     modifier = Modifier.size(96.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
             Text(stringResource(R.string.chat_scan_device_hint, peerDeviceId), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
         }
     }

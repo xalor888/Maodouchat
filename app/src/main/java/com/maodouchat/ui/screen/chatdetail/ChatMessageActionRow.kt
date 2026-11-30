@@ -20,6 +20,7 @@ import com.maodouchat.core.model.ReadCountUi
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.ui.component.MessageStatusIcon
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun MessageActionRow(
@@ -34,7 +35,7 @@ internal fun MessageActionRow(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
         modifier = Modifier.padding(
             top = 2.dp,
             start = if (isOwnMessage) 0.dp else 44.dp,
@@ -81,7 +82,7 @@ internal fun MessageActionRow(
             ) {
                 CircularProgressIndicator(
                     progress = { readProgress },
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(MaodouDesign.Size.iconDense),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant

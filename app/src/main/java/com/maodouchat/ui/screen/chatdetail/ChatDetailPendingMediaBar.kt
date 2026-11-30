@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.maodouchat.R
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 多选待发附件条：显示「已选 N 个」，能逐个移除、能整体取消、能一次全发。
@@ -65,10 +66,10 @@ internal fun ChatDetailPendingMediaBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.xs)
+            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -87,7 +88,7 @@ internal fun ChatDetailPendingMediaBar(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
                 modifier = Modifier
                     .weight(1f)
                     .horizontalScroll(rememberScrollState()),
@@ -96,7 +97,7 @@ internal fun ChatDetailPendingMediaBar(
                     Box(
                         modifier = Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaodouDesign.DesignShapes.chip)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
                         Icon(
@@ -109,7 +110,7 @@ internal fun ChatDetailPendingMediaBar(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                .align(Alignment.Center)
-                                .size(24.dp),
+                                .size(MaodouDesign.Size.iconMedium),
                         )
                         AsyncImage(
                             model = pick.uri,
@@ -121,7 +122,7 @@ internal fun ChatDetailPendingMediaBar(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .size(24.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(MaodouDesign.DesignShapes.chip)
                                 .background(Color.Black.copy(alpha = 0.55f)),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -133,14 +134,14 @@ internal fun ChatDetailPendingMediaBar(
                                     imageVector = Icons.Outlined.Close,
                                     contentDescription = removeLabel,
                                     tint = Color.White,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(MaodouDesign.Size.iconSmall),
                                 )
                             }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Button(
                 onClick = onSend,
                 modifier = Modifier.padding(start = 2.dp),

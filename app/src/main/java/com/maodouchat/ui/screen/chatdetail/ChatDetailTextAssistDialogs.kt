@@ -41,6 +41,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.conversation.TranslationLanguageFilterPolicy
 import com.maodouchat.domain.messaging.QuickPhrasePolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
@@ -77,7 +78,7 @@ internal fun TranslationLanguageDialog(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 6.dp),
+                        .padding(bottom = MaodouDesign.Spacing.tight),
                     placeholder = { Text(stringResource(R.string.chat_translation_language_search_hint)) },
                     leadingIcon = {
                         Icon(Icons.Outlined.Search, contentDescription = null, tint = Secondary)
@@ -95,7 +96,7 @@ internal fun TranslationLanguageDialog(
                         stringResource(R.string.chat_translation_language_search_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textHint,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.md)
                     )
                 } else {
                     filteredLanguages.forEach { (language, label) ->
@@ -117,7 +118,7 @@ internal fun TranslationLanguageDialog(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = stringResource(R.string.chat_translation_available),
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(MaodouDesign.Size.iconDense)
                                     )
                                 }
                             }
@@ -151,7 +152,7 @@ internal fun QuickPhrasesDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_quick_phrases), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                 OutlinedTextField(
                     value = newPhrase,
                     onValueChange = {

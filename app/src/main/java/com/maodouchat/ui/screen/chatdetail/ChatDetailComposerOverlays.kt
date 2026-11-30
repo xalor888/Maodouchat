@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.maodouchat.domain.messaging.ActiveQuery
 import com.maodouchat.core.model.BotCommandItem
 import com.maodouchat.core.model.BotCommandPolicy
@@ -20,6 +19,7 @@ import com.maodouchat.domain.messaging.Candidate
 import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.messaging.MentionPolicy
 import com.maodouchat.domain.contacts.ContactCardTargetPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 输入框上方的「覆盖层编排」（G96 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 126 行）。
@@ -206,7 +206,7 @@ if (showContactCardPicker) {
 }
 
 // 输入区
-Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
+Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.tight)) {
     // 多选待发附件条：紧贴输入框正上方（Telegram 的位置）。
     // 放在这一列的最前面，是为了让「选了多少」离输入框最近——
     // 表情/mention/命令条都是临时浮层，插在它们后面会被顶得更远。
@@ -222,7 +222,7 @@ Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
     MentionCandidatePicker(
         candidates = mentionCandidates,
         everyoneLabel = everyoneLabel,
-        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.tight),
         insertAction = { insertLabel ->
             val q = mentionQuery
             if (q != null) {

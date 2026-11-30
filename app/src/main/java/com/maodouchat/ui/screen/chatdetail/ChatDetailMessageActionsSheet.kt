@@ -27,6 +27,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
 import com.maodouchat.domain.messaging.displayedTranslation
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.core.model.ChatDetailUiState
 
@@ -69,15 +70,15 @@ internal fun ChatDetailMessageActionsSheet(
                     .fillMaxWidth()
                     .heightIn(max = 640.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
             ) {
                     Text(
                         stringResource(R.string.chat_message_actions),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         // 无障碍：浮层标题标成 heading，TalkBack 才能在面板内按标题导航。
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).semantics { heading() }
+                        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xs).semantics { heading() }
                     )
                     ReactionPickerRow(
                         onPick = { emoji ->
@@ -114,8 +115,7 @@ internal fun ChatDetailMessageActionsSheet(
                         chatClipboardMessageLabel = chatClipboardMessageLabel,
                         chatClipboardTranslationLabel = chatClipboardTranslationLabel,
                         chatClipboardTranscriptLabel = chatClipboardTranscriptLabel,
-                        onMessageToActions = onMessageToActions,
-                    )
+                        onMessageToActions = onMessageToActions,)
                     ChatDetailMessageAiActions(
                         message = message,
                         state = state,

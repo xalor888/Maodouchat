@@ -45,6 +45,7 @@ import com.maodouchat.domain.conversation.ChatFolderPolicy
 import com.maodouchat.navigation.ContactsCreateIntent
 import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 会话列表的 M3 + Liquid Glass 折叠顶栏：
@@ -159,7 +160,7 @@ internal fun ChatListTopBar(
                         Icons.Outlined.WarningAmber,
                         contentDescription = stringResource(R.string.home_third_server_title),
                         tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
             }

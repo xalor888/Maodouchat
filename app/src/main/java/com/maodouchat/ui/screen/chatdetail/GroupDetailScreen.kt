@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -53,6 +51,7 @@ import com.maodouchat.ui.screen.chatdetail.group.GroupSenderKeyStatusSection
 import com.maodouchat.ui.screen.chatdetail.group.MemberRow
 import com.maodouchat.ui.screen.chatdetail.group.SearchableSectionHeader
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 @SuppressLint("HardwareIds")
@@ -225,7 +224,7 @@ fun GroupDetailScreen(
                                 item(key = "members_more", contentType = "more") {
                                     val remaining = searchDerived.filteredMembers.size - GroupDetailSearch.MEMBER_PAGE_SIZE
                                     TextButton(onClick = { membersExpanded = true },
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs)
                                     ) {
                                         Text(pluralStringResource(R.plurals.group_detail_members_more, remaining, remaining), color = MaterialTheme.colorScheme.primary)
                                     }
@@ -282,7 +281,7 @@ fun GroupDetailScreen(
                                     }
                                 }
                             }
-                            item(key = "members_footer", contentType = "footer") { Spacer(modifier = Modifier.height(24.dp)) }
+                            item(key = "members_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl)) }
                         }
 
                         GroupDetailTab.AUDIT -> {
@@ -343,7 +342,7 @@ fun GroupDetailScreen(
                                     }
                                 }
                             }
-                            item(key = "audit_footer", contentType = "footer") { Spacer(modifier = Modifier.height(24.dp)) }
+                            item(key = "audit_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl)) }
                         }
 
                         else -> {

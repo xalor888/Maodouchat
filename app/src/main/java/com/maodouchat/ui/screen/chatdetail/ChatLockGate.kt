@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.messaging.ChatPinUnlockPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 会话 PIN 锁屏：4-8 位数字 PIN，解锁后才能进入 ChatDetail
@@ -55,7 +56,7 @@ fun ChatLockGate(
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(32.dp)
+            modifier = Modifier.padding(MaodouDesign.Spacing.xxl)
         ) {
             Box(
                 modifier = Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
@@ -63,13 +64,13 @@ fun ChatLockGate(
             ) {
                 Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             Text(stringResource(R.string.chat_lock_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
             Text(stringResource(R.string.chat_lock_enter_pin, chatName), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
             Spacer(modifier = Modifier.height(28.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 repeat(ChatPinUnlockPolicy.MAX_PIN_LENGTH) { i ->
                     val filled = i < pin.length
                     Box(
@@ -84,7 +85,7 @@ fun ChatLockGate(
                 }
             }
             error?.let {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
@@ -117,7 +118,7 @@ fun ChatLockGate(
                     }
                 }
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
             TextButton(onClick = onForgotPin) { Text(stringResource(R.string.chat_lock_forgot_pin), color = LocalChatPalette.current.textSecondary) }
         }
     }
@@ -135,9 +136,9 @@ private fun NumberPad(
         listOf("7", "8", "9"),
         listOf("", "0", "DEL")
     )
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
         rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg)) {
                 row.forEach { key ->
                     when (key) {
                         "" -> Spacer(modifier = Modifier.size(72.dp))
@@ -163,7 +164,7 @@ private fun NumberPad(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         Box(
             modifier = Modifier
                 .height(48.dp)

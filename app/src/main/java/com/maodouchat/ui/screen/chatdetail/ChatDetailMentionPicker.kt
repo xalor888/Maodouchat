@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.Candidate
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 「@提及」候选选择器（G89 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 61 行）。
@@ -65,16 +66,16 @@ AnimatedVisibility(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xs)
+            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-            .padding(vertical = 4.dp)
+            .padding(vertical = MaodouDesign.Spacing.xs)
     ) {
         Text(
             stringResource(R.string.chat_mention_picker_title),
             style = MaterialTheme.typography.labelSmall,
             color = LocalChatPalette.current.textSecondary,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
         )
         Column(
             modifier = Modifier
@@ -106,7 +107,7 @@ AnimatedVisibility(
                 stringResource(R.string.chat_mention_picker_count, candidates.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalChatPalette.current.textHint,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = 2.dp)
             )
         }
     }

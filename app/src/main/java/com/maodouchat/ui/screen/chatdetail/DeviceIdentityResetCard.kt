@@ -36,6 +36,7 @@ import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.launch
 
 /**
@@ -59,15 +60,15 @@ internal fun DeviceIdentityResetBanner() {
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.unreadRed.copy(alpha = 0.10f))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
         Icon(
             Icons.Outlined.Security,
             contentDescription = null,
             tint = palette.unreadRed,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(MaodouDesign.Size.iconCompact),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.device_reset_required_title),
@@ -80,7 +81,7 @@ internal fun DeviceIdentityResetBanner() {
                 color = palette.textSecondary,
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         MaodouButton(
             onClick = { showConfirm = true },
             style = MaodouButtonStyle.Outlined,
@@ -140,7 +141,7 @@ private fun DeviceIdentityResetDialog(onDismiss: () -> Unit) {
             ) {
                 if (isSubmitting) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(MaodouDesign.Size.iconSmall),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onError,
                     )
@@ -159,7 +160,7 @@ private fun DeviceIdentityResetDialog(onDismiss: () -> Unit) {
             }
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },

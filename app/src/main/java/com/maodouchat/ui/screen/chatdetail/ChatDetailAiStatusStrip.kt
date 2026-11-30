@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
@@ -37,6 +36,7 @@ import com.maodouchat.domain.messaging.AiStatusStripMode
 import com.maodouchat.domain.messaging.aiStatusStripMode
 import com.maodouchat.domain.messaging.aiStatusStripVisible
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 输入框上方的 AI 状态条（G92 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 88 行）。
@@ -76,12 +76,12 @@ AnimatedVisibility(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.tight)
     ) {
         when (aiStatusStripMode(isAiReplyStreaming, isAiWorking, aiSuggestions)) {
             AiStatusStripMode.STREAMING -> {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(8.dp))
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 if (aiSuggestions.isEmpty()) {
                     Text(
                         stringResource(R.string.chat_ai_working),
@@ -92,66 +92,66 @@ AnimatedVisibility(
                 } else {
                     Row(
                         modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                     ) {
                         aiSuggestions.forEach { suggestion ->
                             TextButton(
                                 onClick = { onSuggestionClick(suggestion) },
-                                modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                                modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), MaodouDesign.DesignShapes.pill)
                             ) {
                                 Text(suggestion, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
-                IconButton(onClick = onCancelStream, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.chat_ai_stream_cancel), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onCancelStream, modifier = Modifier.size(MaodouDesign.Size.controlDense)) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.chat_ai_stream_cancel), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 }
             }
             AiStatusStripMode.WORKING -> {
-            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-            Spacer(modifier = Modifier.width(8.dp))
+            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Text(stringResource(R.string.chat_ai_working), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
             }
             AiStatusStripMode.SUGGESTIONS -> {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Row(
                     modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     aiSuggestions.forEach { suggestion ->
                         TextButton(
                             onClick = { onSuggestionClick(suggestion) },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), MaodouDesign.DesignShapes.pill)
                         ) {
                             Text(suggestion, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
                 if (aiReplyStreamErrorCode != null) {
-                    IconButton(onClick = onRetryStream, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Outlined.Refresh, stringResource(R.string.chat_ai_stream_retry), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = onRetryStream, modifier = Modifier.size(MaodouDesign.Size.controlDense)) {
+                        Icon(Icons.Outlined.Refresh, stringResource(R.string.chat_ai_stream_retry), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                     }
                 }
-                IconButton(onClick = onClearSuggestions, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_clear_ai_suggestions), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onClearSuggestions, modifier = Modifier.size(MaodouDesign.Size.controlDense)) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_clear_ai_suggestions), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 }
             }
             AiStatusStripMode.ERROR -> {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = LocalChatPalette.current.unreadRed, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = LocalChatPalette.current.unreadRed, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     aiStreamStatusText(aiReplyStreamErrorCode),
                     style = MaterialTheme.typography.labelMedium,
                     color = LocalChatPalette.current.unreadRed,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onRetryStream, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Outlined.Refresh, stringResource(R.string.chat_ai_stream_retry), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onRetryStream, modifier = Modifier.size(MaodouDesign.Size.controlDense)) {
+                    Icon(Icons.Outlined.Refresh, stringResource(R.string.chat_ai_stream_retry), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 }
-                IconButton(onClick = onClearSuggestions, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.chat_clear_ai_suggestions), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onClearSuggestions, modifier = Modifier.size(MaodouDesign.Size.controlDense)) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.chat_clear_ai_suggestions), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 }
             }
         }

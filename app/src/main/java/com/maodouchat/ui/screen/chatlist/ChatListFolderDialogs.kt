@@ -40,6 +40,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 会话列表的「未拨来电 + 文件夹管理」弹层（G137 从 `ChatListScreen.kt` 拆出，原 222 行）。
@@ -157,7 +158,7 @@ internal fun ChatListFolderDialogs(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp)
+                                .padding(vertical = MaodouDesign.Spacing.tight)
                                 .zIndex(if (isDragging) 1f else 0f)
                                 .onGloballyPositioned { coords ->
                                     // 行距 = 行高 + 上下 padding，用于把拖动位移换算成目标位置
@@ -180,7 +181,7 @@ internal fun ChatListFolderDialogs(
                                 contentDescription = stringResource(R.string.chat_folder_move_up),
                                 tint = LocalChatPalette.current.textHint,
                                 modifier = Modifier
-                                    .size(24.dp)
+                                    .size(MaodouDesign.Size.iconMedium)
                                     .pointerInput(folder.id) {
                                         detectDragGesturesAfterLongPress(
                                             onDragStart = { dragFolder = folder.id to 0f },
@@ -201,7 +202,7 @@ internal fun ChatListFolderDialogs(
                             )
                             Text(
                                 folder.name,
-                                modifier = Modifier.weight(1f).padding(start = 6.dp),
+                                modifier = Modifier.weight(1f).padding(start = MaodouDesign.Spacing.tight),
                                 color = if (previewTarget == index && !isDragging) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurface
                             )

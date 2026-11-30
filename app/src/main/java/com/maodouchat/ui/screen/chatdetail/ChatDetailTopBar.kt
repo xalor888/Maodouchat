@@ -42,6 +42,7 @@ import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.FloatingGlassTopBar
 import com.maodouchat.ui.component.InlineTypingDots
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.util.RuntimeFlags
@@ -78,7 +79,7 @@ FloatingGlassTopBar(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = MaodouDesign.Spacing.sm)
                 .clickable {
                     if (state.chatIsGroup) {
                         state.chat?.id?.let(onOpenGroupDetail)
@@ -96,7 +97,7 @@ FloatingGlassTopBar(
                 size = AvatarSize.SM,
                 isOnline = state.isSecretChat != true && state.contact.isOnline
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Column(modifier = Modifier.weight(1f)) {
                 // maxLines + overflow 防止长昵称/状态把 action 按钮挤出屏幕
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -114,12 +115,12 @@ FloatingGlassTopBar(
                         modifier = Modifier.weight(1f, fill = false).semantics { heading() }
                     )
                     if (state.isSecretChat == true) {
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                         Icon(
                             Icons.Outlined.VisibilityOff,
                             contentDescription = stringResource(R.string.secret_chat_indicator),
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                         )
                         if (state.sealedSenderReady) {
                             Spacer(modifier = Modifier.width(2.dp))
@@ -136,19 +137,19 @@ FloatingGlassTopBar(
                     }
                     // 1.153：会话已静音 → 顶栏标题旁显示静音图标
                     if (state.chat?.notificationsMuted == true) {
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                         Icon(
                             Icons.Outlined.NotificationsOff,
                             contentDescription = stringResource(R.string.chat_mute_notifications),
                             tint = LocalChatPalette.current.textSecondary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                         )
                     }
                 }
                                             when (val status = headerStatus) {
                     is ChatHeaderStatus.Typing -> Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
                     ) {
                         InlineTypingDots()
                         Text(
@@ -180,13 +181,13 @@ FloatingGlassTopBar(
     },
     navigationIcon = {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
         }
     },
     actions = {
         if (state.chatIsGroup) {
             IconButton(onClick = { groupCall.showGroupCallTypeDialog = true }) {
-                Icon(Icons.Outlined.Videocam, contentDescription = stringResource(R.string.chat_group_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                Icon(Icons.Outlined.Videocam, contentDescription = stringResource(R.string.chat_group_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
             }
         } else {
             if (RuntimeFlags.isEnabled(context, RuntimeFlags.SAFETY_CODE)) {
@@ -194,12 +195,12 @@ FloatingGlassTopBar(
             }
             if (state.isSecretChat != true) {
                 IconButton(onClick = { requestVoiceCallPermission(context, pickers.voiceCallPermission::launch, state.contact.id, state.contact.name, onVoiceCall) }) { Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.chat_voice_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp)) }
-                IconButton(onClick = { requestVideoCallPermissions(context, pickers.videoCallPermission::launch, state.contact.id, state.contact.name, onVideoCall) }) { Icon(Icons.Outlined.Videocam, contentDescription = stringResource(R.string.chat_video_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp)) }
+                IconButton(onClick = { requestVideoCallPermissions(context, pickers.videoCallPermission::launch, state.contact.id, state.contact.name, onVideoCall) }) { Icon(Icons.Outlined.Videocam, contentDescription = stringResource(R.string.chat_video_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide)) }
             }
         }
         Box {
             IconButton(onClick = { dialogs.showChatOverflow = true }) {
-                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.chat_more), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.chat_more), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconMedium))
             }
             DropdownMenu(expanded = dialogs.showChatOverflow, onDismissRequest = { dialogs.showChatOverflow = false }) {
                 // 1.155：会话内置顶/取消置顶

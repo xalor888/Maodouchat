@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 输入框的主操作行（G97 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 81 行）。
@@ -97,17 +98,17 @@ internal fun ChatDetailComposerMainRow(
 
 Row(
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.tight)
 ) {
     IconButton(
         onClick = onToggleAttachMenu,
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier.size(MaodouDesign.Size.controlTile)
     ) {
         Icon(
             Icons.Outlined.Add,
             contentDescription = stringResource(R.string.chat_attachment),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconAction)
         )
     }
     // G95：输入框本体（46 行）抽到 ChatDetailComposerInput.kt，纯搬移不改判断。
@@ -122,13 +123,13 @@ Row(
     )
     IconButton(
         onClick = onToggleExpressionPanel,
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier.size(MaodouDesign.Size.controlTile)
     ) {
         Icon(
             Icons.Outlined.SentimentSatisfied,
             contentDescription = stringResource(R.string.chat_emoji),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconAction)
         )
     }
     Spacer(modifier = Modifier.width(2.dp))

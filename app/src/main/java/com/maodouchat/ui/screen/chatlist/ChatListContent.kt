@@ -60,6 +60,7 @@ import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SwipeableChatItem
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 会话列表主体：支持独立搜索态（最近搜索 + 分组结果）、按文件夹独立保留滚动位置、单开滑动互斥、底部悬浮边缘穿透。
@@ -122,7 +123,7 @@ internal fun ChatListContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -141,9 +142,9 @@ internal fun ChatListContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
         ) {
             SearchBar(
                 value = state.searchQuery,
@@ -172,7 +173,7 @@ internal fun ChatListContent(
                         focusManager.clearFocus()
                     },
                     style = MaodouButtonStyle.Text,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.common_cancel))
                 }
@@ -227,15 +228,15 @@ internal fun ChatListContent(
                     .fillMaxWidth()
                     .clickable { viewModel.setUnreadPriorityEnabled(false) }
                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.tight)
             ) {
                 Icon(
                     Icons.Outlined.Notifications,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     stringResource(R.string.chat_unread_priority_hint, state.unreadChatCount),
                     style = MaterialTheme.typography.labelMedium,
@@ -245,7 +246,7 @@ internal fun ChatListContent(
                 MaodouButton(
                     onClick = { viewModel.setUnreadPriorityEnabled(false) },
                     style = MaodouButtonStyle.Text,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.chat_unread_priority_hint_dismiss))
                 }

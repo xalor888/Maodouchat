@@ -32,6 +32,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.StickerCatalog
 import com.maodouchat.domain.messaging.StickerPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
@@ -74,7 +75,7 @@ internal fun StickerPackManagerDialog(
         title = { Text(stringResource(R.string.sticker_pack_manage)) },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())
             ) {
                 StickerCatalog.BUILT_IN_PACKS.forEach { pack ->
@@ -95,7 +96,7 @@ internal fun StickerPackManagerDialog(
                                     stickerTab = StickerCatalog.PACK_RECENT
                                 }
                             }
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = MaodouDesign.Spacing.sm)
                     ) {
                         Text(
                             text = stickerPackLabel(pack.nameKey),
@@ -110,7 +111,7 @@ internal fun StickerPackManagerDialog(
                         )
                     }
                 }
-                androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.textHint.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = 6.dp))
+                androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.textHint.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = MaodouDesign.Spacing.tight))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.sticker_store_remote_title),
@@ -134,13 +135,13 @@ internal fun StickerPackManagerDialog(
                         stringResource(R.string.sticker_store_remote_empty),
                         style = MaterialTheme.typography.labelSmall,
                         color = LocalChatPalette.current.textHint,
-                        modifier = Modifier.padding(vertical = 4.dp)
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs)
                     )
                 }
                 remotePacks.forEach { packId ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.xs)
                     ) {
                         Text(
                             packId,
@@ -149,8 +150,8 @@ internal fun StickerPackManagerDialog(
                             modifier = Modifier.weight(1f)
                         )
                         if (remoteDownloading == packId) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(8.dp))
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         } else {
                             TextButton(onClick = { downloadRemotePack(packId) }) {
                                 Text(stringResource(R.string.sticker_store_remote_download))

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
@@ -40,6 +39,7 @@ import com.maodouchat.domain.messaging.BUILT_IN_EMOJIS
 import com.maodouchat.domain.messaging.EMOJI_SEARCH_ALIASES
 import com.maodouchat.domain.messaging.EmojiSearchPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.Secondary
@@ -61,12 +61,12 @@ internal fun ColumnScope.ExpressionEmojiTab(
         onValueChange = { emojiSearch = it.take(64) },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 6.dp),
+            .padding(bottom = MaodouDesign.Spacing.tight),
         singleLine = true,
         placeholder = { Text(stringResource(R.string.chat_emoji_search_hint)) },
         textStyle = MaterialTheme.typography.bodySmall,
         leadingIcon = {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = Secondary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.Search, contentDescription = null, tint = Secondary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
         },
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = Primary,
@@ -100,17 +100,17 @@ internal fun ColumnScope.ExpressionEmojiTab(
                     text = stringResource(R.string.chat_emoji_recent),
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textSecondary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xs)
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
                 ) {
                     recentEmojis.forEach { item ->
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(MaodouDesign.DesignShapes.small)
                                 .clickable { pushRecentEmoji(item) },
                             contentAlignment = Alignment.Center
                         ) {

@@ -40,7 +40,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -71,6 +70,7 @@ import com.maodouchat.domain.conversation.GlobalSearchMode
 import com.maodouchat.domain.conversation.globalSearchContentKind
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionPolicy
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.UnreadRed
@@ -117,8 +117,8 @@ fun GlobalSearchScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
             Column(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 TextField(
                     value = state.query,
@@ -145,7 +145,7 @@ fun GlobalSearchScreen(
                 )
                 if (aiSearchEnabled) Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     GlobalSearchMode.entries.forEach { mode ->
                         val selected = state.mode == mode
@@ -190,12 +190,12 @@ fun GlobalSearchScreen(
                     ) {
                         if (state.isSearching) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense),
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
-                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                             Spacer(modifier = Modifier.width(7.dp))
                             Text(stringResource(R.string.global_search_ai_action))
                         }
@@ -221,7 +221,7 @@ fun GlobalSearchScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(UnreadRed.copy(alpha = 0.08f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -256,7 +256,7 @@ fun GlobalSearchScreen(
                     } else {
                         stringResource(R.string.global_search_redacted_chats, state.excludedChatCount)
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.sm),
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textSecondary
                 )
@@ -295,7 +295,7 @@ fun GlobalSearchScreen(
                             text = pluralStringResource(R.plurals.global_search_results_count, state.results.size, state.results.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = LocalChatPalette.current.textSecondary,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                         )
                     }
                     itemsIndexed(

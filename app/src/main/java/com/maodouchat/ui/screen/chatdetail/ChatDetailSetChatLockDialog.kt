@@ -3,7 +3,6 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.messaging.ChatPinUnlockPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 设置聊天锁对话框（G81 从 `ChatDetailRoute.kt` 拆出，原 71 行）。
@@ -60,7 +60,7 @@ internal fun ChatDetailSetChatLockDialog(
         },
         title = { Text(stringResource(R.string.chat_lock_set_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                 OutlinedTextField(
                     value = pinDraft,
                     onValueChange = { raw ->
