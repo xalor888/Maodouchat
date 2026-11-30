@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -67,6 +66,7 @@ import com.maodouchat.ui.component.rememberSecretPageWatermarkPayload
 import com.maodouchat.ui.component.secretPageBlindWatermark
 import com.maodouchat.ui.screen.chatdetail.GroupDetailViewModel
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.QrCodeGenerator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,7 +155,7 @@ fun GroupInviteQrScreen(
                     }
                 }
                 !state.canManageGroup -> {
-                    Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().padding(padding).padding(MaodouDesign.Spacing.xl), contentAlignment = Alignment.Center) {
                         Text(
                             stringResource(R.string.group_detail_invite_admin_hint),
                             style = MaterialTheme.typography.bodyMedium,
@@ -235,13 +235,13 @@ fun GroupInviteContent(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = MaodouDesign.Spacing.sectionGap, vertical = MaodouDesign.Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(
             modifier = Modifier
-                .background(Color.White, RoundedCornerShape(8.dp))
+                .background(Color.White, MaodouDesign.DesignShapes.small)
                 .padding(14.dp)
                 .size(248.dp),
             contentAlignment = Alignment.Center
@@ -273,8 +273,8 @@ fun GroupInviteContent(
                     Toast.LENGTH_SHORT
                 ).show()
             }) {
-                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Text(stringResource(R.string.group_detail_invite_copy))
             }
         }
@@ -302,7 +302,7 @@ fun GroupInviteContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
         ) {
             GroupInvitePolicy.EXPIRY_OPTIONS.zip(
                 listOf(
@@ -325,7 +325,7 @@ fun GroupInviteContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
         ) {
             GroupInvitePolicy.MAX_USES_OPTIONS.forEach { uses ->
                 InviteChoice(selected = selectedMaxUses == uses, label = uses.toString()) { onMaxUsesChange(uses) }
@@ -346,7 +346,7 @@ fun InviteChoice(selected: Boolean, label: String, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.background(
             if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-            RoundedCornerShape(8.dp)
+            MaodouDesign.DesignShapes.small
         )
     ) {
         Text(label, color = if (selected) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary)
