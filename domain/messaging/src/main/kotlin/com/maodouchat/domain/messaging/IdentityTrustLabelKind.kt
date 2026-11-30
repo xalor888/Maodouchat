@@ -8,6 +8,7 @@ enum class IdentityTrustLabelKind {
     TRUSTED,
     VERIFIED,
     CHANGED,
+    NOT_ESTABLISHED,
 }
 
 fun identityTrustLabelKind(state: IdentityTrustState): IdentityTrustLabelKind =
@@ -16,4 +17,5 @@ fun identityTrustLabelKind(state: IdentityTrustState): IdentityTrustLabelKind =
         IdentityTrustState.TRUSTED -> IdentityTrustLabelKind.TRUSTED
         IdentityTrustState.VERIFIED -> IdentityTrustLabelKind.VERIFIED
         IdentityTrustState.CHANGED -> IdentityTrustLabelKind.CHANGED
+        IdentityTrustState.NOT_ESTABLISHED -> IdentityTrustLabelKind.NOT_ESTABLISHED
     }

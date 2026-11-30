@@ -114,7 +114,7 @@ private fun idfStateEnc210c(state: ChatDetailUiState): String = listOf(
 // IdentitySafetyPolicy 的纯镜像（aggregateTrust / primaryDevice /
 // canVerifyAny / warningKind）。
 private fun idfAggregate210c(states: List<DeviceSafetyState>): IdentityTrustState {
-    if (states.isEmpty()) return IdentityTrustState.UNKNOWN
+    if (states.isEmpty()) return IdentityTrustState.NOT_ESTABLISHED
     if (states.any { it.trustState == IdentityTrustState.CHANGED }) return IdentityTrustState.CHANGED
     if (states.any { it.trustState == IdentityTrustState.UNKNOWN }) return IdentityTrustState.UNKNOWN
     if (states.all { it.trustState == IdentityTrustState.VERIFIED }) return IdentityTrustState.VERIFIED
@@ -132,6 +132,7 @@ private fun idfWarningText210c(trust: IdentityTrustState): String? = when (trust
     IdentityTrustState.UNKNOWN -> idfText210c(IdentityVerificationText.IDENTITY_UNKNOWN_WARNING)
     IdentityTrustState.TRUSTED -> idfText210c(IdentityVerificationText.IDENTITY_TRUSTED_WARNING)
     IdentityTrustState.VERIFIED -> null
+    IdentityTrustState.NOT_ESTABLISHED -> null
 }
 
 // resetDirectIdentityForGroup 的纯镜像（ChatGroupSecurityStateController 那份）。
