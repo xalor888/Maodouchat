@@ -29,7 +29,7 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
     ) {
         val visibilityCalls = mutableListOf<VisibilityCall>()
         val cachedFriends = mutableListOf<Pair<String, String>>()
-        val notifications = mutableListOf<Tuple4<String, String, String, String?>>()
+        val notifications = mutableListOf<Tuple4<String, ContactsNotificationKind, String, String?>>()
         val emitted = mutableListOf<ContactSyncEvent>()
 
         val coordinator = DefaultContactsRealtimeSyncCoordinator(
@@ -39,8 +39,8 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
             addFriendToCache = { friendId, ownerUserId -> cachedFriends += friendId to ownerUserId },
             sessionMayContinue = { _, _, _ -> gate },
             nowMs = { now },
-            onNotificationCenterItem = { id, title, subtitle, message ->
-                notifications += Tuple4(id, title, subtitle, message)
+            onNotificationCenterItem = { id, kind, subtitle, message ->
+                notifications += Tuple4(id, kind, subtitle, message)
             },
         )
 
@@ -133,7 +133,7 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
             "token-alice"
         )
         assertEquals(
-            listOf(Tuple4("friend_req-99", "好友申请", "Charlie", "Add me")),
+            listOf(Tuple4("friend_req-99", ContactsNotificationKind.FRIEND_REQUEST, "Charlie", "Add me")),
             harness.notifications
         )
     }
@@ -198,7 +198,7 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
         runCurrent()
         assertTrue(harness.emitted.any { it is ContactSyncEvent.GroupInvitesNeedsRefresh })
         assertEquals(
-            listOf(Tuple4("group_invite_inv-7", "群邀请", "Dave", "Weekend")),
+            listOf(Tuple4("group_invite_inv-7", ContactsNotificationKind.GROUP_INVITE, "Dave", "Weekend")),
             harness.notifications
         )
     }

@@ -55,5 +55,9 @@ class NotificationCenterModelsTest {
             val other = item.copy(type = NotificationCenterType.SECURITY)
             assertFalse(filter.matches(other))
         }
+        val groupInvite = NotificationCenterItem(
+            id = "n2", type = NotificationCenterType.GROUP_INVITE, mergeKey = "k", title = "t",
+        )
+        assertTrue(NotifFilter.FRIEND_REQUEST.matches(groupInvite))
     }
 }

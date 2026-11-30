@@ -27,7 +27,7 @@ class DefaultContactsRealtimeSyncCoordinator(
     private val addFriendToCache: (friendId: String, ownerUserId: String) -> Unit,
     private val sessionMayContinue: (expectedUserId: String, liveToken: String?, liveUserId: String?) -> Boolean,
     private val nowMs: () -> Long = { System.currentTimeMillis() },
-    private val onNotificationCenterItem: ((id: String, title: String, subtitle: String, message: String?) -> Unit)? = null
+    private val onNotificationCenterItem: ((id: String, kind: ContactsNotificationKind, subtitle: String, message: String?) -> Unit)? = null
 ) : ContactsRealtimeSyncCoordinator {
 
     private val syncMutex = Mutex()
@@ -73,7 +73,7 @@ class DefaultContactsRealtimeSyncCoordinator(
                             } else if (event.action == "CREATED" && event.toUserId == expectedOwnerUserId) {
                                 onNotificationCenterItem?.invoke(
                                     "friend_${event.targetId}",
-                                    "好友申请",
+                                    ContactsNotificationKind.FRIEND_REQUEST,
                                     event.fromUserName.orEmpty(),
                                     event.message
                                 )
@@ -86,7 +86,7 @@ class DefaultContactsRealtimeSyncCoordinator(
                         if (event.action == "CREATED" && event.inviteeId == expectedOwnerUserId) {
                             onNotificationCenterItem?.invoke(
                                 "group_invite_${event.inviteId}",
-                                "群邀请",
+                                ContactsNotificationKind.GROUP_INVITE,
                                 event.inviterName,
                                 event.chatName
                             )
