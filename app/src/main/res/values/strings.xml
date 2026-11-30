@@ -1155,7 +1155,7 @@
     <string name="chat_not_logged_in">未登录</string>
     <string name="chat_recipient_not_ready">聊天对象未就绪</string>
     <string name="chat_cannot_send_self">不能向自己发送</string>
-    <string name="message_location_invalid">[位置消息无效]</string>
+    <string name="message_location_invalid">无法显示这条位置消息</string>
     <string name="message_location_current">当前位置</string>
     <string name="message_location_accuracy">精度约 %1$d 米</string>
     <string name="location_error_permission">需要位置权限</string>

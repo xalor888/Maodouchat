@@ -42,4 +42,39 @@ class MessageDerivedContentTest {
         assertNull(bad.parsedLocation())
         assertNull(text(body).parsedLocation())
     }
+
+    @Test
+    fun `parsedLocation accepts bot text marker with title and coordinates`() {
+        val loc = Message(
+            id = "m4", chatId = "c1", senderId = "bot_1",
+            content = "\uD83D\uDCCD 外滩 31.230400,121.473700\n[location:31.2304,121.4737]",
+            type = MessageType.LOCATION,
+        )
+        val payload = loc.parsedLocation()
+        assertEquals(31.2304, payload?.latitude)
+        assertEquals(121.4737, payload?.longitude)
+        assertEquals("外滩", payload?.label)
+    }
+
+    @Test
+    fun `parsedLocation rejects malformed or out of range bot text marker`() {
+        val noMarker = Message(
+            id = "m5", chatId = "c1", senderId = "bot_1",
+            content = "\uD83D\uDCCD 外滩 31.230400,121.473700",
+            type = MessageType.LOCATION,
+        )
+        assertNull(noMarker.parsedLocation())
+        val outOfRange = Message(
+            id = "m6", chatId = "c1", senderId = "bot_1",
+            content = "\uD83D\uDCCD Bad 91.0,121.0\n[location:91.0,121.0]",
+            type = MessageType.LOCATION,
+        )
+        assertNull(outOfRange.parsedLocation())
+        val notCoordinates = Message(
+            id = "m7", chatId = "c1", senderId = "bot_1",
+            content = "\uD83D\uDCCD Bad\n[location:abc,def]",
+            type = MessageType.LOCATION,
+        )
+        assertNull(notCoordinates.parsedLocation())
+    }
 }

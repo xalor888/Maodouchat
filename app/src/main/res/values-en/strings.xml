@@ -1173,7 +1173,7 @@
     <string name="chat_not_logged_in">Not signed in</string>
     <string name="chat_recipient_not_ready">Chat recipient is not ready</string>
     <string name="chat_cannot_send_self">You cannot send a message to yourself</string>
-    <string name="message_location_invalid">[Invalid location message]</string>
+    <string name="message_location_invalid">This location message can\'t be shown</string>
     <string name="message_location_current">Current location</string>
     <string name="message_location_accuracy" tools:ignore="PluralsCandidate">Accuracy about %1$d m</string>
     <string name="location_error_permission">Location permission is required</string>
