@@ -2602,6 +2602,9 @@
     <string name="settings_server_info_version">Server version: %1$s</string>
     <string name="settings_server_info_announcement">Operator Announcement</string>
     <string name="settings_server_saved">Saved. Please sign in again to continue the current session.</string>
+    <string name="settings_server_switch_confirm_title">Switch server?</string>
+    <string name="settings_server_switch_confirm_message">Switching signs you out and destroys the encrypted local database. Chats from the current server can\'t be migrated. You\'ll need to sign in with an account on the new server. Continue?</string>
+    <string name="settings_server_switch_confirm_action">Switch and sign out</string>
     <string name="settings_server_test">Test connection</string>
     <string name="settings_server_testing">Testing connection…</string>
     <string name="settings_server_test_success">Connected. Server applied.</string>
