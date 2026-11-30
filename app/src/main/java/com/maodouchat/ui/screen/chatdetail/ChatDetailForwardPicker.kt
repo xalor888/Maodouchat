@@ -34,6 +34,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
@@ -162,6 +164,8 @@ internal fun ChatDetailForwardPicker(
                         modifier = Modifier.fillMaxWidth()
                     )
                     // 1.149：合并转发开关（仅多条文本消息时可用）
+                    // 合并转发开关的可访问名称（左侧标题不在同一棵语义子树里）。
+                    val mergeTitleLabel = stringResource(R.string.chat_forward_merge_title)
                     if (forwardMergeable) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -171,7 +175,15 @@ internal fun ChatDetailForwardPicker(
                                 Text(stringResource(R.string.chat_forward_merge_title), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                                 Text(stringResource(R.string.chat_forward_merge_subtitle), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                             }
-                            Switch(checked = forwardMerged, onCheckedChange = { forwardMerged = it })
+                            Switch(
+                                checked = forwardMerged,
+                                onCheckedChange = { forwardMerged = it },
+                                // 无障碍：开关本身不带走左侧标题（那两行 Text 在另一棵子树里），
+                                // 不给描述的话 TalkBack 只会念「开关，已关闭」。
+                                modifier = Modifier.semantics {
+                                    contentDescription = mergeTitleLabel
+                                }
+                            )
                         }
                     }
                     if (filteredForwardTargets.isEmpty()) {

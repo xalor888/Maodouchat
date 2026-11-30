@@ -17,6 +17,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.isMessageForwardable
@@ -45,14 +47,11 @@ internal fun ChatDetailMessageActionsSheet(
     context: android.content.Context,
     senderName: String?,
     onMessageToActions: (Message?) -> Unit,
-    onMessageToDelete: (Message?) -> Unit,
-    onMessageToRevoke: (Message?) -> Unit,
+    onMessageToDelete: (Message?) -> Unit, onMessageToRevoke: (Message?) -> Unit,
     onMessagesToForward: (List<Message>) -> Unit,
     onMessageToEdit: (Message?) -> Unit,
-    onMessageToRemind: (Message?) -> Unit,
-    onMessageToTranslate: (Message?) -> Unit,
-    onMessageToReport: (Message?) -> Unit,
-    onMessageForReadReceipts: (Message?) -> Unit,
+    onMessageToRemind: (Message?) -> Unit, onMessageToTranslate: (Message?) -> Unit,
+    onMessageToReport: (Message?) -> Unit, onMessageForReadReceipts: (Message?) -> Unit,
     onMessageToAnalyzeImage: (Message?) -> Unit, onMessageToAnalyzeFile: (Message?) -> Unit,
     onMessageToInfo: (Message?) -> Unit,
     onEditDraft: (String) -> Unit,
@@ -77,7 +76,8 @@ internal fun ChatDetailMessageActionsSheet(
                         stringResource(R.string.chat_message_actions),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        // 无障碍：浮层标题标成 heading，TalkBack 才能在面板内按标题导航。
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).semantics { heading() }
                     )
                     ReactionPickerRow(
                         onPick = { emoji ->

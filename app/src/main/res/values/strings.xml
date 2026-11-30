@@ -2145,6 +2145,7 @@
     <string name="ai_tasks_owner">负责人：%1$s</string>
     <string name="ai_tasks_due">截止：%1$s</string>
     <string name="ai_tasks_delete">删除任务</string>
+    <string name="ai_tasks_toggle_completed">标记「%1$s」为已完成</string>
     <string name="ai_tasks_delete_confirm_title">删除任务？</string>
     <string name="ai_tasks_delete_confirm_message">确定删除“%1$s”吗？此操作无法撤销。</string>
     <string name="ai_tasks_delete_confirm">删除</string>
