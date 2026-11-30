@@ -1,7 +1,7 @@
 package com.maodouchat.ui.layout
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
 
@@ -84,12 +84,15 @@ fun effectiveWindowWidthClass(widthDp: Int, heightDp: Int): WindowWidthClass {
     }
 }
 
-/** 依据当前窗口（`LocalConfiguration`）算有效宽度分级。 */
-@Composable
-fun rememberEffectiveWindowWidthClass(): WindowWidthClass {
-    val configuration = LocalConfiguration.current
-    return effectiveWindowWidthClass(
-        widthDp = configuration.screenWidthDp,
-        heightDp = configuration.screenHeightDp,
+/**
+ * 在 [BoxWithConstraints] 作用域里算有效宽度分级。
+ *
+ * 用容器的实际尺寸而不是 `Configuration.screenWidthDp`：
+ * 前者在分屏 / 折叠屏展开 / 平板横竖屏切换时都跟真实可用宽度一致，
+ * 后者是「屏幕」尺寸，分屏时会算宽。
+ */
+fun BoxWithConstraintsScope.effectiveWidthClass(): WindowWidthClass =
+    effectiveWindowWidthClass(
+        widthDp = maxWidth.value.roundToInt(),
+        heightDp = maxHeight.value.roundToInt(),
     )
-}

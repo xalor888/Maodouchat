@@ -48,8 +48,7 @@ import com.maodouchat.navigation.AppNavigationEvents
 import com.maodouchat.navigation.MainTab
 import com.maodouchat.navigation.Routes
 import com.maodouchat.ui.layout.WindowWidthClass
-import com.maodouchat.ui.layout.effectiveWindowWidthClass
-import kotlin.math.roundToInt
+import com.maodouchat.ui.layout.effectiveWidthClass
 
 /**
  * 主框架容器 —— 宽度分级外壳 + Tab 切换。
@@ -117,10 +116,7 @@ internal fun MainContainer(navController: NavHostController) {
     val liquidBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdrop) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val widthClass = effectiveWindowWidthClass(
-            widthDp = maxWidth.value.roundToInt(),
-            heightDp = maxHeight.value.roundToInt(),
-        )
+        val widthClass = effectiveWidthClass()
         // 点击会话：Expanded 走右栏（嵌套图），其余档走顶层全屏路由。
         val onChatSelected: (String) -> Unit = { chatId ->
             if (widthClass.supportsTwoPane) {

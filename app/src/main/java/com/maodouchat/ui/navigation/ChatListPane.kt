@@ -19,8 +19,8 @@ internal fun ChatListPane(
     navController: NavHostController,
     onChatSelected: (String) -> Unit,
     onNavigateToTab: (Int) -> Unit,
-    openMissedCallsRequest: Long = 0L,
     modifier: Modifier = Modifier,
+    openMissedCallsRequest: Long = 0L,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         ChatListScreen(
