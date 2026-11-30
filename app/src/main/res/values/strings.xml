@@ -1446,7 +1446,6 @@
     <string name="security_center_subtitle">设备、端到端加密与应用锁一页看懂</string>
     <string name="security_section_about">加密范围</string>
     <string name="security_section_account">账号</string>
-    <string name="security_section_devices">登录设备</string>
     <string name="security_section_danger">危险操作</string>
     <string name="security_section_lock">本机锁与防截屏</string>
     <string name="security_section_secret">密聊（仅本机）</string>

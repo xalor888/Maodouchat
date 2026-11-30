@@ -1466,7 +1466,6 @@
     <string name="security_center_subtitle">Devices, E2EE, and app lock at a glance</string>
     <string name="security_section_about">Encryption scope</string>
     <string name="security_section_account">Account</string>
-    <string name="security_section_devices">Signed-in devices</string>
     <string name="security_section_danger">Danger zone</string>
     <string name="security_section_lock">App lock and screen capture</string>
     <string name="security_section_secret">Secret chat (this device)</string>
