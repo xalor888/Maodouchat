@@ -90,7 +90,9 @@ internal fun ChatDetailSearchSection(
                     viewModel.clearSemanticSearch()
                 }
             )
-            if (search.searchQuery.isNotBlank() && searchResults.isNotEmpty()) {
+            // 星标/媒体/提到这三种范围允许空关键词出结果；此前只在 query 非空时
+            // 渲染面板，导致选中这些范围后计数器有数、结果列表却是空的。
+            if (searchResults.isNotEmpty()) {
                 ChatSearchResultsPanel(
                     results = searchResults,
                     query = search.searchQuery,
