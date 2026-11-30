@@ -2159,7 +2159,8 @@
     <string name="notif_center_actions">通知操作</string>
     <string name="notif_center_mark_unread">标为未读</string>
     <string name="notif_center_empty_title">暂无通知</string>
-    <string name="notif_center_empty_subtitle">收到新消息、AI 任务提醒、动态互动后会在此聚合。</string>
+    <string name="notif_center_empty_subtitle">新消息、未接来电、AI 任务提醒、好友申请与动态互动会在此聚合。</string>
+    <string name="notif_center_empty_action">返回会话列表</string>
     <string name="notif_center_bucket_today">今天</string>
     <string name="notif_center_bucket_yesterday">昨天</string>
     <string name="notif_center_bucket_week">本周</string>

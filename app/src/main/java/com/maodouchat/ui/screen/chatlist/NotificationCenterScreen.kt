@@ -111,7 +111,7 @@ fun NotificationCenterScreen(
         }
     ) { padding ->
         if (items.isEmpty()) {
-            EmptyNotificationCenter(modifier = Modifier.fillMaxSize().padding(padding))
+            EmptyNotificationCenter(modifier = Modifier.fillMaxSize().padding(padding), onBack = onBack)
         } else {
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
                 NotificationFilterStrip(

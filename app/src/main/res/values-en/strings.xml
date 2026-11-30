@@ -2182,7 +2182,8 @@
     <string name="notif_center_actions">Notification actions</string>
     <string name="notif_center_mark_unread">Mark as unread</string>
     <string name="notif_center_empty_title">No notifications yet</string>
-    <string name="notif_center_empty_subtitle">New messages, AI reminders, and post updates will appear here.</string>
+    <string name="notif_center_empty_subtitle">New messages, missed calls, AI reminders, friend requests, and post updates will appear here.</string>
+    <string name="notif_center_empty_action">Back to chats</string>
     <string name="notif_center_bucket_today">Today</string>
     <string name="notif_center_bucket_yesterday">Yesterday</string>
     <string name="notif_center_bucket_week">This week</string>

@@ -187,7 +187,7 @@ internal fun NotificationRow(
 }
 
 @Composable
-internal fun EmptyNotificationCenter(modifier: Modifier) {
+internal fun EmptyNotificationCenter(modifier: Modifier, onBack: (() -> Unit)? = null) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(72.dp))
@@ -195,6 +195,12 @@ internal fun EmptyNotificationCenter(modifier: Modifier) {
             Text(stringResource(R.string.notif_center_empty_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(4.dp))
             Text(stringResource(R.string.notif_center_empty_subtitle), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
+            if (onBack != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                TextButton(onClick = onBack) {
+                    Text(stringResource(R.string.notif_center_empty_action), color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
 }
