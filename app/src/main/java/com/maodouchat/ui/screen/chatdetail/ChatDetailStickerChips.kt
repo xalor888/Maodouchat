@@ -63,7 +63,7 @@ internal fun PressScaleGlyphItem(
     )
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(MaodouDesign.Size.expressionCell)
             .clip(MaodouDesign.DesignShapes.small)
             .clickable(
                 interactionSource = interactionSource,

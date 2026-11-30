@@ -129,7 +129,7 @@ internal fun ColumnScope.ExpressionEmojiTab(
                             onClick = { pushRecentEmoji(item) }
                         )
                     }
-                    repeat(6 - rowItems.size) { Spacer(modifier = Modifier.size(48.dp)) }
+                    repeat(6 - rowItems.size) { Spacer(modifier = Modifier.size(MaodouDesign.Size.expressionCell)) }
                 }
             }
         }
