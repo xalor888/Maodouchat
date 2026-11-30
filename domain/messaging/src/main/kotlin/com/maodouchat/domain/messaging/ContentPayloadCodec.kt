@@ -7,6 +7,7 @@ import com.maodouchat.core.model.JsonFormat
 import com.maodouchat.domain.messaging.LegacyBody
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.core.model.withoutLocalOnlyState
 import com.maodouchat.domain.messaging.MessagingV2Content
 
 /** Versioned read/write adapter for v2 content and the legacy `<meta>` representation. */
@@ -24,7 +25,10 @@ object ContentPayloadCodec {
         mentionedUserIds = payload.mentionedUserIds,
         expiresInSeconds = payload.expiresInSeconds,
         attributes = payload.attributes,
-        metadata = payload.metadata,
+        // 「阅后即燃已打开」「剧透已揭示」是**接收端本地状态**：原会话打开过 ≠ 目标会话
+        // 打开过。带着出站，收件人拿到的副本一到达就是「已经烧掉 / 已经点开」的样子——
+        // 转发路径尤其致命（转发的阅后即燃图永远打不开）。剥掉它们，接收端从「未打开」起步。
+        metadata = payload.metadata.withoutLocalOnlyState(),
     )
 
     fun decode(content: MessagingV2Content): DecodedContentPayload {
@@ -34,7 +38,9 @@ object ContentPayloadCodec {
             LegacyBody(content.body, MessageMeta())
         }
         val rawMetadata = content.metadata ?: legacy.metadata
-        val metadata = rawMetadata.copy(
+        // 入站同样剥一次本地态：旧客户端 / 历史数据可能把「已打开」写进了密文载荷，
+        // 接收端的阅后即燃必须从「未打开」起步，不能被上游的脏状态预锁。
+        val metadata = rawMetadata.withoutLocalOnlyState().copy(
             replyToId = content.replyToMessageId ?: rawMetadata.replyToId,
             mentions = content.mentionedUserIds.ifEmpty { rawMetadata.mentions },
             attachmentId = content.attachmentIds.firstOrNull() ?: rawMetadata.attachmentId,
