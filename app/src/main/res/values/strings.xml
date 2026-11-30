@@ -2349,6 +2349,7 @@
     <string name="developer_bots_open_chat_failed">无法打开与机器人的私聊</string>
     <string name="ai_offline_suggestions_hint">云端 AI 暂不可用，已生成本地建议回复</string>
     <string name="login_totp_required">需要二次验证码</string>
+    <string name="login_totp_invalid">验证码错误，请重试</string>
     <string name="login_totp_hint">请输入验证器中的 6 位动态码</string>
     <string name="login_totp_label">验证码或恢复码</string>
     <string name="settings_totp_title">两步验证</string>
@@ -2576,6 +2577,8 @@
     <string name="login_maintenance_mode">服务器维护中</string>
     <string name="login_error_invalid_credentials">账号或密码错误</string>
     <string name="login_error_account_locked">账号已被临时锁定，请稍后再试</string>
+    <string name="login_error_email_registered">该邮箱已注册，请直接登录或找回密码</string>
+    <string name="login_error_rate_limited">操作过于频繁，请稍后再试</string>
     <string name="login_error_domain_blocked">该邮箱域名已被禁止注册</string>
     <string name="login_error_maintenance">服务器维护中，请稍后再试</string>
     <string name="login_advanced">高级</string>

@@ -69,7 +69,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             "ACCOUNT_LOCKED" -> text(R.string.login_error_account_locked)
             "EMAIL_DOMAIN_BLOCKED" -> text(R.string.login_error_domain_blocked)
             "TOTP_REQUIRED" -> text(R.string.login_totp_required)
+            "TOTP_INVALID" -> text(R.string.login_totp_invalid)
             else -> when (api.statusCode) {
+                409 -> text(R.string.login_error_email_registered)
+                429 -> text(R.string.login_error_rate_limited)
                 503 -> text(R.string.login_error_maintenance)
                 else -> null
             }
@@ -213,11 +216,18 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 result.fold(
                     onSuccess = { auth ->
                         if (auth.requiresTotp) {
+                            // 服务端对「已启用 TOTP 但码错误」也回 requiresTotp（不区分缺码/错码）。
+                            // 用户这次已经填过码 → 明确提示错误，否则同一句「需要二次验证码」会让人
+                            // 以为输入没生效。
+                            val codeWasEntered = state.totpCode.isNotBlank()
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
                                     requiresTotp = true,
-                                    errorMessage = text(R.string.login_totp_required),
+                                    errorMessage = text(
+                                        if (codeWasEntered) R.string.login_totp_invalid
+                                        else R.string.login_totp_required
+                                    ),
                                     infoMessage = text(R.string.login_totp_hint)
                                 )
                             }
