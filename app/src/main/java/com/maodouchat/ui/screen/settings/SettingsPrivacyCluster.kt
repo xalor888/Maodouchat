@@ -37,7 +37,6 @@ import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouDialog
-import com.maodouchat.ui.component.mochi.MaodouSegmentedControl
 import com.maodouchat.ui.component.mochi.MaodouSwitchVisualOnly
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -101,11 +100,11 @@ internal fun PrivacyDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalChatPalette.current.textSecondary,
                 )
-                // Fixes multi-line button/chip wrap ("Nobod\ny") with an even pill segmented control
-                MaodouSegmentedControl(
+                // D2：等宽分段控件，三段固定 1/3 宽 + 单行省略，避免「Nobod / y」断行与按钮不等宽
+                SettingsSegmentedRow(
                     selectedIndex = selectedOnlineIdx,
                     onSelect = { idx -> onOnlineVisibilityChange(onlineOptions[idx].first) },
-                    items = onlineOptions.map { it.second },
+                    options = onlineOptions.map { it.second },
                     enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -133,10 +132,10 @@ internal fun PrivacyDialog(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    MaodouSegmentedControl(
+                    SettingsSegmentedRow(
                         selectedIndex = selectedPostIdx,
                         onSelect = { idx -> onDefaultVisibilityChange(visibilityOptions[idx].first) },
-                        items = visibilityOptions.map { privacyVisibilityLabel(it.first) },
+                        options = visibilityOptions.map { privacyVisibilityLabel(it.first) },
                         enabled = !isSaving,
                         modifier = Modifier.fillMaxWidth(),
                     )
