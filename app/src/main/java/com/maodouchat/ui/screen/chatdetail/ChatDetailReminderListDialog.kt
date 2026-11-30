@@ -25,6 +25,7 @@ import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.core.model.MessageReminder
 import com.maodouchat.domain.messaging.MessageReminderRemovePolicy
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 稍后提醒列表对话框（G82 从 `ChatDetailRoute.kt` 拆出，原 65 行）。
@@ -65,7 +66,7 @@ internal fun ChatDetailReminderListDialog(
                 )
             } else {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
                     modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())
                 ) {
                     visible.forEach { reminder ->
