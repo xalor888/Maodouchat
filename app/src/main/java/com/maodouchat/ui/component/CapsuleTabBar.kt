@@ -30,12 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.glassSurface
 
 internal fun coerceCapsuleTabIndex(index: Int, tabCount: Int): Int {
     if (tabCount <= 0) return 0
@@ -68,14 +66,12 @@ fun CapsuleTabBar(
 
     val trackModifier = if (backdrop != null) {
         val overlay = trackColor.copy(alpha = 0.65f)
-        Modifier.drawBackdrop(
+        Modifier.glassSurface(
             backdrop = backdrop,
-            shape = { CircleShape },
-            effects = {
-                vibrancy()
-                blur(5.dp.toPx() * glassBlur)
-            },
-            onDrawSurface = { drawRect(overlay) }
+            shape = CircleShape,
+            tint = overlay,
+            blurRadius = 5.dp * glassBlur,
+            fallbackTint = trackColor,
         )
     } else {
         Modifier

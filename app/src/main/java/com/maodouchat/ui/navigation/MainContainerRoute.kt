@@ -60,6 +60,7 @@ import com.maodouchat.ui.screen.chatlist.TabQuickMenuOverlay
 import com.maodouchat.ui.screen.contacts.ContactsScreen
 import com.maodouchat.ui.screen.explore.ExploreScreen
 import com.maodouchat.ui.screen.settings.SettingsScreen
+import com.maodouchat.ui.theme.LocalBackdropLayerScope
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
@@ -198,6 +199,10 @@ internal fun MainContainer(navController: NavHostController) {
                     userScrollEnabled = selectedTab < MainTab.SETTINGS && !chatSelectionMode,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
+                    // 这个 pager 的每一页都在上面的 layerBackdrop 采样层内部。页内的玻璃控件
+                    // （顶栏/SearchBar/批量条/长按菜单）必须降级成纯色表面，否则对同一层
+                    // drawBackdrop 会让 RenderNode 树自引用递归，冷启动直接 RenderThread 栈溢出。
+                    CompositionLocalProvider(LocalBackdropLayerScope provides true) {
                     saveableStateHolder.SaveableStateProvider(key = page) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             when (page) {
@@ -284,6 +289,7 @@ internal fun MainContainer(navController: NavHostController) {
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

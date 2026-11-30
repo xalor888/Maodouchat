@@ -43,6 +43,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.glassSurface
 
 /**
  * Murexide 聊天页顶栏：状态栏下三块悬浮玻璃（返回 / 标题 / 操作）。
@@ -193,14 +194,12 @@ fun CollapsingGlassLargeTopBar(
     val surfaceModifier = when {
         backdrop != null && collapsedFraction > 0.04f -> {
             val glassTint = scrolledContainer.copy(alpha = 0.55f + 0.25f * collapsedFraction)
-            Modifier.drawBackdrop(
+            Modifier.glassSurface(
                 backdrop = backdrop,
-                shape = { RectangleShape },
-                effects = {
-                    vibrancy()
-                    blur((8.dp.toPx() * collapsedFraction) * liquidGlassBlur)
-                },
-                onDrawSurface = { drawRect(glassTint) }
+                shape = RectangleShape,
+                tint = glassTint,
+                blurRadius = 8.dp * collapsedFraction * liquidGlassBlur,
+                fallbackTint = scrolledContainer.copy(alpha = 0.94f * collapsedFraction),
             )
         }
         collapsedFraction > 0.04f -> {

@@ -39,13 +39,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.glassSurface
 
 /**
  * Floating M3 Liquid Glass batch action dock during chat multi-selection.
@@ -78,14 +76,11 @@ internal fun ChatListMultiSelectBar(
     ) {
         val glassModifier = if (backdrop != null) {
             val tint = surfaceBg.copy(alpha = 0.78f)
-            Modifier.drawBackdrop(
+            Modifier.glassSurface(
                 backdrop = backdrop,
-                shape = { shape },
-                effects = {
-                    vibrancy()
-                    blur(10.dp.toPx() * glassBlur)
-                },
-                onDrawSurface = { drawRect(tint) }
+                shape = shape,
+                tint = tint,
+                blurRadius = 10.dp * glassBlur,
             )
         } else {
             Modifier

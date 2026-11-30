@@ -48,14 +48,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.maodouchat.R
 import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.glassSurface
 
 internal enum class MainQuickTarget {
     GLOBAL_SEARCH,
@@ -129,14 +127,11 @@ internal fun TabQuickMenuOverlay(
             val surfaceBg = MaterialTheme.colorScheme.surfaceContainerHigh
             val glassModifier = if (backdrop != null) {
                 val overlay = surfaceBg.copy(alpha = 0.78f)
-                Modifier.drawBackdrop(
+                Modifier.glassSurface(
                     backdrop = backdrop,
-                    shape = { shape },
-                    effects = {
-                        vibrancy()
-                        blur(12.dp.toPx() * glassBlur)
-                    },
-                    onDrawSurface = { drawRect(overlay) }
+                    shape = shape,
+                    tint = overlay,
+                    blurRadius = 12.dp * glassBlur,
                 )
             } else {
                 Modifier
