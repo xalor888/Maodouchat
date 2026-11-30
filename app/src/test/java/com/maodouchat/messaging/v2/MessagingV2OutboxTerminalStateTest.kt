@@ -206,6 +206,33 @@ class MessagingV2OutboxTerminalStateTest {
     }
 
     @Test
+    fun `group revision mismatch still re-encrypts instead of giving up`() = runTest {
+        seedSendingMessage()
+        failWith(apiError(409, "GROUP_REVISION_MISMATCH"))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        val row = outboxOf()
+        assertNotNull(row, "群版本不一致是可恢复的，outbox 行必须保留")
+        assertEquals(MessagingV2OutboxState.RETRY_PREPARE, row.state)
+        assertEquals(MessageStatus.SENDING.name, statusOf())
+    }
+
+    @Test
+    fun `rate limited 429 keeps retrying instead of giving up`() = runTest {
+        seedSendingMessage()
+        failWith(apiError(429))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        val row = outboxOf()
+        assertNotNull(row, "429 是暂时性的，第一次不能放弃")
+        assertEquals(MessagingV2OutboxState.RETRY_SEND, row.state)
+        assertEquals(1, row.attempts)
+        assertEquals(MessageStatus.SENDING.name, statusOf())
+    }
+
+    @Test
     fun `aged outbox row gives up even with no attempts`() = runTest {
         seedSendingMessage(createdAt = now - OutboxGiveUpPolicy.MAX_AGE_MS)
         failWith(apiError(503))
