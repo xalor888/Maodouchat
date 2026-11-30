@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GroupAdd
@@ -53,6 +52,7 @@ import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.glassSurface
 
 internal enum class MainQuickTarget {
@@ -123,7 +123,7 @@ internal fun TabQuickMenuOverlay(
                 ),
             contentAlignment = Alignment.BottomCenter
         ) {
-            val shape = RoundedCornerShape(24.dp)
+            val shape = MaodouDesign.DesignShapes.extraLarge
             val surfaceBg = MaterialTheme.colorScheme.surfaceContainerHigh
             val glassModifier = if (backdrop != null) {
                 val overlay = surfaceBg.copy(alpha = 0.78f)
@@ -146,17 +146,17 @@ internal fun TabQuickMenuOverlay(
                 shape = shape,
                 color = if (backdrop != null) Color.Transparent else surfaceBg,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                tonalElevation = 6.dp,
-                shadowElevation = 12.dp
+                tonalElevation = MaodouDesign.Elevation.floating,
+                shadowElevation = MaodouDesign.Elevation.dialog
             ) {
-                Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                Column(modifier = Modifier.padding(vertical = MaodouDesign.Spacing.tight)) {
                     actions.forEachIndexed { index, item ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
+                                .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                                 .clickable { onAction(item.target) }
-                                .padding(horizontal = 18.dp, vertical = 12.dp),
+                                .padding(horizontal = 18.dp, vertical = MaodouDesign.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
@@ -164,7 +164,7 @@ internal fun TabQuickMenuOverlay(
                                 imageVector = item.icon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                             )
                             Text(
                                 text = stringResource(item.labelRes),
@@ -174,7 +174,7 @@ internal fun TabQuickMenuOverlay(
                         }
                         if (index < actions.lastIndex) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg),
                                 thickness = 0.5.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                             )
