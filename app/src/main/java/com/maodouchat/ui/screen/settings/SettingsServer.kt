@@ -55,6 +55,7 @@ fun ServerSettingsScreen(
     var result by remember { mutableStateOf<String?>(null) }
     var isWorking by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    var pendingSwitchUrl by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val serverSavedText = stringResource(R.string.settings_server_saved)
@@ -62,6 +63,29 @@ fun ServerSettingsScreen(
     val serverTestSuccessText = stringResource(R.string.settings_server_test_success)
     val serverTestFailedText = stringResource(R.string.settings_server_test_failed)
     val serverResetDoneText = stringResource(R.string.settings_server_reset_done)
+
+    val applyServerSwitch: (String) -> Unit = { url ->
+        isWorking = true
+        result = serverTestingText
+        scope.launch {
+            when (val change = com.maodouchat.network.ApiConfig.switchServer(url, context)) {
+                is ServerChangeResult.Failed -> {
+                    result = change.message
+                }
+                ServerChangeResult.Unchanged -> {
+                    result = serverTestSuccessText
+                }
+                ServerChangeResult.Changed -> {
+                    result = serverSavedText
+                    com.maodouchat.network.ServerSwitchEffects.applyAfterServerChanged()
+                    com.maodouchat.slim.OnDemandStickerStore.invalidateServerState()
+                    com.maodouchat.network.ServerIdentity.refreshAsync()
+                    onServerChanged()
+                }
+            }
+            isWorking = false
+        }
+    }
 
     GlassScaffold(
         topBar = {
@@ -164,22 +188,17 @@ fun ServerSettingsScreen(
                                 result = serverTestFailedText
                                 isWorking = false
                             } else {
-                                when (val change = com.maodouchat.network.ApiConfig.switchServer(input, context)) {
-                                    is ServerChangeResult.Failed -> {
-                                        result = change.message
-                                    }
-                                    ServerChangeResult.Unchanged -> {
-                                        result = serverTestSuccessText
-                                    }
-                                    ServerChangeResult.Changed -> {
-                                        result = serverSavedText
-                                        com.maodouchat.network.ServerSwitchEffects.applyAfterServerChanged()
-                                        com.maodouchat.slim.OnDemandStickerStore.invalidateServerState()
-                                        com.maodouchat.network.ServerIdentity.refreshAsync()
-                                        onServerChanged()
-                                    }
-                                }
                                 isWorking = false
+                                val normalizedInput =
+                                    com.maodouchat.domain.messaging.ServerUrlNormalizationPolicy.normalizeBaseUrl(input)
+                                val normalizedCurrent =
+                                    com.maodouchat.domain.messaging.ServerUrlNormalizationPolicy.normalizeBaseUrl(currentBase)
+                                if (normalizedInput == normalizedCurrent) {
+                                    result = serverTestSuccessText
+                                } else {
+                                    result = null
+                                    pendingSwitchUrl = input
+                                }
                             }
                         }
                     },
@@ -215,6 +234,33 @@ fun ServerSettingsScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+
+    pendingSwitchUrl?.let { url ->
+        MaodouDialog(
+            onDismissRequest = { if (!isWorking) pendingSwitchUrl = null },
+            title = stringResource(R.string.settings_server_switch_confirm_title),
+            message = stringResource(R.string.settings_server_switch_confirm_message),
+            confirmButton = {
+                TextButton(
+                    enabled = !isWorking,
+                    onClick = {
+                        pendingSwitchUrl = null
+                        applyServerSwitch(url)
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.settings_server_switch_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !isWorking, onClick = { pendingSwitchUrl = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 
     if (showResetConfirm) {

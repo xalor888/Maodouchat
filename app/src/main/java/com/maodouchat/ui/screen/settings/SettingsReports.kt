@@ -138,7 +138,7 @@ fun MyReportsScreen(onBack: () -> Unit = {}) {
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
-                    bottom = MaodouDesign.Spacing.xl,
+                    bottom = rememberSecondaryScreenBottomPadding(),
                 ),
             ) {
                 items(reports.value, key = { it.id }) { report ->

@@ -803,6 +803,56 @@ class GroupInviteAndAvatarRouteTest {
     }
 }
 
+class GroupInviteDisabledRouteTest {
+    @Test
+    fun `disabled group invites returns a human message instead of the internal flag`() = testApplication {
+        application { moduleUnderTest(seedDemoUsers = true) }
+
+        val login = client.post("/api/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"email":"alex@example.com","password":"password123"}""")
+        }
+        assertEquals(HttpStatusCode.OK, login.status, login.bodyAsText())
+        val owner = extractToken(login.bodyAsText())
+
+        val created = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":[],"isGroup":true,"groupName":"Invite Off"}""")
+        }
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        val chatId = (Json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
+
+        transaction {
+            com.maodouchat.server.db.SystemSettings.insert {
+                it[com.maodouchat.server.db.SystemSettings.key] =
+                    com.maodouchat.server.service.RuntimeConfigService.KEY_GROUP_INVITES_ENABLED
+                it[com.maodouchat.server.db.SystemSettings.value] = "false"
+                it[com.maodouchat.server.db.SystemSettings.updatedAt] = System.currentTimeMillis()
+                it[com.maodouchat.server.db.SystemSettings.updatedBy] = "test"
+            }
+        }
+        com.maodouchat.server.service.RuntimeConfigService.invalidate()
+
+        val invite = client.post("/api/chats/$chatId/invite-token") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"rotate":true,"expiresInSeconds":300,"maxUses":1}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, invite.status, invite.bodyAsText())
+        assertTrue(invite.bodyAsText().contains("群邀请功能已关闭"), invite.bodyAsText())
+        assertTrue(invite.bodyAsText().contains("GROUP_INVITES_DISABLED"), invite.bodyAsText())
+
+        val join = client.post("/api/chats/join-by-invite") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"token":"any-token"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, join.status, join.bodyAsText())
+        assertTrue(join.bodyAsText().contains("群邀请功能已关闭"), join.bodyAsText())
+    }
+}
+
 class GroupOwnershipRouteTest {
     @Test
     fun `owner must transfer atomically before leaving and members cannot transfer`() = testApplication {
@@ -820,6 +870,7 @@ class GroupOwnershipRouteTest {
         val ownerToken = login("alex@example.com")
         val targetToken = login("alice@example.com")
         val memberToken = login("bob@example.com")
+        val outsiderToken = login("elena@example.com")
         val group = client.post("/api/chats") {
             header(HttpHeaders.Authorization, "Bearer $ownerToken")
             contentType(ContentType.Application.Json)
@@ -830,6 +881,18 @@ class GroupOwnershipRouteTest {
         // 9.3xx：参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(targetToken)
         acceptAllGroupInvites(memberToken)
+
+        val missingGroupMembers = client.get("/api/chats/c_missing/members") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+        }
+        assertEquals(HttpStatusCode.NotFound, missingGroupMembers.status, missingGroupMembers.bodyAsText())
+        assertTrue(missingGroupMembers.bodyAsText().contains("GROUP_NOT_FOUND"), missingGroupMembers.bodyAsText())
+
+        val outsiderMembers = client.get("/api/chats/$chatId/members") {
+            header(HttpHeaders.Authorization, "Bearer $outsiderToken")
+        }
+        assertEquals(HttpStatusCode.Forbidden, outsiderMembers.status, outsiderMembers.bodyAsText())
+        assertTrue(outsiderMembers.bodyAsText().contains("NOT_PARTICIPANT"), outsiderMembers.bodyAsText())
 
         val memberRename = client.put("/api/chats/$chatId/name") {
             header(HttpHeaders.Authorization, "Bearer $memberToken")
@@ -890,6 +953,37 @@ class GroupOwnershipRouteTest {
             setBody("""{"role":"ADMIN"}""")
         }
         assertEquals(HttpStatusCode.OK, promoteSecondAdmin.status)
+
+        val adminSetsOwnerTitle = client.put("/api/chats/$chatId/members/u1/title") {
+            header(HttpHeaders.Authorization, "Bearer $targetToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Owner tag"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, adminSetsOwnerTitle.status, adminSetsOwnerTitle.bodyAsText())
+        assertTrue(adminSetsOwnerTitle.bodyAsText().contains("GROUP_OWNER_PROTECTED"), adminSetsOwnerTitle.bodyAsText())
+
+        val adminSetsPeerTitle = client.put("/api/chats/$chatId/members/u3/title") {
+            header(HttpHeaders.Authorization, "Bearer $targetToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Peer tag"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, adminSetsPeerTitle.status, adminSetsPeerTitle.bodyAsText())
+        assertTrue(adminSetsPeerTitle.bodyAsText().contains("GROUP_ADMIN_PEER_PROTECTED"), adminSetsPeerTitle.bodyAsText())
+
+        val adminSetsOwnTitle = client.put("/api/chats/$chatId/members/u2/title") {
+            header(HttpHeaders.Authorization, "Bearer $targetToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Self tag"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, adminSetsOwnTitle.status, adminSetsOwnTitle.bodyAsText())
+        assertTrue(adminSetsOwnTitle.bodyAsText().contains("GROUP_SELF_ACTION_NOT_ALLOWED"), adminSetsOwnTitle.bodyAsText())
+
+        val ownerSetsAdminTitle = client.put("/api/chats/$chatId/members/u3/title") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Moderator"}""")
+        }
+        assertEquals(HttpStatusCode.OK, ownerSetsAdminTitle.status, ownerSetsAdminTitle.bodyAsText())
 
         val adminTransfer = client.put("/api/chats/$chatId/members/u3/ownership") {
             header(HttpHeaders.Authorization, "Bearer $targetToken")

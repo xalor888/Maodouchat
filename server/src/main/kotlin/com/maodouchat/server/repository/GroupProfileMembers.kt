@@ -18,13 +18,22 @@ fun GroupProfileRepository.updateMemberTitle(
 ): GroupMemberMutationResult = transaction {
     val access = GroupMutationTransaction.lockForAdmin(chatId, actorId)
     if (access is Denied) return@transaction access.result
-    val targetExists = ChatParticipants.selectAll()
-        .where {
-            (ChatParticipants.chatId eq chatId) and
-                (ChatParticipants.userId eq targetUserId)
-        }
-        .any()
-    if (!targetExists) return@transaction GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+    val participants = ChatParticipants.selectAll()
+        .where { ChatParticipants.chatId eq chatId }
+        .toList()
+    val actorRole = participants.first { it[ChatParticipants.userId] == actorId }[ChatParticipants.role]
+    val targetRole = participants.firstOrNull { it[ChatParticipants.userId] == targetUserId }
+        ?.get(ChatParticipants.role)
+        ?: return@transaction GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+    when {
+        actorId == targetUserId -> return@transaction GroupMemberMutationResult.SELF_NOT_ALLOWED
+        targetRole == GroupMutationTransaction.ROLE_OWNER &&
+            actorRole != GroupMutationTransaction.ROLE_OWNER ->
+            return@transaction GroupMemberMutationResult.OWNER_PROTECTED
+        actorRole == GroupMutationTransaction.ROLE_ADMIN &&
+            targetRole == GroupMutationTransaction.ROLE_ADMIN ->
+            return@transaction GroupMemberMutationResult.PEER_ADMIN_PROTECTED
+    }
     val updated = ChatParticipants.update({
         (ChatParticipants.chatId eq chatId) and
             (ChatParticipants.userId eq targetUserId)

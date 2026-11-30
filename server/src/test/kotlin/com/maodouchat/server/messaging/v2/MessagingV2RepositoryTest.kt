@@ -25,6 +25,7 @@ import com.maodouchat.server.repository.publish
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
@@ -220,6 +221,35 @@ class MessagingV2RepositoryTest {
         }
         assertFailsWith<MessagingV2ProtocolViolationException> {
             repository.send(request.copy(id = "key-request-direct"))
+        }
+    }
+
+    @Test
+    fun `kicked member cannot send to the group anymore`() {
+        seedGroup()
+        transaction {
+            ChatParticipants.deleteWhere {
+                (ChatParticipants.chatId eq "group-1") and (ChatParticipants.userId eq "bob")
+            }
+        }
+        val repository = MessagingV2Repository { 10_000L }
+        val kickedSend = groupCommand().copy(
+            id = "message-after-kick",
+            senderUserId = "bob",
+            envelopes = listOf(
+                OutboundEnvelope(DeviceTarget("alice", 1), "SENDER_KEY", "cipher-for-alice"),
+                OutboundEnvelope(DeviceTarget("carol", 1), "SENDER_KEY", "cipher-for-carol"),
+            ),
+        )
+
+        assertFailsWith<MessagingV2NotParticipantException> { repository.send(kickedSend) }
+        transaction {
+            assertEquals(
+                0L,
+                MessagingV2Messages.selectAll()
+                    .where { MessagingV2Messages.id eq "message-after-kick" }
+                    .count(),
+            )
         }
     }
 

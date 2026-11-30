@@ -148,7 +148,7 @@ fun BlockedUsersScreen(onBack: () -> Unit = {}) {
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
-                    bottom = MaodouDesign.Spacing.xl,
+                    bottom = rememberSecondaryScreenBottomPadding(),
                 ),
             ) {
                 item(key = "blocked_search", contentType = "search") {

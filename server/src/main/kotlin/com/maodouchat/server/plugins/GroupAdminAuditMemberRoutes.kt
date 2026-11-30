@@ -19,8 +19,12 @@ internal fun Route.configureGroupAdminAuditMemberRoutes(
         get("/api/chats/{chatId}/members") {
             val userId = call.requireUserId()
             val chatId = parseRawOrEmpty(call.parameters, "chatId")
+            if (participantRepository.chatType(chatId) == null) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("群聊不存在", code = "GROUP_NOT_FOUND"))
+                return@get
+            }
             if (!participantRepository.isParticipant(chatId, userId)) {
-                call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权操作"))
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("你不在该群聊中", code = "NOT_PARTICIPANT"))
                 return@get
             }
             val members = participantRepository.groupMembers(chatId, viewerId = userId)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,7 +36,12 @@ import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 
 @Composable
-internal fun AgentInputBar(running: Boolean, hasPending: Boolean, onSend: (String) -> Unit) {
+internal fun AgentInputBar(
+    running: Boolean,
+    hasPending: Boolean,
+    onSend: (String) -> Unit,
+    onStop: () -> Unit,
+) {
     var draft by remember { mutableStateOf("") }
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -82,20 +88,29 @@ internal fun AgentInputBar(running: Boolean, hasPending: Boolean, onSend: (Strin
                     .clip(CircleShape)
                     .linearPressEffect()
                     .background(
-                        if (canSend) MaterialTheme.colorScheme.primary
+                        if (running) MaterialTheme.colorScheme.error
+                        else if (canSend) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                     )
-                    .clickable(enabled = canSend) {
-                        val text = draft
-                        draft = ""
-                        onSend(text)
+                    .clickable(enabled = running || canSend) {
+                        if (running) {
+                            onStop()
+                        } else {
+                            val text = draft
+                            draft = ""
+                            onSend(text)
+                        }
                     },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Send,
-                    contentDescription = stringResource(R.string.agent_send),
-                    tint = if (canSend) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+                    if (running) Icons.Filled.Stop else Icons.AutoMirrored.Filled.Send,
+                    contentDescription = stringResource(if (running) R.string.agent_stop else R.string.agent_send),
+                    tint = when {
+                        running -> MaterialTheme.colorScheme.onError
+                        canSend -> MaterialTheme.colorScheme.onPrimary
+                        else -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
+                    },
                     modifier = Modifier.size(20.dp)
                 )
             }

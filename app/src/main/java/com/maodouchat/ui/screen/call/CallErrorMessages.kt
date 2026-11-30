@@ -15,16 +15,24 @@ internal class CallErrorMessages(application: Application) {
 
     fun text(id: Int, vararg args: Any): String = app.getString(id, *args)
 
-    fun failureReason(error: Throwable): String {
-        // 信令顺序过期（服务端 CALL_SIGNAL_STALE）在用户眼里就是「网络不稳/连接被打断」：
-        // 直接透传服务端英文码或「信令顺序已过期」这种内部措辞，用户读不懂也做不了什么。
-        if (error is SignalingException && error.code == "CALL_SIGNAL_STALE") {
-            return text(R.string.call_network_unstable)
+    fun failureReason(error: Throwable): String =
+        when {
+            error is SignalingException -> signalingFailureReason(error)
+            else -> when (val resolved = CallErrorReason.resolve(error)) {
+                is CallErrorText.Literal -> resolved.text
+                is CallErrorText.Res -> text(callErrorMessageResId(resolved.message), *resolved.args.toTypedArray())
+            }
         }
-        return when (val resolved = CallErrorReason.resolve(error)) {
-            is CallErrorText.Literal -> resolved.text
-            is CallErrorText.Res -> text(callErrorMessageResId(resolved.message), *resolved.args.toTypedArray())
-        }
+
+    private fun signalingFailureReason(error: SignalingException): String = when {
+        error.code == "CALL_INVITE_RATE_LIMITED" ->
+            text(R.string.call_rate_limited, error.retryAfterSeconds ?: 60)
+        error.code == "CALL_SIGNAL_STALE" -> text(R.string.call_error_stale)
+        error.statusCode == 400 -> text(R.string.call_error_invalid_request)
+        error.statusCode == 403 -> text(R.string.call_error_forbidden)
+        error.statusCode == 404 -> text(R.string.call_error_user_not_found)
+        error.statusCode == 409 -> text(R.string.call_error_stale)
+        else -> text(R.string.call_network_error)
     }
 }
 

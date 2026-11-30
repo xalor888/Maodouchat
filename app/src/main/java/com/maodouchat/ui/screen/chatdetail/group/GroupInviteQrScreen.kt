@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,6 +62,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupInvitePolicy
 import com.maodouchat.domain.messaging.formatAiTaskDue
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.component.rememberSecretPageWatermarkPayload
 import com.maodouchat.ui.component.secretPageBlindWatermark
 import com.maodouchat.ui.screen.chatdetail.GroupDetailViewModel
@@ -77,6 +79,7 @@ fun GroupInviteQrScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var inviteExpirySeconds by rememberSaveable { mutableLongStateOf(GroupInvitePolicy.DEFAULT_EXPIRY_SECONDS) }
     var inviteMaxUses by rememberSaveable { mutableIntStateOf(GroupInvitePolicy.DEFAULT_MAX_USES) }
+    var showRotateConfirm by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val chooserTitle = stringResource(R.string.group_detail_share_invite)
 
@@ -128,13 +131,7 @@ fun GroupInviteQrScreen(
                     },
                     actions = {
                         IconButton(
-                            onClick = {
-                                viewModel.loadGroupInvite(
-                                    rotate = true,
-                                    expiresInSeconds = inviteExpirySeconds,
-                                    maxUses = inviteMaxUses
-                                )
-                            },
+                            onClick = { showRotateConfirm = true },
                             enabled = state.canManageGroup && !state.isLoadingInvite
                         ) {
                             Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.common_refresh))
@@ -184,6 +181,34 @@ fun GroupInviteQrScreen(
                 }
             }
         }
+    }
+
+    if (showRotateConfirm) {
+        MaodouDialog(
+            onDismissRequest = { showRotateConfirm = false },
+            title = stringResource(R.string.group_detail_invite_rotate_confirm_title),
+            message = stringResource(R.string.group_detail_invite_rotate_confirm_message),
+            confirmButton = {
+                TextButton(onClick = {
+                    showRotateConfirm = false
+                    viewModel.loadGroupInvite(
+                        rotate = true,
+                        expiresInSeconds = inviteExpirySeconds,
+                        maxUses = inviteMaxUses
+                    )
+                }) {
+                    Text(
+                        stringResource(R.string.group_detail_invite_rotate_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRotateConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 }
 

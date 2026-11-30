@@ -58,6 +58,10 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
 
     private val _uiState = MutableStateFlow(GroupPollUiState())
     val uiState: StateFlow<GroupPollUiState> = _uiState.asStateFlow()
+    private val _closablePollIds = MutableStateFlow<Set<String>>(emptySet())
+    val closablePollIds: StateFlow<Set<String>> = _closablePollIds.asStateFlow()
+    private val _closingPollId = MutableStateFlow<String?>(null)
+    val closingPollId: StateFlow<String?> = _closingPollId.asStateFlow()
     // 1.314：i18n —— 用资源字符串替代硬编码中文错误文案
 
     init {
@@ -94,6 +98,10 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
                 _uiState.value = _uiState.value.copy(loading = false, error = localizedString(R.string.group_play_load_failed))
                 return@launch
             }
+            _closablePollIds.value = parseClosablePollIds(
+                resp.body,
+                com.maodouchat.session.CurrentSession.ownerUserId(),
+            )
             _uiState.value = _uiState.value.copy(loading = false, polls = polls)
         }
     }
@@ -183,6 +191,26 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
             }
         }
     }
+
+    fun closePoll(pollId: String) {
+        if (_closingPollId.value != null) return
+        _closingPollId.value = pollId
+        viewModelScope.launch {
+            val resp = GroupPlayHttp.post(authToken(), "/api/polls/$pollId/close", "{}")
+            _closingPollId.value = null
+            if (resp.ok) {
+                _uiState.value = _uiState.value.copy(
+                    notice = localizedString(R.string.group_play_poll_ended),
+                    error = null,
+                )
+                refresh()
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    error = resp.errorText ?: localizedString(R.string.group_play_close_failed),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -191,6 +219,8 @@ fun GroupPollScreen(
     viewModel: GroupPollViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val closablePollIds by viewModel.closablePollIds.collectAsStateWithLifecycle()
+    val closingPollId by viewModel.closingPollId.collectAsStateWithLifecycle()
 
     GroupPlayScaffold(
         title = stringResource(R.string.group_play_poll_title),
@@ -311,69 +341,12 @@ fun GroupPollScreen(
             PollCard(
                 poll = poll,
                 voting = state.votingPollId == poll.id,
-                onVote = { indexes -> viewModel.vote(poll.id, indexes) }
+                onVote = { indexes -> viewModel.vote(poll.id, indexes) },
+                canClose = poll.id in closablePollIds,
+                closing = closingPollId == poll.id,
+                onClose = { viewModel.closePoll(poll.id) },
             )
         }
     }
 }
 
-@Composable
-private fun PollCard(poll: PollListItem, voting: Boolean, onVote: (List<Int>) -> Unit) {
-    GroupPlayCard(
-        title = poll.question,
-        trailing = if (poll.closed) {
-            {
-                Text(
-                    stringResource(R.string.group_play_closed),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        } else null
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            poll.options.forEachIndexed { index, option ->
-                val count = poll.counts.getOrElse(index) { 0 }
-                val selected = index in poll.myVotes
-                val clickable = !poll.closed && !voting
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (clickable) {
-                                Modifier.clickable { onVote(listOf(index)) }
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    GroupPlayPercentBar(
-                        label = option,
-                        count = count,
-                        total = poll.totalVoters,
-                        selected = selected
-                    )
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    pluralStringResource(R.plurals.group_play_voters_count, poll.totalVoters, poll.totalVoters),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                if (poll.closed) {
-                    Text(
-                        stringResource(R.string.group_play_ended_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else if (voting) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                }
-            }
-        }
-    }
-}

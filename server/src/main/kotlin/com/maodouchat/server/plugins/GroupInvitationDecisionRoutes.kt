@@ -95,6 +95,10 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
     delete("/api/group-invitations/{inviteId}") {
         val userId = call.requireUserId()
         val inviteId = parseRawOrEmpty(call.parameters, "inviteId")
+        if (invitationService.get(inviteId) == null) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("邀请不存在"))
+            return@delete
+        }
         if (!invitationService.cancel(inviteId, userId)) {
             call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权撤销该邀请"))
             return@delete

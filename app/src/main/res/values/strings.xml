@@ -990,8 +990,14 @@
     <string name="call_history_outgoing">呼出</string>
     <string name="call_history_unknown_peer">未知联系人</string>
     <string name="call_history_delete">删除与 %1$s 的通话记录</string>
+    <string name="call_history_clear_confirm_title">清空通话记录？</string>
+    <string name="call_history_clear_confirm_message">将删除本机全部通话记录，并同步清除会话列表里的未接来电标记。此操作无法撤销。</string>
+    <string name="call_history_clear_confirm_action">清空</string>
     <string name="call_history_open_profile">查看资料</string>
-    <string name="call_history_only_missed">只看未接</string>
+    <string name="call_history_filter_all">全部</string>
+    <string name="call_history_filter_missed">未接</string>
+    <string name="call_history_filter_dialed">已拨</string>
+    <string name="call_history_filter_empty">没有符合条件的通话</string>
     <string name="missed_calls_badge">未接</string>
     <string name="missed_calls_search_hint">搜索来电人</string>
     <string name="missed_calls_search_empty">没有匹配的未接来电</string>
@@ -1231,6 +1237,9 @@
     <string name="group_detail_invite_copy">复制邀请链接</string>
     <string name="group_detail_invite_copied">邀请链接已复制</string>
     <string name="group_detail_invite_limit_note">刷新二维码后，新的有效期与次数上限才会生效。</string>
+    <string name="group_detail_invite_rotate_confirm_title">刷新邀请链接？</string>
+    <string name="group_detail_invite_rotate_confirm_message">当前链接和二维码会立即失效，已分享出去的人将无法再加入。此操作不可撤销。</string>
+    <string name="group_detail_invite_rotate_confirm_action">刷新并作废旧链接</string>
     <string name="group_detail_share">分享</string>
     <string name="group_detail_mute_5_minutes">5 分钟</string>
     <string name="group_detail_mute_10_minutes">10 分钟</string>
@@ -1356,6 +1365,10 @@
     <string name="call_unknown_error">未知错误</string>
     <string name="call_operation_failed">通话建立失败，请稍后重试</string>
     <string name="call_network_error">网络异常</string>
+    <string name="call_error_invalid_request">无法发起通话：通话参数无效</string>
+    <string name="call_error_forbidden">无法呼叫该用户（已屏蔽或无共同会话）</string>
+    <string name="call_error_user_not_found">对方账号不存在</string>
+    <string name="call_error_stale">通话状态已过期，请重试</string>
     <string name="call_initialization_failed">通话初始化失败：%1$s</string>
     <string name="call_webrtc_download_failed">通话组件下载失败，请检查网络后重试（%1$s）</string>
     <string name="call_notify_busy_failed">通知对方忙线失败</string>
@@ -1414,7 +1427,6 @@
     <string name="call_audio_route_earpiece">听筒</string>
     <string name="call_audio_route_speaker">扬声器</string>
     <string name="call_audio_route_current">%1$s</string>
-    <string name="call_network_unstable">网络不稳定，通话质量可能受影响</string>
 
     <string name="settings_title">设置</string>
     <string name="settings_account_security">安全中心</string>
@@ -1781,6 +1793,7 @@
     <string name="ai_approval_tool">工具：%1$s</string>
     <string name="ai_approval_no_preview">该操作需要你确认后才会执行</string>
     <string name="agent_send">发送</string>
+    <string name="agent_stop">停止生成</string>
     <string name="agent_open">打开助手</string>
     <string name="agent_provider_title">本机模型</string>
     <string name="agent_provider_hint">模型配置只存在本机加密存储，不会发到毛豆服务器。支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages。聊天密文也不会经毛豆服务器送模型。</string>
@@ -2493,6 +2506,9 @@
     <string name="group_play_poll_option_hint">选项 %1$d</string>
     <string name="group_play_poll_add_option">+ 添加选项</string>
     <string name="group_play_poll_multi">多选</string>
+    <string name="group_play_poll_end">结束投票</string>
+    <string name="group_play_poll_ended">投票已结束</string>
+    <string name="group_play_close_failed">结束失败</string>
     <string name="group_play_poll_anonymous">匿名</string>
     <string name="group_play_poll_create">创建投票</string>
     <string name="group_play_poll_vote">参与投票</string>
@@ -2518,6 +2534,8 @@
     <string name="group_play_pk_left_hint">左方（≤120 字）</string>
     <string name="group_play_pk_right_hint">右方（≤120 字）</string>
     <string name="group_play_pk_create">发起 PK</string>
+    <string name="group_play_pk_end">结束 PK</string>
+    <string name="group_play_pk_ended">PK 已结束</string>
     <string name="group_play_pk_vote_left">投左边</string>
     <string name="group_play_pk_vote_right">投右边</string>
     <string name="group_play_back">返回</string>
@@ -2631,6 +2649,9 @@
     <string name="settings_server_info_version">服务器版本：%1$s</string>
     <string name="settings_server_info_announcement">运营方公告</string>
     <string name="settings_server_saved">已保存，当前会话请重新登录后生效</string>
+    <string name="settings_server_switch_confirm_title">切换服务器？</string>
+    <string name="settings_server_switch_confirm_message">切换后会退出当前账号并销毁本机加密数据库，当前服务器的聊天记录无法迁移。需要使用新服务器的账号重新登录，确定继续吗？</string>
+    <string name="settings_server_switch_confirm_action">切换并退出</string>
     <string name="settings_server_test">测试连接</string>
     <string name="settings_server_testing">正在测试连接…</string>
     <string name="settings_server_test_success">连接成功，服务器已应用</string>

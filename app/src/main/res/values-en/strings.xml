@@ -1009,8 +1009,14 @@
     <string name="call_history_outgoing">Outgoing</string>
     <string name="call_history_unknown_peer">Unknown contact</string>
     <string name="call_history_delete">Delete call record with %1$s</string>
+    <string name="call_history_clear_confirm_title">Clear call history?</string>
+    <string name="call_history_clear_confirm_message">This deletes all call history on this device and clears missed-call badges in the chat list. This can\'t be undone.</string>
+    <string name="call_history_clear_confirm_action">Clear</string>
     <string name="call_history_open_profile">View profile</string>
-    <string name="call_history_only_missed">Missed only</string>
+    <string name="call_history_filter_all">All</string>
+    <string name="call_history_filter_missed">Missed</string>
+    <string name="call_history_filter_dialed">Dialed</string>
+    <string name="call_history_filter_empty">No calls match this filter</string>
     <string name="missed_calls_badge">Missed</string>
     <string name="missed_calls_search_hint">Search callers</string>
     <string name="missed_calls_search_empty">No matching missed calls</string>
@@ -1250,6 +1256,9 @@
     <string name="group_detail_invite_copy">Copy invite link</string>
     <string name="group_detail_invite_copied">Invite link copied</string>
     <string name="group_detail_invite_limit_note">Refresh the QR so the new expiry and use limit take effect.</string>
+    <string name="group_detail_invite_rotate_confirm_title">Refresh invite link?</string>
+    <string name="group_detail_invite_rotate_confirm_message">The current link and QR code will stop working immediately, and anyone you shared them with won\'t be able to join. This can\'t be undone.</string>
+    <string name="group_detail_invite_rotate_confirm_action">Refresh and revoke old link</string>
     <string name="group_detail_share">Share</string>
     <string name="group_detail_mute_5_minutes">5 minutes</string>
     <string name="group_detail_mute_10_minutes">10 minutes</string>
@@ -1376,6 +1385,10 @@
     <string name="call_unknown_error">Unknown error</string>
     <string name="call_operation_failed">Could not establish the call, try again later</string>
     <string name="call_network_error">Network error</string>
+    <string name="call_error_invalid_request">Couldn\'t start the call: invalid call details</string>
+    <string name="call_error_forbidden">Can\'t call this user (blocked or no shared chat)</string>
+    <string name="call_error_user_not_found">That account doesn\'t exist</string>
+    <string name="call_error_stale">This call is no longer active. Try again</string>
     <string name="call_initialization_failed">Could not initialize call: %1$s</string>
     <string name="call_webrtc_download_failed">Call component download failed. Check your network and try again (%1$s)</string>
     <string name="call_notify_busy_failed">Could not notify the caller that you are busy</string>
@@ -1434,7 +1447,6 @@
     <string name="call_audio_route_earpiece">Earpiece</string>
     <string name="call_audio_route_speaker">Speaker</string>
     <string name="call_audio_route_current">%1$s</string>
-    <string name="call_network_unstable">Network unstable, call quality may drop</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_account_security">Security Center</string>
@@ -1802,6 +1814,7 @@
     <string name="ai_approval_tool">Tool: %1$s</string>
     <string name="ai_approval_no_preview">This action will run only after you confirm</string>
     <string name="agent_send">Send</string>
+    <string name="agent_stop">Stop generating</string>
     <string name="agent_open">Open assistant</string>
     <string name="agent_provider_title">On-device model</string>
     <string name="agent_provider_hint">Model settings stay in encrypted storage on this device and are never sent to Maodou. Supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Chat ciphertext is never sent through Maodou to a model.</string>
@@ -2522,6 +2535,9 @@
     <string name="group_play_poll_option_hint">Option %1$d</string>
     <string name="group_play_poll_add_option">+ Add option</string>
     <string name="group_play_poll_multi">Multiple choice</string>
+    <string name="group_play_poll_end">End poll</string>
+    <string name="group_play_poll_ended">Poll ended</string>
+    <string name="group_play_close_failed">Couldn\'t end it</string>
     <string name="group_play_poll_anonymous">Anonymous</string>
     <string name="group_play_poll_create">Create poll</string>
     <string name="group_play_poll_vote">Vote</string>
@@ -2549,6 +2565,8 @@
     <string name="group_play_pk_left_hint">Left (≤120 chars)</string>
     <string name="group_play_pk_right_hint">Right (≤120 chars)</string>
     <string name="group_play_pk_create">Start PK</string>
+    <string name="group_play_pk_end">End PK</string>
+    <string name="group_play_pk_ended">PK ended</string>
     <string name="group_play_pk_vote_left">Vote left</string>
     <string name="group_play_pk_vote_right">Vote right</string>
     <string name="group_play_back">Back</string>
@@ -2626,6 +2644,9 @@
     <string name="settings_server_info_version">Server version: %1$s</string>
     <string name="settings_server_info_announcement">Operator Announcement</string>
     <string name="settings_server_saved">Saved. Please sign in again to continue the current session.</string>
+    <string name="settings_server_switch_confirm_title">Switch server?</string>
+    <string name="settings_server_switch_confirm_message">Switching signs you out and destroys the encrypted local database. Chats from the current server can\'t be migrated. You\'ll need to sign in with an account on the new server. Continue?</string>
+    <string name="settings_server_switch_confirm_action">Switch and sign out</string>
     <string name="settings_server_test">Test connection</string>
     <string name="settings_server_testing">Testing connection…</string>
     <string name="settings_server_test_success">Connected. Server applied.</string>

@@ -29,7 +29,10 @@ internal fun Route.configureGroupAdminInviteTokenRoutes(
 
         post("/api/chats/{chatId}/invite-token") {
             if (!RuntimeConfigService.isGroupInvitesEnabled()) {
-                call.respond(HttpStatusCode.Forbidden, ErrorResponse("group_invites_disabled"))
+                call.respond(
+                    HttpStatusCode.Forbidden,
+                    ErrorResponse("群邀请功能已关闭，请联系管理员", code = "GROUP_INVITES_DISABLED"),
+                )
                 return@post
             }
             val userId = call.requireUserId()

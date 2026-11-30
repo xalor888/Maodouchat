@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,10 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
 
     private val _uiState = MutableStateFlow(GroupPkUiState())
     val uiState: StateFlow<GroupPkUiState> = _uiState.asStateFlow()
+    private val _closablePkIds = MutableStateFlow<Set<String>>(emptySet())
+    val closablePkIds: StateFlow<Set<String>> = _closablePkIds.asStateFlow()
+    private val _closingPkId = MutableStateFlow<String?>(null)
+    val closingPkId: StateFlow<String?> = _closingPkId.asStateFlow()
     // 1.314：i18n —— 用资源字符串替代硬编码中文错误文案
 
     init {
@@ -80,8 +85,26 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
                 _uiState.value = _uiState.value.copy(loading = false, error = localizedString(R.string.group_play_load_failed))
                 return@launch
             }
+            _closablePkIds.value = parseClosablePkIds(resp.body)
             _uiState.value = _uiState.value.copy(loading = false, pks = pks)
         }
+    }
+
+    /** PkDto 带 creatorId，但共享的 PkListItem 不含；这里只为本页解析“我创建的”。 */
+    private fun parseClosablePkIds(body: String): Set<String> {
+        val me = com.maodouchat.session.CurrentSession.ownerUserId()
+        if (me.isBlank()) return emptySet()
+        return runCatching {
+            val array = org.json.JSONArray(body)
+            buildSet {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    if (item.optString("creatorId") == me) {
+                        item.optString("id").takeIf(String::isNotBlank)?.let(::add)
+                    }
+                }
+            }
+        }.getOrDefault(emptySet())
     }
 
     fun updateLeft(t: String) {
@@ -137,6 +160,26 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
             }
         }
     }
+
+    fun closePk(pkId: String) {
+        if (_closingPkId.value != null) return
+        _closingPkId.value = pkId
+        viewModelScope.launch {
+            val resp = GroupPlayHttp.post(authToken(), "/api/pk/$pkId/close", "{}")
+            _closingPkId.value = null
+            if (resp.ok) {
+                _uiState.value = _uiState.value.copy(
+                    notice = localizedString(R.string.group_play_pk_ended),
+                    error = null,
+                )
+                refresh()
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    error = resp.errorText ?: localizedString(R.string.group_play_close_failed),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -145,6 +188,8 @@ fun GroupPkScreen(
     viewModel: GroupPkViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val closablePkIds by viewModel.closablePkIds.collectAsStateWithLifecycle()
+    val closingPkId by viewModel.closingPkId.collectAsStateWithLifecycle()
 
     GroupPlayScaffold(
         title = stringResource(R.string.group_play_pk_title),
@@ -209,13 +254,27 @@ fun GroupPkScreen(
         }
 
         items(state.pks, key = { it.id }) { pk ->
-            PkCard(pk = pk, voting = state.votingPkId == pk.id, onVote = { choice -> viewModel.vote(pk.id, choice) })
+            PkCard(
+                pk = pk,
+                voting = state.votingPkId == pk.id,
+                onVote = { choice -> viewModel.vote(pk.id, choice) },
+                canClose = pk.id in closablePkIds,
+                closing = closingPkId == pk.id,
+                onClose = { viewModel.closePk(pk.id) },
+            )
         }
     }
 }
 
 @Composable
-private fun PkCard(pk: PkListItem, voting: Boolean, onVote: (String) -> Unit) {
+private fun PkCard(
+    pk: PkListItem,
+    voting: Boolean,
+    onVote: (String) -> Unit,
+    canClose: Boolean,
+    closing: Boolean,
+    onClose: () -> Unit,
+) {
     val total = pk.leftCount + pk.rightCount
     val leftFraction = if (total > 0) pk.leftCount.toFloat() / total else 0.5f
     GroupPlayCard(
@@ -287,6 +346,15 @@ private fun PkCard(pk: PkListItem, voting: Boolean, onVote: (String) -> Unit) {
                     modifier = Modifier.weight(1f)
                 )
                 if (voting) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                if (pk.active && canClose) {
+                    TextButton(onClick = onClose, enabled = !closing) {
+                        if (closing) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.group_play_pk_end))
+                        }
+                    }
+                }
             }
         }
     }
