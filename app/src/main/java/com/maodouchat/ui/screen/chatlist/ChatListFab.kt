@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Group
@@ -52,6 +53,7 @@ internal fun ChatListFab(
         ) {
             FloatingActionButton(
                 onClick = { onShowCreateMenuChange(true) },
+                modifier = Modifier.size(48.dp),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
