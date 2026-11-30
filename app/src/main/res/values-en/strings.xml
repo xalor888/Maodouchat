@@ -1399,6 +1399,7 @@
     <string name="call_incoming_ringing">Incoming call…</string>
     <string name="call_remote_ringing">Ringing…</string>
     <string name="call_audio_connected">Audio call %1$s</string>
+    <string name="call_video_connected">Video call %1$s</string>
     <string name="call_ended">Call ended</string>
     <string name="call_unmute">Unmute</string>
     <string name="call_mute">Mute</string>
@@ -1414,8 +1415,6 @@
     <string name="call_audio_route_earpiece">Earpiece</string>
     <string name="call_audio_route_speaker">Speaker</string>
     <string name="call_audio_route_current">%1$s</string>
-    <string name="call_status_audio">Audio call in progress</string>
-    <string name="call_status_video">Video call in progress</string>
     <string name="call_network_unstable">Network unstable, call quality may drop</string>
 
     <string name="settings_title">Settings</string>

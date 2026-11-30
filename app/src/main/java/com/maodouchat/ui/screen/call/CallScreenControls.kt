@@ -2,6 +2,7 @@ package com.maodouchat.ui.screen.call
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,30 +25,23 @@ import androidx.compose.material.icons.filled.SwitchCamera
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.CallAudioRoute
 import com.maodouchat.domain.calls.CallState
-import com.maodouchat.ui.component.Avatar
-import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.UnreadRed
 
 /**
@@ -299,9 +292,9 @@ private val GlassControl = Color.White.copy(alpha = 0.18f)
 /**
  * 通话页专用圆形按钮。
  *
- * 不用 `FloatingActionButton` 的默认语义：它会把 `contentDescription` 挂在图标上，
- * 而图标本身是装饰（真正的名字在 `label`）。这里把名字提升到按钮节点，
- * 读屏报「静音，按钮」而不是只报一个图标。
+ * 不用 `FloatingActionButton`：它的点击语义在内部节点上，外层的 `contentDescription`
+ * 挂不到同一个节点，读屏会报出一个「没有名字的按钮」（`callScreenSemanticsAreClean` 就是这么红的）。
+ * 这里点击、名字、角色全部落在同一个 `Box` 上，读屏报「静音，按钮」而不是只报一个图标。
  */
 @Composable
 private fun CallFab(
@@ -316,100 +309,8 @@ private fun CallFab(
             .size(size)
             .clip(CircleShape)
             .background(containerColor)
-            .semantics { contentDescription = label }
-            .then(Modifier),
+            .clickable(onClick = onClick, role = Role.Button)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
-    ) {
-        FloatingActionButton(
-            onClick = onClick,
-            containerColor = Color.Transparent,
-            contentColor = Color.White,
-            shape = CircleShape,
-            modifier = Modifier.size(size)
-        ) { content() }
-    }
-}
-
-/**
- * 顶部联系人区：头像（呼叫中脉冲）+ 姓名 + 状态行。
- *
- * 状态行按四态给出不同文案：来电响铃 / 去电呼叫 / 通话中（含时长）/ 已结束（含时长），
- * 错误态优先展示具体错误（「对方已拒接」「对方忙线中」「无人接听」「网络不稳定」）。
- */
-@Composable
-internal fun CallContactHeader(
-    contactName: String,
-    contactAvatar: String?,
-    callType: CallType,
-    callState: CallState,
-    isIncoming: Boolean,
-    isGroupCall: Boolean,
-    duration: String,
-    isInitializing: Boolean,
-    nativeDownloadProgress: Int,
-    errorMessage: String?,
-    pulseScale: Float,
-    onDismissError: () -> Unit
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!isGroupCall) {
-            Box(
-                modifier = Modifier
-                    .size(112.dp)
-                    .graphicsLayer {
-                        val active = callState == CallState.CALLING || callState == CallState.RINGING
-                        scaleX = if (active) pulseScale else 1f
-                        scaleY = if (active) pulseScale else 1f
-                    }
-            ) {
-                Avatar(name = contactName, avatarUrl = contactAvatar, size = AvatarSize.LG)
-            }
-            Spacer(Modifier.height(18.dp))
-        }
-        Text(
-            contactName,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() }
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = when {
-                errorMessage != null -> errorMessage
-                isInitializing && nativeDownloadProgress in 1..99 ->
-                    stringResource(R.string.call_webrtc_downloading, nativeDownloadProgress)
-                isInitializing -> stringResource(R.string.call_establishing)
-                callState == CallState.CALLING ->
-                    stringResource(if (callType == CallType.VIDEO) R.string.call_calling_video else R.string.call_calling)
-                callState == CallState.RINGING ->
-                    stringResource(if (isIncoming) R.string.call_incoming_ringing else R.string.call_remote_ringing)
-                callState == CallState.CONNECTED ->
-                    stringResource(if (callType == CallType.AUDIO) R.string.call_status_audio else R.string.call_status_video)
-                callState == CallState.DISCONNECTED -> stringResource(R.string.call_ended)
-                else -> ""
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (errorMessage != null) UnreadRed else Color.White.copy(alpha = 0.72f),
-            textAlign = TextAlign.Center
-        )
-        // 通话中/已结束把时长单独放大展示：此前时长埋在「语音通话中 00:12」整句里，扫不出来。
-        if (callState == CallState.CONNECTED || callState == CallState.DISCONNECTED) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                duration,
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Medium),
-                color = Color.White
-            )
-        }
-        if (errorMessage != null) {
-            Spacer(Modifier.height(6.dp))
-            TextButton(
-                onClick = onDismissError,
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(R.string.chat_acknowledge), color = Color.White)
-            }
-        }
-    }
+    ) { content() }
 }

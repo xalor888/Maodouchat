@@ -1380,6 +1380,7 @@
     <string name="call_incoming_ringing">来电响铃中…</string>
     <string name="call_remote_ringing">对方响铃中…</string>
     <string name="call_audio_connected">语音通话中 %1$s</string>
+    <string name="call_video_connected">视频通话中 %1$s</string>
     <string name="call_ended">通话已结束</string>
     <string name="call_unmute">取消静音</string>
     <string name="call_mute">静音</string>
@@ -1395,8 +1396,6 @@
     <string name="call_audio_route_earpiece">听筒</string>
     <string name="call_audio_route_speaker">扬声器</string>
     <string name="call_audio_route_current">%1$s</string>
-    <string name="call_status_audio">语音通话中</string>
-    <string name="call_status_video">视频通话中</string>
     <string name="call_network_unstable">网络不稳定，通话质量可能受影响</string>
 
     <string name="settings_title">设置</string>
