@@ -63,7 +63,7 @@ internal fun ChatListArchiveShortcutRow(
                 )
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.rowGutter))
         Text(
             stringResource(R.string.chat_archived_title),
             style = MaterialTheme.typography.titleMedium,

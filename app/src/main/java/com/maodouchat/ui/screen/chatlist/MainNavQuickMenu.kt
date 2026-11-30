@@ -158,7 +158,7 @@ internal fun TabQuickMenuOverlay(
                                 .clickable { onAction(item.target) }
                                 .padding(horizontal = 18.dp, vertical = MaodouDesign.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.rowGutter)
                         ) {
                             Icon(
                                 imageVector = item.icon,
