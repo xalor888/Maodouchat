@@ -125,7 +125,7 @@ internal fun MediaGrid(
 }
 
 internal fun openLocalContent(context: Context, rawUri: String, mimeType: String?) {
-    runCatching {
+    val opened = runCatching {
         val parsed = rawUri.toUri()
         val uri = if (parsed.scheme == "file") {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(requireNotNull(parsed.path)))
@@ -134,5 +134,6 @@ internal fun openLocalContent(context: Context, rawUri: String, mimeType: String
             setDataAndType(uri, mimeType?.takeIf(String::isNotBlank) ?: context.contentResolver.getType(uri) ?: "application/octet-stream")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         })
-    }
+    }.isSuccess
+    if (!opened) Toast.makeText(context, R.string.chat_open_file_failed, Toast.LENGTH_SHORT).show()
 }
