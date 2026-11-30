@@ -21,6 +21,20 @@
 | 会话内搜索 | 会话右上角 More → Search | `ChatDetailSearchSection`、`ChatSearchBar`、`ChatSearchResultsPanel`、`ChatDetailSearchState`、`ChatDetailSearchDerived`、`ChatDetailNavigationEffects` |
 | 媒体中心 | 会话 More → Media / 会话长按 → 媒体中心 | `MediaCenterScreen`、`MediaCenterViewModel`、`MediaCenterCategoryContent`、`MediaCenterCategoryLists`、`MediaCenterContentGrid`、`FullscreenMediaGalleryDialog` |
 
+## API 级造数验证（2026-11-30 11:30）
+
+设备窗口前先用真实接口确认三类事件都能落到 Alice 账号（服务端 H2 + `DEV_LOG_CODES=true`）：
+
+| 事件 | 接口 | 结果 |
+| --- | --- | --- |
+| B 给 A 发消息 | `POST /api/bot/sendMessage`（Bee Notify → Alice 会话） | `200 {"ok":true,"messageId":"bot_e3153c76befa4f47"}` |
+| 好友申请 | `POST /api/friends/requests`（Group Tester b → Alice） | `201 fr_d6f957d7-57cd-4e30-b53c-28f147a7ba44`（PENDING） |
+| 动态评论 | `POST /api/posts/p_2937e43e-…/comments`（Bob → Alice 动态） | `201 pc_3ca47b09-8406-4b5e-8c07-15c7d2e1557f` |
+
+服务端接受三类事件；但通知中心写入在客户端（Room），消息需后台收到系统通知时才写入，
+好友申请需通讯录页存活时由 `ContactsViewModel` 实时回调写入，动态评论当前完全无客户端接线
+（见「未修复」）。
+
 ## 实测矩阵
 
 状态：✅ 通过 · ❌ 有缺陷（已修 / 未修见括号） · ⚠️ 部分通过 · 🚫 无法测（原因）
@@ -206,6 +220,32 @@
 - 实际：`runCatching` 吞掉异常，点击无反应。
 - 修复：失败时 `Toast(chat_open_file_failed)`。
 - commit：`a5ed0dc79`
+
+### 18. 系统通知栏点击只打开会话、不定位原消息
+
+- 期望：点消息通知落到对应会话并高亮那条消息（与「稍后提醒」一致）。
+- 实际：`showMessage` 的 PendingIntent 只带 `chatId`，`MainActivity` 的
+  `EXTRA_OPEN_MESSAGE_ID` 通道只有提醒路径在用。
+- 修复：消息通知补 `EXTRA_OPEN_MESSAGE_ID`，复用既有清洗与高亮链路。
+- commit：`1385ecdcb`
+
+### 19. 通知行尾删除按钮触达区只有 28dp
+
+- 期望：MD3 最小 48dp 触达；点删除不会误进会话。
+- 实际：`IconButton(Modifier.size(28.dp))` 把内部 48dp 最小触达压成 28dp，
+  图标周围的点击落到整行 `combinedClickable` 上。
+- 修复：删除按钮改 48dp，图标保持 16dp。
+- commit：`b20148325`
+
+### 20. 最近搜索会写入半截词
+
+- 复现：慢速输入 `Apple`（每键间隔 > 180ms）→ 返回再进搜索页。
+- 期望：最近搜索只有 `Apple`。
+- 实际：`recordRecentSearch` 挂在 180ms 防抖查询里，`A` / `Ap` / `App` /
+  `Appl` / `Apple` 全部入历史，最多 8 条会被一次输入占满。
+- 修复：搜索仍在 180ms 防抖执行，历史改为输入稳定 800ms 后记录一次；
+  切换 AI 模式或清空历史时取消在途记录任务。
+- commit：`70856a0e4`
 
 ## 未修复 / 边界外
 
