@@ -88,11 +88,19 @@ internal fun ChatDetailAttachMenu(
     onOpenAiMenu: () -> Unit,
     onOpenQuickPhrases: () -> Unit,
     onOpenContactCardPicker: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scheduleNeedTextTip = stringResource(R.string.schedule_need_text)
     val attachmentDisabledText = disabledMessage
+
+    // D8：选中任一项进入下一屏（相册/文件/录音/地图/定时/名片）后菜单必须收起，
+    // 否则九宫格一直压在消息区上，用户得再点一次 + 或返回键才能消失。
+    fun dismissThen(action: () -> Unit) {
+        onDismiss()
+        action()
+    }
 
 AnimatedVisibility(
     visible = visible,
@@ -125,70 +133,70 @@ AnimatedVisibility(
                     icon = Icons.Outlined.Image,
                     label = stringResource(R.string.chat_attachment_image),
                     enabled = attachmentsEnabled,
-                    onClick = { onSendImage() },
+                    onClick = { dismissThen(onSendImage) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.VIEW_ONCE -> AttachMenuItem(
                     icon = Icons.Outlined.VisibilityOff,
                     label = stringResource(R.string.chat_view_once_send),
                     enabled = attachmentsEnabled,
-                    onClick = { onSendViewOnceImage() },
+                    onClick = { dismissThen(onSendViewOnceImage) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.SPOILER -> AttachMenuItem(
                     icon = Icons.Outlined.Apps,
                     label = stringResource(R.string.chat_spoiler_media_send),
                     enabled = attachmentsEnabled,
-                    onClick = { onSendSpoilerImage() },
+                    onClick = { dismissThen(onSendSpoilerImage) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.PASTE -> AttachMenuItem(
                     icon = Icons.Outlined.ContentCopy,
                     label = stringResource(R.string.chat_attachment_paste),
                     enabled = attachmentsEnabled,
-                    onClick = { onPasteFromClipboard() },
+                    onClick = { dismissThen(onPasteFromClipboard) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.VIDEO -> AttachMenuItem(
                     icon = Icons.Outlined.CameraAlt,
                     label = stringResource(R.string.chat_attachment_video),
                     enabled = attachmentsEnabled,
-                    onClick = { onSendVideo() },
+                    onClick = { dismissThen(onSendVideo) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.FILE -> AttachMenuItem(
                     icon = Icons.Outlined.AttachFile,
                     label = stringResource(R.string.chat_attachment_file),
                     enabled = attachmentsEnabled,
-                    onClick = { onSendFile() },
+                    onClick = { dismissThen(onSendFile) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.VOICE -> AttachMenuItem(
                     icon = Icons.Outlined.Mic,
                     label = stringResource(R.string.chat_attachment_voice),
                     enabled = attachmentsEnabled,
-                    onClick = { onRecordStart() },
+                    onClick = { dismissThen(onRecordStart) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.LOCATION -> AttachMenuItem(
                     icon = Icons.Outlined.LocationOn,
                     label = stringResource(R.string.chat_attachment_location),
                     enabled = attachmentsEnabled,
-                    onClick = { onSendLocation() },
+                    onClick = { dismissThen(onSendLocation) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.LIVE_LOCATION -> AttachMenuItem(
                     icon = Icons.Outlined.NearMe,
                     label = stringResource(R.string.chat_live_location_send),
                     enabled = attachmentsEnabled,
-                    onClick = { onSendLiveLocation() },
+                    onClick = { dismissThen(onSendLiveLocation) },
                     onDisabledClick = { Toast.makeText(context, attachmentDisabledText, Toast.LENGTH_SHORT).show() }
                 )
                 AttachMenuKind.SCHEDULE -> AttachMenuItem(
                     icon = Icons.Outlined.Schedule,
                     label = stringResource(R.string.schedule_send),
                     enabled = attachmentsEnabled && value.isNotBlank(),
-                    onClick = { onScheduleSend() },
+                    onClick = { dismissThen(onScheduleSend) },
                     onDisabledClick = {
                         Toast.makeText(
                             context,
@@ -201,22 +209,24 @@ AnimatedVisibility(
                     icon = Icons.Outlined.SentimentSatisfied,
                     label = stringResource(R.string.chat_quick_phrases),
                     enabled = true,
-                    onClick = onOpenQuickPhrases
+                    onClick = { dismissThen(onOpenQuickPhrases) }
                 )
                 AttachMenuKind.CONTACT_CARD -> AttachMenuItem(
                     icon = Icons.Outlined.ContactPage,
                     label = stringResource(R.string.chat_send_contact_card),
                     enabled = true,
                     onClick = {
-                        onLoadForwardTargets()
-                        onOpenContactCardPicker()
+                        dismissThen {
+                            onLoadForwardTargets()
+                            onOpenContactCardPicker()
+                        }
                     }
                 )
                 AttachMenuKind.AI -> AttachMenuItem(
                     icon = Icons.Outlined.AutoAwesome,
                     label = stringResource(R.string.chat_ai_assistant),
                     enabled = !isAiWorking && !isUpdatingAiSetting,
-                    onClick = onOpenAiMenu
+                    onClick = { dismissThen(onOpenAiMenu) }
                 )
                 AttachMenuKind.SILENT -> AttachMenuItem(
                     icon = if (silentSend) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications,
@@ -230,7 +240,7 @@ AnimatedVisibility(
                     icon = Icons.Outlined.TouchApp,
                     label = stringResource(R.string.chat_nudge),
                     enabled = true,
-                    onClick = { onSendNudge() }
+                    onClick = { dismissThen(onSendNudge) }
                 )
             }
         }

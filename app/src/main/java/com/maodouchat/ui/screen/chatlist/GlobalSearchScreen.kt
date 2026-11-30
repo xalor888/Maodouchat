@@ -286,7 +286,7 @@ fun GlobalSearchScreen(
                 }
                 GlobalSearchContentKind.ERROR_EMPTY -> { /* 失败横幅已展示，避免误报「无结果」 */ }
                 GlobalSearchContentKind.AI_READY -> GlobalSearchEmpty(stringResource(R.string.global_search_ai_ready))
-                GlobalSearchContentKind.NO_RESULTS -> GlobalSearchEmpty(stringResource(R.string.global_search_empty_results))
+                GlobalSearchContentKind.NO_RESULTS -> GlobalSearchEmpty(globalSearchEmptyResultsText(state.filterType))
                 GlobalSearchContentKind.RESULTS -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 20.dp)

@@ -120,11 +120,9 @@ fun ContactsScreen(
 
     val searchFocusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    fun focusAddContactSearch() {
-        scope.launch {
-            delay(50)
-            runCatching { searchFocusRequester.requestFocus() }
-        }
+    fun focusAddContactSearch() = scope.launch {
+        delay(50)
+        runCatching { searchFocusRequester.requestFocus() }
     }
 
     LaunchedEffect(state.createdChatId) {
@@ -155,9 +153,12 @@ fun ContactsScreen(
     val letters = remember(grouped) { grouped.keys.toList() }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(scrollToTopTrigger) {
-        if (scrollToTopTrigger > 0L) listState.animateScrollToItem(0)
-    }
+    LaunchedEffect(scrollToTopTrigger) { if (scrollToTopTrigger > 0L) listState.animateScrollToItem(0) }
+
+    ContactsCreateIntentEffect(
+        onNewGroup = { showGroupDialog = true },
+        onNewChannel = { showChannelDialog = true },
+    )
 
     var scrollToBucket by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(scrollToBucket, visibleIncoming.size, visibleOutgoing.size, visibleInvites.size, grouped) {
@@ -343,6 +344,5 @@ fun ContactsScreen(
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
+@Preview(showBackground = true, showSystemUi = true) @Composable
 private fun ContactsScreenPreview() { MaodouchatTheme { ContactsScreen() } }

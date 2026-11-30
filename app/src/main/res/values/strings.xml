@@ -2097,6 +2097,7 @@
     <string name="global_search_empty_initial">搜索本机已解密的消息</string>
     <string name="global_search_ai_ready">输入自然语言问题后点击 AI 搜索</string>
     <string name="global_search_empty_results">未找到相关消息</string>
+    <string name="global_search_empty_results_filtered">没有符合条件的%1$s，换个关键词或筛选试试</string>
     <string name="global_search_recent_title">最近搜索</string>
     <string name="global_search_recent_clear">清空</string>
     <string name="search_filter_all">全部</string>

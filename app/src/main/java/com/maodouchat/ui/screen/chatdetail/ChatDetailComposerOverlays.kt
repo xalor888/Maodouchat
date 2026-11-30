@@ -168,6 +168,7 @@ ChatDetailAttachMenu(
     onOpenAiMenu = onOpenAiMenu,
     onOpenQuickPhrases = { onOpenQuickPhrases() },
     onOpenContactCardPicker = { onOpenContactCardPicker() },
+    onDismiss = onDismissAttachMenu,
 )
 
 if (showQuickPhrases) {
