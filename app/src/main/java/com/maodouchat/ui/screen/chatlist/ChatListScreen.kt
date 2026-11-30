@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -25,14 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.messaging.AnnouncementLevelKind
 import com.maodouchat.domain.messaging.announcementLevelKind
+import com.maodouchat.ui.component.mochi.MaodouToastHost
+import com.maodouchat.ui.component.mochi.rememberMaodouToastState
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.util.ChromePreferences
@@ -64,7 +64,7 @@ fun ChatListScreen(
     val motion = LocalMotionSettings.current
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val toastState = rememberMaodouToastState()
     var publicBanner by remember { mutableStateOf<String?>(null) }
     var menuChat by remember { mutableStateOf<Chat?>(null) }
     var showBatchDeleteConfirm by rememberSaveable { mutableStateOf(false) }
@@ -97,20 +97,10 @@ fun ChatListScreen(
         if (clearHistoryChat?.let { it.id !in ids } == true) clearHistoryChat = null
     }
 
-    DisposableEffect(lifecycleOwner, viewModel) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshUnreadPriorityPreference()
-                viewModel.refreshLockedChats()
-                viewModel.refreshSecretChats()
-                viewModel.refreshOnForeground()
-                viewModel.refreshAnnouncements()
-                viewModel.refreshScheduledCounts()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    ChatListScreenRefresh(
+        viewModel = viewModel,
+        onPublicBannerChange = { publicBanner = it },
+    )
 
     LaunchedEffect(state.createdSecretChatId) {
         val secretId = state.createdSecretChatId ?: return@LaunchedEffect
@@ -123,12 +113,6 @@ fun ChatListScreen(
             showMissedCallsSheet = true
             viewModel.markMissedCallsRead()
         }
-    }
-
-    LaunchedEffect(Unit) {
-        publicBanner = fetchPublicStatusBanner(context)
-        viewModel.refreshSecretChats()
-        viewModel.refreshLockedChats()
     }
 
     LaunchedEffect(state.errorMessage) {
@@ -152,8 +136,16 @@ fun ChatListScreen(
     val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
     val floatingDock = liquidGlass && floatingDockOn
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val layoutTier = rememberChatListLayoutTier()
+    val windowWidthDp = rememberChatListWindowWidthDp()
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // 宽屏（Medium/Expanded）外壳改用左侧 rail，底部没有 tab 栏；此时列表也不再占满整窗。
+        // 列表若仍占满整窗（rail 尚未落地的主壳），底部仍有 tab 栏要避让。
+        val listSpansWholeWindow =
+            maxWidth.value >= windowWidthDp - ChatListLayoutTierThresholds.FULL_BLEED_TOLERANCE_DP
+        val bottomBarOverlays = bottomBarOverlaysChatList(layoutTier, listSpansWholeWindow)
+
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -173,6 +165,7 @@ fun ChatListScreen(
         floatingActionButton = {
             ChatListFab(
                 state = state, viewModel = viewModel, liquidGlass = liquidGlass, notifUnread = notifUnread,
+                bottomBarOverlays = bottomBarOverlays,
                 showCreateMenu = showCreateMenu, showBatchDeleteConfirm = showBatchDeleteConfirm,
                 showThirdPartyServerDialog = showThirdPartyServerDialog,
                 onShowCreateMenuChange = { showCreateMenu = it },
@@ -188,6 +181,7 @@ fun ChatListScreen(
                 state = state,
                 viewModel = viewModel,
                 floatingDock = floatingDock,
+                bottomBarOverlays = bottomBarOverlays,
                 motion = motion,
                 menuChat = menuChat,
                 publicBanner = publicBanner,
@@ -214,27 +208,16 @@ fun ChatListScreen(
             )
         }
 
-        ChatListMultiSelectBar(
-            visible = state.selectionMode,
-            hasSelection = state.selectedChatIds.isNotEmpty(),
-            onBatchPin = {
-                viewModel.batchTogglePinSelected()
-                viewModel.exitSelectionMode()
-            },
-            onBatchMarkRead = {
-                viewModel.batchMarkReadSelected()
-                viewModel.exitSelectionMode()
-            },
-            onBatchMute = {
-                state.selectedChatIds.toList().forEach { id -> viewModel.toggleNotificationsMuted(id) }
-                viewModel.exitSelectionMode()
-            },
-            onBatchArchive = {
-                state.selectedChatIds.toList().forEach { id -> viewModel.toggleArchived(id) }
-                viewModel.exitSelectionMode()
-            },
-            onBatchDelete = { showBatchDeleteConfirm = true },
+        ChatListBatchActions(
+            state = state,
+            viewModel = viewModel,
+            onBatchDeleteConfirm = { showBatchDeleteConfirm = true },
             modifier = Modifier.align(Alignment.BottomCenter)
+        )
+
+        MaodouToastHost(
+            state = toastState,
+            modifier = Modifier.align(Alignment.TopCenter),
         )
     }
 
@@ -247,6 +230,7 @@ fun ChatListScreen(
         folderMoveChat = folderMoveChat,
         showBatchDeleteConfirm = showBatchDeleteConfirm,
         showThirdPartyServerDialog = showThirdPartyServerDialog,
+        toastState = toastState,
         onMenuChatChange = { menuChat = it },
         onClearHistoryChatChange = { clearHistoryChat = it },
         onSilentUntilChatChange = { silentUntilChat = it },
@@ -293,5 +277,6 @@ fun ChatListScreen(
         onShowPostLoginGuideChange = { showPostLoginGuide = it },
         onNavigateToTab = onNavigateToTab,
         onOpenScan = onOpenScan,
+        toastState = toastState,
     )
 }

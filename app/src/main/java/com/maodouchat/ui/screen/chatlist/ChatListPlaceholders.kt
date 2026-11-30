@@ -2,9 +2,21 @@ package com.maodouchat.ui.screen.chatlist
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -13,8 +25,11 @@ import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.domain.conversation.ChatListEmptyKind
 import com.maodouchat.domain.conversation.ChatListEmptyStatePolicy
 import com.maodouchat.domain.conversation.chatListEmptyKind
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.ShimmerChatRow
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun ShimmerChatList() {
@@ -28,6 +43,29 @@ internal fun ShimmerChatList() {
     }
 }
 
+/**
+ * 会话列表空态图标。
+ *
+ * 与设置页空态同一套：单色图标 + `onSurfaceVariant`，尺寸走 [MaodouDesign.Size.iconLarge]。
+ */
+@Composable
+internal fun ChatListEmptyStateIcon(type: EmptyStateType) {
+    val vector = when (type) {
+        EmptyStateType.CHAT_LIST -> Icons.Outlined.ChatBubbleOutline
+        EmptyStateType.SEARCH -> Icons.Outlined.SearchOff
+        EmptyStateType.CONTACTS -> Icons.Outlined.ChatBubbleOutline
+        EmptyStateType.MOMENTS -> Icons.Outlined.ChatBubbleOutline
+        EmptyStateType.NETWORK_ERROR -> Icons.Outlined.WifiOff
+        EmptyStateType.GENERIC -> Icons.Outlined.ChatBubbleOutline
+    }
+    Icon(
+        imageVector = vector,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(MaodouDesign.Size.iconLarge),
+    )
+}
+
 @Composable
 internal fun EmptyChatState(
     hasSearchQuery: Boolean,
@@ -39,12 +77,18 @@ internal fun EmptyChatState(
     onScan: (() -> Unit)?
 ) {
     if (ChatListEmptyStatePolicy.isLoadErrorState(loadError, hasSearchQuery, showArchived, selectedFolderId)) {
-        EmptyState(
-            type = EmptyStateType.NETWORK_ERROR,
+        MaodouEmptyState(
             title = stringResource(R.string.chat_load_failed_title),
-            subtitle = loadError,
-            actionText = stringResource(R.string.chat_load_failed_retry),
-            onAction = onRetry
+            message = loadError,
+            icon = { ChatListEmptyStateIcon(EmptyStateType.NETWORK_ERROR) },
+            action = {
+                MaodouButton(
+                    onClick = { onRetry?.invoke() },
+                    style = MaodouButtonStyle.Tonal,
+                ) {
+                    Text(stringResource(R.string.chat_load_failed_retry))
+                }
+            },
         )
         return
     }
@@ -76,13 +120,34 @@ internal fun EmptyChatState(
         }
     )
     val showActions = ChatListEmptyStatePolicy.showEmptyActions(hasSearchQuery, showArchived, selectedFolderId)
-    EmptyState(
-        type = if (hasSearchQuery) EmptyStateType.SEARCH else EmptyStateType.CHAT_LIST,
+    MaodouEmptyState(
         title = title,
-        subtitle = subtitle,
-        actionText = if (showActions) stringResource(R.string.chat_empty_action_add) else null,
-        onAction = if (showActions) onAddContact else null,
-        secondaryActionText = if (showActions && onScan != null) stringResource(R.string.chat_empty_action_scan) else null,
-        onSecondaryAction = if (showActions) onScan else null
+        message = subtitle,
+        icon = {
+            ChatListEmptyStateIcon(
+                if (hasSearchQuery) EmptyStateType.SEARCH else EmptyStateType.CHAT_LIST
+            )
+        },
+        action = {
+            if (showActions) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MaodouButton(
+                        onClick = onAddContact,
+                        style = MaodouButtonStyle.Filled,
+                    ) {
+                        Text(stringResource(R.string.chat_empty_action_add))
+                    }
+                    if (onScan != null) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        MaodouButton(
+                            onClick = onScan,
+                            style = MaodouButtonStyle.Outlined,
+                        ) {
+                            Text(stringResource(R.string.chat_empty_action_scan))
+                        }
+                    }
+                }
+            }
+        },
     )
 }

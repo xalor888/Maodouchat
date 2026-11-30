@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.AnnouncementLevelKind
 import com.maodouchat.domain.messaging.announcementLevelKind
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import androidx.compose.runtime.Composable
 
 /**
@@ -33,10 +33,10 @@ internal fun ChatListAnnouncementBanner(
 ) {
     if (priorityAnnouncement != null) {
         val levelKind = announcementLevelKind(priorityAnnouncement.level)
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { /* 高优先级公告不可跳过，必须确认 */ },
-            title = { Text(priorityAnnouncement.title.ifBlank { stringResource(R.string.announcement_title_default) }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-            text = {
+            title = priorityAnnouncement.title.ifBlank { stringResource(R.string.announcement_title_default) },
+            content = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         when (levelKind) {
@@ -59,7 +59,7 @@ internal fun ChatListAnnouncementBanner(
             confirmButton = {
                 TextButton(
                     onClick = { onAck(priorityAnnouncement.id) }
-                ) { Text(stringResource(R.string.common_confirm)) }
+                ) { Text(stringResource(R.string.common_confirm), color = MaterialTheme.colorScheme.primary) }
             }
         )
     }

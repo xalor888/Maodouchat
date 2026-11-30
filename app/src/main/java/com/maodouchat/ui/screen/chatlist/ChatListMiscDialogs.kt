@@ -3,7 +3,7 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,6 +12,9 @@ import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
 import com.maodouchat.navigation.MainTab
+import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.theme.LocalChatPalette
+import ui.feice.mochi.basic.MochiToastState
 
 /**
  * 会话列表的「临时静音 + 首次登录引导」弹层（G138 从 `ChatListScreen.kt` 拆出，原 65 行）。
@@ -26,6 +29,7 @@ import com.maodouchat.navigation.MainTab
 internal fun ChatListMiscDialogs(
     silentUntilChat: Chat?,
     showPostLoginGuide: Boolean,
+    toastState: MochiToastState,
     onSilentUntilChatChange: (Chat?) -> Unit,
     onShowPostLoginGuideChange: (Boolean) -> Unit,
     onNavigateToTab: (Int) -> Unit,
@@ -39,10 +43,10 @@ internal fun ChatListMiscDialogs(
 
     // 1.31：会话列表「临时静音至」对话框（1/8/24 小时，本地 per-chat）
     silentUntilChat?.let { chat ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onSilentUntilChatChange(null)},
-            title = { Text(stringResource(R.string.chat_silent_until_title)) },
-            text = {
+            title = stringResource(R.string.chat_silent_until_title),
+            content = {
                 Column {
                     listOf(
                         (1L * 3600_000L) to R.string.chat_silent_until_1h,
@@ -56,7 +60,7 @@ internal fun ChatListMiscDialogs(
                                     chat.id,
                                     System.currentTimeMillis() + ms
                                 )
-                                android.widget.Toast.makeText(context, silentUntilSetTip, android.widget.Toast.LENGTH_SHORT).show()
+                                toastState.show(silentUntilSetTip)
                                 onSilentUntilChatChange(null)
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -66,27 +70,29 @@ internal fun ChatListMiscDialogs(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { onSilentUntilChatChange(null)}) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { onSilentUntilChatChange(null)}) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
             }
         )
     }
 
     // 8.47：首次登录引导（去添加好友 / 扫一扫 / 稍后再说；任一动作后 markSeen 不再弹）
     if (showPostLoginGuide) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = {
                 onShowPostLoginGuideChange(false)
                 com.maodouchat.util.PostLoginGuidePreferences.markSeen(context)
             },
-            title = { Text(stringResource(R.string.post_login_guide_title)) },
-            text = { Text(stringResource(R.string.post_login_guide_body)) },
+            title = stringResource(R.string.post_login_guide_title),
+            message = stringResource(R.string.post_login_guide_body),
             confirmButton = {
                 TextButton(onClick = {
                     onShowPostLoginGuideChange(false)
                     com.maodouchat.util.PostLoginGuidePreferences.markSeen(context)
                     // 跳转通讯录 tab（MainTab.CONTACTS）
                     onNavigateToTab(MainTab.CONTACTS)
-                }) { Text(stringResource(R.string.post_login_guide_add)) }
+                }) { Text(stringResource(R.string.post_login_guide_add), color = MaterialTheme.colorScheme.primary) }
             },
             dismissButton = {
                 Row {
@@ -94,11 +100,11 @@ internal fun ChatListMiscDialogs(
                         onShowPostLoginGuideChange(false)
                         com.maodouchat.util.PostLoginGuidePreferences.markSeen(context)
                         onOpenScan()
-                    }) { Text(stringResource(R.string.post_login_guide_scan)) }
+                    }) { Text(stringResource(R.string.post_login_guide_scan), color = MaterialTheme.colorScheme.primary) }
                     TextButton(onClick = {
                         onShowPostLoginGuideChange(false)
                         com.maodouchat.util.PostLoginGuidePreferences.markSeen(context)
-                    }) { Text(stringResource(R.string.post_login_guide_later)) }
+                    }) { Text(stringResource(R.string.post_login_guide_later), color = LocalChatPalette.current.textSecondary) }
                 }
             }
         )

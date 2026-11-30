@@ -25,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,8 +39,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.NotificationCenterItem
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDimens
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun DayHeader(dayTitle: String) {
@@ -189,19 +192,27 @@ internal fun NotificationRow(
 
 @Composable
 internal fun EmptyNotificationCenter(modifier: Modifier, onBack: (() -> Unit)? = null) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(72.dp))
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(stringResource(R.string.notif_center_empty_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(stringResource(R.string.notif_center_empty_subtitle), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
+    MaodouEmptyState(
+        modifier = modifier,
+        title = stringResource(R.string.notif_center_empty_title),
+        message = stringResource(R.string.notif_center_empty_subtitle),
+        icon = {
+            Icon(
+                Icons.Outlined.NotificationsOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(MaodouDesign.Size.iconLarge),
+            )
+        },
+        action = {
             if (onBack != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                TextButton(onClick = onBack) {
+                MaodouButton(
+                    onClick = onBack,
+                    style = MaodouButtonStyle.Text,
+                ) {
                     Text(stringResource(R.string.notif_center_empty_action), color = MaterialTheme.colorScheme.primary)
                 }
             }
-        }
-    }
+        },
+    )
 }

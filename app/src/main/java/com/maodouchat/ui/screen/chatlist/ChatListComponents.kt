@@ -53,6 +53,7 @@ import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.MessageStatusIcon
+import com.maodouchat.ui.component.mochi.MaodouStatusChip
 import com.maodouchat.ui.screen.chatdetail.chatMessagePreviewTextResId
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
@@ -173,11 +174,10 @@ internal fun ChatListItem(
                 )
                 if (isSecret || chat.isSecret) {
                     Spacer(Modifier.width(4.dp))
-                    Text(
-                        stringResource(R.string.secret_chat_list_indicator),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1
+                    MaodouStatusChip(
+                        text = stringResource(R.string.secret_chat_list_indicator),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
                 if (chat.pinnedAt > 0L) {

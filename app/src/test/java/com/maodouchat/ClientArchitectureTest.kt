@@ -519,7 +519,8 @@ class ClientArchitectureTest {
         // 2026-10-17：渲染器 attach/detach 一族（7 函数）抽出 WebRTCRendererController（1247 → 1192，纯搬移；委托层保持 @Synchronized，与 onTrack 的 synchronized(this@WebRTCManager) 同一把锁），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/webrtc/WebRTCManager.kt" to 1190,
         // 2026-10-16：chatlist 闲置 import 清理（122 删 + import 块 ASCII 重排，零行为改动；432 → 310），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatlist/ChatListScreen.kt" to 297,
+                // 2026-11-30：Mochi 封装迁移（297 → 319）+ ON_RESUME 刷新簇与多选操作条抽出 ChatListScreenRefresh/ChatListBatchActions（319 → 283，纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatlist/ChatListScreen.kt" to 283,
         "com/maodouchat/ui/screen/settings/SettingsViewModel.kt" to 291,
         // 2026-10-16：explore+contacts 闲置 import 清理（ExploreFeedScreen 638 → 590、ContactsListScreen 666 → 645），两处上限同步收紧。
         // 2026-10-19：尾部 8 个对话框簇抽出同包 ContactsDialogs（645 → 474 纯搬移；AlertDialog/TextField 随迁后在母文件变闲置一并删除；另收尾部 9 空行为 2），上限同步收紧（两份 map 一起改）。
@@ -563,7 +564,8 @@ class ClientArchitectureTest {
         // 2026-10-17：通知中心对话框簇（清空确认/清会话通知/长按操作菜单）抽出
         // NotificationCenterDialogs.kt（283 → 201，纯搬移；AlertDialog/TextButton/Toast/
         // LocalContext/SuppressLint 随迁后在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatlist/NotificationCenterScreen.kt" to 192,
+                // 2026-11-30：Mochi 封装迁移（192 → 202）+ 顶栏抽出 NotificationCenterTopBar（202 → 169，纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatlist/NotificationCenterScreen.kt" to 169,
         // G164b：随 #454/#456 两轮合并后实测 671 行（740→671），上限同步收紧。
                 // 2026-10-19：尾部两对话框抽出同包 ExplorePostDetailDialogs（671 → 621，状态走参数+回调），上限同步收紧（两份 map 一起改）。
                 // 2026-10-19：评论行抽出同包 PostDetailCommentRow（621 → 488，状态走参数+回调），上限同步收紧（两份 map 一起改）。
@@ -601,7 +603,8 @@ class ClientArchitectureTest {
         // 2 个随迁 import 在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：节簇抽出 GlobalSearchSections.kt（475 → 353，纯搬移；
         // 12 个随迁 import 在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatlist/GlobalSearchScreen.kt" to 351,
+                // 2026-11-30：Mochi 封装迁移（351 → 361）+ AI 授权弹窗抽出 GlobalSearchAiConsentDialog（361 → 346，纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatlist/GlobalSearchScreen.kt" to 346,
         // G164b：监控判据从「>1000 行」换成「行数排名前 20」，这 8 个原本在 1000 以下的
         // 文件随之进入监管范围。按当前实测值冻结，只许降不许升。
         // 2026-10-10：事件/错误枚举簇 → WebSocketEvents.kt（84）、payload 解析声明族 →
@@ -692,7 +695,7 @@ class ClientArchitectureTest {
         // 2026-11-30：CallScreen 缩小（451 → 336）后 MessagingV2Outbox（422）挤进前 20——按判据纳管，
         // 上限=实测行数（两份 map 一起改）。
         "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
-        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 291,
+                "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 291,
     )
 
     @Test
@@ -819,7 +822,8 @@ class ClientArchitectureTest {
             // G390：连接统计采样簇（WebRTCConnectionStatsSnapshot + WebRTCConnectionStatsCollector）抽出（1416 → 1309，纯搬移），上限同步收紧（两份 map 一起改）。
             // 2026-10-14：WebRTCException 纯搬入 WebRTCModels.kt（1249 → 1247，纯搬移），上限同步收紧（两份 map 一起改）。
             // 本轮：模型簇（CallState/CallType/GroupPeerConnectionState/CallIceServer）抽出 WebRTCModels.kt（1309 → 1249，纯搬移），上限同步收紧（两份 map 一起改）。
-            "com/maodouchat/ui/screen/chatlist/ChatListScreen.kt" to 297,
+                    // 2026-11-30：Mochi 封装迁移（297 → 319）+ ON_RESUME 刷新簇与多选操作条抽出 ChatListScreenRefresh/ChatListBatchActions（319 → 283，纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatlist/ChatListScreen.kt" to 283,
             "com/maodouchat/ui/screen/settings/SettingsViewModel.kt" to 291,
                 // 2026-10-16：explore+contacts 闲置 import 清理（ExploreFeedScreen 638 → 590、ContactsListScreen 666 → 645），两处上限同步收紧。
                 // 2026-10-19：尾部 8 个对话框簇抽出同包 ContactsDialogs（645 → 474 纯搬移），上限同步收紧。
@@ -861,7 +865,8 @@ class ClientArchitectureTest {
         // 2026-10-17：通知中心对话框簇（清空确认/清会话通知/长按操作菜单）抽出
         // NotificationCenterDialogs.kt（283 → 201，纯搬移；AlertDialog/TextButton/Toast/
         // LocalContext/SuppressLint 随迁后在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatlist/NotificationCenterScreen.kt" to 192,
+                // 2026-11-30：Mochi 封装迁移（192 → 202）+ 顶栏抽出 NotificationCenterTopBar（202 → 169，纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatlist/NotificationCenterScreen.kt" to 169,
         // G164b：随 #454/#456 两轮合并后实测 671 行（740→671），上限同步收紧。
                 // 2026-10-19：尾部两对话框抽出同包 ExplorePostDetailDialogs（671 → 621，状态走参数+回调），上限同步收紧（两份 map 一起改）。
                 // 2026-10-19：评论行抽出同包 PostDetailCommentRow（621 → 488，状态走参数+回调），上限同步收紧（两份 map 一起改）。
@@ -896,7 +901,8 @@ class ClientArchitectureTest {
         // 2 个随迁 import 在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：节簇抽出 GlobalSearchSections.kt（475 → 353，纯搬移；
         // 12 个随迁 import 在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatlist/GlobalSearchScreen.kt" to 351,
+                // 2026-11-30：Mochi 封装迁移（351 → 361）+ AI 授权弹窗抽出 GlobalSearchAiConsentDialog（361 → 346，纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatlist/GlobalSearchScreen.kt" to 346,
         // G164b：Top-20 排名门禁纳入的 8 个
         // 2026-10-17：WebSocketTransport 整对象抽出同包 WebSocketTransport.kt
         // （770 → 100 纯搬移；新文件 675 行进前 20，按判据纳管），上限同步收紧（两份 map 一起改）。
@@ -975,7 +981,7 @@ class ClientArchitectureTest {
         // 2026-11-30：CallScreen 缩小（451 → 336）后 MessagingV2Outbox（422）挤进前 20——按判据纳管，
         // 上限=实测行数（两份 map 一起改）。
         "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
-        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 291,
+                "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 291,
                 )
         assertEquals(currentCaps, frozenHotspotLineCaps, "热点文件上限被改动了——收紧可以，放宽不行")
     }

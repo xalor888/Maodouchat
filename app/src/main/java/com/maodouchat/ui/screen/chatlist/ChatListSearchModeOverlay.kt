@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,13 +26,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
-import com.maodouchat.core.model.EmptyStateType
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
 
 /**
  * Dedicated inline chat search state: recent search history + grouped results (Contacts / Groups / Messages).
@@ -53,6 +55,7 @@ internal fun ChatListSearchOverlay(
     recentQueries: List<String>,
     state: ChatListUiState,
     floatingDock: Boolean,
+    bottomBarOverlays: Boolean,
     onSelectRecent: (String) -> Unit,
     onClearRecents: () -> Unit,
     onChatClick: (Chat) -> Unit,
@@ -61,6 +64,7 @@ internal fun ChatListSearchOverlay(
 ) {
     val context = LocalContext.current
     val trimmed = query.trim()
+    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
         modifier = modifier
@@ -68,7 +72,11 @@ internal fun ChatListSearchOverlay(
             .imePadding(),
         contentPadding = PaddingValues(
             top = 4.dp,
-            bottom = if (floatingDock) FloatingBottomBarContentPadding else 84.dp
+            bottom = when {
+                !bottomBarOverlays -> navigationBarInset + 12.dp
+                floatingDock -> FloatingBottomBarContentPadding
+                else -> 84.dp
+            }
         )
     ) {
         if (trimmed.isEmpty()) {
@@ -87,8 +95,9 @@ internal fun ChatListSearchOverlay(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
                         )
-                        TextButton(
+                        MaodouButton(
                             onClick = onClearRecents,
+                            style = MaodouButtonStyle.Text,
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
                             Text(stringResource(R.string.global_search_recent_clear))
@@ -167,12 +176,17 @@ internal fun ChatListSearchOverlay(
 
         if (matchingChats.isEmpty()) {
             item(key = "search-empty") {
-                EmptyState(
-                    type = EmptyStateType.SEARCH,
+                MaodouEmptyState(
                     title = stringResource(R.string.chat_empty_search_title),
-                    subtitle = stringResource(R.string.chat_empty_search_subtitle),
-                    actionText = stringResource(R.string.global_search_title),
-                    onAction = onOpenGlobalSearch
+                    message = stringResource(R.string.chat_empty_search_subtitle),
+                    action = {
+                        MaodouButton(
+                            onClick = onOpenGlobalSearch,
+                            style = MaodouButtonStyle.Tonal,
+                        ) {
+                            Text(stringResource(R.string.global_search_title))
+                        }
+                    },
                 )
             }
             return@LazyColumn
@@ -258,11 +272,12 @@ internal fun ChatListSearchOverlay(
 
         item(key = "deep-search-cta") {
             Spacer(modifier = Modifier.height(10.dp))
-            FilledTonalButton(
+            MaodouButton(
                 onClick = {
                     RecentSearches.push(context, trimmed)
                     onOpenGlobalSearch()
                 },
+                style = MaodouButtonStyle.Tonal,
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
