@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +74,10 @@ internal fun AttachMenuItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(56.dp)
+            // W35a：宽度交给内容自适应——原先写死 56dp，英文标签（"Send view once"）
+            // 在 labelSmall 下要约 85dp，于是全部被省略号截断。min 56dp 保住单字
+            // 标签（中文「图片」「文件」）的九宫格列宽，上限交给 Text 的 widthIn。
+            .widthIn(min = 56.dp)
             .clickable(onClick = if (enabled) onClick else onDisabledClick)
     ) {
         Box(
@@ -90,7 +93,9 @@ internal fun AttachMenuItem(
             label,
             style = MaterialTheme.typography.labelSmall,
             color = itemColor,
-            maxLines = 1,
+            // 两行才截断：单行时英文标签几乎全部放不下。
+            maxLines = 2,
+            modifier = Modifier.widthIn(max = 72.dp),
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
     }
