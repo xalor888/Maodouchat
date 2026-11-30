@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.groups.PollListItem
@@ -34,6 +37,16 @@ internal fun PollCard(
     onClose: () -> Unit,
 ) {
     var pendingSelection by remember(poll.id, poll.myVotes) { mutableStateOf(poll.myVotes.toSet()) }
+    var voteWasInFlight by remember(poll.id) { mutableStateOf(false) }
+    LaunchedEffect(voting) {
+        if (voting) {
+            voteWasInFlight = true
+        } else if (voteWasInFlight) {
+            // 请求结束而 myVotes 没变（失败）：撤销乐观选中，避免「看起来已投」。
+            pendingSelection = poll.myVotes.toSet()
+            voteWasInFlight = false
+        }
+    }
     GroupPlayCard(
         title = poll.question,
         trailing = when {
@@ -90,6 +103,7 @@ internal fun PollCard(
                                 Modifier
                             }
                         )
+                        .semantics { this.selected = selected }
                         .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
