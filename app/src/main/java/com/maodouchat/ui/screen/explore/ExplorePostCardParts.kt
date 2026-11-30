@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -31,6 +30,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.RelativeTimePolicy
 import com.maodouchat.domain.conversation.ExploreVisibilityOption
 import com.maodouchat.domain.conversation.exploreVisibilityOption
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LikeAccent
@@ -85,7 +85,7 @@ internal fun AnimatedLikeButton(likedByMe: Boolean, onLike: () -> Unit) {
 @Composable
 internal fun LoadingMoreBlock() {
     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
     }
 }
 

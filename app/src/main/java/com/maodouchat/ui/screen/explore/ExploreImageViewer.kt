@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +43,7 @@ import com.maodouchat.data.repository.MediaDownloadNetworkRepository
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.ui.component.ZoomableAsyncImage
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.util.MediaExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -130,7 +130,7 @@ internal fun ExploreImageGalleryDialog(
                 },
                 modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
             ) {
-                if (savingImage) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Color.White)
+                if (savingImage) MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Color.White)
                 else Icon(Icons.Outlined.Download, stringResource(R.string.explore_save_image), tint = Color.White, modifier = Modifier.size(28.dp))
             }
             IconButton(
@@ -154,7 +154,7 @@ internal fun ExploreImageGalleryDialog(
                 },
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 64.dp)
             ) {
-                if (sharingImage) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Color.White)
+                if (sharingImage) MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Color.White)
                 else Icon(Icons.Outlined.Share, stringResource(R.string.chat_share), tint = Color.White, modifier = Modifier.size(28.dp))
             }
         }

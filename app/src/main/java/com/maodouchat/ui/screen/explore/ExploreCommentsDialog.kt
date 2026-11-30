@@ -28,13 +28,13 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -127,7 +127,7 @@ internal fun CommentsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (isLoading && comments.isEmpty()) {
                     Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
                     }
                 } else if (comments.isEmpty()) {
                     Text(stringResource(R.string.explore_no_comments), color = LocalChatPalette.current.textSecondary)
@@ -165,7 +165,7 @@ internal fun CommentsDialog(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         if (isLoadingOlder) {
-                                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                             Spacer(Modifier.width(8.dp))
                                         }
                                         Text(
@@ -356,7 +356,7 @@ internal fun CommentsDialog(
                         shape = RoundedCornerShape(14.dp)
                     )
                     IconButton(onClick = onSend, enabled = commentText.isNotBlank() && !isSending) {
-                        if (isSending) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.explore_send), tint = MaterialTheme.colorScheme.primary)
                     }
                 }

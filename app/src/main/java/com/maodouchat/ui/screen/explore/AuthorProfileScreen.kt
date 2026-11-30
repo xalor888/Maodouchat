@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
 import androidx.compose.foundation.background
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,6 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,7 +98,7 @@ fun AuthorProfileScreen(
     ) { padding ->
         if (state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp)
             }
             return@Scaffold
         }
@@ -282,7 +282,7 @@ fun AuthorProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isLoadingMore) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         } else {
                             Text(stringResource(R.string.explore_load_older_posts))
                         }

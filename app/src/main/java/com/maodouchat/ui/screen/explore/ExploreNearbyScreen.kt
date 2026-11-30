@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
 import android.Manifest
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -266,7 +266,11 @@ fun NearbyScreen(
                     when {
                         state.isLoading && state.items.isEmpty() -> {
                             Box(modifier = Modifier.fillMaxSize()) {
-                                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                                MaodouProgressRing(
+                                    modifier = Modifier.align(Alignment.Center),
+                                    size = 40.dp,
+                                    strokeWidth = 4.dp
+                                )
                             }
                         }
                         !state.isSharing -> {

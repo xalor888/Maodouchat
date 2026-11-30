@@ -22,10 +22,10 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AssistChip
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -161,7 +161,7 @@ internal fun ComposerCard(
                                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.42f))
                                 ) {
                                     if (draft.isUploading) {
-                                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+                                        MaodouProgressRing(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
                                     } else {
                                         // 1.211：上传失败 → 点击重试
                                         IconButton(onClick = { onRetryImage(draft.id) }, modifier = Modifier.size(28.dp)) {
@@ -200,7 +200,7 @@ internal fun ComposerCard(
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Button(onClick = onPublish, enabled = canPublish) {
-                    if (isPublishing) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                    if (isPublishing) MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
                     else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.explore_publish))
