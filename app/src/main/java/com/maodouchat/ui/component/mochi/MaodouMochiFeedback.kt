@@ -19,6 +19,14 @@ import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.MochiToastState
 import ui.feice.mochi.basic.rememberMochiToastState
 
+/**
+ * [MaodouProgressRing] 的默认值。抽成常量是为了能被单测直接断言——单位是角度，不是比例。
+ */
+object MaodouProgressRingDefaults {
+    /** 整圈。Mochi 的 `sweep` 直接喂给 `drawArc` 的 sweepAngle（度）。 */
+    const val FullSweepDegrees: Float = 360f
+}
+
 @Composable
 fun MaodouEmptyState(
     title: String,
@@ -36,6 +44,14 @@ fun MaodouEmptyState(
     )
 }
 
+/**
+ * 环形进度（Mochi 封装的薄壳）。
+ *
+ * [sweep] 的单位是**角度**（Mochi 内部 `drawArc(startAngle, sweepAngle, ...)` 直接吃这个值），
+ * 默认 360 是整圈。曾经这里误写成 `0.72f`（把「72% 的圈」当比例传），导致所有不显式传
+ * sweep 的调用点只画出 0.72 度的弧——24dp 的圈上就是一个点，看起来像「加载圈不转/不显示」。
+ * 需要开口仪表（iOS Gauge）时才传小于 360 的值。
+ */
 @Composable
 fun MaodouProgressRing(
     modifier: Modifier = Modifier,
@@ -44,7 +60,7 @@ fun MaodouProgressRing(
     strokeWidth: Dp = 2.5.dp,
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    sweep: Float = 0.72f,
+    sweep: Float = MaodouProgressRingDefaults.FullSweepDegrees,
     content: (@Composable () -> Unit)? = null,
 ) {
     MochiProgressRing(
