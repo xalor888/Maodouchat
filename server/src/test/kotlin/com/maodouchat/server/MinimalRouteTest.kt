@@ -803,6 +803,56 @@ class GroupInviteAndAvatarRouteTest {
     }
 }
 
+class GroupInviteDisabledRouteTest {
+    @Test
+    fun `disabled group invites returns a human message instead of the internal flag`() = testApplication {
+        application { moduleUnderTest(seedDemoUsers = true) }
+
+        val login = client.post("/api/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"email":"alex@example.com","password":"password123"}""")
+        }
+        assertEquals(HttpStatusCode.OK, login.status, login.bodyAsText())
+        val owner = extractToken(login.bodyAsText())
+
+        val created = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":[],"isGroup":true,"groupName":"Invite Off"}""")
+        }
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        val chatId = (Json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
+
+        transaction {
+            com.maodouchat.server.db.SystemSettings.insert {
+                it[com.maodouchat.server.db.SystemSettings.key] =
+                    com.maodouchat.server.service.RuntimeConfigService.KEY_GROUP_INVITES_ENABLED
+                it[com.maodouchat.server.db.SystemSettings.value] = "false"
+                it[com.maodouchat.server.db.SystemSettings.updatedAt] = System.currentTimeMillis()
+                it[com.maodouchat.server.db.SystemSettings.updatedBy] = "test"
+            }
+        }
+        com.maodouchat.server.service.RuntimeConfigService.invalidate()
+
+        val invite = client.post("/api/chats/$chatId/invite-token") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"rotate":true,"expiresInSeconds":300,"maxUses":1}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, invite.status, invite.bodyAsText())
+        assertTrue(invite.bodyAsText().contains("群邀请功能已关闭"), invite.bodyAsText())
+        assertTrue(invite.bodyAsText().contains("GROUP_INVITES_DISABLED"), invite.bodyAsText())
+
+        val join = client.post("/api/chats/join-by-invite") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"token":"any-token"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, join.status, join.bodyAsText())
+        assertTrue(join.bodyAsText().contains("群邀请功能已关闭"), join.bodyAsText())
+    }
+}
+
 class GroupOwnershipRouteTest {
     @Test
     fun `owner must transfer atomically before leaving and members cannot transfer`() = testApplication {
