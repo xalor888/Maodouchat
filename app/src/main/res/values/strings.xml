@@ -522,6 +522,7 @@
     <string name="chat_search_starred">搜索星标消息</string>
     <string name="chat_search_content">搜索聊天内容</string>
     <string name="chat_search_next">下一个</string>
+    <string name="chat_search_previous">上一个</string>
     <string name="chat_search_close">关闭搜索</string>
     <string name="chat_search_scope_all">全部</string>
     <string name="chat_search_scope_text">文本</string>

@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -31,54 +32,73 @@ internal fun ChatDetailSearchSection(
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut()
     ) {
-        ChatSearchBar(
-            query = search.searchQuery,
-            mode = search.searchMode,
-            scope = search.searchScope,
-            window = search.searchWindow,
-            resultIndex = search.searchIndex,
-            resultCount = searchResults.size,
-            semanticCandidateCount = semanticCandidates.size,
-            isSemanticSearching = state.isSemanticSearching,
-            semanticSearchQuery = state.semanticSearchQuery,
-            semanticSearchResultCount = state.semanticSearchResultIds.size,
-            semanticSearchError = state.semanticSearchError,
-            aiEnabled = chatAiSurfacesVisible,
-            onQueryChange = { query ->
-                search.searchQuery = query
-                search.searchIndex = 0
-                if (search.searchMode == ChatSearchMode.SEMANTIC) viewModel.clearSemanticSearch()
-            },
-            onModeChange = { mode ->
-                search.searchMode = mode
-                search.searchIndex = 0
-                viewModel.clearSemanticSearch()
-            },
-            onScopeChange = { scope ->
-                search.searchScope = scope
-                search.searchIndex = 0
-                if (search.searchMode == ChatSearchMode.SEMANTIC) viewModel.clearSemanticSearch()
-            },
-            onWindowChange = { window ->
-                search.searchWindow = window
-                search.searchIndex = 0
-                if (search.searchMode == ChatSearchMode.SEMANTIC) viewModel.clearSemanticSearch()
-            },
-            onSemanticSearch = {
-                search.searchIndex = 0
-                viewModel.requestSemanticSearch(search.searchQuery, semanticCandidates.map(Message::id))
-            },
-            onNextResult = { search.searchIndex = (search.searchIndex + 1) % searchResults.size },
-            onClose = {
-                search.showSearchBar = false
-                search.searchQuery = ""
-                search.searchIndex = 0
-                search.searchMode = ChatSearchMode.KEYWORD
-                search.searchScope = ChatSearchScope.ALL
-                search.searchWindow = ChatSearchWindow.ALL
-                viewModel.clearSemanticSearch()
+        Column {
+            ChatSearchBar(
+                query = search.searchQuery,
+                mode = search.searchMode,
+                scope = search.searchScope,
+                window = search.searchWindow,
+                resultIndex = search.searchIndex,
+                resultCount = searchResults.size,
+                semanticCandidateCount = semanticCandidates.size,
+                isSemanticSearching = state.isSemanticSearching,
+                semanticSearchQuery = state.semanticSearchQuery,
+                semanticSearchResultCount = state.semanticSearchResultIds.size,
+                semanticSearchError = state.semanticSearchError,
+                aiEnabled = chatAiSurfacesVisible,
+                onQueryChange = { query ->
+                    search.searchQuery = query
+                    search.searchIndex = 0
+                    if (search.searchMode == ChatSearchMode.SEMANTIC) viewModel.clearSemanticSearch()
+                },
+                onModeChange = { mode ->
+                    search.searchMode = mode
+                    search.searchIndex = 0
+                    viewModel.clearSemanticSearch()
+                },
+                onScopeChange = { scope ->
+                    search.searchScope = scope
+                    search.searchIndex = 0
+                    if (search.searchMode == ChatSearchMode.SEMANTIC) viewModel.clearSemanticSearch()
+                },
+                onWindowChange = { window ->
+                    search.searchWindow = window
+                    search.searchIndex = 0
+                    if (search.searchMode == ChatSearchMode.SEMANTIC) viewModel.clearSemanticSearch()
+                },
+                onSemanticSearch = {
+                    search.searchIndex = 0
+                    viewModel.requestSemanticSearch(search.searchQuery, semanticCandidates.map(Message::id))
+                },
+                onPreviousResult = {
+                    if (searchResults.isNotEmpty()) {
+                        search.searchIndex = (search.searchIndex - 1 + searchResults.size) % searchResults.size
+                    }
+                },
+                onNextResult = {
+                    if (searchResults.isNotEmpty()) {
+                        search.searchIndex = (search.searchIndex + 1) % searchResults.size
+                    }
+                },
+                onClose = {
+                    search.showSearchBar = false
+                    search.searchQuery = ""
+                    search.searchIndex = 0
+                    search.searchMode = ChatSearchMode.KEYWORD
+                    search.searchScope = ChatSearchScope.ALL
+                    search.searchWindow = ChatSearchWindow.ALL
+                    viewModel.clearSemanticSearch()
+                }
+            )
+            if (search.searchQuery.isNotBlank() && searchResults.isNotEmpty()) {
+                ChatSearchResultsPanel(
+                    results = searchResults,
+                    query = search.searchQuery,
+                    selectedIndex = search.searchIndex,
+                    onSelect = { search.searchIndex = it },
+                )
             }
-        )
+        }
     }
 }
 

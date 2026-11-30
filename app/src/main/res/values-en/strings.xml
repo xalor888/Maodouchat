@@ -536,6 +536,7 @@
     <string name="chat_search_starred">Search starred messages</string>
     <string name="chat_search_content">Search this chat</string>
     <string name="chat_search_next">Next</string>
+    <string name="chat_search_previous">Previous</string>
     <string name="chat_search_close">Close search</string>
     <string name="chat_search_scope_all">All</string>
     <string name="chat_search_scope_text">Text</string>
