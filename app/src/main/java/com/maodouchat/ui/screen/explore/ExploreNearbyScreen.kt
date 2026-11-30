@@ -292,13 +292,13 @@ fun NearbyScreen(
                             )
                         }
                         state.items.isEmpty() -> {
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                Text(
-                                    stringResource(R.string.explore_nearby_empty),
-                                    modifier = Modifier.align(Alignment.Center),
-                                    color = LocalChatPalette.current.textHint
-                                )
-                            }
+                            EmptyState(
+                                modifier = Modifier.fillMaxSize(),
+                                type = EmptyStateType.GENERIC,
+                                title = stringResource(R.string.explore_nearby_empty),
+                                actionText = stringResource(R.string.common_refresh),
+                                onAction = { viewModel.refresh() }
+                            )
                         }
                         else -> {
                             var nearbySearch by rememberSaveable { mutableStateOf("") }

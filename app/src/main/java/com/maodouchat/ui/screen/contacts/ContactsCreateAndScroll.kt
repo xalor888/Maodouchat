@@ -271,7 +271,7 @@ internal fun ContactItem(user: User, onClick: () -> Unit, onLongClick: (() -> Un
             val subtitle = when {
                 !user.nickname.isNullOrBlank() && user.nickname != user.name -> user.name
                 user.isOnline -> stringResource(R.string.contacts_online)
-                user.status.isNotBlank() -> com.maodouchat.ui.component.localizedCustomStatusLabel(user.status)
+                user.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(user.status) != stringResource(R.string.contacts_online) -> com.maodouchat.ui.component.localizedCustomStatusLabel(user.status)
                 else -> stringResource(R.string.contacts_offline)
             }
             Text(

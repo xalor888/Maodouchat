@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.contacts
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.maodouchat.R
 import com.maodouchat.contacts.createAndroidContactMutationUseCase
 import com.maodouchat.contacts.createAndroidFriendRequestUseCase
 import com.maodouchat.contacts.sync.createAndroidContactsRealtimeSyncCoordinator
@@ -18,6 +19,7 @@ import com.maodouchat.core.model.NotificationCenterItem
 import com.maodouchat.core.model.User
 import com.maodouchat.data.repository.AppRepositories
 import com.maodouchat.data.repository.ContactNetworkRepository
+import com.maodouchat.data.repository.ModerationNetworkRepository
 import com.maodouchat.domain.contacts.ContactsChatCreationController
 import com.maodouchat.domain.contacts.ContactsController
 import com.maodouchat.domain.contacts.ContactsFriendActionController
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** 通讯录与关系 ViewModel：只做 UI 渲染与意图分发，业务逻辑下沉到用例与同包 controller/协调器。 */
 class ContactsViewModel @JvmOverloads constructor(
@@ -183,6 +186,25 @@ class ContactsViewModel @JvmOverloads constructor(
     fun acceptAllFriendRequests() = friendActionController.acceptAllFriendRequests()
     fun rejectAllFriendRequests() = friendActionController.rejectAllFriendRequests()
     fun setContactNickname(user: User, nickname: String) = friendActionController.setContactNickname(user, nickname)
+
+    fun reportUser(user: User, reason: String, description: String?) {
+        if (!com.maodouchat.session.CurrentSession.hasSession()) return
+        viewModelScope.launch {
+            ModerationNetworkRepository().createReport(
+                targetType = "USER",
+                targetId = user.id,
+                reason = reason,
+                description = description?.takeIf { it.isNotBlank() }
+            ).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(infoMessage = text(R.string.chat_report_submitted)) }
+                },
+                onFailure = { error ->
+                    _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.chat_report_failed)) }
+                }
+            )
+        }
+    }
 
     // 会话创建 → ContactsChatCreationController；签名不变，UI 调用点无需改动。
     fun createDirectChat(user: User) = chatCreationController.createDirectChat(user)

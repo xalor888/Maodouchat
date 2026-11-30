@@ -153,9 +153,9 @@ fun AuthorProfileScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = LocalChatPalette.current.textSecondary
                                 )
-                                if (author.status.isNotBlank()) {
+                                if (author.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(author.status) != stringResource(R.string.chat_online)) {
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(author.status, style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
+                                    Text(com.maodouchat.ui.component.localizedCustomStatusLabel(author.status), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                                 }
                             }
                             if (author.id != state.currentUserId) {
