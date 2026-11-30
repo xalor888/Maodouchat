@@ -316,7 +316,13 @@ internal fun ChatListContent(
                                     .imePadding(),
                                 contentPadding = PaddingValues(
                                     bottom = when {
-                                        state.selectionMode -> 112.dp
+                                        // 多选 dock 的总占位 = 导航条 inset + 下边距 + 64dp 条高 + 上边距；
+                                        // 与 ChatListBatchBarMetrics 同源，避免列表底部多留一截死区（W38 P2-2）。
+                                        state.selectionMode ->
+                                            navigationBarInset +
+                                                ChatListBatchBarMetrics.Height +
+                                                ChatListBatchBarMetrics.TopMargin +
+                                                ChatListBatchBarMetrics.BottomMargin
                                         // 底部有 tab 栏才留出整条让位空间；宽屏底部没有栏，
                                         // 只留系统导航条 inset（+ 一小段间距），否则会多出一大片死区。
                                         !bottomBarOverlays -> navigationBarInset + 12.dp

@@ -6,8 +6,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
@@ -45,6 +48,22 @@ import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.glassSurface
+
+/**
+ * 多选批量条几何：与底部胶囊导航条（`LiquidBottomTabs`）共用同一组外边距与高度，
+ * 避免进入多选时底部 chrome 突然变宽/变矮 4dp（W38 P2-2）。
+ *
+ * - [SideMargin] 20dp = `LiquidBottomTabs` 的 `start/end = 20.dp`
+ * - [TopMargin] 8dp = `LiquidBottomTabs` 的 `top = 8.dp`
+ * - [BottomMargin] 10dp = `LiquidBottomTabs` 的 `bottom = 10.dp`
+ * - [Height] 64dp = `LiquidBottomTabs` 的 `height(64.dp)` = `MaodouDesign.Size.bottomBarHeight`
+ */
+internal object ChatListBatchBarMetrics {
+    val SideMargin: Dp = MaodouDesign.Spacing.sectionGap
+    val TopMargin: Dp = MaodouDesign.Spacing.sm
+    val BottomMargin: Dp = MaodouDesign.Spacing.compact
+    val Height: Dp = MaodouDesign.Size.bottomBarHeight
+}
 
 /**
  * Floating M3 Liquid Glass batch action dock during chat multi-selection.
@@ -73,80 +92,118 @@ internal fun ChatListMultiSelectBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
-    ) {
-        val glassModifier = if (backdrop != null) {
-            val tint = surfaceBg.copy(alpha = 0.78f)
-            Modifier.glassSurface(
-                backdrop = backdrop,
-                shape = shape,
-                tint = tint,
-                blurRadius = 10.dp * glassBlur,
+            .padding(
+                start = ChatListBatchBarMetrics.SideMargin,
+                top = ChatListBatchBarMetrics.TopMargin,
+                end = ChatListBatchBarMetrics.SideMargin,
+                bottom = ChatListBatchBarMetrics.BottomMargin
             )
-        } else {
-            Modifier
-        }
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .then(glassModifier),
-            shape = shape,
-            color = if (backdrop != null) Color.Transparent else surfaceBg,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-            tonalElevation = MaodouDesign.Elevation.floating,
-            shadowElevation = 10.dp
-        ) {
-            Row(
+    ) {
+        val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        if (backdrop != null) {
+            val tint = surfaceBg.copy(alpha = 0.78f)
+            // 玻璃分支不再套 Surface：Surface 的 elevation 阴影会被外层 clip 裁进 78% 透明
+            // 玻璃底内，叠出两条横向亮带（W38 P2-1）。与 SearchBar / CapsuleTabBar 一样
+            // 直接用 glassSurface + border。
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.tight),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                    .glassSurface(
+                        backdrop = backdrop,
+                        shape = shape,
+                        tint = tint,
+                        blurRadius = 10.dp * glassBlur,
+                    )
+                    .border(border, shape)
             ) {
-                BatchBarAction(
-                    icon = Icons.Outlined.PushPin,
-                    label = stringResource(R.string.chat_pin),
-                    enabled = hasSelection,
-                    tint = MaterialTheme.colorScheme.primary,
-                    onClick = onBatchPin,
-                    modifier = Modifier.weight(1f)
+                BatchBarRow(
+                    hasSelection = hasSelection,
+                    onBatchPin = onBatchPin,
+                    onBatchMarkRead = onBatchMarkRead,
+                    onBatchMute = onBatchMute,
+                    onBatchArchive = onBatchArchive,
+                    onBatchDelete = onBatchDelete
                 )
-                BatchBarAction(
-                    icon = Icons.Outlined.DoneAll,
-                    label = stringResource(R.string.chat_mark_read),
-                    enabled = hasSelection,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    onClick = onBatchMarkRead,
-                    modifier = Modifier.weight(1f)
-                )
-                BatchBarAction(
-                    icon = Icons.Outlined.NotificationsOff,
-                    label = stringResource(R.string.swipe_mute),
-                    enabled = hasSelection,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    onClick = onBatchMute,
-                    modifier = Modifier.weight(1f)
-                )
-                BatchBarAction(
-                    icon = Icons.Outlined.Archive,
-                    label = stringResource(R.string.chat_archive),
-                    enabled = hasSelection,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    onClick = onBatchArchive,
-                    modifier = Modifier.weight(1f)
-                )
-                BatchBarAction(
-                    icon = Icons.Outlined.Delete,
-                    label = stringResource(R.string.chat_delete),
-                    enabled = hasSelection,
-                    tint = MaterialTheme.colorScheme.error,
-                    onClick = onBatchDelete,
-                    modifier = Modifier.weight(1f)
+            }
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = shape,
+                color = surfaceBg,
+                border = border,
+                tonalElevation = MaodouDesign.Elevation.floating,
+                shadowElevation = 10.dp
+            ) {
+                BatchBarRow(
+                    hasSelection = hasSelection,
+                    onBatchPin = onBatchPin,
+                    onBatchMarkRead = onBatchMarkRead,
+                    onBatchMute = onBatchMute,
+                    onBatchArchive = onBatchArchive,
+                    onBatchDelete = onBatchDelete
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun BatchBarRow(
+    hasSelection: Boolean,
+    onBatchPin: () -> Unit,
+    onBatchMarkRead: () -> Unit,
+    onBatchMute: () -> Unit,
+    onBatchArchive: () -> Unit,
+    onBatchDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            // 8 + 48 + 8 = 64dp，与底部导航条同高。
+            .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.sm),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BatchBarAction(
+            icon = Icons.Outlined.PushPin,
+            label = stringResource(R.string.chat_pin),
+            enabled = hasSelection,
+            tint = MaterialTheme.colorScheme.primary,
+            onClick = onBatchPin,
+            modifier = Modifier.weight(1f)
+        )
+        BatchBarAction(
+            icon = Icons.Outlined.DoneAll,
+            label = stringResource(R.string.chat_mark_read),
+            enabled = hasSelection,
+            tint = MaterialTheme.colorScheme.onSurface,
+            onClick = onBatchMarkRead,
+            modifier = Modifier.weight(1f)
+        )
+        BatchBarAction(
+            icon = Icons.Outlined.NotificationsOff,
+            label = stringResource(R.string.swipe_mute),
+            enabled = hasSelection,
+            tint = MaterialTheme.colorScheme.onSurface,
+            onClick = onBatchMute,
+            modifier = Modifier.weight(1f)
+        )
+        BatchBarAction(
+            icon = Icons.Outlined.Archive,
+            label = stringResource(R.string.chat_archive),
+            enabled = hasSelection,
+            tint = MaterialTheme.colorScheme.onSurface,
+            onClick = onBatchArchive,
+            modifier = Modifier.weight(1f)
+        )
+        BatchBarAction(
+            icon = Icons.Outlined.Delete,
+            label = stringResource(R.string.chat_delete),
+            enabled = hasSelection,
+            tint = MaterialTheme.colorScheme.error,
+            onClick = onBatchDelete,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
