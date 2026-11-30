@@ -10,14 +10,18 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,12 +33,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,6 +55,7 @@ import com.maodouchat.ui.theme.MaodouDimens
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.MotionTokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -63,6 +70,20 @@ fun LoginScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val motion = LocalMotionSettings.current
     val formScrollState = rememberScrollState()
+    // 键盘遮挡修复：焦点落到任一输入框后，等 IME inset 生效再请求把提交区滚进可视区。
+    // 仅靠 imePadding + verticalScroll 时，键盘弹出不会自动把按钮带入视口——按钮会停在
+    // 键盘下沿（实测 Register 被压住一半）。
+    val actionsBringIntoViewRequester = remember { BringIntoViewRequester() }
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    var formFocusTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(imeVisible, formFocusTick) {
+        if (imeVisible) {
+            // 等键盘展开动画再计算，否则 bringIntoView 仍按未收缩的视口滚动。
+            delay(180)
+            runCatching { actionsBringIntoViewRequester.bringIntoView() }
+        }
+    }
 
     var animationPlayed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { animationPlayed = true }
@@ -133,13 +154,15 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Top,
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(formScrollState)
-                .imePadding()
                 // 9.247：edge-to-edge 下此前只有硬编码 top 56dp 没有状态栏 insets——
                 // 打孔屏/刘海屏（状态栏 30-40dp）上 logo 顶到状态栏，普通机型又偏空；
                 // 改吃真实状态栏高度 + 固定边距，全机型一致
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                // imePadding 必须在 verticalScroll 外层：先收缩视口，滚动容器才知道键盘后的
+                // 可用高度。放在滚动内层只会给内容加底部空白，视口仍延伸在键盘下方。
+                .imePadding()
+                .verticalScroll(formScrollState)
                 .padding(horizontal = MaodouDimens.ScreenPadding)
                 .padding(top = 24.dp, bottom = 24.dp)
         ) {
@@ -184,12 +207,17 @@ fun LoginScreen(
                         onPasswordConfirmChange = viewModel::onPasswordConfirmChange,
                         onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
                         onSendVerificationCode = viewModel::sendVerificationCode,
+                        onFieldFocused = { formFocusTick++ },
                     )
-                    LoginActions(
-                        state = state,
-                        onSubmit = viewModel::submit,
-                        onOpenServer = onOpenServer,
-                    )
+                    Column(
+                        modifier = Modifier.bringIntoViewRequester(actionsBringIntoViewRequester)
+                    ) {
+                        LoginActions(
+                            state = state,
+                            onSubmit = viewModel::submit,
+                            onOpenServer = onOpenServer,
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
