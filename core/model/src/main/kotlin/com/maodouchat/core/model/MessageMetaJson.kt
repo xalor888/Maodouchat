@@ -73,6 +73,10 @@ object MessageMetaJson {
             ?.mapValues { (_, value) -> value.asStringOrNull().orEmpty() }
             ?.filterValues { it.isNotBlank() }
             .orEmpty()
+            // 键与条目原样保留（存储格式不变），只把「查得到哪一条」变成别名感知：
+            // 自动翻译写 ISO 码（"en"）、手动翻译写展示名（"English"），两者必须能互相
+            // 查到对方的缓存，否则同一条消息会被翻译两次、首选语言还会落空。
+            .let { TranslationLookupMap(it) }
         val preferredTranslationLanguage = element["preferredTranslationLanguage"]
             ?.asStringOrNull()
         val aiImageAnalyses = (element["aiImageAnalyses"] as? JsonObject)
