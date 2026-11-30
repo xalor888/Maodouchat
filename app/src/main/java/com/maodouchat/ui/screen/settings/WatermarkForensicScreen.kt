@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.maodouchat.R
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.watermark.SecretImageWatermark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -150,8 +151,8 @@ fun WatermarkForensicScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(MaodouDesign.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg)
         ) {
             Text(
                 stringResource(R.string.watermark_forensic_desc),
@@ -178,7 +179,7 @@ fun WatermarkForensicScreen(onBack: () -> Unit) {
                         .fillMaxWidth()
                         .sizeIn(maxHeight = 240.dp)
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                 )
             }
             if (extracting) {
@@ -188,7 +189,7 @@ fun WatermarkForensicScreen(onBack: () -> Unit) {
             }
             resultHex?.let { hex ->
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                         Text(
                             stringResource(R.string.watermark_forensic_result),
                             style = MaterialTheme.typography.labelLarge,

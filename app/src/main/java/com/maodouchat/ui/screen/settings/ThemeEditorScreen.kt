@@ -146,7 +146,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
         ) {
 
             // 浅 / 深变体切换（两套独立存储）
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)) {
                 listOf("light" to R.string.theme_variant_light, "dark" to R.string.theme_variant_dark).forEach { (id, label) ->
                     val selected = variant == id
                     Text(
@@ -154,11 +154,11 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                         style = MaterialTheme.typography.labelLarge,
                         color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
-                            .padding(end = 8.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .padding(end = MaodouDesign.Spacing.sm)
+                            .clip(RoundedCornerShape(MaodouDesign.Radius.card))
                             .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { variant = id }
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
                     )
                 }
             }
@@ -167,7 +167,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                 stringResource(R.string.theme_editor_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs)
             )
 
             // 9.260：快速配色预设（TG 社区热门配色一键应用，浅/深变体各一套）
@@ -175,30 +175,30 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 presets.forEach { preset ->
                     Column(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(MaodouDesign.Radius.control))
                             .clickable {
                                 preset.slots.forEach { (slot, color) ->
                                     CustomThemeStore.setColor(context, variant, slot, color)
                                 }
                                 savedSlotCount = preset.slots.size
                             }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
                             preset.swatches.forEach { c ->
                                 Box(
                                     modifier = Modifier
-                                        .size(16.dp)
+                                        .size(MaodouDesign.Size.iconSmall)
                                         .clip(CircleShape)
                                         .background(c)
                                         .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
@@ -217,7 +217,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
 
             // 颜色槽位列表（revision 驱动重绘）。contentPadding 撑出底部留白，滚到底不压系统导航栏。
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = 4.dp),
+                modifier = Modifier.fillMaxSize().padding(top = MaodouDesign.Spacing.xs),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     bottom = rememberSecondaryScreenBottomPadding(),
                 ),
@@ -232,7 +232,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                         onClick = { editingSlot = slot },
                         onReset = { CustomThemeStore.clearColor(context, variant, slot) }
                     )
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 16.dp))
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = MaodouDesign.Spacing.lg))
                 }
             }
         }
@@ -318,17 +318,17 @@ private fun ThemeColorRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(MaodouDesign.Size.avatarSmall)
                 .clip(CircleShape)
                 .background(current ?: previewDefault)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
         Column(modifier = Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
@@ -338,8 +338,8 @@ private fun ThemeColorRow(
             )
         }
         if (current != null) {
-            IconButton(onClick = onReset, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.theme_slot_reset), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            IconButton(onClick = onReset, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
+                Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.theme_slot_reset), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(MaodouDesign.Size.iconDense))
             }
         }
     }

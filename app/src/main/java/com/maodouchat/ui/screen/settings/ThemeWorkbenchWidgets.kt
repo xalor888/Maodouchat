@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.maodouchat.R
 import com.maodouchat.ui.component.linearPressEffect
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlin.math.roundToInt
 
 /**
@@ -89,7 +90,7 @@ internal fun DraggableWidgetWrapper(
             .onSizeChanged { onHeightChanged(it.height) }
     ) {
         Column(
-            modifier = Modifier.padding(14.dp)
+            modifier = Modifier.padding(MaodouDesign.Spacing.rowGutter)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -113,7 +114,7 @@ internal fun DraggableWidgetWrapper(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
                         .background(
                             if (isBeingDragged) paint.colorScheme.primaryContainer
                             else paint.colorScheme.surfaceVariant.copy(alpha = 0.4f)
@@ -134,12 +135,12 @@ internal fun DraggableWidgetWrapper(
                         Icons.Outlined.DragHandle,
                         contentDescription = stringResource(R.string.settings_theme_widget_drag_handle),
                         tint = if (isBeingDragged) paint.colorScheme.primary else paint.chatPalette.textSecondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.compact))
 
             content()
         }
@@ -155,10 +156,10 @@ internal fun ChatBubblePreviewWidget(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
             .background(paint.chatPalette.chatBackground)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(MaodouDesign.Spacing.compact),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
     ) {
         // 接收气泡
         Row(
@@ -171,7 +172,7 @@ internal fun ChatBubblePreviewWidget(
                 border = androidx.compose.foundation.BorderStroke(1.dp, paint.chatPalette.chatBubbleReceivedBorder),
                 modifier = Modifier.widthIn(max = 240.dp)
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
+                Column(modifier = Modifier.padding(MaodouDesign.Spacing.compact)) {
                     Text(
                         stringResource(R.string.settings_theme_preview_incoming),
                         style = MaterialTheme.typography.bodySmall,
@@ -200,7 +201,7 @@ internal fun ChatBubblePreviewWidget(
                 color = sentBg,
                 modifier = Modifier.widthIn(max = 240.dp)
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
+                Column(modifier = Modifier.padding(MaodouDesign.Spacing.compact)) {
                     Text(
                         stringResource(R.string.settings_theme_preview_outgoing),
                         style = MaterialTheme.typography.bodySmall,
@@ -229,7 +230,7 @@ internal fun ContactProfileWidget(
             .fillMaxWidth()
             .clip(shape)
             .background(paint.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-            .padding(12.dp),
+            .padding(MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -250,7 +251,7 @@ internal fun ContactProfileWidget(
             )
         }
 
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.md))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -270,7 +271,7 @@ internal fun ContactProfileWidget(
             Icons.Outlined.Lock,
             contentDescription = null,
             tint = paint.colorScheme.primary,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconDense)
         )
     }
 }
@@ -283,7 +284,7 @@ internal fun QuickActionsWidget(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
     ) {
         QuickActionButton(stringResource(R.string.settings_theme_preview_action_call), Icons.Outlined.Call, paint, Modifier.weight(1f))
         QuickActionButton(stringResource(R.string.settings_theme_preview_action_mute), Icons.Outlined.Notifications, paint, Modifier.weight(1f))
@@ -299,19 +300,19 @@ private fun QuickActionButton(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(MaodouDesign.Radius.control),
         color = paint.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         modifier = modifier
             .linearPressEffect()
             .clickable {}
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = MaodouDesign.Spacing.compact, horizontal = MaodouDesign.Spacing.tight),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = null, tint = paint.colorScheme.primary, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.height(4.dp))
+            Icon(icon, contentDescription = null, tint = paint.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+            Spacer(Modifier.height(MaodouDesign.Spacing.xs))
             Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = paint.chatPalette.textPrimary)
         }
     }
@@ -328,7 +329,7 @@ internal fun StatsTileWidget(
             .fillMaxWidth()
             .clip(shape)
             .background(paint.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            .padding(12.dp),
+            .padding(MaodouDesign.Spacing.md),
         horizontalArrangement = Arrangement.SpaceAround
     ) {
         val textColor = paint.colorScheme.onSurface
