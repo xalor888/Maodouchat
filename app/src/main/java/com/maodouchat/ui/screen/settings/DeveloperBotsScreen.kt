@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,6 +47,7 @@ import com.maodouchat.domain.messaging.BotUi
 import com.maodouchat.domain.messaging.extractTokenOnce
 import com.maodouchat.domain.messaging.parseBots
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -446,10 +446,10 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
     }
 
     pendingDelete?.let { bot ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { if (activeBotActionId == null) pendingDelete = null },
-            title = { Text(stringResource(R.string.developer_bots_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.developer_bots_delete_confirm_message, bot.name)) },
+            title = stringResource(R.string.developer_bots_delete_confirm_title),
+            message = stringResource(R.string.developer_bots_delete_confirm_message, bot.name),
             confirmButton = {
                 TextButton(
                     enabled = activeBotActionId == null,
@@ -488,7 +488,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                 TextButton(onClick = { pendingDelete = null }) {
                     Text(stringResource(android.R.string.cancel))
                 }
-            }
+            },
         )
     }
 }

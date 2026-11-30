@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import android.widget.Toast
 import com.maodouchat.domain.messaging.LocalAiProtocol
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.GlassScaffold
 import com.maodouchat.ui.theme.GlassTopBar
@@ -629,10 +629,10 @@ fun AiPrivacySettingsScreen(
     }
 
     if (showResetConsentDialog) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { showResetConsentDialog = false },
-            title = { Text(stringResource(R.string.ai_privacy_reset_consent)) },
-            text = { Text(stringResource(R.string.ai_privacy_reset_confirm)) },
+            title = stringResource(R.string.ai_privacy_reset_consent),
+            message = stringResource(R.string.ai_privacy_reset_confirm),
             confirmButton = {
                 TextButton(onClick = {
                     showResetConsentDialog = false
@@ -641,7 +641,7 @@ fun AiPrivacySettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showResetConsentDialog = false }) { Text(stringResource(R.string.common_cancel)) }
-            }
+            },
         )
     }
 }
