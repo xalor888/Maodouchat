@@ -84,5 +84,12 @@ internal fun AccountSecuritySecretSection(userId: String) {
                 ).show()
             },
         )
+        SettingsStateCaption(
+            text = stringResource(
+                if (secretScreenshotBurnEnabled) R.string.secret_screenshot_burn_state_on
+                else R.string.secret_screenshot_burn_state_off,
+            ),
+            highlight = secretScreenshotBurnEnabled,
+        )
     }
 }

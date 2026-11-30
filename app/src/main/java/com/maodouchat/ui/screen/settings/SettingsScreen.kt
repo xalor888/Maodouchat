@@ -11,9 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,13 +49,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.core.session.SensitiveAction
 import com.maodouchat.security.SensitiveActionGate
-import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.component.mochi.MaodouListButton
 import com.maodouchat.ui.component.mochi.MaodouListCard
@@ -91,6 +88,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val motion = LocalMotionSettings.current
     val scrollState = rememberScrollState()
+    val floatingDockOn by com.maodouchat.util.ChromePreferences.floatingDock.collectAsState()
     var animPlayed by rememberSaveable { mutableStateOf(false) }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -128,16 +126,18 @@ fun SettingsScreen(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = FloatingBottomBarContentPadding),
+                modifier = Modifier.padding(bottom = rememberSettingsBottomPadding(floatingDockOn)),
             )
         },
     ) { innerPadding ->
-        val bottomInset = FloatingBottomBarContentPadding + MaodouDesign.Spacing.md
+        // D1/D3：底部留白按「真实底栏几何 + navigationBars inset」计算，并放在滚动容器**外层**——
+        // 放滚动内容里的 Spacer 会随滚动一起被推出屏幕，滚到底时末行（About）仍被悬浮底栏压住。
+        // padding 不随滚动消失，所以滚到底时 About 行完整可见、可点。
+        val bottomInset = rememberSettingsBottomPadding(floatingDockOn)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                // D1：底部留白必须在滚动容器外层；放滚动内容里的 Spacer 会一起滚走，末行被底栏压住。
                 .padding(top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs, bottom = bottomInset)
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md),

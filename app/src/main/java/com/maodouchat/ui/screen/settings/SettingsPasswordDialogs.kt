@@ -52,12 +52,13 @@ internal fun ChangePasswordDialog(
     MaodouDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = stringResource(R.string.account_change_password),
+        message = stringResource(R.string.settings_password_change_confirm_message),
         confirmButton = {
             TextButton(onClick = onSubmit, enabled = !isSaving && strength.level != Level.WEAK) {
                 if (isSaving) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                 } else {
-                    Text(stringResource(R.string.common_save), color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.settings_password_change_confirm_action), color = MaterialTheme.colorScheme.primary)
                 }
             }
         },

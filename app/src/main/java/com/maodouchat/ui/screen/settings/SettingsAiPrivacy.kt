@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.AlertDialog
@@ -27,15 +25,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import com.maodouchat.domain.messaging.AiWritingStylePolicy
 import com.maodouchat.domain.messaging.AiAuditLogFilterPolicy
 import com.maodouchat.domain.messaging.AiProviderFormPolicy
@@ -45,8 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -58,10 +51,11 @@ import com.maodouchat.R
 import android.widget.Toast
 import com.maodouchat.domain.messaging.LocalAiProtocol
 import com.maodouchat.ui.theme.Error
+import com.maodouchat.ui.theme.GlassScaffold
+import com.maodouchat.ui.theme.GlassTopBar
 import com.maodouchat.ui.theme.LocalChatPalette
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-
 
 /**
  * 「AI 与隐私」页 — 聊天内 AI 开关 + 本机授权 + 调用审计
@@ -108,18 +102,25 @@ fun AiPrivacySettingsScreen(
     var providerStream by remember { mutableStateOf(activeProvider?.stream ?: true) }
     var providerSupportsVision by remember { mutableStateOf(activeProvider?.supportsVision ?: false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TopAppBar(
-            title = { Text(stringResource(R.string.settings_ai_privacy), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
+    val scrollState = rememberScrollState()
+    GlassScaffold(topBar = {
+        GlassTopBar(
+            title = stringResource(R.string.settings_ai_privacy),
+            onBack = onBack,
+            scrollState = scrollState,
+            largeTitle = false,
         )
-
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()).imePadding()) {
+    }) { innerPadding ->
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(
+                    top = innerPadding.calculateTopPadding(),
+                    // D4：二级页无悬浮底栏，底部留白要算上系统导航栏 inset。
+                    bottom = rememberSecondaryScreenBottomPadding(),
+                )
+                .verticalScroll(scrollState)
+                .imePadding(),
+        ) {
             val allAiReady = state.userEnabled && state.aiConsentAccepted && autoTranslateEnabled && imageOcrEnabled
             Surface(
                 modifier = Modifier
@@ -624,7 +625,6 @@ fun AiPrivacySettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 

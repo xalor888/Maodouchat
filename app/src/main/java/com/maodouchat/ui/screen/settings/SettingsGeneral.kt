@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
@@ -117,7 +116,8 @@ fun GeneralSettingsScreen(
                 .verticalScroll(scrollState)
                 .padding(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
-                    bottom = MaodouDesign.Spacing.xl,
+                    // D4：二级页需避开系统导航栏。
+                    bottom = rememberSecondaryScreenBottomPadding(),
                 ),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),
         ) {
@@ -141,8 +141,8 @@ fun GeneralSettingsScreen(
                     onClick = onOpenThemeEditor,
                 )
                 MaodouListRow(
-                    title = "组件排版工作台",
-                    subtitle = "支持组件拖拽编排与顺序自定义",
+                    title = stringResource(R.string.settings_theme_workbench_title),
+                    subtitle = stringResource(R.string.settings_theme_workbench_subtitle),
                     leadingIcon = Icons.Outlined.ViewQuilt,
                     onClick = onOpenThemeWorkbench,
                 )
