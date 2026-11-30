@@ -31,13 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.BotCommandItem
 import com.maodouchat.domain.messaging.groupAiModePrefix
 import com.maodouchat.domain.messaging.inferGroupAiMode
 import com.maodouchat.domain.messaging.stripGroupAiModeKeyword
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 输入框的两块「辅助面板」（G90 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 148 行）。
@@ -74,16 +74,16 @@ AnimatedVisibility(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xs)
+            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-            .padding(vertical = 4.dp)
+            .padding(vertical = MaodouDesign.Spacing.xs)
     ) {
         Text(
             stringResource(R.string.chat_bot_slash_picker_title),
             style = MaterialTheme.typography.labelSmall,
             color = LocalChatPalette.current.textSecondary,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
         )
         val multiBot = candidates.map { it.botId }.distinct().size > 1
         candidates.forEach { item ->
@@ -141,15 +141,15 @@ internal fun AiAssistantCommandStrip(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xs)
+                .clip(MaodouDesign.DesignShapes.control)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     stringResource(R.string.chat_group_ai_input_hint),
                     style = MaterialTheme.typography.labelMedium,
@@ -163,7 +163,7 @@ internal fun AiAssistantCommandStrip(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
             ) {
                 val modeChips = listOf(
                     "answer" to R.string.chat_group_ai_mode_answer,

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.RecordingWaveformPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.ui.theme.rememberMotionPulse
@@ -51,8 +52,7 @@ import com.maodouchat.ui.theme.rememberMotionPulse
 internal fun RecordingIndicator(
     elapsedMs: Long = 0L,
     waveform: List<Float> = emptyList(),
-    amplitude: Float = 0f,
-) {
+    amplitude: Float = 0f,) {
     val alpha by rememberMotionPulse(
         initialValue = 0.3f,
         targetValue = 1.0f,
@@ -64,16 +64,16 @@ internal fun RecordingIndicator(
         modifier = Modifier
             .fillMaxWidth()
             .background(UnreadRed.copy(alpha = 0.1f))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.size(8.dp).graphicsLayer { this.alpha = alpha }.background(UnreadRed, CircleShape))
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Text(stringResource(R.string.chat_recording), color = LocalChatPalette.current.unreadRed, style = MaterialTheme.typography.bodyMedium)
             Spacer(modifier = Modifier.weight(1f))
             Text(durationLabel, color = LocalChatPalette.current.unreadRed, style = MaterialTheme.typography.labelLarge)
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         RecordingWaveformRow(waveform = waveform, liveAmplitude = amplitude)
     }
 }
@@ -124,10 +124,10 @@ internal fun VoicePreviewBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onDiscard, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onDiscard, modifier = Modifier.size(MaodouDesign.Size.controlTile)) {
             Icon(
                 Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.chat_voice_preview_discard),
@@ -143,7 +143,7 @@ internal fun VoicePreviewBar(
                 }
             },
             modifier = Modifier
-                .size(40.dp)
+                .size(MaodouDesign.Size.controlTile)
                 .background(MaterialTheme.colorScheme.primary, CircleShape)
         ) {
             Icon(
@@ -152,10 +152,10 @@ internal fun VoicePreviewBar(
                     if (isPreviewPlaying) R.string.chat_voice_preview_stop else R.string.chat_voice_preview_play
                 ),
                 tint = Color.White,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconAction)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.chat_voice_preview_title),
@@ -168,7 +168,7 @@ internal fun VoicePreviewBar(
                     progress = { playerState.progress.coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp)
+                        .padding(top = MaodouDesign.Spacing.xs)
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp)),
                     color = MaterialTheme.colorScheme.primary,
