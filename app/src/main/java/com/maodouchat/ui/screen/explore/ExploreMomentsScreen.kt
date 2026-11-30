@@ -67,6 +67,8 @@ import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.ui.theme.LikeAccent
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -191,22 +193,27 @@ fun MomentsScreen(
                 }
                 if (filteredMoments.isEmpty()) {
                     item(key = "moments_search_empty", contentType = "empty") {
-                        Text(
-                            stringResource(R.string.explore_feed_search_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 24.dp)
+                        EmptyState(
+                            type = EmptyStateType.SEARCH,
+                            title = stringResource(R.string.explore_feed_search_empty),
+                            actionText = stringResource(R.string.common_clear),
+                            onAction = {
+                                momentsSearch = ""
+                                momentsOnlyMedia = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 } else {
                     items(filteredMoments, key = { it.id }, contentType = { "public_post" }) { post ->
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = MaodouDesign.DesignShapes.card,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
                             tonalElevation = 1.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(MaodouDesign.DesignShapes.card)
                                 .clickable { onOpenPost(post.id) }
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
@@ -253,13 +260,13 @@ fun MomentsScreen(
                                         Icon(
                                             if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = stringResource(R.string.explore_like),
-                                            tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
+                                            tint = if (post.likedByMe) LikeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                         )
                                     }
                                     Text(post.likeCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Spacer(modifier = Modifier.width(14.dp))
-                                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
+                                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(post.commentCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Spacer(modifier = Modifier.weight(1f))

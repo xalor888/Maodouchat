@@ -2,10 +2,12 @@ package com.maodouchat.ui.screen.contacts
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,12 +38,32 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.util.HapticGate
 
 @Composable
+internal fun BoxScope.ContactsAlphabetOverlay(
+    letters: List<String>,
+    onLetterClick: (String) -> Unit
+) {
+    if (letters.isEmpty()) return
+    AlphabetScroller(
+        letters = letters,
+        onLetterClick = onLetterClick,
+        modifier = Modifier
+            .align(Alignment.CenterEnd)
+            .padding(top = 136.dp, bottom = 88.dp, end = 4.dp)
+    )
+}
+
+@Composable
 internal fun AlphabetScroller(
     letters: List<String>,
     onLetterClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val allLetters = remember { ('A'..'Z').map { it.toString() } + "#" }
+    val hasNonAlphaBucket = remember(letters) {
+        letters.any { it.length != 1 || it[0] !in 'A'..'Z' }
+    }
+    val allLetters = remember(hasNonAlphaBucket) {
+        ('A'..'Z').map { it.toString() } + if (hasNonAlphaBucket) listOf("#") else emptyList()
+    }
     val activeBuckets = remember(letters) {
         letters.mapTo(hashSetOf()) { key ->
             if (key.length == 1 && key[0] in 'A'..'Z') key else "#"
@@ -65,7 +88,15 @@ internal fun AlphabetScroller(
         }
     }
 
-    Box(modifier = modifier.fillMaxHeight().padding(end = 6.dp)) {
+    Box(
+        modifier = modifier
+            .width(24.dp)
+            .fillMaxHeight()
+            .background(
+                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
+                shape = RoundedCornerShape(12.dp)
+            )
+    ) {
         val bubbleScale by animateFloatAsState(
             targetValue = if (activeLetter != null) 1f else 0f,
             animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
@@ -102,7 +133,8 @@ internal fun AlphabetScroller(
             verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier
                 .fillMaxHeight()
-                .width(22.dp)
+                .width(24.dp)
+                .padding(vertical = 4.dp)
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = { offset ->

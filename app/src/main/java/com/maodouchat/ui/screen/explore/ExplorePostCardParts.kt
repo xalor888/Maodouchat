@@ -4,9 +4,13 @@ package com.maodouchat.ui.screen.explore
 
 import android.text.format.DateUtils
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,13 +20,12 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.RelativeTimePolicy
@@ -30,6 +33,8 @@ import com.maodouchat.domain.conversation.ExploreVisibilityOption
 import com.maodouchat.domain.conversation.exploreVisibilityOption
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.LikeAccent
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.runtime.getValue
 
 @Composable
@@ -52,13 +57,23 @@ internal fun AnimatedLikeButton(likedByMe: Boolean, onLike: () -> Unit) {
         animationSpec = motion.springSpec(dampingRatio = 0.6f, stiffness = 280f),
         label = "likedRotation"
     )
-    TextButton(onClick = onLike, interactionSource = interactionSource) {
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 32.dp, minHeight = 48.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onLike
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Icon(
             imageVector = if (likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
             contentDescription = stringResource(R.string.explore_like),
-            tint = if (likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
+            tint = if (likedByMe) LikeAccent else LocalChatPalette.current.textSecondary,
             modifier = Modifier
-                .size(20.dp)
+                .size(MaodouDesign.Size.iconCompact)
                 .graphicsLayer {
                     scaleX = pressScale * likedScale
                     scaleY = pressScale * likedScale

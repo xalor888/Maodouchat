@@ -55,6 +55,7 @@ import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 「发现」动态卡片（M3 Tonal Surface Card + Overflow Menu）。
@@ -81,7 +82,7 @@ internal fun PostCard(
     val onlineLabel = stringResource(R.string.chat_online)
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = MaodouDesign.DesignShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
         tonalElevation = 1.dp,
@@ -212,13 +213,13 @@ internal fun PostCard(
             ) {
                 AnimatedLikeButton(likedByMe = post.likedByMe, onLike = onLike)
                 val likersLabel = stringResource(R.string.explore_like) + " " + ExploreFeedPolicy.formatCount(post.likeCount)
-                TextButton(
-                    onClick = onShowLikers,
-                    enabled = post.likeCount > 0,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
+                Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .semantics { contentDescription = likersLabel }
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable(enabled = post.likeCount > 0, onClick = onShowLikers)
+                        .padding(horizontal = 2.dp)
+                        .semantics { contentDescription = likersLabel },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         ExploreFeedPolicy.formatCount(post.likeCount),
@@ -236,7 +237,7 @@ internal fun PostCard(
                         Icons.Outlined.ChatBubbleOutline,
                         contentDescription = stringResource(R.string.explore_comment),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
@@ -250,7 +251,7 @@ internal fun PostCard(
                         Icons.Outlined.Share,
                         contentDescription = stringResource(R.string.chat_share),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
                 IconButton(onClick = {
@@ -264,7 +265,7 @@ internal fun PostCard(
                         Icons.Outlined.ContentCopy,
                         contentDescription = stringResource(R.string.explore_copy_post),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
             }

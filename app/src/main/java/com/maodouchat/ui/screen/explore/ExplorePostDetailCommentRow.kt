@@ -37,6 +37,8 @@ import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.LikeAccent
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 1.134/1.200/1.205/1.213/1.235/1.245/1.247：详情页评论行（1.95 点赞/删、1.97 回复、1.115 复制）
 @Composable
@@ -141,7 +143,7 @@ internal fun PostDetailCommentRow(
                         Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.explore_delete_comment),
                         tint = LocalChatPalette.current.textSecondary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
             }
@@ -149,8 +151,8 @@ internal fun PostDetailCommentRow(
                 Icon(
                     if (comment.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = stringResource(R.string.explore_comment_like),
-                    tint = if (comment.likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
-                    modifier = Modifier.size(18.dp)
+                    tint = if (comment.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary,
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                 )
             }
             // 1.245：举报评论（他人评论）
@@ -160,7 +162,7 @@ internal fun PostDetailCommentRow(
                         Icons.Outlined.Flag,
                         contentDescription = stringResource(R.string.explore_report_comment),
                         tint = LocalChatPalette.current.textSecondary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
             }
@@ -168,7 +170,7 @@ internal fun PostDetailCommentRow(
                 Text(
                     comment.likeCount.toString(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (comment.likedByMe) Color(0xFFE91E63) else LocalChatPalette.current.textSecondary
+                    color = if (comment.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary
                 )
             }
             // 1.97：回复该评论

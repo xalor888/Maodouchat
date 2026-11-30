@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.ui.component.OwnerScopedImageKeys
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun CompactComposer(
@@ -63,13 +64,13 @@ internal fun CompactComposer(
 ) {
     if (!expanded) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaodouDesign.DesignShapes.card,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 52.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(MaodouDesign.DesignShapes.card)
                 .clickable(onClick = onExpand)
         ) {
             Row(

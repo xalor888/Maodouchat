@@ -59,8 +59,12 @@ import com.maodouchat.domain.contacts.UserIdDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.theme.MaodouchatTheme
+import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +139,7 @@ fun AuthorProfileScreen(
                 item(key = "author_header", contentType = "author_header") {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaodouDesign.DesignShapes.card,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -208,15 +212,19 @@ fun AuthorProfileScreen(
                 }
                 if (filteredAuthorPosts.isEmpty()) {
                     item(key = "author_post_search_empty", contentType = "empty") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.explore_author_search_empty), color = LocalChatPalette.current.textSecondary)
-                        }
+                        EmptyState(
+                            type = EmptyStateType.SEARCH,
+                            title = stringResource(R.string.explore_author_search_empty),
+                            actionText = stringResource(R.string.common_clear),
+                            onAction = { authorPostSearch = "" },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     items(filteredAuthorPosts, key = { it.id }, contentType = { "author_post" }) { post ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaodouDesign.DesignShapes.card,
                             modifier = Modifier.fillMaxWidth().clickable { onOpenPost(post.id) }
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
@@ -249,14 +257,14 @@ fun AuthorProfileScreen(
                                         Icon(
                                             imageVector = if (post.likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = stringResource(R.string.explore_like),
-                                            tint = if (post.likedByMe) androidx.compose.ui.graphics.Color(0xFFE91E63) else LocalChatPalette.current.textSecondary,
-                                            modifier = Modifier.size(18.dp)
+                                            tint = if (post.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary,
+                                            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.likeCount.toString())
                                     }
                                     TextButton(onClick = { onOpenPost(post.id) }) {
-                                        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.commentCount.toString())
                                     }

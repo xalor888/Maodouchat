@@ -46,6 +46,7 @@ val SystemMessageText = Color(0xFF717786) // YAML outline
 // ─── Status ─────────────────────────────────────────────────
 val OnlineGreen = Color(0xFF34C759)      // iOS system green
 val UnreadRed = Color(0xFFFF3B30)        // iOS system red (badge)
+val LikeAccent = Color(0xFFE91E63)       // 点赞强调色（Explore / 通知中心共用）
 val Error = Color(0xFFBA1A1A)            // YAML error
 val OnError = Color(0xFFFFFFFF)
 val ErrorContainer = Color(0xFFFFDAD6)   // YAML error-container

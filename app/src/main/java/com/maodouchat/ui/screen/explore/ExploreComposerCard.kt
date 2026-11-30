@@ -50,6 +50,7 @@ import com.maodouchat.R
 import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 「发现」发布卡片簇（从 ExploreComposerCards.kt 按簇拆出）。
@@ -79,7 +80,7 @@ internal fun ComposerCard(
     onClear: () -> Unit = {},
     onPublish: () -> Unit
 ) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = MaodouDesign.DesignShapes.card) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (text.isNotBlank() || imageDrafts.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +180,10 @@ internal fun ComposerCard(
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 AssistChip(
                     onClick = onPickImages,
                     enabled = imageDrafts.size < 9 && !isPublishing,
@@ -193,7 +197,8 @@ internal fun ComposerCard(
                     label = { Text(stringResource(R.string.explore_paste_images)) },
                     leadingIcon = { Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
-                Spacer(Modifier.weight(1f))
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Button(onClick = onPublish, enabled = canPublish) {
                     if (isPublishing) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
                     else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
