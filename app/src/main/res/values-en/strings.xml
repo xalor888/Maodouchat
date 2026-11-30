@@ -1466,7 +1466,6 @@
     <string name="security_center_subtitle">Devices, E2EE, and app lock at a glance</string>
     <string name="security_section_about">Encryption scope</string>
     <string name="security_section_account">Account</string>
-    <string name="security_section_devices">Signed-in devices</string>
     <string name="security_section_danger">Danger zone</string>
     <string name="security_section_lock">App lock and screen capture</string>
     <string name="security_section_secret">Secret chat (this device)</string>
@@ -2883,6 +2882,9 @@
     <string name="settings_server_error_rate_limited">Too many requests. Please try again later.</string>
     <string name="settings_server_error_account_state">Account state is unavailable</string>
     <string name="settings_server_error_account_locked">Account temporarily locked, try again later</string>
+    <string name="settings_server_error_wrong_password">Incorrect password</string>
+    <string name="settings_server_error_totp_invalid">The verification code is incorrect or has expired</string>
+    <string name="settings_server_error_maintenance">The server is under maintenance, please try again later</string>
     <!-- Residual Chinese in the UI -->
     <string name="chat_export_share_text">Chat history export</string>
     <string name="secret_code_launcher_restored">Launcher icon restored</string>

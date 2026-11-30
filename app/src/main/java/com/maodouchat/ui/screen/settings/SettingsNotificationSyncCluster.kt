@@ -63,7 +63,7 @@ internal fun NotificationSettingsViewModel.refresh() {
                 },
                 onFailure = { error ->
                     if (refreshGeneration == generation && isCurrentOwner(ownerUserId)) {
-                        _uiState.update { it.copy(isLoading = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.notifications_sync_failed) { id -> text(id) }) }
+                        _uiState.update { it.copy(isLoading = false, errorMessage = SettingsServerErrorText.localize(error, R.string.notifications_sync_failed) { id -> text(id) }) }
                     }
                 }
             )
@@ -77,7 +77,7 @@ internal fun NotificationSettingsViewModel.refresh() {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = SettingsServerErrorText.localize(error.message, R.string.notifications_sync_failed) { id -> text(id) },
+                        errorMessage = SettingsServerErrorText.localize(error, R.string.notifications_sync_failed) { id -> text(id) },
                     )
                 }
             }
@@ -166,7 +166,7 @@ internal fun NotificationSettingsViewModel.sync() {
                         if (generation == syncGeneration && isCurrentOwner(syncOwnerUserId)) {
                             // 8.34：失败持久化标记——本地新值不得被后续 refresh 静默回滚
                             NotificationPreferences.markPendingSync(app, true)
-                            val message = SettingsServerErrorText.localize(error.message, R.string.notifications_save_failed) { id -> text(id) }
+                            val message = SettingsServerErrorText.localize(error, R.string.notifications_save_failed) { id -> text(id) }
                             _uiState.update { it.copy(isSaving = false, errorMessage = message) }
                             _snackbar.tryEmit(message)
                         }
@@ -182,7 +182,7 @@ internal fun NotificationSettingsViewModel.sync() {
             if (generation == syncGeneration && isCurrentOwner(syncOwnerUserId)) {
                 // 8.34：同步异常同样置未同步标记（防刷新回滚）
                 NotificationPreferences.markPendingSync(app, true)
-                val message = SettingsServerErrorText.localize(error.message, R.string.notifications_save_failed) { id -> text(id) }
+                val message = SettingsServerErrorText.localize(error, R.string.notifications_save_failed) { id -> text(id) }
                 _uiState.update { it.copy(isSaving = false, errorMessage = message) }
                 _snackbar.tryEmit(message)
             }

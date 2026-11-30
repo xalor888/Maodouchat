@@ -101,7 +101,7 @@ internal class SettingsUsernameController(
                     updateState {
                         it.copy(
                             isSaving = false,
-                            errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_username_update_failed) { id -> text(id) }
+                            errorMessage = SettingsServerErrorText.localize(error, R.string.settings_username_update_failed) { id -> text(id) }
                         )
                     }
                 }
@@ -110,7 +110,7 @@ internal class SettingsUsernameController(
                 throw e
             } catch (e: Exception) {
                 if (isCurrentOwner(ownerUserId)) {
-                    updateState { it.copy(isSaving = false, errorMessage = SettingsServerErrorText.localize(e.message, R.string.settings_username_update_failed) { id -> text(id) }) }
+                    updateState { it.copy(isSaving = false, errorMessage = SettingsServerErrorText.localize(e, R.string.settings_username_update_failed) { id -> text(id) }) }
                 }
             }
         }

@@ -114,7 +114,7 @@ class SettingsViewModel @JvmOverloads constructor(
                             userName = it.userName.ifBlank { defaultUser },
                             userId = session.ownerUserId,
                             editName = it.editName.ifBlank { defaultUser },
-                            errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_user_info_failed) { id -> text(id) },
+                            errorMessage = SettingsServerErrorText.localize(error, R.string.settings_user_info_failed) { id -> text(id) },
                         )
                     }
                 },

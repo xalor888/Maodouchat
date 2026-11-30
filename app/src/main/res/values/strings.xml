@@ -1446,7 +1446,6 @@
     <string name="security_center_subtitle">设备、端到端加密与应用锁一页看懂</string>
     <string name="security_section_about">加密范围</string>
     <string name="security_section_account">账号</string>
-    <string name="security_section_devices">登录设备</string>
     <string name="security_section_danger">危险操作</string>
     <string name="security_section_lock">本机锁与防截屏</string>
     <string name="security_section_secret">密聊（仅本机）</string>
@@ -2846,6 +2845,9 @@
     <string name="settings_server_error_rate_limited">请求过于频繁，请稍后再试</string>
     <string name="settings_server_error_account_state">账号状态异常</string>
     <string name="settings_server_error_account_locked">该账号已被临时锁定，请稍后再试</string>
+    <string name="settings_server_error_wrong_password">密码错误</string>
+    <string name="settings_server_error_totp_invalid">验证码不正确或已过期</string>
+    <string name="settings_server_error_maintenance">服务器维护中，请稍后再试</string>
     <!-- 界面残留中文清理 -->
     <string name="chat_export_share_text">聊天记录导出</string>
     <string name="secret_code_launcher_restored">已恢复桌面入口</string>

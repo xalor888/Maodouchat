@@ -235,8 +235,8 @@ fun NotificationSettingsScreen(
                 )
             }
 
+            // 分组标题与卡内行标题重复（Do not disturb）→ 去掉分组标题，保留行标题。
             MaodouListSection(
-                header = stringResource(R.string.notifications_dnd_title),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 SwitchRow(

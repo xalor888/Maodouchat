@@ -148,8 +148,8 @@ fun GeneralSettingsScreen(
                 )
             }
 
+            // 分组标题与卡内首行标题重复（Chat wallpaper / Chat wallpaper）→ 去掉分组标题。
             MaodouListSection(
-                header = stringResource(R.string.general_chat_wallpaper_title),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 ChatWallpaperRow(
@@ -181,8 +181,8 @@ fun GeneralSettingsScreen(
                 )
             }
 
+            // 分组标题与卡内首行标题重复（Language / Language）→ 同上。
             MaodouListSection(
-                header = stringResource(R.string.general_language_title),
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
             ) {
                 LanguageRow(

@@ -1,6 +1,8 @@
 package com.maodouchat.ui.screen.settings
 
 import com.maodouchat.R
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import org.junit.Test
 import kotlin.test.assertEquals
 
@@ -17,6 +19,9 @@ class SettingsServerErrorTextTest {
         R.string.settings_server_error_rate_limited to "EN:rate-limited",
         R.string.settings_server_error_account_state to "EN:account-state",
         R.string.settings_server_error_account_locked to "EN:account-locked",
+        R.string.settings_server_error_wrong_password to "EN:wrong-password",
+        R.string.settings_server_error_totp_invalid to "EN:totp-invalid",
+        R.string.settings_server_error_maintenance to "EN:maintenance",
         999999 to "EN:generic-fallback",
     )
 
@@ -27,71 +32,96 @@ class SettingsServerErrorTextTest {
         R.string.settings_server_error_rate_limited to "请求过于频繁，请稍后再试",
         R.string.settings_server_error_account_state to "账号状态异常",
         R.string.settings_server_error_account_locked to "该账号已被临时锁定，请稍后再试",
+        R.string.settings_server_error_wrong_password to "密码错误",
+        R.string.settings_server_error_totp_invalid to "验证码不正确或已过期",
+        R.string.settings_server_error_maintenance to "服务器维护中，请稍后再试",
         999999 to "操作失败",
     )
 
-    private fun localize(raw: String?, fallbackId: Int, zh: Boolean = false): String =
-        SettingsServerErrorText.localize(raw, fallbackId) { id ->
+    private fun localize(error: Throwable?, fallbackId: Int, zh: Boolean = false): String =
+        SettingsServerErrorText.localize(error, fallbackId) { id ->
             (if (zh) chineseStrings else englishStrings)[id] ?: "EN:$id"
         }
 
     /** Compose 侧重载：已知文案由 stringResource 预先解析后传入。 */
-    private fun localizeWithMap(raw: String?, fallback: String, zh: Boolean = false): String =
-        SettingsServerErrorText.localize(raw, fallback, if (zh) chineseStrings else englishStrings)
+    private fun localizeWithMap(error: Throwable?, fallback: String, zh: Boolean = false): String =
+        SettingsServerErrorText.localize(error, fallback, if (zh) chineseStrings else englishStrings)
+
+    private fun apiException(
+        message: String? = null,
+        code: String? = null,
+    ): ApiException = ApiException(
+        kind = ApiFailureKind.HTTP,
+        statusCode = 400,
+        serverMessage = message,
+        serverCode = code,
+    )
 
     @Test
     fun `blank message falls back to the localized string`() {
         assertEquals("EN:generic-fallback", localize(null, 999999))
-        assertEquals("EN:generic-fallback", localize("   ", 999999))
+        assertEquals("EN:generic-fallback", localize(IllegalStateException("   "), 999999))
     }
 
     @Test
     fun `known server message is mapped to the localized string`() {
-        assertEquals(
-            "EN:attachment-missing",
-            localize("附件不存在", 999999)
-        )
+        assertEquals("EN:attachment-missing", localize(apiException("附件不存在"), 999999))
+        assertEquals("EN:rate-limited", localize(apiException("请求过于频繁，请稍后再试"), 999999))
+        assertEquals("EN:rate-limited", localize(apiException("请求过于频繁，请稍后重试"), 999999))
+        assertEquals("EN:account-locked", localize(apiException("该账号已被临时锁定，请稍后再试"), 999999))
+    }
+
+    @Test
+    fun `known server code wins over the raw message`() {
         assertEquals(
             "EN:rate-limited",
-            localize("请求过于频繁，请稍后再试", 999999)
+            localize(apiException(message = "随便什么中文", code = "rate_limited"), 999999)
         )
         assertEquals(
-            "EN:account-locked",
-            localize("该账号已被临时锁定，请稍后再试", 999999)
+            "EN:wrong-password",
+            localize(apiException(message = "原密码错误", code = "WRONG_PASSWORD"), 999999)
+        )
+        assertEquals(
+            "EN:totp-invalid",
+            localize(apiException(message = "验证码错误", code = "TOTP_INVALID"), 999999)
+        )
+        assertEquals(
+            "EN:maintenance",
+            localize(apiException(message = "维护中", code = "MAINTENANCE"), 999999)
         )
     }
 
     @Test
     fun `unknown chinese server message never leaks into an english screen`() {
-        assertEquals("EN:generic-fallback", localize("附件分块与已上传内容冲突", 999999))
-        assertEquals("EN:generic-fallback", localize("该用户不是群成员", 999999))
+        assertEquals("EN:generic-fallback", localize(apiException("附件分块与已上传内容冲突"), 999999))
+        assertEquals("EN:generic-fallback", localize(apiException("该用户不是群成员"), 999999))
     }
 
     @Test
     fun `unknown non chinese message is kept as is`() {
-        assertEquals("Network unreachable", localize("Network unreachable", 999999))
+        assertEquals("Network unreachable", localize(apiException("Network unreachable"), 999999))
     }
 
     @Test
     fun `chinese screen keeps the original chinese server message`() {
-        assertEquals("附件分块与已上传内容冲突", localize("附件分块与已上传内容冲突", 999999, zh = true))
+        assertEquals(
+            "附件分块与已上传内容冲突",
+            localize(apiException("附件分块与已上传内容冲突"), 999999, zh = true)
+        )
         assertEquals("操作失败", localize(null, 999999, zh = true))
     }
 
     @Test
     fun `known server message is mapped in the chinese screen too`() {
-        assertEquals("附件不存在", localize("附件不存在", 999999, zh = true))
+        assertEquals("附件不存在", localize(apiException("附件不存在"), 999999, zh = true))
     }
 
     @Test
     fun `composable overload maps known messages without a context lookup`() {
-        assertEquals(
-            "EN:attachment-missing",
-            localizeWithMap("附件不存在", "EN:generic-fallback")
-        )
+        assertEquals("EN:attachment-missing", localizeWithMap(apiException("附件不存在"), "EN:generic-fallback"))
         assertEquals(
             "EN:rate-limited",
-            localizeWithMap("请求过于频繁，请稍后再试", "EN:generic-fallback")
+            localizeWithMap(apiException("请求过于频繁，请稍后再试"), "EN:generic-fallback")
         )
     }
 
@@ -99,7 +129,7 @@ class SettingsServerErrorTextTest {
     fun `composable overload never leaks chinese into an english screen`() {
         assertEquals(
             "EN:generic-fallback",
-            localizeWithMap("附件分块与已上传内容冲突", "EN:generic-fallback")
+            localizeWithMap(apiException("附件分块与已上传内容冲突"), "EN:generic-fallback")
         )
         assertEquals("EN:generic-fallback", localizeWithMap(null, "EN:generic-fallback"))
     }
@@ -108,7 +138,7 @@ class SettingsServerErrorTextTest {
     fun `composable overload keeps the original chinese message on a chinese screen`() {
         assertEquals(
             "附件分块与已上传内容冲突",
-            localizeWithMap("附件分块与已上传内容冲突", "操作失败", zh = true)
+            localizeWithMap(apiException("附件分块与已上传内容冲突"), "操作失败", zh = true)
         )
     }
 }

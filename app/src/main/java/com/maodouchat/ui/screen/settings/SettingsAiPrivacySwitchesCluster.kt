@@ -57,7 +57,7 @@ internal fun AiPrivacySettingsViewModel.setUserAiEnabled(enabled: Boolean) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = SettingsServerErrorText.localize(error.message, R.string.ai_privacy_save_failed) { id -> text(id) },
+                        errorMessage = SettingsServerErrorText.localize(error, R.string.ai_privacy_save_failed) { id -> text(id) },
                     )
                 }
             }
@@ -171,7 +171,7 @@ internal fun AiPrivacySettingsViewModel.revokeLocalConsent() {
                             writingStylePresetId = Preset.NONE.id,
                             writingStyleCustomNote = "",
                             userEnabled = false,
-                            errorMessage = SettingsServerErrorText.localize(error.message, R.string.ai_privacy_save_failed) { id -> text(id) },
+                            errorMessage = SettingsServerErrorText.localize(error, R.string.ai_privacy_save_failed) { id -> text(id) },
                             infoMessage = text(R.string.ai_privacy_reset_done),
                         )
                     }

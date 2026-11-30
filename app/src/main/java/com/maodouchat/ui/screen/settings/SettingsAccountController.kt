@@ -86,7 +86,7 @@ internal class SettingsAccountController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(ownerUserId)) return@fold
-                        updateState { it.copy(isLoggingOutAll = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_logout_all_failed) { id -> text(id) }) }
+                        updateState { it.copy(isLoggingOutAll = false, errorMessage = SettingsServerErrorText.localize(error, R.string.settings_logout_all_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -94,7 +94,7 @@ internal class SettingsAccountController(
                 throw error
             } catch (error: Exception) {
                 if (isCurrentOwner(ownerUserId)) {
-                    updateState { it.copy(isLoggingOutAll = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_logout_all_failed) { id -> text(id) }) }
+                    updateState { it.copy(isLoggingOutAll = false, errorMessage = SettingsServerErrorText.localize(error, R.string.settings_logout_all_failed) { id -> text(id) }) }
                 }
             }
         }
@@ -154,7 +154,7 @@ internal class SettingsAccountController(
                         updateState {
                             it.copy(
                                 isDeletingAccount = false,
-                                errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_account_delete_failed) { id -> text(id) }
+                                errorMessage = SettingsServerErrorText.localize(error, R.string.settings_account_delete_failed) { id -> text(id) }
                             )
                         }
                     }
