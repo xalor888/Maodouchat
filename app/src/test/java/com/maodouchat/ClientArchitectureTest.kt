@@ -637,7 +637,7 @@ class ClientArchitectureTest {
         // 上限同步收紧（两份 map 一起改）。
         // 行组件按簇拆出（SwitchRow/SettingsGroup/SettingsItem → 同包两个新文件，398 → 344，纯搬移），上限同步收紧（两份 map 一起改）。
         // 2026-10-16：settings UI 簇闲置 import 清理（零行为改动；SettingsScreen 344 → 335、SettingsAccountSecurityScreen 883 → 868），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 334,
+        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 330,
         // 2026-10-10：ApiEndpointClients 按领域拆出 7 个簇文件（692 → 139 纯搬移；
         // 新文件最大 199 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         // 2026-11-06：SocialApiModels 迁入 :core:model，+6 import 由 createGroupPoll/getPostComments 并行对冲 -7 行（139 → 138），上限同步收紧（两份 map 一起改）。
@@ -918,7 +918,7 @@ class ClientArchitectureTest {
         // 安全，750 → 42，纯搬移；新文件均 <652 未进前 20，top-20 构成不变，不纳管），
         // 上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/theme/MotionTransitions.kt" to 34,
-        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 334,
+        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 330,
         // 2026-10-10：ApiEndpointClients 按领域拆出 7 个簇文件（692 → 139 纯搬移；
         // 新文件最大 199 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/network/api/ApiEndpointClients.kt" to 138,
