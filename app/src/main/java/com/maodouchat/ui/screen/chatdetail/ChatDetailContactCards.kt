@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
@@ -56,6 +55,7 @@ import com.maodouchat.domain.contacts.ContactCardPickerFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextHint
@@ -91,8 +91,8 @@ internal fun ContactProfileSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+                .padding(horizontal = MaodouDesign.Spacing.sectionGap)
+                .padding(bottom = MaodouDesign.Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (showAvatarFull && !contact.avatar.isNullOrBlank()) {
@@ -122,7 +122,7 @@ internal fun ContactProfileSheet(
                     .clip(CircleShape)
                     .clickable(enabled = !contact.avatar.isNullOrBlank()) { showAvatarFull = true }
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 contact.displayName,
                 style = MaterialTheme.typography.titleLarge,
@@ -135,7 +135,7 @@ internal fun ContactProfileSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalChatPalette.current.textSecondary
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
             if (contact.status.isNotBlank()) {
                 Text(
                     contact.status,
@@ -159,7 +159,7 @@ internal fun ContactProfileSheet(
                 style = MaterialTheme.typography.labelMedium,
                 color = LocalChatPalette.current.textSecondary
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
@@ -203,7 +203,7 @@ internal fun ContactCardPickerDialog(
                     placeholder = { Text(stringResource(R.string.contact_card_picker_search)) },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 if (filteredContacts.isEmpty()) {
                     Text(
                         stringResource(if (contacts.isEmpty()) R.string.contact_card_picker_empty else R.string.contact_card_picker_no_match),
@@ -223,10 +223,10 @@ internal fun ContactCardPickerDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onPick(chat, user) }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                                    .padding(vertical = MaodouDesign.Spacing.sm, horizontal = MaodouDesign.Spacing.xs)
                             ) {
                                 Avatar(name = user.displayName, avatarUrl = user.avatar, size = AvatarSize.SM)
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         user.displayName,
@@ -266,17 +266,17 @@ internal fun ProfileAction(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaodouDesign.DesignShapes.chip)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
     ) {
         Icon(
             icon,
             contentDescription = label,
             tint = if (enabled) Primary else TextHint,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconAction)
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,

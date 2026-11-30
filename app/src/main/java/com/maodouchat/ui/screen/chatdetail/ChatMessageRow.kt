@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material3.Icon
@@ -54,6 +53,7 @@ import com.maodouchat.domain.messaging.MessageSwipeReplyPolicy
 import com.maodouchat.domain.messaging.displayedTranslation
 import com.maodouchat.ui.component.MessageBubble
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.listItemEnter
 import com.maodouchat.ui.theme.Primary
@@ -124,7 +124,7 @@ internal fun ChatMessageRow(
                 senderName = state.senderName,
                 memberRole = state.memberRole,
                 isGroupChat = state.isGroupChat,
-                modifier = Modifier.padding(vertical = 4.dp)
+                modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs)
             )
             return@AnimatedVisibility
         }
@@ -157,7 +157,7 @@ internal fun ChatMessageRow(
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(end = 10.dp)
+                        .padding(end = MaodouDesign.Spacing.compact)
                         .size(30.dp)
                         .graphicsLayer {
                             alpha = replyProgress
@@ -174,7 +174,7 @@ internal fun ChatMessageRow(
                         Icons.AutoMirrored.Outlined.Reply,
                         contentDescription = replyActionLabel,
                         tint = Color.White,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                     )
                 }
             }
@@ -266,7 +266,7 @@ internal fun ChatMessageRow(
                     .background(
                         if (state.isSelected) Primary.copy(alpha = 0.20f)
                         else Primary.copy(alpha = 0.16f * highlightProgress),
-                        RoundedCornerShape(18.dp)
+                        MaodouDesign.DesignShapes.pill
                     )
                     .padding(vertical = 1.dp)
                     .semantics {
