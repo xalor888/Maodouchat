@@ -107,7 +107,7 @@ internal fun ChatListUnreadBadge(
             containerColor = if (notificationsMuted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
             contentColor = if (notificationsMuted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
         ) {
-            if (unreadLabel.isNotBlank()) Text(unreadLabel, style = MaterialTheme.typography.labelSmall)
+            if (unreadLabel.isNotBlank()) Text(unreadLabel, style = ChatListBadgeStyle)
         }
     }
 }

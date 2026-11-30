@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.chatlist
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
@@ -19,3 +20,6 @@ internal val ChatListTitleStyle = TextStyle(fontSize = 17.sp, lineHeight = 20.sp
 
 /** 时间戳 12dp（TG `ui/ActionBar/Theme.java:7897`）。 */
 internal val ChatListTimeStyle = TextStyle(fontSize = 12.sp, lineHeight = 14.sp)
+
+/** 未读徽章文字 13dp 加粗（TG `ui/ActionBar/Theme.java:7797` 尺寸 + `ui/ActionBar/Theme.java:7790` 加粗）。 */
+internal val ChatListBadgeStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
