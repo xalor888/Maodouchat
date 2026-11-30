@@ -820,6 +820,7 @@ class GroupOwnershipRouteTest {
         val ownerToken = login("alex@example.com")
         val targetToken = login("alice@example.com")
         val memberToken = login("bob@example.com")
+        val outsiderToken = login("elena@example.com")
         val group = client.post("/api/chats") {
             header(HttpHeaders.Authorization, "Bearer $ownerToken")
             contentType(ContentType.Application.Json)
@@ -830,6 +831,18 @@ class GroupOwnershipRouteTest {
         // 9.3xx：参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(targetToken)
         acceptAllGroupInvites(memberToken)
+
+        val missingGroupMembers = client.get("/api/chats/c_missing/members") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+        }
+        assertEquals(HttpStatusCode.NotFound, missingGroupMembers.status, missingGroupMembers.bodyAsText())
+        assertTrue(missingGroupMembers.bodyAsText().contains("GROUP_NOT_FOUND"), missingGroupMembers.bodyAsText())
+
+        val outsiderMembers = client.get("/api/chats/$chatId/members") {
+            header(HttpHeaders.Authorization, "Bearer $outsiderToken")
+        }
+        assertEquals(HttpStatusCode.Forbidden, outsiderMembers.status, outsiderMembers.bodyAsText())
+        assertTrue(outsiderMembers.bodyAsText().contains("NOT_PARTICIPANT"), outsiderMembers.bodyAsText())
 
         val memberRename = client.put("/api/chats/$chatId/name") {
             header(HttpHeaders.Authorization, "Bearer $memberToken")
