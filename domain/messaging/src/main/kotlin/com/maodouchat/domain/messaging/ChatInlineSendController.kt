@@ -28,7 +28,8 @@ class ChatInlineSendController(
     private val outgoingFacade: ChatOutgoingFacade,
     private val onMessageSent: (chatId: String, preview: String, typeName: String) -> Unit,
     private val sessionExpiredRes: Int,
-    private val sendFailedRes: Int,
+    private val sendFailureText: (SendFailureKind) -> String,
+    private val logWarning: (String, Throwable?) -> Unit,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private fun text(id: Int, vararg args: Any): String = textProvider(id, args)
@@ -98,16 +99,20 @@ class ChatInlineSendController(
                     completion.complete(true)
                 }
                 is OutgoingMessageResult.Failed -> {
+                    val warning = sendFailureMessage(result.error)
                     updateState { state ->
                         state.copy(
                             messages = state.messages.map {
                                 if (it.id == result.message.id) result.message else it
                             },
                             isSending = false,
-                            groupEncryptionWarning = result.error.message?.take(120)
-                                ?: text(sendFailedRes),
+                            groupEncryptionWarning = warning,
                         )
                     }
+                    logWarning(
+                        "v2 inline enqueue failed: ${result.error.message}",
+                        result.error,
+                    )
                     completion.complete(false)
                 }
             }
@@ -119,4 +124,8 @@ class ChatInlineSendController(
             completions.remove(optimistic.id, completion)
         }
     }
+
+    /** D2：异常 → 用户可理解文案；原始 message 只进日志。 */
+    private fun sendFailureMessage(error: Throwable): String =
+        sendFailureText(SendFailurePresenter.classify(error))
 }

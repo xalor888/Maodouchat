@@ -32,6 +32,8 @@ class ChatComposerSendControllerTest {
     private val blockedRes = 1004
     private val mentionRes = 1005
     private val failedRes = 1006
+    private val cryptoRes = 1007
+    private val networkRes = 1008
 
     private fun fakeFacade(
         staged: MutableList<Message> = mutableListOf(),
@@ -117,7 +119,13 @@ class ChatComposerSendControllerTest {
         sessionExpiredRes = expiredRes,
         blockedUserStatusRes = blockedRes,
         mentionEveryoneRestrictedRes = mentionRes,
-        sendFailedRes = failedRes,
+        sendFailureText = { kind ->
+            "text:" + when (kind) {
+                SendFailureKind.CRYPTO_NOT_READY -> cryptoRes
+                SendFailureKind.NETWORK -> networkRes
+                SendFailureKind.UNKNOWN -> failedRes
+            }
+        },
         ioDispatcher = Dispatchers.Unconfined,
     )
 
@@ -237,12 +245,71 @@ class ChatComposerSendControllerTest {
         assertEquals(1, harness.current.messages.size)
         assertEquals(MessageStatus.FAILED, harness.current.messages[0].status)
         assertFalse(harness.current.isSending)
-        assertEquals("boom", harness.current.groupEncryptionWarning)
+        // D2：内部 message 不再上屏，未知异常回落到通用「发送失败」文案。
+        assertEquals("text:$failedRes", harness.current.groupEncryptionWarning)
         assertEquals(0, harness.commits.size)
         assertEquals(1, harness.failures.size)
         assertEquals(0, harness.staged.size)
         assertTrue(harness.botInbox.isEmpty())
         assertEquals(1, harness.warnings.size)
+        // 原始信息只进日志。
         assertEquals("v2 text enqueue failed: boom", harness.warnings[0].first)
+    }
+
+    @Test
+    fun sendMessageCryptoNotReadyShowsCryptoTextAndLogsReason() = runTest(dispatcher) {
+        val harness = Harness(state())
+        val controller = harness.controller(
+            backgroundScope,
+            stageError = LocalCryptoNotReadyException(),
+        )
+        controller.sendMessage()
+
+        assertEquals(MessageStatus.FAILED, harness.current.messages[0].status)
+        assertEquals("text:$cryptoRes", harness.current.groupEncryptionWarning)
+        assertEquals(1, harness.warnings.size)
+        // 内部 reason 仍完整保留在日志里，便于排查。
+        assertEquals(
+            "v2 text enqueue failed: signal_local_crypto_not_ready",
+            harness.warnings[0].first,
+        )
+    }
+
+    @Test
+    fun sendMessageWrappedCryptoNotReadyStillShowsCryptoText() = runTest(dispatcher) {
+        val harness = Harness(state())
+        val wrapped = IllegalStateException(
+            "outer",
+            LocalCryptoNotReadyException(),
+        )
+        harness.controller(backgroundScope, stageError = wrapped).sendMessage()
+
+        assertEquals("text:$cryptoRes", harness.current.groupEncryptionWarning)
+    }
+
+    @Test
+    fun sendMessageTimeoutShowsNetworkText() = runTest(dispatcher) {
+        val harness = Harness(state())
+        harness.controller(
+            backgroundScope,
+            stageError = java.net.SocketTimeoutException("read timed out"),
+        ).sendMessage()
+
+        assertEquals("text:$networkRes", harness.current.groupEncryptionWarning)
+        assertEquals(1, harness.warnings.size)
+        assertEquals("v2 text enqueue failed: read timed out", harness.warnings[0].first)
+    }
+
+    @Test
+    fun sendMessageApiTimeoutShowsNetworkText() = runTest(dispatcher) {
+        val harness = Harness(state())
+        harness.controller(
+            backgroundScope,
+            stageError = com.maodouchat.core.model.ApiException(
+                kind = com.maodouchat.core.model.ApiFailureKind.TIMEOUT,
+            ),
+        ).sendMessage()
+
+        assertEquals("text:$networkRes", harness.current.groupEncryptionWarning)
     }
 }

@@ -620,6 +620,8 @@
     <string name="chat_send_in_flight">Sending, please wait</string>
     <string name="chat_send_failed">Send failed</string>
     <string name="chat_send_failed_retry">This message failed to send. Try again?</string>
+    <string name="chat_send_crypto_not_ready">Encryption isn\'t ready yet. Approve this device from another confirmed device, or try again later.</string>
+    <string name="chat_send_network_failed">The network is unstable and the message wasn\'t sent. Please try again.</string>
     <string name="chat_retry">Retry</string>
     <string name="chat_fullscreen_image">Full-screen image</string>
     <string name="chat_close">Close</string>

@@ -19,6 +19,7 @@ import com.maodouchat.domain.conversation.PinStarMessage
 import com.maodouchat.domain.groups.BotGroupActionGateway
 import com.maodouchat.domain.groups.BotGroupActionMessage
 import com.maodouchat.domain.messaging.ChatSenderMessage
+import com.maodouchat.domain.messaging.SendFailureKind
 import com.maodouchat.domain.messaging.ScheduledMessageText
 import com.maodouchat.domain.messaging.ChatOutgoingHydrationText
 
@@ -192,4 +193,11 @@ internal fun chatSenderMessageResId(message: ChatSenderMessage): Int = when (mes
     ChatSenderMessage.CHAT_OTHER_PERSON -> R.string.chat_other_person
     ChatSenderMessage.CHAT_NUDGE_YOU_NUDGED -> R.string.chat_nudge_you_nudged
     ChatSenderMessage.CHAT_SEND_FAILED -> R.string.chat_send_failed
+}
+
+/** D2：domain 侧发送失败种类到 app 文案的映射（原始异常信息永不进入文案）。 */
+internal fun sendFailureMessageResId(kind: SendFailureKind): Int = when (kind) {
+    SendFailureKind.CRYPTO_NOT_READY -> R.string.chat_send_crypto_not_ready
+    SendFailureKind.NETWORK -> R.string.chat_send_network_failed
+    SendFailureKind.UNKNOWN -> R.string.chat_send_failed
 }

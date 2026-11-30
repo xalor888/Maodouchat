@@ -83,6 +83,7 @@ class ChatNudgeSenderTest {
         emitListPreviewForDecrypted = { previews += it },
         outgoingFacade = fakeFacade(staged, stageError),
         text = { message, _ -> message.name },
+        sendFailureText = { kind -> "kind:" + kind.name },
         ioDispatcher = Dispatchers.Unconfined,
     )
 
@@ -171,7 +172,8 @@ class ChatNudgeSenderTest {
         advanceUntilIdle()
         assertEquals(1, current.messages.size)
         assertEquals(MessageStatus.FAILED, current.messages[0].status)
-        assertEquals("boom", current.groupEncryptionWarning)
+        // D2：nudge 失败同样不再泄漏内部 message。
+        assertEquals("kind:UNKNOWN", current.groupEncryptionWarning)
     }
 
     @Test
@@ -194,6 +196,7 @@ class ChatNudgeSenderTest {
                 if (args.isNotEmpty()) seen += args[0].toString()
                 message.name
             },
+            sendFailureText = { kind -> "kind:" + kind.name },
             ioDispatcher = Dispatchers.Unconfined,
         )
         s.sendNudge()

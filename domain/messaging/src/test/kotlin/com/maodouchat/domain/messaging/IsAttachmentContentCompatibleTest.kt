@@ -24,11 +24,17 @@ class IsAttachmentContentCompatibleTest {
     }
 
     @Test
-    fun `image only accepts the jpeg magic`() {
+    fun `image accepts jpeg png and webp`() {
         assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0xFF, 0xD8, 0xFF)))
         assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10)))
-        // PNG 魔数不是 JPEG
+        // D3：完整 PNG 签名（8 字节）。
+        assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)))
+        // 截断的 PNG 签名仍拒。
         assertFalse(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0x89, 0x50, 0x4E, 0x47)))
+        // D3：RIFF....WEBP。
+        assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, ascii("RIFF") + bytes(0x24, 0, 0, 0) + ascii("WEBP")))
+        // RIFF 但不是 WEBP 仍拒。
+        assertFalse(isAttachmentContentCompatible(MessageType.IMAGE, ascii("RIFF????WAVE")))
         // 少一个字节
         assertFalse(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0xFF, 0xD8)))
     }
