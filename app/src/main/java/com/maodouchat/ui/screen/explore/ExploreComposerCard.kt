@@ -22,17 +22,13 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +44,10 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.ui.component.OwnerScopedImageKeys
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouChip
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -85,7 +85,7 @@ internal fun ComposerCard(
             if (text.isNotBlank() || imageDrafts.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onClear) {
+                    MaodouButton(onClick = onClear, style = MaodouButtonStyle.Text) {
                         Text(stringResource(R.string.explore_composer_clear), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.labelMedium)
                     }
                 }
@@ -161,7 +161,7 @@ internal fun ComposerCard(
                                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.42f))
                                 ) {
                                     if (draft.isUploading) {
-                                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+                                        MaodouProgressRing(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
                                     } else {
                                         // 1.211：上传失败 → 点击重试
                                         IconButton(onClick = { onRetryImage(draft.id) }, modifier = Modifier.size(28.dp)) {
@@ -199,8 +199,8 @@ internal fun ComposerCard(
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button(onClick = onPublish, enabled = canPublish) {
-                    if (isPublishing) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                MaodouButton(onClick = onPublish, enabled = canPublish, style = MaodouButtonStyle.Filled) {
+                    if (isPublishing) MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
                     else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.explore_publish))
@@ -227,10 +227,10 @@ private fun VisibilitySelector(
         Text(stringResource(R.string.explore_visibility_title), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
-                FilterChip(
+                MaodouChip(
+                    label = visibilityOptionLabel(option.value),
                     selected = selectedVisibility == option.value,
-                    onClick = { onVisibilitySelected(option.value) },
-                    label = { Text(visibilityOptionLabel(option.value)) }
+                    onClick = { onVisibilitySelected(option.value) }
                 )
             }
         }

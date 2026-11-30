@@ -28,14 +28,12 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +56,9 @@ import com.maodouchat.domain.conversation.ExploreSearchPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.SearchHighlightAccent
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
@@ -127,7 +128,7 @@ internal fun CommentsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (isLoading && comments.isEmpty()) {
                     Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
                     }
                 } else if (comments.isEmpty()) {
                     Text(stringResource(R.string.explore_no_comments), color = LocalChatPalette.current.textSecondary)
@@ -159,13 +160,14 @@ internal fun CommentsDialog(
                         ) {
                             if (hasMore || isLoadingOlder) {
                                 item(key = "older_comments", contentType = "loading") {
-                                    TextButton(
+                                    MaodouButton(
                                         onClick = onLoadOlder,
                                         enabled = hasMore && !isLoadingOlder,
+                                        style = MaodouButtonStyle.Text,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         if (isLoadingOlder) {
-                                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
                                             Spacer(Modifier.width(8.dp))
                                         }
                                         Text(
@@ -287,8 +289,9 @@ internal fun CommentsDialog(
                                             }
                                         }
                                         // 1.76：回复该评论
-                                        TextButton(
+                                        MaodouButton(
                                             onClick = { onReplyComment(comment) },
+                                            style = MaodouButtonStyle.Text,
                                             modifier = Modifier.height(28.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
@@ -299,8 +302,9 @@ internal fun CommentsDialog(
                                             )
                                         }
                                         // 1.92：复制评论文本
-                                        TextButton(
+                                        MaodouButton(
                                             onClick = { onCopyComment(comment) },
+                                            style = MaodouButtonStyle.Text,
                                             modifier = Modifier.height(28.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
@@ -336,7 +340,7 @@ internal fun CommentsDialog(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        TextButton(onClick = onClearReply) {
+                        MaodouButton(onClick = onClearReply, style = MaodouButtonStyle.Text) {
                             Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                         }
                     }
@@ -356,12 +360,12 @@ internal fun CommentsDialog(
                         shape = RoundedCornerShape(14.dp)
                     )
                     IconButton(onClick = onSend, enabled = commentText.isNotBlank() && !isSending) {
-                        if (isSending) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, sweep = 360f)
                         else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.explore_send), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+            MaodouButton(onClick = onDismiss, style = MaodouButtonStyle.Text, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.explore_close))
             }
         }

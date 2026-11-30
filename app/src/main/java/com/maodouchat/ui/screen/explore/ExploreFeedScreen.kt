@@ -38,10 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,16 +63,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
-import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.domain.conversation.ExploreShareTextPolicy
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.ShimmerPostCard
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouToastHost
+import com.maodouchat.ui.component.mochi.rememberMaodouToastState
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouchatTheme
@@ -98,7 +97,7 @@ fun ExploreScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val motion = LocalMotionSettings.current
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastState = rememberMaodouToastState()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val liquidGlass = LocalLiquidGlassEnabled.current
@@ -125,7 +124,7 @@ fun ExploreScreen(
     LaunchedEffect(uiState.errorMessage, uiState.infoMessage) {
         val message = uiState.errorMessage ?: uiState.infoMessage
         if (!message.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(message)
+            toastState.show(message)
             viewModel.consumeMessage()
         }
     }
@@ -195,7 +194,9 @@ fun ExploreScreen(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            MaodouToastHost(state = toastState)
+        },
         containerColor = Color.Transparent,
         floatingActionButton = {
             if (showScrollToTop) {
@@ -255,8 +256,9 @@ fun ExploreScreen(
                                 color = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.weight(1f)
                             )
-                            TextButton(
+                            MaodouButton(
                                 onClick = { viewModel.dismissComposerDraftHint() },
+                                style = MaodouButtonStyle.Text,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
                                 Text(stringResource(R.string.common_close), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -305,33 +307,22 @@ fun ExploreScreen(
                     }
                     uiState.posts.isEmpty() && !uiState.feedErrorMessage.isNullOrBlank() ->
                         item(key = "feed_error", contentType = "empty") {
-                            EmptyState(
-                                title = stringResource(R.string.explore_posts_load_failed),
-                                subtitle = uiState.feedErrorMessage,
-                                type = EmptyStateType.NETWORK_ERROR,
-                                actionText = stringResource(R.string.empty_state_retry),
-                                onAction = { viewModel.refresh() }
+                            FeedErrorEmptyState(
+                                message = uiState.feedErrorMessage.orEmpty(),
+                                onRetry = { viewModel.refresh() }
                             )
                         }
                     uiState.posts.isEmpty() -> item(key = "empty", contentType = "empty") {
-                        EmptyState(
-                            title = stringResource(R.string.explore_empty_title),
-                            subtitle = stringResource(R.string.explore_empty_subtitle),
-                            type = EmptyStateType.MOMENTS,
-                            actionText = stringResource(R.string.explore_empty_action),
-                            onAction = {
+                        FeedEmptyState(
+                            onCompose = {
                                 composerExpanded = true
                                 scope.launch { listState.animateScrollToItem(1) }
                             }
                         )
                     }
                     filteredPosts.isEmpty() -> item(key = "search_empty", contentType = "empty") {
-                        EmptyState(
-                            title = stringResource(R.string.explore_feed_search_empty),
-                            subtitle = stringResource(R.string.chat_empty_search_subtitle),
-                            type = EmptyStateType.SEARCH,
-                            actionText = stringResource(R.string.common_clear),
-                            onAction = {
+                        FeedSearchEmptyState(
+                            onClear = {
                                 feedSearch = ""
                                 showOnlyMine = false
                                 showOnlyMedia = false

@@ -28,16 +28,13 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -62,11 +59,15 @@ import com.maodouchat.R
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouChip
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -134,28 +135,34 @@ fun MomentsScreen(
         }
         if (publicPosts.isEmpty() && state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
             }
             return@Scaffold
         }
         if (publicPosts.isEmpty()) {
             val loadError = state.feedErrorMessage ?: state.errorMessage
             if (!loadError.isNullOrBlank()) {
-                EmptyState(
+                MaodouEmptyState(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    type = EmptyStateType.NETWORK_ERROR,
                     title = stringResource(R.string.explore_posts_load_failed),
-                    subtitle = loadError,
-                    actionText = stringResource(R.string.empty_state_retry),
-                    onAction = { viewModel.refresh() }
+                    message = loadError,
+                    icon = { ExploreEmptyStateIcon(EmptyStateType.NETWORK_ERROR) },
+                    action = {
+                        MaodouButton(onClick = { viewModel.refresh() }, style = MaodouButtonStyle.Tonal) {
+                            Text(stringResource(R.string.empty_state_retry))
+                        }
+                    }
                 )
             } else {
-                EmptyState(
+                MaodouEmptyState(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    type = EmptyStateType.MOMENTS,
                     title = stringResource(R.string.explore_moments_empty),
-                    actionText = stringResource(R.string.common_refresh),
-                    onAction = { viewModel.refresh() }
+                    icon = { ExploreEmptyStateIcon(EmptyStateType.MOMENTS) },
+                    action = {
+                        MaodouButton(onClick = { viewModel.refresh() }, style = MaodouButtonStyle.Tonal) {
+                            Text(stringResource(R.string.common_refresh))
+                        }
+                    }
                 )
             }
             return@Scaffold
@@ -177,10 +184,10 @@ fun MomentsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item(key = "moments_filters", contentType = "filters") {
-                    FilterChip(
+                    MaodouChip(
+                        label = stringResource(R.string.explore_feed_only_media),
                         selected = momentsOnlyMedia,
-                        onClick = { momentsOnlyMedia = !momentsOnlyMedia },
-                        label = { Text(stringResource(R.string.explore_feed_only_media)) }
+                        onClick = { momentsOnlyMedia = !momentsOnlyMedia }
                     )
                 }
                 item(key = "moments_search", contentType = "search") {
@@ -193,13 +200,19 @@ fun MomentsScreen(
                 }
                 if (filteredMoments.isEmpty()) {
                     item(key = "moments_search_empty", contentType = "empty") {
-                        EmptyState(
-                            type = EmptyStateType.SEARCH,
+                        MaodouEmptyState(
                             title = stringResource(R.string.explore_feed_search_empty),
-                            actionText = stringResource(R.string.common_clear),
-                            onAction = {
-                                momentsSearch = ""
-                                momentsOnlyMedia = false
+                            icon = { ExploreEmptyStateIcon(EmptyStateType.SEARCH) },
+                            action = {
+                                MaodouButton(
+                                    onClick = {
+                                        momentsSearch = ""
+                                        momentsOnlyMedia = false
+                                    },
+                                    style = MaodouButtonStyle.Tonal
+                                ) {
+                                    Text(stringResource(R.string.common_clear))
+                                }
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -270,8 +283,9 @@ fun MomentsScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(post.commentCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Spacer(modifier = Modifier.weight(1f))
-                                    TextButton(
+                                    MaodouButton(
                                         onClick = { onOpenAuthor(post.author.id) },
+                                        style = MaodouButtonStyle.Text,
                                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) { Text(stringResource(R.string.explore_author_home)) }
                                 }

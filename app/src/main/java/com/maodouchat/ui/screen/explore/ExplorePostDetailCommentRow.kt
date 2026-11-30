@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +35,8 @@ import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.ui.theme.MaodouDesign
@@ -174,8 +175,9 @@ internal fun PostDetailCommentRow(
                 )
             }
             // 1.97：回复该评论
-            TextButton(
+            MaodouButton(
                 onClick = { onReply(comment) },
+                style = MaodouButtonStyle.Text,
                 modifier = Modifier.height(28.dp),
                 contentPadding = PaddingValues(horizontal = 4.dp)
             ) {
@@ -186,8 +188,9 @@ internal fun PostDetailCommentRow(
                 )
             }
             // 1.115：复制评论文本（与评论弹窗一致）
-            TextButton(
+            MaodouButton(
                 onClick = { onCopy(comment) },
+                style = MaodouButtonStyle.Text,
                 modifier = Modifier.height(28.dp),
                 contentPadding = PaddingValues(horizontal = 4.dp)
             ) {

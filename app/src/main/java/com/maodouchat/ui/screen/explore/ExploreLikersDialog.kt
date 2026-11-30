@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +25,8 @@ import com.maodouchat.R
 import com.maodouchat.core.model.UserDto
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 
 // 1.93：动态点赞者弹窗（Explore 与 PostDetail 共用）
@@ -38,14 +38,14 @@ import com.maodouchat.ui.theme.LocalChatPalette
     // 1.184：点击点赞者打开作者主页
     onOpenUser: (String) -> Unit = {}
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.explore_likers_title)) },
-        text = {
+        title = stringResource(R.string.explore_likers_title),
+        content = {
             Box(Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 360.dp)) {
                 when {
                     isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
                     }
                     likers.isEmpty() -> Text(stringResource(R.string.explore_likers_empty), color = LocalChatPalette.current.textSecondary)
                     else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -36,7 +36,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +54,8 @@ import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
@@ -228,8 +229,9 @@ internal fun PostCard(
                     )
                 }
                 Spacer(Modifier.width(4.dp))
-                TextButton(
+                MaodouButton(
                     onClick = onComment,
+                    style = MaodouButtonStyle.Text,
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {

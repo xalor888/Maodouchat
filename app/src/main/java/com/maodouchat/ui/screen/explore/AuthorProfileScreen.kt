@@ -1,6 +1,10 @@
 package com.maodouchat.ui.screen.explore
 
 import androidx.compose.foundation.background
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
+import com.maodouchat.ui.component.mochi.MaodouProgressRing
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +31,6 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -59,7 +61,6 @@ import com.maodouchat.domain.contacts.UserIdDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.LikeAccent
@@ -98,7 +99,7 @@ fun AuthorProfileScreen(
     ) { padding ->
         if (state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
             }
             return@Scaffold
         }
@@ -117,7 +118,7 @@ fun AuthorProfileScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
                         )
                         if (state.author == null && state.posts.isEmpty()) {
-                            TextButton(onClick = { viewModel.load(authorId) }) {
+                            MaodouButton(onClick = { viewModel.load(authorId) }, style = MaodouButtonStyle.Text) {
                                 Text(stringResource(R.string.empty_state_retry))
                             }
                         }
@@ -164,13 +165,14 @@ fun AuthorProfileScreen(
                             }
                             if (author.id != state.currentUserId) {
                                 Column(horizontalAlignment = Alignment.End) {
-                                    TextButton(onClick = { onOpenChat(author.id) }) {
+                                    MaodouButton(onClick = { onOpenChat(author.id) }, style = MaodouButtonStyle.Text) {
                                         Text(stringResource(R.string.explore_author_chat), color = MaterialTheme.colorScheme.primary)
                                     }
                                     // 1.287：拉黑/解除拉黑（信息气泡复用 infoMessage 显示）
-                                    TextButton(
+                                    MaodouButton(
                                         onClick = { viewModel.toggleBlock(author.id) },
-                                        enabled = !state.isBlocking
+                                        enabled = !state.isBlocking,
+                                        style = MaodouButtonStyle.Text
                                     ) {
                                         Text(
                                             if (state.isBlocked) stringResource(R.string.explore_author_unblock)
@@ -212,11 +214,17 @@ fun AuthorProfileScreen(
                 }
                 if (filteredAuthorPosts.isEmpty()) {
                     item(key = "author_post_search_empty", contentType = "empty") {
-                        EmptyState(
-                            type = EmptyStateType.SEARCH,
+                        MaodouEmptyState(
                             title = stringResource(R.string.explore_author_search_empty),
-                            actionText = stringResource(R.string.common_clear),
-                            onAction = { authorPostSearch = "" },
+                            icon = { ExploreEmptyStateIcon(EmptyStateType.SEARCH) },
+                            action = {
+                                MaodouButton(
+                                    onClick = { authorPostSearch = "" },
+                                    style = MaodouButtonStyle.Tonal
+                                ) {
+                                    Text(stringResource(R.string.common_clear))
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -253,7 +261,7 @@ fun AuthorProfileScreen(
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(onClick = { viewModel.toggleLike(post) }, enabled = post.id !in state.updatingPostIds) {
+                                    MaodouButton(onClick = { viewModel.toggleLike(post) }, enabled = post.id !in state.updatingPostIds, style = MaodouButtonStyle.Text) {
                                         Icon(
                                             imageVector = if (post.likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = stringResource(R.string.explore_like),
@@ -263,7 +271,7 @@ fun AuthorProfileScreen(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.likeCount.toString())
                                     }
-                                    TextButton(onClick = { onOpenPost(post.id) }) {
+                                    MaodouButton(onClick = { onOpenPost(post.id) }, style = MaodouButtonStyle.Text) {
                                         Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(post.commentCount.toString())
@@ -276,13 +284,14 @@ fun AuthorProfileScreen(
             }
             if (state.hasMore || state.isLoadingMore) {
                 item(key = "author_load_more", contentType = "loading") {
-                    TextButton(
+                    MaodouButton(
                         onClick = { viewModel.loadMore(authorId) },
                         enabled = state.hasMore && !state.isLoadingMore,
+                        style = MaodouButtonStyle.Text,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isLoadingMore) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
                         } else {
                             Text(stringResource(R.string.explore_load_older_posts))
                         }

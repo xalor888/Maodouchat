@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.component.SearchBar
+import com.maodouchat.ui.component.mochi.MaodouChip
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
@@ -81,15 +81,15 @@ internal fun ExploreFeedHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            FilterChip(
+            MaodouChip(
+                label = stringResource(R.string.explore_feed_only_mine),
                 selected = showOnlyMine,
-                onClick = onToggleOnlyMine,
-                label = { Text(stringResource(R.string.explore_feed_only_mine)) }
+                onClick = onToggleOnlyMine
             )
-            FilterChip(
+            MaodouChip(
+                label = stringResource(R.string.explore_feed_only_media),
                 selected = showOnlyMedia,
-                onClick = onToggleOnlyMedia,
-                label = { Text(stringResource(R.string.explore_feed_only_media)) }
+                onClick = onToggleOnlyMedia
             )
             if (onOpenMoments != null) {
                 AssistChip(
