@@ -9,7 +9,9 @@ import com.maodouchat.data.local.entity.MessagingV2OutboxState
 import com.maodouchat.domain.messaging.OutboxClaimAction
 import com.maodouchat.domain.messaging.OutboxFailurePolicy
 import com.maodouchat.domain.messaging.OutboxFlushLimits
+import com.maodouchat.domain.messaging.OutboxGiveUpPolicy
 import com.maodouchat.domain.messaging.OutboxRetryPolicy
+import com.maodouchat.domain.messaging.OutboxTerminalPort
 import com.maodouchat.domain.messaging.decideOutboxClaimAction
 import com.maodouchat.domain.messaging.outboxAttachmentIds
 import com.maodouchat.network.ApiService
@@ -24,6 +26,11 @@ class MessagingV2OutboxCoordinator(
     private val dao: MessagingV2Dao,
     private val preparer: MessagingV2EnvelopePreparer,
     private val onCompleted: suspend (MessagingV2OutboxEntity) -> Unit = {},
+    /**
+     * 放弃终态的落库端口（删 outbox 行 + 消息置 FAILED，单事务）。只有真的走到放弃路径才需要，
+     * 生产装配必须提供；纯逻辑单测可以不给。
+     */
+    private val terminalPort: OutboxTerminalPort? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val mutex = Mutex()
@@ -141,11 +148,31 @@ class MessagingV2OutboxCoordinator(
         failedWhilePreparing: Boolean,
         error: Exception,
     ) {
+        val now = clock()
+        val attemptsAfterFailure = message.attempts + 1
+        if (
+            OutboxFailurePolicy.isPermanentFailure(error) ||
+            OutboxGiveUpPolicy.shouldGiveUp(
+                attempts = attemptsAfterFailure,
+                createdAt = message.createdAt,
+                now = now,
+            )
+        ) {
+            // 放弃终态：不再安排下一次重试，而是删掉 outbox 行并把消息标记 FAILED，
+            // 否则它会永远占着槽位、每 5 分钟打一次必然失败的请求，界面上一直转圈。
+            requireNotNull(terminalPort) { "messaging_v2_outbox_terminal_port_missing" }
+                .failTerminal(
+                    messageId = message.messageId,
+                    ownerUserId = message.ownerUserId,
+                    expectedState = expectedState,
+                )
+            return
+        }
         val decision = OutboxRetryPolicy.decide(
             error = error,
             failedWhilePreparing = failedWhilePreparing,
-            attempts = message.attempts + 1,
-            now = clock(),
+            attempts = attemptsAfterFailure,
+            now = now,
         )
         dao.markOutboxFailed(
             messageId = message.messageId,
@@ -157,7 +184,7 @@ class MessagingV2OutboxCoordinator(
             },
             errorCode = decision.errorCode,
             nextAttemptAt = decision.nextAttemptAt,
-            now = clock(),
+            now = now,
         )
     }
 
