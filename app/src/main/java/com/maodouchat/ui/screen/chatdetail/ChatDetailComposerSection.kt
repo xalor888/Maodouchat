@@ -43,6 +43,31 @@ internal fun ChatDetailComposerSection(
             Toast.makeText(context, context.getString(R.string.chat_camera_unavailable), Toast.LENGTH_SHORT).show()
         },
     )
+    // 多选待发附件：一批附件的草稿态（不该跨进程存活，见 ChatDetailPendingMediaState）。
+    val pendingMedia = rememberChatDetailPendingMediaState()
+    // 多选选择器（见 ChatDetailMediaPickers.kt）。
+    val mediaPickers = rememberChatDetailMediaPickers(
+        onMediaPicked = { picks -> pendingMedia.add(picks) },
+        // 多选入口调不起来时的降级单选（沿用既有 picker，行为与从前一致）。
+        fallbackSingleImage = { pickers.image.launch("image/*") },
+        fallbackSingleVideo = { pickers.video.launch("video/*") },
+        fallbackSingleFile = { pickers.file.launch(arrayOf("*/*")) },
+        messages = ChatDetailMediaPickerMessages(
+            image = context.getString(R.string.chat_image_picker_unavailable),
+            video = context.getString(R.string.chat_video_picker_unavailable),
+            file = context.getString(R.string.chat_image_picker_unavailable),
+        ),
+    )
+    val pendingMediaUi = ChatDetailPendingMediaUi(
+        items = pendingMedia.items,
+        onRemove = { pendingMedia.remove(it) },
+        onClear = { pendingMedia.clear() },
+        onSend = {
+            val picks = pendingMedia.items
+            pendingMedia.clear()
+            viewModel.sendMediaPicks(picks)
+        },
+    )
     ComposerPane(
         value = state.inputText,
         onValueChange = { viewModel.onInputChange(it) },
@@ -71,10 +96,7 @@ internal fun ChatDetailComposerSection(
             sendPending.spoiler = false
             listScrollScope.launch {
                 kotlinx.coroutines.yield()
-                runCatching { pickers.image.launch("image/*") }
-                    .onFailure {
-                        Toast.makeText(context, context.getString(R.string.chat_image_picker_unavailable), Toast.LENGTH_SHORT).show()
-                    }
+                mediaPickers.launchImages()
             }
         },
         onSendViewOnceImage = {
@@ -145,21 +167,21 @@ internal fun ChatDetailComposerSection(
             }
         },
         onSendVideo = {
+            // 多选走的发送路径不读这两个开关，但先复位——
+            // 否则上一次「阅后即燃」取消后残留的标志会留在这里。
+            sendPending.viewOnce = false
+            sendPending.spoiler = false
             listScrollScope.launch {
                 kotlinx.coroutines.yield()
-                runCatching { pickers.video.launch("video/*") }
-                    .onFailure {
-                        Toast.makeText(context, context.getString(R.string.chat_video_picker_unavailable), Toast.LENGTH_SHORT).show()
-                    }
+                mediaPickers.launchVideos()
             }
         },
         onSendFile = {
+            sendPending.viewOnce = false
+            sendPending.spoiler = false
             listScrollScope.launch {
                 kotlinx.coroutines.yield()
-                runCatching { pickers.file.launch(arrayOf("*/*")) }
-                    .onFailure {
-                        Toast.makeText(context, context.getString(R.string.chat_image_picker_unavailable), Toast.LENGTH_SHORT).show()
-                    }
+                mediaPickers.launchFiles()
             }
         },
         onSendCamera = {
@@ -169,6 +191,7 @@ internal fun ChatDetailComposerSection(
                 cameraPickers.launchCamera()
             }
         },
+        pendingMedia = pendingMediaUi,
         onSendGif = { aiPanels.showGifSearch = true },
         onSendSticker = { viewModel.sendSticker(it) },
         onSendLocation = {

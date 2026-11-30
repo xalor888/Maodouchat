@@ -76,6 +76,8 @@ internal fun ComposerPane(
     onSendFile: () -> Unit,
     /** 拍照：直接调起系统相机。 */
     onSendCamera: () -> Unit = {},
+    /** 多选待发附件条（null = 当前没有待发附件，条不渲染）。 */
+    pendingMedia: ChatDetailPendingMediaUi? = null,
     onSendGif: () -> Unit,
     onSendSticker: (String) -> Unit,
     onSendLocation: () -> Unit,
@@ -262,6 +264,7 @@ internal fun ComposerPane(
             onSendVideo = onSendVideo,
             onSendFile = onSendFile,
             onSendCamera = onSendCamera,
+            pendingMedia = pendingMedia,
             onSendGif = onSendGif,
             onSendSticker = onSendSticker,
             onSendLocation = onSendLocation,
