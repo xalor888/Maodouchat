@@ -92,6 +92,7 @@ internal fun ChatDetailComposerOverlays(
     onSendFile: () -> Unit,
     onSendGif: () -> Unit,
     onSendSticker: (String) -> Unit,
+    onInsertEmoji: (String) -> Unit,
     onSendLocation: () -> Unit,
     onSendLiveLocation: () -> Unit,
     onSendNudge: () -> Unit,
@@ -124,7 +125,7 @@ AnimatedVisibility(
     ExpressionPanel(
         mode = expressionMode,
         onModeChange = onExpressionModeChange,
-        onEmojiClick = { onValueChange(value + it) },
+        onEmojiClick = onInsertEmoji,
         onStickerClick = onSendSticker,
         onGifClick = {
             if (attachmentsEnabled) {

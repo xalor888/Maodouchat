@@ -1,7 +1,10 @@
 package com.maodouchat.util
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ContentUris
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -9,9 +12,39 @@ import com.maodouchat.domain.messaging.LocalGifItem
 
 /**
  * 扫描本机 MediaStore 中的 GIF（只读，不上传）。
+ *
+ * 权限不足时**不吞** SecurityException：调用方必须能区分「本机没有 GIF」和
+ * 「没有相册读权限」，否则 UI 只能显示空列表——用户会以为设备上根本没有 GIF，
+ * 而真实原因只是没拿到权限（这正是「授予权限」按钮看起来是死按钮的另一半原因）。
+ * 其它异常（个别 ROM 的 provider 崩溃等）仍按「查不到」处理。
  */
 object GifLibrary {
-    @Suppress("Recycle") // 资源由 `?.use` 关闭；lint 的 Recycle 检测不识别安全调用形态（人工核实）
+    /**
+     * 扫描本机 GIF 所需的读权限。
+     *
+     * - API 33+：`READ_MEDIA_IMAGES`（GIF 归图片媒体）；
+     * - API 34+：同时申请 `READ_MEDIA_VISUAL_USER_SELECTED`——用户在系统弹窗里选
+     *   「仅允许部分照片」时授予的是它，此时仍能扫到被选中的那部分 GIF；
+     * - 更早：外部存储读权限。
+     */
+    @SuppressLint("InlinedApi") // 权限常量只是字符串；低于对应 API 的设备会忽略未知权限
+    fun requiredReadPermissions(sdkInt: Int = Build.VERSION.SDK_INT): Array<String> = when {
+        sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+        )
+        sdkInt >= Build.VERSION_CODES.TIRAMISU -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+
+    /** 是否已拿到「能扫到 GIF」的读权限（任一相关权限被授予即可）。 */
+    fun hasReadPermission(context: Context, sdkInt: Int = Build.VERSION.SDK_INT): Boolean {
+        val app = context.applicationContext
+        return requiredReadPermissions(sdkInt).any {
+            androidx.core.content.ContextCompat.checkSelfPermission(app, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
     fun queryLocalGifs(context: Context, limit: Int = 200): List<LocalGifItem> {
         val resolver = context.applicationContext.contentResolver
         val collection: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -30,7 +63,8 @@ object GifLibrary {
         val selectionArgs = arrayOf("image/gif")
         val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC"
         val out = ArrayList<LocalGifItem>(64)
-        runCatching {
+        try {
+            @Suppress("Recycle") // 资源由 `?.use` 关闭；lint 的 Recycle 检测不识别安全调用形态（人工核实）
             resolver.query(collection, projection, selection, selectionArgs, sortOrder)?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
                 val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
@@ -51,6 +85,10 @@ object GifLibrary {
                     )
                 }
             }
+        } catch (security: SecurityException) {
+            throw security
+        } catch (_: Exception) {
+            // 查不到就当没有 GIF：不让个别 ROM 的 provider 异常打断整个弹窗
         }
         return out
     }

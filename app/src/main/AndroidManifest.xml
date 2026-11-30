@@ -11,6 +11,14 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- GIF 库扫描本机 MediaStore：API 33+ 用 READ_MEDIA_IMAGES，之前用 READ_EXTERNAL_STORAGE。
+         未声明时 requestPermissions 直接回 PERMISSION_DENIED，本机 GIF 列表永远为空。
+         API 34+ 同时声明「仅选中的照片」：用户在系统弹窗里选「仅允许部分照片」时，
+         READ_MEDIA_VISUAL_USER_SELECTED 会被授予，GIF 列表仍可显示被选中的那部分。 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />

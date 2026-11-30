@@ -362,6 +362,9 @@ object VoicePlayer {
         }
     }
 
+    // 听筒/扬声器都挂在 MODE_IN_COMMUNICATION：speakerphone 开关只在通信模式下被系统认，
+    // MODE_NORMAL 下写 isSpeakerphoneOn 会被忽略，于是「切扬声器」实际仍然走听筒。
+    // Android 11+ 再用 setCommunicationDevice 精确指定内置听筒/扬声器，老系统走 deprecated 兜底。
     private fun applyAudioRoute(earpiece: Boolean) {
         val am = audioManager ?: return
         if (!routeApplied) {
@@ -370,16 +373,12 @@ object VoicePlayer {
             savedSpeakerphone = am.isSpeakerphoneOn
             routeApplied = true
         }
+        val route = VoicePlayerRoutePolicy.decide(earpiece)
         try {
-            if (earpiece) {
-                am.mode = AudioManager.MODE_IN_COMMUNICATION
-                @Suppress("DEPRECATION")
-                am.isSpeakerphoneOn = false
-            } else {
-                am.mode = AudioManager.MODE_NORMAL
-                @Suppress("DEPRECATION")
-                am.isSpeakerphoneOn = false
-            }
+            am.mode = route.mode
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn = route.speakerphoneEnabled
+            am.applyCommunicationDevice(route.communicationDeviceType)
         } catch (e: Exception) {
             android.util.Log.w("VoicePlayer", "applyAudioRoute failed", e)
         }
@@ -393,6 +392,7 @@ object VoicePlayer {
                 am.mode = savedAudioMode
                 @Suppress("DEPRECATION")
                 am.isSpeakerphoneOn = savedSpeakerphone
+                am.applyCommunicationDevice(null)
             } catch (_: Exception) {
             }
         }

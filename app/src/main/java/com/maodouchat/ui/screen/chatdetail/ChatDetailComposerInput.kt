@@ -14,6 +14,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,7 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
@@ -49,6 +56,9 @@ import com.maodouchat.ui.theme.UnreadRed
  * @param value 当前输入文本
  * @param onValueChange 文本变化
  * @param isSending 是否正在发送（发送中禁用回车发送，防重复）
+ * @param pendingInsert 待插入文本（表情面板点 emoji 时由上层送到光标处）；
+ *   非空时插入到当前选区（选区非空则替换选区），插入后光标停在插入内容之后。
+ * @param onInsertConsumed 待插入文本已被消费（上层据此清空 pendingInsert）
  */
 @Composable
 internal fun ChatDetailComposerInput(
@@ -57,12 +67,36 @@ internal fun ChatDetailComposerInput(
     isSending: Boolean,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    pendingInsert: String? = null,
+    onInsertConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val enterToSend = com.maodouchat.util.ComposerPreferences.enterToSend(context)
-    val lengthWarning = ComposerLengthPolicy.warningLevel(value.length)
     val hintColor = accessibleHintText()
     val placeholder = stringResource(R.string.chat_message_placeholder)
+
+    // 输入框内部用 TextFieldValue 持有光标：表情面板的 emoji 要插到光标处而不是末尾，
+    // 选区非空时替换选区，插入后光标停在 emoji 后面。
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value)) }
+    // 最近一次由本组件写回上层的文本：区分「上层回灌了我刚写的内容」与「上层改了文本」——
+    // 前者不能重置光标，否则插入 emoji 后光标会被弹到末尾。
+    var lastEmitted by remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (value != lastEmitted) {
+            lastEmitted = value
+            fieldValue = TextFieldValue(value, TextRange(value.length))
+        }
+    }
+    LaunchedEffect(pendingInsert) {
+        val insert = pendingInsert ?: return@LaunchedEffect
+        val selection = fieldValue.selection
+        val (next, cursor) = insertAtSelection(fieldValue.text, selection.min, selection.max, insert)
+        fieldValue = TextFieldValue(next, TextRange(cursor))
+        lastEmitted = next
+        onValueChange(next)
+        onInsertConsumed()
+    }
+    val lengthWarning = ComposerLengthPolicy.warningLevel(fieldValue.text.length)
 
     Box(
         modifier = modifier
@@ -85,7 +119,7 @@ internal fun ChatDetailComposerInput(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (value.isEmpty()) {
+                if (fieldValue.text.isEmpty()) {
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge,
@@ -95,8 +129,12 @@ internal fun ChatDetailComposerInput(
                     )
                 }
                 BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
+                    value = fieldValue,
+                    onValueChange = {
+                        fieldValue = it
+                        lastEmitted = it.text
+                        onValueChange(it.text)
+                    },
                     singleLine = enterToSend,
                     maxLines = if (enterToSend) 1 else 4,
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -116,7 +154,7 @@ internal fun ChatDetailComposerInput(
             }
             if (lengthWarning != ComposerLengthWarning.NONE) {
                 Text(
-                    text = "${value.length}/${ComposerLengthPolicy.MAX_LENGTH}",
+                    text = "${fieldValue.text.length}/${ComposerLengthPolicy.MAX_LENGTH}",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (lengthWarning == ComposerLengthWarning.NEAR_LIMIT) UnreadRed else hintColor,
                     modifier = Modifier.padding(start = 6.dp),
@@ -124,4 +162,26 @@ internal fun ChatDetailComposerInput(
             }
         }
     }
+}
+
+/**
+ * 在选区处插入文本（表情面板点 emoji 时用）。
+ *
+ * - 选区**非空**时**替换**选区（不是插到末尾，也不是追加）；
+ * - 选区为空时插到光标处；
+ * - 返回的新光标停在插入内容**之后**，方便连续输入；
+ * - 越界的选区下标会被夹紧，脏数据不会崩。
+ *
+ * @return 新文本 + 新光标位置
+ */
+internal fun insertAtSelection(
+    text: String,
+    selectionStart: Int,
+    selectionEnd: Int,
+    insert: String,
+): Pair<String, Int> {
+    // 选区可能反向（左>右）：先归一成 start<=end，再夹到文本长度内。
+    val start = minOf(selectionStart, selectionEnd).coerceIn(0, text.length)
+    val end = maxOf(selectionStart, selectionEnd).coerceIn(start, text.length)
+    return (text.substring(0, start) + insert + text.substring(end)) to (start + insert.length)
 }

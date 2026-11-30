@@ -11,8 +11,6 @@ package com.maodouchat.ui.screen.chatdetail
  * 纯搬移，不改判断。
  */
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.GifSearchPolicy
@@ -74,23 +71,30 @@ internal fun GifSearchDialog(
     var query by rememberSaveable { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var items by remember { mutableStateOf<List<LocalGifItem>>(emptyList()) }
-    val permission = if (android.os.Build.VERSION.SDK_INT >= 33) {
-        Manifest.permission.READ_MEDIA_IMAGES
-    } else {
-        Manifest.permission.READ_EXTERNAL_STORAGE
-    }
-    val granted = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    // 任一相关读权限被授予即可扫描（API 34+ 的「仅选中的照片」也算）。
+    val granted = com.maodouchat.util.GifLibrary.hasReadPermission(context)
+    // 查询被系统拒绝（权限被撤回 / 授权失败）：显示「需要相册权限」而不是空白列表，
+    // 否则用户会以为设备上没有 GIF，误以为「授予权限」按钮没用。
+    var queryDenied by remember { mutableStateOf(false) }
+    val needsPermission = !granted || queryDenied
 
     LaunchedEffect(granted) {
+        queryDenied = false
         if (!granted) {
             loading = false
             items = emptyList()
             return@LaunchedEffect
         }
         loading = true
-        items = withContext(Dispatchers.IO) {
-            com.maodouchat.util.GifLibrary.queryLocalGifs(context)
+        val scanned = withContext(Dispatchers.IO) {
+            try {
+                com.maodouchat.util.GifLibrary.queryLocalGifs(context) to false
+            } catch (security: SecurityException) {
+                emptyList<com.maodouchat.domain.messaging.LocalGifItem>() to true
+            }
         }
+        items = scanned.first
+        queryDenied = scanned.second
         loading = false
     }
 
@@ -110,7 +114,7 @@ internal fun GifSearchDialog(
                     color = LocalChatPalette.current.textSecondary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                if (!granted) {
+                if (needsPermission) {
                     Text(
                         text = stringResource(R.string.gif_search_permission),
                         style = MaterialTheme.typography.bodyMedium,
