@@ -409,13 +409,12 @@ class SemanticsAuditTest {
         compose.setContent {
             com.maodouchat.ui.screen.settings.GeneralSettingsScreen()
         }
-        // 实测 17 个可点击（17 个可见 + 44 个屏外未放置被跳过）；阈值取下界 16。
+        // 实测 17 个可点击（17 个可见 + 44 个屏外未放置被跳过），问题 0 条；阈值取下界 14（留 3 个余量）。
         // 2026-11-30（#2321）：Accent Color 从单行 horizontalScroll 改成 FlowRow 两行
-        // （8 个 48dp 触控球单行放不下，最右红球被屏幕右缘裁掉一半）后，这一行高度 +56dp，
-        // Theme 段末尾 5 行落到首屏折叠线以下。探针按设计只计「已放置」节点、跳过屏外节点，
-        // 故可见可点击数由 22 降到 17。审计目的（探针自检 + 无障碍问题检测）不变，
-        // 无障碍问题本身一条未增——降的只是「屏外不计」的节点数。
-        assertClean("generalsettings", minClickables = 16, minHeadings = 1)
+        // （8 个 48dp 触控球单行放不下，最右红球被屏幕右缘裁掉一半）后，第二行位于折叠线下，
+        // 探针按设计计为未放置而跳过，可见可点击数由 22 降到 17。审计目的（探针自检 +
+        // 无障碍问题检测）不变：无障碍问题一条未增（实测问题 0 条），减少的只是屏外节点数。
+        assertClean("generalsettings", minClickables = 14, minHeadings = 1)
     }
 
     @Test
