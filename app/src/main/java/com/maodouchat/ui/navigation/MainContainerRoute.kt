@@ -40,7 +40,6 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.screen.chatlist.BottomNavBar
-import com.maodouchat.ui.screen.chatlist.ChatListScreen
 import com.maodouchat.ui.screen.contacts.ContactsScreen
 import com.maodouchat.ui.screen.explore.ExploreScreen
 import com.maodouchat.ui.screen.settings.SettingsScreen
@@ -218,26 +217,11 @@ private fun MainTabContent(
         // 画在外侧只会让胶囊外变淡，胶囊内折射出的仍是未渐隐原文（底栏文字叠印的根源）。
         Box(modifier = Modifier.fillMaxSize()) {
         when (tab) {
-            MainTab.CHATS -> ChatListScreen(
-                onChatClick = onChatSelected,
-                onOpenGroupDetail = { chatId -> navController.navigate(Routes.groupDetail(chatId)) },
-                onOpenGlobalSearch = { navController.navigate(Routes.GLOBAL_SEARCH) },
-                onOpenNotificationCenter = { navController.navigate(Routes.NOTIFICATION_CENTER) },
+            MainTab.CHATS -> ChatListPane(
+                navController = navController,
+                onChatSelected = onChatSelected,
                 onNavigateToTab = onNavigateToTab,
-                onOpenScan = { navController.navigate(Routes.SCAN) },
                 openMissedCallsRequest = openMissedCallsRequest,
-                onVoiceCall = { contactId, contactName ->
-                    navController.navigate(Routes.call(contactId, contactName, "AUDIO"))
-                },
-                onVideoCall = { contactId, contactName ->
-                    navController.navigate(Routes.call(contactId, contactName, "VIDEO"))
-                },
-                // 1.185：长按菜单「查看共享媒体」
-                onOpenMediaCenter = { chatId -> navController.navigate(Routes.mediaCenter(chatId)) { launchSingleTop = true } },
-                // 1.215：长按菜单「查看收藏」
-                onOpenStarredMessages = { chatId -> navController.navigate(Routes.starredMessages(chatId)) { launchSingleTop = true } },
-                // 1.251：长按菜单「查看资料」
-                onOpenProfile = { userId -> navController.navigate(Routes.authorProfile(userId)) { launchSingleTop = true } }
             )
             MainTab.CONTACTS -> ContactsScreen(
                 onChatCreated = { chatId -> navController.navigate(Routes.chatDetail(chatId)) },
