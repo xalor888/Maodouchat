@@ -65,8 +65,8 @@ internal fun DeviceRow(
                 tint = if (isCurrent) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary,
                 modifier = Modifier.size(22.dp),
             )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                     Text(
                         if (device.deviceName.isBlank()) stringResource(R.string.account_device_fallback, device.deviceId) else device.deviceName,
@@ -172,25 +172,25 @@ internal fun SecurityStatusCard(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
             Text(
                 stringResource(if (e2eeReady) R.string.security_e2ee_hint else R.string.security_e2ee_hint_degraded),
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalChatPalette.current.textSecondary,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 stringResource(R.string.security_local_db_encrypted),
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalChatPalette.current.textSecondary,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
             Text(
                 stringResource(if (appLockOn) R.string.security_app_lock_on else R.string.security_app_lock_off),
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalChatPalette.current.textSecondary,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
             val shortFp = AccountDeviceFingerprintPolicy.shortFingerprint(fingerprint)
                 ?: stringResource(R.string.security_fingerprint_unavailable)
             Text(
@@ -208,7 +208,7 @@ internal fun SecuritySectionLabel(text: String) {
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = MaodouDesign.Spacing.xs),
     )
 }
 

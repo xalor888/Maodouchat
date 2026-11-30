@@ -131,7 +131,7 @@ fun AboutScreen(onBack: () -> Unit = {}) {
                     .size(88.dp)
                     .clip(RoundedCornerShape(22.dp)),
             )
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),

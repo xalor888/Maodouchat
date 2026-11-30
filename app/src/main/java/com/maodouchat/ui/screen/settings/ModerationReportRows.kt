@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.core.model.ReportResponse
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ModerationReportActionKind
@@ -35,6 +34,7 @@ import com.maodouchat.domain.conversation.moderationReportTargetCanDeleteContent
 import com.maodouchat.domain.messaging.formatAuditTime
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun ReportModerationRow(report: ReportResponse, onClick: () -> Unit) {
@@ -42,13 +42,13 @@ internal fun ReportModerationRow(report: ReportResponse, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(reportTargetLabel(report.targetType), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(reportStatusLabel(report.status), style = MaterialTheme.typography.labelMedium, color = reportStatusColor(report.status))
             }
             Text(report.reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -77,7 +77,7 @@ internal fun ReportReviewDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.moderation_report_details)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                 Text("${reportTargetLabel(report.targetType)} · ${reportStatusLabel(report.status)}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                 Text(stringResource(R.string.moderation_target, report.targetId), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                 report.chatId?.let { Text(stringResource(R.string.moderation_chat, it), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall) }
@@ -106,7 +106,7 @@ internal fun ReportReviewDialog(
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                     if (canDeleteContent) {
                         TextButton(enabled = !isUpdating, onClick = { onAction("DELETE_CONTENT", note.trim().takeIf { it.isNotBlank() }) }) {
                             Text(stringResource(R.string.moderation_delete_content), color = MaterialTheme.colorScheme.error)
@@ -116,7 +116,7 @@ internal fun ReportReviewDialog(
                         Text(stringResource(R.string.moderation_restrict_messages), color = MaterialTheme.colorScheme.error)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                     TextButton(enabled = !isUpdating, onClick = { onAction("RESTRICT_POSTS_7D", note.trim().takeIf { it.isNotBlank() }) }) {
                         Text(stringResource(R.string.moderation_restrict_posts), color = MaterialTheme.colorScheme.error)
                     }
@@ -127,7 +127,7 @@ internal fun ReportReviewDialog(
                         Text(stringResource(R.string.moderation_no_action), color = LocalChatPalette.current.textSecondary)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                     TextButton(enabled = !isUpdating, onClick = { onUpdate("IN_REVIEW", note.trim().takeIf { it.isNotBlank() }) }) {
                         Text(stringResource(R.string.moderation_mark_in_review), color = MaterialTheme.colorScheme.primary)
                     }

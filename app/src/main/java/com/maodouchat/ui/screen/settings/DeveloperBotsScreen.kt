@@ -42,13 +42,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.BotCreateInputPolicy
 import com.maodouchat.domain.messaging.BotUi
 import com.maodouchat.domain.messaging.extractTokenOnce
 import com.maodouchat.domain.messaging.parseBots
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -118,8 +118,8 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(MaodouDesign.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
         ) {
             item {
                 Text(
@@ -127,7 +127,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 Text(
                     stringResource(R.string.developer_bots_commands_title),
                     style = MaterialTheme.typography.titleSmall
@@ -140,7 +140,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
             }
             item {
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = BotCreateInputPolicy.clipName(it) },
@@ -195,7 +195,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
             lastToken?.let { tok ->
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -239,7 +239,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                 items(bots, key = { it.id }) { bot ->
                     var webhookDraft by remember(bot.id) { mutableStateOf(bot.webhookUrl) }
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(modifier = Modifier.padding(MaodouDesign.Spacing.rowGutter), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                             Text(bot.name, fontWeight = FontWeight.SemiBold)
                             Text("@${bot.username}", style = MaterialTheme.typography.bodySmall)
                             Text(
@@ -265,7 +265,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                             ) {
                                 Button(
                                     onClick = {
@@ -349,7 +349,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                             ) {
                                 Button(
                                     onClick = {
@@ -441,7 +441,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
             error?.let {
                 item { Text(it, color = MaterialTheme.colorScheme.error) }
             }
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            item { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl)) }
         }
     }
 
