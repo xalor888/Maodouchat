@@ -24,6 +24,7 @@ import com.maodouchat.domain.messaging.SilentUntilOption
 import com.maodouchat.domain.messaging.SilentUntilLabelKind
 import com.maodouchat.domain.messaging.SilentUntilPolicy
 import com.maodouchat.domain.messaging.silentUntilLabelKind
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
@@ -100,10 +101,10 @@ internal fun ChatDisableChatLockDialog(
 ) {
     val context = LocalContext.current
 
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { onDismiss() },
-        title = { Text(stringResource(R.string.chat_lock_disable_title)) },
-        text = {
+        title = stringResource(R.string.chat_lock_disable_title),
+        content = {
             OutlinedTextField(
                 value = pinDraft,
                 onValueChange = { raw ->
@@ -147,10 +148,10 @@ internal fun ChatContactActionsDialog(
     onReport: () -> Unit,
 ) {
 
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { onDismiss() },
-        title = { Text(contactDisplayName.ifBlank { stringResource(R.string.chat_contact) }) },
-        text = {
+        title = contactDisplayName.ifBlank { stringResource(R.string.chat_contact) },
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                 Text(
                     text = stringResource(if (isContactBlocked) R.string.chat_blocked_description else R.string.chat_block_description),

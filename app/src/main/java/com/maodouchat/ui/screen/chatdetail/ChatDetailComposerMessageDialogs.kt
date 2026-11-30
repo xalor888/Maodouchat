@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +22,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.conversation.PinnedPreview
 import com.maodouchat.domain.conversation.pinnedPreview
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
@@ -56,10 +56,10 @@ internal fun ReportDialog(
     var selectedReason by rememberSaveable { mutableStateOf(reasons.firstOrNull().orEmpty()) }
     var description by rememberSaveable { mutableStateOf("") }
 
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+        title = title,
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 reasons.forEach { reason ->
                     val selected = reason == selectedReason

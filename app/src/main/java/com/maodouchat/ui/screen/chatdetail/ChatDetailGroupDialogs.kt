@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.GroupCallPolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -39,10 +39,10 @@ internal fun LiveLocationDurationDialog(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_live_location_send)) },
-        text = {
+        title = stringResource(R.string.chat_live_location_send),
+        content = {
             Column {
                 listOf(
                     15L * 60_000L to stringResource(R.string.live_location_duration_15m),
@@ -78,10 +78,10 @@ internal fun GroupAnnouncementDialog(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.group_announcement_dialog_title)) },
-        text = {
+        title = stringResource(R.string.group_announcement_dialog_title),
+        content = {
             Text(
                 announcement,
                 style = MaterialTheme.typography.bodyMedium,
@@ -117,10 +117,10 @@ internal fun GroupCallTypeDialog(
 ) {
     if (!visible) return
     val needsMemberPick = candidateCount > GroupCallPolicy.MAX_MESH_MEMBERS - 1
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_group_call)) },
-        text = {
+        title = stringResource(R.string.chat_group_call),
+        content = {
             Column {
                 Text(
                     stringResource(

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.TranslationLanguageFilterPolicy
 import com.maodouchat.domain.messaging.QuickPhrasePolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
@@ -61,10 +62,10 @@ internal fun TranslationLanguageDialog(
         option to stringResource(option.labelResource)
     }
     val filteredLanguages = TranslationLanguageFilterPolicy.filter(labeledOptions, q)
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_translation_language_title)) },
-        text = {
+        title = stringResource(R.string.chat_translation_language_title),
+        content = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +53,7 @@ import androidx.core.net.toUri
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.GifSearchPolicy
 import com.maodouchat.domain.messaging.LocalGifItem
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Outline
@@ -119,10 +119,10 @@ internal fun GifSearchDialog(
         GifSearchPolicy.filterAndSort(items, query, recentIds)
     }
 
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.gif_search_title)) },
-        text = {
+        title = stringResource(R.string.gif_search_title),
+        content = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.gif_search_local_note),

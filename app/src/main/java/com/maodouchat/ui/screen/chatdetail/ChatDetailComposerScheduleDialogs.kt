@@ -1,7 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import android.content.Context
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
@@ -13,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.ScheduledMessagePolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
 
 /**
  * 日历跳转对话框：选日期后跳到该日第一条消息。
@@ -32,10 +32,10 @@ internal fun DateJumpDialog(
             override fun isSelectableYear(year: Int): Boolean = year <= today.year
         }
     )
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_jump_date_title)) },
-        text = {
+        title = stringResource(R.string.chat_jump_date_title),
+        content = {
             DatePicker(state = datePickerState, showModeToggle = false)
         },
         confirmButton = {
