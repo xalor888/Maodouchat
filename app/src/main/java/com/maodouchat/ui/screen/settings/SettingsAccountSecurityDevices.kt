@@ -59,7 +59,7 @@ internal fun AccountSecurityDevicesSection(
                     Icons.Outlined.Smartphone,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact),
                 )
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Column(modifier = Modifier.weight(1f)) {

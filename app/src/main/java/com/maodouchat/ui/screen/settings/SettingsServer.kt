@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.ServerChangeResult
 import com.maodouchat.ui.component.mochi.MaodouButton
@@ -148,7 +147,7 @@ fun ServerSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact),
             ) {
                 MaodouButton(
                     onClick = {
@@ -232,7 +231,7 @@ fun ServerSettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         }
     }
 

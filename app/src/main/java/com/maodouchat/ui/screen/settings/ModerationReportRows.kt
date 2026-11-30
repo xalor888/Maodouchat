@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -24,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.core.model.ReportResponse
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ModerationReportActionKind
@@ -33,8 +31,10 @@ import com.maodouchat.domain.conversation.moderationReportActionKind
 import com.maodouchat.domain.conversation.moderationReportStatusKind
 import com.maodouchat.domain.conversation.moderationReportTargetCanDeleteContent
 import com.maodouchat.domain.messaging.formatAuditTime
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun ReportModerationRow(report: ReportResponse, onClick: () -> Unit) {
@@ -42,13 +42,13 @@ internal fun ReportModerationRow(report: ReportResponse, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(reportTargetLabel(report.targetType), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(reportStatusLabel(report.status), style = MaterialTheme.typography.labelMedium, color = reportStatusColor(report.status))
             }
             Text(report.reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -73,40 +73,12 @@ internal fun ReportReviewDialog(
 ) {
     var note by rememberSaveable(report.id) { mutableStateOf(report.resolutionNote.orEmpty()) }
     val canDeleteContent = moderationReportTargetCanDeleteContent(report.targetType)
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.moderation_report_details)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${reportTargetLabel(report.targetType)} · ${reportStatusLabel(report.status)}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(R.string.moderation_target, report.targetId), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-                report.chatId?.let { Text(stringResource(R.string.moderation_chat, it), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall) }
-                Text(stringResource(R.string.moderation_reason, report.reason), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-                report.description?.let { Text(stringResource(R.string.moderation_description, it), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall) }
-                Text(stringResource(R.string.moderation_reporter, report.reporterId), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall)
-                report.actionTaken?.let {
-                    Text(stringResource(R.string.moderation_action_taken, reportActionLabel(it)), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it.take(500) },
-                    label = { Text(stringResource(R.string.moderation_resolution_note)) },
-                    minLines = 2,
-                    maxLines = 4,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = LocalChatPalette.current.chatInputBackground,
-                        unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
-                        cursorColor = MaterialTheme.colorScheme.primary
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
+        title = stringResource(R.string.moderation_report_details),
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                     if (canDeleteContent) {
                         TextButton(enabled = !isUpdating, onClick = { onAction("DELETE_CONTENT", note.trim().takeIf { it.isNotBlank() }) }) {
                             Text(stringResource(R.string.moderation_delete_content), color = MaterialTheme.colorScheme.error)
@@ -116,7 +88,7 @@ internal fun ReportReviewDialog(
                         Text(stringResource(R.string.moderation_restrict_messages), color = MaterialTheme.colorScheme.error)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                     TextButton(enabled = !isUpdating, onClick = { onAction("RESTRICT_POSTS_7D", note.trim().takeIf { it.isNotBlank() }) }) {
                         Text(stringResource(R.string.moderation_restrict_posts), color = MaterialTheme.colorScheme.error)
                     }
@@ -127,7 +99,7 @@ internal fun ReportReviewDialog(
                         Text(stringResource(R.string.moderation_no_action), color = LocalChatPalette.current.textSecondary)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                     TextButton(enabled = !isUpdating, onClick = { onUpdate("IN_REVIEW", note.trim().takeIf { it.isNotBlank() }) }) {
                         Text(stringResource(R.string.moderation_mark_in_review), color = MaterialTheme.colorScheme.primary)
                     }
@@ -137,8 +109,35 @@ internal fun ReportReviewDialog(
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !isUpdating) { Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary) } }
-    )
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isUpdating) { Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary) } },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
+            Text("${reportTargetLabel(report.targetType)} · ${reportStatusLabel(report.status)}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.moderation_target, report.targetId), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+            report.chatId?.let { Text(stringResource(R.string.moderation_chat, it), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall) }
+            Text(stringResource(R.string.moderation_reason, report.reason), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+            report.description?.let { Text(stringResource(R.string.moderation_description, it), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall) }
+            Text(stringResource(R.string.moderation_reporter, report.reporterId), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall)
+            report.actionTaken?.let {
+                Text(stringResource(R.string.moderation_action_taken, reportActionLabel(it)), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it.take(500) },
+                label = { Text(stringResource(R.string.moderation_resolution_note)) },
+                minLines = 2,
+                maxLines = 4,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = LocalChatPalette.current.chatInputBackground,
+                    unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
+                    cursorColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
 
 @Composable

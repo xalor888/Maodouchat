@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatFontScale
 import com.maodouchat.domain.messaging.ChatWallpaperPreset
@@ -122,7 +121,7 @@ internal fun MediaAutoDownloadRow(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
         Text(
             stringResource(R.string.general_media_auto_download_subtitle),
             style = MaterialTheme.typography.bodySmall,
@@ -174,7 +173,7 @@ internal fun ChatWallpaperRow(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
         Text(
             stringResource(R.string.general_chat_wallpaper_subtitle),
             style = MaterialTheme.typography.bodySmall,
@@ -235,7 +234,7 @@ internal fun ChatFontScaleRow(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
         Text(
             stringResource(R.string.general_chat_font_subtitle),
             style = MaterialTheme.typography.bodySmall,

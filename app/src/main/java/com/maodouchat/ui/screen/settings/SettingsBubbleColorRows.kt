@@ -48,7 +48,7 @@ internal fun ChatBubbleColorRow(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
         Text(
             stringResource(R.string.general_chat_bubble_subtitle),
             style = MaterialTheme.typography.bodySmall,

@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,12 +49,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import android.widget.Toast
 import com.maodouchat.domain.messaging.LocalAiProtocol
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.GlassScaffold
 import com.maodouchat.ui.theme.GlassTopBar
 import com.maodouchat.ui.theme.LocalChatPalette
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 「AI 与隐私」页 — 聊天内 AI 开关 + 本机授权 + 调用审计
@@ -125,22 +126,22 @@ fun AiPrivacySettingsScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(16.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
+                shape = RoundedCornerShape(MaodouDesign.Radius.card),
                 color = if (allAiReady) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                 else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                tonalElevation = 2.dp
+                tonalElevation = MaodouDesign.Elevation.card
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                     ) {
                         Icon(
                             Icons.Outlined.AutoAwesome,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -148,7 +149,7 @@ fun AiPrivacySettingsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                             Text(
                                 text = stringResource(R.string.ai_privacy_enable_all_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
@@ -156,7 +157,7 @@ fun AiPrivacySettingsScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                     Button(
                         onClick = {
                             viewModel.enableAllDefaults()
@@ -169,7 +170,7 @@ fun AiPrivacySettingsScreen(
                         },
                         enabled = !state.isSaving,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(MaodouDesign.Radius.control)
                     ) {
                         Text(
                             text = if (allAiReady) stringResource(R.string.ai_privacy_enable_all_active)
@@ -179,7 +180,7 @@ fun AiPrivacySettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
             SecurityGroup {
                 // 总开关：与聊天内主入口 / 长按场景入口配套（M5-1）
                 SwitchRow(
@@ -239,27 +240,27 @@ fun AiPrivacySettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             SecurityGroup {
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md)) {
                     Text(
                         stringResource(R.string.agent_provider_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                     Text(
                         stringResource(R.string.agent_provider_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textSecondary
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     Text(
                         stringResource(R.string.agent_provider_protocol),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                         LocalAiProtocol.entries.forEach { proto ->
                             val label = when (proto) {
@@ -274,11 +275,11 @@ fun AiPrivacySettingsScreen(
                                 selected = providerProtocol == proto,
                                 onClick = { providerProtocol = proto },
                                 label = { Text(label) },
-                                modifier = Modifier.padding(end = 8.dp)
+                                modifier = Modifier.padding(end = MaodouDesign.Spacing.sm)
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerName,
                         onValueChange = { providerName = AiProviderFormPolicy.clipName(it) },
@@ -286,7 +287,7 @@ fun AiPrivacySettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerBaseUrl,
                         onValueChange = { providerBaseUrl = AiProviderFormPolicy.clipBaseUrl(it) },
@@ -294,7 +295,7 @@ fun AiPrivacySettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerModel,
                         onValueChange = { providerModel = AiProviderFormPolicy.clipModel(it) },
@@ -302,7 +303,7 @@ fun AiPrivacySettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerApiKey,
                         onValueChange = { providerApiKey = AiProviderFormPolicy.clipApiKey(it) },
@@ -312,7 +313,7 @@ fun AiPrivacySettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (providerProtocol != LocalAiProtocol.ANTHROPIC_MESSAGES) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                         OutlinedTextField(
                             value = providerOrg,
                             onValueChange = { providerOrg = AiProviderFormPolicy.clipOrganization(it) },
@@ -321,7 +322,7 @@ fun AiPrivacySettingsScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                         OutlinedTextField(
                             value = providerAnthropicVersion,
                             onValueChange = { providerAnthropicVersion = AiProviderFormPolicy.clipAnthropicVersion(it) },
@@ -330,20 +331,20 @@ fun AiPrivacySettingsScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerExtraHeaders,
                         onValueChange = { providerExtraHeaders = AiProviderFormPolicy.clipExtraHeaders(it) },
                         label = { Text(stringResource(R.string.agent_provider_extra_headers)) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     Text(
                         stringResource(R.string.agent_provider_context_title),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                     OutlinedTextField(
                         value = providerContextWindow,
                         onValueChange = { providerContextWindow = AiProviderFormPolicy.clipContextWindow(it) },
@@ -352,7 +353,7 @@ fun AiPrivacySettingsScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerHistoryLimit,
                         onValueChange = { providerHistoryLimit = AiProviderFormPolicy.clipHistoryLimit(it) },
@@ -361,7 +362,7 @@ fun AiPrivacySettingsScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerMaxTokens,
                         onValueChange = { providerMaxTokens = AiProviderFormPolicy.clipMaxTokens(it) },
@@ -370,7 +371,7 @@ fun AiPrivacySettingsScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerTemperature,
                         onValueChange = { providerTemperature = AiProviderFormPolicy.clipTemperature(it) },
@@ -378,7 +379,7 @@ fun AiPrivacySettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerTopP,
                         onValueChange = { providerTopP = AiProviderFormPolicy.clipTopP(it) },
@@ -386,7 +387,7 @@ fun AiPrivacySettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = providerTimeout,
                         onValueChange = { providerTimeout = AiProviderFormPolicy.clipTimeout(it) },
@@ -408,7 +409,7 @@ fun AiPrivacySettingsScreen(
                         checked = providerSupportsVision,
                         onCheckedChange = { providerSupportsVision = it }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                     Row {
                         TextButton(
                             onClick = {
@@ -445,7 +446,7 @@ fun AiPrivacySettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             SecurityGroup {
                 SwitchRow(
                     title = stringResource(R.string.ai_privacy_writing_style),
@@ -456,16 +457,16 @@ fun AiPrivacySettingsScreen(
                 )
                 if (state.writingStyleEnabled) {
                     HorizontalDividerLite()
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md)) {
                         Text(
                             stringResource(R.string.ai_privacy_writing_style_preset),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                         ) {
                             listOf(
                                 com.maodouchat.core.model.Preset.NONE to R.string.ai_privacy_writing_style_preset_none,
@@ -488,7 +489,7 @@ fun AiPrivacySettingsScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                         OutlinedTextField(
                             value = state.writingStyleCustomNote,
                             onValueChange = { viewModel.setWritingStyleCustomNote(it) },
@@ -511,13 +512,13 @@ fun AiPrivacySettingsScreen(
                                 cursorColor = MaterialTheme.colorScheme.primary
                             )
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                         Text(
                             stringResource(R.string.ai_privacy_writing_style_local_only),
                             style = MaterialTheme.typography.bodySmall,
                             color = LocalChatPalette.current.textSecondary
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                         TextButton(
                             onClick = { viewModel.clearWritingStyle() },
                             enabled = !state.isSaving
@@ -528,14 +529,14 @@ fun AiPrivacySettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             SecurityGroup {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.rowGutter),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.ai_privacy_recent_calls), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         Text(stringResource(R.string.ai_privacy_audit_hint), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
@@ -548,18 +549,18 @@ fun AiPrivacySettingsScreen(
                 when {
                     state.isLoading -> {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = 18.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                             Text(stringResource(R.string.ai_privacy_loading), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     state.auditLogs.isEmpty() -> {
                         Text(
                             stringResource(R.string.ai_privacy_empty),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = 18.dp),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalChatPalette.current.textSecondary
                         )
@@ -577,13 +578,13 @@ fun AiPrivacySettingsScreen(
                                 placeholder = { Text(stringResource(R.string.ai_privacy_audit_search_hint)) },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                             )
                         }
                         if (filteredAuditLogs.isEmpty()) {
                             Text(
                                 stringResource(R.string.ai_privacy_audit_search_empty),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = 18.dp),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LocalChatPalette.current.textSecondary
                             )
@@ -600,20 +601,20 @@ fun AiPrivacySettingsScreen(
             if (!state.infoMessage.isNullOrBlank() || !state.errorMessage.isNullOrBlank()) {
                 Text(
                     text = state.infoMessage ?: state.errorMessage.orEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = MaodouDesign.Spacing.md),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.errorMessage == null) MaterialTheme.colorScheme.primary else Error
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
             SecurityGroup {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.rowGutter),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.ai_privacy_reset_consent), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         Text(stringResource(R.string.ai_privacy_reset_consent_subtitle), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
@@ -624,15 +625,14 @@ fun AiPrivacySettingsScreen(
                     ) { Text(stringResource(R.string.ai_privacy_reset_consent), color = MaterialTheme.colorScheme.error) }
                 }
             }
-
         }
     }
 
     if (showResetConsentDialog) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { showResetConsentDialog = false },
-            title = { Text(stringResource(R.string.ai_privacy_reset_consent)) },
-            text = { Text(stringResource(R.string.ai_privacy_reset_confirm)) },
+            title = stringResource(R.string.ai_privacy_reset_consent),
+            message = stringResource(R.string.ai_privacy_reset_confirm),
             confirmButton = {
                 TextButton(onClick = {
                     showResetConsentDialog = false
@@ -641,7 +641,7 @@ fun AiPrivacySettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showResetConsentDialog = false }) { Text(stringResource(R.string.common_cancel)) }
-            }
+            },
         )
     }
 }

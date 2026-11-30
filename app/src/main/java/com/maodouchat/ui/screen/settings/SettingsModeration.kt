@@ -89,15 +89,15 @@ fun ModerationScreen(
                     bottom = rememberSecondaryScreenBottomPadding(),
                 )
                 .verticalScroll(scrollState)
-                .padding(vertical = 8.dp)
+                .padding(vertical = MaodouDesign.Spacing.sm)
         ) {
             SecurityGroup {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
                 ) {
                     listOf(
                         "REPORTS" to stringResource(R.string.moderation_section_reports),
@@ -118,14 +118,14 @@ fun ModerationScreen(
                 }
             }
             if (state.section == "REPORTS") {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 SecurityGroup {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
                     ) {
                         viewModel.filters.forEach { status ->
                             val selected = state.statusFilter == status
@@ -142,18 +142,18 @@ fun ModerationScreen(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
             state.errorMessage?.let {
-                Text(it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(it, modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             state.infoMessage?.let {
-                Text(it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                Text(it, modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
             }
             SecurityGroup {
                 when (state.section) {
                     "RISKS" -> {
                         if (state.riskEvents.isEmpty()) {
-                            Text(stringResource(R.string.moderation_empty_risks), modifier = Modifier.fillMaxWidth().padding(16.dp), color = LocalChatPalette.current.textSecondary)
+                            Text(stringResource(R.string.moderation_empty_risks), modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg), color = LocalChatPalette.current.textSecondary)
                         } else {
                             var riskSearch by rememberSaveable { mutableStateOf("") }
                             val filteredRisks = remember(state.riskEvents, riskSearch) {
@@ -178,13 +178,13 @@ fun ModerationScreen(
                                     placeholder = { Text(stringResource(R.string.moderation_risk_search_hint)) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                                 )
                             }
                             if (filteredRisks.isEmpty()) {
                                 Text(
                                     stringResource(R.string.moderation_risk_search_empty),
-                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg),
                                     color = LocalChatPalette.current.textSecondary
                                 )
                             } else {
@@ -197,7 +197,7 @@ fun ModerationScreen(
                     }
                     "RULES" -> {
                         if (state.rules.isEmpty()) {
-                            Text(stringResource(R.string.moderation_empty_rules), modifier = Modifier.fillMaxWidth().padding(16.dp), color = LocalChatPalette.current.textSecondary)
+                            Text(stringResource(R.string.moderation_empty_rules), modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg), color = LocalChatPalette.current.textSecondary)
                         } else {
                             var ruleSearch by rememberSaveable { mutableStateOf("") }
                             val filteredRules = remember(state.rules, ruleSearch) {
@@ -222,13 +222,13 @@ fun ModerationScreen(
                                     placeholder = { Text(stringResource(R.string.moderation_rule_search_hint)) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                                 )
                             }
                             if (filteredRules.isEmpty()) {
                                 Text(
                                     stringResource(R.string.moderation_rule_search_empty),
-                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg),
                                     color = LocalChatPalette.current.textSecondary
                                 )
                             } else {
@@ -246,16 +246,16 @@ fun ModerationScreen(
                     }
                     else -> when {
                         state.isLoading -> Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                             Text(stringResource(R.string.moderation_loading_reports), color = LocalChatPalette.current.textSecondary)
                         }
                         state.reports.isEmpty() -> Text(
                             stringResource(R.string.moderation_empty_reports),
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg),
                             color = LocalChatPalette.current.textSecondary,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -285,13 +285,13 @@ fun ModerationScreen(
                                     placeholder = { Text(stringResource(R.string.moderation_report_search_hint)) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                                 )
                             }
                             if (filteredReports.isEmpty()) {
                                 Text(
                                     stringResource(R.string.moderation_report_search_empty),
-                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg),
                                     color = LocalChatPalette.current.textSecondary,
                                     style = MaterialTheme.typography.bodyMedium
                                 )

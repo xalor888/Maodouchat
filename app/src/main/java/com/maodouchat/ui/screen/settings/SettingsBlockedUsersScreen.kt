@@ -171,7 +171,7 @@ fun BlockedUsersScreen(onBack: () -> Unit = {}) {
                             color = LocalChatPalette.current.textHint,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 24.dp),
+                                .padding(vertical = MaodouDesign.Spacing.xl),
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -187,7 +187,7 @@ fun BlockedUsersScreen(onBack: () -> Unit = {}) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 10.dp),
+                                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (!user.avatar.isNullOrBlank()) {

@@ -97,9 +97,9 @@ internal fun ColorPickerDialog(
                 Box(
                     modifier = Modifier
                         .size(56.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                         .background(picked)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(MaodouDesign.Radius.md)),
                 )
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                 Text(

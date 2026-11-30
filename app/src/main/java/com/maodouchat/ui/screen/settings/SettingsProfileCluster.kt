@@ -109,7 +109,7 @@ internal fun ProfileCard(
                 if (isUploading) {
                     CircularProgressIndicator(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(MaodouDesign.Size.iconLarge)
                             .align(Alignment.Center),
                         strokeWidth = 2.dp,
                     )
@@ -117,7 +117,7 @@ internal fun ProfileCard(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(MaodouDesign.Size.iconMedium)
                             .align(Alignment.BottomEnd)
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     ) {
@@ -184,14 +184,14 @@ internal fun ProfileCard(
                             if (isSaving) {
                                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                             } else {
-                                Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                             }
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                             Text(if (isSaving) stringResource(R.string.profile_saving) else stringResource(R.string.common_save), color = MaterialTheme.colorScheme.primary)
                         }
                         TextButton(onClick = onCancelEdit, enabled = !isSaving) {
-                            Icon(Icons.Outlined.Close, null, tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(Icons.Outlined.Close, null, tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                             Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                         }
                     }
@@ -219,7 +219,7 @@ internal fun ProfileCard(
                                     Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
                                 }
                             }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = MaodouDesign.Spacing.sm),
                     ) {
                         Text(
                             text = stringResource(R.string.profile_maodou_id, userId.ifBlank { "—" }),
@@ -235,7 +235,7 @@ internal fun ProfileCard(
                             Icons.Outlined.ContentCopy,
                             contentDescription = stringResource(R.string.profile_id_copy),
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(MaodouDesign.Size.iconSmall),
                         )
                     }
                     Row(

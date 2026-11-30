@@ -27,6 +27,7 @@ import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** 第三方服务器身份卡，从 SettingsServer.kt 按簇搬出。 */
 
@@ -37,16 +38,16 @@ internal fun ThirdPartyServerCard() {
         com.maodouchat.network.ServerIdentity.refresh()
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
-            .padding(16.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg)
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(MaodouDesign.Radius.md))
+            .padding(MaodouDesign.Spacing.lg)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
             Icon(
                 imageVector = Icons.Outlined.Cloud,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconCompact)
             )
             Text(
                 text = stringResource(R.string.settings_server_third_party_title),
@@ -59,11 +60,11 @@ internal fun ThirdPartyServerCard() {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(MaodouDesign.Radius.xs))
+                    .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs)
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
         Text(
             text = stringResource(R.string.settings_server_third_party_desc),
             style = MaterialTheme.typography.bodySmall,
@@ -71,16 +72,16 @@ internal fun ThirdPartyServerCard() {
         )
         val serverInfo = info
         if (serverInfo != null) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider)
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 text = serverInfo.name,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (serverInfo.description.isNotBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                 Text(
                     text = serverInfo.description,
                     style = MaterialTheme.typography.bodySmall,
@@ -88,7 +89,7 @@ internal fun ThirdPartyServerCard() {
                 )
             }
             if (serverInfo.version.isNotBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                 Text(
                     text = stringResource(R.string.settings_server_info_version, serverInfo.version),
                     style = MaterialTheme.typography.labelSmall,
@@ -96,13 +97,13 @@ internal fun ThirdPartyServerCard() {
                 )
             }
             if (serverInfo.announcement.isNotBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 Text(
                     text = stringResource(R.string.settings_server_info_announcement),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                 Text(
                     text = serverInfo.announcement,
                     style = MaterialTheme.typography.bodySmall,

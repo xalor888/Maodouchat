@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.core.model.RiskEventResponse
 import com.maodouchat.core.model.ModerationRuleResponse
 import com.maodouchat.R
@@ -37,16 +34,19 @@ import com.maodouchat.domain.conversation.ModerationRiskActionKind
 import com.maodouchat.domain.conversation.moderationReportTargetKind
 import com.maodouchat.domain.conversation.moderationRiskActionKind
 import com.maodouchat.domain.messaging.formatAuditTime
+import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.component.mochi.MaodouSwitch
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun RiskEventRow(event: RiskEventResponse, enabled: Boolean, onAcknowledge: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
             Text(riskActionLabel(event.action), style = MaterialTheme.typography.bodyLarge, color = if (event.needsReview) Error else MaterialTheme.colorScheme.onSurface)
             Text(
                 stringResource(R.string.moderation_risk_summary, reportTargetLabel(event.source), event.userId, formatAuditTime(event.createdAt)),
@@ -69,10 +69,10 @@ internal fun ModerationRuleRow(
     onEnabledChange: (Boolean) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
             Text(rule.name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 rule.description.orEmpty(),
@@ -87,7 +87,7 @@ internal fun ModerationRuleRow(
                 color = LocalChatPalette.current.textHint
             )
         }
-        Switch(checked = rule.enabled, onCheckedChange = onEnabledChange, enabled = enabled)
+        MaodouSwitch(checked = rule.enabled, onCheckedChange = onEnabledChange, enabled = enabled)
     }
 }
 
@@ -102,49 +102,48 @@ internal fun ModerationRuleDialog(
     var threshold by rememberSaveable(rule.id) { mutableStateOf(rule.hitThreshold.coerceAtLeast(1).toString()) }
     var windowMinutes by rememberSaveable(rule.id) { mutableStateOf((rule.windowMs / 60_000L).coerceAtLeast(1).toString()) }
     val actions = listOf("WARN_MOD", "AUTO_RATE_LIMIT", "AUTO_HOLD", "AUTO_DELETE")
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(rule.name) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                rule.description?.let { Text(it, color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall) }
-                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    actions.forEach { action ->
-                        TextButton(
-                            onClick = { selectedAction = action },
-                            modifier = Modifier.background(
-                                if (selectedAction == action) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                                RoundedCornerShape(8.dp)
-                            )
-                        ) { Text(riskActionLabel(action), color = if (selectedAction == action) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary) }
-                    }
-                }
-                OutlinedTextField(
-                    value = threshold,
-                    onValueChange = { threshold = it.filter(Char::isDigit).take(5) },
-                    label = { Text(stringResource(R.string.moderation_hit_threshold)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = windowMinutes,
-                    onValueChange = { windowMinutes = it.filter(Char::isDigit).take(6) },
-                    label = { Text(stringResource(R.string.moderation_window_minutes)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
+        title = rule.name,
         confirmButton = {
             TextButton(
                 enabled = !isUpdating && threshold.toIntOrNull() != null && windowMinutes.toLongOrNull() != null,
                 onClick = { onSave(selectedAction, threshold.toIntOrNull() ?: 1, windowMinutes.toLongOrNull() ?: 1L) }
             ) { Text(stringResource(R.string.common_save), color = MaterialTheme.colorScheme.primary) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !isUpdating) { Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary) } }
-    )
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isUpdating) { Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary) } },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
+            rule.description?.let { Text(it, color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall) }
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
+                actions.forEach { action ->
+                    TextButton(
+                        onClick = { selectedAction = action },
+                        modifier = Modifier.background(
+                            if (selectedAction == action) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
+                            RoundedCornerShape(MaodouDesign.Radius.sm)
+                        )
+                    ) { Text(riskActionLabel(action), color = if (selectedAction == action) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary) }
+                }
+            }
+            OutlinedTextField(
+                value = threshold,
+                onValueChange = { threshold = it.filter(Char::isDigit).take(5) },
+                label = { Text(stringResource(R.string.moderation_hit_threshold)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = windowMinutes,
+                onValueChange = { windowMinutes = it.filter(Char::isDigit).take(6) },
+                label = { Text(stringResource(R.string.moderation_window_minutes)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
 
 @Composable

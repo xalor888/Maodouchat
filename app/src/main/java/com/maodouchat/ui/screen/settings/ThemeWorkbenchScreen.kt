@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.ThemeFamily
 import com.maodouchat.domain.messaging.ThemeWorkbenchWidgetKind
@@ -108,7 +107,7 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                             tint = activePaint.chatPalette.textSecondary,
                         )
                     }
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                     LinearActionButton(
                         text = stringResource(R.string.common_save),
                         onClick = {
@@ -117,7 +116,7 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                         },
                         containerColor = activePaint.colorScheme.primary,
                         contentColor = activePaint.colorScheme.onPrimary,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.tight),
                     )
                     Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                 },
@@ -138,14 +137,14 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(activePaint.colorScheme.surfaceContainerLow)
-                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 10.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     Icons.Outlined.Info,
                     contentDescription = null,
                     tint = activePaint.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(MaodouDesign.Size.iconSmall),
                 )
                 Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
@@ -161,8 +160,8 @@ fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = MaodouDesign.Spacing.rowGutter),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.rowGutter),
             ) {
                 componentOrder.forEachIndexed { index, componentId ->
                     val isBeingDragged = draggedIndex == index

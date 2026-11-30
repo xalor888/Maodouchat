@@ -19,6 +19,8 @@ object MaodouDesign {
 
     object Spacing {
         val xxs: Dp = 2.dp
+        /** 3dp 密集堆叠：设置行内标题与副标题之间的细间距。来源：settings 4 个文件的 spacedBy。 */
+        val dense: Dp = 3.dp
         val xs: Dp = 4.dp
         /** 6dp 细间距：图标与文字、chip 之间的小间隙。来源：chatlist/chatdetail 中 8+ 个文件的 spacedBy/padding。 */
         val tight: Dp = 6.dp
