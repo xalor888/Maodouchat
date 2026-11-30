@@ -87,7 +87,7 @@ fun GlobalSearchViewModel.refreshIndex() {
 fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
     localSearchJob?.cancel()
     if (query.isBlank()) {
-        _uiState.update { it.copy(results = emptyList(), error = null) }
+        _uiState.update { it.copy(results = emptyList(), isSearching = false, error = null) }
         return
     }
     // Indexing in progress is not "no hits" — keep the spinner, reschedule from refreshIndex.
@@ -100,9 +100,15 @@ fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
             expectedUserId = searchOwnerUserId,
         )
     ) {
-        _uiState.update { it.copy(results = emptyList(), error = text(R.string.error_session_expired)) }
+        _uiState.update {
+            it.copy(results = emptyList(), isSearching = false, error = text(R.string.error_session_expired))
+        }
         return
     }
+    // D9 follow-up: the 180 ms debounce used to leave isSearching=false, so the UI flashed
+    // "no results" before the query even ran. Mark the search in-flight and only clear it
+    // from the owning generation.
+    _uiState.update { it.copy(isSearching = true, error = null) }
     localSearchJob = viewModelScope.launch {
         try {
             delay(180)
@@ -140,6 +146,7 @@ fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
                 it.copy(
                     results = documents.map(::toHit),
                     excludedChatCount = redactedChatCount,
+                    isSearching = false,
                     error = null
                 )
             }
@@ -153,6 +160,7 @@ fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
             _uiState.update {
                 it.copy(
                     results = emptyList(),
+                    isSearching = false,
                     error = text(R.string.contacts_search_failed)
                 )
             }
