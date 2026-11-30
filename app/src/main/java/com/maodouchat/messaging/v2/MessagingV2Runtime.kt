@@ -221,12 +221,13 @@ class MessagingV2Runtime(
         val owner = tokenManager.getUserId()?.takeIf(String::isNotBlank) ?: return@withLock
         if (!app.signalProtocol.isLocalCryptoReadyFor(owner)) return@withLock
         val deviceId = app.signalProtocol.getDeviceId()
-        runCatching {
-            inboxSynchronizer.sync(token, owner, deviceId)
-            outboxCoordinator.flush(token, owner)
-        }.onFailure { error ->
-            Log.w(TAG, "v2 transport convergence deferred: ${error.message}")
-        }
+        convergeTransportStages(
+            syncInbox = { inboxSynchronizer.sync(token, owner, deviceId) },
+            flushOutbox = { outboxCoordinator.flush(token, owner) },
+            onDeferred = { stage, error ->
+                Log.w(TAG, "v2 $stage convergence deferred: ${error.message}")
+            },
+        )
     }
 
     private fun wakeTransport() {
