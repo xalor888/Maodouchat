@@ -116,7 +116,7 @@ internal fun ColumnScope.ExpressionStickerTab(
                             }
                         )
                     }
-                    repeat(6 - rowItems.size) { Spacer(modifier = Modifier.size(48.dp)) }
+                    repeat(6 - rowItems.size) { Spacer(modifier = Modifier.size(MaodouDesign.Size.expressionCell)) }
                 }
             }
         }

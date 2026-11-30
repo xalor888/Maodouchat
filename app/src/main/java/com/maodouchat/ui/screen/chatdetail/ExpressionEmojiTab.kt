@@ -109,7 +109,7 @@ internal fun ColumnScope.ExpressionEmojiTab(
                     recentEmojis.forEach { item ->
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(MaodouDesign.Size.controlTile)
                                 .clip(MaodouDesign.DesignShapes.small)
                                 .clickable { pushRecentEmoji(item) },
                             contentAlignment = Alignment.Center
@@ -129,7 +129,7 @@ internal fun ColumnScope.ExpressionEmojiTab(
                             onClick = { pushRecentEmoji(item) }
                         )
                     }
-                    repeat(6 - rowItems.size) { Spacer(modifier = Modifier.size(48.dp)) }
+                    repeat(6 - rowItems.size) { Spacer(modifier = Modifier.size(MaodouDesign.Size.expressionCell)) }
                 }
             }
         }

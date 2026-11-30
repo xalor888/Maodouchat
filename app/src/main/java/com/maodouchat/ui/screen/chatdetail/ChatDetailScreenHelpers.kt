@@ -31,6 +31,7 @@ import com.maodouchat.domain.messaging.ForwardTargetName
 import com.maodouchat.domain.messaging.ForwardTargetNamePolicy
 import com.maodouchat.domain.messaging.MessageSafetyDetailKind
 import com.maodouchat.domain.messaging.messageSafetyDetailKind
+import com.maodouchat.ui.theme.MaodouDesign
 import java.util.Date
 
 /**
@@ -83,12 +84,12 @@ internal fun AttachMenuItem(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(40.dp)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = itemAlpha), RoundedCornerShape(12.dp))
+                .size(MaodouDesign.Size.controlTile)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = itemAlpha), MaodouDesign.DesignShapes.control)
         ) {
-            Icon(icon, contentDescription = label, tint = itemColor, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = label, tint = itemColor, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,

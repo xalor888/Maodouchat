@@ -38,6 +38,7 @@ import com.maodouchat.domain.messaging.ReplyPreviewPolicy
 import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.ui.theme.MotionSettings
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.domain.conversation.ReadReceiptPolicy
 import com.maodouchat.domain.messaging.ReplyPreview
 import com.maodouchat.domain.conversation.toggleMessageSelection
@@ -117,7 +118,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
             .fillMaxWidth()
             // TG ChatActionCell.java:1811：日期条文本最大宽 = 宽 − 30dp（居中，两侧各 ≥15dp）
             // （:1817 的 272dp 封顶只作用于 isMessageActionSuggestedPostApproval 分支，日期条不适用）
-            .padding(horizontal = 15.dp, vertical = 8.dp)
+            .padding(horizontal = 15.dp, vertical = MaodouDesign.Spacing.sm)
             .then(
                 if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec)
                 else Modifier
@@ -139,7 +140,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                         LocalChatPalette.current.systemMessageBackground,
                         RoundedCornerShape(percent = 50)
                     )
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = 5.dp)
             )
         }
     }
@@ -149,7 +150,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp)
+                .padding(vertical = MaodouDesign.Spacing.tight)
                 .then(if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec) else Modifier)
                 .clip(RoundedCornerShape(percent = 50))
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.82f))

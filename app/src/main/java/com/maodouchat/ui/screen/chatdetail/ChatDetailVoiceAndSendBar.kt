@@ -127,7 +127,7 @@ if (isRecording) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(40.dp)
+            .size(MaodouDesign.Size.controlTile)
             .graphicsLayer {
                 scaleX = sendScale
                 scaleY = sendScale
@@ -167,7 +167,7 @@ if (isRecording) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(40.dp)
+            .size(MaodouDesign.Size.controlTile)
             .shadow(1.dp, CircleShape)
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.92f), CircleShape)
             .pointerInput(attachmentsEnabled) {

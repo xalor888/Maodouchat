@@ -2,7 +2,6 @@ package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** 输入栏表情回应选择器。（计时/日程/消息动作对话框已拆出同包簇文件） */
 
@@ -58,12 +58,12 @@ internal fun ReactionPickerRow(onPick: (String) -> Unit) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp)
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = MaodouDesign.Spacing.xs)
     ) {
         reactions.forEach { emoji ->
             TextButton(
                 onClick = { onPick(emoji) },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = MaodouDesign.Spacing.tight, vertical = 2.dp),
             ) {
                 Text(emoji, fontSize = 20.sp, textAlign = TextAlign.Center)
             }

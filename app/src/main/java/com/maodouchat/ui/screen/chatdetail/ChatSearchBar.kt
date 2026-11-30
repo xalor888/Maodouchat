@@ -113,7 +113,7 @@ internal fun ChatSearchBar(
             if (aiEnabled && mode == ChatSearchMode.SEMANTIC) {
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                 if (isSemanticSearching) {
-                    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.size(MaodouDesign.Size.controlTile), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                     }
                 } else {
