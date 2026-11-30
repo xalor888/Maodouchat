@@ -719,6 +719,13 @@ class SemanticsAuditTest {
     // 已有那条只覆盖**空时间线**（顶栏 + 输入区，实测 11 个可点击），气泡、引用块、
     // 反应条、多选工具条、长按面板一行都没渲染过——这些恰好是按钮最密的地方。
     // 所以这里按「组件 + 合成状态」再开一组，把每一块单独铺开审计。
+    //
+    // 群玩 / AI 任务同理：origin/main 已有 groupPoll / groupPk / groupChain /
+    // groupCheckin / aiTasks 这几条**屏级**用例，但它们渲染的是「空态页面」——
+    // 群玩页没有投票、任务列表没有任务行，于是
+    //   - 群玩：气泡里那张 InteractivePollCard（用户真正会点的那张）从没被渲染过；
+    //   - AI 任务：AiTaskRow（完成勾选框 / 加日历 / 删除）从没被渲染过。
+    // 这两条「会话内形态」才是缺口，下面按组件 + 合成状态补上。
     // ==================================================================
 
     /**
@@ -843,6 +850,7 @@ class SemanticsAuditTest {
 
     @Test
     fun chatDetailMessageBubbleSemanticsAreClean() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val own = auditMessage("m-own", senderId = "me")
         val replied = auditMessage("m-replied")
         val reacted = auditMessage(
@@ -925,7 +933,19 @@ class SemanticsAuditTest {
                 )
             }
         }
-        // 实测 24 个可点击（气泡本体 + 发送状态行 + 引用块 + 反应 chip + 群已读环 +
+        // 回归断言（2026-11-30 修复）：语音气泡里「扬声器 / 听筒」切换钮的可见字形
+        // 只有「S」/「T」——不给描述的话 TalkBack 只会念出一个字母，
+        // 用户既不知道这个钮是干什么的，也不知道当前走的是哪一路。
+        assert(
+            compose.onAllNodes(
+                androidx.compose.ui.test.hasContentDescription(
+                    ctx.getString(com.maodouchat.R.string.message_voice_speaker)
+                )
+            ).fetchSemanticsNodes().isNotEmpty()
+        ) {
+            "语音气泡的输出设备切换钮缺少可访问名称（应说明当前是扬声器还是听筒）"
+        }
+        // 实测 20 个可点击（气泡本体 + 发送状态行 + 引用块 + 反应 chip + 群已读环 +
         // 语音气泡的播放/倍速/听筒 + 发送者名；含屏外被裁剪的行）。
         // 阈值取下界 12——设备屏高与 Robolectric（320dp 宽）不同，落屏行数会变。
         assertClean("chatdetail-bubble", minClickables = 12, minHeadings = 0)
@@ -1150,6 +1170,44 @@ class SemanticsAuditTest {
         }
         // 实测 3 个可点击（结束投票 + 两个选项行）；阈值取下界 2。
         assertClean("groupplay-pollcard", minClickables = 2, minHeadings = 0)
+    }
+
+    // ---------- 群玩深水区（二）：**会话内**的投票卡（群玩卡片的真实形态） ----------
+
+    /**
+     * 为什么 [groupPlayPollCardSemanticsAreClean] 之外还要这一条：
+     * 群玩投票在聊天里有**两种形态**——
+     * - `groupplay.PollCard`：群玩「投票管理」页里的卡片（origin/main 的 groupPoll 用例已覆盖），
+     * - `ui/component/InteractivePollCard`：**聊天气泡里**那张卡，用户在对话里直接投票的那张。
+     * 后者只在消息气泡里出现（TextMessageBubble → InteractivePollCard），
+     * 群玩页的用例**一次都没渲染过它**——而它才是用户停留最久、点得最多的那张卡。
+     */
+    @Test
+    fun groupPlayInConversationPollCardSemanticsAreClean() {
+        val pollJson = kotlinx.serialization.json.buildJsonObject {
+            put("id", "poll-1")
+            put("q", "今天吃什么？")
+            put(
+                "options",
+                kotlinx.serialization.json.buildJsonArray {
+                    add(kotlinx.serialization.json.JsonPrimitive("火锅"))
+                    add(kotlinx.serialization.json.JsonPrimitive("烧烤"))
+                }
+            )
+        }
+        compose.setContent {
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier.fillMaxSize()
+            ) {
+                com.maodouchat.ui.component.InteractivePollCard(
+                    pollJson = pollJson,
+                    isOwnMessage = false,
+                    onVote = { _, _ -> },
+                )
+            }
+        }
+        // 实测 2 个可点击（两个选项行）；阈值取下界 2（选项数随投票配置变）。
+        assertClean("groupplay-inchat-pollcard", minClickables = 2, minHeadings = 0)
     }
 
     // ---------- AI 任务深水区：任务行（完成框 / 日历 / 删除） ----------

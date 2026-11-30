@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -312,21 +314,19 @@ internal fun VoiceBubble(
                                     }
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             )
+                            // 无障碍：可见字形只有「S」/「T」，TalkBack 念不出是扬声器还是听筒——补一条名字。
+                            val routeLabel = stringResource(if (earpiece) R.string.message_voice_earpiece else R.string.message_voice_speaker)
                             Text(
                                 text = if (earpiece) "T" else "S",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = if (isOwnMessage) LocalSentBubbleContent.current else Primary,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .clickable(
-                                        onClickLabel = stringResource(
-                                            if (earpiece) R.string.message_voice_speaker
-                                            else R.string.message_voice_earpiece
-                                        )
-                                    ) {
+                                    .clickable(onClickLabel = stringResource(if (earpiece) R.string.message_voice_speaker else R.string.message_voice_earpiece)) {
                                         com.maodouchat.util.VoicePlayer.ensureContext(context)
                                         com.maodouchat.util.VoicePlayer.toggleEarpiece(context)
                                     }
+                                    .semantics { contentDescription = routeLabel }
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
