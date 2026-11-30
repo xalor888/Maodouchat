@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalMotionSettings
@@ -109,7 +110,6 @@ internal fun MainContainer(navController: NavHostController) {
     // 详情宿主（双栏右栏的嵌套 NavHost）活在**稳定位置**：
     // 宽度分级切换 / Tab 切换都不重建它，旋转屏幕不丢聊天位置。
     val detailNavController = rememberNavController()
-    var selectedChatId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 悬浮胶囊底栏叠在内容之上，不走 Scaffold.bottomBar（否则会变成贴底 NavigationBar）。
     // 内容层用 kyant layerBackdrop 采样，底栏才能做出 Murexide 同款液态玻璃折射。
@@ -120,16 +120,18 @@ internal fun MainContainer(navController: NavHostController) {
         // 点击会话：Expanded 走右栏（嵌套图），其余档走顶层全屏路由。
         val onChatSelected: (String) -> Unit = { chatId ->
             if (widthClass.supportsTwoPane) {
-                selectedChatId = chatId
                 detailNavController.navigate(Routes.chatDetailTwoPane(chatId)) { launchSingleTop = true }
             } else {
                 navController.navigate(Routes.chatDetail(chatId))
             }
         }
         // 双栏右栏开着会话时，系统返回先关掉右栏会话而不是退出应用。
-        BackHandler(enabled = widthClass.supportsTwoPane && selectedChatId != null) {
+        // 状态直接取嵌套图的当前目的地——会话页自己的返回箭头 pop 之后，
+        // 这里也会同步失效，不会出现「按系统返回没反应」。
+        val detailEntry by detailNavController.currentBackStackEntryAsState()
+        val detailHasChat = detailEntry?.destination?.route == Routes.CHAT_DETAIL_TWO_PANE
+        BackHandler(enabled = widthClass.supportsTwoPane && detailHasChat) {
             detailNavController.popBackStack()
-            selectedChatId = null
         }
 
         if (widthClass == WindowWidthClass.Compact) {
