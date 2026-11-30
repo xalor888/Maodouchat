@@ -200,9 +200,9 @@ fun PostDetailScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(post.author.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                                 // 1.123：作者状态（个性签名，非空时显示，一行省略）
-                                if (post.author.status.isNotBlank()) {
+                                if (post.author.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status) != stringResource(R.string.chat_online)) {
                                     Text(
-                                        post.author.status,
+                                        com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = LocalChatPalette.current.textSecondary,
                                         maxLines = 1,

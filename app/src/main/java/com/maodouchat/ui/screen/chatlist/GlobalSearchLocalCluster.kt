@@ -33,6 +33,24 @@ fun GlobalSearchViewModel.retryLastKeywordSearch() {
     scheduleLocalSearch(query)
 }
 
+/**
+ * 最近搜索只在输入稳定 800ms 后记录一次。
+ *
+ * 之前 `recordRecentSearch` 挂在 180ms 防抖查询内部，慢速输入会把每个前缀
+ * （`A` / `Ap` / `App` / `Appl` / `Apple`）都写进历史。搜索本身仍按 180ms
+ * 防抖执行，只有历史写入等输入停下来。
+ */
+fun GlobalSearchViewModel.scheduleRecentSearch(query: String) {
+    recentSearchJob?.cancel()
+    if (query.isBlank()) return
+    recentSearchJob = viewModelScope.launch {
+        delay(800)
+        if (_uiState.value.query == query && _uiState.value.mode == GlobalSearchMode.KEYWORD) {
+            recordRecentSearch(query)
+        }
+    }
+}
+
 fun GlobalSearchViewModel.refreshIndex() {
     val indexOwnerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
     if (
@@ -87,7 +105,7 @@ fun GlobalSearchViewModel.refreshIndex() {
 fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
     localSearchJob?.cancel()
     if (query.isBlank()) {
-        _uiState.update { it.copy(results = emptyList(), error = null) }
+        _uiState.update { it.copy(results = emptyList(), isSearching = false, error = null) }
         return
     }
     // Indexing in progress is not "no hits" — keep the spinner, reschedule from refreshIndex.
@@ -100,9 +118,15 @@ fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
             expectedUserId = searchOwnerUserId,
         )
     ) {
-        _uiState.update { it.copy(results = emptyList(), error = text(R.string.error_session_expired)) }
+        _uiState.update {
+            it.copy(results = emptyList(), isSearching = false, error = text(R.string.error_session_expired))
+        }
         return
     }
+    // D9 follow-up: the 180 ms debounce used to leave isSearching=false, so the UI flashed
+    // "no results" before the query even ran. Mark the search in-flight and only clear it
+    // from the owning generation.
+    _uiState.update { it.copy(isSearching = true, error = null) }
     localSearchJob = viewModelScope.launch {
         try {
             delay(180)
@@ -114,7 +138,6 @@ fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
             ) {
                 return@launch
             }
-            recordRecentSearch(query)
             val (documents, redactedChatCount) = withContext(Dispatchers.IO) {
                 // U02 延伸：PIN 锁 ∪ 密聊的隐藏集合收进非 ui 的 ChatVisibilitySets。
                 val redacted = com.maodouchat.data.repository.ChatVisibilitySets.redactedChatIds()
@@ -140,6 +163,7 @@ fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
                 it.copy(
                     results = documents.map(::toHit),
                     excludedChatCount = redactedChatCount,
+                    isSearching = false,
                     error = null
                 )
             }
@@ -153,6 +177,7 @@ fun GlobalSearchViewModel.scheduleLocalSearch(query: String) {
             _uiState.update {
                 it.copy(
                     results = emptyList(),
+                    isSearching = false,
                     error = text(R.string.contacts_search_failed)
                 )
             }

@@ -303,6 +303,20 @@ jobs:
           fi
           API="${UPDATE_SERVER_URL:-${{ steps.urls.outputs.api }}}"
           API="${API%/}"
+          # OTA 平台是可选组件：它可能压根没有部署（域名不解析），也可能只是从
+          # GitHub runner 这个网络位置不可达（内网 / 分区域名）。这两种情况都**不是**
+          # 「上传失败」，不该把整次发布标红——否则每次发版都会因为一个和制品无关的
+          # 外部系统而报错，反而让真正的失败被淹没。
+          # 判据：先只做一次 DNS 解析。解析不到就明确跳过并给出可执行的后续动作；
+          # 解析得到但上传仍失败，才按失败处理（保留 G299c 的原始意图）。
+          API_HOST="$(printf '%s' "$API" | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:.*$##')"
+          if ! getent hosts "$API_HOST" >/dev/null 2>&1; then
+            echo "::warning::OTA 平台主机 \`$API_HOST\` 从 CI 不可解析（未部署或仅内网可达）。" \
+                 "本次仅发布 GitHub Release 制品，跳过 OTA 上传。" \
+                 "若确有 OTA 服务：部署/放行后下载本次 APK 并 PUT 到 \$UPDATE_SERVER_URL/api/internal/app-update" \
+                 "（见 docs/app-update-release.md『生产不可达时的人工恢复』）。"
+            exit 0
+          fi
           APK="release-assets/maodouchat-${{ steps.version.outputs.version }}.apk"
           if [ ! -f "$APK" ]; then
             echo "::error::APK missing: $APK"

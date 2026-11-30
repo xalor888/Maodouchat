@@ -24,6 +24,7 @@ internal fun Route.configureSignalCallRoutes(
         signalKeyRepository = signalKeyRepository,
         conversationQueryRepository = conversationQueryRepository,
         preKeyFetchLimiter = preKeyFetchLimiter,
+        userRepo = userRepo,
     )
     configureSealedSenderRoutes()
     configureCallSignalingRoutes(

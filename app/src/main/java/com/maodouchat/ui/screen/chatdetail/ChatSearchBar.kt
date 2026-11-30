@@ -1,7 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,11 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ChatSearchMode
 import com.maodouchat.domain.conversation.ChatSearchModeKind
@@ -70,6 +70,7 @@ internal fun ChatSearchBar(
     onScopeChange: (ChatSearchScope) -> Unit,
     onWindowChange: (ChatSearchWindow) -> Unit,
     onSemanticSearch: () -> Unit,
+    onPreviousResult: () -> Unit,
     onNextResult: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -133,6 +134,9 @@ internal fun ChatSearchBar(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.width(40.dp)
             )
+            IconButton(enabled = resultCount > 0, onClick = onPreviousResult) {
+                Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.chat_search_previous), tint = Secondary)
+            }
             IconButton(enabled = resultCount > 0, onClick = onNextResult) {
                 Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.chat_search_next), tint = Secondary)
             }
@@ -195,17 +199,25 @@ private fun <T> SearchChoices(
 
 @Composable
 private fun SearchChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val background = if (selected) Primary else LocalChatPalette.current.chatInputBackground
-    val content = if (selected) Color.White else OnSurface
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(background)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp)
-    ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1)
-    }
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = LocalChatPalette.current.chatInputBackground,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selectedBorderColor = MaterialTheme.colorScheme.outlineVariant
+        )
+    )
 }
 
 @Composable

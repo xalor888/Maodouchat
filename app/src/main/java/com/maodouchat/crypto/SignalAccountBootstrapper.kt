@@ -53,6 +53,7 @@ class SignalAccountBootstrapper internal constructor(
             )
             if (accountChanged) {
                 context.devicePendingApproval = false
+                context.markDeviceResetRequired(false)
                 context.deviceIdMigrationOccurred = false
                 context.sessionsRequiringReestablishment.clear()
                 context.identityRestoredFromStore = false
@@ -120,6 +121,7 @@ class SignalAccountBootstrapper internal constructor(
             val invalidateLocalCrypto = SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(error)
             if (invalidateLocalCrypto) {
                 context.devicePendingApproval = false
+                context.markDeviceResetRequired(false)
                 context.deviceIdMigrationOccurred = false
                 context.sessionsRequiringReestablishment.clear()
             }
@@ -137,6 +139,7 @@ class SignalAccountBootstrapper internal constructor(
             val invalidateLocalCrypto = SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(error)
             if (invalidateLocalCrypto) {
                 context.devicePendingApproval = false
+                context.markDeviceResetRequired(false)
                 context.deviceIdMigrationOccurred = false
                 context.sessionsRequiringReestablishment.clear()
             }
@@ -248,6 +251,7 @@ class SignalAccountBootstrapper internal constructor(
             context.signedPreKeyPublicationPending = false
             context.localDeviceId = SignalProtocolConstants.DEFAULT_DEVICE_ID
             context.devicePendingApproval = false
+            context.markDeviceResetRequired(false)
             context.deviceIdMigrationOccurred = false
             context.sessionsRequiringReestablishment.clear()
             context.sessionSetupLocks.clear()
@@ -265,5 +269,16 @@ class SignalAccountBootstrapper internal constructor(
             context.signalKeyDao.deleteKeysWithPrefix("anonymous:")
             context.identityTrustDao.deleteAllTrust()
         }
+    }
+
+    /**
+     * D10：服务端身份已重置（设备/密钥/分发数据全清），本机也必须丢弃旧身份。
+     *
+     * 与服务端 reset 同语义：清掉本账号的 Signal 密钥行后重新完整初始化，让下一次上传
+     * 以全新身份成为首设备（服务端无任何 CONFIRMED 设备 → 自确认）。
+     */
+    suspend fun resetLocalIdentityAndReinitialize(token: String?, userId: String?): Boolean {
+        clearLocalState()
+        return initialize(token, userId)
     }
 }

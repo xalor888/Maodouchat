@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.SignalKeyRepository
+import com.maodouchat.server.repository.UserRepository
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.Route
 
@@ -10,6 +11,7 @@ internal fun Route.configureSignalKeyMaterialRoutes(
     signalKeyRepository: SignalKeyRepository,
     conversationQueryRepository: ConversationQueryRepository,
     preKeyFetchLimiter: BoundedRateLimiter,
+    userRepo: UserRepository,
 ) {
     authenticate("auth-jwt") {
         configureSignalKeyUploadRoutes(signalKeyRepository)
@@ -22,6 +24,7 @@ internal fun Route.configureSignalKeyMaterialRoutes(
             signalKeyRepository = signalKeyRepository,
             conversationQueryRepository = conversationQueryRepository,
             preKeyFetchLimiter = preKeyFetchLimiter,
+            userRepo = userRepo,
         )
     }
 }

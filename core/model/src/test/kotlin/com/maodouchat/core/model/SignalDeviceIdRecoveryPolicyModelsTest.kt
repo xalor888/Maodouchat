@@ -23,4 +23,12 @@ class SignalDeviceIdRecoveryPolicyModelsTest {
         assertTrue(IdentityRecoveryFailedException(null).message
             ?.startsWith("signal_identity_recovery_failed") == true)
     }
+
+    @Test
+    fun `reset required exception names the deadlocked device`() {
+        assertEquals(
+            "signal_device_reset_required:4",
+            DeviceResetRequiredException(4).message,
+        )
+    }
 }

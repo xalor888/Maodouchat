@@ -424,7 +424,12 @@
     <string name="media_center_location">Places</string>
     <string name="media_center_location_coords">%1$.5f, %2$.5f</string>
     <string name="media_center_links">Links</string>
-    <string name="media_center_empty">Nothing here yet</string>
+    <string name="media_center_empty_subtitle">Shared media, files, and links will appear here</string>
+    <string name="media_center_empty_media_title">No photos or videos yet</string>
+    <string name="media_center_empty_files_title">No files yet</string>
+    <string name="media_center_empty_voice_title">No voice messages yet</string>
+    <string name="media_center_empty_links_title">No links yet</string>
+    <string name="media_center_empty_location_title">No locations yet</string>
     <string name="media_center_search_hint">Search file names, links or places</string>
     <string name="media_center_search_empty">No matching media</string>
     <string name="media_center_media_item">Chat media</string>
@@ -536,6 +541,7 @@
     <string name="chat_search_starred">Search starred messages</string>
     <string name="chat_search_content">Search this chat</string>
     <string name="chat_search_next">Next</string>
+    <string name="chat_search_previous">Previous</string>
     <string name="chat_search_close">Close search</string>
     <string name="chat_search_scope_all">All</string>
     <string name="chat_search_scope_text">Text</string>
@@ -2160,6 +2166,7 @@
     <string name="global_search_ai_no_context">No authorized local messages are available for AI search</string>
     <string name="global_search_ai_failed">Cross-chat AI search failed</string>
     <string name="global_search_ai_retry">Retry AI search</string>
+    <string name="global_search_keyword_retry">Retry search</string>
     <plurals name="global_search_excluded_chats">
         <item quantity="one">Excluded %1$d chat with AI disabled or unverified access</item>
         <item quantity="other">Excluded %1$d chats with AI disabled or unverified access</item>
@@ -2169,6 +2176,7 @@
     <string name="global_search_ai_ready">Enter a natural-language query, then run AI search</string>
     <string name="global_search_empty_results">No relevant messages found</string>
     <string name="global_search_empty_results_filtered">No matching %1$s. Try another keyword or filter.</string>
+    <plurals name="global_search_results_count"><item quantity="one">%1$d result</item><item quantity="other">%1$d results</item></plurals>
     <string name="global_search_recent_title">Recent searches</string>
     <string name="global_search_recent_clear">Clear</string>
     <string name="global_search_ai_consent_data">Cross-chat AI search processes a small set of locally recalled message excerpts for semantic ranking.</string>
@@ -2195,7 +2203,8 @@
     <string name="notif_center_actions">Notification actions</string>
     <string name="notif_center_mark_unread">Mark as unread</string>
     <string name="notif_center_empty_title">No notifications yet</string>
-    <string name="notif_center_empty_subtitle">New messages, AI reminders, and post updates will appear here.</string>
+    <string name="notif_center_empty_subtitle">New messages, missed calls, AI reminders, friend requests, and post updates will appear here.</string>
+    <string name="notif_center_empty_action">Back to chats</string>
     <string name="notif_center_bucket_today">Today</string>
     <string name="notif_center_bucket_yesterday">Yesterday</string>
     <string name="notif_center_bucket_week">This week</string>
@@ -2831,4 +2840,13 @@
     <string name="group_play_chain_detail_title">Chain %1$d/%2$d</string>
     <string name="group_play_chain_detail_empty">No entries yet</string>
     <string name="group_play_chain_ended">Chain ended</string>
+    <!-- D10: recover from the single-device reinstall identity deadlock -->
+    <string name="device_reset_required_title">This device can\'t complete encryption verification</string>
+    <string name="device_reset_required_body">No other confirmed device can approve it, and the old device key was lost in the reinstall. Only an identity reset restores encrypted messaging.</string>
+    <string name="device_reset_action">Reset my device</string>
+    <string name="device_reset_confirm_title">Reset device identity?</string>
+    <string name="device_reset_confirm_body">The old device will leave every encrypted session and history will not decrypt on this device; you will need to sign in again on your other devices. Enter your current password to confirm.</string>
+    <string name="device_reset_password_label">Current password</string>
+    <string name="device_reset_confirm_action">Reset now</string>
+    <string name="device_reset_failed">Reset failed, please try again later</string>
 </resources>

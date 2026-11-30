@@ -49,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -291,7 +290,7 @@ private fun ProfileContentView(
         Spacer(modifier = Modifier.height(8.dp))
 
         // 状态
-        if (profile.status.isNotBlank()) {
+        if (profile.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(profile.status) != stringResource(R.string.chat_online)) {
             Text(
                 com.maodouchat.ui.component.localizedCustomStatusLabel(profile.status),
                 style = MaterialTheme.typography.bodyMedium,
@@ -310,7 +309,7 @@ private fun ProfileContentView(
         Text(
             statusText,
             style = MaterialTheme.typography.labelMedium,
-            color = if (profile.isOnline) Color(0xFF059669) else TextHint
+            color = if (profile.isOnline) MaterialTheme.colorScheme.primary else TextHint
         )
 
         Spacer(modifier = Modifier.height(24.dp))

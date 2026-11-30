@@ -169,6 +169,7 @@ internal class SignalPreKeyManager(
         val invalidateLocalCrypto = SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(error)
         if (invalidateLocalCrypto) {
             context.devicePendingApproval = false
+            context.markDeviceResetRequired(false)
             context.deviceIdMigrationOccurred = false
             context.sessionsRequiringReestablishment.clear()
         }

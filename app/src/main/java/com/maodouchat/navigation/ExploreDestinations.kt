@@ -56,7 +56,10 @@ fun NavGraphBuilder.exploreDestinations(navController: NavHostController) {
         )
     }
     composable(Routes.NEARBY) {
-        androidx.compose.runtime.LaunchedEffect(Unit) { navController.popBackStack() }
+        com.maodouchat.ui.screen.explore.NearbyScreen(
+            onBack = { navController.popBackStack() },
+            onOpenChat = { user -> CallOrchestrator.requestDirectChat(user.id, user.name) }
+        )
     }
     composable(Routes.MOMENTS) {
         com.maodouchat.ui.screen.explore.MomentsScreen(

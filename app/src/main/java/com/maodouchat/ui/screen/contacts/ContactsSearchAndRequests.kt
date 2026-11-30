@@ -164,7 +164,7 @@ internal fun SearchUserRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (user.status.isNotBlank()) {
+            if (user.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(user.status) != stringResource(R.string.contacts_online)) {
                 Text(
                     com.maodouchat.ui.component.localizedCustomStatusLabel(user.status),
                     style = MaterialTheme.typography.bodySmall,

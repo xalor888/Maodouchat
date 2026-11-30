@@ -22,6 +22,7 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
 
     internal var chatsById: Map<String, Chat> = emptyMap()
     internal var localSearchJob: Job? = null
+    internal var recentSearchJob: Job? = null
     internal var pendingAiQuery: String? = null
     internal var generation = 0L
 
@@ -57,13 +58,17 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
                 error = null
             )
         }
-        if (_uiState.value.mode == GlobalSearchMode.KEYWORD) scheduleLocalSearch(query)
+        if (_uiState.value.mode == GlobalSearchMode.KEYWORD) {
+            scheduleRecentSearch(query)
+            scheduleLocalSearch(query)
+        }
     }
 
     fun setMode(mode: GlobalSearchMode) {
         if (_uiState.value.mode == mode) return
         generation++
         localSearchJob?.cancel()
+        recentSearchJob?.cancel()
         _uiState.update {
             it.copy(
                 mode = mode,
@@ -80,7 +85,13 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
 
     fun setFilterType(filterType: SearchFilterType) {
         if (_uiState.value.filterType == filterType) return
-        _uiState.update { it.copy(filterType = filterType) }
+        // A filter change starts a different result set; bump the generation so an
+        // in-flight query from the previous filter cannot overwrite the new results.
+        generation++
+        localSearchJob?.cancel()
+        // 旧筛选的结果不能继续挂在界面上：筛选切换后立即清空，由 180ms 防抖后的
+        // 新查询填充；否则用户在「图片」页会短暂看到「消息」页的命中。
+        _uiState.update { it.copy(filterType = filterType, results = emptyList(), excludedChatCount = 0) }
         if (_uiState.value.mode == GlobalSearchMode.KEYWORD && _uiState.value.query.isNotBlank()) {
             scheduleLocalSearch(_uiState.value.query)
         }
@@ -92,6 +103,7 @@ class GlobalSearchViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun clearRecentSearches() {
+        recentSearchJob?.cancel()
         RecentSearches.clear(getApplication())
         _uiState.update { it.copy(recentSearches = emptyList()) }
     }

@@ -77,6 +77,8 @@ internal fun PostCard(
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
+    val statusLabel = com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status)
+    val onlineLabel = stringResource(R.string.chat_online)
 
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -117,9 +119,22 @@ internal fun PostCard(
                                 )
                             }
                         }
-                        if (post.author.status.isNotBlank()) {
+                        if (statusLabel.isNotBlank() && statusLabel != onlineLabel) {
                             Text(
-                                com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status),
+                                statusLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else if (!post.author.isOnline && post.author.lastSeen > 0L) {
+                            Text(
+                                stringResource(R.string.user_last_seen_prefix) + " " +
+                                    DateUtils.getRelativeTimeSpanString(
+                                        post.author.lastSeen,
+                                        System.currentTimeMillis(),
+                                        DateUtils.MINUTE_IN_MILLIS
+                                    ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -132,20 +147,6 @@ internal fun PostCard(
                                 Text(stringResource(R.string.explore_edited), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(visibilityLabel(post.visibility), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (!post.author.isOnline && post.author.lastSeen > 0L) {
-                                Text(
-                                    stringResource(R.string.user_last_seen_prefix) + " " +
-                                        DateUtils.getRelativeTimeSpanString(
-                                            post.author.lastSeen,
-                                            System.currentTimeMillis(),
-                                            DateUtils.MINUTE_IN_MILLIS
-                                        ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                         }
                     }
                 }

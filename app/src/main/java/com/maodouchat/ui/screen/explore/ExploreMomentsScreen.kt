@@ -62,9 +62,11 @@ import com.maodouchat.R
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SearchHighlightAccent
+import com.maodouchat.core.model.EmptyStateType
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -135,8 +137,24 @@ fun MomentsScreen(
             return@Scaffold
         }
         if (publicPosts.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.explore_moments_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val loadError = state.feedErrorMessage ?: state.errorMessage
+            if (!loadError.isNullOrBlank()) {
+                EmptyState(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    type = EmptyStateType.NETWORK_ERROR,
+                    title = stringResource(R.string.explore_posts_load_failed),
+                    subtitle = loadError,
+                    actionText = stringResource(R.string.empty_state_retry),
+                    onAction = { viewModel.refresh() }
+                )
+            } else {
+                EmptyState(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    type = EmptyStateType.MOMENTS,
+                    title = stringResource(R.string.explore_moments_empty),
+                    actionText = stringResource(R.string.common_refresh),
+                    onAction = { viewModel.refresh() }
+                )
             }
             return@Scaffold
         }

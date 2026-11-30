@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,11 +18,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +56,7 @@ internal fun DayHeader(dayTitle: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NotificationRow(
     item: NotificationCenterItem,
@@ -58,95 +68,127 @@ internal fun NotificationRow(
     highlightQuery: String = ""
 ) {
     val (icon, accent) = iconForType(item)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            // 8.48 修复 M4：未读行用淡主色背景区分（此前两分支相同 → 视觉高亮失效）
-            .background(if (item.read) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer)
-            .then(
-                if (onLongClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                else Modifier.clickable(onClick = onClick)
-            )
-            .padding(horizontal = MaodouDimens.ScreenPadding, vertical = 12.dp),
-        verticalAlignment = Alignment.Top
+    val dismissState = rememberSwipeToDismissBoxState()
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    // confirmValueChange 已废弃：改为观察落点状态。删除是内存同步操作，条目随即
+    // 从列表消失；reset() 只是兜底，防止仓库拒绝删除时留下一条隐形的滑出条目。
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            currentOnDismiss()
+            dismissState.reset()
+        }
+    }
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = MaodouDimens.ScreenPadding),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    Icons.Outlined.DeleteSweep,
+                    contentDescription = stringResource(R.string.common_delete),
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        }
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Row(
             modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.16f))
+                .fillMaxWidth()
+                // 8.48 修复 M4：未读行用淡主色背景区分（此前两分支相同 → 视觉高亮失效）
+                .background(if (item.read) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer)
+                .then(
+                    if (onLongClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                    else Modifier.clickable(onClick = onClick)
+                )
+                .padding(horizontal = MaodouDimens.ScreenPadding, vertical = 12.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-        }
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    // 1.284：搜索时标题高亮匹配关键词（无搜索时原样渲染）
-                    if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(item.title)
-                    else highlightedText(item.title, highlightQuery),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = if (item.read) FontWeight.Normal else FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (item.count > 1) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text("${item.count}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.16f))
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        // 1.284：搜索时标题高亮匹配关键词（无搜索时原样渲染）
+                        if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(item.title)
+                        else highlightedText(item.title, highlightQuery),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = if (item.read) FontWeight.Normal else FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (item.count > 1) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("${item.count}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        }
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        notifRelativeTime(item.updatedAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalChatPalette.current.textHint
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    notifRelativeTime(item.updatedAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LocalChatPalette.current.textHint
-                )
+                item.subtitle?.takeIf { it.isNotBlank() }?.let {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(it)
+                        else highlightedText(it, highlightQuery),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalChatPalette.current.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                item.preview?.takeIf { it.isNotBlank() }?.let {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(it)
+                        else highlightedText(it, highlightQuery),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalChatPalette.current.textHint,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            item.subtitle?.takeIf { it.isNotBlank() }?.let {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(it)
-                    else highlightedText(it, highlightQuery),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalChatPalette.current.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+            if (!item.read) {
+                Box(modifier = Modifier.padding(top = 8.dp, start = 6.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
             }
-            item.preview?.takeIf { it.isNotBlank() }?.let {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(it)
-                    else highlightedText(it, highlightQuery),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalChatPalette.current.textHint,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Spacer(modifier = Modifier.width(0.dp))
+            // MD3 最小触达 48dp：此前 28dp，删除图标周围的点击会落到整行（误进会话）。
+            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.common_delete), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(16.dp))
             }
-        }
-        if (!item.read) {
-            Box(modifier = Modifier.padding(top = 8.dp, start = 6.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-        }
-        Spacer(modifier = Modifier.width(0.dp))
-        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Outlined.DeleteSweep, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(16.dp))
         }
     }
 }
 
 @Composable
-internal fun EmptyNotificationCenter(modifier: Modifier) {
+internal fun EmptyNotificationCenter(modifier: Modifier, onBack: (() -> Unit)? = null) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(72.dp))
@@ -154,6 +196,12 @@ internal fun EmptyNotificationCenter(modifier: Modifier) {
             Text(stringResource(R.string.notif_center_empty_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(4.dp))
             Text(stringResource(R.string.notif_center_empty_subtitle), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
+            if (onBack != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                TextButton(onClick = onBack) {
+                    Text(stringResource(R.string.notif_center_empty_action), color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
 }

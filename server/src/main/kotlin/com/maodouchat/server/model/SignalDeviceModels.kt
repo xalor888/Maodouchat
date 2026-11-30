@@ -53,6 +53,13 @@ data class ConfirmDeviceRequest(
     val signature: String = ""
 )
 
+/** D10：身份重置二次确认。password 与 code 二选一（password 优先）。 */
+@Serializable
+data class ResetDeviceIdentityRequest(
+    val password: String = "",
+    val code: String = "",
+)
+
 @Serializable
 data class DevicePreKeyBundleResponse(
     val userId: String,
