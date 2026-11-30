@@ -1,15 +1,16 @@
 package com.maodouchat.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,6 +45,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.maodouchat.R
@@ -53,13 +55,11 @@ import com.maodouchat.navigation.MainTab
 import com.maodouchat.navigation.Routes
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
+import com.maodouchat.ui.layout.WindowWidthClass
+import com.maodouchat.ui.layout.effectiveWidthClass
 import com.maodouchat.ui.screen.chatlist.BottomNavBar
-import com.maodouchat.ui.screen.chatlist.ChatListScreen
 import com.maodouchat.ui.screen.chatlist.MainQuickTarget
 import com.maodouchat.ui.screen.chatlist.TabQuickMenuOverlay
-import com.maodouchat.ui.screen.contacts.ContactsScreen
-import com.maodouchat.ui.screen.explore.ExploreScreen
-import com.maodouchat.ui.screen.settings.SettingsScreen
 import com.maodouchat.ui.theme.LocalBackdropLayerScope
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
@@ -70,7 +70,18 @@ import com.maodouchat.util.HapticGate
 import kotlinx.coroutines.launch
 
 /**
- * 主框架容器 — 悬浮玻璃底栏 + 状态保留型 HorizontalPager + 长按快捷菜单 + 滚动自动收放
+ * 主框架容器 —— 宽度分级外壳 + Tab 切换。
+ *
+ * - Compact（<600dp，手机竖屏 / 手机横屏）：悬浮玻璃底栏 + 状态保留型
+ *   HorizontalPager + 长按快捷菜单 + 滚动自动收放（**改造前的行为，逐字保留**）；
+ * - Medium（600–839dp）：左侧紧凑 NavigationRail + 单栏；
+ * - Expanded（≥840dp）：左侧展开 NavigationRail + 双栏（左 Tab 内容 / 右会话详情）。
+ *
+ * 宽度分级见 [com.maodouchat.ui.layout.WindowWidthClass]。
+ *
+ * 关键约束：**宽度分级切换不重建 NavHost，也不重建详情宿主**——
+ * 详情用的嵌套 `NavHost` 由 [rememberNavController] 在稳定位置创建，
+ * 旋转屏幕 / 切换 Tab 都不会丢聊天位置。
  */
 @Composable
 internal fun MainContainer(navController: NavHostController) {
@@ -125,18 +136,6 @@ internal fun MainContainer(navController: NavHostController) {
     val pagerState = rememberPagerState(initialPage = selectedTab, pageCount = { 4 })
     val saveableStateHolder = rememberSaveableStateHolder()
 
-    LaunchedEffect(selectedTab) {
-        if (pagerState.currentPage != selectedTab) {
-            if (motion.animationsEnabled) pagerState.animateScrollToPage(selectedTab)
-            else pagerState.scrollToPage(selectedTab)
-        }
-    }
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (page != selectedTab) selectedTab = page
-        }
-    }
-
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
     val collapsibleDock = liquidGlassEnabled && floatingDockOn
@@ -185,157 +184,136 @@ internal fun MainContainer(navController: NavHostController) {
     val longClickActionLabel = stringResource(R.string.chat_more)
     val liquidBackdrop = rememberLayerBackdrop()
 
+    // 双栏详情宿主（嵌套 NavHost）活在**稳定位置**：宽度分级切换 / Tab 切换
+    // 都不重建它，旋转屏幕不丢聊天位置。
+    val detailNavController = rememberNavController()
+
     CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdrop) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(dockNestedScrollConnection)
-                    .layerBackdrop(liquidBackdrop)
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    beyondViewportPageCount = 3,
-                    userScrollEnabled = selectedTab < MainTab.SETTINGS && !chatSelectionMode,
-                    modifier = Modifier.fillMaxSize()
-                ) { page ->
-                    // 这个 pager 的每一页都在上面的 layerBackdrop 采样层内部。页内的玻璃控件
-                    // （顶栏/SearchBar/批量条/长按菜单）必须降级成纯色表面，否则对同一层
-                    // drawBackdrop 会让 RenderNode 树自引用递归，冷启动直接 RenderThread 栈溢出。
-                    CompositionLocalProvider(LocalBackdropLayerScope provides true) {
-                    saveableStateHolder.SaveableStateProvider(key = page) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            when (page) {
-                                MainTab.CHATS -> ChatListScreen(
-                                    onChatClick = { chatId -> navController.navigate(Routes.chatDetail(chatId)) },
-                                    onOpenGroupDetail = { chatId -> navController.navigate(Routes.groupDetail(chatId)) },
-                                    onOpenGlobalSearch = { navController.navigate(Routes.GLOBAL_SEARCH) },
-                                    onOpenNotificationCenter = { navController.navigate(Routes.NOTIFICATION_CENTER) },
-                                    onNavigateToTab = { selectOrScrollTop(it) },
-                                    onOpenScan = { navController.navigate(Routes.SCAN) },
-                                    openMissedCallsRequest = openMissedCallsRequest,
-                                    onVoiceCall = { cid, cname -> navController.navigate(Routes.call(cid, cname, "AUDIO")) },
-                                    onVideoCall = { cid, cname -> navController.navigate(Routes.call(cid, cname, "VIDEO")) },
-                                    onOpenMediaCenter = { cid -> navController.navigate(Routes.mediaCenter(cid)) { launchSingleTop = true } },
-                                    onOpenStarredMessages = { cid -> navController.navigate(Routes.starredMessages(cid)) { launchSingleTop = true } },
-                                    onOpenProfile = { uid -> navController.navigate(Routes.authorProfile(uid)) { launchSingleTop = true } },
-                                    scrollToTopTrigger = scrollToTopTriggers[MainTab.CHATS] ?: 0L,
-                                    onSelectionModeChange = { chatSelectionMode = it }
-                                )
-
-                                MainTab.CONTACTS -> ContactsScreen(
-                                    onChatCreated = { chatId -> navController.navigate(Routes.chatDetail(chatId)) },
-                                    onOpenScan = { navController.navigate(Routes.SCAN) },
-                                    onOpenMyQrCode = { navController.navigate(Routes.MY_QR_CODE) },
-                                    onPendingBadgeCountChange = { contactsBadgeCount = it },
-                                    scrollToTopTrigger = scrollToTopTriggers[MainTab.CONTACTS] ?: 0L
-                                )
-
-                                MainTab.EXPLORE -> ExploreScreen(
-                                    onNavigateTo = { target ->
-                                        when (target) {
-                                            "scan" -> navController.navigate(Routes.SCAN)
-                                            "moments" -> navController.navigate(Routes.MOMENTS)
-                                            "nearby" -> navController.navigate(Routes.NEARBY)
-                                            "my_qr_code" -> navController.navigate(Routes.MY_QR_CODE)
-                                        }
-                                    },
-                                    onOpenPost = { postId -> navController.navigate(Routes.postDetail(postId)) { launchSingleTop = true } },
-                                    onOpenAuthor = { authorId -> navController.navigate(Routes.authorProfile(authorId)) { launchSingleTop = true } },
-                                    scrollToTopTrigger = scrollToTopTriggers[MainTab.EXPLORE] ?: 0L
-                                )
-
-                                else -> SettingsScreen(
-                                    onLogout = {
-                                        navController.navigate(Routes.LOGIN) {
-                                            popUpTo(Routes.MAIN) { inclusive = true }
-                                        }
-                                    },
-                                    onOpenAccountSecurity = { navController.navigate(Routes.SETTINGS_ACCOUNT_SECURITY) },
-                                    onOpenMyReports = { navController.navigate(Routes.SETTINGS_MY_REPORTS) },
-                                    onOpenBlockedUsers = { navController.navigate(Routes.SETTINGS_BLOCKED_USERS) },
-                                    onOpenNotifications = { navController.navigate(Routes.SETTINGS_NOTIFICATIONS) },
-                                    onOpenAiPrivacy = { navController.navigate(Routes.SETTINGS_AI_PRIVACY) },
-                                    onOpenAgent = { navController.navigate(Routes.AGENT) },
-                                    onOpenModeration = { navController.navigate(Routes.SETTINGS_MODERATION) },
-                                    onOpenGeneral = { navController.navigate(Routes.SETTINGS_GENERAL) },
-                                    onOpenMyQrCode = { navController.navigate(Routes.MY_QR_CODE) },
-                                    onOpenStarredMessages = { navController.navigate(Routes.starredMessages()) },
-                                    onOpenServer = { navController.navigate(Routes.SETTINGS_SERVER) },
-                                    onOpenAbout = { navController.navigate(Routes.SETTINGS_ABOUT) },
-                                    onOpenMyPosts = {
-                                        val myUserId = CurrentSession.ownerUserId()
-                                        if (myUserId.isNotBlank()) {
-                                            navController.navigate(Routes.authorProfile(myUserId)) { launchSingleTop = true }
-                                        }
-                                    }
-                                )
-                            }
-
-                            if (collapsibleDock && dockProgress > 0.02f) {
-                                val fadeColor = MaterialTheme.colorScheme.background
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .fillMaxWidth()
-                                        .height(FloatingBottomBarContentPadding)
-                                        .graphicsLayer { alpha = dockProgress }
-                                        .background(
-                                            Brush.verticalGradient(
-                                                0f to fadeColor.copy(alpha = 0f),
-                                                0.55f to fadeColor.copy(alpha = 0.72f),
-                                                1f to fadeColor.copy(alpha = 0.97f),
-                                            )
-                                        )
-                                )
-                            }
-                        }
-                    }
-                    }
-                }
-            }
-
-            TabQuickMenuOverlay(
-                quickMenuTab = quickMenuTab,
-                onDismiss = { quickMenuTab = null },
-                onAction = { target ->
-                    quickMenuTab = null
-                    when (target) {
-                        MainQuickTarget.GLOBAL_SEARCH -> navController.navigate(Routes.GLOBAL_SEARCH)
-                        MainQuickTarget.NOTIFICATIONS -> navController.navigate(Routes.NOTIFICATION_CENTER)
-                        MainQuickTarget.SCAN -> navController.navigate(Routes.SCAN)
-                        MainQuickTarget.MY_QR -> navController.navigate(Routes.MY_QR_CODE)
-                        MainQuickTarget.MOMENTS -> navController.navigate(Routes.MOMENTS)
-                        MainQuickTarget.ACCOUNT_SECURITY -> navController.navigate(Routes.SETTINGS_ACCOUNT_SECURITY)
-                        MainQuickTarget.GENERAL_SETTINGS -> navController.navigate(Routes.SETTINGS_GENERAL)
-                        MainQuickTarget.TAB_CONTACTS -> scope.launch { selectOrScrollTop(MainTab.CONTACTS) }
-                    }
-                }
-            )
-
-            if (dockProgress > 0.01f) {
-                BottomNavBar(
-                    selectedTab = selectedTab,
-                    onTabSelected = selectOrScrollTop,
-                    contactsBadgeCount = contactsBadgeCount,
-                    onTabLongClick = { tab ->
-                        HapticGate.perform(context, haptic, HapticFeedbackType.LongPress)
-                        dockExpanded = true
-                        quickMenuTab = tab
-                    },
-                    onTabLongClickLabel = { longClickActionLabel },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets(0, 0, 0, 0))
-                        .graphicsLayer {
-                            translationY = dockSlideOffsetPx
-                            alpha = dockProgress
-                            val s = 0.95f + 0.05f * dockProgress
-                            scaleX = s
-                            scaleY = s
-                        }
-                )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val widthClass = effectiveWidthClass()
+        // 点击会话：Expanded 走右栏（嵌套图），其余档走顶层全屏路由。
+        val onChatClick: (String) -> Unit = { chatId ->
+            if (widthClass.supportsTwoPane) {
+                detailNavController.navigate(Routes.chatDetailTwoPane(chatId)) { launchSingleTop = true }
+            } else {
+                navController.navigate(Routes.chatDetail(chatId))
             }
         }
+        // 双栏右栏开着会话时，系统返回先关掉右栏会话而不是退出应用。
+        // 状态直接取嵌套图的当前目的地——会话页自己的返回箭头 pop 之后，
+        // 这里也会同步失效，不会出现「按系统返回没反应」。
+        val detailEntry by detailNavController.currentBackStackEntryAsState()
+        val detailHasChat = detailEntry?.destination?.route == Routes.CHAT_DETAIL_TWO_PANE
+        BackHandler(enabled = widthClass.supportsTwoPane && detailHasChat) {
+            detailNavController.popBackStack()
+        }
+
+        if (widthClass == WindowWidthClass.Compact) {
+            // 手机形态：悬浮玻璃底栏 + pager + 长按快捷菜单（改造前逐字保留）
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(dockNestedScrollConnection)
+                        .layerBackdrop(liquidBackdrop)
+                ) {
+                    MainTabPager(
+                        pagerState = pagerState,
+                        saveableStateHolder = saveableStateHolder,
+                        navController = navController,
+                        selectedTab = selectedTab,
+                        onSelectedTabChange = { selectedTab = it },
+                        onChatClick = onChatClick,
+                        scrollToTopTriggers = scrollToTopTriggers,
+                        onNavigateToTab = { selectOrScrollTop(it) },
+                        onSelectionModeChange = { chatSelectionMode = it },
+                        onPendingBadgeCountChange = { contactsBadgeCount = it },
+                        openMissedCallsRequest = openMissedCallsRequest,
+                        userScrollEnabled = selectedTab < MainTab.SETTINGS && !chatSelectionMode,
+                        dockFadeAlpha = if (collapsibleDock) dockProgress else 0f,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                TabQuickMenuOverlay(
+                    quickMenuTab = quickMenuTab,
+                    onDismiss = { quickMenuTab = null },
+                    onAction = { target ->
+                        quickMenuTab = null
+                        when (target) {
+                            MainQuickTarget.GLOBAL_SEARCH -> navController.navigate(Routes.GLOBAL_SEARCH)
+                            MainQuickTarget.NOTIFICATIONS -> navController.navigate(Routes.NOTIFICATION_CENTER)
+                            MainQuickTarget.SCAN -> navController.navigate(Routes.SCAN)
+                            MainQuickTarget.MY_QR -> navController.navigate(Routes.MY_QR_CODE)
+                            MainQuickTarget.MOMENTS -> navController.navigate(Routes.MOMENTS)
+                            MainQuickTarget.ACCOUNT_SECURITY -> navController.navigate(Routes.SETTINGS_ACCOUNT_SECURITY)
+                            MainQuickTarget.GENERAL_SETTINGS -> navController.navigate(Routes.SETTINGS_GENERAL)
+                            MainQuickTarget.TAB_CONTACTS -> scope.launch { selectOrScrollTop(MainTab.CONTACTS) }
+                        }
+                    }
+                )
+
+                if (dockProgress > 0.01f) {
+                    BottomNavBar(
+                        selectedTab = selectedTab,
+                        onTabSelected = selectOrScrollTop,
+                        contactsBadgeCount = contactsBadgeCount,
+                        onTabLongClick = { tab ->
+                            HapticGate.perform(context, haptic, HapticFeedbackType.LongPress)
+                            dockExpanded = true
+                            quickMenuTab = tab
+                        },
+                        onTabLongClickLabel = { longClickActionLabel },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets(0, 0, 0, 0))
+                            .graphicsLayer {
+                                translationY = dockSlideOffsetPx
+                                alpha = dockProgress
+                                val s = 0.95f + 0.05f * dockProgress
+                                scaleX = s
+                                scaleY = s
+                            }
+                    )
+                }
+            }
+        } else {
+            // 宽屏形态：左侧 NavigationRail + （Expanded）双栏
+            AdaptiveShell(
+                widthClass = widthClass,
+                selectedTab = selectedTab,
+                onTabSelected = { selectOrScrollTop(it) },
+                contactsBadgeCount = contactsBadgeCount,
+                listPane = {
+                    MainTabPager(
+                        pagerState = pagerState,
+                        saveableStateHolder = saveableStateHolder,
+                        navController = navController,
+                        selectedTab = selectedTab,
+                        onSelectedTabChange = { selectedTab = it },
+                        onChatClick = onChatClick,
+                        scrollToTopTriggers = scrollToTopTriggers,
+                        onNavigateToTab = { selectOrScrollTop(it) },
+                        onSelectionModeChange = { chatSelectionMode = it },
+                        onPendingBadgeCountChange = { contactsBadgeCount = it },
+                        openMissedCallsRequest = openMissedCallsRequest,
+                        // 宽屏用 rail 切 Tab，不再让内容横向滑动（滑动手势留给分隔条）
+                        userScrollEnabled = false,
+                        // 宽屏没有底部 dock，不需要渐隐遮罩
+                        dockFadeAlpha = 0f,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(liquidBackdrop),
+                    )
+                },
+                detailPane = {
+                    TwoPaneDetailHost(
+                        detailNavController = detailNavController,
+                        parentNavController = navController,
+                    )
+                },
+            )
+        }
+    }
     }
 }

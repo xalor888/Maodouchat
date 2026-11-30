@@ -1,19 +1,14 @@
 package com.maodouchat.ui.navigation
 
 import android.net.Uri
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.maodouchat.core.model.ThemeFamily
 import com.maodouchat.ui.screen.chatdetail.AiTasksScreen
-import com.maodouchat.ui.screen.chatdetail.ChatDetailScreen
 import com.maodouchat.ui.screen.chatdetail.GroupDetailScreen
 import com.maodouchat.ui.screen.chatdetail.GroupDetailViewModel
 import com.maodouchat.ui.screen.chatdetail.GroupEditScreen
@@ -35,63 +30,8 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
         )
     ) { entry ->
         val chatIdArg = Uri.decode(entry.arguments?.getString("chatId") ?: "")
-        val bubbleCtx = LocalContext.current
-        val bubbleIsDark = com.maodouchat.ui.theme.LocalDarkTheme.current
-        val themeSentSpec = com.maodouchat.ui.theme.LocalSentBubbleSpec.current
-        // 9.207：外观版本号驱动重算——设置页改气泡色/圆角后返回聊天页即时生效
-        val appearanceVersion by com.maodouchat.util.ChatAppearancePreferences.appearanceVersion.collectAsState()
-        val sentColors = remember(chatIdArg, themeSentSpec, bubbleIsDark, appearanceVersion) {
-            val id = com.maodouchat.util.ChatAppearancePreferences.getBubbleColor(bubbleCtx)
-            val userColor = if (bubbleIsDark) com.maodouchat.theme.ChatBubbleColorPalette.dark(id)
-            else com.maodouchat.theme.ChatBubbleColorPalette.light(id)
-            val customized = com.maodouchat.util.ChatAppearancePreferences.hasCustomBubbleColor(bubbleCtx)
-            com.maodouchat.ui.theme.resolveSentBubble(themeSentSpec, customized, userColor)
-        }
-        val themeFamily = ThemeFamily.normalize(
-            com.maodouchat.util.ThemePreferences.family.collectAsState().value
-        )
-        val bubbleShapes = remember(chatIdArg, appearanceVersion, themeFamily) {
-            com.maodouchat.ui.theme.bubbleShapesFor(
-                com.maodouchat.util.ChatAppearancePreferences.getBubbleShape(bubbleCtx),
-                themeFamily,
-            )
-        }
-        androidx.compose.runtime.CompositionLocalProvider(
-            com.maodouchat.ui.theme.LocalChatBubbleColor provides sentColors.bubble,
-            com.maodouchat.ui.theme.LocalSentBubbleContent provides sentColors.content,
-            com.maodouchat.ui.theme.LocalSentBubbleContentSecondary provides sentColors.contentSecondary,
-            com.maodouchat.ui.theme.LocalBubbleShapes provides bubbleShapes
-        ) {
-            ChatDetailScreen(
-                onBack = {
-                    if (!navController.popBackStack(Routes.MAIN, inclusive = false)) {
-                        navController.navigate(Routes.MAIN) { launchSingleTop = true }
-                    }
-                },
-                onVoiceCall = { contactId, contactName ->
-                    navController.navigate(Routes.call(contactId, contactName, "AUDIO"))
-                },
-                onVideoCall = { contactId, contactName ->
-                    navController.navigate(Routes.call(contactId, contactName, "VIDEO"))
-                },
-                onOpenSecretChat = { secretChatId ->
-                    navController.navigate(Routes.chatDetail(secretChatId)) { launchSingleTop = true }
-                },
-                onOpenGroupDetail = { chatId -> navController.navigate(Routes.groupDetail(chatId)) },
-                onOpenStarredMessages = { chatId -> navController.navigate(Routes.starredMessages(chatId)) },
-                onOpenMediaCenter = { chatId -> navController.navigate(Routes.mediaCenter(chatId)) },
-                onOpenAiTasks = { chatId -> navController.navigate(Routes.aiTasks(chatId)) },
-                // 9.3xx：真实群功能页
-                onOpenGroupPoll = { chatId -> navController.navigate(Routes.groupPoll(chatId)) },
-                onOpenGroupCheckin = { chatId -> navController.navigate(Routes.groupCheckin(chatId)) },
-                onOpenGroupChain = { chatId -> navController.navigate(Routes.groupChain(chatId)) },
-                onOpenGroupPk = { chatId -> navController.navigate(Routes.groupPk(chatId)) },
-                // 1.17：点击消息内名片 → 打开该用户资料
-                onOpenProfile = { userId -> navController.navigate(Routes.authorProfile(userId)) },
-                // 1.29：通话记录
-                onOpenCallHistory = { navController.navigate(Routes.CALL_HISTORY) }
-            )
-        }
+        // 宽度分级接线：手机整屏、平板双栏（与主容器共用同一套宽屏外壳）。
+        AdaptiveChatDetailDestination(chatId = chatIdArg, navController = navController)
     }
 
     composable(

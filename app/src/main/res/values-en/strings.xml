@@ -2629,6 +2629,7 @@
     <string name="announcement_level_info">Notice</string>
     <!-- B5 block · adaptive two-pane layout (AdaptiveLayout), 2026-08-01 -->
     <string name="two_pane_empty_hint">Select a conversation to start chatting</string>
+    <string name="two_pane_empty_title">No conversation selected</string>
 
     <!-- B2 block · secret-chat leak-prevention extension (Surface #71–#78), 2026-08-01 -->
     <string name="secret_screenshot_burn_title">Burn on screenshot</string>
