@@ -35,7 +35,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouChip
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -62,7 +65,6 @@ import com.maodouchat.R
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SearchHighlightAccent
@@ -141,21 +143,27 @@ fun MomentsScreen(
         if (publicPosts.isEmpty()) {
             val loadError = state.feedErrorMessage ?: state.errorMessage
             if (!loadError.isNullOrBlank()) {
-                EmptyState(
+                MaodouEmptyState(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    type = EmptyStateType.NETWORK_ERROR,
                     title = stringResource(R.string.explore_posts_load_failed),
-                    subtitle = loadError,
-                    actionText = stringResource(R.string.empty_state_retry),
-                    onAction = { viewModel.refresh() }
+                    message = loadError,
+                    icon = { ExploreEmptyStateIcon(EmptyStateType.NETWORK_ERROR) },
+                    action = {
+                        MaodouButton(onClick = { viewModel.refresh() }, style = MaodouButtonStyle.Tonal) {
+                            Text(stringResource(R.string.empty_state_retry))
+                        }
+                    }
                 )
             } else {
-                EmptyState(
+                MaodouEmptyState(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    type = EmptyStateType.MOMENTS,
                     title = stringResource(R.string.explore_moments_empty),
-                    actionText = stringResource(R.string.common_refresh),
-                    onAction = { viewModel.refresh() }
+                    icon = { ExploreEmptyStateIcon(EmptyStateType.MOMENTS) },
+                    action = {
+                        MaodouButton(onClick = { viewModel.refresh() }, style = MaodouButtonStyle.Tonal) {
+                            Text(stringResource(R.string.common_refresh))
+                        }
+                    }
                 )
             }
             return@Scaffold
@@ -193,13 +201,19 @@ fun MomentsScreen(
                 }
                 if (filteredMoments.isEmpty()) {
                     item(key = "moments_search_empty", contentType = "empty") {
-                        EmptyState(
-                            type = EmptyStateType.SEARCH,
+                        MaodouEmptyState(
                             title = stringResource(R.string.explore_feed_search_empty),
-                            actionText = stringResource(R.string.common_clear),
-                            onAction = {
-                                momentsSearch = ""
-                                momentsOnlyMedia = false
+                            icon = { ExploreEmptyStateIcon(EmptyStateType.SEARCH) },
+                            action = {
+                                MaodouButton(
+                                    onClick = {
+                                        momentsSearch = ""
+                                        momentsOnlyMedia = false
+                                    },
+                                    style = MaodouButtonStyle.Tonal
+                                ) {
+                                    Text(stringResource(R.string.common_clear))
+                                }
                             },
                             modifier = Modifier.fillMaxWidth()
                         )

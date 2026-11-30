@@ -1,6 +1,9 @@
 package com.maodouchat.ui.screen.explore
 
 import androidx.compose.foundation.background
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 
 import androidx.compose.foundation.clickable
@@ -59,7 +62,6 @@ import com.maodouchat.domain.contacts.UserIdDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreFeedFilterPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.LikeAccent
@@ -212,11 +214,17 @@ fun AuthorProfileScreen(
                 }
                 if (filteredAuthorPosts.isEmpty()) {
                     item(key = "author_post_search_empty", contentType = "empty") {
-                        EmptyState(
-                            type = EmptyStateType.SEARCH,
+                        MaodouEmptyState(
                             title = stringResource(R.string.explore_author_search_empty),
-                            actionText = stringResource(R.string.common_clear),
-                            onAction = { authorPostSearch = "" },
+                            icon = { ExploreEmptyStateIcon(EmptyStateType.SEARCH) },
+                            action = {
+                                MaodouButton(
+                                    onClick = { authorPostSearch = "" },
+                                    style = MaodouButtonStyle.Tonal
+                                ) {
+                                    Text(stringResource(R.string.common_clear))
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

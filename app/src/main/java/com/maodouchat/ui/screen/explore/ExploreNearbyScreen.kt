@@ -1,7 +1,10 @@
 package com.maodouchat.ui.screen.explore
 
 import android.Manifest
+import com.maodouchat.ui.component.mochi.MaodouButton
+import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouChip
+import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.component.mochi.MaodouSwitch
 
@@ -59,7 +62,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.core.model.User
-import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.domain.contacts.NearbyPolicy
@@ -274,33 +276,42 @@ fun NearbyScreen(
                         }
                         !state.isSharing -> {
                             // 8.52 UX：未开启分享时给出引导与直接开启动作（此前只有孤零图标）
-                            EmptyState(
-                                type = EmptyStateType.GENERIC,
+                            MaodouEmptyState(
                                 title = stringResource(R.string.explore_nearby_disabled),
-                                subtitle = stringResource(R.string.explore_nearby_disabled_hint),
-                                actionText = stringResource(R.string.explore_nearby_enable),
-                                onAction = {
-                                    if (com.maodouchat.util.LocationProvider.hasLocationPermission(context)) {
-                                        viewModel.enableSharing()
-                                    } else {
-                                        locationPermissionLauncher.launch(
-                                            arrayOf(
-                                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                                Manifest.permission.ACCESS_COARSE_LOCATION
-                                            )
-                                        )
+                                message = stringResource(R.string.explore_nearby_disabled_hint),
+                                icon = { ExploreEmptyStateIcon(EmptyStateType.GENERIC) },
+                                action = {
+                                    MaodouButton(
+                                        onClick = {
+                                            if (com.maodouchat.util.LocationProvider.hasLocationPermission(context)) {
+                                                viewModel.enableSharing()
+                                            } else {
+                                                locationPermissionLauncher.launch(
+                                                    arrayOf(
+                                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        style = MaodouButtonStyle.Tonal
+                                    ) {
+                                        Text(stringResource(R.string.explore_nearby_enable))
                                     }
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
                         state.items.isEmpty() -> {
-                            EmptyState(
+                            MaodouEmptyState(
                                 modifier = Modifier.fillMaxSize(),
-                                type = EmptyStateType.GENERIC,
                                 title = stringResource(R.string.explore_nearby_empty),
-                                actionText = stringResource(R.string.common_refresh),
-                                onAction = { viewModel.refresh() }
+                                icon = { ExploreEmptyStateIcon(EmptyStateType.GENERIC) },
+                                action = {
+                                    MaodouButton(onClick = { viewModel.refresh() }, style = MaodouButtonStyle.Tonal) {
+                                        Text(stringResource(R.string.common_refresh))
+                                    }
+                                }
                             )
                         }
                         else -> {
@@ -320,11 +331,17 @@ fun NearbyScreen(
                                     )
                                 }
                                 if (filteredPeople.isEmpty()) {
-                                    EmptyState(
-                                        type = EmptyStateType.SEARCH,
+                                    MaodouEmptyState(
                                         title = stringResource(R.string.explore_nearby_search_empty),
-                                        actionText = stringResource(R.string.common_clear),
-                                        onAction = { nearbySearch = "" },
+                                        icon = { ExploreEmptyStateIcon(EmptyStateType.SEARCH) },
+                                        action = {
+                                            MaodouButton(
+                                                onClick = { nearbySearch = "" },
+                                                style = MaodouButtonStyle.Tonal
+                                            ) {
+                                                Text(stringResource(R.string.common_clear))
+                                            }
+                                        },
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
