@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.maodouchat.server.repository.DEVICE_STATUS_PENDING
 import com.maodouchat.server.repository.PreKeyUpload
@@ -35,7 +36,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `identity mismatch records security event and revokes the contending session`() {
+    fun `identity mismatch records security event and releases the slot without revoking the session`() {
         setupDb()
         insertSession(id = "occupying-session", deviceId = 7)
         val repository = SignalKeyRepository()
@@ -59,7 +60,9 @@ class SignalKeyUploadRepositoryTest {
             assertEquals(1, events.size)
             assertEquals(USER_ID, events.single()[com.maodouchat.server.db.ModerationAuditLog.userId])
             val session = AuthSessions.selectAll().where { AuthSessions.id eq "contending-session" }.single()
-            assertTrue(session[AuthSessions.revokedAt] != null)
+            // W26：单次身份不一致**不再**吊销会话——吊销会堵死客户端的换槽自愈路径，
+            // 一次不一致会被放大成「整台设备登出 + 后续全部 401」的 401 风暴。
+            assertNull(session[AuthSessions.revokedAt])
             val occupying = AuthSessions.selectAll().where { AuthSessions.id eq "occupying-session" }.single()
             assertEquals(null, occupying[AuthSessions.revokedAt])
         }
@@ -102,7 +105,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `bound session with a different identity is a session conflict`() {
+    fun `bound session with a different identity gets an identity mismatch and keeps its session`() {
         setupDb()
         insertSession(id = "bound-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -112,9 +115,14 @@ class SignalKeyUploadRepositoryTest {
         )
 
         assertEquals(
-            UploadKeyPackageResult.SESSION_CONFLICT,
+            UploadKeyPackageResult.DEVICE_IDENTITY_MISMATCH,
             upload(repository, "bound-session", 7, newIdentity()),
         )
+        transaction {
+            val session = AuthSessions.selectAll().where { AuthSessions.id eq "bound-session" }.single()
+            assertNull(session[AuthSessions.revokedAt])
+            assertNull(session[AuthSessions.signalDeviceId], "槽位绑定必须释放，客户端才能换槽自愈")
+        }
     }
 
     @Test

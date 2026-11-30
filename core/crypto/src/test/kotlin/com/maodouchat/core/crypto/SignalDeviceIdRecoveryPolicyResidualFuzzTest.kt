@@ -89,7 +89,8 @@ private fun sdirCodeOracle148(chain: List<Pair<Char, String?>>): String? {
 
 private fun sdirInvalidatesOracle148(chain: List<Pair<Char, String?>>): Boolean {
     if (chain.firstOrNull()?.first == 'I') return true
-    return sdirCodeOracle148(chain) in setOf("DEVICE_IDENTITY_MISMATCH", "DEVICE_SESSION_CONFLICT")
+    // W26：DEVICE_SESSION_CONFLICT 不再清本地加密库（改走换槽自愈）。
+    return sdirCodeOracle148(chain) == "DEVICE_IDENTITY_MISMATCH"
 }
 
 private fun sdirMarkerOracle148(value: String?): Boolean = value != null
@@ -97,6 +98,7 @@ private fun sdirMarkerOracle148(value: String?): Boolean = value != null
 private fun sdirMayReallocOracle148(restored: Boolean, chain: List<Pair<Char, String?>>): Boolean =
     when (sdirCodeOracle148(chain)) {
         "DEVICE_IDENTITY_MISMATCH" -> true
+        "DEVICE_SESSION_CONFLICT" -> true
         "DEVICE_ID_CONFLICT" -> !restored
         else -> false
     }
@@ -106,6 +108,14 @@ private fun sdirMayRealloc1Oracle148(restored: Boolean): Boolean = !restored
 private fun sdirShouldReallocOracle148(chain: List<Pair<Char, String?>>, restored: Boolean, attempt: Int, maxAttempts: Int): Boolean =
     sdirMayReallocOracle148(restored, chain) &&
         sdirCodeOracle148(chain) == "DEVICE_IDENTITY_MISMATCH" &&
+        attempt >= 0 &&
+        maxAttempts > 0 &&
+        attempt < maxAttempts - 1
+
+/** W26：换槽自愈覆盖身份不一致**与**会话槽位冲突两种码。 */
+private fun sdirShouldReallocSlotOracle148(chain: List<Pair<Char, String?>>, restored: Boolean, attempt: Int, maxAttempts: Int): Boolean =
+    sdirMayReallocOracle148(restored, chain) &&
+        sdirCodeOracle148(chain) in setOf("DEVICE_IDENTITY_MISMATCH", "DEVICE_SESSION_CONFLICT") &&
         attempt >= 0 &&
         maxAttempts > 0 &&
         attempt < maxAttempts - 1
@@ -153,7 +163,8 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null)))
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null, 'S' to "OTHER")))
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
-        assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('A' to "DEVICE_SESSION_CONFLICT")))
+        // W26：会话槽位冲突不再清本地加密库——改走换槽自愈。
+        assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('A' to "DEVICE_SESSION_CONFLICT")))
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('O' to null, 'S' to "DEVICE_IDENTITY_MISMATCH")))
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('S' to "DEVICE_ID_CONFLICT")))
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('S' to "OTHER")))
@@ -177,6 +188,9 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
         // restored identity pinned; anything else never moves.
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
+        // W26：会话槽位冲突也允许换槽。
+        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
+        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_ID_CONFLICT")))
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_ID_CONFLICT")))
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "OTHER")))
@@ -254,6 +268,10 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
                         sdirShouldReallocOracle148(chain, restored, attempt, max),
                         SignalDeviceIdRecoveryPolicy.shouldReallocateForIdentityMismatch(chainOf148(*chain.toTypedArray()), restored, attempt, max),
                     )
+                    assertEquals(
+                        sdirShouldReallocSlotOracle148(chain, restored, attempt, max),
+                        SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(chainOf148(*chain.toTypedArray()), restored, attempt, max),
+                    )
                 }
                 else -> {
                     val chain = genSdirChain148(rnd)
@@ -311,6 +329,15 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
                 assertEquals(
                     sdirMayReallocOracle148(restored, chain),
                     SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(restored, chainOf148(*chain.toTypedArray())),
+                )
+                assertEquals(
+                    sdirShouldReallocSlotOracle148(chain, restored, attempt = 0, maxAttempts = 4),
+                    SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
+                        chainOf148(*chain.toTypedArray()),
+                        restored,
+                        attempt = 0,
+                        maxAttempts = 4,
+                    ),
                 )
             }
         }

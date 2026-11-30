@@ -118,7 +118,7 @@ internal class SignalDeviceIdCoordinator(
                     continue
                 }
 
-                if (!SignalDeviceIdRecoveryPolicy.shouldReallocateForIdentityMismatch(
+                if (!SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
                         error,
                         context.identityRestoredFromStore,
                         attempt,
