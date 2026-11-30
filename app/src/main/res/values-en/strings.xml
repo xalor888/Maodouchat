@@ -575,6 +575,7 @@
     <string name="chat_message_info_forwarded_from">Forwarded from</string>
     <string name="chat_message_info_reply_to">Reply to</string>
     <string name="chat_message_info_id">Message ID</string>
+    <string name="chat_message_info_you">You</string>
     <string name="chat_ai_section_context">AI</string>
     <string name="chat_ai_entry_primary_hint">Main entry: rewrite / summarize / smart replies</string>
     <string name="chat_ai_entry_context_hint">Long-press: translate / transcribe / analyze</string>

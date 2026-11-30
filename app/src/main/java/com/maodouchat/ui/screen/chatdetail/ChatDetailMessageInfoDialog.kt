@@ -28,10 +28,12 @@ import com.maodouchat.ui.theme.LocalChatPalette
 internal fun ChatDetailMessageInfoDialog(
     message: Message,
     senderName: String?,
+    isOwn: Boolean,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val copiedMsg = stringResource(R.string.chat_copied)
+    val copyMessageIdLabel = stringResource(R.string.chat_copy_message_id)
     val meta = message.parsedMeta()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -40,7 +42,8 @@ internal fun ChatDetailMessageInfoDialog(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 InfoRow(
                     stringResource(R.string.chat_message_info_sender),
-                    senderName?.takeIf(String::isNotBlank) ?: message.senderId
+                    if (isOwn) stringResource(R.string.chat_message_info_you)
+                    else senderName?.takeIf(String::isNotBlank) ?: message.senderId
                 )
                 InfoRow(stringResource(R.string.chat_message_info_sent_at), formatDateTime(context, message.timestamp))
                 message.editedAt?.let {
@@ -57,7 +60,7 @@ internal fun ChatDetailMessageInfoDialog(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(
-                            ClipData.newPlainText(context.getString(R.string.chat_copy_message_id), message.id)
+                            ClipData.newPlainText(copyMessageIdLabel, message.id)
                         )
                         Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
                     },

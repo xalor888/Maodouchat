@@ -560,6 +560,7 @@
     <string name="chat_message_info_forwarded_from">转发来源</string>
     <string name="chat_message_info_reply_to">回复消息</string>
     <string name="chat_message_info_id">消息 ID</string>
+    <string name="chat_message_info_you">你</string>
     <string name="chat_ai_section_context">AI</string>
     <string name="chat_ai_entry_primary_hint">主入口：改写 / 总结 / 智能回复</string>
     <string name="chat_ai_entry_context_hint">长按消息：翻译 / 转写 / 理解</string>

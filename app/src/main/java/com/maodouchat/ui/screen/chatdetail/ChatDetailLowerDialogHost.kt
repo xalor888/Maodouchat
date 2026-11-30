@@ -114,6 +114,7 @@ internal fun ChatDetailLowerDialogHost(
         ChatDetailMessageInfoDialog(
             message = message,
             senderName = resolveSenderName(message),
+            isOwn = message.senderId == state.currentUserId,
             onDismiss = { messageActions.messageToInfo = null },
         )
     }
