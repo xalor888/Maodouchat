@@ -32,11 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.data.repository.GroupPollNetworkRepository
 import com.maodouchat.R
 import com.maodouchat.session.CurrentSession
-import com.maodouchat.ui.theme.LocalSentBubbleContent
-import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
-import com.maodouchat.ui.theme.OnSurface
-import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -105,10 +100,11 @@ internal fun InteractivePollCard(
         loading = false
     }
 
-    val titleColor = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
-    val subColor = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
-    val chipBg = if (isOwnMessage) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
-    val selectedBg = if (isOwnMessage) Color.White.copy(alpha = 0.28f) else Primary.copy(alpha = 0.16f)
+    val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
+    val titleColor = tokens.primaryText
+    val subColor = tokens.secondaryText
+    val chipBg = tokens.quoteBackground
+    val selectedBg = if (tokens.isDarkContainer) Color.White.copy(alpha = 0.24f) else tokens.accentColor.copy(alpha = 0.16f)
     val maxCount = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -169,7 +165,7 @@ internal fun InteractivePollCard(
                             modifier = Modifier
                                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                                 .height(4.dp)
-                                .background(if (isOwnMessage) Color.White.copy(alpha = 0.7f) else Primary)
+                                .background(tokens.accentColor)
                         )
                     }
                 }

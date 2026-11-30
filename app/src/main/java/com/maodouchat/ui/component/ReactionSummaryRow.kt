@@ -17,10 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ReactionSummaryPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.LocalSentBubbleContent
-import com.maodouchat.ui.theme.OnSurface
-import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 
 @Composable
 internal fun ReactionSummaryRow(
@@ -30,6 +26,7 @@ internal fun ReactionSummaryRow(
     onReactionClick: ((String) -> Unit)? = null
 ) {
     val palette = LocalChatPalette.current
+    val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
     if (message.reactions.isEmpty()) return
     val summary = remember(message.reactions, currentUserId) {
         ReactionSummaryPolicy.summarize(message.reactions, currentUserId)
@@ -45,13 +42,13 @@ internal fun ReactionSummaryRow(
             Text(
                 text = "${group.emoji} ${group.reactions.size}",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (reactedByMe) Primary else if (isOwnMessage) LocalSentBubbleContent.current else OnSurface,
+                color = if (reactedByMe) tokens.accentColor else tokens.primaryText,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .background(
                         when {
-                            reactedByMe -> Primary.copy(alpha = 0.14f)
-                            isOwnMessage -> Color.White.copy(alpha = 0.18f)
+                            reactedByMe -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                            isOwnMessage -> tokens.chipBackground
                             else -> palette.chatInputBackground
                         }
                     )
@@ -69,11 +66,11 @@ internal fun ReactionSummaryRow(
             Text(
                 text = "+$overflow",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isOwnMessage) LocalSentBubbleContent.current else TextHint,
+                color = tokens.secondaryText,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .background(
-                        if (isOwnMessage) Color.White.copy(alpha = 0.18f)
+                        if (isOwnMessage) tokens.chipBackground
                         else palette.chatInputBackground
                     )
                     .padding(horizontal = 7.dp, vertical = 3.dp)

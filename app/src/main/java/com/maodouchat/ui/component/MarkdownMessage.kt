@@ -20,8 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.domain.messaging.MdBlock
 import com.maodouchat.domain.messaging.parseMarkdownBlocks
-import com.maodouchat.ui.theme.LocalSentBubbleContent
-import com.maodouchat.ui.theme.OnSurface
 
 /**
  * Lightweight chat Markdown subset:
@@ -37,8 +35,10 @@ fun MarkdownMessageContent(
     onLinkClick: (String) -> Unit = {},
     allowSelection: Boolean = true
 ) {
-    val bodyColor = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
-    val codeBg = if (isOwnMessage) LocalSentBubbleContent.current.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.08f)
+    val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
+    val bodyColor = tokens.primaryText
+    val codeBg = tokens.codeBackground
+    val linkColor = tokens.linkColor
     val blocks = remember(text) { parseMarkdownBlocks(text) }
     Column(modifier = modifier) {
         blocks.forEach { block ->
@@ -98,7 +98,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.Quote -> {
                     Text(
-                        text = inlineMarkdown(block.text, bodyColor, onLinkClick),
+                        text = inlineMarkdown(block.text, bodyColor, onLinkClick, linkColor),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             lineHeight = 22.sp,
                             fontStyle = FontStyle.Italic
@@ -113,7 +113,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.Heading -> {
                     Text(
-                        text = inlineMarkdown(block.text, bodyColor, onLinkClick),
+                        text = inlineMarkdown(block.text, bodyColor, onLinkClick, linkColor),
                         style = when (block.level) {
                             1 -> MaterialTheme.typography.titleLarge
                             2 -> MaterialTheme.typography.titleMedium
@@ -133,7 +133,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.Paragraph -> {
                     Text(
-                        text = inlineMarkdown(block.text, bodyColor, onLinkClick),
+                        text = inlineMarkdown(block.text, bodyColor, onLinkClick, linkColor),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
                         color = bodyColor
                     )

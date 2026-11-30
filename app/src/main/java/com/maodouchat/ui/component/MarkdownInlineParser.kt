@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 
 /** Markdown 行内渲染：手写字符扫描器。（从 MarkdownParser 拆出） */
 
-internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String) -> Unit = {}) = buildAnnotatedString {
+internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String) -> Unit = {}, linkColor: Color = Color(0xFF0B57D0)) = buildAnnotatedString {
     // Patterns: **bold**, *italic*, ~~strike~~, `code`, [label](url), ||spoiler||, __underline__, ==mark==, bare URLs
     var i = 0
     val s = text
@@ -775,7 +775,7 @@ internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String
                     ) {
                         withStyle(
                             SpanStyle(
-                                color = Color(0xFF64B5F6),
+                                color = linkColor,
                                 textDecoration = TextDecoration.Underline,
                                 fontWeight = FontWeight.Medium
                             )
@@ -817,7 +817,7 @@ internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String
                     ) {
                         withStyle(
                             SpanStyle(
-                                color = baseColor.copy(alpha = 0.95f),
+                                color = linkColor,
                                 textDecoration = TextDecoration.Underline
                             )
                         ) {

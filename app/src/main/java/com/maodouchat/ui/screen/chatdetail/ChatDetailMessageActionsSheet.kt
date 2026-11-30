@@ -117,21 +117,6 @@ internal fun ChatDetailMessageActionsSheet(
                         chatClipboardTranscriptLabel = chatClipboardTranscriptLabel,
                         onMessageToActions = onMessageToActions,
                     )
-                    ChatDetailMessageCopyActions(
-                        message = message,
-                        state = state,
-                        context = context,
-                        senderName = senderName,
-                        voiceTranscript = voiceTranscript,
-                        displayedTranslation = displayedTranslation,
-                        chatCopiedMsg = chatCopiedMsg,
-                        chatTranslationCopiedMsg = chatTranslationCopiedMsg,
-                        chatTranscriptCopiedMsg = chatTranscriptCopiedMsg,
-                        chatClipboardMessageLabel = chatClipboardMessageLabel,
-                        chatClipboardTranslationLabel = chatClipboardTranslationLabel,
-                        chatClipboardTranscriptLabel = chatClipboardTranscriptLabel,
-                        onMessageToActions = onMessageToActions,
-                    )
                     ChatDetailMessageAiActions(
                         message = message,
                         state = state,

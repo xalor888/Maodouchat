@@ -23,11 +23,6 @@ import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.LocalSentBubbleContent
-import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
-import com.maodouchat.ui.theme.OnSurface
-import com.maodouchat.ui.theme.TextHint
-import com.maodouchat.ui.theme.TextSecondary
 import com.maodouchat.domain.messaging.LinkPreviewPolicy
 import com.maodouchat.domain.messaging.Preview
 
@@ -45,9 +40,10 @@ internal fun LinkPreviewCard(
     } else {
         palette.chatInputBackground
     }
-    val titleColor = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
-    val descColor = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextSecondary
-    val hostColor = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+    val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
+    val titleColor = tokens.primaryText
+    val descColor = tokens.secondaryText
+    val hostColor = tokens.linkColor
     val site = preview.siteName?.takeIf { it.isNotBlank() }
         ?: LinkPreviewPolicy.displayHost(preview.url)
 

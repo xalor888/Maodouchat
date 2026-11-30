@@ -2688,4 +2688,8 @@
     <string name="push_keepalive_channel_desc">保持连接以接收新消息</string>
     <string name="push_keepalive_notification_title">推送服务运行中</string>
     <string name="push_keepalive_notification_text">保持连接以接收新消息</string>
+    <string name="chat_editing_bar">正在编辑消息</string>
+    <string name="media_gallery_counter">%1$d / %2$d</string>
+    <string name="chat_silent_active">静默发送中</string>
+    <string name="chat_read_by_count">%1$d 人已读</string>
 </resources>
