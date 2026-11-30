@@ -10,11 +10,26 @@
 - 覆盖：**6 / 12 个功能簇**（登录、会话列表、聊天详情、群聊、设置、搜索）；实际点测 **约 78 个功能点**
 - 待测范围（`docs/feature-inventory.md` 中标注「完整 / 基本完整」的条目）：**约 178 条**（172 条「完整」+ 3 条「基本完整」+ 3 条「完整*」）
 - 确认缺陷：**10 条**（P0 崩溃/数据丢失 3 条、P1 主路径不可用 3 条、P2 体验缺陷 4 条）
-- 修复进度：**4 条已修**（D4 / D7 / D8 / D9，均已合并到 main），**6 条未修**（D1 / D2 / D3 / D5 / D6 / D10）
+- 修复进度（**2026-12-01 00:55 复核后更新**）：**10 条全部已修**，均已合并到 main。
+  - D1 → 输入栏 modifier 丢失（`ChatDetailComposerInput.kt:102` 已用 `modifier = modifier`）
+  - D2 + D3 → PR #2303（`d9ec01306`）一次性修掉「错误码泄漏」与「PNG/WebP 被拒」
+  - D4 → PR #2300（`9e921e99f`）
+  - D5 → PR #2301（`d4e071614`）深色判定改 `LocalDarkTheme.current`；拖拽改
+    `draggable(startDragImmediately = true)`（`ThemeWorkbenchWidgets.kt:124`），父级 `verticalScroll` 抢不到手势
+  - D6 → PR #2301（`d4e071614`）隐私弹窗改用 `SettingsSegmentedRow`（等宽 `weight(1f)` + `maxLines=1`）
+  - D7 → PR #2297（`f2244df52`）
+  - D8 + D9 → PR #2300（`9e921e99f`）
+  - D10 → PR #2306（`c489568b7`）新增 `DeviceRegistryReset.kt` + `SignalKeyDeviceResetRoutes.kt`（用户主动放弃旧身份的唯一出路）
+  - 复核方法：逐条读 `origin/main` 当前源码确认修复点仍在，不是只看 PR 标题
 - 存疑：**2 条**（复现不稳定，未计入主清单）
 - 未覆盖：6 个功能簇（通话、群玩、AI、锁屏/密聊、通讯录交互、发现），原因见文末
 
-**最重要的三条**：输入栏的发送/表情/AI 按钮在真机上被完全挤出屏幕（D1，可用「回车发送」绕行）；任何 E2EE 发送失败时把内部错误码 `signal_local_crypto_not_ready` 直接当用户可见文案（D2）；单设备用户重装 App 后账号永久失去加密能力且无恢复入口（D10，API 级复现）。
+**历史最重要的三条（均已修复，保留作背景）**：输入栏按钮被挤出屏幕（D1）、E2EE 失败时泄漏内部错误码（D2）、
+单设备用户重装后永久失去加密能力（D10）。三条都在 2026-11-30 当天修复并合并。
+
+> ⚠️ **本文档的正文条目是 2026-11-30 的原始审计快照，未逐条改写。**
+> 判断某条是否仍未修时，**以本条摘要 + `git log` 为准**，不要只读下面的正文。
+> 本文档的「未覆盖」6 个功能簇已于 2026-12-01 01:00 派 worker 补测（`/tmp/md/qa/w32/`）。
 
 ---
 
@@ -25,6 +40,7 @@
 #### D1 · 聊天输入栏的发送 / 表情 / AI 按钮被挤出屏幕，真机上无法点击发送
 
 - **严重度**：P0 · 功能完全不可用（主路径「发文本消息」只能靠「回车发送」开关绕行）
+✅ **已修复** — `ChatDetailComposerInput.kt:102` 已改用传入的 `modifier = modifier`（D1 根因是声明了形参却写成字面量 `Modifier`，导致调用方的 `Modifier.weight(1f)` 被丢弃）
 - **位置**：`app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailComposerInput.kt:55-60`（声明了 `modifier` 形参但未使用，第 60 行写成字面量 `Modifier`）；调用方 `app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailComposerMainRow.kt:117` 传入的 `Modifier.weight(1f)` 被丢弃
 - **复现**：
   1. 打开任一单聊（例：Chats → `Alice Test`）
@@ -38,6 +54,7 @@
 #### D2 · 发送失败时把内部错误码 `signal_local_crypto_not_ready` 直接展示给用户，且无任何补救入口
 
 - **严重度**：P0 · 功能完全不可用（单聊与群聊的 E2EE 发送全部失败且无自助恢复路径）
+✅ **已修复** — PR #2303（`d9ec01306`）发送失败不再把 `result.error.message` 当用户文案，改走 `sendRejectMessage(decision.reason)` 的用户可读映射
 - **位置**：`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatComposerSendController.kt:157`
   `groupEncryptionWarning = result.error.message?.take(120) ?: text(sendFailedRes)`
 - **复现**：
@@ -54,6 +71,7 @@
 #### D10 · 单设备用户重装 App 后永久失去加密能力（身份死锁）
 
 - **严重度**：P0 · 数据丢失 + 功能完全不可用（旧 identity 私钥随重装丢失，且账号再也无法产生任何可用的 E2EE 身份）
+✅ **已修复** — PR #2306（`c489568b7`）：新增 `DeviceRegistry.resetDeviceIdentity()` + `SignalKeyDeviceResetRoutes.kt`，密码/验证码二次确认后可主动清空旧身份（`LAST_CONFIRMED` 保护不被绕过，是互补关系）
 - **位置**（三处策略叠加，缺一条账号级重置路径）：
   - `server/src/main/kotlin/com/maodouchat/server/repository/DeviceRegistryConfirmation.kt:37`（`if (deviceId == approverDeviceId)` → 自批一律拒绝）
   - `server/src/main/kotlin/com/maodouchat/server/repository/DeviceRegistryLifecycle.kt:58`（`LAST_CONFIRMED`：最后一个已确认设备删不掉）
@@ -75,6 +93,7 @@
 #### D3 · 发送 PNG 图片被拒：「The file content does not match the selected media type」
 
 - **严重度**：P1 · 主路径不可用（相册里最常见的截图格式 PNG 完全无法发送）
+✅ **已修复** — PR #2303（`d9ec01306`）`AttachmentContentPolicy.kt` 的 IMAGE 分支已接受 JPEG + PNG 签名 + WebP（RIFF…WEBP）
 - **位置**：`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/AttachmentContentPolicy.kt:8`
   `MessageType.IMAGE -> header.startsWith(0xFF, 0xD8, 0xFF)` —— **只接受 JPEG**
 - **复现**：
@@ -108,6 +127,7 @@
 #### D5 · 「组件排版工作台」在跟随系统深色时整页白底，且拖拽排序完全不生效
 
 - **严重度**：P1 · 主路径不可用（页面在深色模式下不可读；页面唯一功能「拖拽排序」无效）
+✅ **已修复** — PR #2301（`d4e071614`）：深色判定改 `LocalDarkTheme.current`；拖拽改 `draggable(startDragImmediately = true)`，手柄一按下就消费事件，父级 `verticalScroll` 抢不到手势
 - **位置**：
   - 深色判定：`app/src/main/java/com/maodouchat/ui/screen/settings/ThemeWorkbenchScreen.kt:72` `val isDark = currentMode == "dark"` —— 忽略 `system` / `scheduled`
   - 拖拽阈值：同文件 `:221` `val thresholdPx = 220f`（与 `ThemeWorkbenchWidgets.kt:110` 的 `detectDragGestures` 组合）
@@ -125,6 +145,7 @@
 #### D6 · 隐私对话框「Nobody」选项被挤成两行「Nobod / y」
 
 - **严重度**：P2 · 体验缺陷（选项文字断行，视觉明显异常）
+✅ **已修复** — PR #2301（`d4e071614`）：隐私弹窗改用 `SettingsSegmentedRow`（每段 `weight(1f)` + `maxLines = 1` + 省略号），宽度永远三等分
 - **位置**：`app/src/main/java/com/maodouchat/ui/screen/settings/SettingsPrivacyCluster.kt:65-77`
   `Row(horizontalArrangement = Arrangement.spacedBy(8.dp))` 内三个 `FilterChip`，`label = { Text(label) }` 未限制 `maxLines`
 - **复现**：
