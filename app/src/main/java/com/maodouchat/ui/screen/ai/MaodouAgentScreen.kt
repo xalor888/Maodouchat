@@ -115,7 +115,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
         AgentInputBar(
             running = running,
             hasPending = pending != null,
-            onSend = { MaodouAgentService.send(context, it) }
+            onSend = { MaodouAgentService.send(context, it) }, onStop = { MaodouAgentService.cancelTurn() },
         )
     }
 }

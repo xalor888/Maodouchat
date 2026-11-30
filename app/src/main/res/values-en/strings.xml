@@ -1761,6 +1761,7 @@
     <string name="agent_approve">Approve</string>
     <string name="agent_input_hint">Ask the on-device assistant…</string>
     <string name="agent_send">Send</string>
+    <string name="agent_stop">Stop generating</string>
     <string name="agent_open">Open assistant</string>
     <string name="agent_provider_title">On-device model</string>
     <string name="agent_provider_hint">Model settings stay in encrypted storage on this device and are never sent to Maodou. Supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Chat ciphertext is never sent through Maodou to a model.</string>
