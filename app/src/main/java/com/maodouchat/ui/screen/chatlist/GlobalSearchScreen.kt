@@ -295,7 +295,13 @@ fun GlobalSearchScreen(
                 }
                 GlobalSearchContentKind.ERROR_EMPTY -> { /* 失败横幅已展示，避免误报「无结果」 */ }
                 GlobalSearchContentKind.AI_READY -> GlobalSearchEmpty(stringResource(R.string.global_search_ai_ready))
-                GlobalSearchContentKind.NO_RESULTS -> GlobalSearchEmpty(globalSearchEmptyResultsText(state.filterType))
+                GlobalSearchContentKind.NO_RESULTS -> GlobalSearchEmpty(
+                    message = globalSearchEmptyResultsText(state.filterType),
+                    actionLabel = if (state.filterType == SearchFilterType.ALL) null else stringResource(R.string.search_filter_all),
+                    onAction = if (state.filterType == SearchFilterType.ALL) null else {
+                        { viewModel.setFilterType(SearchFilterType.ALL) }
+                    }
+                )
                 GlobalSearchContentKind.RESULTS -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 20.dp)
