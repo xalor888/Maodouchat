@@ -14,7 +14,9 @@ import com.maodouchat.server.plugins.configureSockets
 import com.maodouchat.server.plugins.configureStatusPages
 import com.maodouchat.server.repository.AnnouncementRepository
 import com.maodouchat.server.repository.ConversationCreationRepository
+import com.maodouchat.server.repository.GroupInvitationRepository
 import com.maodouchat.server.repository.PostRepository
+import com.maodouchat.server.repository.inviteMembers
 import com.maodouchat.server.repository.StarMessageRepository
 import com.maodouchat.server.repository.RateLimitStatsRepository
 import com.maodouchat.server.repository.SignalingRepository
@@ -174,6 +176,49 @@ class PerUserStateIsolationRouteTest {
         // 别人的读不到
         assertTrue(ids.second !in u1Ids, "u1 不应看到 u2 的星标，实际 $u1Ids")
         assertTrue(ids.first !in u2Ids, "u2 不应看到 u1 的星标，实际 $u2Ids")
+    }
+
+    @Test
+    fun `pending group invitations are only visible to owner and admins`() = testApplication {
+        application { moduleUnderTest() }
+        val owner = client.login("alex@example.com")
+        val member = client.login("alice@example.com")
+        val outsider = client.login("bob@example.com")
+
+        val group = ConversationCreationRepository().create(
+            participantIds = listOf("u1", "u2"),
+            isGroup = true,
+            groupName = "invite-privacy",
+            creatorId = "u1",
+        )
+        val invited = GroupInvitationRepository().inviteMembers(
+            chatId = group.id,
+            actorId = "u1",
+            requestedUserIds = listOf("u3"),
+            maxMembers = 100,
+        )
+        assertEquals(
+            com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED,
+            invited.result,
+        )
+
+        suspend fun invitationsFor(token: String) = client.get("/api/chats/${group.id}/invitations") {
+            header(HttpHeaders.Authorization, bearer(token))
+        }
+
+        val ownerResponse = invitationsFor(owner)
+        assertEquals(HttpStatusCode.OK, ownerResponse.status, ownerResponse.bodyAsText())
+        val ownerInvites = json.parseToJsonElement(ownerResponse.bodyAsText()).jsonArray
+        assertEquals(listOf("u3"), ownerInvites.map { it.jsonObject["userId"]!!.jsonPrimitive.content })
+
+        // 普通成员不是管理员：必须 403，不能看到被邀请人身份。
+        val memberResponse = invitationsFor(member)
+        assertEquals(HttpStatusCode.Forbidden, memberResponse.status, memberResponse.bodyAsText())
+        assertTrue("u3" !in memberResponse.bodyAsText())
+
+        // 非成员仍走 404，避免把群是否存在暴露给外部账号。
+        val outsiderResponse = invitationsFor(outsider)
+        assertEquals(HttpStatusCode.NotFound, outsiderResponse.status, outsiderResponse.bodyAsText())
     }
 
 }
