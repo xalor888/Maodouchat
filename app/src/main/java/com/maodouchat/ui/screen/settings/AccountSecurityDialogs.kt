@@ -2,8 +2,6 @@ package com.maodouchat.ui.screen.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -14,14 +12,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.core.model.SettingsUiState
 import com.maodouchat.core.session.SensitiveAction
 import com.maodouchat.security.SensitiveActionGate
-import com.maodouchat.core.model.SettingsUiState
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
-/** 账号安全屏尾部对话框簇：改密码 / 退出全部设备 / 删除账号 / 移除设备 / 重命名设备（从 SettingsAccountSecurityScreen.kt 纯搬移）。 */
+/** 账号安全屏尾部对话框簇：改密码 / 退出全部设备 / 删除账号 / 移除设备 / 重命名设备。 */
 @Composable
 internal fun AccountSecurityDialogs(
     state: SettingsUiState,
@@ -66,22 +65,20 @@ internal fun AccountSecurityDialogs(
             },
             onSubmit = {
                 viewModel.changePassword(oldPassword, newPassword, confirmPassword) {
-                    // 成功：清空输入并关闭弹窗
                     onShowChangeDialogChange(false)
                     onOldPasswordChange(""); onNewPasswordChange(""); onConfirmPasswordChange("")
                 }
-            }
+            },
         )
     }
 
-    // 8.62：退出所有设备确认
     if (showLogoutAllConfirm) {
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = {
                 if (!state.isLoggingOutAll) onShowLogoutAllConfirmChange(false)
             },
-            title = { Text(stringResource(R.string.account_logout_all)) },
-            text = { Text(stringResource(R.string.account_logout_all_confirm)) },
+            title = stringResource(R.string.account_logout_all),
+            message = stringResource(R.string.account_logout_all_confirm),
             confirmButton = {
                 TextButton(enabled = !state.isLoggingOutAll, onClick = {
                     onShowLogoutAllConfirmChange(false)
@@ -94,7 +91,7 @@ internal fun AccountSecurityDialogs(
                 TextButton(enabled = !state.isLoggingOutAll, onClick = { onShowLogoutAllConfirmChange(false) }) {
                     Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
-            }
+            },
         )
     }
 
@@ -125,15 +122,14 @@ internal fun AccountSecurityDialogs(
                         Toast.makeText(
                             context,
                             msg?.takeIf { it.isNotBlank() } ?: deleteAuthFailed,
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
-                    }
+                    },
                 )
-            }
+            },
         )
     }
 
-    // 9.159：目标设备从他端被删除/确认后自动关闭弹窗（与 9.150 会话/成员守卫同口径）
     LaunchedEffect(state.devices) {
         val ids = state.devices.mapTo(hashSetOf()) { it.deviceId }
         if (pendingRemoveDeviceId?.let { it !in ids } == true) onPendingRemoveDeviceIdChange(null)
@@ -143,17 +139,13 @@ internal fun AccountSecurityDialogs(
     val pendingRemoveDevice = pendingRemoveDeviceId?.let { id -> state.devices.firstOrNull { it.deviceId == id } }
     pendingRemoveDevice?.let { device ->
         val isPendingDevice = device.status == "PENDING"
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onPendingRemoveDeviceIdChange(null) },
-            title = { Text(if (isPendingDevice) stringResource(R.string.account_reject_device) else stringResource(R.string.account_remove_device)) },
-            text = {
-                Text(
-                    if (isPendingDevice) {
-                        stringResource(R.string.account_reject_device_confirm, device.deviceId)
-                    } else {
-                        stringResource(R.string.account_remove_device_confirm, device.deviceId)
-                    }
-                )
+            title = stringResource(if (isPendingDevice) R.string.account_reject_device else R.string.account_remove_device),
+            message = if (isPendingDevice) {
+                stringResource(R.string.account_reject_device_confirm, device.deviceId)
+            } else {
+                stringResource(R.string.account_remove_device_confirm, device.deviceId)
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -163,32 +155,19 @@ internal fun AccountSecurityDialogs(
                     Text(if (isPendingDevice) stringResource(R.string.account_reject) else stringResource(R.string.chat_remove), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { onPendingRemoveDeviceIdChange(null) }) { Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary) } }
+            dismissButton = {
+                TextButton(onClick = { onPendingRemoveDeviceIdChange(null) }) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            },
         )
     }
 
     val renameDevice = renameDeviceId?.let { id -> state.devices.firstOrNull { it.deviceId == id } }
     renameDevice?.let { device ->
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { onRenameDeviceIdChange(null) },
-            title = { Text(stringResource(R.string.account_device_name_title)) },
-            text = {
-                OutlinedTextField(
-                    value = renameDraft,
-                    onValueChange = { if (it.length <= 50) onRenameDraftChange(it) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.account_device_name)) },
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = LocalChatPalette.current.chatInputBackground,
-                        unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
-                        cursorColor = MaterialTheme.colorScheme.primary
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
+            title = stringResource(R.string.account_device_name_title),
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.renameMyDevice(device.deviceId, renameDraft)
@@ -197,7 +176,27 @@ internal fun AccountSecurityDialogs(
                     Text(stringResource(R.string.common_save), color = MaterialTheme.colorScheme.primary)
                 }
             },
-            dismissButton = { TextButton(onClick = { onRenameDeviceIdChange(null) }) { Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary) } }
-        )
+            dismissButton = {
+                TextButton(onClick = { onRenameDeviceIdChange(null) }) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            },
+        ) {
+            OutlinedTextField(
+                value = renameDraft,
+                onValueChange = { if (it.length <= 50) onRenameDraftChange(it) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.account_device_name)) },
+                shape = MaodouDesign.DesignShapes.control,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = LocalChatPalette.current.chatInputBackground,
+                    unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = LocalChatPalette.current.chatInputBorder,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

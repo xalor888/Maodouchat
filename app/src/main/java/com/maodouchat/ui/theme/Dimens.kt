@@ -1,24 +1,25 @@
 package com.maodouchat.ui.theme
 
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
+/** Legacy dimension facade delegating to [MaodouDesign] for backward compatibility. */
 object MaodouDimens {
-    val ScreenPadding = 16.dp
-    val SectionGap = 24.dp
-    val ItemGap = 12.dp
-    val SmallGap = 8.dp
-    val TinyGap = 4.dp
+    val ScreenPadding: Dp get() = MaodouDesign.Spacing.screenHorizontal
+    val SectionGap: Dp get() = MaodouDesign.Spacing.xl
+    val ItemGap: Dp get() = MaodouDesign.Spacing.itemGap
+    val SmallGap: Dp get() = MaodouDesign.Spacing.smallGap
+    val TinyGap: Dp get() = MaodouDesign.Spacing.tinyGap
 
-    val CardRadius = 16.dp
-    val ControlRadius = 12.dp
-    val SmallRadius = 8.dp
+    val CardRadius: Dp get() = MaodouDesign.Radius.card
+    val ControlRadius: Dp get() = MaodouDesign.Radius.control
+    val SmallRadius: Dp get() = MaodouDesign.Radius.sm
 
-    val TopBarHeight = 64.dp
-    val BottomBarHeight = 64.dp
-    val PrimaryButtonHeight = 56.dp
+    val TopBarHeight: Dp get() = MaodouDesign.Size.topBarHeight
+    val BottomBarHeight: Dp get() = MaodouDesign.Size.bottomBarHeight
+    val PrimaryButtonHeight: Dp get() = MaodouDesign.Size.primaryButtonHeight
 
-    val IconSmall = 16.dp
-    val IconMedium = 24.dp
-    val IconLarge = 32.dp
-    val EmptyIcon = 64.dp
+    val IconSmall: Dp get() = MaodouDesign.Size.iconSmall
+    val IconMedium: Dp get() = MaodouDesign.Size.iconMedium
+    val IconLarge: Dp get() = MaodouDesign.Size.iconLarge
+    val EmptyIcon: Dp get() = MaodouDesign.Size.emptyIcon
 }

@@ -2544,42 +2544,16 @@
     <string name="two_pane_empty_hint">Select a conversation to start chatting</string>
 
     <!-- B2 block · secret-chat leak-prevention extension (Surface #71–#78), 2026-08-01 -->
-    <string name="secret_auto_destroy_title">Secret chat auto destroy</string>
-    <string name="secret_auto_destroy_subtitle">Secret chats are destroyed entirely after an inactivity period (local media and snapshots are purged)</string>
-    <string name="secret_auto_destroy_enabled_toast">Secret auto destroy enabled</string>
-    <string name="secret_auto_destroy_disabled_toast">Secret auto destroy disabled</string>
     <string name="secret_screenshot_burn_title">Burn on screenshot</string>
     <string name="secret_screenshot_burn_subtitle">Burns this secret chat’s local decrypted cache when a screenshot/screen-record attempt is detected</string>
     <string name="secret_screenshot_burn_enabled_toast">Burn on screenshot enabled</string>
     <string name="secret_screenshot_burn_disabled_toast">Burn on screenshot disabled</string>
-    <string name="secret_forward_whitelist_title">Secret forward whitelist</string>
-    <string name="secret_forward_whitelist_subtitle">Secret chat messages can only be forwarded to whitelisted conversations; an empty whitelist blocks forwarding</string>
     <string name="secret_forward_whitelist_add">Add to whitelist</string>
-    <string name="secret_forward_whitelist_enabled_toast">Forward whitelist enabled</string>
-    <string name="secret_forward_whitelist_disabled_toast">Forward whitelist disabled</string>
-    <string name="secret_sim_change_title">SIM change protection</string>
-    <string name="secret_sim_change_subtitle">Locks and purges secret chat data when the SIM card is removed or swapped</string>
-    <string name="secret_sim_change_enabled_toast">SIM change protection enabled</string>
-    <string name="secret_sim_change_disabled_toast">SIM change protection disabled</string>
     <string name="secret_2fa_gate_title">Secret chat 2FA gate</string>
     <string name="secret_2fa_gate_subtitle">Requires a second factor (App lock / biometrics) before opening secret chats; stays open within the grace window</string>
     <string name="secret_2fa_gate_verify_hint">Complete the second factor to open secret chats</string>
-    <string name="secret_2fa_gate_enabled_toast">2FA gate enabled</string>
-    <string name="secret_2fa_gate_disabled_toast">2FA gate disabled</string>
-    <string name="secret_new_device_risk_title">New device risk</string>
-    <string name="secret_new_device_risk_subtitle">Only trusted registered device fingerprints can open secret chats; unknown devices stay locked without preview</string>
     <string name="secret_new_device_risk_register">Register this device</string>
     <string name="secret_new_device_risk_registered">This device is registered</string>
-    <string name="secret_new_device_risk_enabled_toast">New device risk enabled</string>
-    <string name="secret_new_device_risk_disabled_toast">New device risk disabled</string>
-    <string name="secret_device_verify_title">Device verify</string>
-    <string name="secret_device_verify_subtitle">Verify the peer device fingerprint before opening secret chats; mismatched fingerprints block content</string>
-    <string name="secret_device_verify_enabled_toast">Device verify enabled</string>
-    <string name="secret_device_verify_disabled_toast">Device verify disabled</string>
-    <string name="secret_session_notice_title">Two-way secret notice</string>
-    <string name="secret_session_notice_subtitle">Shows the protection badge only when both sides enable secret chat; one-sided mode clearly says “this device only”</string>
-    <string name="secret_session_notice_enabled_toast">Two-way secret notice enabled</string>
-    <string name="secret_session_notice_disabled_toast">Two-way secret notice disabled</string>
 
     <string name="settings_server">Server</string>
     <string name="settings_server_subtitle">Connection address (editable for self-hosted)</string>

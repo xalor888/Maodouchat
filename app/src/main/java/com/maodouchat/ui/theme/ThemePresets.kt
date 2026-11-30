@@ -14,11 +14,26 @@ private val TgClassicScheme = lightColorScheme(
     primaryContainer = Color(0xFFD6E9FF), onPrimaryContainer = Color(0xFF00325B),
     secondary = Color(0xFF527DA3), onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFD8E7F5), onSecondaryContainer = Color(0xFF0E3450),
+    tertiary = Color(0xFF4F7B8C), onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFD7EBF2), onTertiaryContainer = Color(0xFF0E3442),
     background = Color(0xFFFFFFFF), onBackground = Color(0xFF000000),
     surface = Color(0xFFFFFFFF), onSurface = Color(0xFF000000),
-    surfaceVariant = Color(0xFFF1F1F4), onSurfaceVariant = Color(0xFF707579),
+    surfaceVariant = Color(0xFFF1F1F4), onSurfaceVariant = Color(0xFF5F6574),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE3E6EA),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF4F6F8),
+    surfaceContainer = Color(0xFFEDF0F4),
+    surfaceContainerHigh = Color(0xFFE6EAEE),
+    surfaceContainerHighest = Color(0xFFDFE3E8),
+    surfaceTint = Color(0xFF3390EC),
+    inverseSurface = Color(0xFF1F2730),
+    inverseOnSurface = Color(0xFFF1F5F8),
+    inversePrimary = Color(0xFF8CC5FF),
     error = Color(0xFFDF3828), onError = Color(0xFFFFFFFF),
-    outline = Color(0xFF707579), outlineVariant = Color(0xFFE4E6EA)
+    errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF5F0E08),
+    outline = Color(0xFF707579), outlineVariant = Color(0xFFE4E6EA),
+    scrim = Color(0xFF000000),
 )
 
 private val TgClassicPalette = ChatPalette(
@@ -48,11 +63,27 @@ private val TgDarkScheme = darkColorScheme(
     primary = Color(0xFF5EB5F7), onPrimary = Color(0xFF0E1621),
     primaryContainer = Color(0xFF1E3A52), onPrimaryContainer = Color(0xFFCFE8FF),
     secondary = Color(0xFF708499), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFF1C2936), onSecondaryContainer = Color(0xFFD2E0ED),
+    tertiary = Color(0xFF6EB4D1), onTertiary = Color(0xFF0B222C),
+    tertiaryContainer = Color(0xFF1D3946), onTertiaryContainer = Color(0xFFCBEBF7),
     background = Color(0xFF0E1621), onBackground = Color(0xFFF1F5F8),
     surface = Color(0xFF17212B), onSurface = Color(0xFFF1F5F8),
     surfaceVariant = Color(0xFF242F3D), onSurfaceVariant = Color(0xFFAAB6C2),
+    surfaceBright = Color(0xFF283645),
+    surfaceDim = Color(0xFF0B111A),
+    surfaceContainerLowest = Color(0xFF0A1018),
+    surfaceContainerLow = Color(0xFF131D27),
+    surfaceContainer = Color(0xFF17212B),
+    surfaceContainerHigh = Color(0xFF1F2B38),
+    surfaceContainerHighest = Color(0xFF263443),
+    surfaceTint = Color(0xFF5EB5F7),
+    inverseSurface = Color(0xFFF1F5F8),
+    inverseOnSurface = Color(0xFF17212B),
+    inversePrimary = Color(0xFF21649A),
     error = Color(0xFFFF6B5E), onError = Color(0xFF2B0D0A),
-    outline = Color(0xFF708499), outlineVariant = Color(0xFF242F3D)
+    errorContainer = Color(0xFF6B1D17), onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF708499), outlineVariant = Color(0xFF242F3D),
+    scrim = Color(0xFF000000),
 )
 
 private val TgDarkPalette = ChatPalette(
@@ -79,11 +110,27 @@ private val TgMidnightScheme = darkColorScheme(
     primary = Color(0xFF5288C1), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFF2B5278), onPrimaryContainer = Color(0xFFD7E7F7),
     secondary = Color(0xFF7A8A99), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFF2A394A), onSecondaryContainer = Color(0xFFD7E2EC),
+    tertiary = Color(0xFF689BB3), onTertiary = Color(0xFF0D202A),
+    tertiaryContainer = Color(0xFF273E4B), onTertiaryContainer = Color(0xFFD0E9F5),
     background = Color(0xFF1C2733), onBackground = Color(0xFFE9EDF0),
     surface = Color(0xFF232E3C), onSurface = Color(0xFFE9EDF0),
     surfaceVariant = Color(0xFF2C3947), onSurfaceVariant = Color(0xFF9AA8B5),
+    surfaceBright = Color(0xFF344354),
+    surfaceDim = Color(0xFF16202A),
+    surfaceContainerLowest = Color(0xFF141D26),
+    surfaceContainerLow = Color(0xFF1E2936),
+    surfaceContainer = Color(0xFF232E3C),
+    surfaceContainerHigh = Color(0xFF2B3848),
+    surfaceContainerHighest = Color(0xFF334254),
+    surfaceTint = Color(0xFF5288C1),
+    inverseSurface = Color(0xFFE9EDF0),
+    inverseOnSurface = Color(0xFF1C2733),
+    inversePrimary = Color(0xFF2A598B),
     error = Color(0xFFFF6B5E), onError = Color(0xFF2B0D0A),
-    outline = Color(0xFF7A8A99), outlineVariant = Color(0xFF2C3947)
+    errorContainer = Color(0xFF6B1D17), onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF7A8A99), outlineVariant = Color(0xFF2C3947),
+    scrim = Color(0xFF000000),
 )
 
 private val TgMidnightPalette = ChatPalette(
@@ -109,12 +156,28 @@ private val TgMidnightPalette = ChatPalette(
 private val TgGraphiteScheme = darkColorScheme(
     primary = Color(0xFF7CB3EF), onPrimary = Color(0xFF101010),
     primaryContainer = Color(0xFF333C46), onPrimaryContainer = Color(0xFFD8E7F7),
-    secondary = Color(0xFF8A8A8A), onSecondary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF8A8A8A), onSecondary = Color(0xFF121212),
+    secondaryContainer = Color(0xFF323232), onSecondaryContainer = Color(0xFFE2E2E2),
+    tertiary = Color(0xFF8FB0C9), onTertiary = Color(0xFF121212),
+    tertiaryContainer = Color(0xFF2E373F), onTertiaryContainer = Color(0xFFD8E6F2),
     background = Color(0xFF1F1F1F), onBackground = Color(0xFFECECEC),
     surface = Color(0xFF242424), onSurface = Color(0xFFECECEC),
     surfaceVariant = Color(0xFF2E2E2E), onSurfaceVariant = Color(0xFFA3A3A3),
+    surfaceBright = Color(0xFF363636),
+    surfaceDim = Color(0xFF181818),
+    surfaceContainerLowest = Color(0xFF151515),
+    surfaceContainerLow = Color(0xFF1F1F1F),
+    surfaceContainer = Color(0xFF262626),
+    surfaceContainerHigh = Color(0xFF2E2E2E),
+    surfaceContainerHighest = Color(0xFF373737),
+    surfaceTint = Color(0xFF7CB3EF),
+    inverseSurface = Color(0xFFECECEC),
+    inverseOnSurface = Color(0xFF1F1F1F),
+    inversePrimary = Color(0xFF2B6CB0),
     error = Color(0xFFFF6B5E), onError = Color(0xFF2B0D0A),
-    outline = Color(0xFF8A8A8A), outlineVariant = Color(0xFF383838)
+    errorContainer = Color(0xFF6B1D17), onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF8A8A8A), outlineVariant = Color(0xFF383838),
+    scrim = Color(0xFF000000),
 )
 
 private val TgGraphitePalette = ChatPalette(
@@ -135,7 +198,6 @@ private val TgGraphitePalette = ChatPalette(
     chatElevatedSurface = Color(0xFF242424),
     chatElevatedSurfaceHigh = Color(0xFF2C2C2C)
 )
-
 
 /** 解析当前主题家族 + 深浅 → 完整绘制参数。MAODOU 为白底液态玻璃；TG_* 为 Telegram 扁平主题。 */
 fun resolveThemePaint(family: ThemeFamily, dark: Boolean): ThemePaint {

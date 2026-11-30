@@ -1,12 +1,11 @@
 package com.maodouchat.ui.theme.tokens
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.Background
 import com.maodouchat.ui.theme.Error
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MaodouDimens
 import com.maodouchat.ui.theme.OnlineGreen
 import com.maodouchat.ui.theme.Primary
@@ -17,7 +16,7 @@ import com.maodouchat.ui.theme.UnreadRed
 
 /**
  * Unified semantic design tokens across the Maodouchat application.
- * Prevents ad-hoc hardcoded colors, gaps, and corner radii throughout settings & screens.
+ * Delegates spacing, shape, and elevation tokens to [MaodouDesign].
  */
 object MaodouDesignTokens {
 
@@ -30,18 +29,18 @@ object MaodouDesignTokens {
     }
 
     object Shapes {
-        val Card: Shape = RoundedCornerShape(MaodouDimens.CardRadius)
-        val Control: Shape = RoundedCornerShape(MaodouDimens.ControlRadius)
-        val Small: Shape = RoundedCornerShape(MaodouDimens.SmallRadius)
-        val Large: Shape = RoundedCornerShape(20.dp)
-        val Full: Shape = RoundedCornerShape(percent = 50)
+        val Card: Shape = MaodouDesign.DesignShapes.card
+        val Control: Shape = MaodouDesign.DesignShapes.control
+        val Small: Shape = MaodouDesign.DesignShapes.small
+        val Large: Shape = MaodouDesign.DesignShapes.large
+        val Full: Shape = MaodouDesign.DesignShapes.full
     }
 
     object Elevation {
-        val None: Dp = 0.dp
-        val Low: Dp = 2.dp
-        val Medium: Dp = 6.dp
-        val High: Dp = 12.dp
+        val None: Dp = MaodouDesign.Elevation.none
+        val Low: Dp = MaodouDesign.Elevation.card
+        val Medium: Dp = MaodouDesign.Elevation.floating
+        val High: Dp = MaodouDesign.Elevation.dialog
     }
 
     object Semantics {

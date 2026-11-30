@@ -460,13 +460,15 @@ class ClientArchitectureTest {
         // 新文件 218 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         // 2026-10-15：util 模型拆出后 dequalify（+3 import）；修 CI 时删文件头
         // 历史注释 KDoc（209 → 194），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 194,
+        "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 58,
+        // 2026-11-30：MD3 换血新增 GlassPrimitives（玻璃 primitive 簇）进入前 20——按实测值纳管。
+        "com/maodouchat/ui/theme/GlassPrimitives.kt" to 514,
         // G358：SettingsViewModel 拆分后窗口前移——SettingsGeneral 进入前 20，按实测值纳管。
         // 2026-10-08：行组件簇搬出同包 GeneralSettingsRows.kt（873 → 342 纯搬移；
         // 修 CI 时补 setValue import 并清掉 18 个闲置 import → 324；
         // 新文件 583 行未进前 20，不纳管），两处同步收紧。
         // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 323,
+        "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 278,
         // 2026-10-08：SettingsGeneral 拆小（873→342）后挤进前 20——按实测值纳入监管
         // （先纳管，后续再拆；新条目无历史基线，G165 自动跳过）。
         // 2026-10-17：群编辑/邀请二维码两个纯委托抽出 GroupDetailScreenDelegates（671 → 655 纯搬移），上限同步收紧（两份 map 一起改）。
@@ -635,7 +637,7 @@ class ClientArchitectureTest {
         // 上限同步收紧（两份 map 一起改）。
         // 行组件按簇拆出（SwitchRow/SettingsGroup/SettingsItem → 同包两个新文件，398 → 344，纯搬移），上限同步收紧（两份 map 一起改）。
         // 2026-10-16：settings UI 簇闲置 import 清理（零行为改动；SettingsScreen 344 → 335、SettingsAccountSecurityScreen 883 → 868），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 335,
+        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 330,
         // 2026-10-10：ApiEndpointClients 按领域拆出 7 个簇文件（692 → 139 纯搬移；
         // 新文件最大 199 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         // 2026-11-06：SocialApiModels 迁入 :core:model，+6 import 由 createGroupPoll/getPostComments 并行对冲 -7 行（139 → 138），上限同步收紧（两份 map 一起改）。
@@ -646,7 +648,7 @@ class ClientArchitectureTest {
         // 新文件 234/252 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         // 2026-10-19：修 lint（LocalContextGetResourceValueCall 注解随分区代码迁入新文件；
         // 母文件残留的注解+import 删掉），346 → 344，上限同步收紧。
-        "com/maodouchat/ui/screen/settings/SettingsAccountSecurityScreen.kt" to 336,
+        "com/maodouchat/ui/screen/settings/SettingsAccountSecurityScreen.kt" to 247,
         // TextMessageBubble 拆分后挤进前 20 的文件：按判据纳管，上限=实测行数。
         // 2026-10-17：chatlist 时间格式化簇/搜索建议助手抽出（纯搬移；ChatListComponents 472 → 421），
         // 2026-10-17：BottomNavBar/ArchiveSuggestionsCard 抽出两个同包新文件（纯搬移；421 → 274），
@@ -769,9 +771,11 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/chatdetail/ChatDetailAiDialogs2.kt" to 264,
             // 2026-10-16：删 18 个闲置 import（333 → 315 纯删行），上限同步收紧（两份 map 一起改）。
             "com/maodouchat/ui/screen/chatdetail/ChatDetailAiGeneration.kt" to 312,
-                "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 194,
+                "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 58,
+            // 2026-11-30：MD3 换血新增 GlassPrimitives 进入前 20——按实测值纳管（两份 map 一起加）。
+            "com/maodouchat/ui/theme/GlassPrimitives.kt" to 514,
             // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
-            "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 323,
+            "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 278,
             // 2026-10-17：群编辑/邀请二维码两个纯委托抽出 GroupDetailScreenDelegates（671 → 655 纯搬移），上限同步收紧（两份 map 一起改）。
             // 2026-10-18：成员/审计/候选三条搜索过滤派生链抽出 GroupDetailSearchDerived（655 → 597 纯搬移+单使用点内联），上限同步收紧（两份 map 一起改）。
         // 2026-10-18：对话框/搜索/展开 16 交互状态抽出 GroupDetailInteractionState（含 LaunchedEffect 清理块）+ 总览区/页签区两个内联 lambda 抽出 GroupDetailOverview/GroupDetailTabs（597 → 499 纯搬移），上限同步收紧（两份 map 一起改）。
@@ -914,7 +918,7 @@ class ClientArchitectureTest {
         // 安全，750 → 42，纯搬移；新文件均 <652 未进前 20，top-20 构成不变，不纳管），
         // 上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/theme/MotionTransitions.kt" to 34,
-        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 335,
+        "com/maodouchat/ui/screen/settings/SettingsScreen.kt" to 330,
         // 2026-10-10：ApiEndpointClients 按领域拆出 7 个簇文件（692 → 139 纯搬移；
         // 新文件最大 199 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/network/api/ApiEndpointClients.kt" to 138,
@@ -924,7 +928,7 @@ class ClientArchitectureTest {
         // 新文件 234/252 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         // 2026-10-19：修 lint（LocalContextGetResourceValueCall 注解随分区代码迁入新文件；
         // 母文件残留的注解+import 删掉），346 → 344，上限同步收紧。
-        "com/maodouchat/ui/screen/settings/SettingsAccountSecurityScreen.kt" to 336,
+        "com/maodouchat/ui/screen/settings/SettingsAccountSecurityScreen.kt" to 247,
         // TextMessageBubble 拆分后挤进前 20 的文件：按判据纳管，上限=实测行数。
         // 2026-10-17：chatlist 时间格式化簇/搜索建议助手抽出（纯搬移；ChatListComponents 472 → 421），
         // 2026-10-17：BottomNavBar/ArchiveSuggestionsCard 抽出两个同包新文件（纯搬移；421 → 274），

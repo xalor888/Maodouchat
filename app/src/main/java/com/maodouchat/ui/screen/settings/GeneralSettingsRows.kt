@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.settings
 
-import com.maodouchat.security.findActivity
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.foundation.horizontalScroll
@@ -11,24 +10,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatFontScale
 import com.maodouchat.domain.messaging.ChatWallpaperPreset
-import com.maodouchat.util.AppLocaleManager
+import com.maodouchat.ui.component.mochi.MaodouListSwitchRow
+import com.maodouchat.ui.component.mochi.MaodouSegmentedControl
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.AppLocaleManager
 
 internal fun android.content.Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -38,14 +36,29 @@ internal fun android.content.Context.findActivity(): Activity? = when (this) {
 
 @Composable
 internal fun LanguageRow(currentLanguage: String, onLanguageChange: (String) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(stringResource(R.string.general_language_title), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeChoiceChip(stringResource(R.string.general_language_system), selected = currentLanguage == AppLocaleManager.MODE_SYSTEM, onClick = { onLanguageChange(AppLocaleManager.MODE_SYSTEM) })
-            ThemeChoiceChip(stringResource(R.string.general_language_chinese), selected = currentLanguage == AppLocaleManager.MODE_CHINESE, onClick = { onLanguageChange(AppLocaleManager.MODE_CHINESE) })
-            ThemeChoiceChip(stringResource(R.string.general_language_english), selected = currentLanguage == AppLocaleManager.MODE_ENGLISH, onClick = { onLanguageChange(AppLocaleManager.MODE_ENGLISH) })
-        }
+    val options = listOf(
+        AppLocaleManager.MODE_SYSTEM to stringResource(R.string.general_language_system),
+        AppLocaleManager.MODE_CHINESE to stringResource(R.string.general_language_chinese),
+        AppLocaleManager.MODE_ENGLISH to stringResource(R.string.general_language_english),
+    )
+    val selectedIdx = options.indexOfFirst { it.first == currentLanguage }.coerceAtLeast(0)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+    ) {
+        Text(
+            stringResource(R.string.general_language_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+        MaodouSegmentedControl(
+            selectedIndex = selectedIdx,
+            onSelect = { idx -> onLanguageChange(options[idx].first) },
+            items = options.map { it.second },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -53,32 +66,13 @@ internal fun LanguageRow(currentLanguage: String, onLanguageChange: (String) -> 
 internal fun LinkPreviewSwitchRow(
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit
-) {    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.general_link_preview_title),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                stringResource(R.string.general_link_preview_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalChatPalette.current.textSecondary
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        val switchLabel = stringResource(R.string.general_link_preview_title)
-        Switch(
-            checked = enabled,
-            onCheckedChange = onEnabledChange,
-            // 只有开关本身可点——挂行标题，避免 TalkBack 读「开关」不带名字。
-            modifier = Modifier.semantics { contentDescription = switchLabel }
-        )
-    }
+) {
+    MaodouListSwitchRow(
+        title = stringResource(R.string.general_link_preview_title),
+        subtitle = stringResource(R.string.general_link_preview_subtitle),
+        checked = enabled,
+        onCheckedChange = onEnabledChange,
+    )
 }
 
 @Composable
@@ -86,32 +80,12 @@ internal fun UnreadPrioritySwitchRow(
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.general_unread_priority_title),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                stringResource(R.string.general_unread_priority_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalChatPalette.current.textSecondary
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        val switchLabel = stringResource(R.string.general_unread_priority_title)
-        Switch(
-            checked = enabled,
-            onCheckedChange = onEnabledChange,
-            // 只有开关本身可点——挂行标题，避免 TalkBack 读「开关」不带名字。
-            modifier = Modifier.semantics { contentDescription = switchLabel }
-        )
-    }
+    MaodouListSwitchRow(
+        title = stringResource(R.string.general_unread_priority_title),
+        subtitle = stringResource(R.string.general_unread_priority_subtitle),
+        checked = enabled,
+        onCheckedChange = onEnabledChange,
+    )
 }
 
 @Composable
@@ -119,32 +93,12 @@ internal fun EnterToSendSwitchRow(
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.general_enter_to_send_title),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                stringResource(R.string.general_enter_to_send_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalChatPalette.current.textSecondary
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        val switchLabel = stringResource(R.string.general_enter_to_send_title)
-        Switch(
-            checked = enabled,
-            onCheckedChange = onEnabledChange,
-            // 只有开关本身可点——挂行标题，避免 TalkBack 读「开关」不带名字。
-            modifier = Modifier.semantics { contentDescription = switchLabel }
-        )
-    }
+    MaodouListSwitchRow(
+        title = stringResource(R.string.general_enter_to_send_title),
+        subtitle = stringResource(R.string.general_enter_to_send_subtitle),
+        checked = enabled,
+        onCheckedChange = onEnabledChange,
+    )
 }
 
 @Composable
@@ -152,36 +106,35 @@ internal fun MediaAutoDownloadRow(
     currentMode: String,
     onModeChange: (String) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+    val options = listOf(
+        com.maodouchat.util.MediaAutoDownloadPreferences.MODE_WIFI_ONLY to stringResource(R.string.general_media_auto_download_wifi),
+        com.maodouchat.util.MediaAutoDownloadPreferences.MODE_ALWAYS to stringResource(R.string.general_media_auto_download_always),
+        com.maodouchat.util.MediaAutoDownloadPreferences.MODE_OFF to stringResource(R.string.general_media_auto_download_off),
+    )
+    val selectedIdx = options.indexOfFirst { it.first == currentMode }.coerceAtLeast(0)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+    ) {
         Text(
             stringResource(R.string.general_media_auto_download_title),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             stringResource(R.string.general_media_auto_download_subtitle),
             style = MaterialTheme.typography.bodySmall,
-            color = LocalChatPalette.current.textSecondary
+            color = LocalChatPalette.current.textSecondary,
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeChoiceChip(
-                stringResource(R.string.general_media_auto_download_wifi),
-                selected = currentMode == com.maodouchat.util.MediaAutoDownloadPreferences.MODE_WIFI_ONLY,
-                onClick = { onModeChange(com.maodouchat.util.MediaAutoDownloadPreferences.MODE_WIFI_ONLY) }
-            )
-            ThemeChoiceChip(
-                stringResource(R.string.general_media_auto_download_always),
-                selected = currentMode == com.maodouchat.util.MediaAutoDownloadPreferences.MODE_ALWAYS,
-                onClick = { onModeChange(com.maodouchat.util.MediaAutoDownloadPreferences.MODE_ALWAYS) }
-            )
-            ThemeChoiceChip(
-                stringResource(R.string.general_media_auto_download_off),
-                selected = currentMode == com.maodouchat.util.MediaAutoDownloadPreferences.MODE_OFF,
-                onClick = { onModeChange(com.maodouchat.util.MediaAutoDownloadPreferences.MODE_OFF) }
-            )
-        }
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+        MaodouSegmentedControl(
+            selectedIndex = selectedIdx,
+            onSelect = { idx -> onModeChange(options[idx].first) },
+            items = options.map { it.second },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -208,28 +161,43 @@ internal fun ChatWallpaperRow(
         ChatWallpaperPreset.PLUM.id to stringResource(R.string.general_chat_wallpaper_plum),
         ChatWallpaperPreset.INDIGO.id to stringResource(R.string.general_chat_wallpaper_indigo),
         ChatWallpaperPreset.AMBER.id to stringResource(R.string.general_chat_wallpaper_amber),
-            ChatWallpaperPreset.TEAL.id to stringResource(R.string.general_chat_wallpaper_teal),
-            ChatWallpaperPreset.GRAPHITE.id to stringResource(R.string.general_chat_wallpaper_graphite),
+        ChatWallpaperPreset.TEAL.id to stringResource(R.string.general_chat_wallpaper_teal),
+        ChatWallpaperPreset.GRAPHITE.id to stringResource(R.string.general_chat_wallpaper_graphite),
     )
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(stringResource(R.string.general_chat_wallpaper_title), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+    ) {
+        Text(
+            stringResource(R.string.general_chat_wallpaper_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(stringResource(R.string.general_chat_wallpaper_subtitle), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.general_chat_wallpaper_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalChatPalette.current.textSecondary,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState())
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
         ) {
             options.forEach { (id, label) ->
                 ThemeChoiceChip(label, selected = current == id, onClick = { onChange(id) })
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+        ) {
             ThemeChoiceChip(
                 stringResource(if (customWallpaperUri != null) R.string.general_custom_wallpaper_active else R.string.general_custom_wallpaper),
                 selected = customWallpaperUri != null,
-                onClick = onPickCustomWallpaper
+                onClick = onPickCustomWallpaper,
             )
             if (customWallpaperUri != null) {
                 TextButton(onClick = onClearCustomWallpaper) {
@@ -240,7 +208,7 @@ internal fun ChatWallpaperRow(
         Text(
             stringResource(R.string.general_custom_wallpaper_hint),
             style = MaterialTheme.typography.labelSmall,
-            color = LocalChatPalette.current.textHint
+            color = LocalChatPalette.current.textHint,
         )
     }
 }
@@ -257,14 +225,28 @@ internal fun ChatFontScaleRow(
         ChatFontScale.XLARGE.id to stringResource(R.string.general_chat_font_xlarge),
         ChatFontScale.XXLARGE.id to stringResource(R.string.general_chat_font_xxlarge),
     )
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(stringResource(R.string.general_chat_font_title), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+    ) {
+        Text(
+            stringResource(R.string.general_chat_font_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(stringResource(R.string.general_chat_font_subtitle), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.general_chat_font_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalChatPalette.current.textSecondary,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
         ) {
             options.forEach { (id, label) ->
                 ThemeChoiceChip(label, selected = current == id, onClick = { onChange(id) })

@@ -331,6 +331,7 @@ dependencies {
     // Murexide liquid glass (AndroidLiquidGlass / Kyant backdrop + capsule shapes)
     implementation("io.github.kyant0:backdrop:2.0.0")
     implementation("io.github.kyant0:shapes:1.2.0")
+    implementation("io.github.feice11:mochi-compose:0.3.0")
     // material-icons-extended 已替换为本地图标副本 (ExtendedIcons.kt)，减少 ~1-2MB debug APK
     // 注：本地副本从未落地，缺失的扩展图标（EditNote/ContentCopy/ContactPage 等）导致编译失败；
     // 恢复 material-icons-extended（release 构建 R8 会裁掉未用图标，体积影响仅在 debug APK）。
@@ -426,4 +427,13 @@ dependencies {
     testImplementation(platform("androidx.compose:compose-bom:2026.05.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+configurations.configureEach {
+    resolutionStrategy {
+        force(
+            "io.github.kyant0:backdrop:2.0.0",
+            "io.github.kyant0:shapes:1.2.0",
+        )
+    }
 }

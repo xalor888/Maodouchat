@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun ChatBubbleColorRow(
@@ -34,17 +35,31 @@ internal fun ChatBubbleColorRow(
         com.maodouchat.theme.ChatBubbleColorPalette.PURPLE to stringResource(R.string.general_chat_bubble_purple),
         com.maodouchat.theme.ChatBubbleColorPalette.ORANGE to stringResource(R.string.general_chat_bubble_orange),
         com.maodouchat.theme.ChatBubbleColorPalette.PINK to stringResource(R.string.general_chat_bubble_pink),
-        com.maodouchat.theme.ChatBubbleColorPalette.TEAL to stringResource(R.string.general_chat_bubble_teal)
+        com.maodouchat.theme.ChatBubbleColorPalette.TEAL to stringResource(R.string.general_chat_bubble_teal),
     )
     val isDark = com.maodouchat.ui.theme.LocalDarkTheme.current
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(stringResource(R.string.general_chat_bubble_title), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+    ) {
+        Text(
+            stringResource(R.string.general_chat_bubble_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(stringResource(R.string.general_chat_bubble_subtitle), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.general_chat_bubble_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalChatPalette.current.textSecondary,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
         ) {
             options.forEach { (id, label) ->
                 val color = if (isDark) com.maodouchat.theme.ChatBubbleColorPalette.dark(id)
@@ -52,13 +67,13 @@ internal fun ChatBubbleColorRow(
                 ThemeChoiceChip(
                     label = label,
                     selected = current == id,
-                    onClick = { onChange(id) }
+                    onClick = { onChange(id) },
                 ) {
                     Box(
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(color)
+                            .background(color),
                     )
                 }
             }

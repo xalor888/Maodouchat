@@ -8,7 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -29,17 +29,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsControllerCompat
 import com.maodouchat.core.model.ThemeFamily
 import com.maodouchat.domain.messaging.NightWindowPolicy
 import com.maodouchat.util.ThemePreferences
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.theme.MochiColorScheme
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.defaultMotionScheme
+import ui.feice.mochi.theme.defaultShapes
+import ui.feice.mochi.theme.defaultTextStyles
+import ui.feice.mochi.theme.darkColorScheme as mochiDarkColorScheme
+import ui.feice.mochi.theme.lightColorScheme as mochiLightColorScheme
 
-/** 单一默认浅色：白底 + 克制蓝灰墨色，不是 Murexide / Material 3 紫。 */
+/** 单一默认浅色：白底 + 克制蓝灰墨色，完整 MD3 语义表面阶梯，不回落到默认紫。 */
 val MaodouLightScheme = lightColorScheme(
     primary = Color(0xFF3A4450),
     onPrimary = Color(0xFFFFFFFF),
@@ -63,18 +67,23 @@ val MaodouLightScheme = lightColorScheme(
     onSurface = Color(0xFF1A1A1A),
     surfaceVariant = Color(0xFFF2F2F2),
     onSurfaceVariant = Color(0xFF5C6370),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE6E8EC),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF6F7F9),
+    surfaceContainer = Color(0xFFF1F3F6),
+    surfaceContainerHigh = Color(0xFFEBEEF2),
+    surfaceContainerHighest = Color(0xFFE4E7EC),
     outline = Color(0xFF8A9099),
     outlineVariant = Color(0xFFE0E0E0),
     surfaceTint = Color(0xFF3A4450),
     inverseSurface = Color(0xFF1A1A1A),
     inverseOnSurface = Color(0xFFF5F5F5),
     inversePrimary = Color(0xFFC5CCD4),
+    scrim = Color(0xFF000000),
 )
 
-
-// 9.3xx：补全深色 token（此前缺 secondaryContainer/tertiary/errorContainer/inverse* 等，
-// 依赖 darkColorScheme 兜底导致弹窗/卡片/进度条等组件深色下配色错乱）。
-/** 单一默认深色：近黑表面，不是紫调 #141218。 */
+/** 单一默认深色：中性石墨黑表面阶梯，不回落到默认紫 #141218。 */
 val MaodouDarkScheme = darkColorScheme(
     primary = Color(0xFFC5CCD4),
     onPrimary = Color(0xFF1A1A1A),
@@ -98,6 +107,13 @@ val MaodouDarkScheme = darkColorScheme(
     onSurface = Color(0xFFF2F2F2),
     surfaceVariant = Color(0xFF2A2A2A),
     onSurfaceVariant = Color(0xFFC5CCD4),
+    surfaceBright = Color(0xFF2E3136),
+    surfaceDim = Color(0xFF0D0D0F),
+    surfaceContainerLowest = Color(0xFF0C0C0E),
+    surfaceContainerLow = Color(0xFF17181B),
+    surfaceContainer = Color(0xFF1E2024),
+    surfaceContainerHigh = Color(0xFF26282D),
+    surfaceContainerHighest = Color(0xFF303339),
     outline = Color(0xFF8A9099),
     outlineVariant = Color(0xFF2A2A2A),
     surfaceTint = Color(0xFFC5CCD4),
@@ -107,20 +123,54 @@ val MaodouDarkScheme = darkColorScheme(
     scrim = Color(0xFF000000),
 )
 
+val MaodouchatTypography: Typography = MaodouDesign.Typography
 
-val MaodouchatTypography = Typography(
-    headlineLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = (-0.02).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.01).sp),
-    headlineSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 16.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 14.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp)
-)
+val MaodouchatShapes: Shapes = MaodouDesign.Shapes
 
-val MaodouchatShapes = Shapes(small = RoundedCornerShape(4.dp), medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(18.dp), extraLarge = RoundedCornerShape(24.dp))
+/** 将 Maodouchat Material 3 [ColorScheme] 映射为 [MochiColorScheme]，保证 Mochi 控件严格遵循当前主题族与强调色。 */
+fun ColorScheme.toMochiColorScheme(isDark: Boolean): MochiColorScheme {
+    val base = if (isDark) mochiDarkColorScheme() else mochiLightColorScheme()
+    return base.copy(
+        isDark = isDark,
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        inversePrimary = inversePrimary,
+        secondary = secondary,
+        onSecondary = onSecondary,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = onSecondaryContainer,
+        tertiary = tertiary,
+        onTertiary = onTertiary,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer,
+        background = background,
+        onBackground = onBackground,
+        surface = surface,
+        onSurface = onSurface,
+        surfaceVariant = surfaceVariant,
+        onSurfaceVariant = onSurfaceVariant,
+        surfaceTint = surfaceTint,
+        inverseSurface = inverseSurface,
+        inverseOnSurface = inverseOnSurface,
+        error = error,
+        onError = onError,
+        errorContainer = errorContainer,
+        onErrorContainer = onErrorContainer,
+        outline = outline,
+        outlineVariant = outlineVariant,
+        scrim = scrim,
+        shadow = Color.Black,
+        surfaceBright = surfaceBright,
+        surfaceDim = surfaceDim,
+        surfaceContainerLowest = surfaceContainerLowest,
+        surfaceContainerLow = surfaceContainerLow,
+        surfaceContainer = surfaceContainer,
+        surfaceContainerHigh = surfaceContainerHigh,
+        surfaceContainerHighest = surfaceContainerHighest,
+    )
+}
 
 /** 当前时刻的当日分钟数（0..1439）。 */
 private fun currentMinuteOfDay(): Int {
@@ -130,17 +180,14 @@ private fun currentMinuteOfDay(): Int {
 
 @Composable
 fun MaodouchatTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    // 用户主题偏好（general_settings + 云同步）：system / light / dark；可响应多端拉取
     val ctx = LocalContext.current
     ThemePreferences.ensureSeeded(ctx)
     com.maodouchat.util.ChromePreferences.ensureSeeded(ctx)
     val themePref by ThemePreferences.mode.collectAsState()
     val themeStylePref by ThemePreferences.family.collectAsState()
     val accentPref by ThemePreferences.accent.collectAsState()
-    // 9.211：定时深色——分钟级 ticker 驱动窗口边界自动切换（仅 scheduled 模式活跃）
     val nightStart by ThemePreferences.nightStart.collectAsState()
     val nightEnd by ThemePreferences.nightEnd.collectAsState()
-    // 9.258：OLED 纯黑（TG Amoled Black 式）
     val oledBlack by ThemePreferences.oledBlack.collectAsState()
     var currentMinute by remember { mutableIntStateOf(currentMinuteOfDay()) }
     LaunchedEffect(themePref) {
@@ -157,23 +204,37 @@ fun MaodouchatTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
         "scheduled" -> NightWindowPolicy.isWithinNightWindow(currentMinute, nightStart, nightEnd)
         else -> darkTheme
     }
-    // Telegram 级主题风格：按家族 + 深浅解析完整绘制参数；强调色可覆盖主题默认 primary
-    // 9.253：自定义主题覆盖层——用户改过的颜色槽位叠加在家族默认之上（revision 驱动刷新）
     val customRevision by com.maodouchat.util.CustomThemeStore.revision.collectAsState()
     val paint = remember(themeStylePref, accentPref, useDark, customRevision, oledBlack) {
         val base = resolveThemePaint(ThemeFamily.normalize(themeStylePref), useDark)
         val accent = com.maodouchat.ui.theme.accentFor(accentPref, useDark)
-        var withAccent = if (accent == null) base else base.copy(
-            colorScheme = base.colorScheme.copy(primary = accent, onPrimary = Color.White)
-        )
-        // 9.258：OLED 纯黑——深色下背景/surface 压到纯黑，OLED 屏像素关闭省电；
-        // 卡片 surface 保留极深灰维持层次，聊天背景同步纯黑
+        var withAccent = if (accent == null) base else {
+            val accessibleOnPrimary = if (contrastRatio(Color.White, accent) >= MIN_TEXT_CONTRAST) {
+                Color.White
+            } else {
+                Color(0xFF1A1A1A)
+            }
+            base.copy(
+                colorScheme = base.colorScheme.copy(
+                    primary = accent,
+                    onPrimary = accessibleOnPrimary,
+                    surfaceTint = accent,
+                )
+            )
+        }
         if (useDark && oledBlack) {
             withAccent = withAccent.copy(
                 colorScheme = withAccent.colorScheme.copy(
                     background = Color.Black,
                     surface = Color(0xFF121212),
-                    surfaceVariant = Color(0xFF1A1A1A)
+                    surfaceVariant = Color(0xFF1A1A1A),
+                    surfaceBright = Color(0xFF242424),
+                    surfaceDim = Color.Black,
+                    surfaceContainerLowest = Color.Black,
+                    surfaceContainerLow = Color(0xFF0C0C0C),
+                    surfaceContainer = Color(0xFF141414),
+                    surfaceContainerHigh = Color(0xFF1C1C1C),
+                    surfaceContainerHighest = Color(0xFF242424),
                 ),
                 chatPalette = withAccent.chatPalette.copy(
                     chatBackground = Color.Black,
@@ -187,7 +248,6 @@ fun MaodouchatTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
     }
     val motionSettings = rememberSystemMotionSettings()
 
-    // 9.205：主题切换帷幕过渡——颜色瞬时切换会生硬，用与新主题同色的帷幕快进快出遮一下
     val themeKey = "$themeStylePref|$themePref|$accentPref"
     val veilAlpha = remember { Animatable(0f) }
     var lastThemeKey by remember { mutableStateOf(themeKey) }
@@ -213,23 +273,69 @@ fun MaodouchatTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
         }
         onDispose {}
     }
-    CompositionLocalProvider(
-        LocalChatPalette provides paint.chatPalette,
-        LocalSentBubbleSpec provides paint.sentBubbleSpec,
-        LocalDarkTheme provides useDark,
-        LocalMotionSettings provides motionSettings,
-        LocalLiquidGlassEnabled provides ThemeFamily.normalize(themeStylePref).isLiquidGlass,
-        LocalLiquidGlassBlur provides 1f,
+
+    val mochiColors = remember(paint.colorScheme, useDark) {
+        paint.colorScheme.toMochiColorScheme(isDark = useDark)
+    }
+    val mochiTextStyles = remember {
+        defaultTextStyles().copy(
+            displayLarge = MaodouchatTypography.displayLarge,
+            displayMedium = MaodouchatTypography.displayMedium,
+            displaySmall = MaodouchatTypography.displaySmall,
+            headlineLarge = MaodouchatTypography.headlineLarge,
+            headlineMedium = MaodouchatTypography.headlineMedium,
+            headlineSmall = MaodouchatTypography.headlineSmall,
+            titleLarge = MaodouchatTypography.titleLarge,
+            titleMedium = MaodouchatTypography.titleMedium,
+            titleSmall = MaodouchatTypography.titleSmall,
+            bodyLarge = MaodouchatTypography.bodyLarge,
+            bodyMedium = MaodouchatTypography.bodyMedium,
+            bodySmall = MaodouchatTypography.bodySmall,
+            labelLarge = MaodouchatTypography.labelLarge,
+            labelMedium = MaodouchatTypography.labelMedium,
+            labelSmall = MaodouchatTypography.labelSmall,
+        )
+    }
+    val mochiShapes = remember {
+        defaultShapes().copy(
+            extraSmall = MaodouchatShapes.extraSmall,
+            small = MaodouchatShapes.small,
+            medium = MaodouchatShapes.medium,
+            large = MaodouchatShapes.large,
+            extraLarge = MaodouchatShapes.extraLarge,
+        )
+    }
+
+    MochiTheme(
+        colors = mochiColors,
+        textStyles = mochiTextStyles,
+        shapes = mochiShapes,
+        motionScheme = defaultMotionScheme(),
+        systemBarAppearance = false,
     ) {
-        MaterialTheme(colorScheme = paint.colorScheme, typography = MaodouchatTypography, shapes = MaodouchatShapes) {
-            Box {
-                content()
-                if (veilAlpha.value > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(paint.colorScheme.background.copy(alpha = veilAlpha.value))
-                    )
+        CompositionLocalProvider(
+            LocalMochiReduceMotion provides !motionSettings.animationsEnabled,
+            LocalChatPalette provides paint.chatPalette,
+            LocalSentBubbleSpec provides paint.sentBubbleSpec,
+            LocalDarkTheme provides useDark,
+            LocalMotionSettings provides motionSettings,
+            LocalLiquidGlassEnabled provides ThemeFamily.normalize(themeStylePref).isLiquidGlass,
+            LocalLiquidGlassBlur provides 1f,
+        ) {
+            MaterialTheme(
+                colorScheme = paint.colorScheme,
+                typography = MaodouchatTypography,
+                shapes = MaodouchatShapes,
+            ) {
+                Box {
+                    content()
+                    if (veilAlpha.value > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(paint.colorScheme.background.copy(alpha = veilAlpha.value))
+                        )
+                    }
                 }
             }
         }
