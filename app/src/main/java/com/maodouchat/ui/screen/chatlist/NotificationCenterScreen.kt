@@ -68,7 +68,7 @@ fun NotificationCenterScreen(
     var filter by rememberSaveable { mutableStateOf(NotifFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val motion = LocalMotionSettings.current
-
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.markAllRead() } }
     val filteredItems = remember(items, filter, searchQuery) {
         val typeFiltered = items.filter { item -> filter.matches(item) }
         NotificationCenterFilterPolicy.filter(typeFiltered, searchQuery)
@@ -76,6 +76,7 @@ fun NotificationCenterScreen(
     val groups = remember(filteredItems) { filteredItems.groupByDay() }
     val unreadCount = items.count { !it.read }
     val showSearch = items.size >= 5
+    androidx.compose.runtime.LaunchedEffect(showSearch) { if (!showSearch) searchQuery = "" }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -111,7 +112,7 @@ fun NotificationCenterScreen(
         }
     ) { padding ->
         if (items.isEmpty()) {
-            EmptyNotificationCenter(modifier = Modifier.fillMaxSize().padding(padding))
+            EmptyNotificationCenter(modifier = Modifier.fillMaxSize().padding(padding), onBack = onBack)
         } else {
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
                 NotificationFilterStrip(
@@ -179,7 +180,6 @@ fun NotificationCenterScreen(
             }
         }
     }
-
     NotificationCenterDialogs(
         showClearConfirm = showClearConfirm,
         clearChatId = clearChatId,

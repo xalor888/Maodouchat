@@ -94,12 +94,22 @@ internal fun GlobalSearchResultRow(hit: GlobalSearchHit, query: String, onClick:
 }
 
 @Composable
-internal fun GlobalSearchEmpty(message: String) {
+internal fun GlobalSearchEmpty(
+    message: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
     Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.Search, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(42.dp))
             Spacer(modifier = Modifier.height(10.dp))
             Text(message, style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textHint)
+            if (actionLabel != null && onAction != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = onAction) {
+                    Text(actionLabel, color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
 }

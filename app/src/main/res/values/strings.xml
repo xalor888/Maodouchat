@@ -413,7 +413,12 @@
     <string name="media_center_location">位置</string>
     <string name="media_center_location_coords">%1$.5f, %2$.5f</string>
     <string name="media_center_links">链接</string>
-    <string name="media_center_empty">这里还没有内容</string>
+    <string name="media_center_empty_subtitle">共享的媒体、文件与链接会出现在这里</string>
+    <string name="media_center_empty_media_title">还没有照片或视频</string>
+    <string name="media_center_empty_files_title">还没有文件</string>
+    <string name="media_center_empty_voice_title">还没有语音消息</string>
+    <string name="media_center_empty_links_title">还没有链接</string>
+    <string name="media_center_empty_location_title">还没有位置</string>
     <string name="media_center_search_hint">搜索文件名、链接或位置</string>
     <string name="media_center_search_empty">没有匹配的媒体内容</string>
     <string name="media_center_media_item">聊天媒体</string>
@@ -522,6 +527,7 @@
     <string name="chat_search_starred">搜索星标消息</string>
     <string name="chat_search_content">搜索聊天内容</string>
     <string name="chat_search_next">下一个</string>
+    <string name="chat_search_previous">上一个</string>
     <string name="chat_search_close">关闭搜索</string>
     <string name="chat_search_scope_all">全部</string>
     <string name="chat_search_scope_text">文本</string>
@@ -2124,6 +2130,7 @@
     <string name="global_search_ai_no_context">没有可用于 AI 搜索的已授权本机消息</string>
     <string name="global_search_ai_failed">跨聊天 AI 搜索失败</string>
     <string name="global_search_ai_retry">重试 AI 搜索</string>
+    <string name="global_search_keyword_retry">重试搜索</string>
     <plurals name="global_search_excluded_chats">
         <item quantity="other">已排除 %1$d 个关闭 AI 或无法确认权限的聊天</item>
     </plurals>
@@ -2132,6 +2139,7 @@
     <string name="global_search_ai_ready">输入自然语言问题后点击 AI 搜索</string>
     <string name="global_search_empty_results">未找到相关消息</string>
     <string name="global_search_empty_results_filtered">没有符合条件的%1$s，换个关键词或筛选试试</string>
+    <plurals name="global_search_results_count"><item quantity="other">%1$d 条结果</item></plurals>
     <string name="global_search_recent_title">最近搜索</string>
     <string name="global_search_recent_clear">清空</string>
     <string name="search_filter_all">全部</string>
@@ -2157,7 +2165,8 @@
     <string name="notif_center_actions">通知操作</string>
     <string name="notif_center_mark_unread">标为未读</string>
     <string name="notif_center_empty_title">暂无通知</string>
-    <string name="notif_center_empty_subtitle">收到新消息、AI 任务提醒、动态互动后会在此聚合。</string>
+    <string name="notif_center_empty_subtitle">新消息、未接来电、AI 任务提醒、好友申请与动态互动会在此聚合。</string>
+    <string name="notif_center_empty_action">返回会话列表</string>
     <string name="notif_center_bucket_today">今天</string>
     <string name="notif_center_bucket_yesterday">昨天</string>
     <string name="notif_center_bucket_week">本周</string>

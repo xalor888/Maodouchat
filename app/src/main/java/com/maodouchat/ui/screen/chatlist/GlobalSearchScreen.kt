@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -55,10 +57,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,6 +77,11 @@ import com.maodouchat.ui.theme.MotionPolicy
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.UnreadRed
 
+// 全局搜索：查询先经 180ms 防抖再查本地索引；筛选芯片拆到 GlobalSearchFilterChips，
+// 空态文案由 globalSearchEmptyResultsText 统一生成，并给非 All 筛选提供“查看全部”回退。
+// 结果数头部与结果列表同滚，长列表滚动时不额外占用固定高度。
+// 切换筛选会自增 generation，旧筛选的在途查询不能覆盖新结果。
+// 键盘弹出时用 imePadding 避让，输入法回车只收起键盘。
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalSearchScreen(
@@ -82,6 +92,7 @@ fun GlobalSearchScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val motion = LocalMotionSettings.current
     val context = androidx.compose.ui.platform.LocalContext.current
+    val focusManager = LocalFocusManager.current
     val aiSearchEnabled = com.maodouchat.ai.AiEntryPolicy.shouldShowGlobalAiEntry(context)
     androidx.compose.runtime.LaunchedEffect(aiSearchEnabled) {
         if (!aiSearchEnabled && state.mode == GlobalSearchMode.AI) {
@@ -103,7 +114,7 @@ fun GlobalSearchScreen(
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
             Column(
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -121,6 +132,8 @@ fun GlobalSearchScreen(
                         }
                     },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -191,38 +204,10 @@ fun GlobalSearchScreen(
                         color = LocalChatPalette.current.textHint
                     )
                 } else {
-                    androidx.compose.foundation.layout.FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        SearchFilterType.entries.forEach { filter ->
-                            val selected = state.filterType == filter
-                            FilterChip(
-                                selected = selected,
-                                onClick = { viewModel.setFilterType(filter) },
-                                label = {
-                                    Text(
-                                        stringResource(filter.labelRes),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                },
-                                modifier = Modifier.height(28.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    borderColor = MaterialTheme.colorScheme.outlineVariant,
-                                    selectedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                )
-                            )
-                        }
-                    }
+                    GlobalSearchFilterChips(
+                        selected = state.filterType,
+                        onSelect = viewModel::setFilterType
+                    )
                 }
             }
 
@@ -250,7 +235,7 @@ fun GlobalSearchScreen(
                             }
                         } else {
                             TextButton(onClick = viewModel::retryLastKeywordSearch) {
-                                Text(stringResource(R.string.global_search_ai_retry), color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.global_search_keyword_retry), color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -286,16 +271,31 @@ fun GlobalSearchScreen(
                 }
                 GlobalSearchContentKind.ERROR_EMPTY -> { /* 失败横幅已展示，避免误报「无结果」 */ }
                 GlobalSearchContentKind.AI_READY -> GlobalSearchEmpty(stringResource(R.string.global_search_ai_ready))
-                GlobalSearchContentKind.NO_RESULTS -> GlobalSearchEmpty(globalSearchEmptyResultsText(state.filterType))
+                GlobalSearchContentKind.NO_RESULTS -> GlobalSearchEmpty(
+                    message = globalSearchEmptyResultsText(state.filterType),
+                    actionLabel = if (state.filterType == SearchFilterType.ALL) null else stringResource(R.string.search_filter_all),
+                    onAction = if (state.filterType == SearchFilterType.ALL) null else {
+                        { viewModel.setFilterType(SearchFilterType.ALL) }
+                    }
+                )
                 GlobalSearchContentKind.RESULTS -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 20.dp)
                 ) {
+                    item(key = "result_count") {
+                        Text(
+                            text = pluralStringResource(R.plurals.global_search_results_count, state.results.size, state.results.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LocalChatPalette.current.textSecondary,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
                     itemsIndexed(
                         state.results,
                         key = { _, hit -> "${hit.chatId}:${hit.messageId}" },
                         contentType = { _, _ -> "search_hit" }
                     ) { index, hit ->
+                        // 结果计数行与首条结果分开做 key，避免新增/删除结果时滚动位置跳动。
                         val animateInitialEntry = MotionPolicy.shouldAnimateInitialListEntry(index, motion)
                         var visible by remember(hit.chatId, hit.messageId, animateInitialEntry) {
                             mutableStateOf(!animateInitialEntry)
