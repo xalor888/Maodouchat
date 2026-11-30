@@ -74,6 +74,7 @@ internal fun SettingsTotpSection(userId: String) {
     val totpDisableFailedMessage = stringResource(R.string.settings_totp_disable_failed)
     val totpSecretCopiedMessage = stringResource(R.string.settings_totp_secret_copied)
     val totpUriCopiedMessage = stringResource(R.string.settings_totp_uri_copied)
+    val knownServerErrorStrings = rememberSettingsServerErrorStrings()
 
     fun isCurrentTotpOwner(expectedUserId: String): Boolean =
         BackgroundSessionGate.mayContinue(expectedUserId = expectedUserId)
@@ -91,7 +92,7 @@ internal fun SettingsTotpSection(userId: String) {
                         .onFailure { totpMessage = totpLoadFailedMessage }
                 },
                 onFailure = {
-                    if (isCurrentTotpOwner(ownerUserId)) totpMessage = it.message ?: totpLoadFailedMessage
+                    if (isCurrentTotpOwner(ownerUserId)) totpMessage = SettingsServerErrorText.localize(it.message, totpLoadFailedMessage, knownServerErrorStrings)
                 }
             )
         } finally {
@@ -213,7 +214,7 @@ internal fun SettingsTotpSection(userId: String) {
                                     totpCodeInput = ""
                                     totpMessage = totpEnabledMessage
                                 }.onFailure {
-                                    totpMessage = it.message ?: totpConfirmFailedMessage
+                                    totpMessage = SettingsServerErrorText.localize(it.message, totpConfirmFailedMessage, knownServerErrorStrings)
                                 }
                             } finally {
                                 if (isCurrentTotpOwner(ownerUserId)) totpBusy = false
@@ -259,7 +260,7 @@ internal fun SettingsTotpSection(userId: String) {
                                         }
                                         .onFailure { totpMessage = totpSetupFailedMessage }
                                 }.onFailure {
-                                    totpMessage = it.message ?: totpSetupFailedMessage
+                                    totpMessage = SettingsServerErrorText.localize(it.message, totpSetupFailedMessage, knownServerErrorStrings)
                                 }
                             } finally {
                                 if (isCurrentTotpOwner(ownerUserId)) totpBusy = false
@@ -303,7 +304,7 @@ internal fun SettingsTotpSection(userId: String) {
                                             totpCodeInput = ""
                                             totpMessage = totpDisabledMessage
                                         }.onFailure {
-                                            totpMessage = it.message ?: totpDisableFailedMessage
+                                            totpMessage = SettingsServerErrorText.localize(it.message, totpDisableFailedMessage, knownServerErrorStrings)
                                         }
                                     } finally {
                                         if (isCurrentTotpOwner(ownerUserId)) totpBusy = false

@@ -87,12 +87,12 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
             result.onSuccess { raw ->
                 bots = parseBots(raw)
             }.onFailure {
-                error = it.message ?: context.getString(R.string.developer_bots_load_failed)
+                error = SettingsServerErrorText.localize(it.message, R.string.developer_bots_load_failed) { id -> context.getString(id) }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            error = failure.message ?: context.getString(R.string.developer_bots_load_failed)
+            error = SettingsServerErrorText.localize(failure.message, R.string.developer_bots_load_failed) { id -> context.getString(id) }
         } finally {
             loading = false
         }
@@ -294,7 +294,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                                                 info = context.getString(R.string.developer_bots_webhook_updated)
                                                 reload()
                                             }.onFailure {
-                                                error = it.message ?: context.getString(R.string.developer_bots_webhook_failed)
+                                                error = SettingsServerErrorText.localize(it.message, R.string.developer_bots_webhook_failed) { id -> context.getString(id) }
                                             }
                                         } finally {
                                             activeBotActionId = null
@@ -330,7 +330,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                                                 info = context.getString(R.string.developer_bots_token_rotated)
                                                 reload()
                                             }.onFailure {
-                                                error = it.message ?: context.getString(R.string.developer_bots_rotate_failed)
+                                                error = SettingsServerErrorText.localize(it.message, R.string.developer_bots_rotate_failed) { id -> context.getString(id) }
                                             }
                                         } finally {
                                             activeBotActionId = null
@@ -373,7 +373,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                                                 )
                                                 reload()
                                             }.onFailure {
-                                                error = it.message ?: context.getString(R.string.developer_bots_enable_failed)
+                                                error = SettingsServerErrorText.localize(it.message, R.string.developer_bots_enable_failed) { id -> context.getString(id) }
                                             }
                                         } finally {
                                             activeBotActionId = null
@@ -419,7 +419,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                                             result.onSuccess { chat ->
                                                 onOpenChat(chat.id)
                                             }.onFailure {
-                                                error = it.message ?: context.getString(R.string.developer_bots_open_chat_failed)
+                                                error = SettingsServerErrorText.localize(it.message, R.string.developer_bots_open_chat_failed) { id -> context.getString(id) }
                                             }
                                         } finally {
                                             activeBotActionId = null
@@ -470,7 +470,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                                     info = context.getString(R.string.developer_bots_deleted)
                                     reload()
                                 }.onFailure {
-                                    error = it.message ?: context.getString(R.string.developer_bots_delete_failed)
+                                    error = SettingsServerErrorText.localize(it.message, R.string.developer_bots_delete_failed) { id -> context.getString(id) }
                                 }
                             } finally {
                                 activeBotActionId = null

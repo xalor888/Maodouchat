@@ -67,7 +67,7 @@ internal class SettingsDeviceController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(userId)) return@fold
-                        updateState { it.copy(isLoadingDevices = false, errorMessage = error.message ?: text(R.string.settings_device_list_failed)) }
+                        updateState { it.copy(isLoadingDevices = false, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_device_list_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -120,7 +120,7 @@ internal class SettingsDeviceController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(ownerUserId)) return@fold
-                        updateState { it.copy(removingDeviceId = null, errorMessage = error.message ?: text(R.string.settings_device_remove_failed)) }
+                        updateState { it.copy(removingDeviceId = null, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_device_remove_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -173,7 +173,7 @@ internal class SettingsDeviceController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(ownerUserId)) return@fold
-                        updateState { it.copy(renamingDeviceId = null, errorMessage = error.message ?: text(R.string.settings_device_name_failed)) }
+                        updateState { it.copy(renamingDeviceId = null, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_device_name_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -241,7 +241,7 @@ internal class SettingsDeviceController(
                     },
                     onFailure = { error ->
                         if (!isCurrentOwner(ownerUserId)) return@fold
-                        updateState { it.copy(confirmingDeviceId = null, errorMessage = error.message ?: text(R.string.settings_device_confirm_failed)) }
+                        updateState { it.copy(confirmingDeviceId = null, errorMessage = SettingsServerErrorText.localize(error.message, R.string.settings_device_confirm_failed) { id -> text(id) }) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {

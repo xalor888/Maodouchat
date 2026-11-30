@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import android.telecom.PhoneAccount
+import com.maodouchat.R
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.util.Log
@@ -48,7 +49,7 @@ object TelecomHelper {
             val tm = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
             val account = PhoneAccount.Builder(
                 handle(context),
-                "毛豆聊天通话"
+                context.getString(R.string.telecom_account_label)
             )
                 .setCapabilities(PhoneAccount.CAPABILITY_SELF_MANAGED)
                 .addSupportedUriScheme(PhoneAccount.SCHEME_SIP)
