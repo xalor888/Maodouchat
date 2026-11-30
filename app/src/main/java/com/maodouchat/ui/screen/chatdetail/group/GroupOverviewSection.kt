@@ -136,7 +136,7 @@ fun GroupFeatureButton(action: GroupFeatureAction, modifier: Modifier = Modifier
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(MaodouDesign.Size.controlTile)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), MaodouDesign.DesignShapes.chip),
             contentAlignment = Alignment.Center
         ) {
