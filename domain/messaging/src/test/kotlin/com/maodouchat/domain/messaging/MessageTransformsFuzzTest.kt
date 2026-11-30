@@ -163,10 +163,29 @@ internal fun toOptimisticEditOracle184t(message: Message, newContent: String): M
 }
 
 internal fun displayedTranslationOracle184t(meta: MessageMeta): String? {
-    val preferred = meta.preferredTranslationLanguage?.let(meta.translations::get)
+    val preferred = lookupTranslation184t(meta.translations, meta.preferredTranslationLanguage)
     return preferred?.takeIf { it.isNotBlank() }
-        ?: meta.translations["\u4e2d\u6587"]?.takeIf { it.isNotBlank() }
+        ?: lookupTranslation184t(meta.translations, "\u4e2d\u6587")?.takeIf { it.isNotBlank() }
         ?: meta.translations.values.lastOrNull { it.isNotBlank() }
+}
+
+/**
+ * 别名感知的译文查找（独立于生产策略的最小实现）。
+ *
+ * 翻译有两个写入方，各记各的语言键：自动翻译记 ISO 码（"en"/"zh"），
+ * 手动翻译记展示名（"English"/"中文"）。生产策略在两种拼写之间互相兜底，
+ * 这里独立复刻同一语义（fuzz 的语言池只有 en / zh / 中文 三种键）。
+ */
+private fun lookupTranslation184t(translations: Map<String, String>, language: String?): String? {
+    val raw = language ?: return null
+    translations[raw]?.let { return it }
+    val alias = when (raw) {
+        "en" -> "English"
+        "zh" -> "\u4e2d\u6587"
+        "\u4e2d\u6587" -> "zh"
+        else -> null
+    } ?: return null
+    return translations[alias]
 }
 
 internal fun semanticSearchTextOracle184t(message: Message, maxLength: Int = 700): String {
