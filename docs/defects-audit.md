@@ -9,7 +9,7 @@
 
 - 覆盖：**6 / 12 个功能簇**（登录、会话列表、聊天详情、群聊、设置、搜索）；实际点测 **约 78 个功能点**
 - 待测范围（`docs/feature-inventory.md` 中标注「完整 / 基本完整」的条目）：**约 178 条**（172 条「完整」+ 3 条「基本完整」+ 3 条「完整*」）
-- 确认缺陷：**11 条**（P0 崩溃/数据丢失 3 条、P1 主路径不可用 4 条、P2 体验缺陷 4 条）
+- 确认缺陷：**10 条**（P0 崩溃/数据丢失 3 条、P1 主路径不可用 3 条、P2 体验缺陷 4 条）
 - 存疑：**2 条**（复现不稳定，未计入主清单）
 - 未覆盖：6 个功能簇（通话、群玩、AI、锁屏/密聊、通讯录交互、发现），原因见文末
 
@@ -87,7 +87,6 @@
   `W ChatDetailViewModel: com.maodouchat.domain.messaging.AttachmentCryptoException: UNSUPPORTED_MEDIA_CONTENT`
   `at com.maodouchat.attachment.AttachmentContentInspectorKt.validateAttachmentContent(AttachmentContentInspector.kt:25)`
   `at com.maodouchat.attachment.DefaultAttachmentPreparationService.prepare-BWLJW6A(AttachmentPreparationService.kt:53)`
-- **附带发现（同一张截图）**：发送失败的图片气泡没有渲染成缩略图，而是渲染成了**空会话列表占位 UI**——气泡里是 `No chats yet` / `Add friend or scan a code to start your first encrypted chat` / `Add contact` + `Scan` 两个按钮。这是把某个 `EmptyState` Composable 错当成图片占位符用了，见 D11
 - **疑似根因**：`AttachmentContentPolicy` 的 IMAGE 分支只列了 JPEG 魔数；调用侧 `app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailMedia.kt:93` 对所有相册图片一律用 `MessageType.IMAGE`，未按实际格式分流；`app/src/main/java/com/maodouchat/attachment/AttachmentContentInspector.kt:25` 抛 `UNSUPPORTED_MEDIA_CONTENT` → `ChatFileTransferController.kt:214` → 文案 `chat_attachment_content_mismatch`
 
 #### D4 · 会话列表「+」菜单里的「Start group chat / New channel」都只是跳到通讯录 Tab，不打开对应创建页
@@ -118,19 +117,6 @@
 - **实际**：① 整页纯白底 + 深色文字，与其他页面严重不一致（`Edit Theme` 用 `MaterialTheme.colorScheme.background`，正常）；② 顺序完全不变，实测 3 次（700ms 滑动、2000ms 滑动、`input draganddrop` 1500ms）均无变化，前后 uiautomator 节点顺序完全一致
 - **证据**：`/tmp/md/audit/C24-drag-slow.png`（白底工作台，4 张卡片顺序未变）、`/tmp/md/audit/C22-workbench-before.png`、`/tmp/md/audit/C25-general-back.png`（同设备同模式下 General 页正常深色，作为对照）
 - **疑似根因**：深色部分用 `currentMode == "dark"` 而非 `MaodouchatTheme` 的 `useDark`（`ui/theme/Theme.kt:157-161` 已正确处理 `system`/`scheduled`/`oledBlack`）。拖拽部分：`detectDragGestures` 只在 36dp 手柄上，`verticalScroll` 父容器会抢手势，长距离拖拽时 `dragOffsetY` 达不到 220px 阈值（未最终定位）
-
-#### D11 · 图片消息气泡把「空会话列表」占位 UI 当作图片占位符渲染，点得到「Add contact」「Scan」
-
-- **严重度**：P1 · 主路径不可用（图片气泡显示的是无关页面内容，且气泡内出现可点击的「Add contact / Scan」按钮，会把人带去通讯录）
-- **位置**：未定位（图片气泡的 placeholder / 加载失败分支引用了聊天列表的空态 Composable；可疑入口 `app/src/main/java/com/maodouchat/ui/screen/chatdetail/` 下的图片气泡 Composable）
-- **复现**：
-  1. 进入任一单聊（本次 `Bob`）
-  2. 点 `+` → `Image` → 选一张相册照片 → `Send`（本次该 PNG 因 D3 被拒，消息进入 `Send failed` 状态）
-  3. 观察聊天区里那条图片消息气泡的内容
-- **期望**：图片气泡显示所选图片的缩略图；即使发送失败，也应显示缩略图 + 失败标记
-- **实际**：气泡里渲染的是**会话列表的空态页**：一个聊天气泡图标 + `No chats yet` + `Add friend or scan a code to start your first encrypted chat` + `Add contact` / `Scan` 两个按钮。气泡右下角才是真正的 `Send failed` 红感叹号
-- **证据**：`/tmp/md/audit/R24-after-send.png`（气泡内 `No chats yet` + `Add contact` + `Scan`，右侧 `Send failed`）
-- **备注**：这条与 D3 独立——D3 决定「PNG 被拒」，D11 决定「被拒之后气泡长什么样」。即使用 JPEG 发送成功，只要走的是同一个 placeholder 分支，用户仍会看到一个假空态卡片。修复 D3 后必须回归验证本条
 
 ### P2（体验缺陷）
 
@@ -274,6 +260,5 @@
 | D8 | `R24-after-send.png`、`B29-state.png`、`B35-jpegsent.png` |
 | D9 | `R05-images-empty.png`、`R08-images-nohit.png`、`R09-files-empty.png`、`R07-all-nohit.png`（对照）、`B41-images-filter.png`、`B40-searchresults.png`、`B42-images-empty-query.png` |
 | D10 | API 级复现，无 UI 截图 |
-| D11 | `R24-after-send.png` |
 | S1 | `B56-back2.png`、`B57-back3.png`、`C28-back-run1..3.png` |
 | S2 | `D04-dark-settings.png`、`D06-settings-bottom.png` |
