@@ -50,7 +50,9 @@ internal fun ReplyQuoteBlock(
     val primaryText = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.primary
     val secondaryText = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
     val containerColor = if (isOwnMessage) {
-        LocalChatBubbleColor.current.copy(alpha = 0.55f)
+        // 与气泡本体同透明度：0.55 的底色叠在浅色会话背景上会接近白绿，
+        // 白色作者/摘要文字对比度不足；0.9 与发送气泡一致，白字可读。
+        LocalChatBubbleColor.current.copy(alpha = 0.9f)
     } else {
         palette.chatInputBackground
     }
