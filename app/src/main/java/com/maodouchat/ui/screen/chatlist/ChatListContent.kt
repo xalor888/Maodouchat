@@ -381,7 +381,7 @@ internal fun ChatListContent(
                                         )
                                     }
                                     HorizontalDivider(
-                                        modifier = Modifier.padding(start = 78.dp),
+                                        modifier = Modifier.padding(start = 76.dp),
                                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                                     )
                                 }

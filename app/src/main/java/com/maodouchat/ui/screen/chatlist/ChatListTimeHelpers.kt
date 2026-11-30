@@ -82,7 +82,7 @@ internal fun ChatListArchiveShortcutRow(
         }
     }
     HorizontalDivider(
-        modifier = Modifier.padding(start = 78.dp),
+        modifier = Modifier.padding(start = 76.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
     )
 }
@@ -103,11 +103,15 @@ internal fun ChatListUnreadBadge(
         } else Modifier,
         contentAlignment = Alignment.CenterEnd
     ) {
+        // M3 Badge 的形状本身就是整圆角胶囊：BadgeTokens.LargeShape = ShapeKeyTokens.CornerFull
+        // → M3 Shapes.kt 里 `ShapeKeyTokens.CornerFull -> CircleShape`（等价 RoundedCornerShape(percent = 50)），
+        // 与 TG 的 `canvas.drawRoundRect(rect, rect.height()/2f, rect.height()/2f, paint)`
+        // （ui/Cells/DialogCell.java:4574）一致，因此这里不再额外指定形状。
         Badge(
             containerColor = if (notificationsMuted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
             contentColor = if (notificationsMuted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
         ) {
-            if (unreadLabel.isNotBlank()) Text(unreadLabel, style = MaterialTheme.typography.labelSmall)
+            if (unreadLabel.isNotBlank()) Text(unreadLabel, style = ChatListBadgeStyle)
         }
     }
 }

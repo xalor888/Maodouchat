@@ -143,7 +143,7 @@ internal fun ChatListItem(
                     if (!isDeleting) onLongClick()
                 }
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(start = 11.dp, top = 9.dp, end = 15.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelecting) {
@@ -161,12 +161,12 @@ internal fun ChatListItem(
             size = AvatarSize.CHAT_LIST,
             isOnline = ChatListAvatarPolicy.showOnlineDot(chat, isSecret)
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (searchQuery.isNotBlank()) accentHighlightedText(displayName, searchQuery) else AnnotatedString(displayName),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = ChatListTitleStyle,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -192,7 +192,7 @@ internal fun ChatListItem(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = formattedTime,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = ChatListTimeStyle,
                     color = if (hasUnread && !chat.notificationsMuted) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -217,7 +217,7 @@ internal fun ChatListItem(
                 }
                 Text(
                     text = if (searchQuery.isNotBlank()) accentHighlightedText(finalPreview, searchQuery) else AnnotatedString(finalPreview),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = ChatListSubtitleStyle,
                     color = if (typingPreview != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
