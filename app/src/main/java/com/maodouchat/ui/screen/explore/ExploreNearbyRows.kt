@@ -30,6 +30,7 @@ import com.maodouchat.domain.contacts.nearbyDistanceLabel
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** 「附近的人」行组件簇（从 ExploreNearbyScreen.kt 纯搬移；NearbyScreen 留母文件）。 */
 @Composable
@@ -52,7 +53,7 @@ internal fun NearbyItem(person: NearbyPerson, onClick: () -> Unit) {
     }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(8.dp),
+        shape = MaodouDesign.DesignShapes.card,
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

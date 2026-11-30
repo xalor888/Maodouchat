@@ -50,6 +50,7 @@ import com.maodouchat.R
 import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 「发现」发布卡片簇（从 ExploreComposerCards.kt 按簇拆出）。
@@ -79,7 +80,7 @@ internal fun ComposerCard(
     onClear: () -> Unit = {},
     onPublish: () -> Unit
 ) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = MaodouDesign.DesignShapes.card) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (text.isNotBlank() || imageDrafts.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

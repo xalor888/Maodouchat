@@ -67,6 +67,7 @@ import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -200,13 +201,13 @@ fun MomentsScreen(
                 } else {
                     items(filteredMoments, key = { it.id }, contentType = { "public_post" }) { post ->
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = MaodouDesign.DesignShapes.card,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
                             tonalElevation = 1.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(MaodouDesign.DesignShapes.card)
                                 .clickable { onOpenPost(post.id) }
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {

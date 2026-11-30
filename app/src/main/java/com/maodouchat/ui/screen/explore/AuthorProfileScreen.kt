@@ -61,6 +61,7 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +136,7 @@ fun AuthorProfileScreen(
                 item(key = "author_header", contentType = "author_header") {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaodouDesign.DesignShapes.card,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -216,7 +217,7 @@ fun AuthorProfileScreen(
                     items(filteredAuthorPosts, key = { it.id }, contentType = { "author_post" }) { post ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaodouDesign.DesignShapes.card,
                             modifier = Modifier.fillMaxWidth().clickable { onOpenPost(post.id) }
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {

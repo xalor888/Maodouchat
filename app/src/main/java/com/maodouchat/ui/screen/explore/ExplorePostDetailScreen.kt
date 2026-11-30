@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import android.text.format.DateUtils
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -70,6 +69,7 @@ import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import com.maodouchat.domain.conversation.ExploreSearchPolicy
 import com.maodouchat.domain.conversation.ExploreShareTextPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -187,7 +187,7 @@ fun PostDetailScreen(
             if (post != null) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = MaodouDesign.DesignShapes.card,
                     modifier = Modifier.fillMaxWidth().padding(16.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {

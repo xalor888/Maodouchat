@@ -55,6 +55,7 @@ import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 「发现」动态卡片（M3 Tonal Surface Card + Overflow Menu）。
@@ -81,7 +82,7 @@ internal fun PostCard(
     val onlineLabel = stringResource(R.string.chat_online)
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = MaodouDesign.DesignShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
         tonalElevation = 1.dp,
