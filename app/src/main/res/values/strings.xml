@@ -1190,6 +1190,8 @@
     <string name="message_edited">已编辑</string>
     <string name="message_reply">回复</string>
     <string name="message_image">图片消息</string>
+    <string name="chat_image_load_failed">图片加载失败</string>
+    <string name="chat_image_tap_retry">点按重试</string>
     <string name="message_pause">暂停</string>
     <string name="message_play">播放</string>
     <string name="message_transcribing">正在转文字…</string>
