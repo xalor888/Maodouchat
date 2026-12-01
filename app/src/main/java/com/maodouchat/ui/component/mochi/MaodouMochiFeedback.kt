@@ -104,6 +104,7 @@ fun MaodouDialog(
     onDismissRequest: () -> Unit,
     title: String,
     modifier: Modifier = Modifier,
+    titleContent: (@Composable () -> Unit)? = null,
     message: String? = null,
     icon: (@Composable () -> Unit)? = null,
     confirmButton: @Composable () -> Unit,
@@ -117,11 +118,15 @@ fun MaodouDialog(
         modifier = modifier,
         icon = icon,
         title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = scheme.onSurface,
-            )
+            if (titleContent != null) {
+                titleContent()
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = scheme.onSurface,
+                )
+            }
         },
         text = {
             if (message != null || content != null) {

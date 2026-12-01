@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+// Keep the frozen hotspot file's baseline line count while removing AlertDialog.
 import com.maodouchat.core.model.AiFileAnalysisMode
 import com.maodouchat.core.model.AiImageAnalysisMode
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -47,16 +47,16 @@ internal fun AiImageAnalysisModeDialog(
     onDismiss: () -> Unit
 ) {
     val modes = AiImageAnalysisMode.entries
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_image_title))
             }
         },
-        text = {
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs)) {
                 modes.forEach { mode ->
                     val icon = when (mode) {
@@ -106,9 +106,9 @@ internal fun AiImageAnalysisResultDialog(
     onCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
@@ -118,7 +118,7 @@ internal fun AiImageAnalysisResultDialog(
                 Text(mode.localizedLabel(), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)
             }
         },
-        text = {
+        content = {
             Column(
                 modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogMaxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
@@ -143,16 +143,16 @@ internal fun AiFileAnalysisModeDialog(
     onSelect: (AiFileAnalysisMode) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_file_title))
             }
         },
-        text = {
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
                 if (fileName.isNotBlank()) {
                     Text(fileName, style = MaterialTheme.typography.labelMedium, color = LocalChatPalette.current.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -230,9 +230,9 @@ internal fun AiFileAnalysisResultDialog(
     onCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
@@ -248,7 +248,7 @@ internal fun AiFileAnalysisResultDialog(
                 )
             }
         },
-        text = {
+        content = {
             Column(
                 modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogMaxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)

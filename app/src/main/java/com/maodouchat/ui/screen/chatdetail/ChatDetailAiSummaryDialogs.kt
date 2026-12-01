@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -51,6 +50,7 @@ import com.maodouchat.domain.messaging.AiSummaryScopeDescriptionKind
 import com.maodouchat.domain.messaging.AiSummaryScopeOptionPolicy
 import com.maodouchat.core.model.AiSummaryScope
 import com.maodouchat.core.model.AiSummaryHistoryUi
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
@@ -82,16 +82,16 @@ internal fun AiSummaryScopeDialog(
         "timeline" to R.string.chat_ai_summary_style_timeline,
         "risks" to R.string.chat_ai_summary_style_risks
     )
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_summary_scope_title))
             }
         },
-        text = {
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs)) {
                 Text(
                     stringResource(R.string.chat_ai_summary_style_title),
@@ -188,16 +188,16 @@ internal fun AiSummaryHistoryDialog(
     val filteredSummaries = remember(summaries, historySearch) {
         AiSummaryHistoryFilterPolicy.filter(summaries, historySearch)
     }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_summary_history_title))
             }
         },
-        text = {
+        content = {
             when {
                 isLoading -> Box(
                     modifier = Modifier.fillMaxWidth().height(96.dp),
