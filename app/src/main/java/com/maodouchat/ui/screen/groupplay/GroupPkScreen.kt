@@ -34,6 +34,7 @@ import com.maodouchat.domain.groups.GroupPkUiState
 import com.maodouchat.domain.groups.GroupPkValidationPolicy
 import com.maodouchat.domain.groups.GroupPlayJsonPolicy
 import com.maodouchat.domain.groups.PkListItem
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -191,7 +192,7 @@ fun GroupPkScreen(
                 title = stringResource(R.string.group_play_pk_create),
                 subtitle = stringResource(R.string.group_play_pk_create_subtitle)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     OutlinedTextField(
                         value = state.leftTitle,
                         onValueChange = viewModel::updateLeft,
@@ -209,10 +210,10 @@ fun GroupPkScreen(
                     Button(
                         onClick = { viewModel.createPk() },
                         enabled = !state.creating,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)
                     ) {
                         if (state.creating) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                         } else {
                             Text(stringResource(R.string.group_play_pk_create))
                         }
@@ -229,7 +230,7 @@ fun GroupPkScreen(
             Text(
                 stringResource(R.string.group_play_pk_list_title),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.sm)
             )
         }
 
@@ -279,7 +280,7 @@ private fun PkCard(
             }
         } else null
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     pk.leftTitle,
@@ -306,18 +307,18 @@ private fun PkCard(
             }
             GroupPlayDualBar(leftFraction = leftFraction)
             if (pk.active) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     Button(
                         onClick = { onVote("left") },
                         enabled = !voting,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = MaodouDesign.Size.minTouchTarget)
                     ) {
                         Text(stringResource(R.string.group_play_pk_vote_left))
                     }
                     Button(
                         onClick = { onVote("right") },
                         enabled = !voting,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = MaodouDesign.Size.minTouchTarget)
                     ) {
                         Text(stringResource(R.string.group_play_pk_vote_right))
                     }
@@ -336,11 +337,11 @@ private fun PkCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
-                if (voting) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                if (voting) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                 if (pk.active && canClose) {
                     TextButton(onClick = onClose, enabled = !closing) {
                         if (closing) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                         } else {
                             Text(stringResource(R.string.group_play_pk_end))
                         }

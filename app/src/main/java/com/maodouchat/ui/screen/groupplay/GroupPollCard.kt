@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.groups.PollListItem
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun PollCard(
@@ -59,7 +60,7 @@ internal fun PollCard(
                 {
                     TextButton(onClick = onClose, enabled = !closing) {
                         if (closing) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                         } else {
                             Text(stringResource(R.string.group_play_poll_end))
                         }
@@ -69,7 +70,7 @@ internal fun PollCard(
             else -> null
         }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
             poll.options.forEachIndexed { index, option ->
                 val count = poll.counts.getOrElse(index) { 0 }
                 val selected = if (poll.multi) index in pendingSelection else index in poll.myVotes
@@ -100,7 +101,7 @@ internal fun PollCard(
                             }
                         )
                         .semantics { this.selected = selected }
-                        .heightIn(min = 48.dp),
+                        .heightIn(min = MaodouDesign.Size.minTouchTarget),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     GroupPlayPercentBar(
@@ -125,7 +126,7 @@ internal fun PollCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else if (voting) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                 }
             }
         }

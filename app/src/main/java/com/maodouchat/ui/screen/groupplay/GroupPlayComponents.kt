@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.MaodouDimens
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 群玩四屏（投票 / 签到 / 接龙 / PK）共用的页面骨架。
@@ -121,7 +122,7 @@ internal fun GroupPlayCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(MaodouDimens.CardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = MaodouDesign.Elevation.none)
     ) {
         Column(
             modifier = Modifier.padding(MaodouDimens.ScreenPadding),
@@ -165,26 +166,26 @@ internal fun GroupPlayEmptyState(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 180.dp)
-            .padding(vertical = 24.dp),
+            .padding(vertical = MaodouDesign.Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(MaodouDesign.Size.primaryButtonHeight)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.md))
         Text(
             title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.xs))
         Text(
             description,
             style = MaterialTheme.typography.bodySmall,
@@ -192,7 +193,7 @@ internal fun GroupPlayEmptyState(
             textAlign = TextAlign.Center
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.md))
             Button(onClick = onAction) { Text(actionLabel) }
         }
     }
@@ -204,15 +205,15 @@ internal fun GroupPlayLoadingState(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 32.dp),
+            .padding(vertical = MaodouDesign.Spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(MaodouDesign.Size.iconWide),
             strokeWidth = 2.5.dp,
             color = MaterialTheme.colorScheme.primary
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.compact))
         Text(
             stringResource(R.string.group_play_loading),
             style = MaterialTheme.typography.bodySmall,
@@ -231,18 +232,18 @@ internal fun GroupPlayErrorState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 24.dp),
+            .padding(vertical = MaodouDesign.Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.sm))
         Text(
             message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.md))
         Button(onClick = onRetry) { Text(stringResource(R.string.group_play_retry)) }
     }
 }
@@ -274,14 +275,14 @@ internal fun GroupPlayPercentBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(MaodouDesign.Spacing.sm))
             Text(
                 stringResource(R.string.group_play_percent_count, percent, count),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.xs))
         LinearProgressIndicator(
             progress = { fraction },
             modifier = Modifier
@@ -305,9 +306,9 @@ internal fun GroupPlayDualBar(
         modifier = modifier
             .fillMaxWidth()
             .height(12.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
             .background(MaterialTheme.colorScheme.surfaceVariant),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs)
     ) {
         val left = leftFraction.coerceIn(0f, 1f)
         Box(
