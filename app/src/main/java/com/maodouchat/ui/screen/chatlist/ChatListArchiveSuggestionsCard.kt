@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.conversation.ArchiveSuggestion
@@ -58,7 +57,7 @@ internal fun ArchiveSuggestionsCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onDismissAll, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onDismissAll, modifier = Modifier.size(MaodouDesign.Size.iconMedium)) {
                     Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                 }
             }

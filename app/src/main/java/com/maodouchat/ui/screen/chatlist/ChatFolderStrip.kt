@@ -55,7 +55,7 @@ internal fun ChatFolderStrip(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = MaodouDesign.Spacing.md, end = MaodouDesign.Spacing.xs, top = 2.dp, bottom = 2.dp),
+            .padding(start = MaodouDesign.Spacing.md, end = MaodouDesign.Spacing.xs, top = MaodouDesign.Spacing.xxs, bottom = MaodouDesign.Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(

@@ -119,7 +119,7 @@ internal fun NotificationRow(
                     .clip(CircleShape)
                     .background(accent.copy(alpha = 0.16f))
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(MaodouDesign.Size.iconAction))
             }
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
             Column(modifier = Modifier.weight(1f)) {
@@ -140,9 +140,9 @@ internal fun NotificationRow(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(MaodouDesign.DesignShapes.chip)
                                 .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
+                                .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xxs)
                         ) {
                             Text("${item.count}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
@@ -155,7 +155,7 @@ internal fun NotificationRow(
                     )
                 }
                 item.subtitle?.takeIf { it.isNotBlank() }?.let {
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.dense))
                     Text(
                         if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(it)
                         else highlightedText(it, highlightQuery),
@@ -166,7 +166,7 @@ internal fun NotificationRow(
                     )
                 }
                 item.preview?.takeIf { it.isNotBlank() }?.let {
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.dense))
                     Text(
                         if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(it)
                         else highlightedText(it, highlightQuery),
@@ -178,7 +178,7 @@ internal fun NotificationRow(
                 }
             }
             if (!item.read) {
-                Box(modifier = Modifier.padding(top = MaodouDesign.Spacing.sm, start = MaodouDesign.Spacing.tight).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                Box(modifier = Modifier.padding(top = MaodouDesign.Spacing.sm, start = MaodouDesign.Spacing.tight).size(MaodouDesign.Spacing.sm).background(MaterialTheme.colorScheme.primary, CircleShape))
             }
             Spacer(modifier = Modifier.width(0.dp))
             // MD3 最小触达 48dp：此前 28dp，删除图标周围的点击会落到整行（误进会话）。

@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
@@ -73,9 +72,9 @@ internal fun ChatListSearchOverlay(
         contentPadding = PaddingValues(
             top = MaodouDesign.Spacing.xs,
             bottom = when {
-                !bottomBarOverlays -> navigationBarInset + 12.dp
+                !bottomBarOverlays -> navigationBarInset + MaodouDesign.Spacing.md
                 floatingDock -> FloatingBottomBarContentPadding
-                else -> 84.dp
+                else -> MaodouDesign.Spacing.bottomBarClearance
             }
         )
     ) {
@@ -141,7 +140,7 @@ internal fun ChatListSearchOverlay(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 56.dp)
+                            .defaultMinSize(minHeight = MaodouDesign.Size.topBarCollapsedHeight)
                             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -212,7 +211,7 @@ internal fun ChatListSearchOverlay(
                     }
                 )
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = 76.dp),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                 )
             }
@@ -238,7 +237,7 @@ internal fun ChatListSearchOverlay(
                     }
                 )
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = 76.dp),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                 )
             }
@@ -264,7 +263,7 @@ internal fun ChatListSearchOverlay(
                     }
                 )
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = 76.dp),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                 )
             }

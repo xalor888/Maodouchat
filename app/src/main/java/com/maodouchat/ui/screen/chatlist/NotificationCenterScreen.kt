@@ -120,7 +120,7 @@ fun NotificationCenterScreen(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = MaodouDesign.Spacing.xl)
                         ) {
                             groups.forEach { (dayBucket, dayItems) ->
                                 item(key = "header_${dayBucket.name}", contentType = "day_header") {

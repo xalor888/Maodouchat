@@ -151,7 +151,7 @@ internal fun ChatListItem(
                 imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                 contentDescription = null,
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconAction)
             )
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         }
@@ -186,7 +186,7 @@ internal fun ChatListItem(
                         imageVector = Icons.Filled.PushPin,
                         contentDescription = stringResource(R.string.chat_pin),
                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                        modifier = Modifier.size(13.dp).rotate(40f)
+                        modifier = Modifier.size(MaodouDesign.Size.chatPinIcon).rotate(40f)
                     )
                 }
                 Spacer(Modifier.width(MaodouDesign.Spacing.tight))
@@ -200,19 +200,19 @@ internal fun ChatListItem(
                     }
                 )
             }
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.dense))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (identityChanged) {
                     Icon(
                         Icons.Outlined.WarningAmber,
                         contentDescription = stringResource(R.string.chat_identity_changed_warning_short),
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator),
                         tint = MaterialTheme.colorScheme.error
                     )
                     Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                 }
                 if (!draftText.isNullOrBlank() && scheduledLabel == null && typingPreview == null) {
-                    Icon(Icons.Outlined.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Outlined.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator))
                     Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                 }
                 Text(

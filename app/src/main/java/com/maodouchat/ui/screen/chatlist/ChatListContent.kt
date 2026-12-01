@@ -329,9 +329,9 @@ internal fun ChatListContent(
                                                 ChatListBatchBarMetrics.BottomMargin
                                         // 底部有 tab 栏才留出整条让位空间；宽屏底部没有栏，
                                         // 只留系统导航条 inset（+ 一小段间距），否则会多出一大片死区。
-                                        !bottomBarOverlays -> navigationBarInset + 12.dp
+                                        !bottomBarOverlays -> navigationBarInset + MaodouDesign.Spacing.md
                                         floatingDock -> FloatingBottomBarContentPadding
-                                        else -> 84.dp
+                                        else -> MaodouDesign.Spacing.bottomBarClearance
                                     }
                                 )
                             ) {
@@ -392,7 +392,7 @@ internal fun ChatListContent(
                                         )
                                     }
                                     HorizontalDivider(
-                                        modifier = Modifier.padding(start = 76.dp),
+                                        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
                                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                                     )
                                 }
