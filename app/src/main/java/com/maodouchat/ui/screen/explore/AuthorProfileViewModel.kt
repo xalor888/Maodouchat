@@ -44,64 +44,25 @@ class AuthorProfileViewModel @JvmOverloads constructor(
 ) : AndroidViewModel(application) {
     internal fun socialEvents() = socialEventsProvider(getApplication())
 
+    @Volatile
     private var loadGeneration = 0L
     /** 单独的发号器：只用于「谁还拥有 isLoadingMore 这个标志」，与内容世代解耦。 */
     private var loadMoreRunGeneration = 0L
-    private var loadJob: kotlinx.coroutines.Job? = null
     private val loadMoreMutex = Mutex()
     private val _uiState = MutableStateFlow(AuthorProfileUiState())
     val uiState: StateFlow<AuthorProfileUiState> = _uiState.asStateFlow()
+    private val refresher = AuthorProfileRefreshController(
+        state = _uiState,
+        loadPosts = loadPosts,
+        pageSize = AUTHOR_PAGE_SIZE,
+        bumpGeneration = { ++loadGeneration },
+        scope = viewModelScope,
+    )
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)
     private fun text(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
-    fun refreshOnForeground(authorId: String) = refreshPosts(authorId)
-
-    private fun refreshPosts(authorId: String) {
-        // 没有任何内容可刷新时直接 no-op：首屏还没落地（或首屏失败、列表为空）时，
-        // 一次前台/事件刷新不能凭空改写 hasMore，也要避免与 load() 抢同一个 loadJob。
-        val current = _uiState.value
-        if (authorId.isBlank() || current.isLoading || current.posts.isEmpty()) return
-        val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
-        if (!com.maodouchat.session.CurrentSession.hasSession() || ownerUserId.isBlank()) return
-        val generation = ++loadGeneration
-        loadJob?.cancel()
-        val job = viewModelScope.launch {
-            try {
-                if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(ownerUserId)) return@launch
-                loadPosts(AUTHOR_PAGE_SIZE, null, null, authorId).fold(
-                    onSuccess = { posts ->
-                        if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == ownerUserId) {
-                            _uiState.update { state ->
-                                // 只替换首页并保留已翻页加载的更旧动态：不把用户滚动出来的列表截断，
-                                // 同时让首页评论数等聚合字段回到服务端最新值。
-                                val refreshedIds = posts.map { it.id }.toSet()
-                                val olderPosts = state.posts.filter { it.id !in refreshedIds }
-                                state.copy(
-                                    author = state.author ?: posts.firstOrNull()?.author,
-                                    posts = posts + olderPosts,
-                                    hasMore = if (olderPosts.isEmpty()) posts.size >= AUTHOR_PAGE_SIZE else state.hasMore,
-                                    isLoading = false
-                                )
-                            }
-                        }
-                    },
-                    onFailure = { error ->
-                        if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == ownerUserId) {
-                            // 后台刷新失败不改写内容：保留已展示的列表，不把一次网络抖动变成错误横幅。
-                            _uiState.update { it.copy(isLoading = false) }
-                        }
-                    }
-                )
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            }
-        }
-        loadJob = job
-        job.invokeOnCompletion {
-            if (loadJob === job) loadJob = null
-        }
-    }
+    fun refreshOnForeground(authorId: String) = refresher.refresh(authorId)
 
     /**
      * 撤销「某一次」翻页对 [AuthorProfileUiState.isLoadingMore] 的占用。
@@ -126,7 +87,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
             return
         }
         val generation = ++loadGeneration
-        loadJob?.cancel()
+        refresher.cancelInFlight()
         _uiState.update {
             it.copy(
                 currentUserId = loadOwnerUserId,
@@ -215,10 +176,6 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                 }
                 throw error
             }
-        }
-        loadJob = job
-        job.invokeOnCompletion {
-            if (loadJob === job) loadJob = null
         }
     }
 
