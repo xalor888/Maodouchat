@@ -45,9 +45,19 @@ internal fun outboxDecideOracle157(
     val target = if (failedWhilePreparing ||
         (kind == "API" && serverCode in setOf("DEVICE_COVERAGE_MISMATCH", "GROUP_REVISION_MISMATCH"))
     ) "E" else "S"
-    val next = if (message == "sender_key_coverage_pending") now
-        else outboxBackoffOracle157(now, attempts)
-    return "$target:$next:${outboxErrorCodeOracle157(kind, message)}"
+    val next = when {
+        message == "sender_key_coverage_pending" -> now
+        // 对方无设备：前 8 次仍走快速重试，超过预算后统一 15 分钟复查。
+        kind == "API" &&
+            serverCode == "DEVICE_COVERAGE_MISMATCH" &&
+            attempts >= OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS ->
+            now + 15L * 60L * 1_000L
+        else -> outboxBackoffOracle157(now, attempts)
+    }
+    val code = if (kind == "API" && serverCode == "DEVICE_COVERAGE_MISMATCH")
+        "DEVICE_COVERAGE_MISMATCH"
+    else outboxErrorCodeOracle157(kind, message)
+    return "$target:$next:$code"
 }
 
 // ---------- generators ----------
@@ -156,15 +166,17 @@ class OutboxRetryPolicyFuzzTest {
         // (kind, message, serverCode, preparing, attempts, now, expected)
         val cases = listOf(
             OutboxPin("ISE", "boom", null, true, 1, 10_000L, "E:11000:boom"),
-            OutboxPin("API", null, "DEVICE_COVERAGE_MISMATCH", false, 2, 10_000L, "E:12000:ApiException"),
+            OutboxPin("API", null, "DEVICE_COVERAGE_MISMATCH", false, 2, 10_000L, "E:12000:DEVICE_COVERAGE_MISMATCH"),
+            OutboxPin("API", null, "DEVICE_COVERAGE_MISMATCH", false, 8, 10_000L, "E:910000:DEVICE_COVERAGE_MISMATCH"),
             OutboxPin("API", null, "GROUP_REVISION_MISMATCH", false, 1, 10_000L, "E:11000:ApiException"),
             OutboxPin("API", null, "RATE_LIMITED", false, 1, 10_000L, "S:11000:ApiException"),
             OutboxPin("API", null, "", false, 1, 10_000L, "S:11000:ApiException"),
             OutboxPin("ISE", "sender_key_coverage_pending", null, false, 3, 10_000L, "S:10000:sender_key_coverage_pending"),
             // The pending check uses the raw message, not the truncated code.
             OutboxPin("ISE", "sender_key_coverage_pending" + "x".repeat(200), null, false, 3, 10_000L, "S:14000:" + "sender_key_coverage_pending" + "x".repeat(93)),
-            // Preparing wins over a plain error; pending wins over backoff.
-            OutboxPin("API", "sender_key_coverage_pending", "DEVICE_COVERAGE_MISMATCH", false, 1, 10_000L, "E:10000:sender_key_coverage_pending"),
+            // Preparing wins over a plain error; pending wins over backoff. When an
+            // ApiException carries the stable coverage code too, that code wins for UI.
+            OutboxPin("API", "sender_key_coverage_pending", "DEVICE_COVERAGE_MISMATCH", false, 1, 10_000L, "E:10000:DEVICE_COVERAGE_MISMATCH"),
             OutboxPin("ISE", "   ", null, false, 1, 10_000L, "S:11000:IllegalStateException"),
             OutboxPin("ISE", null, null, false, 1, 10_000L, "S:11000:IllegalStateException"),
             OutboxPin("EX", "x".repeat(121), null, false, 1, 10_000L, "S:11000:" + "x".repeat(120)),

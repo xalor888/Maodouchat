@@ -13,12 +13,14 @@ import com.maodouchat.data.local.entity.MessageEntity
 import com.maodouchat.data.local.entity.MessagingV2OutboxEntity
 import com.maodouchat.data.local.entity.MessagingV2OutboxState
 import com.maodouchat.domain.messaging.OutboxGiveUpPolicy
+import com.maodouchat.domain.messaging.OutboxTerminalPort
 import com.maodouchat.network.ApiService
 import io.mockk.coEvery
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -136,6 +138,41 @@ class MessagingV2OutboxTerminalStateTest {
         )
     }
 
+    /** 同会话再排两条更晚的消息：第一条卡住的 waiting 行会阻塞它们的 FIFO 机会。 */
+    private suspend fun seedFollowerSendingMessages(count: Int = 2): List<String> {
+        val ids = (1..count).map { "follower-$it" }
+        ids.forEachIndexed { index, messageId ->
+            database.messageDao().insertMessage(
+                MessageEntity(
+                    id = messageId,
+                    chatId = CHAT_ID,
+                    senderId = OWNER,
+                    content = "later $index",
+                    timestamp = now + index + 1,
+                    status = MessageStatus.SENDING.name,
+                ),
+            )
+            database.messagingV2Dao().enqueueOutbox(
+                MessagingV2OutboxEntity(
+                    messageId = messageId,
+                    ownerUserId = OWNER,
+                    conversationId = CHAT_ID,
+                    kind = "DATA",
+                    localPayload = """{"type":"TEXT","body":"later $index"}""",
+                    clientTimestamp = now + index + 1,
+                    preparedEnvelopesJson = json.encodeToString(
+                        ListSerializer(EncryptedDeviceEnvelopeRequestV2.serializer()),
+                        listOf(EncryptedDeviceEnvelopeRequestV2("peer", 1, "TEXT", "cipher")),
+                    ),
+                    state = MessagingV2OutboxState.READY,
+                    createdAt = now + index + 1,
+                    updatedAt = now + index + 1,
+                ),
+            )
+        }
+        return ids
+    }
+
     private fun failWith(error: Exception) {
         coEvery { ApiService.sendMessageV2(any(), any()) } returns Result.failure(error)
     }
@@ -235,6 +272,148 @@ class MessagingV2OutboxTerminalStateTest {
         assertEquals(MessagingV2OutboxState.RETRY_PREPARE, row.state, "必须回到准备态重新加密")
         assertEquals(1, row.attempts)
         assertEquals(MessageStatus.SENDING.name, statusOf(), "可恢复失败不能把消息打成 FAILED")
+    }
+
+    @Test
+    fun `waiting device explains every own sending message in the conversation`() = runTest {
+        seedSendingMessage(attempts = OutboxGiveUpPolicy.DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS - 1)
+        val followers = seedFollowerSendingMessages()
+        failWith(apiError(400, "DEVICE_COVERAGE_MISMATCH"))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        assertEquals(
+            (listOf(MESSAGE_ID) + followers).toSet(),
+            database.messagingV2Dao()
+                .observeWaitingDeviceMessageIds(OWNER, CHAT_ID, OutboxGiveUpPolicy.DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS)
+                .first()
+                .toSet(),
+            "第一条进入等待设备后，同会话后续 SENDING 也必须得到解释，不能裸转圈",
+        )
+    }
+
+    @Test
+    fun `waiting device observation clears after the first message is delivered`() = runTest {
+        seedSendingMessage(attempts = OutboxGiveUpPolicy.DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS - 1)
+        failWith(apiError(400, "DEVICE_COVERAGE_MISMATCH"))
+        coordinator().flush(TOKEN, OWNER)
+        val waiting = requireNotNull(outboxOf())
+        val watch = database.messagingV2Dao()
+            .observeWaitingDeviceMessageIds(OWNER, CHAT_ID, OutboxGiveUpPolicy.DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS)
+        assertEquals(listOf(MESSAGE_ID), watch.first())
+
+        now = waiting.nextAttemptAt
+        mockkObject(ApiService)
+        coEvery { ApiService.sendMessageV2(any(), any()) } returns
+            Result.success(com.maodouchat.core.model.SendMessageResponseV2(MESSAGE_ID, 2L, 1, false))
+        coordinator().flush(TOKEN, OWNER)
+
+        assertEquals(emptyList<String>(), watch.first(), "第一条送达后等待集合必须清空")
+    }
+
+    @Test
+    fun `coverage mismatch at the attempt ceiling keeps waiting instead of failing`() = runTest {
+        // W83 回归：第 8 次仍遇到「对方没有 CONFIRMED 设备」时，绝不能走 failTerminal——
+        // 否则对方一注册设备消息就已经死了，自动补发永远不会发生。
+        seedSendingMessage(attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS - 1)
+        failWith(apiError(400, "DEVICE_COVERAGE_MISMATCH"))
+        var terminalCalls = 0
+        val coordinator = MessagingV2OutboxCoordinator(
+            dao = database.messagingV2Dao(),
+            preparer = { _, _ -> error("SENDING 状态不该再走 prepare") },
+            terminalPort = OutboxTerminalPort { _, _, _ ->
+                terminalCalls++
+                false
+            },
+            clock = { now },
+        )
+
+        coordinator.flush(TOKEN, OWNER)
+
+        assertEquals(0, terminalCalls, "等待设备不是终态，failTerminal 不能被调用")
+        val row = outboxOf()
+        assertNotNull(row, "outbox 行必须留着，下一个 flush 才能自动补发")
+        assertEquals(MessagingV2OutboxState.RETRY_PREPARE, row.state)
+        assertEquals(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS, row.attempts, "第 8 次失败必须计数")
+        assertEquals(
+            OutboxGiveUpPolicy.DEVICE_COVERAGE_MISMATCH,
+            row.lastErrorCode,
+            "必须存稳定服务端码，UI/DAO 才能识别等待设备",
+        )
+        assertEquals(
+            now + OutboxGiveUpPolicy.DEVICE_WAIT_RETRY_MS,
+            row.nextAttemptAt,
+            "等待设备必须用 15 分钟长退避，而不是继续 5 分钟短退避",
+        )
+        assertEquals(MessageStatus.SENDING.name, statusOf(), "消息必须仍是 SENDING，不能误报 FAILED")
+        assertEquals(
+            listOf(MESSAGE_ID),
+            database.messagingV2Dao()
+                .observeWaitingDeviceMessageIds(OWNER, CHAT_ID, OutboxGiveUpPolicy.DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS)
+                .first(),
+            "超过快速重试预算后，UI 才把这行标成等待设备",
+        )
+    }
+
+    @Test
+    fun `waiting device observation stays hidden during the fast retry budget`() = runTest {
+        seedSendingMessage()
+        failWith(apiError(400, "DEVICE_COVERAGE_MISMATCH"))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        val dao = database.messagingV2Dao()
+        assertEquals(
+            emptyList<String>(),
+            dao.observeWaitingDeviceMessageIds(OWNER, CHAT_ID, OutboxGiveUpPolicy.DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS).first(),
+            "前 8 次是在快速重加密，不该过早显示「等待设备」",
+        )
+        assertEquals(
+            listOf(MESSAGE_ID),
+            dao.observeWaitingDeviceMessageIds(OWNER, CHAT_ID, minAttempts = 1).first(),
+            "错误码本身仍已落库，达到预算后即可显示",
+        )
+    }
+
+    @Test
+    fun `ordinary transient error at the attempt ceiling still fails terminally`() = runTest {
+        seedSendingMessage(attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS - 1)
+        failWith(apiError(503))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        assertNull(outboxOf(), "普通瞬时错误到上限仍是终态，回归保护")
+        assertEquals(MessageStatus.FAILED.name, statusOf())
+    }
+
+    @Test
+    fun `waiting device row is claimable at its long backoff and sends once the peer registers`() = runTest {
+        seedSendingMessage(attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS - 1)
+        failWith(apiError(400, "DEVICE_COVERAGE_MISMATCH"))
+        coordinator().flush(TOKEN, OWNER)
+        val waiting = requireNotNull(outboxOf())
+
+        assertEquals(
+            null,
+            database.messagingV2Dao().nextProcessableOutbox(OWNER, now = now),
+            "长退避未到点前不能被抢跑",
+        )
+        assertNotNull(
+            database.messagingV2Dao().nextProcessableOutbox(
+                OWNER,
+                now = waiting.nextAttemptAt,
+            ),
+            "到点后必须重新可处理，否则等待行会被 nextAttemptAt 卡死",
+        )
+
+        // 对方注册设备后，下一次 flush 命中即可成功。
+        now = waiting.nextAttemptAt
+        mockkObject(ApiService)
+        coEvery { ApiService.sendMessageV2(any(), any()) } returns
+            Result.success(com.maodouchat.core.model.SendMessageResponseV2(MESSAGE_ID, 2L, 1, false))
+        coordinator().flush(TOKEN, OWNER)
+
+        assertNull(outboxOf(), "设备就绪后消息应自动送出并从 outbox 移除")
     }
 
     @Test

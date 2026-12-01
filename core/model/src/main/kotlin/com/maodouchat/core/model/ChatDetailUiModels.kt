@@ -12,6 +12,11 @@ data class ChatDetailUiState(
     val chat: Chat? = null,
     val chatIsGroup: Boolean = false,
     val messages: List<Message> = emptyList(),
+    /**
+     * 本条消息的出站行因「收件人没有可用加密设备」进入等待态。消息本身仍是 SENDING
+     * （outbox 未放弃），这个集合只驱动气泡上的解释文案，不改变送达阶梯。
+     */
+    val waitingDeviceMessageIds: Set<String> = emptySet(),
     /** 1.03：进入聊天时未读起点消息 id（渲染「以下为未读消息」分隔线）。 */
     val unreadSeparatorId: String? = null,
     val isLoadingOlderMessages: Boolean = false,

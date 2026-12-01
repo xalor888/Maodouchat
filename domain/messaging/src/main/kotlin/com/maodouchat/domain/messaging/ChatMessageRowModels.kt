@@ -29,5 +29,7 @@ data class ChatMessageRowState(
     val groupReadCount: ReadCountUi? = null,
     /** 0.65 新功能：发送者群内角色（OWNER/ADMIN），渲染名字旁徽章。 */
     val memberRole: String? = null,
-    val secretChatId: String? = null
+    val secretChatId: String? = null,
+    /** 收件人暂无可用设备：气泡下方显示解释，避免看起来像永久发送失败。 */
+    val waitingForDevice: Boolean = false,
 )

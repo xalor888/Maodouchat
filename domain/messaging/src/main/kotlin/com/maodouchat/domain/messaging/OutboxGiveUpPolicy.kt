@@ -12,6 +12,9 @@ package com.maodouchat.domain.messaging
  * - 失败次数达到 [MAX_SEND_ATTEMPTS]（与 Sender Key 网络重试的 8 次对齐）；
  * - 消息入队已满 [MAX_AGE_MS]（挂了 24 小时的消息再重试也没有意义）。
  *
+ * 例外：`DEVICE_COVERAGE_MISMATCH` 表示 1:1 对方还没有 CONFIRMED 设备，等设备注册即可
+ * 自愈，不适用上面两条判据——调用方必须保留 outbox 行，转入 [DEVICE_WAIT_RETRY_MS] 长退避。
+ *
  * 「哪些错误永不重试」不在这里——那是 [OutboxFailurePolicy.isPermanentFailure]。
  */
 object OutboxGiveUpPolicy {
@@ -22,10 +25,41 @@ object OutboxGiveUpPolicy {
     const val MAX_AGE_MS = 24L * 60L * 60L * 1_000L
 
     /**
+     * 「对方还没有可用加密设备」不是失败终态：设备随时可能注册，消息仍在 outbox 里排队，
+     * 8 次快速重试后改为每 [DEVICE_WAIT_RETRY_MS] 复查一次。这样既不会对着一个必然
+     * 409 的请求持续打转，设备注册后的下一次 flush 也能自然送达。
+     */
+    const val DEVICE_WAIT_RETRY_MS = 15L * 60L * 1_000L
+
+    /** 服务端明确表示「1:1 收件人没有 CONFIRMED 设备」的稳定错误码。 */
+    const val DEVICE_COVERAGE_MISMATCH = "DEVICE_COVERAGE_MISMATCH"
+
+    /**
+     * 气泡「等待对方设备」的显示门槛：快速重加密预算用尽、转入 15 分钟长退避之后才显示。
+     * 与 [MAX_SEND_ATTEMPTS] 对齐；调整快速重试预算时必须复核这条 UI 语义，
+     * 不能因为预算变小就把第 5 次普通瞬时失败误标成「对方无设备」。
+     */
+    const val DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS = MAX_SEND_ATTEMPTS
+
+    /** 该错误码属于「等设备注册即可自愈」，调用方必须保留 outbox 行、进入等待设备态。 */
+    fun isRecoverableCoverageGap(serverCode: String?): Boolean =
+        serverCode == RECOVERABLE_COVERAGE_MISMATCH
+
+    internal const val RECOVERABLE_COVERAGE_MISMATCH = DEVICE_COVERAGE_MISMATCH
+
+    /**
      * @param attempts 含本次失败在内的失败次数（调用方传 `message.attempts + 1`）。
      * @param createdAt 出箱行的入队时刻。
      * @param now 当前时刻；时钟回拨导致 `now < createdAt` 时按「未超龄」处理。
+     * @param errorCode 服务端稳定错误码；覆盖缺口例外由它判定。
      */
-    fun shouldGiveUp(attempts: Int, createdAt: Long, now: Long): Boolean =
-        attempts >= MAX_SEND_ATTEMPTS || now - createdAt >= MAX_AGE_MS
+    fun shouldGiveUp(
+        attempts: Int,
+        createdAt: Long,
+        now: Long,
+        errorCode: String? = null,
+    ): Boolean {
+        if (isRecoverableCoverageGap(errorCode)) return false
+        return attempts >= MAX_SEND_ATTEMPTS || now - createdAt >= MAX_AGE_MS
+    }
 }

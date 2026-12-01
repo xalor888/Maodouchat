@@ -13,6 +13,7 @@ import com.maodouchat.core.model.MessagingV2MutationFacade
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -110,6 +111,61 @@ class ChatMessageObservationControllerTest {
         advanceUntilIdle()
 
         assertTrue(state.messages.isEmpty())
+    }
+
+    @Test
+    fun `waiting device ids feed the UI state without touching the message status`() = runTest(dispatcher) {
+        val controller = ChatMessageObservationController(
+            scope = backgroundScope,
+            ownerUserId = { "user" },
+            activeChatId = { "chat" },
+            chatId = "chat",
+            observeLocalMessages = { localMessages },
+            mutationEvents = mutationEvents,
+            sessionMayContinue = { true },
+            timelineStateController = ChatTimelineStateController(),
+            mutationCoordinator = coordinator(),
+            updateState = { transform -> state = transform(state) },
+            projectMessageMutation = { projections += it },
+            observeWaitingDeviceMessageIds = { _, _ -> flowOf(listOf("m1")) },
+        )
+        controller.observeLocalMessages()
+
+        localMessages.value = listOf(message("m1", 1L))
+        advanceUntilIdle()
+
+        assertEquals(setOf("m1"), state.waitingDeviceMessageIds)
+        assertEquals(MessageStatus.SENDING, state.messages.single().status)
+    }
+
+    @Test
+    fun `waiting device ids are cleared when the outbox row leaves the waiting state`() = runTest(dispatcher) {
+        val waitingIds = MutableStateFlow(listOf("m1"))
+        val controller = ChatMessageObservationController(
+            scope = backgroundScope,
+            ownerUserId = { "user" },
+            activeChatId = { "chat" },
+            chatId = "chat",
+            observeLocalMessages = { localMessages },
+            mutationEvents = mutationEvents,
+            sessionMayContinue = { true },
+            timelineStateController = ChatTimelineStateController(),
+            mutationCoordinator = coordinator(),
+            updateState = { transform -> state = transform(state) },
+            projectMessageMutation = { projections += it },
+            observeWaitingDeviceMessageIds = { _, _ -> waitingIds },
+        )
+        controller.observeLocalMessages()
+
+        localMessages.value = listOf(message("m1", 1L))
+        advanceUntilIdle()
+        assertEquals(setOf("m1"), state.waitingDeviceMessageIds)
+
+        waitingIds.value = emptyList()
+        advanceUntilIdle()
+
+        assertEquals(emptySet<String>(), state.waitingDeviceMessageIds)
+        assertEquals(MessageStatus.SENDING, state.messages.single().status)
     }
 
     @Test

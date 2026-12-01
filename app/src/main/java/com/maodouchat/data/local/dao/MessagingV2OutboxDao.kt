@@ -80,6 +80,41 @@ interface MessagingV2OutboxDao {
     @Query("SELECT * FROM messaging_v2_outbox WHERE messageId = :messageId AND ownerUserId = :ownerUserId")
     suspend fun getOutbox(messageId: String, ownerUserId: String): MessagingV2OutboxEntity?
 
+    /**
+     * 「等待收件人设备」是会话级事实：1:1 对方没有 CONFIRMED 设备时，同会话所有
+     * 本机 SENDING 消息都在等同一件事。只要存在任一进入长退避的覆盖缺口出站行
+     * （`lastErrorCode` 精确匹配 + `attempts >= minAttempts`），就把该会话内所有
+     * 本机 SENDING 消息一并纳入解释文案，避免后续消息裸转圈。
+     *
+     * 群聊走 mailbox，不会产生该错误码；这里再用 `chats.isGroup = 0` 兜底。
+     * FIFO 顺序仍由 `nextProcessableOutbox` 保持，本查询只是只读展示镜像。
+     * `state IN (RETRY_PREPARE, RETRY_SEND)` 确保成功送达、尚在 SENDING 的瞬时
+     * 请求不会沿用上一条残留错误码闪出「等待」。
+     */
+    @Query(
+        """
+        SELECT m.id FROM messages AS m
+        JOIN chats AS c ON c.id = m.chatId
+        WHERE m.chatId = :conversationId
+          AND m.senderId = :ownerUserId
+          AND m.status = 'SENDING'
+          AND c.isGroup = 0
+          AND EXISTS (
+            SELECT 1 FROM messaging_v2_outbox AS w
+            WHERE w.ownerUserId = :ownerUserId
+              AND w.conversationId = :conversationId
+              AND w.lastErrorCode = 'DEVICE_COVERAGE_MISMATCH'
+              AND w.attempts >= :minAttempts
+              AND w.state IN ('RETRY_PREPARE', 'RETRY_SEND')
+          )
+        """,
+    )
+    fun observeWaitingDeviceMessageIds(
+        ownerUserId: String,
+        conversationId: String,
+        minAttempts: Int,
+    ): Flow<List<String>>
+
     @Query(
         """
         UPDATE messaging_v2_outbox

@@ -9,6 +9,7 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.core.model.MessagingV2AuthoritativeMutation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 // 本地消息观察一族：Room 时间线订阅 + 权威变更事件订阅。
@@ -25,6 +26,8 @@ class ChatMessageObservationController(
     private val mutationCoordinator: ConversationMessageMutationCoordinator,
     private val updateState: ((ChatDetailUiState) -> ChatDetailUiState) -> Unit,
     private val projectMessageMutation: (MessageMutationProjection) -> Unit,
+    /** messageIds whose outbox row is waiting for the recipient to register a device. */
+    private val observeWaitingDeviceMessageIds: (String, String) -> Flow<List<String>> = { _, _ -> emptyFlow() },
 ) {
     // history 解密可能回 Duplicate/占位符：用本地行持续合并，保住可读尾巴。
     fun observeLocalMessages() {
@@ -42,6 +45,12 @@ class ChatMessageObservationController(
                 val visible = local.filter { it.type != MessageType.SK_DIST }
                 if (visible.isEmpty()) return@collect
                 updateState { state -> timelineStateController.mergeIncoming(state, visible) }
+            }
+        }
+        scope.launch {
+            observeWaitingDeviceMessageIds(ownerId, observedChatId).collect { ids ->
+                if (ownerId.isBlank() || !sessionMayContinue(ownerId)) return@collect
+                updateState { state -> state.copy(waitingDeviceMessageIds = ids.toSet()) }
             }
         }
     }

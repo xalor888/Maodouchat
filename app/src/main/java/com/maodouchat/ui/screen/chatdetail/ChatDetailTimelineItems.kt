@@ -232,6 +232,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 // 0.65 新功能：发送者群内角色（群主/管理员徽章）
                 memberRole = if (state.chat?.isGroup == true) state.memberRoleByUser[message.senderId] else null,
                 secretChatId = if (state.isSecretChat == true) state.chat?.id else null,
+                waitingForDevice = message.id in state.waitingDeviceMessageIds,
             ),
             onImageClick = { onShowFullscreenImage(it) },
             onVideoClick = { onShowFullscreenVideo(it) },
@@ -286,9 +287,12 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 onToggleSelection(toggleMessageSelection(selectedMessageIds, it.id))
             },
             onLongPress = {
-                if (it.status == MessageStatus.FAILED && isOwn) onRetryMessage(message)
-                else onMessageActions(message)
+                when {
+                    isOwn && it.status == MessageStatus.FAILED -> onRetryMessage(message)
+                    else -> onMessageActions(message)
+                }
             },
+            onWaitingDeviceClick = { onRetryMessage(it) },
             // 1.17：点击消息内名片 → 打开对方资料（未接线时提示）
             onContactCardClick = { userId ->
                 if (onOpenProfile != null) {

@@ -8,10 +8,13 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -19,7 +22,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Reply
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -86,6 +92,8 @@ internal fun ChatMessageRow(
     onInlineKeyboardClick: (String, String) -> Unit = { _, _ -> },
     onToggleSelection: (Message) -> Unit,
     onLongPress: (Message) -> Unit,
+    /** 点击「等待对方设备」提示：打开解释弹窗，而不是把消息误报成发送失败。 */
+    onWaitingDeviceClick: ((Message) -> Unit)? = null,
     /** 1.17：点击消息内联系人名片 → 打开该用户资料。 */
     onContactCardClick: ((String) -> Unit)? = null,
     /** 1.44：点击消息发送者名称 → 打开其资料。 */
@@ -288,6 +296,34 @@ internal fun ChatMessageRow(
                         }
                     )
             )
+                if (state.waitingForDevice && state.isOwn) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
+                        modifier = Modifier.padding(
+                            top = MaodouDesign.Spacing.xxs,
+                            end = MaodouDesign.Spacing.rowGutter,
+                        ).then(
+                            if (onWaitingDeviceClick != null) {
+                                Modifier.clickable { onWaitingDeviceClick(message) }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
+                        )
+                        Text(
+                            text = stringResource(R.string.chat_send_waiting_device),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 MessageActionRow(
                     message = message,
                     isOwnMessage = state.isOwn,
