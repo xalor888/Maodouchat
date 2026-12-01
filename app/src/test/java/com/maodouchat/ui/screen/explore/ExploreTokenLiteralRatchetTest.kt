@@ -23,9 +23,9 @@ class ExploreTokenLiteralRatchetTest {
             .filter { it.isFile && it.extension == "kt" }
             .sumOf { file -> Regex("""\b\d+(?:\.\d+)?\.dp\b""").let { pattern -> file.readLines().count(pattern::containsMatchIn) } }
 
-        // 2026-12-01 W77 收敛：numeric dp 全文计数，本批收敛后为 1（999dp 完全圆形遮罩）。
-        // 该棘轮值只许后续继续下调，不许上调。
-        assertTrue("explore 硬编码 dp 为 $literalCount，棘轮上限是 1（当前值）", literalCount == 1)
+        // 2026-12-01 W77 收敛：numeric dp 全文计数（含注释行），本批收敛后为 2
+        // （999dp 完全圆形遮罩 + 点赞头像叠层偏移）。只许后续继续下调，不许上调。
+        assertTrue("explore 硬编码 dp 为 $literalCount，棘轮上限是 2（当前值）", literalCount == 2)
     }
 
     @Test

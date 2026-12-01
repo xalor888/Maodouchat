@@ -80,7 +80,7 @@ fun ContactsScreen(
     val liquidGlass = LocalLiquidGlassEnabled.current
     val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
     val floatingDock = liquidGlass && floatingDockOn
-        val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else MaodouDesign.Spacing.bottomBarClearance
+    val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else MaodouDesign.Spacing.bottomBarClearance
 
     var showGroupDialog by remember { mutableStateOf(false) }
     var showChannelDialog by remember { mutableStateOf(false) }
@@ -89,7 +89,6 @@ fun ContactsScreen(
     var contactActionTarget by remember { mutableStateOf<User?>(null) }
     var blockContactTarget by remember { mutableStateOf<User?>(null) }
     var friendRequestTarget by remember { mutableStateOf<User?>(null) }
-
     var handledRequestIds by remember { mutableStateOf(setOf<String>()) }
     var handledInviteIds by remember { mutableStateOf(setOf<String>()) }
 

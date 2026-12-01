@@ -22,9 +22,9 @@ class ContactsTokenLiteralRatchetTest {
             .filter { it.isFile && it.extension == "kt" }
             .sumOf { file -> literalPattern.findAll(file.readText()).count() }
 
-        // 2026-12-01 W77 收敛：numeric dp 全文计数。本批保留 4 处单次/特殊用途字面量。
+        // 2026-12-01 W77 收敛：numeric dp 全文计数。本批保留 2 处单次/特殊用途字面量。
         // 口径为 contacts/**/*.kt 全文计数，
         // only down：只许下调，新增 +1 就红。
-        assertEquals(4, literalCount, "contacts 硬编码 dp 只许下调：实际=$literalCount，棘轮=4")
+        assertEquals(2, literalCount, "contacts 硬编码 dp 只许下调：实际=$literalCount，棘轮=2")
     }
 }
