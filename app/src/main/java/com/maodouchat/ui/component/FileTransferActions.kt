@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.FileTransferPrimaryAction
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.domain.messaging.fileTransferPrimaryAction
 
 @Composable
@@ -34,7 +35,7 @@ internal fun FileTransferActions(
         FileTransferPrimaryAction.PAUSE -> {
             Row(modifier = Modifier.height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onPause?.invoke(messageId) }, modifier = Modifier.size(32.dp), enabled = onPause != null) {
-                    Icon(Icons.Default.Pause, stringResource(R.string.chat_file_transfer_pause), tint = tint, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Pause, stringResource(R.string.chat_file_transfer_pause), tint = tint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 }
                 CancelTransferButton(messageId, tint, onCancel)
             }
@@ -46,7 +47,7 @@ internal fun FileTransferActions(
                         if (action == FileTransferPrimaryAction.RETRY) Icons.Default.Refresh else Icons.Default.PlayArrow,
                         stringResource(if (action == FileTransferPrimaryAction.RETRY) R.string.chat_file_transfer_retry else R.string.chat_file_transfer_resume),
                         tint = tint,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(MaodouDesign.Size.iconDense),
                     )
                 }
                 CancelTransferButton(messageId, tint, onCancel)
@@ -59,6 +60,6 @@ internal fun FileTransferActions(
 @Composable
 private fun CancelTransferButton(messageId: String, tint: Color, onCancel: ((String) -> Unit)?) {
     IconButton(onClick = { onCancel?.invoke(messageId) }, modifier = Modifier.size(32.dp), enabled = onCancel != null) {
-        Icon(Icons.Default.Close, stringResource(R.string.chat_file_transfer_cancel), tint = tint, modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Close, stringResource(R.string.chat_file_transfer_cancel), tint = tint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
     }
 }

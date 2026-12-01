@@ -41,6 +41,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.glassSurface
@@ -60,7 +61,7 @@ fun FloatingGlassTopBar(
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val liquidGlassBlur = LocalLiquidGlassBlur.current
     val liquidBackdrop = LocalLiquidGlassBackdrop.current
-    val controlSize = 48.dp
+    val controlSize = MaodouDesign.Size.buttonHeight
     val buttonShape = CircleShape
     val topBarColor = MaterialTheme.colorScheme.surface
     if (!liquidGlassEnabled) {
@@ -68,9 +69,9 @@ fun FloatingGlassTopBar(
             modifier = modifier
                 .fillMaxWidth()
                 .then(if (consumeStatusBars) Modifier.statusBarsPadding() else Modifier)
-                .shadow(1.dp)
+                .shadow(MaodouDesign.Elevation.subtle)
                 .background(topBarColor)
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (navigationIcon != null) {
@@ -109,7 +110,7 @@ fun FloatingGlassTopBar(
                 onDrawSurface = { drawRect(glassSurfaceColor) },
             )
         } else {
-            shadow(2.dp, shape).clip(shape).background(topBarColor.copy(alpha = 0.92f), shape)
+            shadow(MaodouDesign.Elevation.card, shape).clip(shape).background(topBarColor.copy(alpha = 0.92f), shape)
         }
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -132,9 +133,9 @@ fun FloatingGlassTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (consumeStatusBars) Modifier.statusBarsPadding() else Modifier)
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.tight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
         ) {
             if (navigationIcon != null) {
                 Box(
@@ -150,7 +151,7 @@ fun FloatingGlassTopBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(controlSize)
-                    .glassControl(RoundedCornerShape(24.dp)),
+                    .glassControl(RoundedCornerShape(MaodouDesign.Radius.sheet)),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 title()
@@ -214,7 +215,7 @@ fun CollapsingGlassLargeTopBar(
             scrollBehavior = scrollBehavior,
             navigationIcon = navigationIcon,
             actions = actions,
-            collapsedHeight = 56.dp,
+            collapsedHeight = MaodouDesign.Size.topBarCollapsedHeight,
             expandedHeight = 104.dp,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent,
@@ -226,7 +227,7 @@ fun CollapsingGlassLargeTopBar(
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     Text(
                         text = title,
@@ -253,7 +254,7 @@ fun CollapsingGlassLargeTopBar(
         }
         if (collapsedFraction > 0.08f) {
             HorizontalDivider(
-                thickness = 0.5.dp,
+                thickness = MaodouDesign.Stroke.hairline,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f * collapsedFraction)
             )
         }

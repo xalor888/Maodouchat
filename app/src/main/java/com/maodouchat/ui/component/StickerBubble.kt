@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -59,9 +60,9 @@ internal fun StickerBubble(
         verticalAlignment = Alignment.Bottom
     ) {
         if (!isOwnMessage) {
-            if (showAvatar) Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = 4.dp))
-            else Spacer(modifier = Modifier.width(36.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            if (showAvatar) Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs))
+            else Spacer(modifier = Modifier.width(MaodouDesign.Size.avatarSmall))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         }
         Column(
             horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start,
@@ -73,11 +74,11 @@ internal fun StickerBubble(
                 lineHeight = 78.sp,
                 modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
             )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xs)) {
                 Text(ChatDateDisplay.formatHourMinute(message.timestamp), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)
                 DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
                 if (isOwnMessage && showStatusIcon) {
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                     if (onStatusClick != null) {
                         Box(modifier = Modifier.clickable { onStatusClick(message) }) {
                             MessageStatusIcon(message.status)

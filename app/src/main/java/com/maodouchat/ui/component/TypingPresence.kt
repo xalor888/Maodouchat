@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * Telegram / Nekogram 风格打字指示微气泡 (Typing presence indicator).
@@ -73,16 +74,16 @@ fun TypingPresence(
     ) {
         Row(
             modifier = Modifier
-                .height(30.dp)
+                .height(MaodouDesign.Size.actionButton)
                 .width(52.dp)
                 .clip(RoundedCornerShape(15.dp))
-                .background(MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp).copy(alpha = 0.92f))
+                .background(MaterialTheme.colorScheme.surfaceColorAtElevation(MaodouDesign.Elevation.card).copy(alpha = 0.92f))
                 .border(
-                    width = 0.5.dp,
+                    width = MaodouDesign.Stroke.hairline,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                     shape = RoundedCornerShape(15.dp)
                 )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.tight),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {

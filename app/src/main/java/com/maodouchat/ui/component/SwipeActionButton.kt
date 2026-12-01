@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun SwipeActionButton(
@@ -34,7 +35,7 @@ internal fun SwipeActionButton(
     Box(
         modifier = Modifier
             .fillMaxHeight()
-            .width(80.dp)
+            .width(MaodouDesign.Size.taskIcon)
             .background(if (highlight) color.copy(alpha = 0.92f) else color)
             .clickable(enabled = alpha > 0.35f, onClick = onClick)
             .graphicsLayer {
@@ -49,9 +50,9 @@ internal fun SwipeActionButton(
                 imageVector = icon,
                 contentDescription = label,
                 tint = Color.White,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconAction)
             )
-            Spacer(modifier = Modifier.size(4.dp))
+            Spacer(modifier = Modifier.size(MaodouDesign.Spacing.xs))
             Text(
                 text = label,
                 color = Color.White,

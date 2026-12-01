@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** Centered timeline event renderer with no domain or transport dependencies. */
 @Composable
@@ -31,8 +32,8 @@ internal fun SystemMessageRenderer(
             color = palette.systemMessageText,
             textAlign = TextAlign.Center,
             modifier = Modifier
-                .background(palette.systemMessageBackground, RoundedCornerShape(16.dp))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .background(palette.systemMessageBackground, RoundedCornerShape(MaodouDesign.Radius.card))
+                .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.tight),
         )
     }
 }

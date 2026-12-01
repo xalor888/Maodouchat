@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.domain.messaging.FileTransferPrimaryAction
 import com.maodouchat.domain.messaging.FileTransferStatusKind
 import com.maodouchat.domain.messaging.fileTransferCanCancel
@@ -50,9 +51,9 @@ internal fun AttachmentTransferOverlay(
     Column(
         modifier = modifier
             .widthIn(min = 132.dp, max = 176.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
             .background(Color.Black.copy(alpha = 0.62f))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -62,10 +63,10 @@ internal fun AttachmentTransferOverlay(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.iconGap))
         LinearProgressIndicator(
             progress = { (progress ?: 0f).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(3.dp),
+            modifier = Modifier.fillMaxWidth().height(MaodouDesign.Spacing.dense),
             color = Color.White,
             trackColor = Color.White.copy(alpha = 0.24f)
         )
@@ -74,7 +75,7 @@ internal fun AttachmentTransferOverlay(
             when (action) {
                 FileTransferPrimaryAction.PAUSE -> {
                     IconButton(onClick = { onPause?.invoke(messageId) }, enabled = onPause != null, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Pause, stringResource(R.string.chat_file_transfer_pause), tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Pause, stringResource(R.string.chat_file_transfer_pause), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                     }
                 }
                 FileTransferPrimaryAction.RESUME, FileTransferPrimaryAction.RETRY -> {
@@ -83,15 +84,15 @@ internal fun AttachmentTransferOverlay(
                             if (action == FileTransferPrimaryAction.RETRY) Icons.Default.Refresh else Icons.Default.PlayArrow,
                             stringResource(if (action == FileTransferPrimaryAction.RETRY) R.string.chat_file_transfer_retry else R.string.chat_file_transfer_resume),
                             tint = Color.White,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense)
                         )
                     }
                 }
-                FileTransferPrimaryAction.PROGRESS -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                FileTransferPrimaryAction.PROGRESS -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(MaodouDesign.Size.iconDense))
             }
             if (fileTransferCanCancel(state)) {
                 IconButton(onClick = { onCancel?.invoke(messageId) }, enabled = onCancel != null, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, stringResource(R.string.chat_file_transfer_cancel), tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Close, stringResource(R.string.chat_file_transfer_cancel), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 }
             }
         }

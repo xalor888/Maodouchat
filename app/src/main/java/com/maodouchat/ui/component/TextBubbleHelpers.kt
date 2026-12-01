@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 // ─── resolveBubbleMaxWidth ───
 /**
@@ -57,7 +58,7 @@ internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): an
     val rounded = base as? androidx.compose.foundation.shape.RoundedCornerShape ?: return base
     // TG：ChatMessageCell.java:11007 `nearRad = Math.min(dp(3), rad)`——rad 恒 ≥ 14dp，
     // 所以贴近角取 3dp（此前是 4.5dp）
-    val tight = androidx.compose.foundation.shape.CornerSize(3.dp)
+    val tight = androidx.compose.foundation.shape.CornerSize(MaodouDesign.Spacing.dense)
     return if (isOwnMessage) {
         androidx.compose.foundation.shape.RoundedCornerShape(
             topStart = rounded.topStart,
@@ -85,7 +86,7 @@ fun ReplyTargetBar(senderName: String, preview: String, onCancel: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.chatInputBackground)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -110,9 +111,9 @@ internal fun RoleBadge(label: String, owner: Boolean) {
         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
         color = foreground,
         modifier = Modifier
-            .padding(start = 4.dp, bottom = 2.dp)
+            .padding(start = MaodouDesign.Spacing.xs, bottom = MaodouDesign.Spacing.xxs)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
             .background(background)
-            .padding(horizontal = 4.dp, vertical = 1.dp)
+            .padding(horizontal = MaodouDesign.Spacing.xs, vertical = 1.dp)
     )
 }

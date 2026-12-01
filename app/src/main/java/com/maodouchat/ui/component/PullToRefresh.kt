@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MotionTokens
@@ -69,7 +70,7 @@ fun PullToRefreshLayout(
     val glassEnabled = LocalLiquidGlassEnabled.current
     val thresholdPx = with(density) { threshold.dp.toPx() }
     val maxPullPx = thresholdPx * 1.45f
-    val restingOffsetPx = with(density) { 56.dp.toPx() }
+    val restingOffsetPx = with(density) { MaodouDesign.Size.topBarCollapsedHeight.toPx() }
 
     val latestRefreshing by rememberUpdatedState(isRefreshing)
     val latestOnRefresh by rememberUpdatedState(onRefresh)
@@ -164,7 +165,7 @@ fun PullToRefreshLayout(
             exit = fadeOut(motion.tweenSpec(MotionTokens.Fast)) + scaleOut(targetScale = 0.75f),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
+                .padding(top = MaodouDesign.Spacing.sm)
                 .offset { IntOffset(0, (animatedOffset * 0.55f).roundToInt().coerceAtLeast(0)) }
         ) {
             Box(
@@ -179,17 +180,17 @@ fun PullToRefreshLayout(
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     },
                     border = BorderStroke(
-                        0.75.dp,
+                        MaodouDesign.Stroke.hairlineBorder,
                         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     ),
                     tonalElevation = 4.dp,
                     shadowElevation = 4.dp,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.controlTile)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (isRefreshing) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(MaodouDesign.Size.iconAction),
                                 strokeWidth = 2.4.dp,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -203,7 +204,7 @@ fun PullToRefreshLayout(
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(MaodouDesign.Size.iconAction)
                                     .graphicsLayer {
                                         rotationZ = progress * 300f
                                         alpha = 0.35f + 0.65f * progress

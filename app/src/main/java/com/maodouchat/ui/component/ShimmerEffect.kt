@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.ShimmerLight
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 骨架屏占位块，动画开关跟随系统设置。
 @Composable
@@ -68,22 +69,22 @@ fun ShimmerPostCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(MaodouDesign.Spacing.lg)
     ) {
         Row(verticalAlignment = CenterVertically) {
-            ShimmerBox(modifier = Modifier.size(40.dp), cornerRadius = 20.dp)
-            Spacer(modifier = Modifier.width(10.dp))
+            ShimmerBox(modifier = Modifier.size(MaodouDesign.Size.controlTile), cornerRadius = MaodouDesign.Radius.lg)
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
             Column {
-                ShimmerBox(modifier = Modifier.width(100.dp).height(12.dp))
-                Spacer(modifier = Modifier.height(4.dp))
-                ShimmerBox(modifier = Modifier.width(60.dp).height(10.dp))
+                ShimmerBox(modifier = Modifier.width(100.dp).height(MaodouDesign.Spacing.md))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                ShimmerBox(modifier = Modifier.width(60.dp).height(MaodouDesign.Spacing.compact))
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
         ShimmerBox(modifier = Modifier.fillMaxWidth().height(14.dp))
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
         ShimmerBox(modifier = Modifier.fillMaxWidth(0.85f).height(14.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-        ShimmerBox(modifier = Modifier.fillMaxWidth().height(180.dp), cornerRadius = 12.dp)
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+        ShimmerBox(modifier = Modifier.fillMaxWidth().height(180.dp), cornerRadius = MaodouDesign.Radius.control)
     }
 }

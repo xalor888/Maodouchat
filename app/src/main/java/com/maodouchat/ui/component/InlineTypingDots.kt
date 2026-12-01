@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlin.math.sin
 
 // 无背景的紧凑版输入中圆点，用在聊天列表预览行里。
@@ -33,7 +34,7 @@ fun InlineTypingDots(
     val motion = LocalMotionSettings.current
 
     Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
     ) {

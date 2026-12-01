@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun ShimmerContactRow(
@@ -53,7 +54,7 @@ fun ShimmerContactRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
         Box(
             modifier = Modifier
@@ -61,16 +62,16 @@ fun ShimmerContactRow(
                 .clip(CircleShape)
                 .background(fill)
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         Column {
             Box(
                 modifier = Modifier
                     .width(128.dp)
                     .height(14.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
                     .background(fill)
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
             Box(
                 modifier = Modifier
                     .width(74.dp)

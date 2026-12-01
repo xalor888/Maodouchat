@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.liquidglass.LiquidBottomTabs as GlassBottomTabs
 import com.maodouchat.ui.theme.liquidglass.snapNavigationIndex as glassSnapNavigationIndex
@@ -100,18 +101,18 @@ fun LiquidBottomTabs(
             modifier = modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 10.dp)
-                .height(64.dp),
+                .padding(start = MaodouDesign.Spacing.sectionGap, top = MaodouDesign.Spacing.sm, end = MaodouDesign.Spacing.sectionGap, bottom = MaodouDesign.Spacing.compact)
+                .height(MaodouDesign.Size.bottomBarHeight),
             shape = RoundedCornerShape(32.dp),
             color = fallbackBg,
             border = BorderStroke(1.dp, borderColor),
-            tonalElevation = 6.dp,
+            tonalElevation = MaodouDesign.Elevation.floating,
             shadowElevation = 8.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEachIndexed { index, item ->
@@ -128,7 +129,7 @@ fun LiquidBottomTabs(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(MaodouDesign.Radius.sheet))
                             .background(
                                 if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
                                 else Color.Transparent
@@ -168,7 +169,7 @@ fun LiquidBottomTabs(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 10.dp),
+            .padding(start = MaodouDesign.Spacing.sectionGap, top = MaodouDesign.Spacing.sm, end = MaodouDesign.Spacing.sectionGap, bottom = MaodouDesign.Spacing.compact),
     ) { index, selected, _ ->
         val item = tabs[index]
         val inherited = LocalContentColor.current
@@ -198,7 +199,7 @@ private fun LiquidTabItemContent(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box {
@@ -213,7 +214,7 @@ private fun LiquidTabItemContent(
                     count = item.badgeCount,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 9.dp, y = (-5).dp)
+                        .offset(x = MaodouDesign.Spacing.iconGap, y = -MaodouDesign.Spacing.iconGap)
                 )
             }
         }

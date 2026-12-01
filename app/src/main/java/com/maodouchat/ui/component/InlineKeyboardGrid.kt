@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 
 // ─── InlineKeyboardGrid ───
 @Composable
@@ -31,26 +32,26 @@ internal fun InlineKeyboardGrid(
     val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
     Column(
         modifier = Modifier
-            .padding(top = 6.dp)
+            .padding(top = MaodouDesign.Spacing.tight)
             .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
     ) {
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
             ) {
                 row.forEach { btn ->
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
                             .background(tokens.chipBackground)
                             .clickable {
                                 val data = btn.callbackData.ifBlank { btn.text }
                                 onClick(messageId, data)
                             }
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                            .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.compact),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(

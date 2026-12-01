@@ -53,6 +53,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.glassSurface
@@ -77,7 +78,7 @@ fun SearchBar(
     val glassEnabled = LocalLiquidGlassEnabled.current
     val glassBlur = LocalLiquidGlassBlur.current
     val backdrop = if (useGlass && glassEnabled) LocalLiquidGlassBackdrop.current else null
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(MaodouDesign.Radius.sheet)
 
     val borderColor by animateColorAsState(
         targetValue = if (isFocused) {
@@ -108,24 +109,24 @@ fun SearchBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(MaodouDesign.Size.buttonHeight)
             .then(glassSurfaceModifier)
             .border(BorderStroke(1.dp, borderColor), shape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .padding(start = 14.dp, end = 4.dp),
+                .height(MaodouDesign.Size.buttonHeight)
+                .padding(start = MaodouDesign.Spacing.rowGutter, end = MaodouDesign.Spacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = stringResource(R.string.contacts_search),
                 tint = iconColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconCompact)
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
             Box(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterStart
@@ -170,14 +171,14 @@ fun SearchBar(
             ) {
                 IconButton(
                     onClick = { onValueChange("") },
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(MaodouDesign.Size.buttonHeight),
                     colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Transparent)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Clear,
                         contentDescription = stringResource(R.string.common_clear),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconDense)
                     )
                 }
             }
@@ -195,7 +196,7 @@ private fun SearchBarPreview() {
         SearchBar(
             value = "",
             onValueChange = {},
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(MaodouDesign.Spacing.lg)
         )
     }
 }
