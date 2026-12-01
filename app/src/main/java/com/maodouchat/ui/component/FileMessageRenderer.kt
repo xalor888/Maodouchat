@@ -40,6 +40,7 @@ import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextHint
@@ -90,10 +91,10 @@ internal fun FileMessageRenderer(
     ) {
         if (!isOwnMessage) {
             if (showAvatar) {
-                Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = 4.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             } else {
-                Spacer(modifier = Modifier.width(44.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Size.composerButton))
             }
         }
 
@@ -101,34 +102,34 @@ internal fun FileMessageRenderer(
             Box(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
-                    .widthIn(max = 260.dp)
+                    .widthIn(max = MaodouDesign.Size.bubbleMediaMaxWidth)
                     .clip(if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent else com.maodouchat.ui.theme.LocalBubbleShapes.current.received)
                     .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
                     .then(
                         if (!isOwnMessage) Modifier.border(
-                            1.dp,
+                            MaodouDesign.Stroke.bubbleBorder,
                             palette.chatBubbleReceivedBorder,
                             com.maodouchat.ui.theme.LocalBubbleShapes.current.received,
                         ) else Modifier,
                     )
                     .then(if (onFileClick != null && transferState == null) Modifier.clickable { onFileClick(message) } else Modifier)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(38.dp)
-                            .background(if (isOwnMessage) Color.White else Primary.copy(alpha = 0.12f), RoundedCornerShape(6.dp)),
+                            .size(MaodouDesign.Size.compactButtonHeight)
+                            .background(if (isOwnMessage) Color.White else Primary.copy(alpha = 0.12f), RoundedCornerShape(MaodouDesign.Radius.xs)),
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.InsertDriveFile,
                             contentDescription = stringResource(R.string.message_file),
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(MaodouDesign.Size.iconMedium),
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             fileName,
@@ -156,10 +157,10 @@ internal fun FileMessageRenderer(
                             )
                         }
                         transferProgress?.let { progress ->
-                            Spacer(modifier = Modifier.height(5.dp))
+                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.iconGap))
                             LinearProgressIndicator(
                                 progress = { progress.coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth().height(3.dp),
+                                modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.actionProgressWidth),
                                 color = if (isOwnMessage) Color.White else Primary,
                                 trackColor = if (isOwnMessage) Color.White.copy(alpha = 0.25f) else Primary.copy(alpha = 0.14f),
                             )
@@ -176,7 +177,7 @@ internal fun FileMessageRenderer(
                     Column(horizontalAlignment = Alignment.End) {
                         DisappearCountdownLabel(expiresAt = presentation.expiresAt, isOwnMessage = isOwnMessage)
                         if (isOwnMessage && showStatusIcon) {
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                             Box(modifier = Modifier.clickable(enabled = onStatusClick != null) { onStatusClick?.invoke(message) }) {
                                 MessageStatusIcon(presentation.status)
                             }

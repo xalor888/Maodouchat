@@ -38,6 +38,8 @@ object MaodouDesign {
         val contentRow: Dp = 13.dp
         /** 7dp 细分隔间隙：在线指示与分组概览副标题。 */
         val micro: Dp = 7.dp
+        /** 1dp 气泡徽标纵向内边距：群身份徽标与已读计数徽标。来源：统一气泡 2 处。 */
+        val bubbleBadgeInset: Dp = 1.dp
         val halfDp: Dp = 0.5.dp
         val lg: Dp = 16.dp
         val xl: Dp = 24.dp
@@ -57,6 +59,8 @@ object MaodouDesign {
     }
 
     object Radius {
+        /** 2dp 微小元素圆角：语音波形条与引用条。来源：ui/component 语音气泡 2 处 + 引用条 1 处。 */
+        val xxs: Dp = 2.dp
         val xs: Dp = 6.dp
         val sm: Dp = 8.dp
         val control: Dp = 12.dp
@@ -67,6 +71,8 @@ object MaodouDesign {
         val lg: Dp = 20.dp
         val sheet: Dp = 24.dp
         val dialog: Dp = 26.dp
+        /** 10dp 气泡附属卡片圆角：转录入口/结果与翻译卡片。来源：语音气泡 4 处 + 文本气泡 1 处。 */
+        val bubbleCard: Dp = 10.dp
     }
 
     object Stroke {
@@ -74,6 +80,12 @@ object MaodouDesign {
         val hairline: Dp = 0.5.dp
         /** 0.75dp 卡片描边：contacts 列表卡片与 QR 容器共用描边宽度。来源：ui/screen/contacts 4 处 BorderStroke。 */
         val hairlineBorder: Dp = 0.75.dp
+        /** 1dp 气泡描边：非本人媒体/语音/文件气泡。来源：ui/component 消息气泡 3 处。 */
+        val bubbleBorder: Dp = 1.dp
+        /** 2dp 指示器描边：气泡内进度圈与脉冲圈。来源：语音气泡 1 处 + 媒体图片气泡 1 处。 */
+        val actionIndicator: Dp = 2.dp
+        /** 3dp 操作进度描边：语音与媒体气泡的下载/播放进度圈。来源：语音气泡 2 处 + 图片/视频气泡 3 处。 */
+        val actionProgress: Dp = 3.dp
     }
 
     object DesignShapes {
@@ -104,6 +116,8 @@ object MaodouDesign {
         val capsuleHeight: Dp = 42.dp
         /** 日期分隔条胶囊最大宽：TG ChatActionCell.java:1817 的 dp(272)。 */
         val chatActionMaxWidth: Dp = 272.dp
+        /** 260dp 气泡媒体最大宽：图片/视频/文件气泡共用上限。来源：ui/component 消息气泡 3 处。 */
+        val bubbleMediaMaxWidth: Dp = 260.dp
         val minTouchTarget: Dp = 48.dp
         /** 设置一级页单行行高：TG SettingsActivity.java:1240、Cells/TextCell.java:64（50dp）。 */
         val listRowMinHeight: Dp = 50.dp
@@ -151,6 +165,12 @@ object MaodouDesign {
         val chatPinIcon: Dp = 13.dp
         /** 14dp 会话行内状态图标：身份变更警告与草稿入口。来源：chatlist 2 处。 */
         val chatInlineIndicator: Dp = 14.dp
+        /** 12dp 气泡元信息图标：免打扰与收藏。来源：文本气泡 2 处 + 统一气泡脚注 2 处。 */
+        val bubbleMetaIcon: Dp = 12.dp
+        /** 3dp 引用条宽与进度条高。来源：统一气泡引用条 1 处 + 文件气泡进度条 1 处。 */
+        val actionProgressWidth: Dp = 3.dp
+        /** 160dp 视频气泡媒体高度。来源：视频气泡 2 处。 */
+        val videoBubbleHeight: Dp = 160.dp
 
         val avatarSmall: Dp = 36.dp
         val avatarMedium: Dp = 48.dp

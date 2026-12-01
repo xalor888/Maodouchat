@@ -61,9 +61,9 @@ import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
-import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.navigation.AppLinkOpener
 import com.maodouchat.domain.messaging.MarkdownDetectionPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 @SuppressLint("LocalContextGetResourceValueCall") // 资源字符串均在回调/协程内读取，非组合作用域
@@ -118,7 +118,7 @@ internal fun TextBubble(
         if (!isOwnMessage && senderName != null && showSenderName) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 44.dp, bottom = 2.dp)
+                modifier = Modifier.padding(start = MaodouDesign.Size.composerButton, bottom = MaodouDesign.Spacing.xxs)
             ) {
                 Text(
                     text = senderName,
@@ -147,9 +147,9 @@ internal fun TextBubble(
                         size = AvatarSize.SM,
                     )
                 } else {
-                    Spacer(modifier = Modifier.width(36.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Size.controlDense))
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             }
             Column(
                 horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start,
@@ -162,7 +162,7 @@ internal fun TextBubble(
                     text = stringResource(R.string.message_forwarded_from, forwardedFrom),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.xs, bottom = MaodouDesign.Spacing.xxs)
                 )
             }
 
@@ -185,7 +185,7 @@ internal fun TextBubble(
                         if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.9f)
                         else palette.chatBubbleReceived
                     )
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.sm)
             ) {
                 if (isAiAssisted) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,16 +193,16 @@ internal fun TextBubble(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
                             tint = if (isOwnMessage) LocalSentBubbleContentSecondary.current else Primary,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.iconGap))
                         Text(
                             text = stringResource(R.string.message_ai_assisted_shared),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else Primary
                         )
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                 }
                 val parsedMeta = presentation.meta
                 val dice = GroupPlayPolicy.parseDice(displayBody)
@@ -496,23 +496,23 @@ internal fun TextBubble(
                 isOwnMessage = isOwnMessage,
                 secretChat = !secretChatId.isNullOrBlank(),
                 modifier = Modifier
-                    .padding(top = 4.dp)
+                    .padding(top = MaodouDesign.Spacing.xs)
                     .widthIn(max = bubbleMaxWidth)
             )
 
             if (isTranslating || !translationText.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                 Row(
                     verticalAlignment = Alignment.Top,
                     modifier = Modifier
                         .widthIn(max = bubbleMaxWidth)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.bubbleCard))
                         .background(if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.58f) else palette.chatInputBackground)
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro)
                 ) {
                     // 稳定尺寸：翻译进度占位恒为 20dp（14dp 转圈 + 6dp 间距），翻译开始/结束时气泡宽度不再跳变
-                    Box(Modifier.width(20.dp), contentAlignment = Alignment.CenterStart) {
-                        if (isTranslating) CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = if (isOwnMessage) LocalSentBubbleContent.current else Primary)
+                    Box(Modifier.width(MaodouDesign.Size.iconCompact), contentAlignment = Alignment.CenterStart) {
+                        if (isTranslating) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = if (isOwnMessage) LocalSentBubbleContent.current else Primary)
                     }
                     Text(
                         text = translationText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_translating),
@@ -530,22 +530,22 @@ internal fun TextBubble(
                     animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 480f),
                     label = "safetyDismissScale"
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                 Row(
                     verticalAlignment = Alignment.Top,
                     modifier = Modifier
                         .widthIn(max = bubbleMaxWidth)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.bubbleCard))
                         .background(Error.copy(alpha = if (isOwnMessage) 0.18f else 0.10f))
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                     Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = safetyWarning,
@@ -553,7 +553,7 @@ internal fun TextBubble(
                             color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
                         )
                         if (onDismissSafety != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                             Text(
                                 text = stringResource(R.string.chat_safety_dismiss),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
@@ -573,7 +573,7 @@ internal fun TextBubble(
 
             // @ 提示（"@我"）
             if (mentionedUserIds.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                 Text(
                     text = pluralStringResource(R.plurals.message_mentions_count, mentionedUserIds.size, mentionedUserIds.size),
                     style = MaterialTheme.typography.labelSmall,
@@ -593,25 +593,25 @@ internal fun TextBubble(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 2.dp, end = 4.dp)
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.xxs, end = MaodouDesign.Spacing.xs)
             ) {
                 if (message.starred) {
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = stringResource(R.string.chat_starred_status),
                         tint = if (isOwnMessage) LocalSentBubbleContentSecondary.current else Primary,
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
                     )
-                    Spacer(modifier = Modifier.width(3.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
                 }
                 if (presentation.meta.silent) {
                     Icon(
                         imageVector = Icons.Outlined.NotificationsOff,
                         contentDescription = null,
                         tint = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint,
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
                     )
-                    Spacer(modifier = Modifier.width(3.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
                 }
                 // 9.266：非 Markdown 文本消息时间戳已内嵌正文行尾，此处不重复；
                 // Markdown/其它类型仍走底部时间行（判定与正文渲染分支同构）
@@ -629,7 +629,7 @@ internal fun TextBubble(
                 }
                 DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
                 if (message.editedAt != null) {
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                     Text(
                         text = stringResource(R.string.message_edited),
                         style = MaterialTheme.typography.labelSmall,
@@ -637,7 +637,7 @@ internal fun TextBubble(
                     )
                 }
                 if (isOwnMessage && showStatusIcon) {
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                     if (onStatusClick != null) {
                         Box(modifier = Modifier.clickable { onStatusClick(message) }) {
                             MessageStatusIcon(message.status)
@@ -652,8 +652,8 @@ internal fun TextBubble(
         if (onReply != null && message.type != MessageType.SYSTEM) {
             androidx.compose.material3.TextButton(
                 onClick = { onReply(message) },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp),
-                modifier = Modifier.padding(start = if (isOwnMessage) 0.dp else 44.dp)
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = MaodouDesign.Spacing.xs),
+                modifier = Modifier.padding(start = if (isOwnMessage) 0.dp else MaodouDesign.Size.composerButton)
             ) {
                 Text(
                     stringResource(R.string.message_reply),

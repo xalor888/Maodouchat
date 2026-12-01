@@ -52,6 +52,7 @@ import com.maodouchat.util.MediaCache
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.TextWhite
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 图片消息气泡（G128 从 `MediaMessageBubbles.kt` 拆出；`VideoBubble` 已迁至 `MediaVideoBubble.kt`）。
@@ -115,11 +116,11 @@ internal fun ImageBubble(
                 Avatar(
                     name = senderName ?: "?",
                     size = AvatarSize.SM,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             } else {
-                Spacer(modifier = Modifier.width(44.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Size.composerButton))
             }
         }
 
@@ -127,17 +128,17 @@ internal fun ImageBubble(
             Box(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
-                    .widthIn(max = 260.dp)
+                    .widthIn(max = MaodouDesign.Size.bubbleMediaMaxWidth)
                     .clip(if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent else com.maodouchat.ui.theme.LocalBubbleShapes.current.received)
                     .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
                     .then(
                         if (!isOwnMessage) Modifier.border(
-                            1.dp,
+                            MaodouDesign.Stroke.bubbleBorder,
                             palette.chatBubbleReceivedBorder,
                             com.maodouchat.ui.theme.LocalBubbleShapes.current.received
                         ) else Modifier
                     )
-                    .padding(4.dp)
+                    .padding(MaodouDesign.Spacing.xs)
                     .then(
                         if (viewOnceLocked) Modifier
                         else if (spoilerHidden) Modifier.clickable {
@@ -152,9 +153,9 @@ internal fun ImageBubble(
                 if (viewOnceLocked) {
                     Box(
                         modifier = Modifier
-                            .width(220.dp)
-                            .height(220.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .width(MaodouDesign.Size.pickerHeight)
+                            .height(MaodouDesign.Size.pickerHeight)
+                            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                             .background(Color.Black.copy(alpha = 0.72f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -188,9 +189,9 @@ internal fun ImageBubble(
                     contentDescription = stringResource(R.string.message_image),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .width(220.dp)
-                        .height(220.dp)
-                        .clip(RoundedCornerShape(14.dp)),
+                        .width(MaodouDesign.Size.pickerHeight)
+                        .height(MaodouDesign.Size.pickerHeight)
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.md)),
                     loading = {
                         Box(
                             modifier = Modifier
@@ -199,8 +200,8 @@ internal fun ImageBubble(
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(28.dp),
-                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(MaodouDesign.Size.iconWide),
+                                strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -216,13 +217,13 @@ internal fun ImageBubble(
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
                                 ) {
                                     Icon(
                                         Icons.Outlined.ErrorOutline,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier.size(MaodouDesign.Size.actionButton)
                                     )
                                     Text(
                                         stringResource(R.string.chat_image_load_failed),
@@ -269,7 +270,7 @@ internal fun ImageBubble(
                 } else if (needsDownload && downloadFailed) {
                     IconButton(
                         onClick = { onRequestAttachment?.invoke(message.id) },
-                        modifier = Modifier.align(Alignment.Center).size(48.dp)
+                        modifier = Modifier.align(Alignment.Center).size(MaodouDesign.Size.avatarMedium)
                             .background(Color.Black.copy(alpha = 0.56f), CircleShape)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.chat_retry), tint = Color.White)
@@ -279,8 +280,8 @@ internal fun ImageBubble(
                         progress = { (transferProgress ?: 0f).coerceIn(0f, 1f) },
                         color = Color.White,
                         trackColor = Color.Black.copy(alpha = 0.35f),
-                        modifier = Modifier.align(Alignment.Center).size(42.dp),
-                        strokeWidth = 3.dp
+                        modifier = Modifier.align(Alignment.Center).size(MaodouDesign.Size.capsuleHeight),
+                        strokeWidth = MaodouDesign.Stroke.actionProgress
                     )
                 }
 
@@ -291,9 +292,9 @@ internal fun ImageBubble(
                         .align(Alignment.BottomEnd)
                         .background(
                             Color.Black.copy(alpha = 0.3f),
-                            RoundedCornerShape(8.dp)
+                            RoundedCornerShape(MaodouDesign.Radius.sm)
                         )
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs)
                 ) {
                     Text(
                         text = ChatDateDisplay.formatHourMinute(message.timestamp),
@@ -303,7 +304,7 @@ internal fun ImageBubble(
                     DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = true)
                     // 9.302：自己的媒体消息补上发送状态图标（与文本/语音/文件气泡一致）
                     if (isOwnMessage && showStatusIcon) {
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
                         if (onStatusClick != null) {
                             Box(modifier = Modifier.clickable { onStatusClick(message) }) {
                                 MessageStatusIcon(message.status)

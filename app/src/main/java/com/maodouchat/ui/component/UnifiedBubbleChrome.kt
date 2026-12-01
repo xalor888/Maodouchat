@@ -37,6 +37,7 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.domain.messaging.MessagePreviewText
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 
 @Composable
@@ -53,10 +54,10 @@ internal fun BubbleSenderHeader(
     val nameColor = telegramSenderAccent(senderId, senderName, bubbleBg)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
         modifier = modifier
             .then(if (onSenderClick != null) Modifier.clickable(onClick = onSenderClick) else Modifier)
-            .padding(bottom = 3.dp),
+            .padding(bottom = MaodouDesign.Spacing.dense),
     ) {
         Text(
             text = senderName,
@@ -87,9 +88,9 @@ internal fun BubbleSenderHeader(
                 style = MaterialTheme.typography.labelSmall,
                 color = badgeFg,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
                     .background(badgeBg)
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.iconGap, vertical = MaodouDesign.Spacing.bubbleBadgeInset),
             )
         }
     }
@@ -108,14 +109,14 @@ internal fun BubbleForwardedHeader(
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = modifier.padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+        modifier = modifier.padding(bottom = MaodouDesign.Spacing.xs),
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.Reply,
             contentDescription = null,
             tint = tokens.accentColor,
-            modifier = Modifier.size(13.dp),
+            modifier = Modifier.size(MaodouDesign.Size.chatPinIcon),
         )
         Text(
             text = label,
@@ -141,20 +142,20 @@ internal fun BubbleReplyQuoteBlock(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .padding(bottom = MaodouDesign.Spacing.tight)
+            .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
             .background(tokens.quoteBackground)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.tight),
     ) {
         Box(
             modifier = Modifier
-                .width(3.dp)
-                .heightIn(min = 28.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .width(MaodouDesign.Size.actionProgressWidth)
+                .heightIn(min = MaodouDesign.Size.iconWide)
+                .clip(RoundedCornerShape(MaodouDesign.Radius.xxs))
                 .background(tokens.accentColor),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             if (quotedSender.isNotBlank()) {
                 Text(
@@ -195,7 +196,7 @@ internal fun BubbleFooterMetaRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
         modifier = modifier,
     ) {
         if (isSilent) {
@@ -203,7 +204,7 @@ internal fun BubbleFooterMetaRow(
                 imageVector = Icons.Filled.NotificationsOff,
                 contentDescription = stringResource(R.string.chat_silent_active),
                 tint = tokens.secondaryText,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
             )
         }
         if (isStarred) {
@@ -215,7 +216,7 @@ internal fun BubbleFooterMetaRow(
                     background = tokens.containerColor,
                     isDarkBackground = tokens.isDarkContainer,
                 ),
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
             )
         }
         if (editedAt != null) {
@@ -242,9 +243,9 @@ internal fun BubbleFooterMetaRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.accentColor,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
                     .clickable(onClick = onReadReceiptsClick)
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.bubbleBadgeInset),
             )
         }
         if (isOwnMessage && showStatusIcon) {
