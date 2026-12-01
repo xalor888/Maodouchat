@@ -279,7 +279,7 @@ internal fun ContactsMainListArea(
                                 shape = rowShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = BorderStroke(
-                                    MaodouDesign.Spacing.hairlineHalf,
+                                    MaodouDesign.Stroke.hairline,
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                                 ),
                                 modifier = Modifier
@@ -295,7 +295,7 @@ internal fun ContactsMainListArea(
                                     )
                                     if (index < users.lastIndex) {
                                         HorizontalDivider(
-                                            thickness = MaodouDesign.Spacing.hairlineHalf,
+                                            thickness = MaodouDesign.Stroke.hairline,
                                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                                             modifier = Modifier.padding(start = 68.dp)
                                         )

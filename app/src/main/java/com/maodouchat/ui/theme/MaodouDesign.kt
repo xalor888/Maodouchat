@@ -41,8 +41,6 @@ object MaodouDesign {
         val itemGap: Dp = 12.dp
         val smallGap: Dp = 8.dp
         val tinyGap: Dp = 4.dp
-        /** 0.5dp 半像素级发丝线：contacts 群卡片与行间分隔线。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
-        val hairlineHalf: Dp = 0.5.dp
         val cardPaddingHorizontal: Dp = 16.dp
         val cardPaddingVertical: Dp = 12.dp
     }
@@ -58,7 +56,12 @@ object MaodouDesign {
         val lg: Dp = 20.dp
         val sheet: Dp = 24.dp
         val dialog: Dp = 26.dp
-        /** 0.75dp 卡片描边发丝线：contacts 列表卡片与 QR 容器共用描边宽度。来源：ui/screen/contacts 4 处 BorderStroke。 */
+    }
+
+    object Stroke {
+        /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
+        val hairline: Dp = 0.5.dp
+        /** 0.75dp 卡片描边：contacts 列表卡片与 QR 容器共用描边宽度。来源：ui/screen/contacts 3 处 BorderStroke。 */
         val hairlineBorder: Dp = 0.75.dp
     }
 

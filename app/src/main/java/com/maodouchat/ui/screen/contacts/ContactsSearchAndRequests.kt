@@ -133,7 +133,7 @@ internal fun SearchResultList(
                         onAddFriend = { onAddFriend(user) }
                     )
                     HorizontalDivider(
-                        thickness = MaodouDesign.Spacing.hairlineHalf,
+                        thickness = MaodouDesign.Stroke.hairline,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                         modifier = Modifier.padding(start = 76.dp)
                     )
@@ -225,7 +225,7 @@ internal fun FriendRequestRow(
     Surface(
         shape = RoundedCornerShape(MaodouDesign.Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(MaodouDesign.Radius.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        border = BorderStroke(MaodouDesign.Stroke.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tinyGap)
@@ -314,7 +314,7 @@ internal fun GroupInviteRow(
     Surface(
         shape = RoundedCornerShape(MaodouDesign.Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(MaodouDesign.Radius.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        border = BorderStroke(MaodouDesign.Stroke.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tinyGap)

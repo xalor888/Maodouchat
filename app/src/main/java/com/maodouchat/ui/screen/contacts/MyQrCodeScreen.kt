@@ -173,7 +173,7 @@ fun MyQrCodeScreen(
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(MaodouDesign.Radius.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                border = BorderStroke(MaodouDesign.Stroke.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                 tonalElevation = MaodouDesign.Elevation.card,
                 modifier = Modifier.fillMaxWidth()
             ) {

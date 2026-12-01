@@ -171,7 +171,7 @@ internal fun AlphabetScroller(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
-                    modifier = Modifier.padding(vertical = MaodouDesign.Spacing.hairlineHalf)
+                    modifier = Modifier.padding(vertical = 0.5.dp)
                 )
             }
         }

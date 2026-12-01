@@ -127,7 +127,7 @@ private fun QuickActionTile(
         shape = RoundedCornerShape(MaodouDesign.Radius.card),
         color = containerColor,
         border = BorderStroke(
-            MaodouDesign.Radius.hairlineBorder,
+            MaodouDesign.Stroke.hairlineBorder,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         ),
         modifier = modifier
