@@ -132,7 +132,7 @@ internal fun ChatListMultiSelectBar(
                 color = surfaceBg,
                 border = border,
                 tonalElevation = MaodouDesign.Elevation.floating,
-                shadowElevation = MaodouDesign.Elevation.compact
+                shadowElevation = 10.dp
             ) {
                 BatchBarRow(
                     hasSelection = hasSelection,

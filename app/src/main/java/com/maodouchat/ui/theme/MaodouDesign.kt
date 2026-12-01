@@ -211,8 +211,6 @@ object MaodouDesign {
         val card: Dp = 2.dp
         val floating: Dp = 6.dp
         val dialog: Dp = 12.dp
-        /** 10dp 浮层卡片阴影。来源：chatlist 批量操作条 1 处 shadowElevation。 */
-        val compact: Dp = 10.dp
     }
 
     object Motion {
