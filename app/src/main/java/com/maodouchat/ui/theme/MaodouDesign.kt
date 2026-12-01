@@ -61,7 +61,7 @@ object MaodouDesign {
     object Stroke {
         /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
         val hairline: Dp = 0.5.dp
-        /** 0.75dp 卡片描边：contacts 列表卡片与 QR 容器共用描边宽度。来源：ui/screen/contacts 3 处 BorderStroke。 */
+        /** 0.75dp 卡片描边：contacts 列表卡片与 QR 容器共用描边宽度。来源：ui/screen/contacts 4 处 BorderStroke。 */
         val hairlineBorder: Dp = 0.75.dp
     }
 
