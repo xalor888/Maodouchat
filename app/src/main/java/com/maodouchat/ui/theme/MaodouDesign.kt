@@ -77,6 +77,8 @@ object MaodouDesign {
         val dialog: Dp = 26.dp
         /** 10dp 气泡附属卡片圆角：转录入口/结果与翻译卡片。来源：语音气泡 4 处 + 文本气泡 1 处。 */
         val bubbleCard: Dp = 10.dp
+        /** 4dp AI 气泡尾部小圆角：用户/助手气泡与流式气泡共用。来源：ui/screen/ai 3 处 RoundedCornerShape 尾角。 */
+        val bubbleTail: Dp = 4.dp
     }
 
     object Stroke {
@@ -94,6 +96,8 @@ object MaodouDesign {
         val thin: Dp = 1.dp
         /** 2dp 强调描边：设置进度圈、主题色选中态与密码强度槽边框。来源：ui/screen/settings 18 处 strokeWidth/border。 */
         val emphasis: Dp = 2.dp
+        /** 1dp 常规卡片描边：AI 审批卡与欢迎建议卡共用。来源：ui/screen/ai 2 处 BorderStroke。 */
+        val border: Dp = 1.dp
     }
 
     object DesignShapes {
@@ -189,6 +193,8 @@ object MaodouDesign {
         val progressRing: Dp = 32.dp
         /** 240dp 主题预览气泡最大宽：主题工作台收发气泡预览与水印取证图上限。来源：ui/screen/settings 3 处 max 尺寸。 */
         val themeBubbleMaxWidth: Dp = 240.dp
+        /** 310dp AI 消息气泡最大宽度：助手/用户流式与已完成气泡共用。来源：ui/screen/ai 2 处 widthIn。 */
+        val agentMessageMaxWidth: Dp = 310.dp
     }
 
     object Elevation {

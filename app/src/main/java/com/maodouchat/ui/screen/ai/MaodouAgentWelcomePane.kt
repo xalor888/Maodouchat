@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
@@ -48,7 +49,7 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = MaodouDesign.Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -79,7 +80,7 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.lg))
 
         Text(
             text = stringResource(R.string.ai_welcome_title),
@@ -88,30 +89,30 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
             color = MaterialTheme.colorScheme.onSurface
         )
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.tight))
 
         Text(
             text = stringResource(R.string.ai_welcome_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalChatPalette.current.textSecondary,
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md),
             lineHeight = 20.sp
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.xl))
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
         ) {
             suggestions.forEach { (promptRes, queryRes) ->
                 val prompt = stringResource(promptRes)
                 val query = stringResource(queryRes)
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(MaodouDesign.Radius.md),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     border = BorderStroke(
-                        1.dp,
+                        MaodouDesign.Stroke.border,
                         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                     ),
                     modifier = Modifier
@@ -123,7 +124,7 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
                         text = prompt,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md)
                     )
                 }
             }

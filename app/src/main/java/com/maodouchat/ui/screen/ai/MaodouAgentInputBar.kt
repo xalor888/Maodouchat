@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun AgentInputBar(
@@ -46,12 +47,12 @@ internal fun AgentInputBar(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp
+        tonalElevation = MaodouDesign.Elevation.card
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
@@ -64,7 +65,7 @@ internal fun AgentInputBar(
                         color = LocalChatPalette.current.textHint
                     )
                 },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(MaodouDesign.Radius.sheet),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
@@ -78,13 +79,13 @@ internal fun AgentInputBar(
                 maxLines = 4
             )
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(MaodouDesign.Spacing.sm))
 
             val canSend = draft.isNotBlank() && !running && !hasPending
             Box(
                 modifier = Modifier
                     // 48dp：此前 44dp 低于最小触控目标，无障碍审计会判过小。
-                    .size(48.dp)
+                    .size(MaodouDesign.Size.minTouchTarget)
                     .clip(CircleShape)
                     .linearPressEffect()
                     .background(
@@ -111,7 +112,7 @@ internal fun AgentInputBar(
                         canSend -> MaterialTheme.colorScheme.onPrimary
                         else -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
                     },
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                 )
             }
         }

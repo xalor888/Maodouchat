@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.core.model.BallState
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun MaodouAgentScreen(onBack: () -> Unit) {
@@ -37,7 +38,6 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
     val listState = rememberLazyListState()
-
     LaunchedEffect(messages.size, streamingText) {
         val total = messages.size + if (streamingText.isNotBlank()) 1 else 0
         if (total > 0) listState.animateScrollToItem(total - 1)
@@ -66,8 +66,8 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                 ) {
                     itemsIndexed(visibleMessages, key = { index, message -> agentMessageKey(index, message) }) { _, message ->
                         if (message.role == "tool") {
@@ -99,7 +99,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
                     text = error.orEmpty(),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
                 )
             }
         }

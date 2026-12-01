@@ -48,6 +48,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun AgentAssistantAvatar() {
@@ -62,7 +63,7 @@ internal fun AgentAssistantAvatar() {
             Icons.Outlined.AutoAwesome,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(MaodouDesign.Size.iconSmall)
         )
     }
 }
@@ -74,9 +75,9 @@ internal fun AgentToolStatusCard(message: AgentChatMessage) {
         horizontalArrangement = Arrangement.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(MaodouDesign.Radius.control),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.padding(vertical = 2.dp)
+            modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
         ) {
             Text(
                 text = stringResource(
@@ -86,7 +87,7 @@ internal fun AgentToolStatusCard(message: AgentChatMessage) {
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalChatPalette.current.textSecondary,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.xs)
             )
         }
     }
@@ -105,24 +106,24 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
     ) {
         if (!mine) {
             AgentAssistantAvatar()
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(MaodouDesign.Spacing.sm))
         }
 
         Surface(
             shape = if (mine) {
-                RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
+                RoundedCornerShape(MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.bubbleTail, MaodouDesign.Radius.pill)
             } else {
-                RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
+                RoundedCornerShape(MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.bubbleTail)
             },
             color = if (mine) {
                 MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
             },
-            tonalElevation = if (mine) 2.dp else 1.dp,
-            modifier = Modifier.widthIn(max = 310.dp)
+            tonalElevation = if (mine) MaodouDesign.Elevation.card else MaodouDesign.Elevation.subtle,
+            modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
                 Text(
                     text = message.content,
                     style = MaterialTheme.typography.bodyMedium,
@@ -131,7 +132,7 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                 )
 
                 if (!mine && message.content.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(MaodouDesign.Spacing.tight))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
@@ -140,7 +141,7 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                         // （此前直接把 clickable 挂在 16dp 图标上，无障碍审计判过小）。
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(MaodouDesign.Size.minTouchTarget)
                                 .clip(CircleShape)
                                 .linearPressEffect()
                                 .clickable {
@@ -153,7 +154,7 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                                 Icons.Outlined.ContentCopy,
                                 contentDescription = stringResource(R.string.common_copy),
                                 tint = LocalChatPalette.current.textHint,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                             )
                         }
                     }
@@ -170,11 +171,11 @@ internal fun AgentStreamingBubble(text: String) {
         horizontalArrangement = Arrangement.Start
     ) {
         AgentAssistantAvatar()
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.sm))
         Surface(
-            shape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp),
+            shape = RoundedCornerShape(MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.bubbleTail),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-            modifier = Modifier.widthIn(max = 310.dp)
+            modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
         ) {
             // 流式光标：末尾跟一个闪烁的竖条，明确「还在写」而不是「卡住了」。
             val cursorAlpha by rememberInfiniteTransition(label = "streamCursor").animateFloat(
@@ -187,7 +188,7 @@ internal fun AgentStreamingBubble(text: String) {
                 label = "streamCursorAlpha"
             )
             val body = MaterialTheme.colorScheme.onSurface
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
                 Text(
                     text = buildAnnotatedString {
                         append(text)
@@ -212,14 +213,14 @@ internal fun AgentThinkingIndicator() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         AgentAssistantAvatar()
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(MaodouDesign.Spacing.sm))
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(MaodouDesign.Radius.card),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.padding(vertical = 4.dp)
+            modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularProgressIndicator(
@@ -227,7 +228,7 @@ internal fun AgentThinkingIndicator() {
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     stringResource(R.string.ai_thinking_bubble),
                     style = MaterialTheme.typography.labelMedium,
