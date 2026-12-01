@@ -8,7 +8,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.maodouchat.core.realtime.RealtimeDomainEvent
 import com.maodouchat.security.BackgroundSessionGate
-import com.maodouchat.session.AppRuntime
 import com.maodouchat.session.CurrentSession
 import kotlinx.coroutines.flow.filter
 
@@ -37,7 +36,8 @@ internal fun AuthorProfileRefreshEffect(authorId: String, viewModel: AuthorProfi
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(authorId, viewModel) {
-        val events = AppRuntime.realtimeDispatcherOrNull(viewModel.getApplication())?.socialEvents ?: return@LaunchedEffect
+        // 生产路径走注入的默认值（AppRuntime 的生产分发器）；单测可直接替换这条流。
+        val events = viewModel.socialEvents() ?: return@LaunchedEffect
         events.filter { shouldRefreshAuthorPosts(it, CurrentSession.ownerUserId()) }
             .collect { event ->
                 // 只认「本页已展示的动态」：别人的动态不该把本页整页重拉一遍。

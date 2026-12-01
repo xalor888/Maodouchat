@@ -35,8 +35,18 @@ class AuthorProfileViewModel @JvmOverloads constructor(
         { limit, before, beforeId, authorId ->
             PostNetworkRepository().posts(limit = limit, before = before, beforeId = beforeId, authorId = authorId)
         },
+    /**
+     * 实时评论事件源。默认走生产分发器；单测注入替身即可驱动真实的
+     * [AuthorProfileRefreshEffect]，而不必构造整个 `MaodouchatApp`。
+     */
+    private val socialEventsProvider: (Application) -> kotlinx.coroutines.flow.Flow<com.maodouchat.core.realtime.RealtimeDomainEvent.SocialUpdate>? =
+        { application -> com.maodouchat.session.AppRuntime.realtimeDispatcherOrNull(application)?.socialEvents },
 ) : AndroidViewModel(application) {
+    internal fun socialEvents() = socialEventsProvider(getApplication())
+
     private var loadGeneration = 0L
+    /** 单独的发号器：只用于「谁还拥有 isLoadingMore 这个标志」，与内容世代解耦。 */
+    private var loadMoreRunGeneration = 0L
     private var loadJob: kotlinx.coroutines.Job? = null
     private val loadMoreMutex = Mutex()
     private val _uiState = MutableStateFlow(AuthorProfileUiState())
@@ -48,7 +58,10 @@ class AuthorProfileViewModel @JvmOverloads constructor(
     fun refreshOnForeground(authorId: String) = refreshPosts(authorId)
 
     private fun refreshPosts(authorId: String) {
-        if (authorId.isBlank() || _uiState.value.isLoading) return
+        // 没有任何内容可刷新时直接 no-op：首屏还没落地（或首屏失败、列表为空）时，
+        // 一次前台/事件刷新不能凭空改写 hasMore，也要避免与 load() 抢同一个 loadJob。
+        val current = _uiState.value
+        if (authorId.isBlank() || current.isLoading || current.posts.isEmpty()) return
         val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
         if (!com.maodouchat.session.CurrentSession.hasSession() || ownerUserId.isBlank()) return
         val generation = ++loadGeneration
@@ -87,6 +100,16 @@ class AuthorProfileViewModel @JvmOverloads constructor(
         loadJob = job
         job.invokeOnCompletion {
             if (loadJob === job) loadJob = null
+        }
+    }
+
+    /**
+     * 撤销「某一次」翻页对 [AuthorProfileUiState.isLoadingMore] 的占用。
+     * 只有仍是最后一次翻页时才写，避免过期任务把新一轮翻页的加载态提前清掉。
+     */
+    private fun clearLoadingMore(loadMoreRun: Long) {
+        if (loadMoreRunGeneration == loadMoreRun) {
+            _uiState.update { it.copy(isLoadingMore = false) }
         }
     }
 
@@ -205,6 +228,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
         val cursor = ExploreFeedPolicy.oldestCursor(snapshot.posts) ?: return
         val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
         val generation = loadGeneration
+        val loadMoreRun = ++loadMoreRunGeneration
         viewModelScope.launch {
             loadMoreMutex.withLock {
                 val state = _uiState.value
@@ -229,6 +253,11 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                                         hasMore = posts.size >= AUTHOR_PAGE_SIZE
                                     )
                                 }
+                            } else {
+                                // 内容世代已被 refresh 抬高：结果作废，但 isLoadingMore 是 THIS
+                                // 次翻页自己置的，必须由它自己撤掉——否则 refresh 之后
+                                // isLoadingMore 永久为 true，loadMore() 的入口判断会一直提前返回。
+                                clearLoadingMore(loadMoreRun)
                             }
                         },
                         onFailure = { error ->
@@ -239,12 +268,16 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                                         errorMessage = error.message ?: text(R.string.explore_load_more_failed)
                                     )
                                 }
+                            } else {
+                                clearLoadingMore(loadMoreRun)
                             }
                         }
                     )
                 } catch (error: kotlinx.coroutines.CancellationException) {
                     if (loadGeneration == generation) {
                         _uiState.update { it.copy(isLoadingMore = false) }
+                    } else {
+                        clearLoadingMore(loadMoreRun)
                     }
                     throw error
                 }
