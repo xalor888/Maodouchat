@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <!--
+      发布版自托管契约：ServerUrlPolicy 在 release 下对 localhost / 私有网段
+      （10.x / 172.16-31.x / 192.168.x / *.local）放行明文 HTTP，用于内网自托管；
+      但 Android 的 network-security-config 不支持 CIDR/IP 段，无法按网段开洞，
+      所以这里只能整体允许 cleartext。
+
+      真正的安全门禁在代码层：App 的 API/WS 地址唯一入口是 ServerUrlPolicy，
+      release 下公网 http 会被拒绝（见 ReleaseCleartextPolicyTest）；
+      BuildConfig 的 release 地址另由 Gradle 强制 https/wss。
+      否则「设置 → 服务器」的局域网自托管在 release 包里永远连不上
+      （v1.5.8 真机复现：http://10.0.2.2:8080 报 Connection failed）。
+    -->
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>
