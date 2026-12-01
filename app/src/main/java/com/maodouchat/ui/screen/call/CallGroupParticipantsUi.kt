@@ -35,6 +35,7 @@ import com.maodouchat.domain.calls.GroupPeerConnectionState
 import com.maodouchat.domain.calls.GroupParticipantStatusKind
 import com.maodouchat.domain.calls.groupParticipantStatusKind
 import com.maodouchat.domain.calls.GroupCallParticipantUi
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun GroupParticipantGrid(
@@ -48,9 +49,9 @@ internal fun GroupParticipantGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         modifier = modifier,
-        contentPadding = PaddingValues(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(MaodouDesign.Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
     ) {
         items(participants, key = { it.userId }, contentType = { "call_participant" }) { participant ->
             GroupParticipantTile(
@@ -80,7 +81,7 @@ private fun GroupParticipantTile(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(if (showVideo) 0.78f else 1f)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(MaodouDesign.Radius.pill))
             .background(Color(0xFF1A1A1A))
     ) {
         if (showVideo && onRendererReady != null) {
@@ -103,7 +104,10 @@ private fun GroupParticipantTile(
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .background(Color(0x99000000))
-                .padding(horizontal = 10.dp, vertical = 7.dp)
+                .padding(
+                    horizontal = MaodouDesign.Spacing.compact,
+                    vertical = MaodouDesign.Spacing.micro
+                )
         ) {
             Text(
                 participant.name,
@@ -113,7 +117,7 @@ private fun GroupParticipantTile(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                 Text(
                     stringResource(groupParticipantStatusLabel(participant.connectionState)),
                     color = Color.White.copy(alpha = 0.78f),

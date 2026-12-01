@@ -43,6 +43,7 @@ import com.maodouchat.domain.calls.GroupCallParticipantUi
 import com.maodouchat.domain.calls.GroupCallPolicy
 import com.maodouchat.domain.calls.NetworkQuality
 import com.maodouchat.ui.theme.MaodouchatTheme
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.rememberMotionPulse
 
 /**
@@ -138,7 +139,7 @@ fun CallScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(top = 96.dp, bottom = 232.dp, start = 12.dp, end = 12.dp)
+                    .padding(top = 96.dp, bottom = 232.dp, start = MaodouDesign.Spacing.md, end = MaodouDesign.Spacing.md)
             )
         }
 
@@ -155,9 +156,9 @@ fun CallScreen(
                     .align(Alignment.TopEnd)
                     // 9.247：此前硬编码 48dp 不含状态栏，打孔屏上小窗顶进挖孔区
                     .statusBarsPadding()
-                    .padding(top = 12.dp, end = 16.dp)
+                    .padding(top = MaodouDesign.Spacing.md, end = MaodouDesign.Spacing.lg)
                     .size(120.dp, 180.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.control))
             )
         }
 
@@ -179,7 +180,7 @@ fun CallScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = 64.dp)
+                .padding(top = MaodouDesign.Size.topBarHeight)
         ) {
             CallContactHeader(
                 contactName = contactName,
@@ -256,7 +257,7 @@ private fun CallStatusBanner(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(top = 12.dp),
+            .padding(top = MaodouDesign.Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (callState == CallState.CONNECTED) {
@@ -272,10 +273,9 @@ private fun CallStatusBanner(
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.75f),
                 modifier = Modifier
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .padding(top = MaodouDesign.Spacing.sm).clip(RoundedCornerShape(MaodouDesign.Radius.md))
                     .background(Color(0x99000000))
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.iconGap)
             )
         }
         AnimatedVisibility(
@@ -291,10 +291,10 @@ private fun CallStatusBanner(
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFFFFC107),
                 modifier = Modifier
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .padding(top = MaodouDesign.Spacing.sm)
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                     .background(Color(0xCC000000))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.tight)
             )
         }
         AnimatedVisibility(
@@ -305,18 +305,18 @@ private fun CallStatusBanner(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .padding(top = MaodouDesign.Spacing.sm)
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                     .background(Color(0xCC000000))
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.micro)
             ) {
                 Icon(
                     Icons.Outlined.SignalCellularConnectedNoInternet0Bar,
                     contentDescription = null,
                     tint = Color(0xFFFFC107),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Text(
                     stringResource(R.string.call_network_reconnecting),
                     color = Color(0xFFFFC107),

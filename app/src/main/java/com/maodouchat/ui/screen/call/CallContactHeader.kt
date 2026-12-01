@@ -29,6 +29,7 @@ import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.CallState
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 
 /**
@@ -74,7 +75,7 @@ internal fun CallContactHeader(
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() }
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.tight))
         if (callState == CallState.CONNECTED && errorMessage == null) {
             // 通话中：类型 + 时长必须是**一个**文本节点（`CallScreenUiTest` 用
             // `R.string.call_audio_connected` 的整句去匹配，拆成两个 Text 就找不到了）。
@@ -125,7 +126,7 @@ internal fun CallContactHeader(
             )
             // 已结束时单独放大时长（通话中已并进上面那一句）。
             if (callState == CallState.DISCONNECTED) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(MaodouDesign.Spacing.xs))
                 Text(
                     duration,
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Medium),
@@ -134,10 +135,10 @@ internal fun CallContactHeader(
             }
         }
         if (errorMessage != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.tight))
             TextButton(
                 onClick = onDismissError,
-                modifier = Modifier.heightIn(min = 48.dp)
+                modifier = Modifier.heightIn(min = MaodouDesign.Size.minTouchTarget)
             ) {
                 Text(stringResource(R.string.chat_acknowledge), color = Color.White)
             }

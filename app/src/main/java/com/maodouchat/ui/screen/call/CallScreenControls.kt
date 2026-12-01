@@ -43,6 +43,7 @@ import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.CallAudioRoute
 import com.maodouchat.domain.calls.CallState
 import com.maodouchat.ui.theme.UnreadRed
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 通话页底部控制区。
@@ -76,9 +77,12 @@ internal fun CallControls(
             .fillMaxWidth()
             // 全面屏手势条：此前底部只留 72dp 固定内边距，三键导航机型上挂断键被压住。
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(
+                horizontal = MaodouDesign.Spacing.sectionGap,
+                vertical = MaodouDesign.Spacing.lg
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.rowGutter)
     ) {
         when {
             isIncoming && callState == CallState.RINGING -> IncomingActions(
@@ -112,27 +116,27 @@ private fun IncomingActions(onAccept: () -> Unit, onHangUp: () -> Unit) {
         CallFab(
             onClick = onAccept,
             containerColor = Color(0xFF34C759),
-            size = 72.dp,
+            size = MaodouDesign.Size.lockAvatar,
             label = stringResource(R.string.call_accept)
         ) {
             Icon(
                 Icons.Filled.Call,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(MaodouDesign.Size.actionButton)
             )
         }
         CallFab(
             onClick = onHangUp,
             containerColor = UnreadRed,
-            size = 72.dp,
+            size = MaodouDesign.Size.lockAvatar,
             label = stringResource(R.string.call_hang_up)
         ) {
             Icon(
                 Icons.Filled.CallEnd,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(MaodouDesign.Size.actionButton)
             )
         }
     }
@@ -154,7 +158,7 @@ private fun ConnectedActions(
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.rowGutter),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CallFab(
@@ -166,7 +170,7 @@ private fun ConnectedActions(
                     if (isMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
                     contentDescription = null,
                     tint = if (isMuted) UnreadRed else Color.White,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                 )
             }
             CallFab(
@@ -178,7 +182,7 @@ private fun ConnectedActions(
                     Icons.Outlined.PictureInPictureAlt,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                 )
             }
             if (availableAudioRoutes.isNotEmpty()) {
@@ -192,7 +196,7 @@ private fun ConnectedActions(
                             audioRouteIcon(route),
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                         )
                     }
                 }
@@ -207,7 +211,7 @@ private fun ConnectedActions(
                         if (isVideoOff) Icons.Filled.VideocamOff else Icons.Filled.Videocam,
                         contentDescription = null,
                         tint = if (isVideoOff) UnreadRed else Color.White,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                     )
                 }
                 CallFab(
@@ -219,7 +223,7 @@ private fun ConnectedActions(
                         Icons.Filled.SwitchCamera,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                     )
                 }
             }
@@ -227,21 +231,24 @@ private fun ConnectedActions(
 
         // 当前音频路由必须「看得见」：只靠图标，蓝牙/听筒/扬声器在深色底上几乎分不出来。
         if (availableAudioRoutes.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.compact))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                     .background(GlassControl)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .padding(
+                        horizontal = MaodouDesign.Spacing.md,
+                        vertical = MaodouDesign.Spacing.tight
+                    )
             ) {
                 Icon(
                     audioRouteIcon(selectedAudioRoute),
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                 Text(
                     stringResource(
                         R.string.call_audio_route_current,
@@ -253,18 +260,18 @@ private fun ConnectedActions(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(MaodouDesign.Spacing.lg))
         CallFab(
             onClick = onHangUp,
             containerColor = UnreadRed,
-            size = 72.dp,
+            size = MaodouDesign.Size.lockAvatar,
             label = stringResource(R.string.call_hang_up)
         ) {
             Icon(
                 Icons.Filled.CallEnd,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(MaodouDesign.Size.actionButton)
             )
         }
     }
@@ -275,14 +282,14 @@ private fun HangUpOnly(onHangUp: () -> Unit) {
     CallFab(
         onClick = onHangUp,
         containerColor = UnreadRed,
-        size = 72.dp,
+        size = MaodouDesign.Size.lockAvatar,
         label = stringResource(R.string.call_hang_up)
     ) {
         Icon(
             Icons.Filled.CallEnd,
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(30.dp)
+            modifier = Modifier.size(MaodouDesign.Size.actionButton)
         )
     }
 }
@@ -301,7 +308,7 @@ private fun CallFab(
     onClick: () -> Unit,
     containerColor: Color,
     label: String,
-    size: androidx.compose.ui.unit.Dp = 56.dp,
+    size: androidx.compose.ui.unit.Dp = MaodouDesign.Size.primaryButtonHeight,
     content: @Composable () -> Unit
 ) {
     Box(

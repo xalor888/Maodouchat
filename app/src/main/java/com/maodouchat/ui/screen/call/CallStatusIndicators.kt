@@ -20,9 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.calls.NetworkQuality
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 通话顶部网络质量小药丸（绿/黄/红）
 @Composable
@@ -36,12 +36,20 @@ internal fun NetworkQualityPill(quality: NetworkQuality) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
             .background(Color(0x99000000))
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .padding(
+                horizontal = MaodouDesign.Spacing.md,
+                vertical = MaodouDesign.Spacing.iconGap
+            )
     ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-        Spacer(modifier = Modifier.width(5.dp))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
+        )
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.iconGap))
         Text(stringResource(label), color = color, style = MaterialTheme.typography.labelMedium)
     }
 }
