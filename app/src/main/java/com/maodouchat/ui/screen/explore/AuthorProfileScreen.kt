@@ -239,7 +239,7 @@ fun AuthorProfileScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(state.author?.name ?: stringResource(R.string.explore_other_person), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-                                    Icon(Icons.Outlined.Public, contentDescription = stringResource(R.string.explore_visibility_public), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(14.dp))
+                                    Icon(Icons.Outlined.Public, contentDescription = stringResource(R.string.explore_visibility_public), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.visibilityIcon))
                                     Spacer(modifier = Modifier.weight(1f))
                                     Text(relativeTime(post.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                                 }
@@ -256,7 +256,7 @@ fun AuthorProfileScreen(
                                         ),
                                         contentDescription = stringResource(R.string.explore_post_image),
                                         contentScale = ContentScale.FillWidth,
-                                        modifier = Modifier.fillMaxWidth().height(180.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(MaodouDesign.Radius.sm))
+                                        modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.profileBannerHeight).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(MaodouDesign.Radius.sm))
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))

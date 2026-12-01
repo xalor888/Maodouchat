@@ -17,15 +17,15 @@ class ExploreTokenLiteralRatchetTest {
     }
 
     @Test
-    fun `explore dp literals stay at or below the 2026-12-01 ratchet`() {
+    fun `explore dp literals stay at the 2026-12-01 ratchet`() {
         val exploreDir = repoRoot.resolve("app/src/main/java").resolve("com/maodouchat/ui/screen/explore")
         val literalCount = exploreDir.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .sumOf { file -> Regex("""\b\d+(?:\.\d+)?\.dp\b""").let { pattern -> file.readLines().count(pattern::containsMatchIn) } }
 
-        // 2026-12-01 W50 收敛：origin/main 基线为 244 处（逐文件 grep 实测），本批收敛后为 23 处（按 grep 的含字面量行计数）。
+        // 2026-12-01 W77 收敛：numeric dp 全文计数，本批收敛后为 1（999dp 完全圆形遮罩）。
         // 该棘轮值只许后续继续下调，不许上调。
-        assertTrue("explore 硬编码 dp 为 $literalCount，棘轮上限是 23（当前值）", literalCount == 23)
+        assertTrue("explore 硬编码 dp 为 $literalCount，棘轮上限是 1（当前值）", literalCount == 1)
     }
 
     @Test

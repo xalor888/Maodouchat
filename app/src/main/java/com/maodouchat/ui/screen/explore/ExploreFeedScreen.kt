@@ -104,7 +104,7 @@ fun ExploreScreen(
     val liquidGlass = LocalLiquidGlassEnabled.current
     val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
     val floatingDock = liquidGlass && floatingDockOn
-    val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else 84.dp
+        val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else MaodouDesign.Spacing.bottomBarClearance
 
     var showScrollToTop by remember { mutableStateOf(false) }
     var feedSearch by rememberSaveable { mutableStateOf("") }

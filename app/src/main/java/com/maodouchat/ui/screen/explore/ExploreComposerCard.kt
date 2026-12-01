@@ -140,7 +140,7 @@ internal fun ComposerCard(
             if (imageDrafts.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     imageDrafts.forEachIndexed { index, draft ->
-                        Box(modifier = Modifier.size(82.dp)) {
+        Box(modifier = Modifier.size(MaodouDesign.Size.composerAvatar)) {
                             AsyncImage(
                                 model = OwnerScopedImageKeys.request(
                                     context = androidx.compose.ui.platform.LocalContext.current,

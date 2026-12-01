@@ -160,7 +160,7 @@ fun PostDetailScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (post == null && state.isPostDetailLoading) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(140.dp),
+        modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.postDetailHeroHeight),
                     contentAlignment = Alignment.Center
                 ) {
                     MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
@@ -267,7 +267,7 @@ fun PostDetailScreen(
                     }
                 }
             }
-            HorizontalDivider(color = LocalChatPalette.current.textHint, thickness = 0.5.dp)
+        HorizontalDivider(color = LocalChatPalette.current.textHint, thickness = MaodouDesign.Stroke.hairline)
             Text(stringResource(R.string.explore_comments_count, post?.commentCount ?: comments.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -361,7 +361,7 @@ fun PostDetailScreen(
             }
 
             // 1.97：评论输入条（始终可见；支持回复目标提示）
-            HorizontalDivider(color = LocalChatPalette.current.textHint, thickness = 0.5.dp)
+        HorizontalDivider(color = LocalChatPalette.current.textHint, thickness = MaodouDesign.Stroke.hairline)
             CommentComposerBar(
                 text = state.commentText,
                 isSending = state.isSendingComment,

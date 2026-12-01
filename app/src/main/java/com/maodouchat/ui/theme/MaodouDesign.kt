@@ -108,6 +108,8 @@ object MaodouDesign {
         val actionIndicator: Dp = 2.dp
         /** 3dp 操作进度描边：语音与媒体气泡的下载/播放进度圈。来源：语音气泡 2 处 + 图片/视频气泡 3 处。 */
         val actionProgress: Dp = 3.dp
+        /** 4dp 评论卡片内层圆角。来源：explore 2 处 RoundedCornerShape(4.dp)。 */
+        val commentCard: Dp = 4.dp
         /** 1dp 常规描边：设置头像、色板、主题卡片与气泡的边框宽度。来源：ui/screen/settings 8 处 border/BorderStroke。 */
         val thin: Dp = 1.dp
         /** 2dp 强调描边：设置进度圈、主题色选中态与密码强度槽边框。来源：ui/screen/settings 18 处 strokeWidth/border。 */
@@ -196,6 +198,24 @@ object MaodouDesign {
         val composerIcon: Dp = 26.dp
         /** 48dp 表情/贴纸格：表情与贴纸面板每行 6 格的固定格子边长，同时就是该格的触摸目标。来源：chatdetail 3 个文件各 1 处。 */
         val expressionCell: Dp = 48.dp
+        /** 14dp 可见性行内图标。来源：explore 1 处 .size(14.dp)。 */
+        val visibilityIcon: Dp = 14.dp
+        /** 28dp 评论文字按钮高度。来源：explore 4 处 .height(28.dp)。 */
+        val commentActionHeight: Dp = 28.dp
+        /** 52dp 快捷发布卡最小高度。来源：explore 1 处 defaultMinSize；contacts 1 处同用途同值。 */
+        val composerCardMinHeight: Dp = 52.dp
+        /** 64dp 图片查看器分享按钮占位高度。来源：explore 1 处 padding(top = 64.dp)。 */
+        val imageViewerActionOffset: Dp = 64.dp
+        /** 82dp 快捷发布头像底座。来源：explore 1 处 .size(82.dp)。 */
+        val composerAvatar: Dp = 82.dp
+        /** 100dp 公共资料头像底座。来源：explore 1 处 .size(100.dp)。 */
+        val profileAvatar: Dp = 100.dp
+        /** 120dp 评论输入区最小高度。来源：explore 1 处 heightIn(min)。 */
+        val commentInputMinHeight: Dp = 120.dp
+        /** 140dp 帖子详情首图高度。来源：explore 1 处 height。 */
+        val postDetailHeroHeight: Dp = 140.dp
+        /** 180dp 资料横幅高度。来源：explore 1 处 height。 */
+        val profileBannerHeight: Dp = 180.dp
         val emptyIcon: Dp = 64.dp
         /** 13dp 会话行内指示图标：置顶钉、身份变更与草稿提示。来源：chatlist 2 处。 */
         val chatPinIcon: Dp = 13.dp

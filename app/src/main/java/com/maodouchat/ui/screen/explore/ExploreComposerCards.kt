@@ -67,10 +67,10 @@ internal fun CompactComposer(
         Surface(
             shape = MaodouDesign.DesignShapes.card,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(MaodouDesign.Stroke.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
+        .defaultMinSize(minHeight = MaodouDesign.Size.composerCardMinHeight)
                 .clip(MaodouDesign.DesignShapes.card)
                 .clickable(onClick = onExpand)
         ) {
