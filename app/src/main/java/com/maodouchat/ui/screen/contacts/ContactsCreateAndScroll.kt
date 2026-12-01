@@ -23,11 +23,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.User
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 通讯录联系人行（新建群 / 新建频道弹窗已拆到 ContactsCreateDialogs.kt，纯搬移）。
@@ -53,10 +53,10 @@ internal fun ContactItem(user: User, onClick: () -> Unit, onLongClick: (() -> Un
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact)
     ) {
         Avatar(name = user.displayName, avatarUrl = user.avatar, size = AvatarSize.MD, isOnline = user.isOnline)
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 user.displayName,

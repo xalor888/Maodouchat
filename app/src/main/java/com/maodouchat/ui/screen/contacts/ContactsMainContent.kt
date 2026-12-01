@@ -114,7 +114,7 @@ internal fun ContactsMainListArea(
                 modifier = Modifier
                     .fillMaxSize()
                     .imePadding(),
-                contentPadding = PaddingValues(bottom = bottomPadding, end = 36.dp)
+                contentPadding = PaddingValues(bottom = bottomPadding, end = MaodouDesign.Size.controlDense)
             ) {
                 if (visibleIncoming.isNotEmpty()) {
                     item(key = "incoming_header", contentType = "section_header") {
@@ -235,7 +235,7 @@ internal fun ContactsMainListArea(
                                         ) {
                                             Text(stringResource(R.string.contacts_empty_action_search))
                                         }
-                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                                         MaodouButton(
                                             onClick = onOpenScan,
                                             style = MaodouButtonStyle.Outlined,
@@ -263,28 +263,28 @@ internal fun ContactsMainListArea(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.background)
-                                .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                                .padding(start = MaodouDesign.Spacing.sectionGap, end = MaodouDesign.Spacing.lg, top = MaodouDesign.Spacing.md, bottom = MaodouDesign.Spacing.tinyGap)
                         )
                     }
 
                     users.forEachIndexed { index, user ->
                         item(key = "contact_${user.id}", contentType = "contact") {
                             val rowShape = when {
-                                users.size == 1 -> RoundedCornerShape(16.dp)
-                                index == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-                                index == users.lastIndex -> RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                                users.size == 1 -> RoundedCornerShape(MaodouDesign.Radius.card)
+                                index == 0 -> RoundedCornerShape(topStart = MaodouDesign.Radius.card, topEnd = MaodouDesign.Radius.card)
+                                index == users.lastIndex -> RoundedCornerShape(bottomStart = MaodouDesign.Radius.card, bottomEnd = MaodouDesign.Radius.card)
                                 else -> RoundedCornerShape(0.dp)
                             }
                             Surface(
                                 shape = rowShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = BorderStroke(
-                                    0.5.dp,
+                                    MaodouDesign.Stroke.hairline,
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
+                                    .padding(horizontal = MaodouDesign.Spacing.lg)
                                     .clip(rowShape)
                             ) {
                                 Column {
@@ -295,7 +295,7 @@ internal fun ContactsMainListArea(
                                     )
                                     if (index < users.lastIndex) {
                                         HorizontalDivider(
-                                            thickness = 0.5.dp,
+                                            thickness = MaodouDesign.Stroke.hairline,
                                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                                             modifier = Modifier.padding(start = 68.dp)
                                         )
@@ -307,7 +307,7 @@ internal fun ContactsMainListArea(
                 }
 
                 item(key = "contacts_footer", contentType = "footer") {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
                 }
             }
         }

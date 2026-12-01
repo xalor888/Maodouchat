@@ -33,11 +33,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouLeadingIconTile
+import com.maodouchat.ui.theme.MaodouDesign
+import androidx.compose.ui.unit.dp
 
 /**
  * 2x2 Material 3 quick-actions card grid on Contacts screen:
@@ -54,12 +55,12 @@ internal fun ContactsQuickActionsGrid(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Elevation.floating),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.smallGap)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.smallGap)
         ) {
             QuickActionTile(
                 icon = Icons.Filled.GroupAdd,
@@ -78,7 +79,7 @@ internal fun ContactsQuickActionsGrid(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.smallGap)
         ) {
             QuickActionTile(
                 icon = Icons.Outlined.QrCodeScanner,
@@ -123,21 +124,21 @@ private fun QuickActionTile(
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(MaodouDesign.Radius.card),
         color = containerColor,
         border = BorderStroke(
-            0.75.dp,
+            MaodouDesign.Stroke.hairlineBorder,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         ),
         modifier = modifier
             .defaultMinSize(minHeight = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(MaodouDesign.Radius.card))
             .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 图标块复用设置页同款的 MaodouLeadingIconTile：圆角方块 + 主色淡底，
@@ -147,7 +148,7 @@ private fun QuickActionTile(
                 tint = iconTint,
                 containerColor = iconBg,
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
@@ -173,7 +174,7 @@ internal fun ContactsSectionHeaderRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 4.dp)
+            .padding(start = MaodouDesign.Spacing.lg, end = MaodouDesign.Spacing.smallGap, top = MaodouDesign.Spacing.compact, bottom = MaodouDesign.Spacing.tinyGap)
     ) {
         Text(
             text = title,
@@ -192,7 +193,7 @@ internal fun ContactsSectionHeaderRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.smallGap, vertical = MaodouDesign.Spacing.xxs)
                 )
             }
         }
@@ -201,8 +202,8 @@ internal fun ContactsSectionHeaderRow(
                 onClick = onAcceptAll,
                 enabled = !busy,
                 style = MaodouButtonStyle.Text,
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.compact),
+                modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
             ) {
                 Text(
                     stringResource(R.string.contacts_friend_accept_all),
@@ -214,8 +215,8 @@ internal fun ContactsSectionHeaderRow(
                 onClick = onRejectAll,
                 enabled = !busy,
                 style = MaodouButtonStyle.Text,
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.compact),
+                modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
             ) {
                 Text(
                     stringResource(R.string.contacts_friend_reject_all),

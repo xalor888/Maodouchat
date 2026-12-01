@@ -16,13 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.contacts.ContactsUiState
 import com.maodouchat.core.model.User
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.screen.chatdetail.ReportDialog
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** 通讯录屏尾部对话框簇：通知/建群/建频道/长按操作/拉黑确认/删好友确认/改备注/好友申请（从 ContactsListScreen.kt 纯搬移）。 */
 @Composable
@@ -96,7 +96,7 @@ internal fun ContactsDialogs(
             content = {
                 Column {
                     Text(stringResource(R.string.contacts_long_press_actions))
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                     TextButton(
                         onClick = { onContactActionTargetChange(null); viewModel.startSecretChat(user) },
                         modifier = Modifier.fillMaxWidth()
@@ -186,7 +186,7 @@ internal fun ContactsDialogs(
             content = {
                 Column {
                     Text(user.name, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                     TextField(
                         value = draft,
                         onValueChange = { draft = it.take(50) },
@@ -226,7 +226,7 @@ internal fun ContactsDialogs(
             content = {
                 Column {
                     Text(user.displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                     TextField(
                         value = message,
                         onValueChange = { message = it.take(300) },

@@ -58,6 +58,7 @@ import com.maodouchat.ui.theme.MaodouchatTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 扫一扫页 — 调用系统级 ZXing CaptureActivity 扫描，解析后：
@@ -137,7 +138,7 @@ fun ScanScreen(
             title = { Text(stringResource(R.string.contacts_scan), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(MaodouDesign.Size.iconWide))
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
@@ -177,14 +178,14 @@ fun ScanScreen(
                 )
             } else {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(MaodouDesign.Spacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
                     Text(stringResource(R.string.contacts_camera_permission_needed), style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White)
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
                     MaodouButton(
                         onClick = { cameraPermLauncher.launch(android.Manifest.permission.CAMERA) },
                         style = MaodouButtonStyle.Filled,
@@ -202,16 +203,16 @@ fun ScanScreen(
 
         // 底部操作区：从相册选择 + 传统扫描兑底
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
         ) {
             MaodouButton(
                 onClick = { galleryQrLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 style = MaodouButtonStyle.Outlined,
-                modifier = Modifier.weight(1f).height(48.dp)
+                modifier = Modifier.weight(1f).height(MaodouDesign.Size.minTouchTarget)
             ) {
-                Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(6.dp))
+                Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Text(stringResource(R.string.contacts_scan_from_gallery))
             }
             if (!cameraGranted) {
@@ -227,10 +228,10 @@ fun ScanScreen(
                         scanLauncher.launch(options)
                     },
                     style = MaodouButtonStyle.Filled,
-                    modifier = Modifier.weight(1f).height(48.dp)
+                    modifier = Modifier.weight(1f).height(MaodouDesign.Size.minTouchTarget)
                 ) {
-                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                     Text(stringResource(R.string.contacts_start_scan))
                 }
             }
