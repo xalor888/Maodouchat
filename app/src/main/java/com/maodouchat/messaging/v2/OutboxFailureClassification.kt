@@ -16,8 +16,9 @@ import java.io.IOException
  *   重新加密与 15 分钟长退避由 [com.maodouchat.domain.messaging.OutboxRetryPolicy] 决定。
  * - [Kind.TRANSIENT]：可证明的暂时性故障——IOException（含 DNS / 连接拒绝 / SocketTimeout
  *   与本地 Signal 存储暂时不可用）、NETWORK/TIMEOUT/INVALID_RESPONSE、5xx、408/429、
- *   本机加密未就绪、收件人暂无设备。断网不是「这条消息永远发不出去」，消息必须留在
- *   outbox，网络恢复后由既有 flush/wake 自动补发，只有 24h 绝对年龄会放弃。
+ *   本机加密未就绪、收件人暂无设备（等对方注册设备即可自愈）。断网不是「这条消息
+ *   永远发不出去」，消息必须留在 outbox，网络恢复后由既有 flush/wake 自动补发，
+ *   只有 24h 绝对年龄会放弃。
  * - [Kind.UNKNOWN]：其余未知异常。保守起见仍走旧的 8 次上限：无法证明它可自愈，
  *   就不该让一条坏消息打 24 小时请求。
  */
