@@ -220,14 +220,14 @@ fun ContactsScreen(
                     onValueChange = { viewModel.onSearchQueryChange(it) },
                     placeholder = stringResource(R.string.contacts_search_placeholder),
                     focusRequester = searchFocusRequester,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = com.maodouchat.ui.theme.MaodouDesign.Spacing.lg, vertical = com.maodouchat.ui.theme.MaodouDesign.Elevation.floating)
                 )
 
                 if (requestQuery.length < 2 && state.contacts.isNotEmpty()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(com.maodouchat.ui.theme.MaodouDesign.Spacing.compact),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = com.maodouchat.ui.theme.MaodouDesign.Spacing.lg, vertical = com.maodouchat.ui.theme.MaodouDesign.Spacing.xxs)
                     ) {
                         // 在线人数只在折叠大标题的副标题里出现一次；这里再写一遍会让同一屏
                         // 出现两个「在线 N」文本节点（读屏重复、按文本查找撞节点）。
@@ -319,7 +319,7 @@ fun ContactsScreen(
                 modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(36.dp), strokeWidth = 3.dp, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(modifier = Modifier.size(com.maodouchat.ui.theme.MaodouDesign.Size.controlDense), strokeWidth = com.maodouchat.ui.theme.MaodouDesign.Spacing.dense, color = MaterialTheme.colorScheme.primary)
             }
         }
 

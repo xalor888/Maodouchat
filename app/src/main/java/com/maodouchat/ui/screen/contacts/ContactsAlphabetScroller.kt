@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.util.HapticGate
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun BoxScope.ContactsAlphabetOverlay(
@@ -48,7 +49,7 @@ internal fun BoxScope.ContactsAlphabetOverlay(
         onLetterClick = onLetterClick,
         modifier = Modifier
             .align(Alignment.CenterEnd)
-            .padding(top = 136.dp, bottom = 88.dp, end = 4.dp)
+            .padding(top = 136.dp, bottom = 88.dp, end = MaodouDesign.Spacing.tinyGap)
     )
 }
 
@@ -90,11 +91,11 @@ internal fun AlphabetScroller(
 
     Box(
         modifier = modifier
-            .width(24.dp)
+            .width(MaodouDesign.Size.iconMedium)
             .fillMaxHeight()
             .background(
                 color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(MaodouDesign.Radius.control)
             )
     ) {
         val bubbleScale by animateFloatAsState(
@@ -106,11 +107,11 @@ internal fun AlphabetScroller(
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
-                shadowElevation = 6.dp,
+                shadowElevation = MaodouDesign.Elevation.floating,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .offset(x = (-44).dp)
-                    .size(40.dp)
+                    .size(MaodouDesign.Size.controlTile)
                     .graphicsLayer {
                         scaleX = bubbleScale
                         scaleY = bubbleScale
@@ -133,8 +134,8 @@ internal fun AlphabetScroller(
             verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier
                 .fillMaxHeight()
-                .width(24.dp)
-                .padding(vertical = 4.dp)
+                .width(MaodouDesign.Size.iconMedium)
+                .padding(vertical = MaodouDesign.Spacing.tinyGap)
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = { offset ->
@@ -170,7 +171,7 @@ internal fun AlphabetScroller(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
-                    modifier = Modifier.padding(vertical = 0.5.dp)
+                    modifier = Modifier.padding(vertical = MaodouDesign.Spacing.hairlineHalf)
                 )
             }
         }

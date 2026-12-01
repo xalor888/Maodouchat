@@ -62,7 +62,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -78,6 +77,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import com.maodouchat.ui.theme.MaodouDesign
+import androidx.compose.ui.unit.dp
 
 /**
  * 我的二维码页 — 展示当前用户 Maodouchat 号 + 头像 + 二维码。
@@ -159,7 +160,7 @@ fun MyQrCodeScreen(
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(24.dp),
+                .padding(MaodouDesign.Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.isLoading) {
@@ -172,16 +173,16 @@ fun MyQrCodeScreen(
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                tonalElevation = 2.dp,
+                border = BorderStroke(MaodouDesign.Radius.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                tonalElevation = MaodouDesign.Elevation.card,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sectionGap, vertical = MaodouDesign.Spacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Avatar(name = state.userName, avatarUrl = state.userAvatar, size = AvatarSize.LG)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                     Text(
                         state.userName,
                         style = MaterialTheme.typography.titleLarge,
@@ -190,7 +191,7 @@ fun MyQrCodeScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tinyGap))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         Text(
                             stringResource(R.string.profile_maodou_id, state.userId),
@@ -206,26 +207,26 @@ fun MyQrCodeScreen(
                                     clipboard.setPrimaryClip(ClipData.newPlainText("maodouchat_id", state.userId))
                                     Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)
                             ) {
                                 Icon(
                                     Icons.Outlined.ContentCopy,
                                     contentDescription = stringResource(R.string.contacts_copy_id),
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(MaodouDesign.Size.iconDense)
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sectionGap))
 
                     val qrBitmap = state.qrBitmap
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(MaodouDesign.Radius.lg),
                         color = Color.White,
-                        shadowElevation = 2.dp,
-                        modifier = Modifier.padding(4.dp)
+                        shadowElevation = MaodouDesign.Elevation.card,
+                        modifier = Modifier.padding(MaodouDesign.Spacing.tinyGap)
                     ) {
                         Box(modifier = Modifier.padding(18.dp)) {
                             if (qrBitmap != null && !qrBitmap.isRecycled) {
@@ -246,7 +247,7 @@ fun MyQrCodeScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.rowGutter))
                     Text(
                         stringResource(R.string.contacts_my_qr_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -255,10 +256,10 @@ fun MyQrCodeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sectionGap))
 
             val validBitmap = state.qrBitmap?.takeIf { !it.isRecycled }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact), modifier = Modifier.fillMaxWidth()) {
                 MaodouButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -267,10 +268,10 @@ fun MyQrCodeScreen(
                     },
                     enabled = state.userId.isNotBlank(),
                     style = MaodouButtonStyle.Outlined,
-                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tinyGap))
                     Text(stringResource(R.string.contacts_copy_id))
                 }
                 MaodouButton(
@@ -291,15 +292,15 @@ fun MyQrCodeScreen(
                     },
                     enabled = validBitmap != null,
                     style = MaodouButtonStyle.Tonal,
-                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
-                    Icon(Icons.Outlined.Save, null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(Icons.Outlined.Save, null, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tinyGap))
                     Text(stringResource(R.string.contacts_save_qr))
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
+            Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact), modifier = Modifier.fillMaxWidth()) {
                 MaodouButton(
                     onClick = {
                         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -314,10 +315,10 @@ fun MyQrCodeScreen(
                     },
                     enabled = state.userId.isNotBlank(),
                     style = MaodouButtonStyle.Outlined,
-                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
-                    Icon(Icons.Outlined.Share, null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(Icons.Outlined.Share, null, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tinyGap))
                     Text(stringResource(R.string.contacts_share_id))
                 }
                 MaodouButton(
@@ -358,26 +359,26 @@ fun MyQrCodeScreen(
                     },
                     enabled = validBitmap != null,
                     style = MaodouButtonStyle.Outlined,
-                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
-                    Icon(Icons.Outlined.QrCode, null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(Icons.Outlined.QrCode, null, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tinyGap))
                     Text(stringResource(R.string.contacts_share_qr))
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
             MaodouButton(
                 onClick = onOpenScan,
                 style = MaodouButtonStyle.Filled,
-                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
             ) {
-                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Text(stringResource(R.string.contacts_scan))
             }
 
             state.errorMessage?.let { msg ->
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                 Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }

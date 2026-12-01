@@ -37,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.core.model.User
@@ -54,6 +53,8 @@ import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun SearchResultList(
@@ -81,11 +82,11 @@ internal fun SearchResultList(
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.smallGap)
         )
         if (isSearching && results.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconWide), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
             }
             return
         }
@@ -132,13 +133,13 @@ internal fun SearchResultList(
                         onAddFriend = { onAddFriend(user) }
                     )
                     HorizontalDivider(
-                        thickness = 0.5.dp,
+                        thickness = MaodouDesign.Spacing.hairlineHalf,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                         modifier = Modifier.padding(start = 76.dp)
                     )
                 }
             }
-            item(key = "search_footer", contentType = "footer") { Spacer(modifier = Modifier.height(16.dp)) }
+            item(key = "search_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg)) }
         }
     }
 }
@@ -158,10 +159,10 @@ internal fun SearchUserRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 60.dp)
             .clickable(onClick = onOpenChat)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
         Avatar(name = user.displayName, avatarUrl = user.avatar, size = AvatarSize.MD, isOnline = user.isOnline)
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 if (highlightQuery.isBlank()) AnnotatedString(user.displayName)
@@ -187,7 +188,7 @@ internal fun SearchUserRow(
                 MaodouButton(
                     onClick = onOpenChat,
                     style = MaodouButtonStyle.Text,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.contacts_start_chat), color = MaterialTheme.colorScheme.primary)
                 }
@@ -203,7 +204,7 @@ internal fun SearchUserRow(
                 MaodouButton(
                     onClick = onAddFriend,
                     style = MaodouButtonStyle.Text,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.contacts_add_friend), color = MaterialTheme.colorScheme.primary)
                 }
@@ -222,13 +223,13 @@ internal fun FriendRequestRow(
     busy: Boolean = false
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(MaodouDesign.Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        border = BorderStroke(MaodouDesign.Radius.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tinyGap)
+            .clip(RoundedCornerShape(MaodouDesign.Radius.card))
             .then(
                 if (onBlock != null) Modifier.combinedClickable(onClick = {}, onLongClick = onBlock)
                 else Modifier
@@ -238,10 +239,10 @@ internal fun FriendRequestRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact)
         ) {
             Avatar(name = request.user.name, avatarUrl = request.user.avatar, size = AvatarSize.MD, isOnline = request.user.isOnline)
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     request.user.name,
@@ -274,8 +275,8 @@ internal fun FriendRequestRow(
                     onClick = onReject,
                     enabled = !busy,
                     style = MaodouButtonStyle.Text,
-                    contentPadding = PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.compact),
+                    modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.contacts_friend_reject), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -283,8 +284,8 @@ internal fun FriendRequestRow(
                     onClick = onAccept,
                     enabled = !busy,
                     style = MaodouButtonStyle.Filled,
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.padding(start = 4.dp).defaultMinSize(minHeight = 48.dp)
+                    contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.md),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.tinyGap).defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.contacts_friend_accept))
                 }
@@ -293,8 +294,8 @@ internal fun FriendRequestRow(
                     onClick = onCancel,
                     enabled = !busy,
                     style = MaodouButtonStyle.Text,
-                    contentPadding = PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.compact),
+                    modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.contacts_friend_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -311,29 +312,29 @@ internal fun GroupInviteRow(
     onDecline: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(MaodouDesign.Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        border = BorderStroke(MaodouDesign.Radius.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tinyGap)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact)
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.GroupAdd, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     invite.chatName,
@@ -355,8 +356,8 @@ internal fun GroupInviteRow(
                 onClick = onDecline,
                 enabled = !busy,
                 style = MaodouButtonStyle.Text,
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.compact),
+                modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
             ) {
                 Text(stringResource(R.string.contacts_group_invite_decline), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -364,8 +365,8 @@ internal fun GroupInviteRow(
                 onClick = onAccept,
                 enabled = !busy,
                 style = MaodouButtonStyle.Filled,
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.padding(start = 4.dp).defaultMinSize(minHeight = 48.dp)
+                contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.md),
+                modifier = Modifier.padding(start = MaodouDesign.Spacing.tinyGap).defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
             ) {
                 Text(stringResource(R.string.contacts_group_invite_accept))
             }

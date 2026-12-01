@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.groups.JoinGroupInviteResult
 import com.maodouchat.domain.groups.JoinGroupInviteUseCase
@@ -32,6 +31,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.groups.Feedback
 import com.maodouchat.domain.contacts.QrScanFeedbackLabelKind
 import com.maodouchat.domain.contacts.qrScanFeedbackLabelKind
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * P08：群邀请落地页（深链 / QR / 系统入口统一）。
@@ -108,7 +108,7 @@ fun JoinGroupInviteScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
+                .padding(MaodouDesign.Spacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             when {

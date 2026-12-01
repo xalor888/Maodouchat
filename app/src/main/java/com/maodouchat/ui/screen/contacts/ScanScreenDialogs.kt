@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.groups.QrScanFeedbackPolicy
 import com.maodouchat.core.model.QrTarget
@@ -31,6 +30,7 @@ import com.maodouchat.util.RuntimeFlags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 扫一扫页的结果弹窗簇：从 ScanScreen 拆出的纯 UI 文件。
@@ -64,16 +64,16 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
             content = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.LG, isOnline = user.isOnline)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                     Text(user.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     if (user.status.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tinyGap))
                         Text(user.status, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                     Text(user.id, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                     state.scannedUserFriendMessage?.let { msg ->
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                         val ok = msg == stringResource(R.string.contacts_friend_request_sent)
                         Text(
                             msg,
@@ -146,7 +146,7 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
         MaodouDialog(
             onDismissRequest = {},
             title = stringResource(R.string.contacts_parsing),
-            content = { Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
+            content = { Box(modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             confirmButton = {}
         )
     } else if (state.scannedTarget is QrTarget.User) {
@@ -175,7 +175,7 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
             onDismissRequest = { state.safetyScanResult = null; state.scannedTarget = null },
             title = if (result.matched) stringResource(R.string.contacts_safety_verified) else stringResource(R.string.contacts_safety_failed),
             content = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.smallGap)) {
                     Text(state.safetyScanMessage(result))
                     Text(
                         stringResource(R.string.contacts_safety_peer_device, result.target.ownerUserId, result.target.ownerDeviceId),
@@ -220,7 +220,7 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
         MaodouDialog(
             onDismissRequest = {},
             title = stringResource(R.string.contacts_safety_verifying),
-            content = { Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
+            content = { Box(modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             confirmButton = {}
         )
     }

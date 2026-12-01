@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.User
 import com.maodouchat.domain.contacts.ContactMemberCandidates
@@ -37,6 +36,8 @@ import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
+import androidx.compose.ui.unit.dp
 
 /**
  * 「新建群 / 新建频道」两个弹窗（G 从 ContactsCreateAndScroll.kt 拆出，纯搬移）。
@@ -71,7 +72,7 @@ internal fun NewGroupDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                 TextField(
                     value = memberQuery,
                     onValueChange = { memberQuery = it.take(120) },
@@ -79,15 +80,15 @@ internal fun NewGroupDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                 Text(
                     stringResource(R.string.contacts_group_members_optional),
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalChatPalette.current.textHint
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                 Text(stringResource(R.string.contacts_select_members, selectedMembers.size), style = MaterialTheme.typography.labelLarge, color = LocalChatPalette.current.textSecondary)
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                 if (filteredContacts.isEmpty()) {
                     Text(
                         stringResource(
@@ -96,7 +97,7 @@ internal fun NewGroupDialog(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textHint,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.md)
                     )
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 160.dp, max = 360.dp)) {
@@ -106,7 +107,7 @@ internal fun NewGroupDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth().clickable {
                                     selectedIds = if (selected) selectedIds - user.id else selectedIds + user.id
-                                }.padding(vertical = 6.dp)
+                                }.padding(vertical = MaodouDesign.Spacing.tight)
                             ) {
                                 Checkbox(
                                     checked = selected,
@@ -115,7 +116,7 @@ internal fun NewGroupDialog(
                                     }
                                 )
                                 Avatar(name = user.displayName, avatarUrl = user.avatar, size = AvatarSize.SM, isOnline = user.isOnline)
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(user.displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     val subtitle = when {
@@ -167,7 +168,7 @@ internal fun NewChannelDialog(
         content = {
             Column {
                 Text(stringResource(R.string.chat_channel_create_subtitle), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
                 TextField(
                     value = channelName,
                     onValueChange = { channelName = it.take(50) },
@@ -175,7 +176,7 @@ internal fun NewChannelDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                 TextField(
                     value = memberQuery,
                     onValueChange = { memberQuery = it.take(120) },
@@ -183,9 +184,9 @@ internal fun NewChannelDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                 Text(stringResource(R.string.contacts_select_members, selectedMembers.size), style = MaterialTheme.typography.labelLarge, color = LocalChatPalette.current.textSecondary)
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
                 if (filteredContacts.isEmpty()) {
                     Text(
                         stringResource(
@@ -194,7 +195,7 @@ internal fun NewChannelDialog(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textHint,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.md)
                     )
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 160.dp, max = 360.dp)) {
@@ -204,7 +205,7 @@ internal fun NewChannelDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth().clickable {
                                     selectedIds = if (selected) selectedIds - user.id else selectedIds + user.id
-                                }.padding(vertical = 6.dp)
+                                }.padding(vertical = MaodouDesign.Spacing.tight)
                             ) {
                                 Checkbox(
                                     checked = selected,
@@ -213,7 +214,7 @@ internal fun NewChannelDialog(
                                     }
                                 )
                                 Avatar(name = user.displayName, avatarUrl = user.avatar, size = AvatarSize.SM, isOnline = user.isOnline)
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(user.displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     val subtitle = if (user.isOnline) stringResource(R.string.contacts_online) else stringResource(R.string.contacts_offline)
