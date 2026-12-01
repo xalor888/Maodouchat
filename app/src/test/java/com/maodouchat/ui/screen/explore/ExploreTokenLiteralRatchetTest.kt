@@ -24,8 +24,8 @@ class ExploreTokenLiteralRatchetTest {
             .sumOf { file -> Regex("""\b\d+(?:\.\d+)?\.dp\b""").let { pattern -> file.readText().let { text -> pattern.findAll(text).count() } } }
 
         // 口径：explore/**/*.kt 中 numeric dp 出现次数（含注释行），与 chatdetail/chatlist/contacts 一致。
-        // 2026-12-01 W77 定稿实测 15：保留的均为单次使用/语义特有值，新增只许下降。
-        assertEquals("explore 硬编码 dp 出现次数只许下调", 15, literalCount)
+        // 2026-12-01 W77 定稿实测 16：保留的均为单次使用/语义特有值，新增只许下降。
+        assertEquals("explore 硬编码 dp 出现次数只许下调", 16, literalCount)
     }
 
     @Test

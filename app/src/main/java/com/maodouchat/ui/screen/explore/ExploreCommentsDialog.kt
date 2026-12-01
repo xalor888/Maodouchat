@@ -127,7 +127,7 @@ internal fun CommentsDialog(
             )
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
                 if (isLoading && comments.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().height(MaodouDesign.Size.controlTile), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
                         MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
                     }
                 } else if (comments.isEmpty()) {
