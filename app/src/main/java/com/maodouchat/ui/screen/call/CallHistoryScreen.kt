@@ -66,6 +66,7 @@ import com.maodouchat.domain.calls.CallHistoryQueryPolicy
 import com.maodouchat.domain.calls.CallHistoryTime
 import com.maodouchat.domain.calls.CallRelativeTime
 import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 import kotlinx.coroutines.launch
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -141,8 +142,11 @@ fun CallHistoryScreen(
         }
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(
+                    horizontal = MaodouDesign.Spacing.lg,
+                    vertical = MaodouDesign.Spacing.xs
+                ),
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
             ) {
                 listOf(
                     R.string.call_history_filter_all,
@@ -178,7 +182,10 @@ fun CallHistoryScreen(
                     placeholder = { Text(stringResource(R.string.missed_calls_search_hint)) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(
+                            horizontal = MaodouDesign.Spacing.lg,
+                            vertical = MaodouDesign.Spacing.sm
+                        )
                 )
             }
             if (filteredLogs.isEmpty()) {
@@ -200,7 +207,9 @@ fun CallHistoryScreen(
             }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp)
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                vertical = MaodouDesign.Spacing.xs
+            )
         ) {
             items(filteredLogs, key = { it.id }) { entry ->
                 val isMissed = entry.state == State.MISSED
@@ -219,12 +228,15 @@ fun CallHistoryScreen(
                             // 1.366：长按弹出操作菜单（删除该条 / 查看对方资料）
                             onLongClick = { entryMenuId = entry.id }
                         )
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(
+                            horizontal = MaodouDesign.Spacing.lg,
+                            vertical = MaodouDesign.Spacing.md
+                        )
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(MaodouDesign.Size.controlTile)
                             .background(
                                 if (isMissed) UnreadRed.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
                                 CircleShape
@@ -237,10 +249,10 @@ fun CallHistoryScreen(
                             },
                             contentDescription = null,
                             tint = if (isMissed) UnreadRed else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             // 1.323：搜索时高亮匹配对端名
@@ -251,11 +263,16 @@ fun CallHistoryScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (entry.isVideo) {
-                                Icon(Icons.Filled.Videocam, contentDescription = null, tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(12.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    Icons.Filled.Videocam,
+                                    contentDescription = null,
+                                    tint = LocalChatPalette.current.textSecondary,
+                                    modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
+                                )
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                             }
                             Text(
                                 text = buildString {
@@ -278,7 +295,12 @@ fun CallHistoryScreen(
                             )
                         }
                     }
-                    Icon(Icons.Filled.Call, contentDescription = stringResource(R.string.missed_calls_callback), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Filled.Call,
+                        contentDescription = stringResource(R.string.missed_calls_callback),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(MaodouDesign.Size.iconDense)
+                    )
                 }
             }
         }
@@ -319,7 +341,7 @@ fun CallHistoryScreen(
             ) {
                 Text(stringResource(R.string.call_history_open_profile), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface)
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
         }
     }
 

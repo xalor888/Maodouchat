@@ -22,11 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.calls.CallAudioRoute
 import com.maodouchat.domain.calls.CallAudioRouteKind
 import com.maodouchat.domain.calls.callAudioRouteKind
+import com.maodouchat.ui.theme.MaodouDesign
 
 internal fun audioRouteIcon(route: CallAudioRoute?) = when (route) {
     CallAudioRoute.BLUETOOTH -> Icons.Filled.BluetoothAudio
@@ -58,7 +58,10 @@ internal fun CallAudioRouteSheet(
             text = stringResource(R.string.call_choose_audio_route),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+            modifier = Modifier.padding(
+                horizontal = MaodouDesign.Spacing.xl,
+                vertical = MaodouDesign.Spacing.sm
+            )
         )
         CallAudioRoute.entries.filter { it in availableAudioRoutes }.forEach { route ->
             ListItem(
@@ -71,6 +74,6 @@ internal fun CallAudioRouteSheet(
                 }
             )
         }
-        Spacer(modifier = Modifier.navigationBarsPadding().height(8.dp))
+        Spacer(modifier = Modifier.navigationBarsPadding().height(MaodouDesign.Spacing.sm))
     }
 }
