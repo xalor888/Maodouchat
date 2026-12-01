@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.R
 import com.maodouchat.navigation.ContactsCreateIntent
 import com.maodouchat.navigation.MainTab
@@ -53,7 +54,7 @@ internal fun ChatListFab(
         ) {
             FloatingActionButton(
                 onClick = { onShowCreateMenuChange(true) },
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(MaodouDesign.Size.minTouchTarget),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {

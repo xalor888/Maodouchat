@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.GlobalSearchHit
 import com.maodouchat.domain.conversation.GlobalSearchHitIconKind
@@ -69,7 +68,7 @@ internal fun GlobalSearchResultRow(hit: GlobalSearchHit, query: String, onClick:
             modifier = Modifier.size(MaodouDesign.Size.iconCompact)
         )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     hit.chatName,

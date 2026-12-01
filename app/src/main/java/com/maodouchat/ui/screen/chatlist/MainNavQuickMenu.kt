@@ -139,7 +139,7 @@ internal fun TabQuickMenuOverlay(
             Surface(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = 24.dp, vertical = 96.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.xl, vertical = 96.dp)
                     .widthIn(min = 220.dp, max = 300.dp)
                     .clip(shape)
                     .then(glassModifier),

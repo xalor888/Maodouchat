@@ -163,7 +163,7 @@ internal fun ChatListFolderDialogs(
                                 .onGloballyPositioned { coords ->
                                     // 行距 = 行高 + 上下 padding，用于把拖动位移换算成目标位置
                                     if (rowPitchPx == 0f) {
-                                        rowPitchPx = coords.size.height.toFloat() + with(localDensity) { 12.dp.toPx() }
+                                        rowPitchPx = coords.size.height.toFloat() + with(localDensity) { MaodouDesign.Spacing.md.toPx() }
                                     }
                                 }
                                 .graphicsLayer {
@@ -207,10 +207,10 @@ internal fun ChatListFolderDialogs(
                                 else MaterialTheme.colorScheme.onSurface
                             )
                             // 9.222：文件夹排序（TG 式顺序自定义，云端同步）
-                            IconButton(onClick = { viewModel.moveFolder(folder.id, -1) }, modifier = Modifier.size(32.dp)) {
+                            IconButton(onClick = { viewModel.moveFolder(folder.id, -1) }, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
                                 Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.chat_folder_move_up), tint = LocalChatPalette.current.textSecondary)
                             }
-                            IconButton(onClick = { viewModel.moveFolder(folder.id, 1) }, modifier = Modifier.size(32.dp)) {
+                            IconButton(onClick = { viewModel.moveFolder(folder.id, 1) }, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
                                 Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.chat_folder_move_down), tint = LocalChatPalette.current.textSecondary)
                             }
                             TextButton(onClick = { onRenameFolderIdChange(folder.id); onRenameFolderNameChange(folder.name)}) { Text(stringResource(R.string.chat_folder_rename)) }

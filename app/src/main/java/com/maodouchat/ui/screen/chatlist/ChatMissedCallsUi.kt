@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
 import com.maodouchat.domain.calls.State
 import com.maodouchat.domain.calls.CallHistoryTime
 import com.maodouchat.ui.theme.MaodouDesign
@@ -52,7 +51,7 @@ internal fun MissedCallsCard(calls: List<MissedCall>, onOpen: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaodouDesign.DesignShapes.chip)
             .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f))
             .combinedClickable(onClick = onOpen)
             .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),

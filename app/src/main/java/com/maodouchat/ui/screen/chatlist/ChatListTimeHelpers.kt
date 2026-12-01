@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.MaodouDesign
 import java.text.SimpleDateFormat
@@ -44,7 +43,7 @@ internal fun ChatListArchiveShortcutRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = MaodouDesign.Size.topBarCollapsedHeight)
             .clickable(onClick = onClick)
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
         verticalAlignment = Alignment.CenterVertically
@@ -52,7 +51,7 @@ internal fun ChatListArchiveShortcutRow(
         Surface(
             shape = RoundedCornerShape(MaodouDesign.Radius.md),
             color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(MaodouDesign.Size.controlTile)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -78,12 +77,12 @@ internal fun ChatListArchiveShortcutRow(
                 archivedCount.toString(),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xxs)
             )
         }
     }
     HorizontalDivider(
-        modifier = Modifier.padding(start = 76.dp),
+        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
     )
 }

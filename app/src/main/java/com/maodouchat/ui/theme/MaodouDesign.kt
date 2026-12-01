@@ -44,7 +44,11 @@ object MaodouDesign {
         val xxl: Dp = 32.dp
 
         val screenHorizontal: Dp = 16.dp
+        /** 76dp 会话行内容左缘：选区图标 + 头像 + 间距推导出的分隔线起点。来源：chatlist 4 个文件共 5 处 HorizontalDivider。 */
+        val chatRowDividerStart: Dp = 76.dp
         val sectionGap: Dp = 20.dp
+        /** 84dp 底部固定栏让位：宽屏无悬浮导航时的会话/搜索列表底部 padding。来源：chatlist 2 个文件。 */
+        val bottomBarClearance: Dp = 84.dp
         val itemGap: Dp = 12.dp
         val smallGap: Dp = 8.dp
         val tinyGap: Dp = 4.dp
@@ -136,6 +140,10 @@ object MaodouDesign {
         /** 48dp 表情/贴纸格：表情与贴纸面板每行 6 格的固定格子边长，同时就是该格的触摸目标。来源：chatdetail 3 个文件各 1 处。 */
         val expressionCell: Dp = 48.dp
         val emptyIcon: Dp = 64.dp
+        /** 13dp 会话行内指示图标：置顶钉、身份变更与草稿提示。来源：chatlist 2 处。 */
+        val chatPinIcon: Dp = 13.dp
+        /** 14dp 会话行内状态图标：身份变更警告与草稿入口。来源：chatlist 2 处。 */
+        val chatInlineIndicator: Dp = 14.dp
 
         val avatarSmall: Dp = 36.dp
         val avatarMedium: Dp = 48.dp

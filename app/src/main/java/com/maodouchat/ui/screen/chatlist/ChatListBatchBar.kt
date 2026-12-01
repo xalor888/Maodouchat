@@ -222,7 +222,7 @@ private fun BatchBarAction(
             .clip(MaodouDesign.DesignShapes.pill)
             .alpha(if (enabled) 1f else 0.42f)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = MaodouDesign.Spacing.tight, horizontal = 2.dp),
+            .padding(vertical = MaodouDesign.Spacing.tight, horizontal = MaodouDesign.Spacing.xxs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -232,7 +232,7 @@ private fun BatchBarAction(
             tint = if (enabled) tint else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(MaodouDesign.Size.iconCompact)
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,

@@ -39,12 +39,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ChatFolderPolicy
 import com.maodouchat.navigation.ContactsCreateIntent
 import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
+import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**

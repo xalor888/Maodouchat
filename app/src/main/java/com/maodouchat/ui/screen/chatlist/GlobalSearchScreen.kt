@@ -70,13 +70,13 @@ import com.maodouchat.domain.conversation.GlobalSearchMode
 import com.maodouchat.domain.conversation.globalSearchContentKind
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
-import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionPolicy
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 全局搜索：查询先经 180ms 防抖再查本地索引；筛选芯片拆到 GlobalSearchFilterChips，
 // 空态文案由 globalSearchEmptyResultsText 统一生成，并给非 All 筛选提供“查看全部”回退。
@@ -288,7 +288,7 @@ fun GlobalSearchScreen(
                 )
                 GlobalSearchContentKind.RESULTS -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 20.dp)
+                    contentPadding = PaddingValues(bottom = MaodouDesign.Spacing.sectionGap)
                 ) {
                     item(key = "result_count") {
                         Text(
