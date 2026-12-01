@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -16,8 +15,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.maodouchat.R
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.messaging.ChatPinUnlockPolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
@@ -53,13 +53,13 @@ internal fun ChatDetailSetChatLockDialog(
     val chatLockPinLengthTip = stringResource(R.string.chat_lock_pin_length)
     val chatLockPinMismatchTip = stringResource(R.string.chat_lock_pin_mismatch)
 
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = {
             onDismiss()
             onErrorMessageChange(null)
         },
-        title = { Text(stringResource(R.string.chat_lock_set_title)) },
-        text = {
+        title = stringResource(R.string.chat_lock_set_title),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                 OutlinedTextField(
                     value = pinDraft,

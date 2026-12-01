@@ -3,7 +3,6 @@ package com.maodouchat.ui.screen.chatdetail
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.MessageBatchDeletePolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -52,10 +52,10 @@ internal fun ChatDetailBatchDeleteDialog(
         MessageBatchDeletePolicy.resolve(selectedMessages, currentUserId)
     }
     val batchDeleteDoneTip = pluralStringResource(R.plurals.chat_batch_delete_done, batch.cappedCount)
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { onDismiss() },
-        title = { Text(stringResource(R.string.chat_delete_selected_title)) },
-        text = {
+        title = stringResource(R.string.chat_delete_selected_title),
+        content = {
             Column {
                 Text(pluralStringResource(R.plurals.chat_delete_selected_message, batch.cappedCount, batch.cappedCount))
                 if (batch.skippedCount > 0) {

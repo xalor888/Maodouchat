@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,6 +27,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.Chat
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.GroupCallPolicy
@@ -71,15 +71,15 @@ internal fun ChatDetailGroupCallMemberDialog(
     val maxSelected = GroupCallPolicy.MAX_MESH_MEMBERS - 1
     val memberQuery = memberQuery.trim()
     val filteredCallCandidates = GroupCallMemberFilterPolicy.filter(candidates, memberQuery)
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = {
             onDismiss()
             onPendingCallTypeChange(null)
             onSelectedMemberIdsChange(emptySet())
             onMemberQueryChange("")
         },
-        title = { Text(stringResource(R.string.call_select_members_title)) },
-        text = {
+        title = stringResource(R.string.call_select_members_title),
+        content = {
             Column {
                 Text(
                     stringResource(R.string.call_select_members_count, selectedMemberIds.size, maxSelected),

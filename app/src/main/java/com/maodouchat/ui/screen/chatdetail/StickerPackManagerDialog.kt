@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.StickerCatalog
 import com.maodouchat.domain.messaging.StickerPolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
@@ -70,10 +70,10 @@ internal fun StickerPackManagerDialog(
             remoteDownloading = null
         }
     }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { showPackManager = false },
-        title = { Text(stringResource(R.string.sticker_pack_manage)) },
-        text = {
+        title = stringResource(R.string.sticker_pack_manage),
+        content = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())

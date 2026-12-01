@@ -86,10 +86,10 @@ internal fun EditMessageDialog(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_edit_message)) },
-        text = {
+        title = stringResource(R.string.chat_edit_message),
+        content = {
             TextField(
                 value = draft,
                 onValueChange = onDraftChange,
