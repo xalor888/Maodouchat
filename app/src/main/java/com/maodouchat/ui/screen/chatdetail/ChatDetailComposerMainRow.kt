@@ -132,7 +132,7 @@ Row(
             modifier = Modifier.size(MaodouDesign.Size.composerIcon)
         )
     }
-    Spacer(modifier = Modifier.width(2.dp))
+    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xxs))
     Box {
         // G94：AI 入口菜单（177 行）抽到 ChatDetailAiEntryMenu.kt，纯搬移不改判断。
         ChatDetailAiEntryMenu(
@@ -166,7 +166,7 @@ Row(
         attachmentsEnabled = attachmentsEnabled,
         disabledMessage = disabledMessage,
         holdCancelArmed = holdCancelArmed,
-        cancelThresholdPx = with(density) { 56.dp.toPx() },
+        cancelThresholdPx = with(density) { MaodouDesign.Size.primaryButtonHeight.toPx() },
         onHoldCancelArmedChange = { holdCancelArmed = it },
         onRecordStart = onRecordStart,
         onRecordStop = onRecordStop,

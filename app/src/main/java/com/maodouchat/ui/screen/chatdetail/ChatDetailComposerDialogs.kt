@@ -56,14 +56,14 @@ internal fun ReactionPickerRow(onPick: (String) -> Unit) {
         )
     }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = MaodouDesign.Spacing.xs)
     ) {
         reactions.forEach { emoji ->
             TextButton(
                 onClick = { onPick(emoji) },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = MaodouDesign.Spacing.tight, vertical = 2.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs),
             ) {
                 Text(emoji, fontSize = 20.sp, textAlign = TextAlign.Center)
             }

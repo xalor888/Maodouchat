@@ -144,8 +144,8 @@ internal fun AiTaskRow(
                 }
         )
         Column(
-            modifier = Modifier.weight(1f).padding(top = 3.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.weight(1f).padding(top = MaodouDesign.Spacing.dense),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.hairline)
         ) {
             Text(
                 text = task.title,
@@ -172,8 +172,8 @@ internal fun AiTaskRow(
             }
         }
         if (isMutating) {
-            Box(modifier = Modifier.size(if (task.dueAt != null) 80.dp else 40.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+            Box(modifier = Modifier.size(if (task.dueAt != null) MaodouDesign.Size.taskIcon else MaodouDesign.Size.controlTile), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
             }
         } else {
             Row {
@@ -232,7 +232,7 @@ internal fun AiTaskMetadata(
         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides color) {
             icon()
         }
-        Spacer(modifier = Modifier.width(5.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.hairline))
         Text(text = text, style = MaterialTheme.typography.bodySmall, color = color)
     }
 }
@@ -244,7 +244,7 @@ internal fun AiTasksEmptyState(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xxl)
         ) {
-            Icon(Icons.Outlined.Checklist, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(44.dp))
+            Icon(Icons.Outlined.Checklist, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.composerButton))
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 stringResource(R.string.ai_tasks_empty_title),

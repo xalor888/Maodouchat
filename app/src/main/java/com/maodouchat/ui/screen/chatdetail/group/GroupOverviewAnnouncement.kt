@@ -55,11 +55,11 @@ fun GroupAnnouncementCard(
             .clickable(enabled = canToggle) { expanded = !expanded },
         shape = MaodouDesign.DesignShapes.control,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        border = BorderStroke(MaodouDesign.Elevation.subtle, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = MaodouDesign.Elevation.none)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.rowGutter),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -107,7 +107,7 @@ internal fun SafetyCodeDialog(
                 deviceSafetyWarning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.unreadRed) }
                 if (isLoadingDeviceSafety) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Text(stringResource(R.string.chat_safety_loading), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                     }
@@ -179,7 +179,7 @@ internal fun SafetyCodeDialog(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 320.dp)
+                                .heightIn(max = MaodouDesign.Size.dialogHalfHeight)
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                         ) {
@@ -312,7 +312,7 @@ internal fun SafetyQrCard(
                 Image(
                     bitmap = bitmap.asImageBitmap(),
                     contentDescription = stringResource(R.string.chat_identity_qr),
-                    modifier = Modifier.size(96.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.floatingBottomBarClearance)
                 )
             }
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))

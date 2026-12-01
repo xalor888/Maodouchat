@@ -7,7 +7,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupDetailTab
 import com.maodouchat.domain.groups.GroupDetailTabKind
@@ -31,7 +31,7 @@ internal fun GroupDetailTabs(
 ) {
     ScrollableTabRow(
         selectedTabIndex = selectedTab.ordinal,
-        edgePadding = 8.dp,
+        edgePadding = MaodouDesign.Spacing.sm,
         containerColor = MaterialTheme.colorScheme.surface,
         divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)) },
     ) {

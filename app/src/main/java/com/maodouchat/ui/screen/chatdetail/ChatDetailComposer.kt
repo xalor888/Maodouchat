@@ -183,14 +183,14 @@ internal fun ComposerPane(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .clip(RoundedCornerShape(topStart = MaodouDesign.Radius.card, topEnd = MaodouDesign.Radius.card))
             .background(MaterialTheme.colorScheme.surface)
     ) {
         if (readOnly) {
             // 广播频道订阅者：单向只读，仅显示提示条
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = 14.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.rowGutter)
             ) {
                 Icon(Icons.Outlined.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))

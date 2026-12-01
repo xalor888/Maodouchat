@@ -82,10 +82,10 @@ internal fun FileList(
                             else Toast.makeText(context, exportNeedsCache, Toast.LENGTH_SHORT).show()
                         }
                     )
-                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.contentRow),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.Description, stringResource(R.string.message_preview_file), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(34.dp))
+                Icon(Icons.Outlined.Description, stringResource(R.string.message_preview_file), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.listRowIcon))
                 Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -113,7 +113,7 @@ internal fun FileList(
                     Icon(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.media_center_open_message), tint = LocalChatPalette.current.textSecondary)
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 62.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndentWide))
         }
     }
 }
@@ -137,14 +137,14 @@ internal fun VoiceList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpenMessage(message.id) }
-                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.contentRow),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     Icons.Outlined.Mic,
                     contentDescription = stringResource(R.string.message_preview_voice),
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.listRowIcon)
                 )
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                 Column(modifier = Modifier.weight(1f)) {
@@ -178,7 +178,7 @@ internal fun VoiceList(
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 62.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndentWide))
         }
     }
 }
@@ -202,14 +202,14 @@ internal fun LocationList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpenMessage(message.id) }
-                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.contentRow),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     Icons.Outlined.LocationOn,
                     contentDescription = stringResource(R.string.message_preview_location),
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.listRowIcon)
                 )
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                 Column(modifier = Modifier.weight(1f)) {
@@ -236,7 +236,7 @@ internal fun LocationList(
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 62.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndentWide))
         }
     }
 }
@@ -249,7 +249,7 @@ internal fun LinkList(items: List<MediaCenterItem>, onOpenMessage: (String) -> U
         items(items, key = { "${it.message.id}:${it.linkUrl}" }, contentType = { "link" }) { item ->
             val url = item.linkUrl.orEmpty()
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { openWebLink(context, url) }.padding(horizontal = MaodouDesign.Spacing.lg, vertical = 13.dp),
+                modifier = Modifier.fillMaxWidth().clickable { openWebLink(context, url) }.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.contentRow),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Outlined.Link, stringResource(R.string.media_center_links), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))

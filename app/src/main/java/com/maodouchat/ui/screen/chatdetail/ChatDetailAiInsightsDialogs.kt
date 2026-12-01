@@ -65,7 +65,7 @@ internal fun ConversationProfileDialog(
                 failed -> Text(stringResource(R.string.chat_ai_conversation_profile_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)
                 profile == null -> Text(stringResource(R.string.chat_ai_profile_no_data), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                 else -> Column(
-                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogHeight).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                 ) {
                     Text(
@@ -169,7 +169,7 @@ internal fun WeeklyReportDialog(
                 failed -> Text(stringResource(R.string.chat_ai_weekly_report_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)
                 report == null -> Text(stringResource(R.string.chat_ai_weekly_report_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)
                 else -> Column(
-                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogHeight).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                 ) {
                     Text(report.report, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -221,7 +221,7 @@ internal fun MessageClassifyDialog(
                 failed -> Text(stringResource(R.string.ai_enhance_classify_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)
                 categories.isEmpty() -> Text(stringResource(R.string.ai_enhance_classify_empty), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                 else -> Column(
-                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogHeight).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     Text(
@@ -253,7 +253,7 @@ internal fun MessageClassifyDialog(
                         }
                         androidx.compose.material3.LinearProgressIndicator(
                             progress = { classifyProgressFraction(row.count, categories.maxOfOrNull { it.count } ?: 0) },
-                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            modifier = Modifier.fillMaxWidth().height(MaodouDesign.Spacing.tight),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }

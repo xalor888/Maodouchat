@@ -49,9 +49,9 @@ import com.maodouchat.ui.theme.liquidGlass
 @Composable
 internal fun Modifier.chatFloatingGlassSurface(
     shape: Shape,
-    blurRadius: Dp = 14.dp,
-    lensHeight: Dp = 0.dp,
-    lensAmount: Dp = 0.dp,
+    blurRadius: Dp = MaodouDesign.Spacing.rowGutter,
+    lensHeight: Dp = MaodouDesign.Elevation.none,
+    lensAmount: Dp = MaodouDesign.Elevation.none,
     alphaOverride: Float? = null,
 ): Modifier {
     val isDark = LocalDarkTheme.current
@@ -104,9 +104,9 @@ internal fun ComposerEditingStrip(
     ) {
         Box(
             modifier = Modifier
-                .width(3.dp)
-                .heightIn(min = 28.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .width(MaodouDesign.Spacing.dense)
+                .heightIn(min = MaodouDesign.Size.iconWide)
+                .clip(RoundedCornerShape(MaodouDesign.Spacing.xxs))
                 .background(MaterialTheme.colorScheme.primary),
         )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
@@ -156,16 +156,16 @@ internal fun SilentSendStatusPill(
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = 3.dp)
+            .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.dense)
             .clip(MaodouDesign.DesignShapes.control)
             .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
-            .padding(start = MaodouDesign.Spacing.compact, end = MaodouDesign.Spacing.xs, top = 2.dp, bottom = 2.dp),
+            .padding(start = MaodouDesign.Spacing.compact, end = MaodouDesign.Spacing.xs, top = MaodouDesign.Spacing.xxs, bottom = MaodouDesign.Spacing.xxs),
     ) {
         Icon(
             imageVector = Icons.Default.NotificationsOff,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(MaodouDesign.Spacing.rowGutter),
         )
         Text(
             text = stringResource(R.string.chat_silent_active),

@@ -29,9 +29,16 @@ object MaodouDesign {
         val sm: Dp = 8.dp
         /** 10dp 紧凑间距：列表块内 padding 与纵向堆叠。来源：chatlist 中 9 个文件的 padding/spacedBy。 */
         val compact: Dp = 10.dp
+        /** 5dp 密集行内间距：聊天时间线、操作行、进度条与列表细槽。 */
+        val hairline: Dp = 5.dp
         val md: Dp = 12.dp
         /** 14dp 行内槽：列表行左右内边距、头像/图标与文本之间的间距。来源：chatlist 6 个文件。 */
         val rowGutter: Dp = 14.dp
+        /** 13dp 内容行垂直内边距：媒体中心文件与网页结果行。 */
+        val contentRow: Dp = 13.dp
+        /** 7dp 细分隔间隙：在线指示与分组概览副标题。 */
+        val micro: Dp = 7.dp
+        val halfDp: Dp = 0.5.dp
         val lg: Dp = 16.dp
         val xl: Dp = 24.dp
         val xxl: Dp = 32.dp
@@ -109,6 +116,19 @@ object MaodouDesign {
         val controlDense: Dp = 36.dp
         /** 40dp 控件底座：输入栏圆形按钮、表情/媒体格子、工具条图标底与 40dp IconButton。来源：chatdetail 10 个文件共 24 处 .size(40.dp)。 */
         val controlTile: Dp = 40.dp
+        val actionButton: Dp = 30.dp
+        val listRowIcon: Dp = 34.dp
+        val taskIcon: Dp = 80.dp
+        val lockAvatar: Dp = 72.dp
+        val listIndent: Dp = 68.dp
+        val listIndentWide: Dp = 62.dp
+        val dialogHeight: Dp = 420.dp
+        val dialogMaxHeight: Dp = 440.dp
+        val aiDialogMaxHeight: Dp = 460.dp
+        val dialogHalfHeight: Dp = 320.dp
+        val pickerHeight: Dp = 220.dp
+        val reminderMaxHeight: Dp = 360.dp
+        val stickerPanelHeight: Dp = 280.dp
         /** 聊天输入栏圆形按钮边长：TG ChatActivityEnterView.java:2755（44×44dp）。 */
         val composerButton: Dp = 44.dp
         /** 聊天输入栏按钮图标：TG ChatActivityEnterView.java:2718、:2721（44dp 按钮内约 26dp 图标）。 */

@@ -144,7 +144,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 stringResource(R.string.chat_unread_divider),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                 color = Color.White,
-                modifier = Modifier.padding(vertical = 5.dp)
+                modifier = Modifier.padding(vertical = MaodouDesign.Spacing.hairline)
             )
         }
     }
@@ -179,7 +179,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         val prevItem = allItems.getOrNull(index + 1)
         val groupedWithPrev = prevItem is ChatItem.Msg &&
             MessageTimelineGroupingPolicy.isGroupedWithPrevious(message, prevItem.message)
-        Column(Modifier.fillMaxWidth().padding(top = if (groupedWithPrev) 0.dp else 5.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = if (groupedWithPrev) MaodouDesign.Elevation.none else MaodouDesign.Spacing.hairline)) {
         ChatMessageRow(
             state = ChatMessageRowState(
                 message = displayMessage,

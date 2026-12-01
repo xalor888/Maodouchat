@@ -144,7 +144,7 @@ fun GroupInviteQrScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.shadow(1.dp)
+                    modifier = Modifier.shadow(MaodouDesign.Elevation.subtle)
                 )
             }
         ) { padding ->
@@ -237,12 +237,12 @@ fun GroupInviteContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MaodouDesign.Spacing.sectionGap, vertical = MaodouDesign.Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.rowGutter)
     ) {
         Box(
             modifier = Modifier
                 .background(Color.White, MaodouDesign.DesignShapes.small)
-                .padding(14.dp)
+                .padding(MaodouDesign.Spacing.rowGutter)
                 .size(248.dp),
             contentAlignment = Alignment.Center
         ) {

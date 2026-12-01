@@ -64,7 +64,7 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         style = MaterialTheme.typography.labelSmall,
         color = LocalChatPalette.current.textHint,
         modifier = Modifier
-            .widthIn(max = 280.dp)
+            .widthIn(max = MaodouDesign.Size.stickerPanelHeight)
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
     )
     // 草稿改写：只动输入框内容
@@ -223,7 +223,7 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         style = MaterialTheme.typography.labelSmall,
         color = LocalChatPalette.current.textHint,
         modifier = Modifier
-            .widthIn(max = 280.dp)
+            .widthIn(max = MaodouDesign.Size.stickerPanelHeight)
             .padding(start = MaodouDesign.Spacing.lg, end = MaodouDesign.Spacing.lg, top = MaodouDesign.Spacing.xs)
     )
     Text(
@@ -231,7 +231,7 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         style = MaterialTheme.typography.labelSmall,
         color = LocalChatPalette.current.textHint,
         modifier = Modifier
-            .widthIn(max = 280.dp)
+            .widthIn(max = MaodouDesign.Size.stickerPanelHeight)
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     )
 }

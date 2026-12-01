@@ -112,7 +112,7 @@ internal fun ChatDetailForwardPicker(
             } else {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
-                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())
+                    modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogHeight).verticalScroll(rememberScrollState())
                 ) {
                     // 1.164：转发内容预览（最多显示 3 条，其余折叠为数量提示）
                     forwardMessages.take(ForwardPreviewPolicy.PREVIEW_COUNT).forEach { fm ->
@@ -169,7 +169,7 @@ internal fun ChatDetailForwardPicker(
                     if (forwardMergeable) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                            modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.xxs)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(stringResource(R.string.chat_forward_merge_title), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)

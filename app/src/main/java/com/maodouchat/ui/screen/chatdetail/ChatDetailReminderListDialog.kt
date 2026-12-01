@@ -67,7 +67,7 @@ internal fun ChatDetailReminderListDialog(
             } else {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
-                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())
+                    modifier = Modifier.heightIn(max = MaodouDesign.Size.reminderMaxHeight).verticalScroll(rememberScrollState())
                 ) {
                     visible.forEach { reminder ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

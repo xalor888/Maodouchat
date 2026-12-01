@@ -158,7 +158,7 @@ internal fun ChatMessageRow(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = MaodouDesign.Spacing.compact)
-                        .size(30.dp)
+                        .size(MaodouDesign.Size.actionButton)
                         .graphicsLayer {
                             alpha = replyProgress
                             scaleX = replyIconScale
@@ -268,7 +268,7 @@ internal fun ChatMessageRow(
                         else Primary.copy(alpha = 0.16f * highlightProgress),
                         MaodouDesign.DesignShapes.pill
                     )
-                    .padding(vertical = 1.dp)
+                    .padding(vertical = MaodouDesign.Elevation.subtle)
                     .semantics {
                         customActions = buildList {
                             if (gestureEligible) {

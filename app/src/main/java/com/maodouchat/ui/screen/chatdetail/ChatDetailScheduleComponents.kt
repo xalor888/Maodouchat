@@ -107,7 +107,7 @@ internal fun ScheduledMessagesBanner(
                     Icons.Default.Schedule,
                     contentDescription = null,
                     tint = LocalChatPalette.current.textSecondary,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(MaodouDesign.Spacing.rowGutter)
                 )
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                 Column(modifier = Modifier.weight(1f)) {
@@ -201,7 +201,7 @@ internal fun ScheduledMessagesListSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 420.dp)
+                        .heightIn(max = MaodouDesign.Size.dialogHeight)
                         .verticalScroll(rememberScrollState())
                 ) {
                     filteredItems.forEach { item ->
@@ -251,7 +251,7 @@ internal fun ScheduledMessagesListSheet(
                                 Text(stringResource(R.string.schedule_cancel_one), color = LocalChatPalette.current.unreadRed)
                             }
                         }
-                        HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider)
+                        HorizontalDivider(thickness = MaodouDesign.Spacing.halfDp, color = LocalChatPalette.current.divider)
                     }
                 }
             }

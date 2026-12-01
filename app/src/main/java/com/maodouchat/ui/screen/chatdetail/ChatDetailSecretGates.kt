@@ -50,7 +50,7 @@ internal fun SecretNewDeviceRiskLocked(onRegisterClick: () -> Unit) {
                 Icons.Outlined.Security,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(MaodouDesign.Size.controlTile),
             )
             Text(
                 stringResource(R.string.secret_new_device_risk_locked),

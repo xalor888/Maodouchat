@@ -175,7 +175,7 @@ internal fun ChatContactActionsDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (isBlockingContact) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    if (isBlockingContact) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
                     else Text(stringResource(if (isContactBlocked) R.string.chat_unblock_user else R.string.chat_block_user), color = if (isContactBlocked) Primary else UnreadRed)
                 }
                 TextButton(

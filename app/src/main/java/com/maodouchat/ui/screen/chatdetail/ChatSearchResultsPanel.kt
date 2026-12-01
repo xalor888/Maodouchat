@@ -53,7 +53,7 @@ internal fun ChatSearchResultsPanel(
     val locale = java.util.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
     val (highlightColor, highlightBackground) = SearchHighlightAccent
     Surface(
-        modifier = modifier.fillMaxWidth().heightIn(max = 220.dp),
+        modifier = modifier.fillMaxWidth().heightIn(max = MaodouDesign.Size.pickerHeight),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = MaodouDesign.Elevation.card,
         shadowElevation = MaodouDesign.Elevation.card,
@@ -85,7 +85,7 @@ internal fun ChatSearchResultsPanel(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                         Text(
                             text = ChatDateDisplay.formatChatDateTime(message.timestamp, locale),
                             style = MaterialTheme.typography.labelSmall,

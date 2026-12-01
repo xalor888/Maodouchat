@@ -244,7 +244,7 @@ internal fun MediaCenterCategoryContent(
 private fun MediaCenterSearchEmpty() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(40.dp))
+            Icon(Icons.Outlined.Search, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.controlTile))
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
             Text(stringResource(R.string.media_center_search_empty), color = LocalChatPalette.current.textSecondary)
         }
@@ -265,7 +265,7 @@ private fun MediaCenterEmpty(category: MediaCenterCategory) {
                 },
                 contentDescription = null,
                 tint = LocalChatPalette.current.textHint,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)
             )
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(

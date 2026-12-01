@@ -104,7 +104,7 @@ if (isRecording) {
             ),
             style = MaterialTheme.typography.labelSmall,
             color = if (holdCancelArmed) UnreadRed else accessibleSecondaryText(),
-            modifier = Modifier.padding(end = MaodouDesign.Spacing.xs, bottom = 2.dp)
+            modifier = Modifier.padding(end = MaodouDesign.Spacing.xs, bottom = MaodouDesign.Spacing.xxs)
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onRecordCancel, modifier = Modifier.size(MaodouDesign.Size.controlTile).background(MaterialTheme.colorScheme.secondary, CircleShape)) {
@@ -132,7 +132,7 @@ if (isRecording) {
                 scaleX = sendScale
                 scaleY = sendScale
             }
-            .shadow(2.dp, CircleShape)
+            .shadow(MaodouDesign.Elevation.card, CircleShape)
             .background(
                 when {
                     isSending -> MaterialTheme.colorScheme.surfaceVariant
@@ -168,7 +168,7 @@ if (isRecording) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(MaodouDesign.Size.controlTile)
-            .shadow(1.dp, CircleShape)
+            .shadow(MaodouDesign.Elevation.subtle, CircleShape)
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.92f), CircleShape)
             .pointerInput(attachmentsEnabled) {
                 if (!attachmentsEnabled) return@pointerInput

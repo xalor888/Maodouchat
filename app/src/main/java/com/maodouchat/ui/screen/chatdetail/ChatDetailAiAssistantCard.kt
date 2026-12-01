@@ -95,14 +95,14 @@ internal fun GroupAiAssistantDialog(
                         stringResource(R.string.chat_group_ai_private_preview),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xxs)
                     )
                 }
             }
         },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.heightIn(max = MaodouDesign.Size.aiDialogMaxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 Text(stringResource(R.string.chat_group_ai_question, question), style = MaterialTheme.typography.labelMedium, color = LocalChatPalette.current.textSecondary)
@@ -147,7 +147,7 @@ internal fun GroupAiAssistantDialog(
                             },
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.xxs),
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Icon(
@@ -159,7 +159,7 @@ internal fun GroupAiAssistantDialog(
                                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs)
                                 ) {
                                     Text(task.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                                     task.owner?.takeIf(String::isNotBlank)?.let { owner ->
@@ -195,7 +195,7 @@ internal fun GroupAiAssistantDialog(
                         when {
                             isSavingTasks -> CircularProgressIndicator(
                                 modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                                strokeWidth = 2.dp,
+                                strokeWidth = MaodouDesign.Elevation.card,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                             tasksSaved -> {

@@ -134,7 +134,7 @@ fun GroupDetailScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.none)
                 ) {
                     item(key = "group_overview", contentType = "group_overview") {
                         GroupDetailOverview(
@@ -217,7 +217,7 @@ fun GroupDetailScreen(
                                         onOpenProfile = { onOpenProfile(member.userId) },
                                         highlightQuery = memberSearch
                                     )
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = 68.dp))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndent))
                                 }
                             }
                             if (!membersExpanded && searchDerived.filteredMembers.size > GroupDetailSearch.MEMBER_PAGE_SIZE) {
@@ -260,7 +260,7 @@ fun GroupDetailScreen(
                                 } else {
                                     items(searchDerived.visibleCandidates, key = { it.id }, contentType = { "group_candidate" }) { user ->
                                         CandidateRow(user = user, enabled = !state.isUpdating, onAdd = { viewModel.addMember(user.id) })
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = 68.dp))
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndent))
                                     }
                                     if (searchDerived.filteredCandidates.size > GroupDetailSearch.CANDIDATE_PAGE_SIZE) {
                                         item(key = "candidates_toggle", contentType = "toggle") {

@@ -57,7 +57,7 @@ internal fun AiImageAnalysisModeDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs)) {
                 modes.forEach { mode ->
                     val icon = when (mode) {
                         AiImageAnalysisMode.DESCRIBE -> Icons.Outlined.Image
@@ -74,7 +74,7 @@ internal fun AiImageAnalysisModeDialog(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.compact)
                     ) {
-                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(mode.localizedLabel(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -109,7 +109,7 @@ internal fun AiImageAnalysisResultDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
@@ -120,7 +120,7 @@ internal fun AiImageAnalysisResultDialog(
         },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogMaxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
             ) {
                 Text(result, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -166,7 +166,7 @@ internal fun AiFileAnalysisModeDialog(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.compact)
                     ) {
-                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(mode.localizedLabel(), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface)
@@ -233,7 +233,7 @@ internal fun AiFileAnalysisResultDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
@@ -250,7 +250,7 @@ internal fun AiFileAnalysisResultDialog(
         },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogMaxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
             ) {
                 Text(result, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)

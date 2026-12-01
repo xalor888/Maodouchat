@@ -96,7 +96,7 @@ internal fun ChatDetailPendingMediaBar(
                 items.forEach { pick ->
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(MaodouDesign.Size.topBarCollapsedHeight)
                             .clip(MaodouDesign.DesignShapes.chip)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
@@ -116,19 +116,19 @@ internal fun ChatDetailPendingMediaBar(
                             model = pick.uri,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(MaodouDesign.Size.topBarCollapsedHeight),
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .size(24.dp)
+                                .size(MaodouDesign.Size.iconMedium)
                                 .clip(MaodouDesign.DesignShapes.chip)
                                 .background(Color.Black.copy(alpha = 0.55f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             IconButton(
                                 onClick = { onRemove(pick.uri) },
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(MaodouDesign.Size.iconMedium),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
@@ -144,7 +144,7 @@ internal fun ChatDetailPendingMediaBar(
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Button(
                 onClick = onSend,
-                modifier = Modifier.padding(start = 2.dp),
+                modifier = Modifier.padding(start = MaodouDesign.Spacing.xxs),
             ) {
                 Text(text = stringResource(R.string.chat_send))
             }

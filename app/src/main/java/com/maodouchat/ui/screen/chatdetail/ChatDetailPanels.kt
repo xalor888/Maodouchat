@@ -41,7 +41,7 @@ internal fun RestoredDraftPanel(
             Icons.Outlined.EditNote,
             contentDescription = null,
             tint = Secondary,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(MaodouDesign.Spacing.rowGutter),
         )
         Spacer(Modifier.width(MaodouDesign.Spacing.tight))
         Text(

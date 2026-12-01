@@ -117,7 +117,7 @@ internal fun AiOperationStatusBar(
         } else {
             CircularProgressIndicator(
                 modifier = Modifier.size(MaodouDesign.Size.iconAction),
-                strokeWidth = 2.dp,
+                strokeWidth = MaodouDesign.Elevation.card,
                 color = MaterialTheme.colorScheme.primary
             )
         }

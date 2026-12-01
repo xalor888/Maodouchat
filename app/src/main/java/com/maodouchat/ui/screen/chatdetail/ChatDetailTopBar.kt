@@ -123,7 +123,7 @@ FloatingGlassTopBar(
                             modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                         )
                         if (state.sealedSenderReady) {
-                            Spacer(modifier = Modifier.width(2.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xxs))
                             Icon(
                                 Icons.Outlined.Security,
                                 contentDescription = stringResource(
@@ -131,7 +131,7 @@ FloatingGlassTopBar(
                                     (state.sealedSenderExpiresInSec / 3600L).coerceAtLeast(0L)
                                 ),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(MaodouDesign.Spacing.rowGutter)
                             )
                         }
                     }
@@ -191,10 +191,10 @@ FloatingGlassTopBar(
             }
         } else {
             if (RuntimeFlags.isEnabled(context, RuntimeFlags.SAFETY_CODE)) {
-                IconButton(onClick = { viewModel.showSafetyCodeDialog() }) { Icon(Icons.Outlined.Security, contentDescription = stringResource(R.string.chat_safety_code), tint = if (state.identityWarning == null) Primary else UnreadRed, modifier = Modifier.size(26.dp)) }
+                IconButton(onClick = { viewModel.showSafetyCodeDialog() }) { Icon(Icons.Outlined.Security, contentDescription = stringResource(R.string.chat_safety_code), tint = if (state.identityWarning == null) Primary else UnreadRed, modifier = Modifier.size(MaodouDesign.Size.composerIcon)) }
             }
             if (state.isSecretChat != true) {
-                IconButton(onClick = { requestVoiceCallPermission(context, pickers.voiceCallPermission::launch, state.contact.id, state.contact.name, onVoiceCall) }) { Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.chat_voice_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp)) }
+                IconButton(onClick = { requestVoiceCallPermission(context, pickers.voiceCallPermission::launch, state.contact.id, state.contact.name, onVoiceCall) }) { Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.chat_voice_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.composerIcon)) }
                 IconButton(onClick = { requestVideoCallPermissions(context, pickers.videoCallPermission::launch, state.contact.id, state.contact.name, onVideoCall) }) { Icon(Icons.Outlined.Videocam, contentDescription = stringResource(R.string.chat_video_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide)) }
             }
         }
