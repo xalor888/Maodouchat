@@ -4,8 +4,8 @@ import com.maodouchat.notification.SocialNotificationService
 import com.maodouchat.core.model.PostCommentDto
 import android.annotation.SuppressLint
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import android.text.format.DateUtils
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -58,7 +57,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.Avatar
-import com.maodouchat.ui.component.AvatarSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.maodouchat.ui.component.mochi.MaodouButton
@@ -76,15 +74,8 @@ import androidx.compose.runtime.setValue
 
 /**
  * 「动态详情」页（G115 从 `ExploreSubScreens.kt` 拆出，原 659 行）。
- *
- * 完整评论列表 + 点赞 + 评论输入。含 `CommentComposerBar`（1.97 详情页评论输入条，
- * 支持回复目标提示条）与 `highlightedText`（搜索关键词高亮）。
- *
- * 内含一条容易在后续改动中被破坏的判定：**1.132 通知跳转定位到具体评论**
- * （best-effort：评论在已加载集合中时滚动到该条）。
- *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
- * 纯搬移，不改判断。
+ * 作者头部由 `PostDetailAuthorHeader` 承载：Online 与作者名同带、头像不被挤
+ * 动；离线 `lastSeen` 仍在信息列内。布局契约和回滚行为见头部组件的 KDoc。
  */
 
 /**
@@ -102,6 +93,7 @@ fun PostDetailScreen(
     initialCommentId: String? = null,
     viewModel: ExploreViewModel = viewModel()
 ) {
+    val viewModelProvider = PostDetailViewModelAdapter(viewModel)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val currentUserId = CurrentSession.ownerUserId()
@@ -195,53 +187,13 @@ fun PostDetailScreen(
                     modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg)
                 ) {
                     Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable { onOpenAuthor(post.author.id) }
-                        ) {
-                            Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.SM, isOnline = post.author.isOnline)
-                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
-                                    Text(post.author.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                    // 1.138：作者在线状态与名字同行（与动态流卡片 ExplorePostCards 一致）
-                                    if (post.author.isOnline) Text(stringResource(R.string.chat_online), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                }
-                                // 1.123：作者状态（个性签名，非空时显示，一行省略）
-                                if (post.author.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status) != stringResource(R.string.chat_online)) {
-                                    Text(
-                                        com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = LocalChatPalette.current.textSecondary,
-                                        maxLines = 1,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                    )
-                                }
-                                // 1.138：离线时补最后在线时间，放在作者信息列内，避免掉到头像下方、贴卡片左缘
-                                if (!post.author.isOnline && post.author.lastSeen > 0L) Text(stringResource(R.string.user_last_seen_prefix) + " " + android.text.format.DateUtils.getRelativeTimeSpanString(post.author.lastSeen, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text(relativeTime(post.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-                            }
-                            // 1.173：详情页屏蔽该作者（他人动态）
-                            if (post.author.id != currentUserId) {
-                                IconButton(onClick = { viewModel.blockPostAuthor(post.author.id) }) {
-                                    Icon(
-                                        androidx.compose.material.icons.Icons.Outlined.Block,
-                                        contentDescription = stringResource(R.string.explore_block_author),
-                                        tint = LocalChatPalette.current.textSecondary,
-                                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
-                                    )
-                                }
-                                // 1.309：详情页举报动态（与动态流卡片一致）
-                                IconButton(onClick = { viewModel.reportPost(post) }) {
-                                    Icon(
-                                        Icons.Outlined.Flag,
-                                        contentDescription = stringResource(R.string.explore_report_post),
-                                        tint = LocalChatPalette.current.textSecondary,
-                                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
-                                    )
-                                }
-                            }
-                        }
+                        PostDetailAuthorHeader(
+                            post = post,
+                            currentUserId = currentUserId,
+                            viewModel = viewModelProvider,
+                            onOpenAuthor = onOpenAuthor,
+                        )
+
                         if (post.content.isNotBlank()) {
                             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                             Text(post.content, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
