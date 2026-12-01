@@ -25,6 +25,7 @@ import com.maodouchat.server.service.exists
 import com.maodouchat.server.service.getComment
 import com.maodouchat.server.service.getCommentAuthorId
 import com.maodouchat.server.service.getCommentById
+import com.maodouchat.server.service.getCommentPostId
 import com.maodouchat.server.service.getComments
 import com.maodouchat.server.service.getFeed
 import com.maodouchat.server.service.getPostAuthorId
@@ -118,6 +119,7 @@ class PostRepository {
     fun isAuthor(postId: String, userId: String): Boolean = feedQueryService.isAuthor(postId, userId)
     fun getPostAuthorId(postId: String): String? = feedQueryService.getPostAuthorId(postId)
     fun getCommentAuthorId(commentId: String): String? = feedQueryService.getCommentAuthorId(commentId)
+    fun getCommentPostId(commentId: String): String? = feedQueryService.getCommentPostId(commentId)
     fun exists(postId: String): Boolean = feedQueryService.exists(postId)
 
     // ── 点赞交互 ────────────────────────────────────────

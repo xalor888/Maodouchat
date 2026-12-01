@@ -2,6 +2,8 @@ package com.maodouchat.core.model
 
 sealed class WebSocketEvent {
     data class PostDeleted(val postId: String) : WebSocketEvent()
+    /** 评论增删改后的轻量刷新信号；payload 只带 postId，不含评论正文。 */
+    data class PostCommentsChanged(val postId: String) : WebSocketEvent()
     data class PinnedMessagesUpdated(
         val chatId: String,
         val actorId: String,

@@ -133,6 +133,7 @@ class RealtimeEventPolicyTest {
             "GroupRevisionChanged",
             "InboxAvailableV2",
             "PinnedMessagesUpdated",
+            "PostCommentsChanged",
             "PostDeleted",
             "ServerError",
             "SignalingReceived",
@@ -164,6 +165,7 @@ class RealtimeEventPolicyTest {
         // 明确记录哪些名字**看起来**可疑但已被核对过：
         //   *MessagesUpdated 是「置顶/阅后即焚设置变更」通知，载荷只有
         //   chatId/messageId/pinnedBy/pinnedAt（见 PinnedMessageDto），不含正文；
+        //   PostCommentsChanged 只带 postId，是「去重拉」信号，不含评论正文；
         //   AdminBroadcast 的 text 是运营公告，不是用户消息。
         assertTrue(
             "这几个已核对过的类型必须仍在集合里，否则上面的豁免注释就失效了",

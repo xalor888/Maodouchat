@@ -25,7 +25,17 @@ import com.maodouchat.data.repository.AccountSecurityNetworkRepository
 
 private const val AUTHOR_PAGE_SIZE = 40
 
-class AuthorProfileViewModel(application: Application) : AndroidViewModel(application) {
+class AuthorProfileViewModel @JvmOverloads constructor(
+    application: Application,
+    private val loadAuthor: suspend (authorId: String) -> Result<com.maodouchat.core.model.UserDto> =
+        { authorId -> UserNetworkRepository().user(userId = authorId) },
+    private val loadBlockedUserIds: suspend () -> Result<List<String>> =
+        { ModerationNetworkRepository().blockedUserIds() },
+    private val loadPosts: suspend (limit: Int, before: Long?, beforeId: String?, authorId: String) -> Result<List<PostDto>> =
+        { limit, before, beforeId, authorId ->
+            PostNetworkRepository().posts(limit = limit, before = before, beforeId = beforeId, authorId = authorId)
+        },
+) : AndroidViewModel(application) {
     private var loadGeneration = 0L
     private var loadJob: kotlinx.coroutines.Job? = null
     private val loadMoreMutex = Mutex()
@@ -34,6 +44,51 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)
     private fun text(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
+    fun refreshOnForeground(authorId: String) = refreshPosts(authorId)
+
+    private fun refreshPosts(authorId: String) {
+        if (authorId.isBlank() || _uiState.value.isLoading) return
+        val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
+        if (!com.maodouchat.session.CurrentSession.hasSession() || ownerUserId.isBlank()) return
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        val job = viewModelScope.launch {
+            try {
+                if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(ownerUserId)) return@launch
+                loadPosts(AUTHOR_PAGE_SIZE, null, null, authorId).fold(
+                    onSuccess = { posts ->
+                        if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == ownerUserId) {
+                            _uiState.update { state ->
+                                // 只替换首页并保留已翻页加载的更旧动态：不把用户滚动出来的列表截断，
+                                // 同时让首页评论数等聚合字段回到服务端最新值。
+                                val refreshedIds = posts.map { it.id }.toSet()
+                                val olderPosts = state.posts.filter { it.id !in refreshedIds }
+                                state.copy(
+                                    author = state.author ?: posts.firstOrNull()?.author,
+                                    posts = posts + olderPosts,
+                                    hasMore = if (olderPosts.isEmpty()) posts.size >= AUTHOR_PAGE_SIZE else state.hasMore,
+                                    isLoading = false
+                                )
+                            }
+                        }
+                    },
+                    onFailure = { error ->
+                        if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == ownerUserId) {
+                            // 后台刷新失败不改写内容：保留已展示的列表，不把一次网络抖动变成错误横幅。
+                            _uiState.update { it.copy(isLoading = false) }
+                        }
+                    }
+                )
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            }
+        }
+        loadJob = job
+        job.invokeOnCompletion {
+            if (loadJob === job) loadJob = null
+        }
+    }
 
     fun load(authorId: String) {
         if (authorId.isBlank()) {
@@ -72,7 +127,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                     }
                     return@launch
                 }
-                UserNetworkRepository().user(userId = authorId).onSuccess { author ->
+                loadAuthor(authorId).onSuccess { author ->
                     if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(
                         expectedUserId = loadOwnerUserId,
                     )
@@ -88,7 +143,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                     }
                 }
                 // 1.287：加载拉黑状态（决定操作按钮显示「拉黑」还是「解除拉黑」）
-                ModerationNetworkRepository().blockedUserIds().onSuccess { blockedIds ->
+                loadBlockedUserIds().onSuccess { blockedIds ->
                     if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == loadOwnerUserId) {
                         _uiState.update { it.copy(isBlocked = authorId in blockedIds) }
                     }
@@ -103,7 +158,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                     return@launch
                 }
                 // 拉作者全部动态
-                PostNetworkRepository().posts(limit = AUTHOR_PAGE_SIZE, authorId = authorId).fold(
+                loadPosts(AUTHOR_PAGE_SIZE, null, null, authorId).fold(
                     onSuccess = { posts ->
                         if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(
                             expectedUserId = loadOwnerUserId,
@@ -164,12 +219,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                         _uiState.update { it.copy(isLoadingMore = false) }
                         return@withLock
                     }
-                    PostNetworkRepository().posts(
-                        limit = AUTHOR_PAGE_SIZE,
-                        before = cursor.createdAt,
-                        beforeId = cursor.postId,
-                        authorId = authorId
-                    ).fold(
+                    loadPosts(AUTHOR_PAGE_SIZE, cursor.createdAt, cursor.postId, authorId).fold(
                         onSuccess = { posts ->
                             if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == ownerUserId) {
                                 _uiState.update {

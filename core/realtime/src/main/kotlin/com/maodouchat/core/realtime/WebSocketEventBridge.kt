@@ -118,6 +118,14 @@ class WebSocketEventBridge(
                             )
                         )
                     }
+                    is WebSocketEvent.PostCommentsChanged -> {
+                        dispatcher.dispatch(
+                            RealtimeDomainEvent.SocialUpdate(
+                                kind = "post_comments_changed",
+                                targetId = wsEvent.postId,
+                            )
+                        )
+                    }
                     is WebSocketEvent.Connected -> {
                         if (wsEvent.success) {
                             dispatcher.updateConnectionState(RealtimeConnectionState.CONNECTED)

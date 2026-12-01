@@ -491,14 +491,14 @@ internal object WebSocketTransport : RealtimeTransport {
                         }.onFailure { emitError(WebSocketErrorKind.MESSAGE_PARSE, e) }
                 }
             }
-            "POST_DELETED" -> {
-                try {
-                    val data = json.decodeFromString<IncomingPostDeleted>(wsMsg.payload)
-                    postEvent(WebSocketEvent.PostDeleted(data.postId))
-                } catch (e: Exception) {
-                    emitError(WebSocketErrorKind.POST_DELETE_PARSE, e)
-                }
-            }
+            "POST_DELETED" ->
+                runCatching { json.decodeFromString<IncomingPostDeleted>(wsMsg.payload) }
+                    .onSuccess { postEvent(WebSocketEvent.PostDeleted(it.postId)) }
+                    .onFailure { emitError(WebSocketErrorKind.POST_DELETE_PARSE, it) }
+            "POST_COMMENTS_CHANGED" ->
+                runCatching { json.decodeFromString<IncomingPostCommentsChanged>(wsMsg.payload) }
+                    .onSuccess { postEvent(WebSocketEvent.PostCommentsChanged(it.postId)) }
+                    .onFailure { emitError(WebSocketErrorKind.POST_COMMENTS_CHANGED_PARSE, it) }
             "PINNED_MESSAGES_UPDATED" -> {
                 try {
                     val data = json.decodeFromString<IncomingPinnedMessagesUpdated>(wsMsg.payload)

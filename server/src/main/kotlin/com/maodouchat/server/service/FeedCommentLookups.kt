@@ -23,6 +23,12 @@ fun FeedQueryService.getCommentAuthorId(commentId: String): String? {
     }
 }
 
+fun FeedQueryService.getCommentPostId(commentId: String): String? {
+    return transaction {
+        PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.postId)
+    }
+}
+
 
 internal fun FeedQueryService.getCommentById(
     commentId: String,

@@ -34,9 +34,11 @@ internal fun Route.configureAdminContentWriteRoutes(
         if (!call.isAdminUser()) return@delete call.respond(HttpStatusCode.Forbidden, ErrorResponse("需要管理员权限"))
         val actorId = call.requireUserId()
         val id = call.requirePathParamOr400("id", "缺少评论 ID") ?: return@delete
+        val postId = postRepo.getCommentPostId(id)
         val ok = postRepo.deleteCommentForModeration(id)
         if (!ok) return@delete call.respond(HttpStatusCode.NotFound, ErrorResponse("评论不存在"))
         recordAdminAudit(actorId, "ADMIN_COMMENT_DELETED", "commentId=$id")
+        postId?.let { broadcastPostCommentsChanged(it) }
         call.respond(
             buildJsonObject {
                 put("status", "deleted")

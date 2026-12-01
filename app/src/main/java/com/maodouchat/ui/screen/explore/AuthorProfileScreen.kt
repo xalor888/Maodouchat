@@ -82,6 +82,7 @@ fun AuthorProfileScreen(
         ExploreFeedFilterPolicy.filterByContent(state.posts, authorPostSearch)
     }
     androidx.compose.runtime.LaunchedEffect(authorId) { viewModel.load(authorId) }
+    AuthorProfileRefreshEffect(authorId, viewModel)
 
     Scaffold(
         topBar = {

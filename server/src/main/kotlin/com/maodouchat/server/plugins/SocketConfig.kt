@@ -42,3 +42,8 @@ internal val presenceBroadcastRateLimiter = BoundedRateLimiter()
  * 普通用户可反复建/删动态触发 O(N) 放大；限每作者 30 次/分钟（管理/审核路径不限额）。
  * 丢弃超额广播不影响最终状态——客户端以 feed 刷新兜底收敛。 */
 internal val postDeleteBroadcastLimiter = BoundedRateLimiter()
+
+/** 评论变更广播频控——POST_COMMENTS_CHANGED 同为 O(N) 全量 fanout，普通用户可反复
+ * 增删改评论放大；限每操作者 30 次/分钟（管理/审核路径不限额）。与删除广播同款取舍：
+ * 丢弃超额广播不影响最终状态，客户端前台刷新兜底收敛。 */
+internal val postCommentsBroadcastLimiter = BoundedRateLimiter()
