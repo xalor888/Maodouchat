@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kyant.backdrop.backdrops.emptyBackdrop
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -130,9 +131,10 @@ class BackdropScopeTest {
         val red = android.graphics.Color.red(pixel)
         val green = android.graphics.Color.green(pixel)
         val blue = android.graphics.Color.blue(pixel)
-        assert(blue > 0x50 && red < blue) {
-            "fallbackTint 未绘制：实测 rgb($red,$green,$blue)，期望蓝色分量占优"
-        }
+        assertTrue(
+            "fallbackTint 未绘制：实测 rgb($red,$green,$blue)，期望蓝色分量占优",
+            blue > 0x50 && red < blue,
+        )
     }
 
     @Test
