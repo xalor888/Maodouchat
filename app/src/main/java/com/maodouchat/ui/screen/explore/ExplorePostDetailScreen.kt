@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.notification.SocialNotificationService
+import com.maodouchat.core.model.PostCommentDto
 import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -157,7 +157,7 @@ fun PostDetailScreen(
                 title = { Text(stringResource(R.string.explore_post_details), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
@@ -171,15 +171,15 @@ fun PostDetailScreen(
                     modifier = Modifier.fillMaxWidth().height(140.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
+                    MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
                 }
             } else if (post == null) {
                 val detailError = state.postDetailError
                 if (detailError != null) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.xl),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                     ) {
                         Text(detailError, color = MaterialTheme.colorScheme.error)
                         MaodouButton(onClick = { viewModel.loadPostDetail(postId) }, style = MaodouButtonStyle.Text) {
@@ -192,17 +192,17 @@ fun PostDetailScreen(
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     shape = MaodouDesign.DesignShapes.card,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
+                    modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.clickable { onOpenAuthor(post.author.id) }
                         ) {
                             Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.SM, isOnline = post.author.isOnline)
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                                     Text(post.author.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     // 1.138：作者在线状态与名字同行（与动态流卡片 ExplorePostCards 一致）
                                     if (post.author.isOnline) Text(stringResource(R.string.chat_online), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -243,18 +243,18 @@ fun PostDetailScreen(
                             }
                         }
                         if (post.content.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                             Text(post.content, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
                         // 1.99：详情页展示图片网格（点击全屏查看）
                         if (post.imageUrls.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                             ImageGrid(post.imageUrls)
                         }
                         // 1.94：详情页点赞/评论操作行（点赞数可点击查看点赞者）
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { viewModel.toggleLike(post) }, modifier = Modifier.size(28.dp)) {
+                            IconButton(onClick = { viewModel.toggleLike(post) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                                 Icon(
                                     if (post.likedByMe) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                     contentDescription = stringResource(R.string.explore_like),
@@ -262,20 +262,20 @@ fun PostDetailScreen(
                                     modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                 )
                             }
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                             Text(
                                 ExploreFeedPolicy.formatCount(post.likeCount),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LocalChatPalette.current.textSecondary,
                                 modifier = Modifier
                                     .clickable(enabled = post.likeCount > 0) { viewModel.openLikers(post.id) }
-                                    .padding(vertical = 4.dp)
+                                    .padding(vertical = MaodouDesign.Spacing.xs)
                             )
-                            Spacer(Modifier.width(16.dp))
+                            Spacer(Modifier.width(MaodouDesign.Spacing.lg))
                             Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                             Text(ExploreFeedPolicy.formatCount(post.commentCount), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
-                            Spacer(Modifier.width(16.dp))
+                            Spacer(Modifier.width(MaodouDesign.Spacing.lg))
                             // 1.181：详情页复制正文（纯图时复制 [图片]）
                             IconButton(onClick = {
                                 val textToCopy = buildString {
@@ -319,12 +319,12 @@ fun PostDetailScreen(
             Text(stringResource(R.string.explore_comments_count, post?.commentCount ?: comments.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp)
+                modifier = Modifier.padding(MaodouDesign.Spacing.lg, MaodouDesign.Spacing.md, MaodouDesign.Spacing.lg, MaodouDesign.Spacing.xs)
             )
             when {
                 isLoading && comments.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
+                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
                     }
                 }
                 comments.isEmpty() -> {
@@ -348,7 +348,7 @@ fun PostDetailScreen(
                     placeholder = { Text(stringResource(R.string.explore_comment_search_hint)) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs)
                 )
             }
             if (filteredComments.isEmpty()) {
@@ -359,8 +359,8 @@ fun PostDetailScreen(
                 LazyColumn(
                     state = commentListState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                 ) {
                     if (state.hasMoreComments || state.isLoadingOlderComments) {
                         item(key = "older_comments", contentType = "loading") {
@@ -371,8 +371,8 @@ fun PostDetailScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 if (state.isLoadingOlderComments) {
-                                    MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
-                                    Spacer(Modifier.width(8.dp))
+                                    MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
+                                    Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                 }
                                 Text(
                                     stringResource(

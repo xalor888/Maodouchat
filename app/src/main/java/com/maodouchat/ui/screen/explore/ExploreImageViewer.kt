@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,29 +83,29 @@ internal fun ExploreImageGalleryDialog(
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 20.dp)
+                        .padding(top = MaodouDesign.Spacing.sectionGap)
                         .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.tight)
                 )
                 if (index > 0) {
                     IconButton(
                         onClick = { onIndexChange(index - 1) },
-                        modifier = Modifier.align(Alignment.CenterStart).padding(8.dp)
+                        modifier = Modifier.align(Alignment.CenterStart).padding(MaodouDesign.Spacing.sm)
                     ) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.explore_image_prev), tint = Color.White, modifier = Modifier.size(36.dp))
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.explore_image_prev), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.controlDense))
                     }
                 }
                 if (index < imageUrls.lastIndex) {
                     IconButton(
                         onClick = { onIndexChange(index + 1) },
-                        modifier = Modifier.align(Alignment.CenterEnd).padding(8.dp)
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(MaodouDesign.Spacing.sm)
                     ) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.explore_image_next), tint = Color.White, modifier = Modifier.size(36.dp))
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.explore_image_next), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.controlDense))
                     }
                 }
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.explore_close), tint = Color.White, modifier = Modifier.size(28.dp))
+            IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(MaodouDesign.Spacing.lg)) {
+                Icon(Icons.Outlined.Close, stringResource(R.string.explore_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconWide))
             }
             IconButton(
                 onClick = {
@@ -128,10 +129,10 @@ internal fun ExploreImageGalleryDialog(
                         } finally { savingImage = false }
                     }
                 },
-                modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(MaodouDesign.Spacing.lg)
             ) {
-                if (savingImage) MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
-                else Icon(Icons.Outlined.Download, stringResource(R.string.explore_save_image), tint = Color.White, modifier = Modifier.size(28.dp))
+                if (savingImage) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
+                else Icon(Icons.Outlined.Download, stringResource(R.string.explore_save_image), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconWide))
             }
             IconButton(
                 onClick = {
@@ -152,10 +153,10 @@ internal fun ExploreImageGalleryDialog(
                         } finally { sharingImage = false }
                     }
                 },
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 64.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = MaodouDesign.Spacing.lg, top = 64.dp)
             ) {
-                if (sharingImage) MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
-                else Icon(Icons.Outlined.Share, stringResource(R.string.chat_share), tint = Color.White, modifier = Modifier.size(28.dp))
+                if (sharingImage) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
+                else Icon(Icons.Outlined.Share, stringResource(R.string.chat_share), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconWide))
             }
         }
     }

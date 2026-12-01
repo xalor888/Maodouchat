@@ -22,6 +22,8 @@ object MaodouDesign {
         /** 3dp 密集堆叠：设置行内标题与副标题之间的细间距。来源：settings 4 个文件的 spacedBy。 */
         val dense: Dp = 3.dp
         val xs: Dp = 4.dp
+        /** 5dp 细分隔：explore 评论操作区图标与文本之间的横向间隙。来源：ui/screen/explore/ExplorePostCards.kt 1 处。 */
+        val iconGap: Dp = 5.dp
         /** 6dp 细间距：图标与文字、chip 之间的小间隙。来源：chatlist/chatdetail 中 8+ 个文件的 spacedBy/padding。 */
         val tight: Dp = 6.dp
         val sm: Dp = 8.dp

@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -87,7 +88,7 @@ internal fun PostDetailEditCommentDialog(
                 onClick = onSave
             ) {
                 if (isSaving) {
-                    MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
+                    MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
                 } else {
                     Text(stringResource(R.string.common_save))
                 }

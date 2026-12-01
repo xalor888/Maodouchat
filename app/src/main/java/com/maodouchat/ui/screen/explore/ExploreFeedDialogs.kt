@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -84,7 +85,7 @@ internal fun ExploreFeedDialogs(
             onDismissRequest = viewModel::cancelEditPost,
             title = stringResource(R.string.explore_edit_post),
             content = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
                     OutlinedTextField(
                         value = uiState.editPostText,
                         onValueChange = viewModel::onEditPostTextChange,
@@ -92,7 +93,7 @@ internal fun ExploreFeedDialogs(
                         maxLines = 8,
                         placeholder = { Text(stringResource(R.string.explore_share_placeholder)) }
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                         viewModel.visibilityOptions.forEach { option ->
                             MaodouChip(
                                 label = option.label,

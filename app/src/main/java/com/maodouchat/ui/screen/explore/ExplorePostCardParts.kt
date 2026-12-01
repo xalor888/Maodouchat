@@ -59,7 +59,7 @@ internal fun AnimatedLikeButton(likedByMe: Boolean, onLike: () -> Unit) {
     )
     Row(
         modifier = Modifier
-            .defaultMinSize(minWidth = 32.dp, minHeight = 48.dp)
+            .defaultMinSize(minWidth = MaodouDesign.Size.iconLarge, minHeight = MaodouDesign.Size.minTouchTarget)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
@@ -84,8 +84,8 @@ internal fun AnimatedLikeButton(likedByMe: Boolean, onLike: () -> Unit) {
 }
 @Composable
 internal fun LoadingMoreBlock() {
-    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-        MaodouProgressRing(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, sweep = 360f)
+    Box(Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg), contentAlignment = Alignment.Center) {
+        MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
     }
 }
 

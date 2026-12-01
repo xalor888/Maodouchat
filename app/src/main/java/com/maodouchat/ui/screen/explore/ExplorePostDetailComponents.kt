@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,8 +42,8 @@ internal fun CommentComposerBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
     ) {
         if (replyToComment != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -65,17 +66,17 @@ internal fun CommentComposerBar(
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
             OutlinedTextField(
                 value = text,
                 onValueChange = onTextChange,
                 placeholder = { Text(stringResource(R.string.explore_write_comment)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(MaodouDesign.Radius.md)
             )
             IconButton(onClick = onSend, enabled = text.isNotBlank() && !isSending) {
-                if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, sweep = 360f)
+                if (isSending) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
                 else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.explore_send), tint = MaterialTheme.colorScheme.primary)
             }
         }
