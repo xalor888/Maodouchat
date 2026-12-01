@@ -158,7 +158,7 @@ internal fun FolderChip(label: String, selected: Boolean, badge: Int, onClick: (
             shape = MaodouDesign.DesignShapes.pill,
             color = containerColor,
             border = BorderStroke(
-                width = if (selected) 1.dp else 0.75.dp,
+        width = if (selected) MaodouDesign.Stroke.bubbleBorder else MaodouDesign.Stroke.hairlineBorder,
                 color = if (selected) {
                     MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                 } else {
@@ -190,7 +190,7 @@ internal fun FolderChip(label: String, selected: Boolean, badge: Int, onClick: (
                         }
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = 1.dp),
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Stroke.bubbleBorder),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

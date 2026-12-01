@@ -286,7 +286,7 @@ internal fun ChatListContent(
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (state.isLoading) {
                         LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth().height(2.dp),
+        modifier = Modifier.fillMaxWidth().height(MaodouDesign.Spacing.xxs),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }

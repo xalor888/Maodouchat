@@ -191,12 +191,12 @@ fun GlobalSearchScreen(
                         if (state.isSearching) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                                strokeWidth = 2.dp,
+        strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
-                            Spacer(modifier = Modifier.width(7.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.micro))
                             Text(stringResource(R.string.global_search_ai_action))
                         }
                     }

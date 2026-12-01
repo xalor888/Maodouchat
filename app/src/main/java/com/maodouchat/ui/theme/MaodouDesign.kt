@@ -60,6 +60,18 @@ object MaodouDesign {
         val cardPaddingVertical: Dp = 12.dp
         /** 9dp 紧凑内容行内边距：AI 输入条与通知列表卡片上下留白。来源：chatdetail 1 处 + chatlist 2 处。 */
         val contentRowInset: Dp = 9.dp
+        /** 11dp 通知列表首行左缩进。来源：chatlist 1 处 padding。 */
+        val inlineGap: Dp = 11.dp
+        /** 15dp 通知列表卡片留白：通知行上下间距与批处理边缘留白。来源：chatlist 2 处 padding。 */
+        val listBlockInset: Dp = 15.dp
+        /** 18dp 快捷菜单水平内边距。来源：chatlist 1 处 padding。 */
+        val quickMenuInset: Dp = 18.dp
+        /** 96dp 快捷菜单安全区避让。来源：chatlist 1 处 vertical padding。 */
+        val quickMenuMaxInset: Dp = 96.dp
+        /** 220dp 快捷菜单最小宽度。来源：chatlist 1 处 widthIn。 */
+        val quickMenuWidth: Dp = 220.dp
+        /** 300dp 快捷菜单最大宽度。来源：chatlist 1 处 widthIn。 */
+        val quickMenuWidthWide: Dp = 300.dp
     }
 
     object Radius {
@@ -86,6 +98,8 @@ object MaodouDesign {
     object Stroke {
         /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
         val hairline: Dp = 0.5.dp
+        /** 10dp 浮层卡片阴影。来源：chatlist 批量操作条 1 处 shadowElevation。 */
+        val compact: Dp = 10.dp
         /** 0.75dp 卡片描边：contacts 列表卡片与 QR 容器共用描边宽度。来源：ui/screen/contacts 4 处 BorderStroke。 */
         val hairlineBorder: Dp = 0.75.dp
         /** 1dp 气泡描边：非本人媒体/语音/文件气泡。来源：ui/component 消息气泡 3 处。 */
@@ -150,6 +164,14 @@ object MaodouDesign {
         val iconMedium: Dp = 24.dp
         /** 28dp 图标：聊天顶栏返回/视频通话、公告与媒体分类列表的前导图标。来源：chatdetail 3 个文件共 5 处 .size(28.dp)。 */
         val iconWide: Dp = 28.dp
+        /** 28dp 批量操作条容器圆角。来源：chatlist 1 处 RoundedCornerShape(28.dp)。 */
+        val menuContainer: Dp = 28.dp
+        /** 44dp 通知行前导底座。来源：chatlist 1 处 .size(44.dp)。 */
+        val notificationRowIcon: Dp = 44.dp
+        /** 72dp 通知分组分隔线左缘。来源：chatlist 1 处 HorizontalDivider padding。 */
+        val noticeDividerStart: Dp = 72.dp
+        /** 320dp 公告横幅最大高度。来源：chatlist 1 处 heightIn(max = 320.dp)。 */
+        val announcementMaxHeight: Dp = 320.dp
         val iconLarge: Dp = 32.dp
         /** 36dp 紧凑控件：状态条/横幅内的收起、重试、关闭等次级 IconButton，以及锁屏页锁图标。来源：chatdetail 4 个文件共 9 处 .size(36.dp)。 */
         val controlDense: Dp = 36.dp
