@@ -134,6 +134,7 @@ class WebSocketContractTest {
         "INBOX_AVAILABLE_V2",           // 唯一的 V2 唤醒信号——正文从不上 WS
         "PINNED_MESSAGES_UPDATED",      // BotChatActionRouting（置顶变更通知）
         "PONG",                         // Sockets
+        "POST_COMMENTS_CHANGED",        // RealtimePublisher（评论增删改刷新信号）
         "POST_DELETED",                 // RealtimePublisher（动态删除）
         "SIGNALING",                    // Sockets（通话信令）
         "USER_STATUS",                  // RealtimePublisher（presence）

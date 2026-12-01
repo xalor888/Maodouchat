@@ -50,6 +50,9 @@ data class IncomingServerError(
 data class IncomingPostDeleted(val postId: String)
 
 @Serializable
+data class IncomingPostCommentsChanged(val postId: String)
+
+@Serializable
 data class IncomingPinnedMessagesUpdated(
     val chatId: String,
     val actorId: String = "",

@@ -68,6 +68,7 @@ post("/reports/{reportId}/action") {
         else -> return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("处置动作无效"))
     }
     // 处置副作用先于 actionTaken 提交：回调失败时举报保持可重试
+    var broadcastCommentsChangedFor: String? = null
     when (
         val mark = reportRepo.executeActionAfterBusinessSuccess(
             reportId = reportId,
@@ -79,7 +80,12 @@ post("/reports/{reportId}/action") {
                     "NO_ACTION" -> true
                     "DELETE_CONTENT" -> when (pending.targetType) {
                         "POST" -> postRepo.deletePostForModeration(pending.targetId)
-                        "COMMENT" -> postRepo.deleteCommentForModeration(pending.targetId)
+                        "COMMENT" -> {
+                            val commentPostId = postRepo.getCommentPostId(pending.targetId)
+                            val deleted = postRepo.deleteCommentForModeration(pending.targetId)
+                            if (deleted) broadcastCommentsChangedFor = commentPostId
+                            deleted
+                        }
                         else -> true
                     }
                     "RESTRICT_MESSAGES_24H", "RESTRICT_POSTS_7D", "SUSPEND_24H" -> {
@@ -112,6 +118,7 @@ post("/reports/{reportId}/action") {
         is ExecuteActionResult.BusinessActionFailed ->
             return@post call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("处置执行失败，请稍后重试"))
         is ExecuteActionResult.Completed -> {
+            broadcastCommentsChangedFor?.let { broadcastPostCommentsChanged(it) }
             if (action == "SUSPEND_24H") {
                 frozenRestrictionTargetUserId?.let { targetUserId ->
                     sessionService.revokeAllUserSessions(targetUserId)

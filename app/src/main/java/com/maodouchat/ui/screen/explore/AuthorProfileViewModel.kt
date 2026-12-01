@@ -25,15 +25,54 @@ import com.maodouchat.data.repository.AccountSecurityNetworkRepository
 
 private const val AUTHOR_PAGE_SIZE = 40
 
-class AuthorProfileViewModel(application: Application) : AndroidViewModel(application) {
+class AuthorProfileViewModel @JvmOverloads constructor(
+    application: Application,
+    private val loadAuthor: suspend (authorId: String) -> Result<com.maodouchat.core.model.UserDto> =
+        { authorId -> UserNetworkRepository().user(userId = authorId) },
+    private val loadBlockedUserIds: suspend () -> Result<List<String>> =
+        { ModerationNetworkRepository().blockedUserIds() },
+    private val loadPosts: suspend (limit: Int, before: Long?, beforeId: String?, authorId: String) -> Result<List<PostDto>> =
+        { limit, before, beforeId, authorId ->
+            PostNetworkRepository().posts(limit = limit, before = before, beforeId = beforeId, authorId = authorId)
+        },
+    /**
+     * 实时评论事件源。默认走生产分发器；单测注入替身即可驱动真实的
+     * [AuthorProfileRefreshEffect]，而不必构造整个 `MaodouchatApp`。
+     */
+    private val socialEventsProvider: (Application) -> kotlinx.coroutines.flow.Flow<com.maodouchat.core.realtime.RealtimeDomainEvent.SocialUpdate>? =
+        { application -> com.maodouchat.session.AppRuntime.realtimeDispatcherOrNull(application)?.socialEvents },
+) : AndroidViewModel(application) {
+    internal fun socialEvents() = socialEventsProvider(getApplication())
+
+    @Volatile
     private var loadGeneration = 0L
-    private var loadJob: kotlinx.coroutines.Job? = null
+    /** 单独的发号器：只用于「谁还拥有 isLoadingMore 这个标志」，与内容世代解耦。 */
+    private var loadMoreRunGeneration = 0L
     private val loadMoreMutex = Mutex()
     private val _uiState = MutableStateFlow(AuthorProfileUiState())
     val uiState: StateFlow<AuthorProfileUiState> = _uiState.asStateFlow()
+    private val refresher = AuthorProfileRefreshController(
+        state = _uiState,
+        loadPosts = loadPosts,
+        pageSize = AUTHOR_PAGE_SIZE,
+        bumpGeneration = { ++loadGeneration },
+        scope = viewModelScope,
+    )
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)
     private fun text(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
+    fun refreshOnForeground(authorId: String) = refresher.refresh(authorId)
+
+    /**
+     * 撤销「某一次」翻页对 [AuthorProfileUiState.isLoadingMore] 的占用。
+     * 只有仍是最后一次翻页时才写，避免过期任务把新一轮翻页的加载态提前清掉。
+     */
+    private fun clearLoadingMore(loadMoreRun: Long) {
+        if (loadMoreRunGeneration == loadMoreRun) {
+            _uiState.update { it.copy(isLoadingMore = false) }
+        }
+    }
 
     fun load(authorId: String) {
         if (authorId.isBlank()) {
@@ -48,7 +87,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
             return
         }
         val generation = ++loadGeneration
-        loadJob?.cancel()
+        refresher.cancelInFlight()
         _uiState.update {
             it.copy(
                 currentUserId = loadOwnerUserId,
@@ -72,7 +111,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                     }
                     return@launch
                 }
-                UserNetworkRepository().user(userId = authorId).onSuccess { author ->
+                loadAuthor(authorId).onSuccess { author ->
                     if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(
                         expectedUserId = loadOwnerUserId,
                     )
@@ -88,7 +127,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                     }
                 }
                 // 1.287：加载拉黑状态（决定操作按钮显示「拉黑」还是「解除拉黑」）
-                ModerationNetworkRepository().blockedUserIds().onSuccess { blockedIds ->
+                loadBlockedUserIds().onSuccess { blockedIds ->
                     if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == loadOwnerUserId) {
                         _uiState.update { it.copy(isBlocked = authorId in blockedIds) }
                     }
@@ -103,7 +142,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                     return@launch
                 }
                 // 拉作者全部动态
-                PostNetworkRepository().posts(limit = AUTHOR_PAGE_SIZE, authorId = authorId).fold(
+                loadPosts(AUTHOR_PAGE_SIZE, null, null, authorId).fold(
                     onSuccess = { posts ->
                         if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(
                             expectedUserId = loadOwnerUserId,
@@ -138,10 +177,6 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                 throw error
             }
         }
-        loadJob = job
-        job.invokeOnCompletion {
-            if (loadJob === job) loadJob = null
-        }
     }
 
     fun loadMore(authorId: String) {
@@ -150,6 +185,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
         val cursor = ExploreFeedPolicy.oldestCursor(snapshot.posts) ?: return
         val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
         val generation = loadGeneration
+        val loadMoreRun = ++loadMoreRunGeneration
         viewModelScope.launch {
             loadMoreMutex.withLock {
                 val state = _uiState.value
@@ -164,12 +200,7 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                         _uiState.update { it.copy(isLoadingMore = false) }
                         return@withLock
                     }
-                    PostNetworkRepository().posts(
-                        limit = AUTHOR_PAGE_SIZE,
-                        before = cursor.createdAt,
-                        beforeId = cursor.postId,
-                        authorId = authorId
-                    ).fold(
+                    loadPosts(AUTHOR_PAGE_SIZE, cursor.createdAt, cursor.postId, authorId).fold(
                         onSuccess = { posts ->
                             if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == ownerUserId) {
                                 _uiState.update {
@@ -179,6 +210,11 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                                         hasMore = posts.size >= AUTHOR_PAGE_SIZE
                                     )
                                 }
+                            } else {
+                                // 内容世代已被 refresh 抬高：结果作废，但 isLoadingMore 是 THIS
+                                // 次翻页自己置的，必须由它自己撤掉——否则 refresh 之后
+                                // isLoadingMore 永久为 true，loadMore() 的入口判断会一直提前返回。
+                                clearLoadingMore(loadMoreRun)
                             }
                         },
                         onFailure = { error ->
@@ -189,12 +225,16 @@ class AuthorProfileViewModel(application: Application) : AndroidViewModel(applic
                                         errorMessage = error.message ?: text(R.string.explore_load_more_failed)
                                     )
                                 }
+                            } else {
+                                clearLoadingMore(loadMoreRun)
                             }
                         }
                     )
                 } catch (error: kotlinx.coroutines.CancellationException) {
                     if (loadGeneration == generation) {
                         _uiState.update { it.copy(isLoadingMore = false) }
+                    } else {
+                        clearLoadingMore(loadMoreRun)
                     }
                     throw error
                 }

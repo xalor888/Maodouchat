@@ -88,6 +88,7 @@ internal fun Route.configureModeratorReviewActionRoutes(
             // 不再出现「已标记已处置但内容仍在」的不可恢复状态。
             var deletedModeration: com.maodouchat.server.messaging.v2.MessagingV2ModerationDeleteResult? = null
             var broadcastPostDeletionFor: String? = null
+            var broadcastCommentsChangedFor: String? = null
             when (
                 val mark = reportRepo.executeActionAfterBusinessSuccess(
                     reportId = reportId,
@@ -115,7 +116,12 @@ internal fun Route.configureModeratorReviewActionRoutes(
                                     if (deleted) broadcastPostDeletionFor = pending.targetId
                                     deleted
                                 }
-                                "COMMENT" -> postRepo.deleteCommentForModeration(pending.targetId)
+                                "COMMENT" -> {
+                                    val commentPostId = postRepo.getCommentPostId(pending.targetId)
+                                    val deleted = postRepo.deleteCommentForModeration(pending.targetId)
+                                    if (deleted) broadcastCommentsChangedFor = commentPostId
+                                    deleted
+                                }
                                 else -> true
                             }
                             "RESTRICT_MESSAGES_24H", "RESTRICT_POSTS_7D", "SUSPEND_24H" -> {
@@ -152,6 +158,7 @@ internal fun Route.configureModeratorReviewActionRoutes(
                     when (action) {
                         "DELETE_CONTENT" -> {
                             broadcastPostDeletionFor?.let { broadcastPostDeleted(it) }
+                            broadcastCommentsChangedFor?.let { broadcastPostCommentsChanged(it) }
                             deletedModeration?.let { deleted ->
                                 deleted.deletedAttachmentIds.forEach(BlobStore::delete)
                                 fanoutSystemDelete(

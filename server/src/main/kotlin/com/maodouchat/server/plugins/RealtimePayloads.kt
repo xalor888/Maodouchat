@@ -8,6 +8,10 @@ internal fun wsRestrictionMessage(until: Long, action: String): String =
 @kotlinx.serialization.Serializable
 internal data class PostDeletedPayload(val postId: String)
 
+/** 评论增删改后的轻量刷新信号：只带 postId，不含评论正文。 */
+@kotlinx.serialization.Serializable
+internal data class PostCommentsChangedPayload(val postId: String)
+
 @kotlinx.serialization.Serializable
 internal data class UserStatusPayload(
     val userId: String,

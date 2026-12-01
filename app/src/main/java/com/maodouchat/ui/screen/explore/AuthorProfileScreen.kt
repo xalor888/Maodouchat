@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -82,6 +83,7 @@ fun AuthorProfileScreen(
         ExploreFeedFilterPolicy.filterByContent(state.posts, authorPostSearch)
     }
     androidx.compose.runtime.LaunchedEffect(authorId) { viewModel.load(authorId) }
+    AuthorProfileRefreshEffect(authorId, viewModel)
 
     Scaffold(
         topBar = {
@@ -274,7 +276,7 @@ fun AuthorProfileScreen(
                                     MaodouButton(onClick = { onOpenPost(post.id) }, style = MaodouButtonStyle.Text) {
                                         Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                                        Text(post.commentCount.toString())
+                                        Text(post.commentCount.toString(), modifier = Modifier.testTag(AuthorProfileTags.commentCount))
                                     }
                                 }
                             }
@@ -302,7 +304,10 @@ fun AuthorProfileScreen(
     }
 }
 
-
+/** 作者主页的组件定位标签（目前只有评论数：它是「旧快照」缺陷的可观测点）。 */
+internal object AuthorProfileTags {
+    const val commentCount = "author_profile_comment_count"
+}
 
 @androidx.compose.ui.tooling.preview.Preview
 @Composable

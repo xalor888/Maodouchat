@@ -80,6 +80,7 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                     }
                 }
                 call.respond(HttpStatusCode.Created, comment)
+                broadcastPostCommentsChanged(postId, actorId = userId)
             }
         }
 
@@ -119,6 +120,7 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                     moderationRuleRepo.attachReference(ids, comment.id)
                 }
                 call.respond(comment)
+                broadcastPostCommentsChanged(postId, actorId = userId)
             }
         }
 
@@ -127,11 +129,14 @@ internal fun Route.configureSocialPostCommentContentRoutes(
             val postId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@delete
             val cid = call.requirePathParamOr400("cid", "缺少评论 ID") ?: return@delete
             val ok = postRepo.deleteCommentForUser(postId, cid, userId)
-            if (ok) call.respond(
-            buildJsonObject {
-    put("status", "deleted")
+            if (ok) {
+                call.respond(
+                    buildJsonObject {
+                        put("status", "deleted")
+                    }
+                )
+                broadcastPostCommentsChanged(postId, actorId = userId)
             }
-        )
             else call.respond(HttpStatusCode.NotFound, ErrorResponse("评论不存在或无权删除"))
         }
     }

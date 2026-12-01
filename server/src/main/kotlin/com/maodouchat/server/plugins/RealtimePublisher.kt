@@ -56,6 +56,22 @@ internal suspend fun broadcastPostDeleted(postId: String, actorId: String? = nul
     ConnectionRegistry.onlineUserIds().forEach { LocalRealtimeBus.publish(it, message) }
 }
 
+/**
+ * 评论增删改后向所有在线客户端广播轻量刷新信号（payload 仅 postId，不含评论正文）。
+ * 作者主页与详情页据此重新拉取评论数/评论列表，避免外部删除后页面长期显示旧计数。
+ */
+internal suspend fun broadcastPostCommentsChanged(postId: String, actorId: String? = null) {
+    if (postId.isBlank()) return
+    // 与 broadcastPostDeleted 同构：频控（普通用户路径）+ 在线规模上限，防 O(N) fanout 放大。
+    if (actorId != null && !postCommentsBroadcastLimiter.acquire(actorId, maxPerMinute = 30)) return
+    if (ConnectionRegistry.onlineUsers.size > PRESENCE_FANOUT_CAP) return
+    val message = wsJson.encodeToString(
+        WsMessage.serializer(),
+        WsMessage("POST_COMMENTS_CHANGED", wsJson.encodeToString(PostCommentsChangedPayload.serializer(), PostCommentsChangedPayload(postId)))
+    )
+    ConnectionRegistry.onlineUserIds().forEach { LocalRealtimeBus.publish(it, message) }
+}
+
 internal suspend fun broadcastUserVisibilityRevoked(
     userId: String,
     onlineRevoked: Boolean,

@@ -90,6 +90,10 @@ private fun oracle220(event: WebSocketEvent): Outcome220 = when (event) {
         Outcome220.Dispatch(
             RealtimeDomainEvent.SocialUpdate(kind = "post_deleted", targetId = event.postId)
         )
+    is WebSocketEvent.PostCommentsChanged ->
+        Outcome220.Dispatch(
+            RealtimeDomainEvent.SocialUpdate(kind = "post_comments_changed", targetId = event.postId)
+        )
     is WebSocketEvent.Connected ->
         Outcome220.State(
             if (event.success) RealtimeConnectionState.CONNECTED
@@ -171,7 +175,7 @@ private fun randLong220(r: Random): Long = when (r.nextInt(5)) {
     else -> Long.MIN_VALUE
 }
 
-private fun randomEvent220(r: Random): WebSocketEvent = when (r.nextInt(16)) {
+private fun randomEvent220(r: Random): WebSocketEvent = when (r.nextInt(17)) {
     0 -> WebSocketEvent.PostDeleted(randStr220(r))
     1 -> WebSocketEvent.PinnedMessagesUpdated(
         randStr220(r), randStr220(r),
@@ -223,6 +227,7 @@ private fun randomEvent220(r: Random): WebSocketEvent = when (r.nextInt(16)) {
         WebSocketErrorKind.entries[r.nextInt(WebSocketErrorKind.entries.size)],
         if (r.nextBoolean()) randStr220(r) else null
     )
+    15 -> WebSocketEvent.PostCommentsChanged(randStr220(r))
     else -> WebSocketEvent.Disconnected
 }
 
@@ -354,6 +359,7 @@ class WebSocketEventBridgeFuzzTest {
                 )
             ),
             WebSocketEvent.PostDeleted("p-9"),
+            WebSocketEvent.PostCommentsChanged("p-9"),
             WebSocketEvent.ServerError("500", 30L, "boom"),
             WebSocketEvent.ServerError(null, null, "")
         )
@@ -382,6 +388,7 @@ class WebSocketEventBridgeFuzzTest {
                     fromUserId = "u1", fromUserName = "Ann", toUserId = "u2", message = "hi"
                 ),
                 RealtimeDomainEvent.SocialUpdate(kind = "post_deleted", targetId = "p-9"),
+                RealtimeDomainEvent.SocialUpdate(kind = "post_comments_changed", targetId = "p-9"),
                 RealtimeDomainEvent.RealtimeError(
                     code = "500", message = "boom", retryAfterSeconds = 30L
                 ),
