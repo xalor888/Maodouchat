@@ -17,11 +17,11 @@
 - Dialog、DropdownMenu、ModalBottomSheet 是独立 Popup/Window 面，没有页面
   backdrop 可用，保留 M3 surface 是正确选择。
 
-因此本轮 **0 个生产代码改动**：只扩展了既有 `BackdropScopeTest`（补 fallback
-颜色与非 null backdrop 两条断言），并新增本证据文档。刻意不做“把纯色改成玻璃”
-的表面动作：层内对同一 backdrop 再 `drawBackdrop` 会复现 #2294 引入的自引用递归
-（`RenderNode::prepareTreeImpl` 512 帧后冷启动 SIGSEGV），把层内项改成玻璃是
-明确的功能回归。
+因此本轮 **0 个生产代码改动**：共 3 个交付项——1 份本证据文档 + `BackdropScopeTest`
+从 3 例扩到 5 例（补 fallback 颜色与非 null backdrop 两条断言）。刻意不做“把纯色
+改成玻璃”的表面动作：层内对同一 backdrop 再 `drawBackdrop` 会复现 #2294 引入的
+自引用递归（`RenderNode::prepareTreeImpl` 512 帧后冷启动 SIGSEGV），把层内项
+改成玻璃是明确的功能回归。
 
 ## 1. 采样层拓扑
 
