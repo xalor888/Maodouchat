@@ -102,7 +102,7 @@ internal fun ChatDetailContentPane(
     ChatDetailScaffold(
         snackbarHost = { ChatDetailSnackbarHost(chatSnackbarHostState) },
         // 顶栏/输入栏各自消费 inset，Scaffold 不再重复计入 systemBars。
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = ZeroContentWindowInsets,
         topBar = {
             if (!collapseTopBar) {
                 // G343：顶栏（标题/状态/操作/溢出菜单）抽到 ChatDetailTopBar.kt，纯搬移不改判断。

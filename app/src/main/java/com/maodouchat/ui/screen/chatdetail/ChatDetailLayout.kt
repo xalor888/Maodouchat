@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.maodouchat.ui.layout.WindowWidthClassThresholds
 
+internal val ZeroContentWindowInsets = WindowInsets(0, 0, 0, 0)
+
 /** Shell for the chat's existing top bar, snackbar host, and padded content. */
 @Composable
 internal fun ChatDetailScaffold(

@@ -148,7 +148,7 @@ fun ChatListScreen(
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             // 顶栏消费状态栏，Scaffold 不再重复计入 systemBars。
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            contentWindowInsets = ChatListContentWindowInsets,
             topBar = {
                 ChatListTopBar(
                     state = state, viewModel = viewModel, liquidGlass = liquidGlass, notifUnread = notifUnread,

@@ -63,6 +63,8 @@ import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.theme.MaodouDesign
 
+internal val ChatListContentWindowInsets = WindowInsets(0, 0, 0, 0)
+
 /**
  * 会话列表主体：支持独立搜索态（最近搜索 + 分组结果）、按文件夹独立保留滚动位置、单开滑动互斥、底部悬浮边缘穿透。
  */

@@ -145,7 +145,7 @@ class ChatDetailComposerImeTest {
         compose.setContent {
             ChatDetailScaffold(
                 snackbarHost = {},
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                contentWindowInsets = ZeroContentWindowInsets,
                 topBar = { Box(Modifier.fillMaxWidth().height(TOP_BAR_HEIGHT)) },
                 bottomBar = {
                     ChatDetailComposerBottomBar(
