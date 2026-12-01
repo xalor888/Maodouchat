@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,7 @@ internal fun ChatDetailScaffold(
     snackbarHost: @Composable () -> Unit,
     topBar: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit = {},
+    contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -30,6 +32,7 @@ internal fun ChatDetailScaffold(
         snackbarHost = snackbarHost,
         topBar = topBar,
         bottomBar = bottomBar,
+        contentWindowInsets = contentWindowInsets,
         content = content,
     )
 }
