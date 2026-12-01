@@ -58,6 +58,8 @@ object MaodouDesign {
         val tinyGap: Dp = 4.dp
         val cardPaddingHorizontal: Dp = 16.dp
         val cardPaddingVertical: Dp = 12.dp
+        /** 9dp 紧凑内容行内边距：AI 输入条与通知列表卡片上下留白。来源：chatdetail 1 处 + chatlist 2 处。 */
+        val contentRowInset: Dp = 9.dp
     }
 
     object Radius {
@@ -195,6 +197,8 @@ object MaodouDesign {
         val themeBubbleMaxWidth: Dp = 240.dp
         /** 310dp AI 消息气泡最大宽度：助手/用户流式与已完成气泡共用。来源：ui/screen/ai 2 处 widthIn。 */
         val agentMessageMaxWidth: Dp = 310.dp
+        /** 15dp 紧凑任务图标：AI 任务行的人物与时间图标。来源：chatdetail 2 处 .size(15.dp)。 */
+        val compactActionIcon: Dp = 15.dp
     }
 
     object Elevation {

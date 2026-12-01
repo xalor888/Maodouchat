@@ -136,7 +136,10 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.md),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = 2.dp)
+        CircularProgressIndicator(
+            modifier = Modifier.size(MaodouDesign.Size.iconAction),
+            strokeWidth = MaodouDesign.Stroke.actionIndicator,
+        )
             }
         }
     }

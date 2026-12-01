@@ -83,7 +83,7 @@ internal fun Modifier.chatFloatingGlassSurface(
             lensAmount = lensAmount,
             showHighlight = !isDark,
         )
-        .border(0.75.dp, strokeColor, shape)
+        .border(MaodouDesign.Stroke.hairlineBorder, strokeColor, shape)
 }
 
 /** Inline composer banner when editing an existing message (Telegram-grade inline compose strip). */

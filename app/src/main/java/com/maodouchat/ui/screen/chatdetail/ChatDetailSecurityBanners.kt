@@ -101,7 +101,7 @@ internal fun SecretChatBanner(
                     Icons.Outlined.Security,
                     contentDescription = null,
                     tint = if (sealedSenderReady) Primary else TextSecondary,
-                    modifier = Modifier.size(12.dp)
+        modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
                 )
                 Text(
                     text = if (sealedSenderReady) {

@@ -188,7 +188,7 @@ internal fun AiDraftStreamBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = MaodouDesign.Spacing.md, vertical = 9.dp),
+        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.contentRowInset),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -207,7 +207,11 @@ internal fun AiDraftStreamBar(
                 )
                 if (isStreaming) {
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-                    CircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+        CircularProgressIndicator(
+            modifier = Modifier.size(13.dp),
+            strokeWidth = MaodouDesign.Stroke.actionIndicator,
+            color = MaterialTheme.colorScheme.primary,
+        )
                 }
             }
             if (isStreaming || errorCode != null) {

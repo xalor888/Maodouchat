@@ -107,7 +107,7 @@ fun GroupFeaturesCard(
                 GroupFeatureButton(rowActions[0], Modifier.weight(1f))
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
+        .width(MaodouDesign.Stroke.thin)
                         .height(MaodouDesign.Size.avatarLarge)
                         .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
                 )

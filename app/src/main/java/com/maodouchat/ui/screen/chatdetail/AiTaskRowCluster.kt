@@ -158,14 +158,14 @@ internal fun AiTaskRow(
             )
             task.owner?.takeIf(String::isNotBlank)?.let { owner ->
                 AiTaskMetadata(
-                    icon = { Icon(Icons.Outlined.PersonOutline, contentDescription = null, modifier = Modifier.size(15.dp)) },
+        icon = { Icon(Icons.Outlined.PersonOutline, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.compactActionIcon)) },
                     text = stringResource(R.string.ai_tasks_owner, owner),
                     color = LocalChatPalette.current.textSecondary
                 )
             }
             dueLabel?.let { due ->
                 AiTaskMetadata(
-                    icon = { Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(15.dp)) },
+        icon = { Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.compactActionIcon)) },
                     text = stringResource(R.string.ai_tasks_due, due),
                     color = dueColor
                 )
