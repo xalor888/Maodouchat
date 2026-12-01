@@ -1,83 +1,156 @@
 package com.maodouchat.regression
 
+import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.maodouchat.R
 import com.maodouchat.domain.messaging.LocalCryptoNotReadyException
-import org.junit.Ignore
-import kotlin.test.Test
+import com.maodouchat.domain.messaging.SendFailureKind
+import com.maodouchat.domain.messaging.SendFailurePresenter
+import com.maodouchat.ui.screen.chatdetail.sendFailureMessageResId
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
  * 缺陷 D2 · 发送失败时把内部错误码 `signal_local_crypto_not_ready` 直接展示给用户
  *
- * 对应文档：`docs/defects-audit.md` →「P0（崩溃 / 数据丢失 / 功能完全不可用）」→ D2
+ * 对应文档：`docs/defects-audit.md` →「P0」→ D2
  *
- * 期望行为：任何用户可见文案都不得包含内部错误码（snake_case 形式的 reason 字符串）。
- * 用户应看到可理解的说明 + 「重试 / 查看设备 / 批准设备」入口。
+ * 生产修复（main @ d9ec01306，PR #2303）：
+ * - `SendFailurePresenter.classify(error)` 只按异常类型归到
+ *   `SendFailureKind.CRYPTO_NOT_READY / NETWORK / UNKNOWN`，**从不读 `message`**；
+ * - `ChatDetailGateways.sendFailureMessageResId(kind)` 把 kind 映射到
+ *   `chat_send_crypto_not_ready / chat_send_network_failed / chat_send_failed`；
+ * - `ChatDetailDeps` 注入 `sendFailureText = { host.text(sendFailureMessageResId(it)) }`。
  *
- * 现状（main @ 5675ce01b）：`ChatComposerSendController.kt:157`
- * `groupEncryptionWarning = result.error.message?.take(120) ?: text(sendFailedRes)`
- * 把异常 message（即 `signal_local_crypto_not_ready`）原样当横幅标题。
- *
- * 真机复现：甲账号进单聊 → 发送文本 → 同屏出现 ①`signal_local_crypto_not_ready`
- * ②`No secure session yet...` ③红色感叹号 + `Send failed`。
- * 证据 `/tmp/md/audit/B18-sent.png`、`B54-groupsent.png`。
- *
- * 本测试守住「内部错误码不得泄漏」这条底线：修复后应有一个 mapper 把异常映射成
- * 用户文案，届时把 `userFacingSendFailureText()` 换成真实的 mapper 调用并删掉 `@Ignore`。
+ * 本测试直接打真实生产映射（不模拟 `error.message`、不复制映射表），断言：
+ * 1. 三个 kind → 三个确定的资源 id；
+ * 2. 资源文案本身不含任何 snake_case 内部 reason；
+ * 3. 任何异常（含自定义 reason）经真实 `classify → resId` 链路都不会把内部码带到用户面前；
+ * 4. 未知 kind / 未知异常走安全 fallback（`chat_send_failed`），且与其它两种不同。
  */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
 class SendFailureMessageMapperTest {
+
+    private val context: Context
+        get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     /** 内部错误码的形状：全小写 + 下划线，例如 signal_local_crypto_not_ready。 */
     private val internalCodeShape = Regex("^[a-z][a-z0-9]*(_[a-z0-9]+)+$")
 
-    /**
-     * 模拟当前生产代码的取值方式：直接把 `error.message` 当用户文案。
-     * 修复后这里应替换为真实的 mapper（例如 `SendFailureTextMapper.map(error, res)`）。
-     */
-    private fun userFacingSendFailureText(error: Throwable): String =
-        error.message?.take(120) ?: "Send failed"
+    private fun textFor(kind: SendFailureKind): String =
+        context.getString(sendFailureMessageResId(kind))
 
-    @Ignore("D2 未修复：ChatComposerSendController 直接把 error.message 当横幅文案")
-    @Test
-    fun `internal reason code must not leak into user facing text`() {
-        val error = LocalCryptoNotReadyException()
-        val shown = userFacingSendFailureText(error)
-
+    private fun assertNoInternalReason(text: String, label: String) {
         assertFalse(
-            internalCodeShape.matches(shown.trim()),
-            "用户可见文案不能是内部错误码本身（拿到的是 \"$shown\"）。" +
-                "D2：应映射成可读说明，并提供重试/批准设备入口",
+            internalCodeShape.matches(text.trim()),
+            "$label：用户可见文案不能是内部错误码本身（拿到的是 \"$text\"）",
+        )
+        assertFalse(
+            text.contains("signal_local_crypto_not_ready"),
+            "$label：用户可见文案不得内嵌 signal_local_crypto_not_ready（拿到的是 \"$text\"）",
+        )
+        assertFalse(
+            Regex("signal_[a-z0-9_]+").containsMatchIn(text),
+            "$label：任何 signal_* 内部 reason 都不该出现在文案里（拿到的是 \"$text\"）",
         )
     }
 
-    @Ignore("D2 未修复：ChatComposerSendController 直接把 error.message 当横幅文案")
     @Test
-    fun `internal reason code must not appear inside user facing text`() {
-        val error = LocalCryptoNotReadyException()
-        val shown = userFacingSendFailureText(error)
+    fun `crypto not ready maps to its dedicated resource`() {
+        assertEquals(
+            R.string.chat_send_crypto_not_ready,
+            sendFailureMessageResId(SendFailureKind.CRYPTO_NOT_READY),
+            "CRYPTO_NOT_READY 必须映射到 chat_send_crypto_not_ready",
+        )
+        val text = textFor(SendFailureKind.CRYPTO_NOT_READY)
+        assertTrue(text.isNotBlank(), "CRYPTO_NOT_READY 的文案不能为空")
+        assertNoInternalReason(text, "CRYPTO_NOT_READY")
+    }
 
-        assertFalse(
-            shown.contains("signal_local_crypto_not_ready"),
-            "用户可见文案不得内嵌内部错误码 signal_local_crypto_not_ready（拿到的是 \"$shown\"）",
+    @Test
+    fun `network maps to its dedicated resource`() {
+        assertEquals(
+            R.string.chat_send_network_failed,
+            sendFailureMessageResId(SendFailureKind.NETWORK),
+            "NETWORK 必须映射到 chat_send_network_failed",
+        )
+        val text = textFor(SendFailureKind.NETWORK)
+        assertTrue(text.isNotBlank(), "NETWORK 的文案不能为空")
+        assertNoInternalReason(text, "NETWORK")
+    }
+
+    @Test
+    fun `unknown kind has a safe fallback that differs from the other two`() {
+        assertEquals(
+            R.string.chat_send_failed,
+            sendFailureMessageResId(SendFailureKind.UNKNOWN),
+            "UNKNOWN 必须落到安全兜底 chat_send_failed",
+        )
+        val text = textFor(SendFailureKind.UNKNOWN)
+        assertTrue(text.isNotBlank(), "UNKNOWN 的兜底文案不能为空")
+        assertNoInternalReason(text, "UNKNOWN")
+        // 负向断言：兜底不能误吞成「加密未就绪」或「网络失败」，否则用户会被误导。
+        assertNotEquals(
+            R.string.chat_send_crypto_not_ready,
+            sendFailureMessageResId(SendFailureKind.UNKNOWN),
+            "UNKNOWN 不得冒充 CRYPTO_NOT_READY",
+        )
+        assertNotEquals(
+            R.string.chat_send_network_failed,
+            sendFailureMessageResId(SendFailureKind.UNKNOWN),
+            "UNKNOWN 不得冒充 NETWORK",
+        )
+        val ids = SendFailureKind.entries.map(::sendFailureMessageResId)
+        assertEquals(
+            SendFailureKind.entries.size,
+            ids.distinct().size,
+            "三个 kind 必须映射到三个不同资源，否则会有 kind 显示错误文案",
         )
     }
 
-    @Ignore("D2 未修复：ChatComposerSendController 直接把 error.message 当横幅文案")
     @Test
-    fun `custom reason is also treated as internal`() {
-        // 修复时要保证不是只对默认 reason 特判——任何 snake_case reason 都不该外泄。
-        val error = LocalCryptoNotReadyException(reason = "signal_device_pending_approval")
-        val shown = userFacingSendFailureText(error)
-
-        assertFalse(
-            internalCodeShape.matches(shown.trim()),
-            "任意内部 reason 都不得直接当用户文案（拿到的是 \"$shown\"）",
-        )
+    fun `every kind text is free of internal reasons`() {
+        SendFailureKind.entries.forEach { kind ->
+            assertNoInternalReason(textFor(kind), kind.name)
+        }
     }
 
-    @Ignore("D2 未修复：ChatComposerSendController 直接把 error.message 当横幅文案")
     @Test
-    fun `sanity - readable text passes the shape check`() {
+    fun `local crypto reason never reaches user facing text`() {
+        // 真实链路：异常 → SendFailurePresenter.classify → sendFailureMessageResId → 文案。
+        // 默认 reason 与自定义 reason 都必须被类型分类吃掉，而不是被当文案透出。
+        listOf(
+            LocalCryptoNotReadyException(),
+            LocalCryptoNotReadyException(reason = "signal_device_pending_approval"),
+        ).forEach { error ->
+            val kind = SendFailurePresenter.classify(error)
+            assertEquals(SendFailureKind.CRYPTO_NOT_READY, kind, "加密未就绪异常必须归为 CRYPTO_NOT_READY")
+            assertNoInternalReason(textFor(kind), "classify(${error.message})")
+        }
+    }
+
+    @Test
+    fun `unknown exception falls back without leaking its message`() {
+        // 负向：一个 message 恰好是内部码形状的普通异常，也必须归到 UNKNOWN 并显示兜底文案。
+        val kind = SendFailurePresenter.classify(RuntimeException("signal_device_pending_approval"))
+        assertEquals(SendFailureKind.UNKNOWN, kind, "普通异常必须是 UNKNOWN，不能因 message 内容改分类")
+        assertEquals(
+            R.string.chat_send_failed,
+            sendFailureMessageResId(kind),
+            "未知异常必须走 chat_send_failed 兜底",
+        )
+        assertNoInternalReason(context.getString(sendFailureMessageResId(kind)), "UNKNOWN fallback")
+    }
+
+    @Test
+    fun `sanity - shape check separates readable text from internal codes`() {
         // 反向断言：确认上面的正则确实能区分「可读文案」与「内部错误码」，
         // 否则 D2 的断言会变成永远通过的假绿。
         assertFalse(
