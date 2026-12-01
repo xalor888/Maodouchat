@@ -157,7 +157,7 @@ internal fun SearchUserRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = MaodouDesign.Size.searchResultRowMinHeight)
+            .defaultMinSize(minHeight = 60.dp)
             .clickable(onClick = onOpenChat)
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
@@ -327,7 +327,7 @@ internal fun GroupInviteRow(
         ) {
             Box(
                 modifier = Modifier
-        .size(MaodouDesign.Size.notificationRowIcon)
+        .size(44.dp)
                     .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center

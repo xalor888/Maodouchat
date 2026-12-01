@@ -155,7 +155,7 @@ internal fun CommentsDialog(
                         // 评论列表：最大高度 50% 屏幕，小屏自动收缩
                         LazyColumn(
                             state = commentListState,
-                            modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = MaodouDesign.Size.commentInputMinHeight, max = MaodouDesign.Size.reminderMaxHeight),
+                            modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 120.dp, max = MaodouDesign.Size.reminderMaxHeight),
                             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                         ) {
                             if (hasMore || isLoadingOlder) {
@@ -206,7 +206,7 @@ internal fun CommentsDialog(
                                                 Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                                                 Box(
                                                     modifier = Modifier
-                                                        .clip(RoundedCornerShape(MaodouDesign.Radius.commentCard))
+                                                        .clip(RoundedCornerShape(4.dp))
                                                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                                                         .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Elevation.subtle)
                                                 ) {
@@ -292,7 +292,7 @@ internal fun CommentsDialog(
                                         MaodouButton(
                                             onClick = { onReplyComment(comment) },
                                             style = MaodouButtonStyle.Text,
-                                            modifier = Modifier.height(MaodouDesign.Size.commentActionHeight),
+                                            modifier = Modifier.height(28.dp),
                                             contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
                                         ) {
                                             Text(
@@ -305,7 +305,7 @@ internal fun CommentsDialog(
                                         MaodouButton(
                                             onClick = { onCopyComment(comment) },
                                             style = MaodouButtonStyle.Text,
-                                            modifier = Modifier.height(MaodouDesign.Size.commentActionHeight),
+                                            modifier = Modifier.height(28.dp),
                                             contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
                                         ) {
                                             Text(

@@ -143,7 +143,7 @@ fun NotificationCenterScreen(
                                             placementSpec = if (motion.animationsEnabled) spring(stiffness = 420f, dampingRatio = 0.88f) else null
                                         )
                                     )
-                                    HorizontalDivider(color = LocalChatPalette.current.textHint.copy(alpha = 0.15f), modifier = Modifier.padding(start = MaodouDesign.Size.noticeDividerStart))
+                                    HorizontalDivider(color = LocalChatPalette.current.textHint.copy(alpha = 0.15f), modifier = Modifier.padding(start = 72.dp))
                                 }
                             }
                         }

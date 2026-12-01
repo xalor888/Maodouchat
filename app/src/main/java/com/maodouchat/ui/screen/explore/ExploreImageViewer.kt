@@ -153,7 +153,7 @@ internal fun ExploreImageGalleryDialog(
                         } finally { sharingImage = false }
                     }
                 },
-                modifier = Modifier.align(Alignment.TopStart).padding(start = MaodouDesign.Spacing.lg, top = MaodouDesign.Size.imageViewerActionOffset)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = MaodouDesign.Spacing.lg, top = 64.dp)
             ) {
                 if (sharingImage) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
                 else Icon(Icons.Outlined.Share, stringResource(R.string.chat_share), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconWide))

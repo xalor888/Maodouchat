@@ -52,7 +52,7 @@ internal fun ChatListAnnouncementBanner(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-        .heightIn(max = MaodouDesign.Size.announcementMaxHeight)
+        .heightIn(max = 320.dp)
                             .verticalScroll(rememberScrollState())
                     )
                 }

@@ -50,8 +50,8 @@ internal fun BoxScope.ContactsAlphabetOverlay(
         modifier = Modifier
             .align(Alignment.CenterEnd)
             .padding(
-                top = MaodouDesign.Spacing.alphabetTopClearance,
-                bottom = MaodouDesign.Spacing.alphabetBottomClearance,
+                top = 136.dp,
+                bottom = 88.dp,
                 end = MaodouDesign.Spacing.tinyGap,
             )
     )

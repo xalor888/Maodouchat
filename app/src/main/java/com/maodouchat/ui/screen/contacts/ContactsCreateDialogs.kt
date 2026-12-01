@@ -102,7 +102,7 @@ internal fun NewGroupDialog(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxHeight(0.5f).heightIn(
-                            min = MaodouDesign.Spacing.contactPickerMinHeight,
+                            min = MaodouDesign.Size.videoBubbleHeight,
                             max = MaodouDesign.Size.reminderMaxHeight,
                         ),
                     ) {
@@ -205,7 +205,7 @@ internal fun NewChannelDialog(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxHeight(0.5f).heightIn(
-                            min = MaodouDesign.Spacing.contactPickerMinHeight,
+                            min = MaodouDesign.Size.videoBubbleHeight,
                             max = MaodouDesign.Size.reminderMaxHeight,
                         ),
                     ) {

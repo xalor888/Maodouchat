@@ -60,30 +60,6 @@ object MaodouDesign {
         val cardPaddingVertical: Dp = 12.dp
         /** 9dp 紧凑内容行内边距：AI 输入条与通知列表卡片上下留白。来源：chatdetail 1 处 + chatlist 2 处。 */
         val contentRowInset: Dp = 9.dp
-        /** 88dp 联系人字母条底部避让。来源：contacts 1 处 padding。 */
-        val alphabetBottomClearance: Dp = 88.dp
-        /** 136dp 联系人字母条顶部避让。来源：contacts 1 处 padding。 */
-        val alphabetTopClearance: Dp = 136.dp
-        /** 160dp 联系人选择列表最小高度。来源：contacts 2 处 heightIn(min)。 */
-        val contactPickerMinHeight: Dp = 160.dp
-        /** 18dp QR 卡片内边距。来源：contacts 1 处 padding。 */
-        val qrInset: Dp = 18.dp
-        /** 236dp QR 码边长。来源：contacts 2 处 .size(236.dp)。 */
-        val qrCode: Dp = 236.dp
-        /** 320dp QR 页加载占位高度。来源：contacts 1 处 height。 */
-        val qrLoadingHeight: Dp = 320.dp
-        /** 11dp 通知列表首行左缩进。来源：chatlist 1 处 padding。 */
-        val inlineGap: Dp = 11.dp
-        /** 15dp 通知列表卡片留白：通知行上下间距与批处理边缘留白。来源：chatlist 2 处 padding。 */
-        val listBlockInset: Dp = 15.dp
-        /** 18dp 快捷菜单水平内边距。来源：chatlist 1 处 padding。 */
-        val quickMenuInset: Dp = 18.dp
-        /** 96dp 快捷菜单安全区避让。来源：chatlist 1 处 vertical padding。 */
-        val quickMenuMaxInset: Dp = 96.dp
-        /** 220dp 快捷菜单最小宽度。来源：chatlist 1 处 widthIn。 */
-        val quickMenuWidth: Dp = 220.dp
-        /** 300dp 快捷菜单最大宽度。来源：chatlist 1 处 widthIn。 */
-        val quickMenuWidthWide: Dp = 300.dp
     }
 
     object Radius {
@@ -103,12 +79,8 @@ object MaodouDesign {
         val dialog: Dp = 26.dp
         /** 10dp 气泡附属卡片圆角：转录入口/结果与翻译卡片。来源：语音气泡 4 处 + 文本气泡 1 处。 */
         val bubbleCard: Dp = 10.dp
-        /** 4dp 评论卡片内层圆角。来源：explore 2 处 RoundedCornerShape(4.dp)。 */
-        val commentCard: Dp = 4.dp
         /** 4dp AI 气泡尾部小圆角：用户/助手气泡与流式气泡共用。来源：ui/screen/ai 3 处 RoundedCornerShape 尾角。 */
         val bubbleTail: Dp = 4.dp
-        /** 28dp QR 页面卡片圆角。来源：contacts 1 处 RoundedCornerShape(28.dp)。 */
-        val qrCard: Dp = 28.dp
     }
 
     object Stroke {
@@ -148,6 +120,8 @@ object MaodouDesign {
     }
 
     object Size {
+        /** 236dp QR 码边长：我的二维码页主码与占位码。来源：contacts 2 处 .size(236.dp)。 */
+        val qrCode: Dp = 236.dp
         val topBarHeight: Dp = 64.dp
         val topBarCollapsedHeight: Dp = 56.dp
         val bottomBarHeight: Dp = 64.dp
@@ -178,14 +152,6 @@ object MaodouDesign {
         val iconMedium: Dp = 24.dp
         /** 28dp 图标：聊天顶栏返回/视频通话、公告与媒体分类列表的前导图标。来源：chatdetail 3 个文件共 5 处 .size(28.dp)。 */
         val iconWide: Dp = 28.dp
-        /** 28dp 批量操作条容器圆角。来源：chatlist 1 处 RoundedCornerShape(28.dp)。 */
-        val menuContainer: Dp = 28.dp
-        /** 44dp 通知行前导底座。来源：chatlist 1 处 .size(44.dp)。 */
-        val notificationRowIcon: Dp = 44.dp
-        /** 72dp 通知分组分隔线左缘。来源：chatlist 1 处 HorizontalDivider padding。 */
-        val noticeDividerStart: Dp = 72.dp
-        /** 320dp 公告横幅最大高度。来源：chatlist 1 处 heightIn(max = 320.dp)。 */
-        val announcementMaxHeight: Dp = 320.dp
         val iconLarge: Dp = 32.dp
         /** 36dp 紧凑控件：状态条/横幅内的收起、重试、关闭等次级 IconButton，以及锁屏页锁图标。来源：chatdetail 4 个文件共 9 处 .size(36.dp)。 */
         val controlDense: Dp = 36.dp
@@ -210,31 +176,13 @@ object MaodouDesign {
         val composerIcon: Dp = 26.dp
         /** 48dp 表情/贴纸格：表情与贴纸面板每行 6 格的固定格子边长，同时就是该格的触摸目标。来源：chatdetail 3 个文件各 1 处。 */
         val expressionCell: Dp = 48.dp
-        /** 14dp 可见性行内图标。来源：explore 1 处 .size(14.dp)。 */
-        val visibilityIcon: Dp = 14.dp
-        /** 28dp 评论文字按钮高度。来源：explore 4 处 .height(28.dp)。 */
-        val commentActionHeight: Dp = 28.dp
         /** 52dp 快捷发布卡最小高度。来源：explore 1 处 defaultMinSize；contacts 1 处同用途同值。 */
         val composerCardMinHeight: Dp = 52.dp
-        /** 64dp 图片查看器分享按钮占位高度。来源：explore 1 处 padding(top = 64.dp)。 */
-        val imageViewerActionOffset: Dp = 64.dp
-        /** 82dp 快捷发布头像底座。来源：explore 1 处 .size(82.dp)。 */
-        val composerAvatar: Dp = 82.dp
-        /** 100dp 公共资料头像底座。来源：explore 1 处 .size(100.dp)。 */
-        val profileAvatar: Dp = 100.dp
-        /** 120dp 评论输入区最小高度。来源：explore 1 处 heightIn(min)。 */
-        val commentInputMinHeight: Dp = 120.dp
-        /** 140dp 帖子详情首图高度。来源：explore 1 处 height。 */
-        val postDetailHeroHeight: Dp = 140.dp
-        /** 180dp 资料横幅高度。来源：explore 1 处 height。 */
-        val profileBannerHeight: Dp = 180.dp
         val emptyIcon: Dp = 64.dp
         /** 13dp 会话行内指示图标：置顶钉、身份变更与草稿提示。来源：chatlist 2 处。 */
         val chatPinIcon: Dp = 13.dp
         /** 14dp 会话行内状态图标：身份变更警告与草稿入口。来源：chatlist 2 处。 */
         val chatInlineIndicator: Dp = 14.dp
-        /** 60dp 搜索结果行最小高度。来源：contacts 1 处 defaultMinSize。 */
-        val searchResultRowMinHeight: Dp = 60.dp
         /** 12dp 气泡元信息图标：免打扰与收藏。来源：文本气泡 2 处 + 统一气泡脚注 2 处。 */
         val bubbleMetaIcon: Dp = 12.dp
         /** 3dp 引用条宽与进度条高。来源：统一气泡引用条 1 处 + 文件气泡进度条 1 处。 */

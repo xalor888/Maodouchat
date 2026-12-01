@@ -240,7 +240,7 @@ private fun ProfileContentView(
         // 头像
         Box(
             modifier = Modifier
-        .size(MaodouDesign.Size.profileAvatar)
+        .size(100.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center

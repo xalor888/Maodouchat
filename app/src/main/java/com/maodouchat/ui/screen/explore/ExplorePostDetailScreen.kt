@@ -160,7 +160,7 @@ fun PostDetailScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (post == null && state.isPostDetailLoading) {
                 Box(
-        modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.postDetailHeroHeight),
+        modifier = Modifier.fillMaxWidth().height(140.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)

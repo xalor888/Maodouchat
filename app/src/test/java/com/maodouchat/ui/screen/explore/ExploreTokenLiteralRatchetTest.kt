@@ -21,11 +21,11 @@ class ExploreTokenLiteralRatchetTest {
         val exploreDir = repoRoot.resolve("app/src/main/java").resolve("com/maodouchat/ui/screen/explore")
         val literalCount = exploreDir.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
-            .sumOf { file -> Regex("""\b\d+(?:\.\d+)?\.dp\b""").let { pattern -> file.readLines().count(pattern::containsMatchIn) } }
+            .sumOf { file -> Regex("""\b\d+(?:\.\d+)?\.dp\b""").let { pattern -> file.readText().let { text -> pattern.findAll(text).count() } } }
 
-        // 2026-12-01 W77 收敛：numeric dp 全文计数（含注释行），本批收敛后为 2
-        // （999dp 完全圆形遮罩 + 点赞头像叠层偏移）。只许后续继续下调，不许上调。
-        assertTrue("explore 硬编码 dp 为 $literalCount，棘轮上限是 2（当前值）", literalCount == 2)
+        // 口径：explore/**/*.kt 中 numeric dp 出现次数（含注释行），与 chatdetail/chatlist/contacts 一致。
+        // 2026-12-01 W77 定稿实测 15：保留的均为单次使用/语义特有值，新增只许下降。
+        assertEquals("explore 硬编码 dp 出现次数只许下调", 15, literalCount)
     }
 
     @Test

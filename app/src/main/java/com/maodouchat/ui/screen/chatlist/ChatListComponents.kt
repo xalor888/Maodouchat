@@ -143,7 +143,7 @@ internal fun ChatListItem(
                     if (!isDeleting) onLongClick()
                 }
             )
-            .padding(start = MaodouDesign.Spacing.inlineGap, top = MaodouDesign.Spacing.contentRowInset, end = MaodouDesign.Spacing.listBlockInset, bottom = MaodouDesign.Spacing.contentRowInset),
+            .padding(start = 11.dp, top = MaodouDesign.Spacing.contentRowInset, end = 15.dp, bottom = MaodouDesign.Spacing.contentRowInset),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelecting) {

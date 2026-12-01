@@ -82,7 +82,7 @@ internal fun ChatListMultiSelectBar(
     val glassEnabled = LocalLiquidGlassEnabled.current
     val glassBlur = LocalLiquidGlassBlur.current
     val backdrop = if (glassEnabled) LocalLiquidGlassBackdrop.current else null
-        val shape = RoundedCornerShape(MaodouDesign.Size.menuContainer)
+        val shape = RoundedCornerShape(28.dp)
     val surfaceBg = MaterialTheme.colorScheme.surfaceContainerHigh
 
     AnimatedVisibility(

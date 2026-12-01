@@ -96,7 +96,7 @@ internal fun PostDetailCommentRow(
                     Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                     Box(
                         modifier = Modifier
-        .clip(RoundedCornerShape(MaodouDesign.Radius.commentCard))
+        .clip(RoundedCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                             .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Elevation.subtle)
                     ) {
@@ -178,7 +178,7 @@ internal fun PostDetailCommentRow(
             MaodouButton(
                 onClick = { onReply(comment) },
                 style = MaodouButtonStyle.Text,
-            modifier = Modifier.height(MaodouDesign.Size.commentActionHeight),
+            modifier = Modifier.height(28.dp),
                 contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
             ) {
                 Text(
@@ -191,7 +191,7 @@ internal fun PostDetailCommentRow(
             MaodouButton(
                 onClick = { onCopy(comment) },
                 style = MaodouButtonStyle.Text,
-            modifier = Modifier.height(MaodouDesign.Size.commentActionHeight),
+            modifier = Modifier.height(28.dp),
                 contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
             ) {
                 Text(
