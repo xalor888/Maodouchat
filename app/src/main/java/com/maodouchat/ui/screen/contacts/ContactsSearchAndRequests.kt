@@ -135,7 +135,7 @@ internal fun SearchResultList(
                     HorizontalDivider(
                         thickness = MaodouDesign.Stroke.hairline,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                        modifier = Modifier.padding(start = 76.dp)
+        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart)
                     )
                 }
             }
@@ -157,7 +157,7 @@ internal fun SearchUserRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 60.dp)
+            .defaultMinSize(minHeight = MaodouDesign.Size.searchResultRowMinHeight)
             .clickable(onClick = onOpenChat)
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
@@ -327,7 +327,7 @@ internal fun GroupInviteRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+        .size(MaodouDesign.Size.notificationRowIcon)
                     .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center

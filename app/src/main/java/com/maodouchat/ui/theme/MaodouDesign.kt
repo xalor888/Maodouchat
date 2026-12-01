@@ -60,6 +60,18 @@ object MaodouDesign {
         val cardPaddingVertical: Dp = 12.dp
         /** 9dp 紧凑内容行内边距：AI 输入条与通知列表卡片上下留白。来源：chatdetail 1 处 + chatlist 2 处。 */
         val contentRowInset: Dp = 9.dp
+        /** 88dp 联系人字母条底部避让。来源：contacts 1 处 padding。 */
+        val alphabetBottomClearance: Dp = 88.dp
+        /** 136dp 联系人字母条顶部避让。来源：contacts 1 处 padding。 */
+        val alphabetTopClearance: Dp = 136.dp
+        /** 160dp 联系人选择列表最小高度。来源：contacts 2 处 heightIn(min)。 */
+        val contactPickerMinHeight: Dp = 160.dp
+        /** 18dp QR 卡片内边距。来源：contacts 1 处 padding。 */
+        val qrInset: Dp = 18.dp
+        /** 236dp QR 码边长。来源：contacts 2 处 .size(236.dp)。 */
+        val qrCode: Dp = 236.dp
+        /** 320dp QR 页加载占位高度。来源：contacts 1 处 height。 */
+        val qrLoadingHeight: Dp = 320.dp
         /** 11dp 通知列表首行左缩进。来源：chatlist 1 处 padding。 */
         val inlineGap: Dp = 11.dp
         /** 15dp 通知列表卡片留白：通知行上下间距与批处理边缘留白。来源：chatlist 2 处 padding。 */
@@ -93,6 +105,8 @@ object MaodouDesign {
         val bubbleCard: Dp = 10.dp
         /** 4dp AI 气泡尾部小圆角：用户/助手气泡与流式气泡共用。来源：ui/screen/ai 3 处 RoundedCornerShape 尾角。 */
         val bubbleTail: Dp = 4.dp
+        /** 28dp QR 页面卡片圆角。来源：contacts 1 处 RoundedCornerShape(28.dp)。 */
+        val qrCard: Dp = 28.dp
     }
 
     object Stroke {
@@ -221,6 +235,8 @@ object MaodouDesign {
         val chatPinIcon: Dp = 13.dp
         /** 14dp 会话行内状态图标：身份变更警告与草稿入口。来源：chatlist 2 处。 */
         val chatInlineIndicator: Dp = 14.dp
+        /** 60dp 搜索结果行最小高度。来源：contacts 1 处 defaultMinSize。 */
+        val searchResultRowMinHeight: Dp = 60.dp
         /** 12dp 气泡元信息图标：免打扰与收藏。来源：文本气泡 2 处 + 统一气泡脚注 2 处。 */
         val bubbleMetaIcon: Dp = 12.dp
         /** 3dp 引用条宽与进度条高。来源：统一气泡引用条 1 处 + 文件气泡进度条 1 处。 */

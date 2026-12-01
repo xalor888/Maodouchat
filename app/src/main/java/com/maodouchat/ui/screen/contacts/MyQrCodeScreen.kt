@@ -164,14 +164,14 @@ fun MyQrCodeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.isLoading) {
-                Box(modifier = Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxWidth().height(MaodouDesign.Spacing.qrLoadingHeight), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
                 return@Column
             }
 
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(MaodouDesign.Radius.qrCard),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(MaodouDesign.Stroke.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                 tonalElevation = MaodouDesign.Elevation.card,
@@ -228,16 +228,16 @@ fun MyQrCodeScreen(
                         shadowElevation = MaodouDesign.Elevation.card,
                         modifier = Modifier.padding(MaodouDesign.Spacing.tinyGap)
                     ) {
-                        Box(modifier = Modifier.padding(18.dp)) {
+                        Box(modifier = Modifier.padding(MaodouDesign.Spacing.qrInset)) {
                             if (qrBitmap != null && !qrBitmap.isRecycled) {
                                 Image(
                                     bitmap = qrBitmap.asImageBitmap(),
                                     contentDescription = stringResource(R.string.profile_my_qr),
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(236.dp)
+                                    modifier = Modifier.size(MaodouDesign.Spacing.qrCode)
                                 )
                             } else {
-                                Box(modifier = Modifier.size(236.dp), contentAlignment = Alignment.Center) {
+                                Box(modifier = Modifier.size(MaodouDesign.Spacing.qrCode), contentAlignment = Alignment.Center) {
                                     Text(
                                         state.errorMessage ?: stringResource(R.string.contacts_qr_generation_failed),
                                         color = MaterialTheme.colorScheme.error

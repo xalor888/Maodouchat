@@ -297,7 +297,7 @@ internal fun ContactsMainListArea(
                                         HorizontalDivider(
                                             thickness = MaodouDesign.Stroke.hairline,
                                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                            modifier = Modifier.padding(start = 68.dp)
+                                        modifier = Modifier.padding(start = MaodouDesign.Size.listIndent)
                                         )
                                     }
                                 }
