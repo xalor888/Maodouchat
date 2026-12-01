@@ -73,7 +73,7 @@ internal fun ThirdPartyServerCard() {
         val serverInfo = info
         if (serverInfo != null) {
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
-            androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.divider)
+            androidx.compose.material3.HorizontalDivider(thickness = MaodouDesign.Stroke.hairline, color = LocalChatPalette.current.divider)
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 text = serverInfo.name,

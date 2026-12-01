@@ -31,7 +31,7 @@ internal fun DeleteAccountDialog(
         confirmButton = {
             TextButton(onClick = onSubmit, enabled = !isDeleting && password.isNotBlank()) {
                 if (isDeleting) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.error)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.error)
                 } else {
                     Text(stringResource(R.string.account_confirm_delete), color = MaterialTheme.colorScheme.error)
                 }

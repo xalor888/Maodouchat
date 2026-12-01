@@ -56,7 +56,7 @@ internal fun ChangePasswordDialog(
         confirmButton = {
             TextButton(onClick = onSubmit, enabled = !isSaving && strength.level != Level.WEAK) {
                 if (isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                 } else {
                     Text(stringResource(R.string.settings_password_change_confirm_action), color = MaterialTheme.colorScheme.primary)
                 }

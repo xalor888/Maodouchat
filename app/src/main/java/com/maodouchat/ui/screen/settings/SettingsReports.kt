@@ -84,7 +84,7 @@ fun MyReportsScreen(onBack: () -> Unit = {}) {
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                MaodouProgressRing(size = 32.dp)
+                MaodouProgressRing(size = MaodouDesign.Size.progressRing)
             }
 
             error.value != null && reports.value.isEmpty() -> Box(

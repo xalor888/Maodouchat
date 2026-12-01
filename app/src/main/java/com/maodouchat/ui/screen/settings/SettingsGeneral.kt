@@ -245,7 +245,7 @@ fun GeneralSettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         }
     }
 

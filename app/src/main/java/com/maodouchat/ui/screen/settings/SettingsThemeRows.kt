@@ -87,14 +87,14 @@ internal fun AccentColorRow(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(MaodouDesign.Size.listRowIcon)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .then(
                             if (defaultSelected) {
-                                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                Modifier.border(MaodouDesign.Stroke.emphasis, MaterialTheme.colorScheme.primary, CircleShape)
                             } else {
-                                Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                Modifier.border(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                             }
                         ),
                     contentAlignment = Alignment.Center,
@@ -130,14 +130,14 @@ internal fun AccentColorRow(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(MaodouDesign.Size.listRowIcon)
                             .clip(CircleShape)
                             .background(color)
                             .then(
                                 if (selected) {
                                     Modifier.border(2.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                                 } else {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
+                                    Modifier.border(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
                                 }
                             )
                     )

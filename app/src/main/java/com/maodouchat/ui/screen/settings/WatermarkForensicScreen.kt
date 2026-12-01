@@ -177,7 +177,7 @@ fun WatermarkForensicScreen(onBack: () -> Unit) {
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .sizeIn(maxHeight = 240.dp)
+                        .sizeIn(maxHeight = MaodouDesign.Size.themeBubbleMaxWidth)
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                 )

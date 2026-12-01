@@ -99,7 +99,7 @@ internal fun ColorPickerDialog(
                         .size(56.dp)
                         .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                         .background(picked)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(MaodouDesign.Radius.md)),
+                        .border(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(MaodouDesign.Radius.md)),
                 )
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                 Text(
@@ -187,10 +187,10 @@ private fun Swatch(color: Color, selected: Boolean, onPick: (Color) -> Unit) {
     val ringColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(MaodouDesign.Size.controlTile)
             .clip(CircleShape)
             .background(color)
-            .border(if (selected) 2.dp else 1.dp, ringColor, CircleShape)
+            .border(if (selected) MaodouDesign.Stroke.emphasis else MaodouDesign.Stroke.thin, ringColor, CircleShape)
             .clickable { onPick(color) }
             .semantics { contentDescription = hex },
     )
@@ -199,14 +199,14 @@ private fun Swatch(color: Color, selected: Boolean, onPick: (Color) -> Unit) {
 @Composable
 private fun RgbSlider(labelRes: Int, value: Float, tint: Color, onChange: (Float) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(20.dp))
+        Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(MaodouDesign.Size.iconCompact))
         Slider(
             value = value,
             onValueChange = onChange,
             modifier = Modifier.weight(1f),
             colors = SliderDefaults.colors(thumbColor = tint, activeTrackColor = tint),
         )
-        Text((value * 255).toInt().toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(30.dp))
+        Text((value * 255).toInt().toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(MaodouDesign.Size.actionButton))
     }
 }
 

@@ -90,7 +90,7 @@ internal fun TotpSetupDialog(
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed) }
                 if (isWorking) {
-                    CircularProgressIndicator(modifier = Modifier.size(28.dp), color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconWide), color = MaterialTheme.colorScheme.primary)
                 } else if (backupCodes != null) {
                     Text(
                         stringResource(com.maodouchat.R.string.totp_backup_codes_hint),
