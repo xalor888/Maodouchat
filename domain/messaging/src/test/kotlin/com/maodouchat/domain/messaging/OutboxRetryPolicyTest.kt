@@ -93,6 +93,22 @@ class OutboxRetryPolicyTest {
     }
 
     @Test
+    fun `transient network failure past the attempt budget stays capped at five minutes`() {
+        val decision = OutboxRetryPolicy.decide(
+            error = java.io.IOException("network is unreachable"),
+            failedWhilePreparing = false,
+            attempts = 20,
+            now = 10_000L,
+        )
+        assertEquals(RetryTarget.RESEND, decision.target)
+        assertEquals(
+            10_000L + 300_000L,
+            decision.nextAttemptAt,
+            "断网恢复后最多等一个 5 分钟退避周期即可自动补发",
+        )
+    }
+
+    @Test
     fun `sender key coverage pending retries immediately`() {
         val decision = OutboxRetryPolicy.decide(
             error = IllegalStateException(OutboxFailurePolicy.SENDER_KEY_COVERAGE_PENDING),
