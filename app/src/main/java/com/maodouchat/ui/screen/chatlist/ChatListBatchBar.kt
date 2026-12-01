@@ -82,7 +82,7 @@ internal fun ChatListMultiSelectBar(
     val glassEnabled = LocalLiquidGlassEnabled.current
     val glassBlur = LocalLiquidGlassBlur.current
     val backdrop = if (glassEnabled) LocalLiquidGlassBackdrop.current else null
-    val shape = RoundedCornerShape(28.dp)
+        val shape = RoundedCornerShape(28.dp)
     val surfaceBg = MaterialTheme.colorScheme.surfaceContainerHigh
 
     AnimatedVisibility(
@@ -99,7 +99,7 @@ internal fun ChatListMultiSelectBar(
                 bottom = ChatListBatchBarMetrics.BottomMargin
             )
     ) {
-        val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        val border = BorderStroke(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         if (backdrop != null) {
             val tint = surfaceBg.copy(alpha = 0.78f)
             // 玻璃分支不再套 Surface：Surface 的 elevation 阴影会被外层 clip 裁进 78% 透明
@@ -112,7 +112,7 @@ internal fun ChatListMultiSelectBar(
                         backdrop = backdrop,
                         shape = shape,
                         tint = tint,
-                        blurRadius = 10.dp * glassBlur,
+                        blurRadius = MaodouDesign.Spacing.compact * glassBlur,
                     )
                     .border(border, shape)
             ) {

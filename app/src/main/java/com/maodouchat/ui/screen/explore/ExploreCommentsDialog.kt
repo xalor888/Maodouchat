@@ -155,7 +155,7 @@ internal fun CommentsDialog(
                         // 评论列表：最大高度 50% 屏幕，小屏自动收缩
                         LazyColumn(
                             state = commentListState,
-                            modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 120.dp, max = 360.dp),
+                            modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 120.dp, max = MaodouDesign.Size.reminderMaxHeight),
                             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                         ) {
                             if (hasMore || isLoadingOlder) {

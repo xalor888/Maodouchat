@@ -43,7 +43,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
         onDismissRequest = onDismiss,
         title = stringResource(R.string.explore_likers_title),
         content = {
-            Box(Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 360.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 80.dp, max = MaodouDesign.Size.reminderMaxHeight)) {
                 when {
                     isLoading -> Box(Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.xl), contentAlignment = Alignment.Center) {
                         MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)

@@ -131,7 +131,7 @@ private fun QuickActionTile(
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         ),
         modifier = modifier
-            .defaultMinSize(minHeight = 52.dp)
+        .defaultMinSize(minHeight = MaodouDesign.Size.composerCardMinHeight)
             .clip(RoundedCornerShape(MaodouDesign.Radius.card))
             .clickable(onClick = onClick)
     ) {

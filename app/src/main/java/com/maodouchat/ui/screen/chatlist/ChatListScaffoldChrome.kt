@@ -185,7 +185,7 @@ internal fun ChatListTopBar(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .size(8.dp)
+        .size(8.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.error)
                         )

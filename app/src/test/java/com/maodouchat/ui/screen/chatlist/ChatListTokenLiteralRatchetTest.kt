@@ -25,9 +25,9 @@ class ChatListTokenLiteralRatchetTest {
             }
 
         // 口径：统计 chatlist/**/*.kt 中所有 numeric dp 出现次数（含注释行）；
-        // 2026-12-01 W64 收敛后实测为 35。
+        // 2026-12-01 W77 定稿后实测为 21（22 个单次使用 token 已退回字面量）。
         // This is an "only down" ratchet: the count must stay equal, and only a
         // future cleanup may lower it. Adding one literal turns this red.
-        assertEquals("chatlist 硬编码 dp 出现次数只许下调", 35, literalCount)
+        assertEquals("chatlist 硬编码 dp 出现次数只许下调", 21, literalCount)
     }
 }

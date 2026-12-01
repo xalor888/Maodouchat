@@ -218,7 +218,7 @@ internal fun ChatListFolderDialogs(
                         }
                         // 目标插入位指示线：拖拽经过时在对应行下方划线预览落点
                         if (dragFolder != null && previewTarget == index + 1 && previewTarget < sortedFolders.size) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.primary, thickness = 2.dp)
+        HorizontalDivider(color = MaterialTheme.colorScheme.primary, thickness = MaodouDesign.Stroke.actionIndicator)
                         }
                     }
                 }

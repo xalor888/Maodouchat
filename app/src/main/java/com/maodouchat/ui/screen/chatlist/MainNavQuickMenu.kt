@@ -131,7 +131,7 @@ internal fun TabQuickMenuOverlay(
                     backdrop = backdrop,
                     shape = shape,
                     tint = overlay,
-                    blurRadius = 12.dp * glassBlur,
+        blurRadius = MaodouDesign.Elevation.dialog * glassBlur,
                 )
             } else {
                 Modifier
@@ -139,13 +139,13 @@ internal fun TabQuickMenuOverlay(
             Surface(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = MaodouDesign.Spacing.xl, vertical = 96.dp)
-                    .widthIn(min = 220.dp, max = 300.dp)
+        .padding(horizontal = MaodouDesign.Spacing.xl, vertical = 96.dp)
+        .widthIn(min = 220.dp, max = 300.dp)
                     .clip(shape)
                     .then(glassModifier),
                 shape = shape,
                 color = if (backdrop != null) Color.Transparent else surfaceBg,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        border = BorderStroke(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                 tonalElevation = MaodouDesign.Elevation.floating,
                 shadowElevation = MaodouDesign.Elevation.dialog
             ) {
@@ -156,7 +156,7 @@ internal fun TabQuickMenuOverlay(
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                                 .clickable { onAction(item.target) }
-                                .padding(horizontal = 18.dp, vertical = MaodouDesign.Spacing.md),
+        .padding(horizontal = 18.dp, vertical = MaodouDesign.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.rowGutter)
                         ) {
@@ -175,7 +175,7 @@ internal fun TabQuickMenuOverlay(
                         if (index < actions.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg),
-                                thickness = 0.5.dp,
+        thickness = MaodouDesign.Stroke.hairline,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                             )
                         }

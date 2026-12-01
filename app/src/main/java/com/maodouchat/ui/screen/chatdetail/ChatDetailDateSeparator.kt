@@ -37,7 +37,7 @@ internal fun DateSeparatorCapsule(label: String, modifier: Modifier = Modifier) 
         modifier = modifier
             .widthIn(max = MaodouDesign.Size.chatActionMaxWidth)
             .background(dateSeparatorBackgroundColor(palette), RoundedCornerShape(percent = 50))
-            .padding(horizontal = MaodouDesign.Spacing.md, vertical = 5.dp)
+        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.hairline)
     )
 }
 

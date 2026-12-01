@@ -58,6 +58,8 @@ object MaodouDesign {
         val tinyGap: Dp = 4.dp
         val cardPaddingHorizontal: Dp = 16.dp
         val cardPaddingVertical: Dp = 12.dp
+        /** 9dp 紧凑内容行内边距：AI 输入条与通知列表卡片上下留白。来源：chatdetail 1 处 + chatlist 2 处。 */
+        val contentRowInset: Dp = 9.dp
     }
 
     object Radius {
@@ -118,6 +120,8 @@ object MaodouDesign {
     }
 
     object Size {
+        /** 236dp QR 码边长：我的二维码页主码与占位码。来源：contacts 2 处 .size(236.dp)。 */
+        val qrCode: Dp = 236.dp
         val topBarHeight: Dp = 64.dp
         val topBarCollapsedHeight: Dp = 56.dp
         val bottomBarHeight: Dp = 64.dp
@@ -172,6 +176,8 @@ object MaodouDesign {
         val composerIcon: Dp = 26.dp
         /** 48dp 表情/贴纸格：表情与贴纸面板每行 6 格的固定格子边长，同时就是该格的触摸目标。来源：chatdetail 3 个文件各 1 处。 */
         val expressionCell: Dp = 48.dp
+        /** 52dp 快捷发布卡最小高度。来源：explore 1 处 defaultMinSize；contacts 1 处同用途同值。 */
+        val composerCardMinHeight: Dp = 52.dp
         val emptyIcon: Dp = 64.dp
         /** 13dp 会话行内指示图标：置顶钉、身份变更与草稿提示。来源：chatlist 2 处。 */
         val chatPinIcon: Dp = 13.dp
@@ -195,6 +201,8 @@ object MaodouDesign {
         val themeBubbleMaxWidth: Dp = 240.dp
         /** 310dp AI 消息气泡最大宽度：助手/用户流式与已完成气泡共用。来源：ui/screen/ai 2 处 widthIn。 */
         val agentMessageMaxWidth: Dp = 310.dp
+        /** 15dp 紧凑任务图标：AI 任务行的人物与时间图标。来源：chatdetail 2 处 .size(15.dp)。 */
+        val compactActionIcon: Dp = 15.dp
     }
 
     object Elevation {

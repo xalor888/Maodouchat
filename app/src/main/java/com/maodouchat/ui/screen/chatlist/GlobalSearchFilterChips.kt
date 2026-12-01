@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.ui.theme.MaodouDesign
+import androidx.compose.ui.unit.dp
 
 /**
  * 全局搜索类型筛选（D9 空态修复的配套 MD3 收敛）。

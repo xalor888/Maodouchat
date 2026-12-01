@@ -55,6 +55,7 @@ import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.ShimmerContactRow
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.util.ChromePreferences
 import kotlinx.coroutines.delay
@@ -79,7 +80,7 @@ fun ContactsScreen(
     val liquidGlass = LocalLiquidGlassEnabled.current
     val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
     val floatingDock = liquidGlass && floatingDockOn
-    val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else 84.dp
+    val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else MaodouDesign.Spacing.bottomBarClearance
 
     var showGroupDialog by remember { mutableStateOf(false) }
     var showChannelDialog by remember { mutableStateOf(false) }
@@ -88,7 +89,6 @@ fun ContactsScreen(
     var contactActionTarget by remember { mutableStateOf<User?>(null) }
     var blockContactTarget by remember { mutableStateOf<User?>(null) }
     var friendRequestTarget by remember { mutableStateOf<User?>(null) }
-
     var handledRequestIds by remember { mutableStateOf(setOf<String>()) }
     var handledInviteIds by remember { mutableStateOf(setOf<String>()) }
 

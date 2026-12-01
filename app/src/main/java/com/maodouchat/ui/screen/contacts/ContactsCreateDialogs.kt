@@ -100,7 +100,7 @@ internal fun NewGroupDialog(
                         modifier = Modifier.padding(vertical = MaodouDesign.Spacing.md)
                     )
                 } else {
-                    LazyColumn(modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 160.dp, max = 360.dp)) {
+                    LazyColumn(modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = MaodouDesign.Size.videoBubbleHeight, max = MaodouDesign.Size.reminderMaxHeight)) {
                         items(filteredContacts, key = { it.id }, contentType = { "member_candidate" }) { user ->
                             val selected = user.id in selectedIds
                             Row(
@@ -198,7 +198,7 @@ internal fun NewChannelDialog(
                         modifier = Modifier.padding(vertical = MaodouDesign.Spacing.md)
                     )
                 } else {
-                    LazyColumn(modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 160.dp, max = 360.dp)) {
+                    LazyColumn(modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = MaodouDesign.Size.videoBubbleHeight, max = MaodouDesign.Size.reminderMaxHeight)) {
                         items(filteredContacts, key = { it.id }, contentType = { "channel_candidate" }) { user ->
                             val selected = user.id in selectedIds
                             Row(

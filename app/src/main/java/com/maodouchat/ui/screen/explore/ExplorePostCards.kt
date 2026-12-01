@@ -85,7 +85,7 @@ internal fun PostCard(
     Surface(
         shape = MaodouDesign.DesignShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(MaodouDesign.Stroke.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
         tonalElevation = MaodouDesign.Elevation.subtle,
         modifier = modifier.fillMaxWidth()
     ) {

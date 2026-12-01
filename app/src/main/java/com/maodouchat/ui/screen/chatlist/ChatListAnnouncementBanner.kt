@@ -52,7 +52,7 @@ internal fun ChatListAnnouncementBanner(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .heightIn(max = 320.dp)
+        .heightIn(max = 320.dp)
                             .verticalScroll(rememberScrollState())
                     )
                 }

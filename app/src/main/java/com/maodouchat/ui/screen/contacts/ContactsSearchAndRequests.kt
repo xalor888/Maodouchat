@@ -135,7 +135,7 @@ internal fun SearchResultList(
                     HorizontalDivider(
                         thickness = MaodouDesign.Stroke.hairline,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                        modifier = Modifier.padding(start = 76.dp)
+        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart)
                     )
                 }
             }
@@ -327,7 +327,7 @@ internal fun GroupInviteRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+        .size(44.dp)
                     .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center

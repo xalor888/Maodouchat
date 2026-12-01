@@ -164,7 +164,7 @@ fun MyQrCodeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.isLoading) {
-                Box(modifier = Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
                 return@Column
@@ -234,10 +234,10 @@ fun MyQrCodeScreen(
                                     bitmap = qrBitmap.asImageBitmap(),
                                     contentDescription = stringResource(R.string.profile_my_qr),
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(236.dp)
+                                    modifier = Modifier.size(MaodouDesign.Size.qrCode)
                                 )
                             } else {
-                                Box(modifier = Modifier.size(236.dp), contentAlignment = Alignment.Center) {
+                                Box(modifier = Modifier.size(MaodouDesign.Size.qrCode), contentAlignment = Alignment.Center) {
                                     Text(
                                         state.errorMessage ?: stringResource(R.string.contacts_qr_generation_failed),
                                         color = MaterialTheme.colorScheme.error

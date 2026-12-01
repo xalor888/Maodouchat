@@ -232,7 +232,7 @@ fun GroupEditAvatar(
                 isUploadingAvatar -> CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = MaodouDesign.Elevation.card,
-                    modifier = Modifier.size(30.dp)
+        modifier = Modifier.size(MaodouDesign.Size.actionButton)
                 )
                 canChangeAvatar -> Icon(
                     Icons.Outlined.CameraAlt,
