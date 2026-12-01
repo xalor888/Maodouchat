@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.MaodouDimens
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 登录页「高级」折叠区：服务器地址入口。
@@ -59,20 +60,20 @@ internal fun LoginAdvancedServer(
         TextButton(
             onClick = { expanded = !expanded },
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = MaodouDesign.Size.minTouchTarget)
                 .semantics {
                     contentDescription = collapseOrExpandLabel
                 }
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
             ) {
                 Icon(
                     Icons.Outlined.Dns,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(end = 2.dp)
+                    modifier = Modifier.padding(end = MaodouDesign.Spacing.xxs)
                 )
                 Text(
                     stringResource(R.string.login_advanced),
@@ -98,8 +99,11 @@ internal fun LoginAdvancedServer(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.padding(
+                        horizontal = MaodouDesign.Spacing.lg,
+                        vertical = MaodouDesign.Spacing.md
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
                 ) {
                     Text(
                         stringResource(R.string.login_advanced_server),
@@ -115,7 +119,7 @@ internal fun LoginAdvancedServer(
                     )
                     TextButton(
                         onClick = onOpenServer,
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = MaodouDesign.Size.minTouchTarget)
                     ) {
                         Text(
                             stringResource(R.string.login_advanced_switch_server),

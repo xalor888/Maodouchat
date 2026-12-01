@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 登录 / 注册 / 找回密码三 tab。注册 tab 在服务器关闭注册时弹 Toast 拦截。
 // onClick 不是 composable 作用域，只能用 context.getString 取文案（与原 LoginScreen 同一处压制）。
@@ -42,15 +43,17 @@ internal fun LoginTabRow(
             PrimaryIndicator(
                 modifier = Modifier.tabIndicatorOffset(selectedTab, matchContentSize = false),
                 color = MaterialTheme.colorScheme.primary,
-                height = 2.dp,
+                height = MaodouDesign.Stroke.actionIndicator,
             )
         },
-        divider = { HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant) },
+        divider = {
+            HorizontalDivider(thickness = MaodouDesign.Stroke.thin, color = MaterialTheme.colorScheme.outlineVariant)
+        },
         modifier = Modifier
-            .padding(bottom = 24.dp)
+            .padding(bottom = MaodouDesign.Spacing.xl)
             .graphicsLayer {
                 alpha = enterProgress
-                translationY = if (animationsEnabled) (1f - enterProgress) * 8.dp.toPx() else 0f
+                translationY = if (animationsEnabled) (1f - enterProgress) * MaodouDesign.Spacing.sm.toPx() else 0f
             }
     ) {
         Tab(selected = selectedTab == 0, onClick = { onTabSelected(0) },

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 // 登录页顶部：logo / 品牌名 / 副标题 / 服务器状态横幅
 @Composable
@@ -43,28 +44,28 @@ internal fun LoginHeader(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(96.dp)
+            .size(MaodouDesign.Size.floatingBottomBarClearance)
             .graphicsLayer {
                 alpha = enterProgress
                 translationY = if (animationsEnabled) {
-                    floatY.dp.toPx() + (1f - enterProgress) * 16.dp.toPx()
+                    floatY.dp.toPx() + (1f - enterProgress) * MaodouDesign.Spacing.lg.toPx()
                 } else 0f
                 scaleX = if (animationsEnabled) 0.94f + (0.06f * enterProgress) else 1f
                 scaleY = if (animationsEnabled) 0.94f + (0.06f * enterProgress) else 1f
             }
-            .shadow(2.dp, CircleShape)
+            .shadow(MaodouDesign.Elevation.card, CircleShape)
             .background(MaterialTheme.colorScheme.surface, CircleShape)
             // 9.248：硬编码浅灰边框在深色模式下生硬——改主题 token 自动适配
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .border(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant, CircleShape)
     ) {
         Image(
             painter = painterResource(R.drawable.logo),
             contentDescription = stringResource(R.string.app_name),
-            modifier = Modifier.size(72.dp)
+            modifier = Modifier.size(MaodouDesign.Size.lockAvatar)
         )
     }
 
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl))
 
     // Brand
     Text(
@@ -73,11 +74,11 @@ internal fun LoginHeader(
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.graphicsLayer {
             alpha = enterProgress
-            translationY = if (animationsEnabled) (1f - enterProgress) * 12.dp.toPx() else 0f
+            translationY = if (animationsEnabled) (1f - enterProgress) * MaodouDesign.Spacing.md.toPx() else 0f
         }.semantics { heading() }
     )
 
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
 
     // Subtitle
     Text(
@@ -86,10 +87,10 @@ internal fun LoginHeader(
         color = LocalChatPalette.current.textSecondary,
         textAlign = TextAlign.Center,
         modifier = Modifier
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = MaodouDesign.Spacing.md)
             .graphicsLayer {
                 alpha = enterProgress
-                translationY = if (animationsEnabled) (1f - enterProgress) * 10.dp.toPx() else 0f
+                translationY = if (animationsEnabled) (1f - enterProgress) * MaodouDesign.Spacing.compact.toPx() else 0f
             }
     )
 
@@ -104,7 +105,7 @@ internal fun LoginHeader(
         else -> serverInviteHint
     }
     if (serverBanner != null) {
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
         Text(
             text = serverBanner,
             style = MaterialTheme.typography.bodySmall,
@@ -112,7 +113,7 @@ internal fun LoginHeader(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = MaodouDesign.Spacing.xl)
                 .graphicsLayer { alpha = enterProgress }
         )
     }
