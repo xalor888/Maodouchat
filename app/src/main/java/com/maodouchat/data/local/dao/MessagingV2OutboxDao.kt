@@ -45,6 +45,14 @@ interface MessagingV2OutboxDao {
                   'RETRY_PREPARE', 'RETRY_SEND'
                 )
                 AND older.rowid < candidate.rowid
+                -- 只有正在处理（PREPARING/SENDING）或已到点可发的前行才阻塞后续。
+                -- 处在退避等待（nextAttemptAt > :now）的前行此刻发不出去，若也算阻塞，
+                -- 同会话后面的消息会被它拖满一个退避周期（最长 15 分钟等待设备），
+                -- W85 实测「6 条积压 23 分钟只有 1 条进入终态」就是这个队头阻塞。
+                AND (
+                  older.state IN ('PREPARING', 'SENDING')
+                  OR older.nextAttemptAt <= :now
+                )
             )
           )
         ORDER BY CASE
