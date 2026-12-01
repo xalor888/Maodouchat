@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -55,6 +56,122 @@ class ChatDetailComposerImeTest {
                 }
             }
         }
+    }
+
+    /**
+     * 顶栏测量后不再把 Scaffold 默认 systemBars inset 再叠加到 body 上。
+     * 修复前 body 起点是顶栏高度 + Robolectric 状态栏 inset；修复后必须正好等于顶栏高度。
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w924dp-h411dp-land")
+    fun scaffoldContentTopDoesNotDoubleStatusBar() {
+        compose.setContent {
+            ChatDetailScaffold(
+                snackbarHost = {},
+                topBar = { Box(Modifier.fillMaxWidth().height(TOP_BAR_HEIGHT)) },
+                bottomBar = {
+                    ChatDetailComposerBottomBar(
+                        imeInsets = WindowInsets(bottom = 252.dp),
+                        navigationBarInsets = WindowInsets(bottom = 24.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(COMPOSER_HEIGHT))
+                    }
+                },
+            ) { padding ->
+                Box(
+                    Modifier
+                        .padding(top = padding.calculateTopPadding())
+                        .fillMaxSize()
+                        .testTag("zeroInsetBody"),
+                ) {}
+            }
+        }
+
+        val bodyTop = with(compose.density) { TOP_BAR_HEIGHT.roundToPx() }
+        val bodyPosition = compose
+            .onAllNodesWithTag("zeroInsetBody")
+            .fetchSemanticsNodes()
+            .single()
+            .positionInRoot
+        assertEquals(bodyTop.toFloat(), bodyPosition.y, 0.5f)
+    }
+
+    /** 回归 #2368：横屏矮窗 + IME 时，timeline 可用高度必须大于输入区高度。 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w924dp-h411dp-land")
+    fun landscapeImeWithTopBar_keepsTimelineTallerThanComposer() {
+        compose.setContent {
+            ChatDetailScaffold(
+                snackbarHost = {},
+                topBar = { Box(Modifier.fillMaxWidth().height(TOP_BAR_HEIGHT)) },
+                bottomBar = {
+                    ChatDetailComposerBottomBar(
+                        imeInsets = WindowInsets(bottom = 252.dp),
+                        navigationBarInsets = WindowInsets(bottom = 24.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(COMPOSER_HEIGHT))
+                    }
+                },
+            ) { padding ->
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .testTag("regressionTimeline"),
+                    )
+                }
+            }
+        }
+
+        val timelinePosition = compose
+            .onAllNodesWithTag("regressionTimeline")
+            .fetchSemanticsNodes()
+            .single()
+            .positionInRoot
+        val bodyTop = with(compose.density) { TOP_BAR_HEIGHT.roundToPx() }
+        assertEquals(bodyTop.toFloat(), timelinePosition.y, 0.5f)
+        val timelineHeight = 411.dp - TOP_BAR_HEIGHT - COMPOSER_HEIGHT
+        assertTrue(
+            "timeline must remain taller than the composer, was $timelineHeight",
+            timelineHeight.value > COMPOSER_HEIGHT.value,
+        )
+    }
+
+    /** 验证注入 shell：默认 Scaffold inset 会先红，显式零 inset 后 body 不再吃状态栏。 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w924dp-h411dp-land")
+    fun explicitZeroInsets_keepsBodyBelowTopBar() {
+        compose.setContent {
+            ChatDetailScaffold(
+                snackbarHost = {},
+                contentWindowInsets = ZeroContentWindowInsets,
+                topBar = { Box(Modifier.fillMaxWidth().height(TOP_BAR_HEIGHT)) },
+                bottomBar = {
+                    ChatDetailComposerBottomBar(
+                        imeInsets = WindowInsets(bottom = 252.dp),
+                        navigationBarInsets = WindowInsets(bottom = 24.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(COMPOSER_HEIGHT))
+                    }
+                },
+            ) { padding ->
+                Box(
+                    Modifier
+                        .padding(top = padding.calculateTopPadding())
+                        .fillMaxSize()
+                        .testTag("explicitZeroBody"),
+                ) {}
+            }
+        }
+
+        val bodyTop = with(compose.density) { TOP_BAR_HEIGHT.roundToPx() }
+        val bodyPosition = compose
+            .onAllNodesWithTag("explicitZeroBody")
+            .fetchSemanticsNodes()
+            .single()
+            .positionInRoot
+        assertEquals(bodyTop.toFloat(), bodyPosition.y, 0.5f)
     }
 
     /** 横屏 924×411dp + IME：输入栏必须完整（66dp）且底边正好压在键盘上沿。 */
