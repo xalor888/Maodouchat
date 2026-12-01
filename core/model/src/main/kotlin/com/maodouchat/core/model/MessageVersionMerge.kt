@@ -91,8 +91,17 @@ fun looksLikeDecryptFailurePlaceholder(content: String): Boolean {
     return DecryptPlaceholderPolicy.isPlaceholder(content)
 }
 
+/**
+ * 送达状态合并：FAILED 是本地终态 side-channel，方向与
+ * MessagePersistencePolicy.mergeDeliveryStatusForPersistence 一致。
+ * - FAILED 只在对方仍是 SENDING 时胜出：outbox 放弃后 UI 必须立刻从转圈变成失败；
+ * - 对方已是 SENT/DELIVERED/READ 时以服务端权威状态为准（canAdvanceTo 的 8.45：
+ *   权威帧可以救回本地失败），失败不得覆盖成功。
+ */
 fun higherDeliveryStatus(a: MessageStatus, b: MessageStatus): MessageStatus {
+    if (b == MessageStatus.FAILED) {
+        return if (a == MessageStatus.SENDING) MessageStatus.FAILED else a
+    }
     if (a == MessageStatus.FAILED) return b
-    if (b == MessageStatus.FAILED) return a
     return if (a.deliveryRank() >= b.deliveryRank()) a else b
 }

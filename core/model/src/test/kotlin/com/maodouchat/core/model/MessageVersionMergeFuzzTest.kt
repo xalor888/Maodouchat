@@ -10,7 +10,9 @@ import kotlin.test.assertEquals
  * re-derivation of the merge rules, not a copy of the fold:
  * - a REVOKED version always wins outright (the last REVOKED in sequence);
  * - otherwise starred/reactions/editedAt come from the max-edit version
- *   (ties go to the later version), status is the highest non-FAILED rank;
+ *   (ties go to the later version), status follows the merge ladder where
+ *   FAILED sits between SENDING and SENT (terminal local failure beats
+ *   "still sending" but never beats a successful server state);
  * - content follows a state machine over (acc class, candidate class, edit
  *   comparison): readable beats encrypted/failure outright, and the running
  *   max edit — not the content winner's own editedAt — decides the
@@ -76,6 +78,19 @@ class MessageVersionMergeFuzzTest {
         return if (cmp >= 0) cand else acc
     }
 
+    // 合并阶梯的独立编码（见 higherDeliveryStatus）：候选 FAILED 只在对手仍是
+    // SENDING 时胜出；其余情况成功态压过 FAILED；同梯级取候选（incoming 权威）。
+    private fun mergeStatusStep(current: MessageStatus, candidate: MessageStatus): MessageStatus = when {
+        candidate == MessageStatus.FAILED && current == MessageStatus.SENDING -> MessageStatus.FAILED
+        candidate == MessageStatus.FAILED -> current
+        current == MessageStatus.FAILED -> candidate
+        current.deliveryRank() >= candidate.deliveryRank() -> current
+        else -> candidate
+    }
+
+    private fun mergeStatus(versions: List<Message>): MessageStatus =
+        versions.drop(1).fold(versions.first().status) { acc, v -> mergeStatusStep(acc, v.status) }
+
     private fun expectedOne(versions: List<Message>): Message {
         val revoked = versions.lastOrNull { it.type == MessageType.REVOKED }
         if (revoked != null) return revoked
@@ -87,9 +102,7 @@ class MessageVersionMergeFuzzTest {
             contentWinner = contentNext(contentWinner, v, runEdit)
             runEdit = maxOf(runEdit, v.editedAt ?: Long.MIN_VALUE)
         }
-        val nonFailed = versions.map { it.status }.filter { it != MessageStatus.FAILED }
-        val status = if (nonFailed.isEmpty()) MessageStatus.FAILED
-        else nonFailed.maxBy { it.deliveryRank() }
+        val status = mergeStatus(versions)
         return contentWinner.copy(
             editedAt = if (versions.all { it.editedAt == null }) null else maxEdit,
             starred = editWinner.starred,
@@ -265,9 +278,7 @@ class MessageVersionMergeFuzzTest {
                 assertEquals(if (versions.all { it.editedAt == null }) null else maxEdit, m.editedAt)
                 assertEquals(editWinner.starred, m.starred)
                 assertEquals(editWinner.reactions, m.reactions)
-                val nonFailed = versions.map { it.status }.filter { it != MessageStatus.FAILED }
-                val expectedStatus = if (nonFailed.isEmpty()) MessageStatus.FAILED
-                else nonFailed.maxBy { it.deliveryRank() }
+                val expectedStatus = mergeStatus(versions)
                 assertEquals(expectedStatus, m.status)
             }
         }

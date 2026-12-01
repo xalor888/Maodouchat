@@ -43,8 +43,10 @@ internal fun deliveryRankOracle164(status: MessageStatus): Int = when (status) {
 }
 
 internal fun higherDeliveryOracle164(a: MessageStatus, b: MessageStatus): MessageStatus {
+    if (b == MessageStatus.FAILED) {
+        return if (a == MessageStatus.SENDING) MessageStatus.FAILED else a
+    }
     if (a == MessageStatus.FAILED) return b
-    if (b == MessageStatus.FAILED) return a
     return if (deliveryRankOracle164(a) >= deliveryRankOracle164(b)) a else b
 }
 
@@ -178,8 +180,11 @@ class MessageStatusFuzzTest {
         for (a in all) {
             for (b in all) {
                 val expected = when {
-                    a == MessageStatus.FAILED -> b
+                    // 候选 FAILED 只在对手仍是 SENDING 时胜出（outbox 放弃的终态）；
+                    // 候选 SENDING 永远可以从 FAILED 恢复（重试路径）。
+                    b == MessageStatus.FAILED && a == MessageStatus.SENDING -> MessageStatus.FAILED
                     b == MessageStatus.FAILED -> a
+                    a == MessageStatus.FAILED -> b
                     ranks.getValue(a) >= ranks.getValue(b) -> a
                     else -> b
                 }

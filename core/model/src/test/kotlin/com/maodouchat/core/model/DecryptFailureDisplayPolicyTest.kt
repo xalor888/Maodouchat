@@ -356,12 +356,14 @@ class DecryptFailureDisplayPolicyTest {
     }
 
     @Test
-    fun `failed never beats sending in either order`() {
+    fun `terminal FAILED replaces stale sending but retry sending recovers from FAILED`() {
         val failed = message("m1", "hello").copy(status = MessageStatus.FAILED)
         val sending = message("m1", "hello").copy(status = MessageStatus.SENDING)
 
+        // 重试路径：DB 重新写入 SENDING，不能被旧 FAILED 钉回失败。
         assertEquals(MessageStatus.SENDING, mergeMessageVersions(listOf(failed), listOf(sending)).single().status)
-        assertEquals(MessageStatus.SENDING, mergeMessageVersions(listOf(sending), listOf(failed)).single().status)
+        // outbox 放弃路径：DB 落 FAILED，必须能覆盖本地乐观 SENDING，否则聊天详情永久转圈。
+        assertEquals(MessageStatus.FAILED, mergeMessageVersions(listOf(sending), listOf(failed)).single().status)
     }
 
     @Test
