@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -138,43 +139,43 @@ fun ChatListScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutTier = rememberChatListLayoutTier()
     val windowWidthDp = rememberChatListWindowWidthDp()
-
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 宽屏（Medium/Expanded）外壳改用左侧 rail，底部没有 tab 栏；此时列表也不再占满整窗。
         // 列表若仍占满整窗（rail 尚未落地的主壳），底部仍有 tab 栏要避让。
         val listSpansWholeWindow =
             maxWidth.value >= windowWidthDp - ChatListLayoutTierThresholds.FULL_BLEED_TOLERANCE_DP
         val bottomBarOverlays = bottomBarOverlaysChatList(layoutTier, listSpansWholeWindow)
-
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            ChatListTopBar(
-                state = state, viewModel = viewModel, liquidGlass = liquidGlass, notifUnread = notifUnread,
-                showCreateMenu = showCreateMenu, showBatchDeleteConfirm = showBatchDeleteConfirm,
-                showThirdPartyServerDialog = showThirdPartyServerDialog,
-                onShowCreateMenuChange = { showCreateMenu = it },
-                onShowBatchDeleteConfirmChange = { showBatchDeleteConfirm = it },
-                onShowThirdPartyServerDialogChange = { showThirdPartyServerDialog = it },
-                onNavigateToTab = onNavigateToTab, onOpenGlobalSearch = onOpenGlobalSearch,
-                onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan, scrollBehavior = scrollBehavior
-            )
-        },
-        containerColor = if (liquidGlass) Color.Transparent else MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            ChatListFab(
-                state = state, viewModel = viewModel, liquidGlass = liquidGlass, notifUnread = notifUnread,
-                bottomBarOverlays = bottomBarOverlays,
-                showCreateMenu = showCreateMenu, showBatchDeleteConfirm = showBatchDeleteConfirm,
-                showThirdPartyServerDialog = showThirdPartyServerDialog,
-                onShowCreateMenuChange = { showCreateMenu = it },
-                onShowBatchDeleteConfirmChange = { showBatchDeleteConfirm = it },
-                onShowThirdPartyServerDialogChange = { showThirdPartyServerDialog = it },
-                onNavigateToTab = onNavigateToTab, onOpenGlobalSearch = onOpenGlobalSearch,
-                onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan
-            )
-        },
+            // 顶栏消费状态栏，Scaffold 不再重复计入 systemBars。
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                ChatListTopBar(
+                    state = state, viewModel = viewModel, liquidGlass = liquidGlass, notifUnread = notifUnread,
+                    showCreateMenu = showCreateMenu, showBatchDeleteConfirm = showBatchDeleteConfirm,
+                    showThirdPartyServerDialog = showThirdPartyServerDialog,
+                    onShowCreateMenuChange = { showCreateMenu = it },
+                    onShowBatchDeleteConfirmChange = { showBatchDeleteConfirm = it },
+                    onShowThirdPartyServerDialogChange = { showThirdPartyServerDialog = it },
+                    onNavigateToTab = onNavigateToTab, onOpenGlobalSearch = onOpenGlobalSearch,
+                    onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan, scrollBehavior = scrollBehavior
+                )
+            },
+            containerColor = if (liquidGlass) Color.Transparent else MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbar) },
+            floatingActionButton = {
+                ChatListFab(
+                    state = state, viewModel = viewModel, liquidGlass = liquidGlass, notifUnread = notifUnread,
+                    bottomBarOverlays = bottomBarOverlays,
+                    showCreateMenu = showCreateMenu, showBatchDeleteConfirm = showBatchDeleteConfirm,
+                    showThirdPartyServerDialog = showThirdPartyServerDialog,
+                    onShowCreateMenuChange = { showCreateMenu = it },
+                    onShowBatchDeleteConfirmChange = { showBatchDeleteConfirm = it },
+                    onShowThirdPartyServerDialogChange = { showThirdPartyServerDialog = it },
+                    onNavigateToTab = onNavigateToTab, onOpenGlobalSearch = onOpenGlobalSearch,
+                    onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan
+                )
+            },
         ) { padding ->
             ChatListContent(
                 paddingValues = padding,
@@ -207,7 +208,6 @@ fun ChatListScreen(
                 scrollToTopTrigger = scrollToTopTrigger
             )
         }
-
         ChatListBatchActions(
             state = state,
             viewModel = viewModel,

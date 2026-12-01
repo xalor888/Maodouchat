@@ -43,8 +43,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,6 +117,7 @@ internal fun ChatListContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(top = paddingValues.calculateTopPadding())
+            .testTag("chatListBody")
     ) {
         val bannerText = publicBanner ?: state.realtimeBanner
         AnimatedVisibility(visible = !bannerText.isNullOrBlank(), enter = fadeIn(), exit = fadeOut()) {
@@ -163,7 +165,7 @@ internal fun ChatListContent(
                 focusRequester = searchFocusRequester,
                 useGlass = false,
                 onFocusChange = { focused -> if (focused) inlineSearchOpen = true },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("chatListSearchInput")
             )
             AnimatedVisibility(visible = isSearchActive) {
                 MaodouButton(
