@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
+import com.maodouchat.ui.theme.MaodouDesign
 import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -156,7 +157,7 @@ fun PublicProfileScreen(
             when {
                 loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, color = MaterialTheme.colorScheme.primary, sweep = 360f)
+                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, color = MaterialTheme.colorScheme.primary, sweep = 360f)
                     }
                 }
                 error != null -> {
@@ -205,14 +206,14 @@ private fun ProfileErrorView(error: String, onRetry: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("😿", fontSize = 48.sp)
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
             Text(
                 error,
                 style = MaterialTheme.typography.bodyLarge,
                 color = LocalChatPalette.current.textSecondary,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             MaodouButton(onClick = onRetry, style = MaodouButtonStyle.Outlined) {
                 Text(stringResource(R.string.public_profile_retry))
             }
@@ -231,10 +232,10 @@ private fun ProfileContentView(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(MaodouDesign.Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
 
         // 头像
         Box(
@@ -263,7 +264,7 @@ private fun ProfileContentView(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
 
         // 用户名
         profile.username?.let { uname ->
@@ -273,7 +274,7 @@ private fun ProfileContentView(
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
         }
 
         // 名称
@@ -285,7 +286,7 @@ private fun ProfileContentView(
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
 
         // 状态
         if (profile.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(profile.status) != stringResource(R.string.chat_online)) {
@@ -295,7 +296,7 @@ private fun ProfileContentView(
                 color = LocalChatPalette.current.textSecondary,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
         }
 
         // 在线状态
@@ -310,44 +311,44 @@ private fun ProfileContentView(
             color = if (profile.isOnline) MaterialTheme.colorScheme.primary else TextHint
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl))
         HorizontalDivider()
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl))
 
         // 操作按钮
         MaodouButton(
             onClick = onStartChat,
             style = MaodouButtonStyle.Filled,
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+            modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.listRowMinHeight)
         ) {
-            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Text(stringResource(R.string.public_profile_start_chat), fontWeight = FontWeight.SemiBold)
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
         ) {
             MaodouButton(
                 onClick = onCopyLink,
                 style = MaodouButtonStyle.Outlined,
-                modifier = Modifier.weight(1f).height(44.dp)
+                modifier = Modifier.weight(1f).height(MaodouDesign.Size.composerButton)
             ) {
-                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(4.dp))
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                 Text(stringResource(R.string.public_profile_copy_link), fontSize = 13.sp)
             }
 
             MaodouButton(
                 onClick = onShare,
                 style = MaodouButtonStyle.Outlined,
-                modifier = Modifier.weight(1f).height(44.dp)
+                modifier = Modifier.weight(1f).height(MaodouDesign.Size.composerButton)
             ) {
-                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(4.dp))
+                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                 Text(stringResource(R.string.public_profile_share), fontSize = 13.sp)
             }
         }

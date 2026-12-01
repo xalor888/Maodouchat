@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,19 +56,19 @@ internal fun NearbyItem(person: NearbyPerson, onClick: () -> Unit) {
         shape = MaodouDesign.DesignShapes.card,
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
-        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(MaodouDesign.Spacing.rowGutter), verticalAlignment = Alignment.CenterVertically) {
             Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.MD, isOnline = user.isOnline)
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(user.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                 Text(
                     text = distanceText,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (user.isOnline) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary
                 )
                 if (updatedText != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                     Text(
                         text = updatedText,
                         style = MaterialTheme.typography.labelSmall,
@@ -76,7 +76,7 @@ internal fun NearbyItem(person: NearbyPerson, onClick: () -> Unit) {
                     )
                 }
             }
-            Icon(Icons.Outlined.NearMe, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.NearMe, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
         }
     }
 }

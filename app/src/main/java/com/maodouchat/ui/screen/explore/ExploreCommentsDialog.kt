@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,16 +119,16 @@ internal fun CommentsDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)) {
             Text(
                 stringResource(R.string.explore_comments_count, comments.size),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier.padding(bottom = MaodouDesign.Spacing.md)
             )
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
                 if (isLoading && comments.isEmpty()) {
                     Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
+                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
                     }
                 } else if (comments.isEmpty()) {
                     Text(stringResource(R.string.explore_no_comments), color = LocalChatPalette.current.textSecondary)
@@ -156,7 +156,7 @@ internal fun CommentsDialog(
                         LazyColumn(
                             state = commentListState,
                             modifier = Modifier.fillMaxHeight(0.5f).heightIn(min = 120.dp, max = 360.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                         ) {
                             if (hasMore || isLoadingOlder) {
                                 item(key = "older_comments", contentType = "loading") {
@@ -167,8 +167,8 @@ internal fun CommentsDialog(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         if (isLoadingOlder) {
-                                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
-                                            Spacer(Modifier.width(8.dp))
+                                            MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
+                                            Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                         }
                                         Text(
                                             stringResource(
@@ -189,7 +189,7 @@ internal fun CommentsDialog(
                                         isOnline = comment.author.isOnline,
                                         modifier = Modifier.clickable { onOpenAuthor(comment.author.id) }
                                     )
-                                    Spacer(Modifier.width(8.dp))
+                                    Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                     Column(modifier = Modifier.weight(1f)) {
                                         // 1.199：作者名 + 楼主徽章同行显示
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -203,12 +203,12 @@ internal fun CommentsDialog(
                                             )
                                             // 1.199：楼主徽章（评论者即动态作者）
                                             if (!postAuthorId.isNullOrBlank() && comment.author.id == postAuthorId) {
-                                                Spacer(Modifier.width(4.dp))
+                                                Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(4.dp))
                                                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                                        .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Elevation.subtle)
                                                 ) {
                                                     Text(
                                                         stringResource(R.string.explore_comment_author_badge),
@@ -235,7 +235,7 @@ internal fun CommentsDialog(
                                                                 }
                                                             }
                                                         }
-                                                        .padding(vertical = 1.dp)
+                                                        .padding(vertical = MaodouDesign.Elevation.subtle)
                                                 )
                                             }
                                         }
@@ -253,7 +253,7 @@ internal fun CommentsDialog(
                                     // 1.00：删除自己的评论 + 1.52：评论点赞
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         if (comment.author.id == currentUserId) {
-                                            IconButton(onClick = { onDeleteComment(comment) }, modifier = Modifier.size(28.dp)) {
+                                            IconButton(onClick = { onDeleteComment(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                                                 Icon(
                                                     Icons.Outlined.Delete,
                                                     contentDescription = stringResource(R.string.explore_delete_comment),
@@ -262,7 +262,7 @@ internal fun CommentsDialog(
                                                 )
                                             }
                                         }
-                                        IconButton(onClick = { onToggleLike(comment) }, modifier = Modifier.size(28.dp)) {
+                                        IconButton(onClick = { onToggleLike(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                                             Icon(
                                                 if (comment.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                                 contentDescription = stringResource(R.string.explore_comment_like),
@@ -279,7 +279,7 @@ internal fun CommentsDialog(
                                         }
                                         // 1.246：举报评论（他人评论）
                                         if (comment.author.id != currentUserId) {
-                                            IconButton(onClick = { onReportComment(comment) }, modifier = Modifier.size(28.dp)) {
+                                            IconButton(onClick = { onReportComment(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                                                 Icon(
                                                     Icons.Outlined.Flag,
                                                     contentDescription = stringResource(R.string.explore_report_comment),
@@ -293,7 +293,7 @@ internal fun CommentsDialog(
                                             onClick = { onReplyComment(comment) },
                                             style = MaodouButtonStyle.Text,
                                             modifier = Modifier.height(28.dp),
-                                            contentPadding = PaddingValues(horizontal = 4.dp)
+                                            contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
                                         ) {
                                             Text(
                                                 stringResource(R.string.explore_comment_reply),
@@ -306,7 +306,7 @@ internal fun CommentsDialog(
                                             onClick = { onCopyComment(comment) },
                                             style = MaodouButtonStyle.Text,
                                             modifier = Modifier.height(28.dp),
-                                            contentPadding = PaddingValues(horizontal = 4.dp)
+                                            contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
                                         ) {
                                             Text(
                                                 stringResource(R.string.explore_comment_copy),
@@ -324,7 +324,7 @@ internal fun CommentsDialog(
                 if (replyToComment != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.xs)
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -345,7 +345,7 @@ internal fun CommentsDialog(
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     OutlinedTextField(
                         value = commentText,
                         onValueChange = onTextChange,
@@ -357,10 +357,10 @@ internal fun CommentsDialog(
                             onSend = { if (commentText.isNotBlank() && !isSending) onSend() }
                         ),
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(MaodouDesign.Radius.md)
                     )
                     IconButton(onClick = onSend, enabled = commentText.isNotBlank() && !isSending) {
-                        if (isSending) MaodouProgressRing(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, sweep = 360f)
+                        if (isSending) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
                         else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.explore_send), tint = MaterialTheme.colorScheme.primary)
                     }
                 }

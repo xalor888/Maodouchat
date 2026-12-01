@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,7 +81,7 @@ internal fun ComposerCard(
     onPublish: () -> Unit
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = MaodouDesign.DesignShapes.card) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
             if (text.isNotBlank() || imageDrafts.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
@@ -111,7 +111,7 @@ internal fun ComposerCard(
                             ),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().padding(16.dp)
+                            modifier = Modifier.fillMaxSize().padding(MaodouDesign.Spacing.lg)
                         )
                     }
                 }
@@ -123,7 +123,7 @@ internal fun ComposerCard(
                 minLines = 2,
                 maxLines = 5,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(MaodouDesign.Radius.card),
                 supportingText = {
                     Text(
                         "${text.length}/2000",
@@ -138,7 +138,7 @@ internal fun ComposerCard(
                 onVisibilitySelected = onVisibilitySelected
             )
             if (imageDrafts.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     imageDrafts.forEachIndexed { index, draft ->
                         Box(modifier = Modifier.size(82.dp)) {
                             AsyncImage(
@@ -150,7 +150,7 @@ internal fun ComposerCard(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                                     .background(MaterialTheme.colorScheme.surface)
                                     // 1.207：点击预览大图
                                     .then(if (!draft.isUploading) Modifier.clickable { previewDraftUri = draft.uri.toString() } else Modifier)
@@ -158,51 +158,51 @@ internal fun ComposerCard(
                             if (draft.isUploading || draft.errorMessage != null) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.42f))
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(MaodouDesign.Radius.md)).background(Color.Black.copy(alpha = 0.42f))
                                 ) {
                                     if (draft.isUploading) {
-                                        MaodouProgressRing(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
+                                        MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
                                     } else {
                                         // 1.211：上传失败 → 点击重试
-                                        IconButton(onClick = { onRetryImage(draft.id) }, modifier = Modifier.size(28.dp)) {
-                                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.explore_retry_upload), tint = Color.White, modifier = Modifier.size(20.dp))
+                                        IconButton(onClick = { onRetryImage(draft.id) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
+                                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.explore_retry_upload), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                         }
                                     }
                                 }
                             }
                             IconButton(
                                 onClick = { onRemoveImage(draft.id) },
-                                modifier = Modifier.align(Alignment.TopEnd).size(28.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                                modifier = Modifier.align(Alignment.TopEnd).size(MaodouDesign.Size.iconWide).background(Color.Black.copy(alpha = 0.45f), CircleShape)
                             ) {
-                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.explore_remove), tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.explore_remove), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                             }
                         }
                     }
                 }
             }
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
             ) {
                 AssistChip(
                     onClick = onPickImages,
                     enabled = imageDrafts.size < 9 && !isPublishing,
                     label = { Text(stringResource(R.string.explore_add_images, imageDrafts.size)) },
-                    leadingIcon = { Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    leadingIcon = { Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense)) }
                 )
                 // 1.158：从剪贴板粘贴图片
                 AssistChip(
                     onClick = onPasteImages,
                     enabled = imageDrafts.size < 9 && !isPublishing,
                     label = { Text(stringResource(R.string.explore_paste_images)) },
-                    leadingIcon = { Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    leadingIcon = { Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense)) }
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 MaodouButton(onClick = onPublish, enabled = canPublish, style = MaodouButtonStyle.Filled) {
-                    if (isPublishing) MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White, sweep = 360f)
-                    else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    if (isPublishing) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
+                    else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                     Text(stringResource(R.string.explore_publish))
                 }
             }
@@ -223,9 +223,9 @@ private fun VisibilitySelector(
     selectedVisibility: String,
     onVisibilitySelected: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
         Text(stringResource(R.string.explore_visibility_title), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
             options.forEach { option ->
                 MaodouChip(
                     label = visibilityOptionLabel(option.value),

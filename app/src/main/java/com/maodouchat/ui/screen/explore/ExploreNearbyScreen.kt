@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
+import com.maodouchat.ui.theme.MaodouDesign
 import android.Manifest
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
@@ -144,7 +145,7 @@ fun NearbyScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
                     }
                 },
                 actions = {
@@ -167,16 +168,16 @@ fun NearbyScreen(
                     .fillMaxWidth()
                     .animateContentSize()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     Icons.Outlined.LocationOn,
                     contentDescription = null,
                     tint = if (state.isSharing) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textHint,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         sharingLabel,
@@ -212,19 +213,19 @@ fun NearbyScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                        .padding(start = MaodouDesign.Spacing.lg, end = MaodouDesign.Spacing.lg, bottom = MaodouDesign.Spacing.compact)
                 ) {
                     Text(
                         stringResource(R.string.explore_nearby_radius_label),
                         style = MaterialTheme.typography.labelMedium,
                         color = LocalChatPalette.current.textSecondary
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                     ) {
                         NearbyPolicy.RADIUS_OPTIONS_KM.forEach { option ->
                             val selected = kotlin.math.abs(state.radiusKm - option) < 0.01
@@ -238,7 +239,7 @@ fun NearbyScreen(
                         }
                     }
                     if (state.items.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                         Text(
                             pluralStringResource(R.plurals.explore_nearby_count, state.items.size, state.items.size),
                             style = MaterialTheme.typography.labelSmall,
@@ -253,7 +254,7 @@ fun NearbyScreen(
                     it,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
                     color = LocalChatPalette.current.unreadRed,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -269,8 +270,8 @@ fun NearbyScreen(
                             Box(modifier = Modifier.fillMaxSize()) {
                                 MaodouProgressRing(
                                     modifier = Modifier.align(Alignment.Center),
-                                    size = 40.dp,
-                                    strokeWidth = 4.dp,
+                                    size = MaodouDesign.Size.controlTile,
+                                    strokeWidth = MaodouDesign.Spacing.xs,
                                     sweep = 360f
                                 )
                             }
@@ -328,7 +329,7 @@ fun NearbyScreen(
                                         placeholder = stringResource(R.string.explore_nearby_search_hint),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                                     )
                                 }
                                 if (filteredPeople.isEmpty()) {
@@ -348,8 +349,8 @@ fun NearbyScreen(
                                 } else {
                                     LazyColumn(
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        contentPadding = PaddingValues(MaodouDesign.Spacing.lg),
+                                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
                                     ) {
                                         items(filteredPeople, key = { it.user.id }, contentType = { "nearby_person" }) { person ->
                                             NearbyItem(person = person, onClick = { onOpenChat(person.user) })

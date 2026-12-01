@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.explore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,7 +55,7 @@ internal fun ExploreFeedHeader(
             backdrop = backdrop,
             shape = RectangleShape,
             tint = tint,
-            blurRadius = 6.dp * glassBlur,
+            blurRadius = MaodouDesign.Spacing.tight * glassBlur,
             fallbackTint = baseBg.copy(alpha = 0.96f),
         )
     } else {
@@ -65,8 +66,8 @@ internal fun ExploreFeedHeader(
         modifier = modifier
             .fillMaxWidth()
             .then(headerSurface)
-            .padding(top = 4.dp, bottom = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(top = MaodouDesign.Spacing.xs, bottom = MaodouDesign.Spacing.tight),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
     ) {
         SearchBar(
             value = feedSearch,
@@ -78,8 +79,8 @@ internal fun ExploreFeedHeader(
         )
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
         ) {
             MaodouChip(
                 label = stringResource(R.string.explore_feed_only_mine),
@@ -96,7 +97,7 @@ internal fun ExploreFeedHeader(
                     onClick = onOpenMoments,
                     label = { Text(stringResource(R.string.explore_moments)) },
                     leadingIcon = {
-                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                     }
                 )
             }
@@ -105,7 +106,7 @@ internal fun ExploreFeedHeader(
                     onClick = onOpenNearby,
                     label = { Text(stringResource(R.string.explore_nearby)) },
                     leadingIcon = {
-                        Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                     }
                 )
             }

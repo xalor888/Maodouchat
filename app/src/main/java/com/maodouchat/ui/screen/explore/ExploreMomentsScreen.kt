@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,7 +103,7 @@ fun MomentsScreen(
                 title = { Text(stringResource(R.string.explore_moments), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
                     }
                 },
                 actions = {
@@ -135,7 +135,7 @@ fun MomentsScreen(
         }
         if (publicPosts.isEmpty() && state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
+                MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
             }
             return@Scaffold
         }
@@ -180,8 +180,8 @@ fun MomentsScreen(
                     .fillMaxSize()
                     .navigationBarsPadding()
                     .imePadding(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(MaodouDesign.Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
             ) {
                 item(key = "moments_filters", contentType = "filters") {
                     MaodouChip(
@@ -223,16 +223,16 @@ fun MomentsScreen(
                             shape = MaodouDesign.DesignShapes.card,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
-                            tonalElevation = 1.dp,
+                            tonalElevation = MaodouDesign.Elevation.subtle,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(MaodouDesign.DesignShapes.card)
                                 .clickable { onOpenPost(post.id) }
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.SM, isOnline = post.author.isOnline)
-                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             if (momentsSearch.isBlank()) AnnotatedString(post.author.name)
@@ -251,11 +251,11 @@ fun MomentsScreen(
                                         Icons.Outlined.Public,
                                         contentDescription = stringResource(R.string.explore_visibility_public),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(MaodouDesign.Size.iconSmall)
                                     )
                                 }
                                 if (post.content.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                                     Text(
                                         if (momentsSearch.isBlank()) AnnotatedString(post.content)
                                         else highlightedText(post.content, momentsSearch),
@@ -264,10 +264,10 @@ fun MomentsScreen(
                                     )
                                 }
                                 if (post.imageUrls.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                                     ImageGrid(post.imageUrls)
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(onClick = { viewModel.toggleLike(post) }) {
                                         Icon(
@@ -278,15 +278,15 @@ fun MomentsScreen(
                                         )
                                     }
                                     Text(post.likeCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
                                     Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                                     Text(post.commentCount.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Spacer(modifier = Modifier.weight(1f))
                                     MaodouButton(
                                         onClick = { onOpenAuthor(post.author.id) },
                                         style = MaodouButtonStyle.Text,
-                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                                     ) { Text(stringResource(R.string.explore_author_home)) }
                                 }
                             }

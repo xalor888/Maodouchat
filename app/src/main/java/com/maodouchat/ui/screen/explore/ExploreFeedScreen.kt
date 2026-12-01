@@ -2,6 +2,7 @@
 
 package com.maodouchat.ui.screen.explore
 
+import com.maodouchat.ui.theme.MaodouDesign
 import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -204,7 +205,7 @@ fun ExploreScreen(
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.navigationBarsPadding().padding(bottom = bottomPadding - 20.dp)
+                    modifier = Modifier.navigationBarsPadding().padding(bottom = bottomPadding - MaodouDesign.Spacing.sectionGap)
                 ) {
                     Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.explore_back_to_top))
                 }
@@ -223,8 +224,7 @@ fun ExploreScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .imePadding(),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(start = MaodouDesign.Spacing.lg, top = MaodouDesign.Spacing.sm, end = MaodouDesign.Spacing.lg, bottom = bottomPadding), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
             ) {
                 stickyHeader(key = "feed_header") {
                     ExploreFeedHeader(
@@ -245,11 +245,11 @@ fun ExploreScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Secondary.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .background(Secondary.copy(alpha = 0.12f), RoundedCornerShape(MaodouDesign.Radius.control))
+                                .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
                         ) {
-                            Icon(Icons.Outlined.EditNote, contentDescription = null, tint = Secondary, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Outlined.EditNote, contentDescription = null, tint = Secondary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
+                            Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                             Text(
                                 stringResource(R.string.explore_composer_draft_restored),
                                 style = MaterialTheme.typography.labelMedium,
@@ -259,7 +259,7 @@ fun ExploreScreen(
                             MaodouButton(
                                 onClick = { viewModel.dismissComposerDraftHint() },
                                 style = MaodouButtonStyle.Text,
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                             ) {
                                 Text(stringResource(R.string.common_close), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -300,7 +300,7 @@ fun ExploreScreen(
 
                 when {
                     uiState.isLoading && uiState.posts.isEmpty() -> item(key = "loading", contentType = "loading") {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
                             ShimmerPostCard()
                             ShimmerPostCard()
                         }

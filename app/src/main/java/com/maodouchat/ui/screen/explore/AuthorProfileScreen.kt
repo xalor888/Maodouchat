@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import androidx.compose.foundation.background
 import com.maodouchat.ui.component.mochi.MaodouButton
+import androidx.compose.foundation.background
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
@@ -89,7 +89,7 @@ fun AuthorProfileScreen(
                 title = { Text(state.author?.name ?: stringResource(R.string.explore_author_home), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(MaodouDesign.Size.iconWide))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
@@ -99,14 +99,14 @@ fun AuthorProfileScreen(
     ) { padding ->
         if (state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
+                MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
             }
             return@Scaffold
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(MaodouDesign.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
         ) {
             state.errorMessage?.let { error ->
                 item(key = "error", contentType = "error") {
@@ -115,7 +115,7 @@ fun AuthorProfileScreen(
                             error,
                             color = com.maodouchat.ui.theme.UnreadRed,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.sm)
                         )
                         if (state.author == null && state.posts.isEmpty()) {
                             MaodouButton(onClick = { viewModel.load(authorId) }, style = MaodouButtonStyle.Text) {
@@ -132,7 +132,7 @@ fun AuthorProfileScreen(
                         info,
                         color = if (state.isBlocked) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xs)
                     )
                 }
             }
@@ -144,14 +144,14 @@ fun AuthorProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(20.dp).fillMaxWidth(),
+                            modifier = Modifier.padding(MaodouDesign.Spacing.sectionGap).fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Avatar(name = author.name, avatarUrl = author.avatar, size = AvatarSize.LG, isOnline = author.isOnline)
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(author.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                                 Text(
                                     author.username?.takeIf { it.isNotBlank() }?.let { "@$it" }
                                         ?: UserIdDisplayPolicy.abbreviate(author.id),
@@ -159,7 +159,7 @@ fun AuthorProfileScreen(
                                     color = LocalChatPalette.current.textSecondary
                                 )
                                 if (author.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(author.status) != stringResource(R.string.chat_online)) {
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                                     Text(com.maodouchat.ui.component.localizedCustomStatusLabel(author.status), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                                 }
                             }
@@ -188,7 +188,7 @@ fun AuthorProfileScreen(
             }
             if (state.posts.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
-                    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.xxl), contentAlignment = Alignment.Center) {
                         Text(stringResource(R.string.explore_author_empty), color = LocalChatPalette.current.textSecondary)
                     }
                 }
@@ -199,7 +199,7 @@ fun AuthorProfileScreen(
                         pluralStringResource(R.plurals.explore_author_post_count, state.posts.size, state.posts.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = LocalChatPalette.current.textSecondary,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xxs)
                     )
                 }
                 item(key = "author_post_search", contentType = "search") {
@@ -235,20 +235,20 @@ fun AuthorProfileScreen(
                             shape = MaodouDesign.DesignShapes.card,
                             modifier = Modifier.fillMaxWidth().clickable { onOpenPost(post.id) }
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                            Column(modifier = Modifier.padding(MaodouDesign.Spacing.rowGutter)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(state.author?.name ?: stringResource(R.string.explore_other_person), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                                     Icon(Icons.Outlined.Public, contentDescription = stringResource(R.string.explore_visibility_public), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(14.dp))
                                     Spacer(modifier = Modifier.weight(1f))
                                     Text(relativeTime(post.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                                 }
                                 if (post.content.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                                     Text(post.content, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                                 }
                                 if (post.imageUrls.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                                     AsyncImage(
                                         model = OwnerScopedImageKeys.request(
                                             context = androidx.compose.ui.platform.LocalContext.current,
@@ -256,10 +256,10 @@ fun AuthorProfileScreen(
                                         ),
                                         contentDescription = stringResource(R.string.explore_post_image),
                                         contentScale = ContentScale.FillWidth,
-                                        modifier = Modifier.fillMaxWidth().height(180.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                                        modifier = Modifier.fillMaxWidth().height(180.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(MaodouDesign.Radius.sm))
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     MaodouButton(onClick = { viewModel.toggleLike(post) }, enabled = post.id !in state.updatingPostIds, style = MaodouButtonStyle.Text) {
                                         Icon(
@@ -268,12 +268,12 @@ fun AuthorProfileScreen(
                                             tint = if (post.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary,
                                             modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                                         Text(post.likeCount.toString())
                                     }
                                     MaodouButton(onClick = { onOpenPost(post.id) }, style = MaodouButtonStyle.Text) {
                                         Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(R.string.explore_comment), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                                         Text(post.commentCount.toString())
                                     }
                                 }
@@ -291,7 +291,7 @@ fun AuthorProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isLoadingMore) {
-                            MaodouProgressRing(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, sweep = 360f)
+                            MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
                         } else {
                             Text(stringResource(R.string.explore_load_older_posts))
                         }

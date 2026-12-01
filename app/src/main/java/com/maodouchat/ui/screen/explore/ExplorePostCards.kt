@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import android.annotation.SuppressLint
 import android.content.ClipData
+import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.DateUtils
@@ -86,10 +86,10 @@ internal fun PostCard(
         shape = MaodouDesign.DesignShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
-        tonalElevation = 1.dp,
+        tonalElevation = MaodouDesign.Elevation.subtle,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
@@ -98,13 +98,13 @@ internal fun PostCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
+                        .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                         .clickable(onClick = onOpenAuthor)
                 ) {
                     Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.MD, isOnline = post.author.isOnline)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.md))
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                             Text(
                                 post.author.name,
                                 style = MaterialTheme.typography.titleMedium,
@@ -143,7 +143,7 @@ internal fun PostCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                             Text(relativeTimeLocalized(post.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (post.editedAt != null) {
                                 Text(stringResource(R.string.explore_edited), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -198,9 +198,9 @@ internal fun PostCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
+                        .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                         .clickable(onClick = onOpenPost)
-                        .padding(vertical = 4.dp)
+                        .padding(vertical = MaodouDesign.Spacing.xs)
                 )
             }
 
@@ -216,9 +216,9 @@ internal fun PostCard(
                 val likersLabel = stringResource(R.string.explore_like) + " " + ExploreFeedPolicy.formatCount(post.likeCount)
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
+                        .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                         .clickable(enabled = post.likeCount > 0, onClick = onShowLikers)
-                        .padding(horizontal = 2.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.xxs)
                         .semantics { contentDescription = likersLabel },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -228,12 +228,12 @@ internal fun PostCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                 MaodouButton(
                     onClick = onComment,
                     style = MaodouButtonStyle.Text,
-                    contentPadding = PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.compact),
+                    modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Icon(
                         Icons.Outlined.ChatBubbleOutline,
@@ -241,7 +241,7 @@ internal fun PostCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
-                    Spacer(Modifier.width(5.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.iconGap))
                     Text(
                         ExploreFeedPolicy.formatCount(post.commentCount),
                         color = MaterialTheme.colorScheme.onSurfaceVariant

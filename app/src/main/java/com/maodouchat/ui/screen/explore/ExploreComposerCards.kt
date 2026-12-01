@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,23 +78,23 @@ internal fun CompactComposer(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact)
             ) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconLarge)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Outlined.EditNote,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense)
                         )
                     }
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Text(
                     stringResource(R.string.explore_share_placeholder),
                     style = MaterialTheme.typography.bodyLarge,
@@ -105,13 +105,13 @@ internal fun CompactComposer(
                     Icons.Outlined.AddPhotoAlternate,
                     contentDescription = stringResource(R.string.explore_add_images, 0),
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconAction)
                 )
             }
         }
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
@@ -125,7 +125,7 @@ internal fun CompactComposer(
             MaodouButton(
                 onClick = onCollapse,
                 style = MaodouButtonStyle.Text,
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
             ) {
                 Text(stringResource(R.string.common_close), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -168,17 +168,17 @@ internal fun ImageGrid(imageUrls: List<String>) {
             modifier = Modifier
                 .fillMaxWidth(0.78f)
                 .aspectRatio(16f / 10f)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .clickable { galleryIndex = 0 }
         )
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
             val rows = imageUrls.chunked(columns)
             rows.forEachIndexed { rowIdx, rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
                 ) {
                     rowItems.forEachIndexed { colIdx, url ->
                         val flatIndex = rowIdx * columns + colIdx
@@ -189,7 +189,7 @@ internal fun ImageGrid(imageUrls: List<String>) {
                             modifier = Modifier
                                 .weight(1f)
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                 .clickable { galleryIndex = flatIndex }
                         )

@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,21 +45,21 @@ import com.maodouchat.ui.theme.LocalChatPalette
         content = {
             Box(Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 360.dp)) {
                 when {
-                    isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = 40.dp, strokeWidth = 4.dp, sweep = 360f)
+                    isLoading -> Box(Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.xl), contentAlignment = Alignment.Center) {
+                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
                     }
                     likers.isEmpty() -> Text(stringResource(R.string.explore_likers_empty), color = LocalChatPalette.current.textSecondary)
-                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                         items(likers, key = { it.id }) { user ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onOpenUser(user.id) }.padding(vertical = 2.dp)
+                                modifier = Modifier.fillMaxWidth().clip(MaodouDesign.DesignShapes.chip).clickable { onOpenUser(user.id) }.padding(vertical = MaodouDesign.Spacing.xxs)
                             ) {
                                 // 1.190：点赞者在线绿点
                                 Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.SM, isOnline = user.isOnline)
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                 Text(user.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                 if (user.isOnline) {
                                     Text(stringResource(R.string.chat_online), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 }

@@ -1,7 +1,7 @@
 package com.maodouchat.ui.screen.explore
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,9 +67,9 @@ internal fun PostDetailCommentRow(
             .background(
                 if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                 else Color.Transparent,
-                RoundedCornerShape(8.dp)
+                RoundedCornerShape(MaodouDesign.Radius.sm)
             )
-            .padding(vertical = 2.dp)
+            .padding(vertical = MaodouDesign.Spacing.xxs)
     ) {
         Avatar(
             name = comment.author.name,
@@ -79,7 +79,7 @@ internal fun PostDetailCommentRow(
             // 1.205：详情页评论头像点击打开作者主页
             modifier = Modifier.clickable { onOpenAuthor(comment.author.id) }
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             // 1.200：详情页评论作者名 + 楼主徽章同行
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -93,12 +93,12 @@ internal fun PostDetailCommentRow(
                     modifier = Modifier.weight(1f, fill = false).clickable { onOpenAuthor(comment.author.id) }
                 )
                 if (postAuthorId == comment.author.id) {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                            .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Elevation.subtle)
                     ) {
                         Text(
                             stringResource(R.string.explore_comment_author_badge),
@@ -119,7 +119,7 @@ internal fun PostDetailCommentRow(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .clickable(enabled = parentIndex >= 0) { onJumpToParent(parentIndex) }
-                            .padding(vertical = 1.dp)
+                            .padding(vertical = MaodouDesign.Elevation.subtle)
                     )
                 }
             }
@@ -139,7 +139,7 @@ internal fun PostDetailCommentRow(
         // 1.95：详情页评论操作（点赞/删除自己评论）
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (comment.author.id == currentUserId) {
-                IconButton(onClick = { onDelete(comment) }, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = { onDelete(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                     Icon(
                         Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.explore_delete_comment),
@@ -148,7 +148,7 @@ internal fun PostDetailCommentRow(
                     )
                 }
             }
-            IconButton(onClick = { onLike(comment) }, modifier = Modifier.size(28.dp)) {
+            IconButton(onClick = { onLike(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                 Icon(
                     if (comment.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = stringResource(R.string.explore_comment_like),
@@ -158,7 +158,7 @@ internal fun PostDetailCommentRow(
             }
             // 1.245：举报评论（他人评论）
             if (comment.author.id != currentUserId) {
-                IconButton(onClick = { onReport(comment) }, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = { onReport(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                     Icon(
                         Icons.Outlined.Flag,
                         contentDescription = stringResource(R.string.explore_report_comment),
@@ -179,7 +179,7 @@ internal fun PostDetailCommentRow(
                 onClick = { onReply(comment) },
                 style = MaodouButtonStyle.Text,
                 modifier = Modifier.height(28.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp)
+                contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
             ) {
                 Text(
                     stringResource(R.string.explore_comment_reply),
@@ -192,7 +192,7 @@ internal fun PostDetailCommentRow(
                 onClick = { onCopy(comment) },
                 style = MaodouButtonStyle.Text,
                 modifier = Modifier.height(28.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp)
+                contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.xs)
             ) {
                 Text(
                     stringResource(R.string.explore_comment_copy),
