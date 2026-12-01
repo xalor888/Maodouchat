@@ -1,17 +1,20 @@
 package com.maodouchat.ui.screen.settings
 
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -20,12 +23,12 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34])
 class SettingsSectionLabelTest {
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createComposeRule()
 
-    private val density by lazy { compose.activity.resources.displayMetrics.density }
+    private val SECTION_LABEL_TAG = "label-under-test"
 
     @Test
     fun sectionLabelMeetsFortyDpMinHeightAt1_3xFontScale() {
@@ -41,18 +44,20 @@ class SettingsSectionLabelTest {
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        SettingsSectionLabel(text = "账号与安全")
+                        SettingsSectionLabel(
+                            text = "账号与安全",
+                            modifier = Modifier.testTag(SECTION_LABEL_TAG),
+                        )
                     }
                 }
             }
         }
-        compose.onNodeWithText("账号与安全").assertIsDisplayed()
-
-        val content = compose.activity.findViewById<android.view.View>(android.R.id.content)
-        val labelHeight = content.height
+        val bounds = compose.onNodeWithTag(SECTION_LABEL_TAG)
+            .getUnclippedBoundsInRoot()
         assertTrue(
-            "字体缩放 1.3x 时分组标题文本必须完整显示",
-            labelHeight > 0 && labelHeight >= 40 * density,
+            "分组标题实际高度 ${bounds.height}px 必须至少 40dp",
+            bounds.height >= 40.dp,
         )
+        compose.onNodeWithTag(SECTION_LABEL_TAG).assertIsDisplayed()
     }
 }

@@ -14,14 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.ui.theme.DarkChatPalette
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -136,18 +136,16 @@ class DateSeparatorFirstFrameTest {
             Box(modifier = Modifier.fillMaxSize()) {
                 DateSeparatorCapsule(
                     label = "2026年12月1日 星期二 12:34 下午 永远不会成为一条短日期文本",
-                    modifier = Modifier.semantics { testTag = DATE_CAPSULE_TAG }
+                    modifier = Modifier.testTag(DATE_CAPSULE_TAG),
                 )
             }
         }
-        compose.onNodeWithTag(DATE_CAPSULE_TAG).assertIsDisplayed()
-
-        val content = compose.activity.findViewById<View>(android.R.id.content)
-        val textAvailableWidth = content.width - 30 * density.roundToInt()
-        val capsuleWidth = minOf(textAvailableWidth, (272 * density).roundToInt())
+        val capsuleWidth = compose.onNodeWithTag(DATE_CAPSULE_TAG)
+            .getUnclippedBoundsInRoot()
+            .width
         assertTrue(
-            "超长日期胶囊文本可用宽度 ${capsuleWidth}px 必须封顶 272dp",
-            capsuleWidth <= 272 * density,
+            "日期胶囊实际宽度 ${capsuleWidth}px 必须封顶 272dp",
+            capsuleWidth <= 272.dp,
         )
     }
 }
