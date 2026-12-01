@@ -24,8 +24,8 @@ class ChatListTokenLiteralRatchetTest {
                 file.readLines().sumOf { line -> literalPattern.findAll(line).count() }
             }
 
-        // 口径：只统计 chatlist/**/*.kt 中的 numeric dp literal occurrences，
-        // 忽略注释中的示例和 `unit.dp` import；2026-12-01 W64 收敛后实测为 35。
+        // 口径：统计 chatlist/**/*.kt 中所有 numeric dp 出现次数（含注释行）；
+        // 2026-12-01 W64 收敛后实测为 35。
         // This is an "only down" ratchet: the count must stay equal, and only a
         // future cleanup may lower it. Adding one literal turns this red.
         assertEquals("chatlist 硬编码 dp 出现次数只许下调", 35, literalCount)
