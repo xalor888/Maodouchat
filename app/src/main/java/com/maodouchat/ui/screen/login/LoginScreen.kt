@@ -52,6 +52,7 @@ import com.maodouchat.data.repository.PublicServerInfoRepository
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDimens
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.ui.theme.MotionTokens
 import kotlinx.coroutines.Dispatchers
@@ -164,7 +165,7 @@ fun LoginScreen(
                 .imePadding()
                 .verticalScroll(formScrollState)
                 .padding(horizontal = MaodouDimens.ScreenPadding)
-                .padding(top = 24.dp, bottom = 24.dp)
+                .padding(top = MaodouDesign.Spacing.xl, bottom = MaodouDesign.Spacing.xl)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -180,7 +181,7 @@ fun LoginScreen(
                     serverMaintenance = serverMaintenance,
                     serverMaintMsg = serverMaintMsg,
                 )
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxl))
 
                 LoginTabRow(
                     selectedTab = state.selectedTab,
@@ -191,10 +192,10 @@ fun LoginScreen(
                 )
                 // Form
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),
                     modifier = Modifier.graphicsLayer {
                         alpha = enterProgress
-                        translationY = if (motion.animationsEnabled) (1f - enterProgress) * 8.dp.toPx() else 0f
+                        translationY = if (motion.animationsEnabled) (1f - enterProgress) * MaodouDesign.Spacing.sm.toPx() else 0f
                     }
                 ) {
                     LoginFormFields(
@@ -220,7 +221,7 @@ fun LoginScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl))
 
                 // Footer
                 Text(

@@ -28,6 +28,7 @@ import com.maodouchat.domain.messaging.LoginUiState
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.ServerIdentity
 import com.maodouchat.ui.theme.MaodouDimens
+import com.maodouchat.ui.theme.MaodouDesign
 import java.net.URI
 
 // 表单操作区：提交按钮与当前服务器身份入口
@@ -53,14 +54,18 @@ internal fun LoginActions(
         interactionSource = btnInteractionSource,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(MaodouDesign.Size.primaryButtonHeight)
             .graphicsLayer {
                 scaleX = btnScale
                 scaleY = btnScale
             }
     ) {
         if (state.isLoading) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = MaodouDesign.Stroke.emphasis,
+                modifier = Modifier.size(MaodouDesign.Size.iconMedium)
+            )
         } else {
             val label = when (state.selectedTab) {
                 0 -> stringResource(R.string.login_tab)

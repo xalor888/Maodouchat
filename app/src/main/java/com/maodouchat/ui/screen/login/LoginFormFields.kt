@@ -41,6 +41,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.LoginUiState
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDimens
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.core.model.Level
 import com.maodouchat.core.model.PasswordStrength
 
@@ -88,7 +89,7 @@ internal fun LoginFormFields(
     )
 
     if (state.selectedTab == 0 && state.requiresTotp) {
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
         OutlinedTextField(
             value = state.totpCode,
             onValueChange = { onTotpCodeChange(it) },
@@ -128,13 +129,16 @@ internal fun LoginFormFields(
                     cursorColor = MaterialTheme.colorScheme.primary, focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                 ), modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) onFieldFocused() }
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             TextButton(
                 onClick = { onSendVerificationCode() },
                 enabled = !state.isCodeSending && state.codeCountdown == 0
             ) {
                 if (state.isCodeSending) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact),
+                        strokeWidth = MaodouDesign.Stroke.emphasis
+                    )
                 } else if (state.codeCountdown > 0) {
                     Text("${state.codeCountdown}s", color = LocalChatPalette.current.textSecondary)
                 } else {
@@ -211,20 +215,23 @@ internal fun LoginFormFields(
             Level.STRONG -> stringResource(R.string.password_strength_strong)
             Level.VERY_STRONG -> stringResource(R.string.password_strength_very_strong)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.password_strength_label), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                 Text(strengthLabel, style = MaterialTheme.typography.bodySmall, color = strengthColor)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 repeat(4) { idx ->
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(4.dp)
+                            .height(MaodouDesign.Spacing.xs)
                             .background(
                                 if (idx < strength.score) strengthColor else LocalChatPalette.current.chatInputBorder,
-                                RoundedCornerShape(2.dp)
+                                RoundedCornerShape(MaodouDesign.Radius.xxs)
                             )
                     )
                 }
@@ -240,5 +247,5 @@ internal fun LoginFormFields(
             Text(msg, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
 }

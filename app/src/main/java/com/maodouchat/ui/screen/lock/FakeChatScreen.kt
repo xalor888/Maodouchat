@@ -72,6 +72,7 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 假聊天模式前台界面：看起来是一个普通的「消息」App。
@@ -144,7 +145,7 @@ private fun FakeChatTopBar(onUnlockRequest: () -> Unit, modifier: Modifier = Mod
                             onClick = { /* 普通点击无反应 */ },
                             onLongClick = onUnlockRequest
                         )
-                        .padding(vertical = 4.dp)
+                        .padding(vertical = MaodouDesign.Spacing.xs)
                 ) {
                     Text(
                         stringResource(R.string.fake_chat_peer_name),
@@ -165,7 +166,7 @@ private fun FakeChatTopBar(onUnlockRequest: () -> Unit, modifier: Modifier = Mod
                         Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                     )
                 }
             },
@@ -185,18 +186,18 @@ private fun FakeChatTopBar(onUnlockRequest: () -> Unit, modifier: Modifier = Mod
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
             ) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     announcement,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f).padding(vertical = 6.dp)
+                    modifier = Modifier.weight(1f).padding(vertical = MaodouDesign.Spacing.tight)
                 )
                 Icon(
                     Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
                     tint = LocalChatPalette.current.textSecondary,
-                    modifier = Modifier.size(18.dp).padding(end = 12.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconDense).padding(end = MaodouDesign.Spacing.md)
                 )
             }
         }
@@ -228,8 +229,8 @@ private fun ColumnScope.FakeMessageList() {
     LazyColumn(
         state = listState,
         modifier = Modifier.weight(1f).fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
     ) {
         items(fakeMessages, key = { it.hashCode() }) { message ->
             Row(
@@ -238,15 +239,15 @@ private fun ColumnScope.FakeMessageList() {
             ) {
                 if (!message.isMine) {
                     Avatar(name = stringResource(R.string.fake_chat_peer_name), avatarUrl = null, size = AvatarSize.SM)
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 }
                 Column(horizontalAlignment = if (message.isMine) Alignment.End else Alignment.Start) {
                     Surface(
                         shape = RoundedCornerShape(
-                            topStart = 14.dp,
-                            topEnd = 14.dp,
-                            bottomStart = if (message.isMine) 14.dp else 4.dp,
-                            bottomEnd = if (message.isMine) 4.dp else 14.dp
+                            topStart = MaodouDesign.Radius.md,
+                            topEnd = MaodouDesign.Radius.md,
+                            bottomStart = if (message.isMine) MaodouDesign.Radius.md else 4.dp,
+                            bottomEnd = if (message.isMine) 4.dp else MaodouDesign.Radius.md
                         ),
                         color = if (message.isMine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                         modifier = Modifier.widthIn(max = 280.dp)
@@ -255,10 +256,10 @@ private fun ColumnScope.FakeMessageList() {
                             text = message.text,
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (message.isMine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = 9.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                     Text(
                         text = message.time,
                         style = MaterialTheme.typography.labelSmall,
@@ -281,14 +282,14 @@ private fun FakeChatInputBar() {
             .imePadding()
             .navigationBarsPadding()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
     ) {
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it.take(200) },
             placeholder = { Text(stringResource(R.string.fake_chat_input_hint)) },
             singleLine = true,
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(MaodouDesign.Size.iconAction),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = LocalChatPalette.current.chatInputBackground,
                 unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,
@@ -300,7 +301,7 @@ private fun FakeChatInputBar() {
             ),
             modifier = Modifier.weight(1f)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         IconButton(
             onClick = { draft = "" },
             enabled = draft.isNotBlank()
@@ -309,7 +310,7 @@ private fun FakeChatInputBar() {
                 Icons.AutoMirrored.Outlined.Send,
                 contentDescription = stringResource(R.string.fake_chat_send),
                 tint = if (draft.isNotBlank()) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(MaodouDesign.Size.iconMedium)
             )
         }
     }
@@ -350,7 +351,7 @@ private fun FakePinDialog(
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)
             ) {
                 Text(
                     stringResource(R.string.fake_chat_pin_hint),
@@ -369,7 +370,7 @@ private fun FakePinDialog(
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(MaodouDesign.Radius.control),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = LocalChatPalette.current.chatInputBackground,
                         unfocusedContainerColor = LocalChatPalette.current.chatInputBackground,

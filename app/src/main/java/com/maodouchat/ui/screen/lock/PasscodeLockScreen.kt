@@ -55,6 +55,7 @@ import androidx.fragment.app.FragmentActivity
 import com.maodouchat.R
 import com.maodouchat.security.AppLockManager
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** Full-screen privacy gate using strong biometrics or the system device credential. */
 @Composable
@@ -187,18 +188,25 @@ fun PasscodeLockScreen(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),
             modifier = Modifier
-                .padding(horizontal = 32.dp)
+                .padding(horizontal = MaodouDesign.Spacing.xxl)
                 .graphicsLayer {
                     translationX = shakeOffset.value.dp.toPx()
                 }
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(88.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape)
+                modifier = Modifier
+                    .size(88.dp)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape)
             ) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+                Icon(
+                    Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(MaodouDesign.Size.controlTile)
+                )
             }
             Text(
                 text = stringResource(R.string.app_name),
@@ -218,24 +226,28 @@ fun PasscodeLockScreen(
                     textAlign = TextAlign.Center
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
             Button(
                 onClick = ::launchAuthentication,
                 enabled = !isAuthenticating,
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = MaodouDesign.Size.minTouchTarget)
                     .semantics { contentDescription = unlockLabel }
             ) {
                 if (isAuthenticating) {
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp)
+                        strokeWidth = MaodouDesign.Stroke.emphasis,
+                        modifier = Modifier.size(MaodouDesign.Size.iconDense)
                     )
                 } else {
-                    Icon(Icons.Outlined.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Outlined.Fingerprint,
+                    contentDescription = null,
+                    modifier = Modifier.size(MaodouDesign.Size.iconDense)
+                )
                 }
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(MaodouDesign.Spacing.sm))
                 Text(unlockLabel)
             }
             // 认证失败/取消后必须有一条明确的「再来一次」路径：系统弹窗关掉后，
@@ -243,7 +255,7 @@ fun PasscodeLockScreen(
             if (displayedError != null && !isAuthenticating) {
                 TextButton(
                     onClick = ::launchAuthentication,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(stringResource(R.string.lock_retry_action), color = MaterialTheme.colorScheme.primary)
                 }
@@ -252,7 +264,7 @@ fun PasscodeLockScreen(
                 TextButton(
                     onClick = { showForgotPinDialog = true },
                     enabled = !forgotPinInProgress,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = MaodouDesign.Size.minTouchTarget)
                 ) {
                     Text(
                         text = stringResource(R.string.lock_forgot_pin_action),
