@@ -207,11 +207,7 @@ internal fun AiDraftStreamBar(
                 )
                 if (isStreaming) {
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-        CircularProgressIndicator(
-            modifier = Modifier.size(13.dp),
-            strokeWidth = MaodouDesign.Stroke.actionIndicator,
-            color = MaterialTheme.colorScheme.primary,
-        )
+                    CircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
                 }
             }
             if (isStreaming || errorCode != null) {

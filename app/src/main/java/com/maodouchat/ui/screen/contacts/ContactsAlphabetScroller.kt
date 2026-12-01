@@ -49,11 +49,7 @@ internal fun BoxScope.ContactsAlphabetOverlay(
         onLetterClick = onLetterClick,
         modifier = Modifier
             .align(Alignment.CenterEnd)
-            .padding(
-                top = 136.dp,
-                bottom = 88.dp,
-                end = MaodouDesign.Spacing.tinyGap,
-            )
+            .padding(top = 136.dp, bottom = 88.dp, end = MaodouDesign.Spacing.tinyGap)
     )
 }
 
