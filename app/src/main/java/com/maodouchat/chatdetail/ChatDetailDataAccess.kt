@@ -2,6 +2,7 @@ package com.maodouchat.chatdetail
 
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.domain.conversation.AttachmentTransferObservation
+import com.maodouchat.domain.messaging.OutboxGiveUpPolicy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -43,6 +44,16 @@ object ChatDetailDataAccess {
                 )
             }
         }
+
+    /** 当前会话中「收件人无可用设备」的 outbox messageId 集合（只读展示镜像）。 */
+    fun observeWaitingDeviceMessageIds(ownerUserId: String, conversationId: String): Flow<List<String>> =
+        MaodouchatApp.instance.database.messagingV2Dao()
+            .observeWaitingDeviceMessageIds(
+                ownerUserId = ownerUserId,
+                conversationId = conversationId,
+                // 会话级事实：任一 waiting 行 → 同会话所有本机 SENDING 消息都标等待。
+                minAttempts = OutboxGiveUpPolicy.DEVICE_WAIT_DISPLAY_MIN_ATTEMPTS,
+            )
 
     suspend fun chatUnreadCount(chatId: String): Int =
         MaodouchatApp.instance.database.chatDao().getChatById(chatId)?.unreadCount ?: 0

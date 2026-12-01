@@ -155,14 +155,28 @@ internal fun RetryMessageDialog(
     onRetry: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
+    /**
+     * 对方没有可用设备导致的可恢复覆盖缺口。true 时给用户解释「等待设备自动送达」，
+     * 而不是把服务端 409 说成「发送失败」、逼用户反复点重试。
+     */
+    waitingDevice: Boolean = false,
 ) {
     if (!visible) return
+    val copy = retryDialogCopy(waitingDevice)
     MaodouDialog(
         onDismissRequest = onDismiss,
-        title = stringResource(R.string.chat_send_failed),
-        message = stringResource(R.string.chat_send_failed_retry),
-        confirmButton = {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.chat_retry)) }
+        title = stringResource(copy.titleResId),
+        message = stringResource(copy.messageResId),
+        confirmButton = if (waitingDevice) {
+            {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(copy.confirmResId))
+                }
+            }
+        } else {
+            {
+                TextButton(onClick = onRetry) { Text(stringResource(copy.confirmResId)) }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDelete) {

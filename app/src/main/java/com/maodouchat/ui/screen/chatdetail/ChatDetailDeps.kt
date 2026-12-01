@@ -573,13 +573,13 @@ internal class ChatDetailDeps(
         mutationCoordinator = conversationMessageMutationCoordinator,
         updateState = { transform -> host._uiState.update(transform) },
         projectMessageMutation = host::projectMessageMutation,
+        // 只读镜像：outbox.lastErrorCode = DEVICE_COVERAGE_MISMATCH 的行 → 气泡「等待对方设备」提示。
+        // outbox 行仍由协调器按 15 分钟长退避自动重试，这里不触发任何发送动作。
+        // 它是 UI 状态源，不参与消息状态机。
+        observeWaitingDeviceMessageIds = com.maodouchat.chatdetail.ChatDetailDataAccess::observeWaitingDeviceMessageIds,
     )
     private val enqueueReadReceipt: suspend (String, String, Long?) -> Unit = { conversationId, throughMessageId, groupRevision ->
-        com.maodouchat.chatdetail.ChatDetailAccess.messagingOutbox.enqueueReadReceipt(
-            conversationId = conversationId,
-            throughMessageId = throughMessageId,
-            groupRevision = groupRevision,
-        )
+        com.maodouchat.chatdetail.ChatDetailAccess.messagingOutbox.enqueueReadReceipt(conversationId, throughMessageId, groupRevision)
     }
     internal val messageStatusObservationController = ChatMessageStatusObservationController(
         uiState = host._uiState,

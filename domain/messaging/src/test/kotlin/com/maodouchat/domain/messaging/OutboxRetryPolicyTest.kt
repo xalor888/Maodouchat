@@ -36,7 +36,36 @@ class OutboxRetryPolicyTest {
             now = 10_000L,
         )
         assertEquals(RetryTarget.RE_ENCRYPT, decision.target)
-        assertEquals(12_000L, decision.nextAttemptAt)
+        assertEquals(
+            12_000L,
+            decision.nextAttemptAt,
+            "前 8 次仍按指数退避快速重加密，普通设备列表变化应能立刻恢复",
+        )
+        assertEquals(
+            OutboxGiveUpPolicy.DEVICE_COVERAGE_MISMATCH,
+            decision.errorCode,
+            "等待设备必须落稳定服务端码，供 DAO 与 UI 精确识别",
+        )
+    }
+
+    @Test
+    fun `coverage mismatch after the fast retry budget waits fifteen minutes`() {
+        val decision = OutboxRetryPolicy.decide(
+            error = apiError("DEVICE_COVERAGE_MISMATCH"),
+            failedWhilePreparing = false,
+            attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS,
+            now = 10_000L,
+        )
+        assertEquals(RetryTarget.RE_ENCRYPT, decision.target)
+        assertEquals(
+            10_000L + OutboxGiveUpPolicy.DEVICE_WAIT_RETRY_MS,
+            decision.nextAttemptAt,
+            "第 8 次仍无设备后转入 15 分钟等待",
+        )
+        assertEquals(
+            OutboxGiveUpPolicy.DEVICE_COVERAGE_MISMATCH,
+            decision.errorCode,
+        )
     }
 
     @Test

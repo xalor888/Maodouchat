@@ -201,3 +201,25 @@ internal fun sendFailureMessageResId(kind: SendFailureKind): Int = when (kind) {
     SendFailureKind.NETWORK -> R.string.chat_send_network_failed
     SendFailureKind.UNKNOWN -> R.string.chat_send_failed
 }
+
+/** 「发送失败」弹窗的文案映射：等待收件人设备必须与普通失败可区分。 */
+internal data class RetryDialogCopy(
+    val titleResId: Int,
+    val messageResId: Int,
+    val confirmResId: Int,
+)
+
+internal fun retryDialogCopy(waitingDevice: Boolean): RetryDialogCopy =
+    if (waitingDevice) {
+        RetryDialogCopy(
+            titleResId = R.string.chat_send_waiting_device_title,
+            messageResId = R.string.chat_send_waiting_device_retry,
+            confirmResId = R.string.chat_send_waiting_device_action,
+        )
+    } else {
+        RetryDialogCopy(
+            titleResId = R.string.chat_send_failed,
+            messageResId = R.string.chat_send_failed_retry,
+            confirmResId = R.string.chat_retry,
+        )
+    }

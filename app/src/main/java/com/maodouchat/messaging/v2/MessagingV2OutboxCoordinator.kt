@@ -1,6 +1,7 @@
 package com.maodouchat.messaging.v2
 
 import com.maodouchat.core.model.EncryptedDeviceEnvelopeRequestV2
+import com.maodouchat.core.model.ApiException
 import com.maodouchat.domain.messaging.MessagingV2StaleGroupControlException
 import com.maodouchat.core.model.SendMessageRequestV2
 import com.maodouchat.data.local.dao.MessagingV2Dao
@@ -156,6 +157,7 @@ class MessagingV2OutboxCoordinator(
                 attempts = attemptsAfterFailure,
                 createdAt = message.createdAt,
                 now = now,
+                errorCode = (error as? ApiException)?.serverCode,
             )
         ) {
             // 放弃终态：不再安排下一次重试，而是删掉 outbox 行并把消息标记 FAILED，

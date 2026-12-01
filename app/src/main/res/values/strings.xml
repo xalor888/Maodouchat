@@ -620,6 +620,10 @@
     <string name="chat_forward_search_empty">没有匹配的会话</string>
     <string name="chat_send_failed">发送失败</string>
     <string name="chat_send_failed_retry">消息发送失败，是否重新发送？</string>
+    <string name="chat_send_waiting_device">等待对方设备</string>
+    <string name="chat_send_waiting_device_title">对方尚未启用加密设备</string>
+    <string name="chat_send_waiting_device_retry">对方尚未启用加密设备。消息会在其设备就绪后自动发送，无需手动重试。</string>
+    <string name="chat_send_waiting_device_action">知道了</string>
     <string name="chat_send_crypto_not_ready">加密会话尚未就绪。请在另一台已确认的设备上批准此设备，或稍后重试。</string>
     <string name="chat_send_network_failed">网络不稳定，消息未发出，请重试。</string>
     <string name="chat_retry">重发</string>

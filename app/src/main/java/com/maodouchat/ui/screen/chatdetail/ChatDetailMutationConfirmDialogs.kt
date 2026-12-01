@@ -96,6 +96,7 @@ internal fun ChatDetailMutationConfirmDialogs(
     // 重发失败消息弹窗
     RetryMessageDialog(
         visible = messageActions.messageToRetry != null,
+        waitingDevice = messageActions.messageToRetry?.id?.let { it in state.waitingDeviceMessageIds } == true,
         onRetry = {
             messageActions.messageToRetry?.let { viewModel.retrySendMessage(it.id) }
             messageActions.messageToRetry = null
