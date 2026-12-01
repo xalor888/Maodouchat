@@ -198,7 +198,7 @@ internal fun GifSearchDialog(
                                             Box(
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .height(MaodouDesign.Size.aiDialogMaxHeight)
+                                                    .height(88.dp)
                                                     .clip(MaodouDesign.DesignShapes.chip)
                                                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
                                                     .clickable {
