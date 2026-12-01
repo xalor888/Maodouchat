@@ -264,10 +264,24 @@ class MessageStatusMachineTest {
     }
 
     @Test
-    fun `higherDeliveryStatus FAILED transparency is symmetric`() {
+    fun `higherDeliveryStatus FAILED wins over SENDING but never over successful states`() {
         assertEquals(MessageStatus.DELIVERED, higherDeliveryStatus(MessageStatus.DELIVERED, MessageStatus.FAILED))
         assertEquals(MessageStatus.READ, higherDeliveryStatus(MessageStatus.FAILED, MessageStatus.READ))
-        assertEquals(MessageStatus.SENDING, higherDeliveryStatus(MessageStatus.SENDING, MessageStatus.FAILED))
+        // P0：outbox 放弃把 DB 行改成 FAILED，本地乐观状态还是 SENDING；合并必须变成 FAILED，
+        // 否则聊天详情的气泡永久转圈，只有重进会话才恢复。
+        assertEquals(MessageStatus.FAILED, higherDeliveryStatus(MessageStatus.SENDING, MessageStatus.FAILED))
+        // 反向是重试路径：用户点重试后 DB 重新写入 SENDING，不能被旧 FAILED 钉回去。
+        assertEquals(MessageStatus.SENDING, higherDeliveryStatus(MessageStatus.FAILED, MessageStatus.SENDING))
+    }
+
+    @Test
+    fun `merge SENDING with terminal FAILED shows failed without reopening the chat`() {
+        val optimistic = base("m1").copy(status = MessageStatus.SENDING)
+        val terminal = optimistic.copy(status = MessageStatus.FAILED)
+
+        val merged = mergeMessageVersions(listOf(optimistic), listOf(terminal)).single()
+
+        assertEquals(MessageStatus.FAILED, merged.status)
     }
 
     @Test

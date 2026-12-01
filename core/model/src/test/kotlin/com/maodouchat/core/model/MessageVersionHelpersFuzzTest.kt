@@ -28,8 +28,10 @@ internal fun deliveryRankOracle183(status: MessageStatus): Int = when (status) {
 }
 
 internal fun higherDeliveryStatusOracle183(a: MessageStatus, b: MessageStatus): MessageStatus {
+    if (b == MessageStatus.FAILED) {
+        return if (a == MessageStatus.SENDING) MessageStatus.FAILED else a
+    }
     if (a == MessageStatus.FAILED) return b
-    if (b == MessageStatus.FAILED) return a
     return if (deliveryRankOracle183(a) >= deliveryRankOracle183(b)) a else b
 }
 
