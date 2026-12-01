@@ -101,13 +101,13 @@ internal fun ChatDetailComposerInput(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = MaodouDesign.Elevation.none, minHeight = MaodouDesign.Size.capsuleHeight)
-            .clip(RoundedCornerShape(MaodouDesign.Size.iconAction))
+            .defaultMinSize(minWidth = 0.dp, minHeight = MaodouDesign.Size.capsuleHeight)
+            .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
             .border(
                 width = MaodouDesign.Spacing.halfDp,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(MaodouDesign.Size.iconAction)
+                shape = RoundedCornerShape(22.dp)
             )
             .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact),
         contentAlignment = Alignment.CenterStart,

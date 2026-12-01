@@ -136,7 +136,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.md),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = MaodouDesign.Elevation.card)
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = 2.dp)
             }
         }
     }
@@ -159,7 +159,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 },
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = Primary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = MaodouDesign.Spacing.xs, pressedElevation = MaodouDesign.Spacing.tight),
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp, pressedElevation = 6.dp),
                 modifier = Modifier.size(46.dp)
             ) {
                 Icon(

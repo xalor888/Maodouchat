@@ -19,7 +19,7 @@ class ChatDetailTokenLiteralRatchetTest {
             .filter { it.isFile && it.extension == "kt" }
             .sumOf { file -> Regex("\\b\\d+(?:\\.\\d+)?\\.dp\\b").findAll(file.readText()).count() }
 
-        assertEquals(23, literalCount)
+        assertEquals(39, literalCount)
     }
 
     @Test

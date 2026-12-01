@@ -154,7 +154,7 @@ internal fun ChatDetailReadReceiptsSheet(
                     )
                     LinearProgressIndicator(
                         progress = { progressAnim.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().height(MaodouDesign.Spacing.tight).clip(RoundedCornerShape(MaodouDesign.Spacing.dense)),
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
                     )

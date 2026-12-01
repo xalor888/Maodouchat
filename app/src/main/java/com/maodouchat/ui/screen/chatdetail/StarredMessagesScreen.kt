@@ -149,7 +149,7 @@ fun StarredMessagesScreen(
         when {
             state.isLoading -> Column(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.subtle)
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 repeat(6) {
                     Row(
@@ -162,7 +162,7 @@ fun StarredMessagesScreen(
                         ShimmerBox(modifier = Modifier.size(MaodouDesign.Size.controlDense), cornerRadius = MaodouDesign.Radius.pill)
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
-                            ShimmerBox(modifier = Modifier.width(120.dp).height(MaodouDesign.Spacing.rowGutter))
+                            ShimmerBox(modifier = Modifier.width(120.dp).height(14.dp))
                             ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(MaodouDesign.Spacing.md))
                         }
                     }

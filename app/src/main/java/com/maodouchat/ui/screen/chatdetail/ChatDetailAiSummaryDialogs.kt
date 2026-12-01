@@ -200,7 +200,7 @@ internal fun AiSummaryHistoryDialog(
         text = {
             when {
                 isLoading -> Box(
-                    modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.floatingBottomBarClearance),
+                    modifier = Modifier.fillMaxWidth().height(96.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
