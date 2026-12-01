@@ -31,8 +31,8 @@ import com.maodouchat.ui.theme.MaodouDesign
  * 从左到右：附件按钮 → 输入框 → 表情按钮 →（间隔）→ AI 入口 → 语音/发送条。
  *
  * 内含几条容易在后续改动中被破坏的判定：
- * 1. **两个图标按钮都是 40dp**，与输入框高度对齐；间距只有 2dp——改成更大间距会让
- *    触控区视觉上散开，且 40dp 是 Material 最小触控尺寸，不能再小；
+ * 1. **两个图标按钮都是 44dp**（`Size.composerButton`），图标 26dp（`Size.composerIcon`），
+ *    与 TG 输入栏几何对齐；间距只有 2dp——改成更大间距会让触控区视觉上散开；
  * 2. **AI 入口外层必须包一个 `Box`**——`DropdownMenu` 需要锚点，直接挂在 Row 里会
  *    找不到定位基准（这是 G94 拆菜单时保留的结构，不是多余的包裹）；
  * 3. **`holdCancelArmed` 与 `cancelThresholdPx` 的所有权在这一行**：语音条文案与
@@ -102,13 +102,13 @@ Row(
 ) {
     IconButton(
         onClick = onToggleAttachMenu,
-        modifier = Modifier.size(MaodouDesign.Size.controlTile)
+        modifier = Modifier.size(MaodouDesign.Size.composerButton)
     ) {
         Icon(
             Icons.Outlined.Add,
             contentDescription = stringResource(R.string.chat_attachment),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(MaodouDesign.Size.iconAction)
+            modifier = Modifier.size(MaodouDesign.Size.composerIcon)
         )
     }
     // G95：输入框本体（46 行）抽到 ChatDetailComposerInput.kt，纯搬移不改判断。
@@ -123,13 +123,13 @@ Row(
     )
     IconButton(
         onClick = onToggleExpressionPanel,
-        modifier = Modifier.size(MaodouDesign.Size.controlTile)
+        modifier = Modifier.size(MaodouDesign.Size.composerButton)
     ) {
         Icon(
             Icons.Outlined.SentimentSatisfied,
             contentDescription = stringResource(R.string.chat_emoji),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(MaodouDesign.Size.iconAction)
+            modifier = Modifier.size(MaodouDesign.Size.composerIcon)
         )
     }
     Spacer(modifier = Modifier.width(2.dp))

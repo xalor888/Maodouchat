@@ -24,13 +24,13 @@ internal fun RichTextContent(
     inlineTimeSuffix: String? = null
 ) {
     val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
-    // TG 式行尾时间戳 span：两空格间隔 + 11sp 次色，与正文同段落自然折行
+    // TG 式行尾时间戳 span：两空格间隔 + 12sp 次色，与正文同段落自然折行
     val inlineTimeColor = tokens.secondaryText
     fun androidx.compose.ui.text.AnnotatedString.Builder.appendInlineTime(time: String) {
         append("  ")
         withStyle(
             androidx.compose.ui.text.SpanStyle(
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = inlineTimeColor
             )
         ) {

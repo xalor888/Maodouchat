@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.settings
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,6 +38,8 @@ internal fun SettingsItem(
     val isDestructive = titleColor == MaterialTheme.colorScheme.error
     MaodouListRow(
         title = title,
+        // 单行设置行 50dp（TG SettingsActivity.java:1240）；有副标题的行走 Mochi 自适应高度。
+        modifier = if (subtitle == null) Modifier.height(MaodouDesign.Size.listRowMinHeight) else Modifier,
         subtitle = subtitle,
         value = value,
         statusText = statusText,
