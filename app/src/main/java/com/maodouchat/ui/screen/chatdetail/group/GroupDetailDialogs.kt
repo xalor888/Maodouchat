@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -234,10 +233,10 @@ fun MuteAllConfirmDialog(
     onClearMuteAll: () -> Unit,
     onMuteAll24h: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.group_detail_mute_all_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-        text = { Text(stringResource(R.string.group_detail_mute_all_confirm), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) },
+        title = stringResource(R.string.group_detail_mute_all_title),
+        message = stringResource(R.string.group_detail_mute_all_confirm),
         confirmButton = {
             Row {
                 TextButton(onClick = onClearMuteAll) {

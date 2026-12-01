@@ -2,7 +2,6 @@ package com.maodouchat.ui.screen.chatdetail
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import com.maodouchat.domain.conversation.isMessageCopyable
 import com.maodouchat.domain.conversation.isMessageForwardable
 import com.maodouchat.domain.messaging.MessageActionAvailabilityPolicy
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.core.model.ChatDetailUiState
@@ -58,10 +58,10 @@ internal fun ChatDetailMessageActionsDialog(
 
     val isOwn = msg.senderId == state.currentUserId
     val withinEditWindow = MessageEditWindowPolicy.withinWindow(System.currentTimeMillis(), msg.timestamp)
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_message_actions)) },
-        text = { Text(msg.parsedContent()) },
+        title = stringResource(R.string.chat_message_actions),
+        message = msg.parsedContent(),
         confirmButton = {
             Row {
                 if (isMessageCopyable(msg.type, isSecretChat = state.isSecretChat == true, copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK))) {

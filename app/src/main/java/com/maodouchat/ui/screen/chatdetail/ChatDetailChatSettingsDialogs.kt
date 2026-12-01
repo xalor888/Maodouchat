@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,10 +45,10 @@ internal fun ChatSilentUntilDialog(
         com.maodouchat.notification.ChatQuietHoursStore.silentUntil(context, chatIdForSilent),
         System.currentTimeMillis()
     )
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { onDismiss() },
-        title = { Text(stringResource(R.string.chat_silent_until_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-        text = {
+        title = stringResource(R.string.chat_silent_until_title),
+        content = {
             Column {
                 SilentUntilOption.entries.forEach { option ->
                     TextButton(

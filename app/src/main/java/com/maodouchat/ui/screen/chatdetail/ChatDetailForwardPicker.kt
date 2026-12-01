@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
@@ -46,6 +45,7 @@ import com.maodouchat.domain.messaging.WireEnvelopePreviewPolicy
 import com.maodouchat.domain.messaging.forwardPreviewText
 import android.widget.Toast
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
@@ -103,10 +103,10 @@ internal fun ChatDetailForwardPicker(
     } else {
         filteredForwardTargets.take(ForwardPreviewPolicy.PAGE_SIZE)
     }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { onCancel() },
-        title = { Text(if (forwardMessages.size == 1) stringResource(R.string.chat_forward_to) else stringResource(R.string.chat_forward_selected, forwardMessages.size)) },
-        text = {
+        title = if (forwardMessages.size == 1) stringResource(R.string.chat_forward_to) else stringResource(R.string.chat_forward_selected, forwardMessages.size),
+        content = {
             if (state.forwardTargets.isEmpty()) {
                 Text(stringResource(R.string.chat_no_forward_targets), color = MaterialTheme.colorScheme.secondary)
             } else {

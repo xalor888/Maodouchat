@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -25,6 +24,7 @@ import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.MediaSendModeKind
 import com.maodouchat.domain.messaging.mediaSendMode
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -52,10 +52,10 @@ internal fun ImageSendPreviewDialog(
 ) {
     val context = LocalContext.current
 
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_image_send_preview), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-        text = {
+        title = stringResource(R.string.chat_image_send_preview),
+        content = {
             Column {
                 coil.compose.AsyncImage(
                     model = pending.uri,
@@ -101,10 +101,10 @@ internal fun VideoSendPreviewDialog(
 ) {
     val context = LocalContext.current
 
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_video_send_preview), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-        text = {
+        title = stringResource(R.string.chat_video_send_preview),
+        content = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Icon(
                     Icons.Outlined.Videocam,
