@@ -31,6 +31,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import com.maodouchat.ui.component.LinearActionButton
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun AgentApprovalCard(
@@ -41,31 +42,31 @@ internal fun AgentApprovalCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(12.dp),
-        shape = RoundedCornerShape(16.dp),
+            .padding(MaodouDesign.Spacing.md),
+        shape = RoundedCornerShape(MaodouDesign.Radius.card),
         color = MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = 4.dp,
         border = BorderStroke(
-            1.dp,
+            MaodouDesign.Stroke.border,
             MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Outlined.Security,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     stringResource(R.string.agent_approval_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.compact))
 
             // 「要执行什么」：工具名 + 参数 JSON。此前只展示 preview 一句话，
             // 用户看不出到底调用哪个工具、传了什么参数——审批卡片的核心信息缺了。
@@ -75,18 +76,18 @@ internal fun AgentApprovalCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.sm))
             ApprovalFieldLabel(stringResource(R.string.ai_approval_tool, pending.call.name))
             if (pending.call.argumentsJson.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(MaodouDesign.Spacing.xs))
                 Text(
                     text = stringResource(R.string.ai_approval_arguments),
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textSecondary
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(MaodouDesign.Spacing.xs))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(MaodouDesign.Radius.sm),
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -97,11 +98,11 @@ internal fun AgentApprovalCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.md))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -112,15 +113,15 @@ internal fun AgentApprovalCard(
                     onClick = onReject,
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                 LinearActionButton(
                     text = stringResource(R.string.agent_approve),
                     onClick = onApprove,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
                 )
             }
         }

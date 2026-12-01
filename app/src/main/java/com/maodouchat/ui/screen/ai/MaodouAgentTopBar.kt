@@ -37,6 +37,7 @@ import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,10 +65,10 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                         Icons.Outlined.AutoAwesome,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(MaodouDesign.Spacing.compact))
                 Column {
                     Text(
                         stringResource(R.string.agent_title),
