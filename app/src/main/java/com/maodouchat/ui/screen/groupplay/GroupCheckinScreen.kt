@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupCheckinUiState
 import com.maodouchat.domain.groups.GroupPlayJsonPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -131,8 +132,8 @@ fun GroupCheckinScreen(
     ) {
         item {
             GroupPlayCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md), modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sectionGap)) {
                         StreakStat(
                             value = state.streak.toString(),
                             label = stringResource(R.string.group_play_checkin_streak_label),
@@ -169,10 +170,10 @@ fun GroupCheckinScreen(
                     Button(
                         onClick = { viewModel.checkIn() },
                         enabled = !state.checkedIn && !state.checking && !state.loading,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)
                     ) {
                         if (state.checking) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                         } else {
                             Text(stringResource(if (state.checkedIn) R.string.group_play_checkin_done else R.string.group_play_checkin_now))
                         }
@@ -185,7 +186,7 @@ fun GroupCheckinScreen(
             Text(
                 stringResource(R.string.group_play_checkin_leaderboard),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.sm)
             )
         }
 
@@ -207,7 +208,7 @@ fun GroupCheckinScreen(
                         text = "${index + 1}",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.width(32.dp)
+                        modifier = Modifier.width(MaodouDesign.Size.leadingTileSize)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -255,7 +256,7 @@ private fun CheckinStreakDots(streak: Int) {
     val lit = streak.coerceIn(0, days)
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(days) { i ->

@@ -36,6 +36,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupChainUiState
 import com.maodouchat.domain.groups.GroupChainValidationPolicy
 import com.maodouchat.domain.groups.GroupPlayJsonPolicy
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -204,7 +205,7 @@ fun GroupChainScreen(
                 title = stringResource(R.string.group_play_chain_create),
                 subtitle = stringResource(R.string.group_play_chain_create_subtitle)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     OutlinedTextField(
                         value = state.title,
                         onValueChange = viewModel::updateTitle,
@@ -220,10 +221,10 @@ fun GroupChainScreen(
                     Button(
                         onClick = { viewModel.createChain() },
                         enabled = !state.creating,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)
                     ) {
                         if (state.creating) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                         } else {
                             Text(stringResource(R.string.group_play_chain_create))
                         }
@@ -236,7 +237,7 @@ fun GroupChainScreen(
             Text(
                 stringResource(R.string.group_play_chain_list_title),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.sm)
             )
         }
 
@@ -274,8 +275,8 @@ fun GroupChainScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { viewModel.openChain(chain.id) }
-                        .heightIn(min = 48.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .heightIn(min = MaodouDesign.Size.minTouchTarget),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
                 ) {
                     Text(
                         chain.title,
@@ -310,7 +311,7 @@ fun GroupChainScreen(
 
                 if (expanded && detail != null) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(R.string.group_play_chain_detail_title, detail.entryCount, detail.maxEntries),
@@ -319,7 +320,7 @@ fun GroupChainScreen(
                             )
                             IconButton(
                                 onClick = { viewModel.closeDetail() },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)
                             ) {
                                 Icon(
                                     Icons.Outlined.Close,
@@ -364,10 +365,10 @@ fun GroupChainScreen(
                             Button(
                                 onClick = { viewModel.joinChain() },
                                 enabled = !detail.submitting,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)
                             ) {
                                 if (detail.submitting) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                                 } else {
                                     Text(stringResource(R.string.group_play_chain_join))
                                 }

@@ -46,6 +46,7 @@ import com.maodouchat.domain.groups.GroupPlayJsonPolicy
 import com.maodouchat.domain.groups.GroupPollPolicy
 import com.maodouchat.domain.groups.GroupPollUiState
 import com.maodouchat.domain.groups.PollListItem
+import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -241,7 +242,7 @@ fun GroupPollScreen(
                 title = stringResource(R.string.group_play_poll_create),
                 subtitle = stringResource(R.string.group_play_poll_create_subtitle)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     OutlinedTextField(
                         value = state.question,
                         onValueChange = viewModel::updateQuestion,
@@ -249,7 +250,7 @@ fun GroupPollScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     state.options.forEachIndexed { index, opt ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                             OutlinedTextField(
                                 value = opt,
                                 onValueChange = { viewModel.updateOption(index, it) },
@@ -260,7 +261,7 @@ fun GroupPollScreen(
                             if (state.options.size > 2) {
                                 IconButton(
                                     onClick = { viewModel.removeOption(index) },
-                                    modifier = Modifier.size(48.dp)
+                                    modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)
                                 ) {
                                     Icon(
                                         Icons.Outlined.Close,
@@ -269,11 +270,11 @@ fun GroupPollScreen(
                                     )
                                 }
                             } else {
-                                Spacer(Modifier.width(48.dp))
+                                Spacer(Modifier.width(MaodouDesign.Size.minTouchTarget))
                             }
                         }
                     }
-                    TextButton(onClick = { viewModel.addOption() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    TextButton(onClick = { viewModel.addOption() }, modifier = Modifier.heightIn(min = MaodouDesign.Size.minTouchTarget)) {
                         Text(stringResource(R.string.group_play_poll_add_option))
                     }
                     // 无障碍：整行可点（Checkbox 传 null 避免无名第二目标），TalkBack 读行即读选项名。
@@ -285,7 +286,7 @@ fun GroupPollScreen(
                             Checkbox(checked = state.multi, onCheckedChange = null)
                             Text(stringResource(R.string.group_play_poll_multi))
                         }
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.lg))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.toggleable(value = state.anonymous, onValueChange = { viewModel.toggleAnonymous() })
@@ -297,10 +298,10 @@ fun GroupPollScreen(
                     Button(
                         onClick = { viewModel.createPoll() },
                         enabled = !state.creating,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)
                     ) {
                         if (state.creating) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Stroke.actionIndicator)
                         } else {
                             Text(stringResource(R.string.group_play_poll_create))
                         }
@@ -313,7 +314,7 @@ fun GroupPollScreen(
             item {
                 GroupPlayCard(title = stringResource(R.string.group_play_poll_share_title)) {
                     Text(share, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = viewModel::clearCreatedShare, modifier = Modifier.heightIn(min = 48.dp)) {
+                    TextButton(onClick = viewModel::clearCreatedShare, modifier = Modifier.heightIn(min = MaodouDesign.Size.minTouchTarget)) {
                         Text(stringResource(R.string.group_play_close))
                     }
                 }
@@ -330,7 +331,7 @@ fun GroupPollScreen(
             Text(
                 stringResource(R.string.group_play_poll_vote),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.sm)
             )
         }
 
