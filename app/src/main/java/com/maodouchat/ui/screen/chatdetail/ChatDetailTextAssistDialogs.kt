@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -149,10 +148,10 @@ internal fun QuickPhrasesDialog(
     }
     var newPhrase by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_quick_phrases), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-        text = {
+        title = stringResource(R.string.chat_quick_phrases),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
                 OutlinedTextField(
                     value = newPhrase,

@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -48,6 +47,7 @@ import com.maodouchat.domain.messaging.SafetyCodePolicy
 import com.maodouchat.domain.messaging.DeviceSafetyFilterPolicy
 import com.maodouchat.domain.messaging.IdentityTrustLabelKind
 import com.maodouchat.domain.messaging.identityTrustLabelKind
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
@@ -90,11 +90,11 @@ internal fun SafetyCodeDialog(
     val context = LocalContext.current
     val sticky = SafetyCodePolicy.isStickyIdentityWarning(trustState)
     val displayCode = SafetyCodePolicy.formatForDisplay(safetyCode)
-    AlertDialog(
+    MaodouDialog(
         // CHANGED identity: back/outside dismiss still allowed, but primary path forces verify dialog content.
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_safety_title, contactName)) },
-        text = {
+        title = stringResource(R.string.chat_safety_title, contactName),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.unreadRed) }
                 if (sticky) {

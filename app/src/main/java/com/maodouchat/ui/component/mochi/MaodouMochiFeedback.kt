@@ -103,6 +103,7 @@ fun MaodouToastHost(
 fun MaodouDialog(
     onDismissRequest: () -> Unit,
     title: String,
+    titleContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     message: String? = null,
     icon: (@Composable () -> Unit)? = null,
@@ -117,11 +118,15 @@ fun MaodouDialog(
         modifier = modifier,
         icon = icon,
         title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = scheme.onSurface,
-            )
+            if (titleContent != null) {
+                titleContent()
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = scheme.onSurface,
+                )
+            }
         },
         text = {
             if (message != null || content != null) {

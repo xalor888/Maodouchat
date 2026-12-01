@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.formatAiTaskDue
 import com.maodouchat.core.model.AiGroupTask
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
@@ -78,9 +78,10 @@ internal fun GroupAiAssistantDialog(
 ) {
     val motion = LocalMotionSettings.current
     // 私有预览模式指示
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "",
+        titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
@@ -100,7 +101,7 @@ internal fun GroupAiAssistantDialog(
                 }
             }
         },
-        text = {
+        content = {
             Column(
                 modifier = Modifier.heightIn(max = MaodouDesign.Size.aiDialogMaxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)

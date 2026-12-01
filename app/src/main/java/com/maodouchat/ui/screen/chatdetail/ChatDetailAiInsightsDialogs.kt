@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +35,7 @@ import com.maodouchat.domain.messaging.aiClassifyCategoryKind
 import com.maodouchat.domain.messaging.classifyProgressFraction
 import com.maodouchat.domain.messaging.classifyResultText
 import com.maodouchat.domain.messaging.conversationProfileText
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.MaodouDesign
 
 /** AI 画像与洞察对话框：会话画像、周报、消息分类。所需输入全经参数传入。 */
@@ -50,16 +50,16 @@ internal fun ConversationProfileDialog(
     onCopyProfile: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_conversation_profile_title))
             }
         },
-        text = {
+        content = {
             when {
                 loading -> Text(stringResource(R.string.chat_ai_conversation_profile_loading), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                 failed -> Text(stringResource(R.string.chat_ai_conversation_profile_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)
@@ -154,16 +154,16 @@ internal fun WeeklyReportDialog(
     // 1.310：复制周报全文
     onCopyReport: (String) -> Unit = {}
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.chat_ai_weekly_report_title))
             }
         },
-        text = {
+        content = {
             when {
                 loading -> Text(stringResource(R.string.chat_ai_weekly_report_loading), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                 failed -> Text(stringResource(R.string.chat_ai_weekly_report_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)
@@ -206,16 +206,16 @@ internal fun MessageClassifyDialog(
     onCopyClassify: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = {
+        title = "", titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(stringResource(R.string.ai_enhance_classify_title))
             }
         },
-        text = {
+        content = {
             when {
                 loading -> Text(stringResource(R.string.ai_enhance_classify_hint), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                 failed -> Text(stringResource(R.string.ai_enhance_classify_failed), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.unreadRed)

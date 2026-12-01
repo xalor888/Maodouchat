@@ -1,7 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.foundation.background
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -78,22 +78,10 @@ internal fun NewDeviceRiskPromptDialog(
     onRegister: () -> Unit,
     onKeepLocked: () -> Unit,
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { /* 未登记设备必须决策 */ },
-        title = {
-            Text(
-                stringResource(R.string.secret_new_device_risk_prompt_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        text = {
-            Text(
-                stringResource(R.string.secret_new_device_risk_prompt_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
+        title = stringResource(R.string.secret_new_device_risk_prompt_title),
+        message = stringResource(R.string.secret_new_device_risk_prompt_body),
         confirmButton = {
             TextButton(onClick = onRegister) { Text(stringResource(R.string.common_confirm)) }
         },
