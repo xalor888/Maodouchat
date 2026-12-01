@@ -21,11 +21,11 @@ class ExploreTokenLiteralRatchetTest {
         val exploreDir = repoRoot.resolve("app/src/main/java").resolve("com/maodouchat/ui/screen/explore")
         val literalCount = exploreDir.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
-            .sumOf { file -> Regex("""\b\d+(?:\.\d+)?\.dp\b""").findAll(file.readText()).count() }
+            .sumOf { file -> Regex("""\b\d+(?:\.\d+)?\.dp\b""").let { pattern -> file.readLines().count(pattern::containsMatchIn) } }
 
-        // 2026-12-01 W50 收敛：origin/main 基线为 244 处（逐文件 grep 实测），本批收敛后为 25 处。
+        // 2026-12-01 W50 收敛：origin/main 基线为 244 处（逐文件 grep 实测），本批收敛后为 23 处（按 grep 的含字面量行计数）。
         // 该棘轮值只许后续继续下调，不许上调。
-        assertTrue("explore 硬编码 dp 为 $literalCount，棘轮上限是 25", literalCount <= 25)
+        assertTrue("explore 硬编码 dp 为 $literalCount，棘轮上限是 23（当前值）", literalCount == 23)
     }
 
     @Test
