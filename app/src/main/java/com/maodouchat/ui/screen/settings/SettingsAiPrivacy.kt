@@ -549,10 +549,10 @@ fun AiPrivacySettingsScreen(
                 when {
                     state.isLoading -> {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = 18.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.auditContentVertical),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                             Text(stringResource(R.string.ai_privacy_loading), color = LocalChatPalette.current.textSecondary, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -560,7 +560,7 @@ fun AiPrivacySettingsScreen(
                     state.auditLogs.isEmpty() -> {
                         Text(
                             stringResource(R.string.ai_privacy_empty),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = 18.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.auditContentVertical),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalChatPalette.current.textSecondary
                         )
@@ -584,7 +584,7 @@ fun AiPrivacySettingsScreen(
                         if (filteredAuditLogs.isEmpty()) {
                             Text(
                                 stringResource(R.string.ai_privacy_audit_search_empty),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = 18.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.auditContentVertical),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LocalChatPalette.current.textSecondary
                             )
@@ -601,7 +601,7 @@ fun AiPrivacySettingsScreen(
             if (!state.infoMessage.isNullOrBlank() || !state.errorMessage.isNullOrBlank()) {
                 Text(
                     text = state.infoMessage ?: state.errorMessage.orEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = MaodouDesign.Spacing.md),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.sectionGap, vertical = MaodouDesign.Spacing.md),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.errorMessage == null) MaterialTheme.colorScheme.primary else Error
                 )

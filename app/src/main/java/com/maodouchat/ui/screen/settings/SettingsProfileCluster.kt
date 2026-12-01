@@ -101,7 +101,7 @@ internal fun ProfileCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                        .border(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                         .clip(CircleShape)
                 ) {
                     Avatar(name = name, avatarUrl = avatarUrl, size = AvatarSize.LG)
@@ -111,7 +111,7 @@ internal fun ProfileCard(
                         modifier = Modifier
                             .size(MaodouDesign.Size.iconLarge)
                             .align(Alignment.Center),
-                        strokeWidth = 2.dp,
+                        strokeWidth = MaodouDesign.Stroke.emphasis,
                     )
                 } else {
                     Box(
@@ -125,7 +125,7 @@ internal fun ProfileCard(
                             Icons.Outlined.CameraAlt,
                             contentDescription = stringResource(R.string.profile_change_avatar),
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator),
                         )
                     }
                 }
@@ -182,7 +182,7 @@ internal fun ProfileCard(
                     Row {
                         TextButton(onClick = onSaveEdit, enabled = !isSaving) {
                             if (isSaving) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                             } else {
                                 Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                             }
@@ -258,7 +258,7 @@ internal fun ProfileCard(
                                 Icons.Outlined.Edit,
                                 contentDescription = stringResource(R.string.settings_set_username),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator),
                             )
                         }
                     }
@@ -285,14 +285,14 @@ internal fun ProfileCard(
                         Icons.Outlined.QrCode,
                         contentDescription = stringResource(R.string.profile_my_qr),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(MaodouDesign.Size.iconAction),
                     )
                 }
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowForwardIos,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator),
                 )
             }
         }

@@ -63,7 +63,7 @@ internal fun DeviceRow(
                 Icons.Outlined.Smartphone,
                 contentDescription = null,
                 tint = if (isCurrent) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(MaodouDesign.Size.iconAction),
             )
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
@@ -118,19 +118,19 @@ internal fun DeviceRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onRename, enabled = !isMutationInProgress) {
-                if (isRenaming) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                if (isRenaming) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                 else Text(stringResource(R.string.account_rename_device), color = MaterialTheme.colorScheme.primary)
             }
             if (isPending && !isCurrent) {
                 TextButton(onClick = onConfirm, enabled = canConfirm && !isMutationInProgress) {
-                    if (isConfirming) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    if (isConfirming) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                     else Text(stringResource(R.string.account_approve_device), color = MaterialTheme.colorScheme.primary)
                 }
             }
             if (!isCurrent) {
                 TextButton(onClick = onRemove, enabled = !isMutationInProgress) {
                     if (isRemoving) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.error)
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.error)
                     } else {
                         Text(if (isPending) stringResource(R.string.account_reject) else stringResource(R.string.chat_remove), color = MaterialTheme.colorScheme.error)
                     }
@@ -162,7 +162,7 @@ internal fun SecurityStatusCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(10.dp)
+                        .size(MaodouDesign.Size.indicatorDot)
                         .background(accent, CircleShape),
                 )
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
@@ -208,7 +208,7 @@ internal fun SecuritySectionLabel(text: String) {
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = MaodouDesign.Spacing.xs),
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sectionGap, vertical = MaodouDesign.Spacing.xs),
     )
 }
 
@@ -224,7 +224,7 @@ internal fun SecurityGroup(content: @Composable () -> Unit) {
 @Composable
 internal fun HorizontalDividerLite() {
     androidx.compose.material3.HorizontalDivider(
-        thickness = 0.5.dp,
+        thickness = MaodouDesign.Stroke.hairline,
         color = LocalChatPalette.current.chatInputBorder,
         modifier = Modifier.padding(start = MaodouDesign.Spacing.lg),
     )

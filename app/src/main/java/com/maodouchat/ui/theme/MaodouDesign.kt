@@ -40,6 +40,8 @@ object MaodouDesign {
         val micro: Dp = 7.dp
         /** 1dp 气泡徽标纵向内边距：群身份徽标与已读计数徽标。来源：统一气泡 2 处。 */
         val bubbleBadgeInset: Dp = 1.dp
+        /** 18dp 审计内容块纵向内边距：AI 隐私审计列表的加载、空态与搜索空态。来源：ui/screen/settings/SettingsAiPrivacy.kt 3 处 padding。 */
+        val auditContentVertical: Dp = 18.dp
         val halfDp: Dp = 0.5.dp
         val lg: Dp = 16.dp
         val xl: Dp = 24.dp
@@ -66,6 +68,8 @@ object MaodouDesign {
         val control: Dp = 12.dp
         val md: Dp = 14.dp
         val card: Dp = 16.dp
+        /** 10dp 紧凑容器圆角：设置筛选/状态分段按钮容器。来源：ui/screen/settings/SettingsModeration.kt 2 处 RoundedCornerShape。 */
+        val compact: Dp = 10.dp
         /** 18dp 圆角：胶囊状容器（文件夹条、批量操作条、全局搜索快捷入口）。来源：chatlist 3 个文件。 */
         val pill: Dp = 18.dp
         val lg: Dp = 20.dp
@@ -86,6 +90,10 @@ object MaodouDesign {
         val actionIndicator: Dp = 2.dp
         /** 3dp 操作进度描边：语音与媒体气泡的下载/播放进度圈。来源：语音气泡 2 处 + 图片/视频气泡 3 处。 */
         val actionProgress: Dp = 3.dp
+        /** 1dp 常规描边：设置头像、色板、主题卡片与气泡的边框宽度。来源：ui/screen/settings 8 处 border/BorderStroke。 */
+        val thin: Dp = 1.dp
+        /** 2dp 强调描边：设置进度圈、主题色选中态与密码强度槽边框。来源：ui/screen/settings 18 处 strokeWidth/border。 */
+        val emphasis: Dp = 2.dp
     }
 
     object DesignShapes {
@@ -175,6 +183,12 @@ object MaodouDesign {
         val avatarSmall: Dp = 36.dp
         val avatarMedium: Dp = 48.dp
         val avatarLarge: Dp = 64.dp
+        /** 10dp 指示圆点：设置状态点、气泡色样与主题预览绿点。来源：ui/screen/settings 5 处 .size(10.dp)。 */
+        val indicatorDot: Dp = 10.dp
+        /** 32dp 进度环：设置阻塞用户与举报页空态/加载环。来源：ui/screen/settings 2 处 MaodouProgressRing(size)。 */
+        val progressRing: Dp = 32.dp
+        /** 240dp 主题预览气泡最大宽：主题工作台收发气泡预览与水印取证图上限。来源：ui/screen/settings 3 处 max 尺寸。 */
+        val themeBubbleMaxWidth: Dp = 240.dp
     }
 
     object Elevation {

@@ -44,7 +44,7 @@ internal fun StatusEditorDialog(
         confirmButton = {
             MaodouButton(onClick = onSave, enabled = !isSaving, style = MaodouButtonStyle.Filled) {
                 if (isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
                     Text(stringResource(R.string.common_save))
                 }
@@ -121,7 +121,7 @@ internal fun UsernameEditorDialog(
         confirmButton = {
             TextButton(onClick = onSave, enabled = username.length >= UsernamePolicy.MIN_LENGTH && !isSaving) {
                 if (isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                 } else {
                     Text(stringResource(R.string.common_save))
                 }

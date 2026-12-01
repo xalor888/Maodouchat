@@ -71,7 +71,7 @@ internal fun ChatBubbleColorRow(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(MaodouDesign.Size.indicatorDot)
                             .clip(CircleShape)
                             .background(color),
                     )

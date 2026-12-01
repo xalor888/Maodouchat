@@ -74,7 +74,7 @@ internal fun DraggableWidgetWrapper(
         color = paint.colorScheme.surface,
         shadowElevation = elevation,
         border = androidx.compose.foundation.BorderStroke(
-            1.dp,
+            MaodouDesign.Stroke.thin,
             if (isBeingDragged) paint.colorScheme.primary.copy(alpha = 0.8f)
             else paint.colorScheme.outlineVariant.copy(alpha = 0.4f)
         ),
@@ -113,7 +113,7 @@ internal fun DraggableWidgetWrapper(
                 // 拖拽手柄
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(MaodouDesign.Size.minTouchTarget)
                         .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
                         .background(
                             if (isBeingDragged) paint.colorScheme.primaryContainer
@@ -169,8 +169,8 @@ internal fun ChatBubblePreviewWidget(
             Surface(
                 shape = bubbleShape.received,
                 color = paint.chatPalette.chatBubbleReceived,
-                border = androidx.compose.foundation.BorderStroke(1.dp, paint.chatPalette.chatBubbleReceivedBorder),
-                modifier = Modifier.widthIn(max = 240.dp)
+                border = androidx.compose.foundation.BorderStroke(MaodouDesign.Stroke.thin, paint.chatPalette.chatBubbleReceivedBorder),
+                modifier = Modifier.widthIn(max = MaodouDesign.Size.themeBubbleMaxWidth)
             ) {
                 Column(modifier = Modifier.padding(MaodouDesign.Spacing.compact)) {
                     Text(
@@ -199,7 +199,7 @@ internal fun ChatBubblePreviewWidget(
             Surface(
                 shape = bubbleShape.sent,
                 color = sentBg,
-                modifier = Modifier.widthIn(max = 240.dp)
+                modifier = Modifier.widthIn(max = MaodouDesign.Size.themeBubbleMaxWidth)
             ) {
                 Column(modifier = Modifier.padding(MaodouDesign.Spacing.compact)) {
                     Text(
@@ -235,7 +235,7 @@ internal fun ContactProfileWidget(
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(MaodouDesign.Size.composerButton)
                 .clip(CircleShape)
                 .background(paint.colorScheme.primary),
             contentAlignment = Alignment.Center
@@ -244,7 +244,7 @@ internal fun ContactProfileWidget(
             // 在线绿点
             Box(
                 modifier = Modifier
-                    .size(10.dp)
+                    .size(MaodouDesign.Size.indicatorDot)
                     .clip(CircleShape)
                     .background(paint.chatPalette.onlineGreen)
                     .align(Alignment.BottomEnd)

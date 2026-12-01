@@ -94,7 +94,7 @@ fun BlockedUsersScreen(onBack: () -> Unit = {}) {
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                MaodouProgressRing(size = 32.dp)
+                MaodouProgressRing(size = MaodouDesign.Size.progressRing)
             }
 
             error.value != null && blocked.value.isEmpty() -> Box(
@@ -196,13 +196,13 @@ fun BlockedUsersScreen(onBack: () -> Unit = {}) {
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
-                                            .size(40.dp)
+                                            .size(MaodouDesign.Size.controlTile)
                                             .clip(CircleShape),
                                     )
                                 } else {
                                     Box(
                                         modifier = Modifier
-                                            .size(40.dp)
+                                            .size(MaodouDesign.Size.controlTile)
                                             .clip(CircleShape)
                                             .background(MaterialTheme.colorScheme.primary),
                                         contentAlignment = Alignment.Center,

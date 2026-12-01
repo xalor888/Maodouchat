@@ -184,7 +184,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                         modifier = Modifier
                             .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(MaodouDesign.Radius.control))
+                            .border(MaodouDesign.Stroke.hairline, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(MaodouDesign.Radius.control))
                             .clickable {
                                 preset.slots.forEach { (slot, color) ->
                                     CustomThemeStore.setColor(context, variant, slot, color)
@@ -201,11 +201,11 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                                         .size(MaodouDesign.Size.iconSmall)
                                         .clip(CircleShape)
                                         .background(c)
-                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                                        .border(MaodouDesign.Stroke.hairline, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(5.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.iconGap))
                         Text(
                             stringResource(preset.nameRes),
                             style = MaterialTheme.typography.labelSmall,
@@ -232,7 +232,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                         onClick = { editingSlot = slot },
                         onReset = { CustomThemeStore.clearColor(context, variant, slot) }
                     )
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = MaodouDesign.Spacing.lg))
+                    HorizontalDivider(thickness = MaodouDesign.Stroke.hairline, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = MaodouDesign.Spacing.lg))
                 }
             }
         }
@@ -326,7 +326,7 @@ private fun ThemeColorRow(
                 .size(MaodouDesign.Size.avatarSmall)
                 .clip(CircleShape)
                 .background(current ?: previewDefault)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .border(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant, CircleShape)
         )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
         Column(modifier = Modifier.weight(1f)) {

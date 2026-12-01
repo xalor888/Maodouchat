@@ -74,7 +74,7 @@ internal fun PrivacyDialog(
                 if (isSaving) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                        strokeWidth = 2.dp,
+                        strokeWidth = MaodouDesign.Stroke.emphasis,
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
@@ -217,7 +217,7 @@ internal fun BlockedUsersDialog(
             when {
                 isLoading -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Text(stringResource(R.string.blocked_loading), color = LocalChatPalette.current.textSecondary)
                     }

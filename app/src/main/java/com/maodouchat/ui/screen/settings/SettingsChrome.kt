@@ -52,7 +52,7 @@ internal object SettingsChrome {
     val FloatingDockHeight: Dp = 82.dp
 
     /** 固定底栏：AnimatedBottomNav 的 64dp 条高。 */
-    val PinnedDockHeight: Dp = 64.dp
+    val PinnedDockHeight: Dp = MaodouDesign.Size.bottomBarHeight
 }
 
 /**
@@ -168,7 +168,7 @@ internal fun SettingsLoadingRow(
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(MaodouDesign.Size.iconDense),
-            strokeWidth = 2.dp,
+            strokeWidth = MaodouDesign.Stroke.emphasis,
             color = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.size(MaodouDesign.Spacing.sm))

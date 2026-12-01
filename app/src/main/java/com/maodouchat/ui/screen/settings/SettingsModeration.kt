@@ -109,7 +109,7 @@ fun ModerationScreen(
                             onClick = { viewModel.setSection(section) },
                             modifier = Modifier.background(
                                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                                RoundedCornerShape(10.dp)
+                                RoundedCornerShape(MaodouDesign.Radius.compact)
                             )
                         ) {
                             Text(label, color = if (selected) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary, maxLines = 1)
@@ -133,7 +133,7 @@ fun ModerationScreen(
                                 onClick = { viewModel.setFilter(status) },
                                 modifier = Modifier.background(
                                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                                    RoundedCornerShape(10.dp)
+                                    RoundedCornerShape(MaodouDesign.Radius.compact)
                                 )
                             ) {
                                 Text(reportStatusLabel(status), color = if (selected) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary, maxLines = 1)
@@ -249,7 +249,7 @@ fun ModerationScreen(
                             modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.emphasis, color = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                             Text(stringResource(R.string.moderation_loading_reports), color = LocalChatPalette.current.textSecondary)
                         }
