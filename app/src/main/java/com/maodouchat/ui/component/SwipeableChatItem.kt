@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,20 +62,27 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * 滑动触发阈值：行宽的 45%。
+ * 滑动释放策略：位移达行宽 45%，或松手速度达 3500 px/s。
  *
- * TG `ui/DialogsActivity.java:2682` 的 `getSwipeThreshold` 返回 `0.45f`，ItemTouchHelper 把它乘在
- * **item 宽度**上（即整行宽度），不是滑动动作块的宽度。
+ * TG `ui/DialogsActivity.java:2682` 的 `getSwipeThreshold` 返回 `0.45f`，乘在整行宽度上；
+ * `:2687` 的 `getSwipeEscapeVelocity` 返回 `3500`，`:2691` 不另设速度上限。
  */
-private const val SWIPE_THRESHOLD_RATIO = 0.45f
+internal object SwipeableChatItemReleasePolicy {
+    const val THRESHOLD_RATIO = 0.45f
+    const val ESCAPE_VELOCITY = 3500f
 
+    fun shouldComplete(offsetRatio: Float, velocity: Float): Boolean =
+        abs(offsetRatio) >= THRESHOLD_RATIO || abs(velocity) >= ESCAPE_VELOCITY
+}
+
+private const val SWIPE_THRESHOLD_RATIO = SwipeableChatItemReleasePolicy.THRESHOLD_RATIO
 /**
  * 滑动逃逸速度：3500 px/s。
  *
  * TG `ui/DialogsActivity.java:2687` 的 `getSwipeEscapeVelocity` 返回 `3500`——松手瞬间的横向速度
  * 超过该值即判定为「甩动成功」，即使位移没过阈值也算触发。
  */
-private const val SWIPE_ESCAPE_VELOCITY = 3500f
+private const val SWIPE_ESCAPE_VELOCITY = SwipeableChatItemReleasePolicy.ESCAPE_VELOCITY
 
 /**
  * Telegram-style swipeable chat row with Material 3 semantic colors:
@@ -180,7 +188,7 @@ fun SwipeableChatItem(
                     val x = offset.value
                     val threshold = settleThresholdPx()
                     val flingVelocity = velocityTracker.calculateVelocity().x
-                    val flung = abs(flingVelocity) > SWIPE_ESCAPE_VELOCITY
+                    val flung = abs(flingVelocity) >= SWIPE_ESCAPE_VELOCITY
                     when {
                         x <= -fullDeleteThreshold -> fireAndClose { latestOnDelete() }
                         x < -threshold -> settle(-openLeftRevealPx)

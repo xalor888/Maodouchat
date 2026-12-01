@@ -2,6 +2,7 @@ package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ internal fun DateSeparatorCapsule(label: String, modifier: Modifier = Modifier) 
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
         color = dateSeparatorTextColor(palette),
         modifier = modifier
+            .widthIn(max = MaodouDesign.Size.chatActionMaxWidth)
             .background(dateSeparatorBackgroundColor(palette), RoundedCornerShape(percent = 50))
             .padding(horizontal = MaodouDesign.Spacing.md, vertical = 5.dp)
     )
