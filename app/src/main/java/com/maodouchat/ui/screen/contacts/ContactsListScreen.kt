@@ -55,6 +55,7 @@ import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.ShimmerContactRow
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.util.ChromePreferences
 import kotlinx.coroutines.delay

@@ -103,6 +103,8 @@ object MaodouDesign {
         val dialog: Dp = 26.dp
         /** 10dp 气泡附属卡片圆角：转录入口/结果与翻译卡片。来源：语音气泡 4 处 + 文本气泡 1 处。 */
         val bubbleCard: Dp = 10.dp
+        /** 4dp 评论卡片内层圆角。来源：explore 2 处 RoundedCornerShape(4.dp)。 */
+        val commentCard: Dp = 4.dp
         /** 4dp AI 气泡尾部小圆角：用户/助手气泡与流式气泡共用。来源：ui/screen/ai 3 处 RoundedCornerShape 尾角。 */
         val bubbleTail: Dp = 4.dp
         /** 28dp QR 页面卡片圆角。来源：contacts 1 处 RoundedCornerShape(28.dp)。 */
@@ -112,8 +114,6 @@ object MaodouDesign {
     object Stroke {
         /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
         val hairline: Dp = 0.5.dp
-        /** 10dp 浮层卡片阴影。来源：chatlist 批量操作条 1 处 shadowElevation。 */
-        val compact: Dp = 10.dp
         /** 0.75dp 卡片描边：contacts 列表卡片与 QR 容器共用描边宽度。来源：ui/screen/contacts 4 处 BorderStroke。 */
         val hairlineBorder: Dp = 0.75.dp
         /** 1dp 气泡描边：非本人媒体/语音/文件气泡。来源：ui/component 消息气泡 3 处。 */
@@ -122,8 +122,6 @@ object MaodouDesign {
         val actionIndicator: Dp = 2.dp
         /** 3dp 操作进度描边：语音与媒体气泡的下载/播放进度圈。来源：语音气泡 2 处 + 图片/视频气泡 3 处。 */
         val actionProgress: Dp = 3.dp
-        /** 4dp 评论卡片内层圆角。来源：explore 2 处 RoundedCornerShape(4.dp)。 */
-        val commentCard: Dp = 4.dp
         /** 1dp 常规描边：设置头像、色板、主题卡片与气泡的边框宽度。来源：ui/screen/settings 8 处 border/BorderStroke。 */
         val thin: Dp = 1.dp
         /** 2dp 强调描边：设置进度圈、主题色选中态与密码强度槽边框。来源：ui/screen/settings 18 处 strokeWidth/border。 */
@@ -265,6 +263,8 @@ object MaodouDesign {
         val card: Dp = 2.dp
         val floating: Dp = 6.dp
         val dialog: Dp = 12.dp
+        /** 10dp 浮层卡片阴影。来源：chatlist 批量操作条 1 处 shadowElevation。 */
+        val compact: Dp = 10.dp
     }
 
     object Motion {
