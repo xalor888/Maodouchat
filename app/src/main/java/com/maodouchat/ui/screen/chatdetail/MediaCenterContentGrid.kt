@@ -66,7 +66,7 @@ internal fun MediaGrid(
         }
     }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(MaodouDesign.Size.mediaGridCell),
+        columns = GridCells.Adaptive(112.dp),
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
         modifier = Modifier.fillMaxSize().padding(MaodouDesign.Spacing.dense)
@@ -111,7 +111,7 @@ internal fun MediaGrid(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Icon(Icons.Outlined.Image, stringResource(R.string.media_center_cache_missing), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.emptyMediaIcon).align(Alignment.Center))
+                    Icon(Icons.Outlined.Image, stringResource(R.string.media_center_cache_missing), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(42.dp).align(Alignment.Center))
                 }
                 if (message.type == MessageType.VIDEO) {
                     Icon(Icons.Filled.PlayArrow, stringResource(R.string.message_preview_video), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(MaodouDesign.Size.listRowIcon).align(Alignment.Center).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), MaodouDesign.DesignShapes.pill).padding(MaodouDesign.Spacing.hairline))

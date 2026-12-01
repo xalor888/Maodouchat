@@ -117,7 +117,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
             .fillMaxWidth()
             // TG ChatActionCell.java:1811：日期条文本最大宽 = 宽 − 30dp（居中，两侧各 ≥15dp）
             // （:1817 的 272dp 封顶只作用于 isMessageActionSuggestedPostApproval 分支，日期条不适用）
-            .padding(horizontal = MaodouDesign.Spacing.contentGutter, vertical = MaodouDesign.Spacing.sm)
+            .padding(horizontal = 15.dp, vertical = MaodouDesign.Spacing.sm)
             .then(
                 if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec)
                 else Modifier

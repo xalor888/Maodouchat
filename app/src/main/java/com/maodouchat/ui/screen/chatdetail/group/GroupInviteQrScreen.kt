@@ -243,7 +243,7 @@ fun GroupInviteContent(
             modifier = Modifier
                 .background(Color.White, MaodouDesign.DesignShapes.small)
                 .padding(MaodouDesign.Spacing.rowGutter)
-                .size(MaodouDesign.Size.qrCanvas),
+                .size(248.dp),
             contentAlignment = Alignment.Center
         ) {
             when {

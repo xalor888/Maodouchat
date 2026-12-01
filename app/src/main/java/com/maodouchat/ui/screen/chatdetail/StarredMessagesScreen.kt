@@ -162,7 +162,7 @@ fun StarredMessagesScreen(
                         ShimmerBox(modifier = Modifier.size(MaodouDesign.Size.controlDense), cornerRadius = MaodouDesign.Radius.pill)
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
-                            ShimmerBox(modifier = Modifier.width(MaodouDesign.Size.skeletonWide).height(MaodouDesign.Spacing.rowGutter))
+                            ShimmerBox(modifier = Modifier.width(120.dp).height(MaodouDesign.Spacing.rowGutter))
                             ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(MaodouDesign.Spacing.md))
                         }
                     }

@@ -68,7 +68,7 @@ internal fun ChatDetailMessageActionsSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = MaodouDesign.Size.sheetMaxHeight)
+                    .heightIn(max = 640.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = MaodouDesign.Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)

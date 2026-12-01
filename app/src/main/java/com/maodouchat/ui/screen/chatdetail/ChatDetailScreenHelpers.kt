@@ -78,7 +78,7 @@ internal fun AttachMenuItem(
             // W35a：宽度交给内容自适应——原先写死 56dp，英文标签（"Send view once"）
             // 在 labelSmall 下要约 85dp，于是全部被省略号截断。min 56dp 保住单字
             // 标签（中文「图片」「文件」）的九宫格列宽，上限交给 Text 的 widthIn。
-            .widthIn(min = MaodouDesign.Size.pendingThumbnail)
+            .widthIn(min = MaodouDesign.Size.topBarCollapsedHeight)
             .clickable(onClick = if (enabled) onClick else onDisabledClick)
     ) {
         Box(

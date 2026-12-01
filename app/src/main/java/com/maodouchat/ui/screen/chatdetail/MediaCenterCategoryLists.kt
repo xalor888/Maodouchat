@@ -273,7 +273,7 @@ internal fun LinkList(items: List<MediaCenterItem>, onOpenMessage: (String) -> U
                 }
                 Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.media_center_open_link), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndentSmall))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 56.dp))
         }
     }
 }

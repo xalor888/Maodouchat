@@ -218,7 +218,7 @@ fun GroupEditAvatar(
     ) {
         Box(
             modifier = Modifier
-                .size(MaodouDesign.Size.groupAvatarEdit)
+                .size(88.dp)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape)
                 .clickable(
                     enabled = (canChangeAvatar && !isUploadingAvatar) || (!canChangeAvatar && !groupAvatar.isNullOrBlank())
@@ -232,7 +232,7 @@ fun GroupEditAvatar(
                 isUploadingAvatar -> CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = MaodouDesign.Elevation.card,
-                    modifier = Modifier.size(MaodouDesign.Size.actionButton)
+                    modifier = Modifier.size(MaodouDesign.Size.composerButton)
                 )
                 canChangeAvatar -> Icon(
                     Icons.Outlined.CameraAlt,

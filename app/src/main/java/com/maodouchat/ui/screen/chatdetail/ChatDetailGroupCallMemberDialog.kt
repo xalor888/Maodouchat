@@ -114,7 +114,7 @@ internal fun ChatDetailGroupCallMemberDialog(
                         modifier = Modifier.padding(vertical = MaodouDesign.Spacing.md)
                     )
                 } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogLargeHeight)) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                         itemsIndexed(
                             filteredCallCandidates,
                             key = { _, user -> user.id },

@@ -158,14 +158,14 @@ internal fun AiTaskRow(
             )
             task.owner?.takeIf(String::isNotBlank)?.let { owner ->
                 AiTaskMetadata(
-                    icon = { Icon(Icons.Outlined.PersonOutline, contentDescription = null, modifier = Modifier.size(MaodouDesign.Spacing.contentGutter)) },
+                    icon = { Icon(Icons.Outlined.PersonOutline, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.composerButton)) },
                     text = stringResource(R.string.ai_tasks_owner, owner),
                     color = LocalChatPalette.current.textSecondary
                 )
             }
             dueLabel?.let { due ->
                 AiTaskMetadata(
-                    icon = { Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(MaodouDesign.Spacing.contentGutter)) },
+                    icon = { Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.composerButton)) },
                     text = stringResource(R.string.ai_tasks_due, due),
                     color = dueColor
                 )
@@ -244,7 +244,7 @@ internal fun AiTasksEmptyState(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xxl)
         ) {
-            Icon(Icons.Outlined.Checklist, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.controlNarrow))
+            Icon(Icons.Outlined.Checklist, contentDescription = null, tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.composerButton))
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Text(
                 stringResource(R.string.ai_tasks_empty_title),

@@ -132,8 +132,8 @@ internal fun ChatMessageRow(
         val gestureEligible = isMessageGestureEligible(message.type)
         var swipeOffsetPx by remember(message.id) { mutableFloatStateOf(0f) }
         var crossedReplyThreshold by remember(message.id) { mutableStateOf(false) }
-        val replyThresholdPx = with(LocalDensity.current) { MaodouDesign.Size.swipeThreshold.toPx() }
-        val maxSwipePx = with(LocalDensity.current) { MaodouDesign.Size.swipeMax.toPx() }
+        val replyThresholdPx = with(LocalDensity.current) { 52.dp.toPx() }
+        val maxSwipePx = with(LocalDensity.current) { 76.dp.toPx() }
         val displayedSwipeOffset by animateFloatAsState(
             targetValue = swipeOffsetPx,
             animationSpec = motion.springSpec(dampingRatio = 0.82f, stiffness = 620f),

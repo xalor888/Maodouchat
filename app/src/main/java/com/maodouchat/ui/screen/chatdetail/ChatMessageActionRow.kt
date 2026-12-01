@@ -38,7 +38,7 @@ internal fun MessageActionRow(
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
         modifier = Modifier.padding(
             top = MaodouDesign.Spacing.xxs,
-            start = if (isOwnMessage) MaodouDesign.Elevation.none else MaodouDesign.Size.controlNarrow,
+            start = if (isOwnMessage) MaodouDesign.Elevation.none else MaodouDesign.Size.composerButton,
             end = if (isOwnMessage) MaodouDesign.Spacing.rowGutter else MaodouDesign.Elevation.none
         )
     ) {

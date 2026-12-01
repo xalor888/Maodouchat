@@ -76,7 +76,7 @@ internal fun StickerPackManagerDialog(
         content = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
-                modifier = Modifier.heightIn(max = MaodouDesign.Size.stickerManagerMaxHeight).verticalScroll(rememberScrollState())
+                modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())
             ) {
                 StickerCatalog.BUILT_IN_PACKS.forEach { pack ->
                     val enabled = pack.id in enabledPackIds

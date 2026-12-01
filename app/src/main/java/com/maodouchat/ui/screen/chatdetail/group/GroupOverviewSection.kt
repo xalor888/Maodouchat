@@ -128,7 +128,7 @@ fun GroupFeaturesCard(
 fun GroupFeatureButton(action: GroupFeatureAction, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .height(MaodouDesign.Size.lockKeypadRow)
+            .height(104.dp)
             .clickable(onClick = action.onClick)
             .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -312,7 +312,7 @@ internal fun SafetyQrCard(
                 Image(
                     bitmap = bitmap.asImageBitmap(),
                     contentDescription = stringResource(R.string.chat_identity_qr),
-                    modifier = Modifier.size(MaodouDesign.Size.safetyHero)
+                    modifier = Modifier.size(MaodouDesign.Size.floatingBottomBarClearance)
                 )
             }
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))

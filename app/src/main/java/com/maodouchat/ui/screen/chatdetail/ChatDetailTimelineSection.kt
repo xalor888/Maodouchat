@@ -160,7 +160,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = Primary,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = MaodouDesign.Spacing.xs, pressedElevation = MaodouDesign.Spacing.tight),
-                modifier = Modifier.size(MaodouDesign.Size.floatingActionButton)
+                modifier = Modifier.size(46.dp)
             ) {
                 Icon(
                     Icons.Outlined.KeyboardArrowDown,

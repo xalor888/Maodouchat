@@ -96,7 +96,7 @@ internal fun ChatDetailPendingMediaBar(
                 items.forEach { pick ->
                     Box(
                         modifier = Modifier
-                            .size(MaodouDesign.Size.pendingThumbnail)
+                            .size(MaodouDesign.Size.topBarCollapsedHeight)
                             .clip(MaodouDesign.DesignShapes.chip)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
@@ -116,7 +116,7 @@ internal fun ChatDetailPendingMediaBar(
                             model = pick.uri,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(MaodouDesign.Size.pendingThumbnail),
+                            modifier = Modifier.size(MaodouDesign.Size.topBarCollapsedHeight),
                         )
                         Box(
                             modifier = Modifier

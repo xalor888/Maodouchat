@@ -314,7 +314,7 @@ fun GroupDetailScreen(
                             } else {
                                 items(searchDerived.visibleAuditLogs, key = { it.id }, contentType = { "audit_log" }) { audit ->
                                     GroupAuditRow(audit)
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndentCompact))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 52.dp))
                                 }
                                 if (searchDerived.filteredAuditLogs.size > GroupDetailSearch.AUDIT_PAGE_SIZE || state.hasMoreAudit) {
                                     item(key = "audit_toggle", contentType = "toggle") {
@@ -354,7 +354,7 @@ fun GroupDetailScreen(
                                     onOpenMessage = onOpenMessage,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = MaodouDesign.Size.dialogQuarterHeight, max = MaodouDesign.Size.groupMembersMaxHeight),
+                                        .heightIn(min = 240.dp, max = 560.dp),
                                 )
                             }
                         }

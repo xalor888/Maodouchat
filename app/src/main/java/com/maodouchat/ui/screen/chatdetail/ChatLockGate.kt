@@ -59,7 +59,7 @@ fun ChatLockGate(
             modifier = Modifier.padding(MaodouDesign.Spacing.xxl)
         ) {
             Box(
-                modifier = Modifier.size(MaodouDesign.Size.lockHero).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                modifier = Modifier.size(MaodouDesign.Size.taskIcon).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.controlDense))
@@ -168,7 +168,7 @@ private fun NumberPad(
         Box(
             modifier = Modifier
                 .height(MaodouDesign.Size.minTouchTarget)
-                .width(MaodouDesign.Size.pickerHeight)
+                .width(220.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(MaodouDesign.Radius.sheet))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickableNumber { onSubmit() },
