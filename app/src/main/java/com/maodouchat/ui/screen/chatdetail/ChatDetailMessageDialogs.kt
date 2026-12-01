@@ -2,7 +2,6 @@ package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -39,14 +38,10 @@ internal fun DeleteMessageConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_delete_message_title)) },
-        text = {
-            Text(
-                stringResource(if (isOwn) R.string.chat_delete_own_message else R.string.chat_delete_other_message)
-            )
-        },
+        title = stringResource(R.string.chat_delete_message_title),
+        message = stringResource(if (isOwn) R.string.chat_delete_own_message else R.string.chat_delete_other_message),
         confirmButton = {
             if (isOwn) {
                 TextButton(onClick = onDelete) {

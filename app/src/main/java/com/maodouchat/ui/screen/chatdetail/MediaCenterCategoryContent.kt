@@ -34,7 +34,6 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +57,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.ui.component.FullscreenMediaGalleryDialog
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -171,16 +171,16 @@ internal fun MediaCenterCategoryContent(
 
     exportTarget?.let { msg ->
         val isFile = msg.type == MessageType.FILE
-        AlertDialog(
+        MaodouDialog(
             onDismissRequest = { exportTarget = null },
-            title = {
-                Text(
-                    stringResource(
-                        if (isFile) R.string.media_center_files else R.string.media_center_media_item
-                    )
-                )
-            },
-            text = {
+            title =
+                stringResource(
+                    if (isFile)
+                        R.string.media_center_files
+                    else
+                        R.string.media_center_media_item
+                ),
+            content = {
                 Column {
                     TextButton(
                         onClick = {

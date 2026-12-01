@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -177,10 +176,10 @@ internal fun MessageReminderTimeDialog(
     onPick: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.message_reminder_menu), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-        text = {
+        title = stringResource(R.string.message_reminder_menu),
+        content = {
             val delays = MessageReminderPolicy.QUICK_DELAYS_MS
             val labels = listOf(
                 R.string.schedule_delay_1m, R.string.schedule_delay_5m, R.string.schedule_delay_15m,

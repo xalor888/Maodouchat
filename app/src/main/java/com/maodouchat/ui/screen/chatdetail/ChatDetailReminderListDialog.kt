@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.core.model.MessageReminder
 import com.maodouchat.domain.messaging.MessageReminderRemovePolicy
@@ -54,10 +54,10 @@ internal fun ChatDetailReminderListDialog(
     // 9.219：调用方传入的 chatId 已是构造时捕获的局部值（防会话删除竞态）
     val reminderChatId = chatId
     var visible by remember(reminderChatId) { mutableStateOf(reminders) }
-    AlertDialog(
+    MaodouDialog(
         onDismissRequest = { onDismiss() },
-        title = { Text(stringResource(R.string.message_reminder_list_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) },
-        text = {
+        title = stringResource(R.string.message_reminder_list_title),
+        content = {
             if (visible.isEmpty()) {
                 Text(
                     stringResource(R.string.message_reminder_list_empty),
