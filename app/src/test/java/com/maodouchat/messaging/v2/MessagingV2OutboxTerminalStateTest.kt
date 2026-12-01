@@ -12,8 +12,10 @@ import com.maodouchat.data.local.entity.ChatEntity
 import com.maodouchat.data.local.entity.MessageEntity
 import com.maodouchat.data.local.entity.MessagingV2OutboxEntity
 import com.maodouchat.data.local.entity.MessagingV2OutboxState
+import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.domain.messaging.OutboxGiveUpPolicy
 import com.maodouchat.domain.messaging.OutboxTerminalPort
+import com.maodouchat.domain.messaging.PreparedMessageV2
 import com.maodouchat.network.ApiService
 import io.mockk.coEvery
 import io.mockk.mockkObject
@@ -44,7 +46,8 @@ import kotlin.test.fail
  * 重试策略每 5 分钟再试一次、永不停止，用户既看不到错误也没有重试/删除入口。
  *
  * 这里用真实内存 Room 跑协调器：断言放弃时 **outbox 行消失 + message.status == FAILED**，
- * 并且 403 这类永久错误第一次就放弃、503 这类暂时性错误仍按 8 次上限退避。
+ * 403 这类永久错误第一次就放弃；503 / IOException 这类瞬态错误永远不因 attempts 放弃，
+ * 只有 24h 超龄才终止（W86）。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -75,6 +78,18 @@ class MessagingV2OutboxTerminalStateTest {
         terminalPort = MessagingV2OutboxTerminalStore(database),
         clock = { now },
     )
+
+    private fun sendingCoordinator(onTerminal: (String, String, String) -> Boolean = { _, _, _ -> false }) =
+        MessagingV2OutboxCoordinator(
+            dao = database.messagingV2Dao(),
+            preparer = { _, _ -> error("test only exercises the send phase") },
+            onCompleted = { message ->
+                LocalMessageStore(database.messageDao())
+                    .updateMessageStatus(message.messageId, MessageStatus.SENT)
+            },
+            terminalPort = OutboxTerminalPort(onTerminal),
+            clock = { now },
+        )
 
     private suspend fun seedSendingMessage(
         messageId: String = MESSAGE_ID,
@@ -190,25 +205,59 @@ class MessagingV2OutboxTerminalStateTest {
         database.messagingV2Dao().getOutbox(messageId, OWNER)
 
     @Test
-    fun `repeated transient failures give up at the attempt ceiling and mark the message failed`() = runTest {
+    fun `transient 503 past the attempt ceiling keeps the row and sends once the network returns`() = runTest {
         seedSendingMessage()
         failWith(apiError(503))
+        val coordinator = sendingCoordinator()
 
-        val coordinator = coordinator()
-        repeat(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS - 1) {
+        repeat(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS) {
             coordinator.flush(TOKEN, OWNER)
             val row = outboxOf()
-            assertNotNull(row, "第 ${it + 1} 次失败后 outbox 行必须还在重试")
+            assertNotNull(row, "第 ${it + 1} 次瞬态失败后 outbox 行必须还在重试")
             assertEquals(MessagingV2OutboxState.RETRY_SEND, row.state)
             assertEquals(it + 1, row.attempts)
             assertEquals(MessageStatus.SENDING.name, statusOf())
-            now += 10L * 60L * 1_000L
+            now = row.nextAttemptAt
         }
 
+        mockkObject(ApiService)
+        coEvery { ApiService.sendMessageV2(any(), any()) } returns
+            Result.success(com.maodouchat.core.model.SendMessageResponseV2(MESSAGE_ID, 2L, 1, false))
         coordinator.flush(TOKEN, OWNER)
 
-        assertNull(outboxOf(), "第 8 次失败后 outbox 行必须被删掉，不能再占槽位")
-        assertEquals(MessageStatus.FAILED.name, statusOf(), "放弃时消息必须落成 FAILED，UI 才会停止转圈")
+        assertNull(outboxOf(), "网络恢复后下一次到点的 flush 必须自动补发")
+        assertEquals(MessageStatus.SENT.name, statusOf())
+    }
+
+    @Test
+    fun `eight consecutive IOException failures leave the row queued and the ninth send succeeds`() = runTest {
+        seedSendingMessage()
+        failWith(IOException("network is unreachable"))
+        var terminalCalls = 0
+        val coordinator = sendingCoordinator(
+            onTerminal = { _, _, _ ->
+                terminalCalls++
+                false
+            },
+        )
+
+        repeat(8) {
+            coordinator.flush(TOKEN, OWNER)
+            val row = outboxOf()
+            assertNotNull(row, "断网第 ${it + 1} 次失败后消息不能进放弃终态")
+            assertEquals(it + 1, row.attempts)
+            assertEquals(MessageStatus.SENDING.name, statusOf(), "瞬态失败期间气泡保持发送中")
+            now = row.nextAttemptAt
+        }
+
+        assertEquals(0, terminalCalls, "IOException 永不触发 failTerminal")
+        mockkObject(ApiService)
+        coEvery { ApiService.sendMessageV2(any(), any()) } returns
+            Result.success(com.maodouchat.core.model.SendMessageResponseV2(MESSAGE_ID, 2L, 1, false))
+        coordinator.flush(TOKEN, OWNER)
+
+        assertNull(outboxOf(), "第 9 次成功必须送出并清掉 outbox 行")
+        assertEquals(MessageStatus.SENT.name, statusOf())
     }
 
     @Test
@@ -376,21 +425,36 @@ class MessagingV2OutboxTerminalStateTest {
     }
 
     @Test
-    fun `ordinary transient error at the attempt ceiling still fails terminally`() = runTest {
+    fun `ordinary transient 503 at the attempt ceiling keeps retrying instead of failing`() = runTest {
         seedSendingMessage(attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS - 1)
         failWith(apiError(503))
 
         coordinator().flush(TOKEN, OWNER)
 
-        assertNull(outboxOf(), "普通瞬时错误到上限仍是终态，回归保护")
-        assertEquals(MessageStatus.FAILED.name, statusOf())
+        val row = outboxOf()
+        assertNotNull(row, "503 是暂时性的，到上限也必须留在 outbox 等恢复")
+        assertEquals(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS, row.attempts)
+        assertEquals(MessagingV2OutboxState.RETRY_SEND, row.state)
+        assertEquals(MessageStatus.SENDING.name, statusOf())
     }
 
     @Test
     fun `waiting device row is claimable at its long backoff and sends once the peer registers`() = runTest {
         seedSendingMessage(attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS - 1)
         failWith(apiError(400, "DEVICE_COVERAGE_MISMATCH"))
-        coordinator().flush(TOKEN, OWNER)
+        val waitingCoordinator = MessagingV2OutboxCoordinator(
+            dao = database.messagingV2Dao(),
+            preparer = { _, _ ->
+                PreparedMessageV2(
+                    groupRevision = null,
+                    envelopes = listOf(EncryptedDeviceEnvelopeRequestV2("peer", 1, "TEXT", "cipher")),
+                )
+            },
+            onCompleted = { LocalMessageStore(database.messageDao()).updateMessageStatus(it.messageId, MessageStatus.SENT) },
+            terminalPort = MessagingV2OutboxTerminalStore(database),
+            clock = { now },
+        )
+        waitingCoordinator.flush(TOKEN, OWNER)
         val waiting = requireNotNull(outboxOf())
 
         assertEquals(
@@ -411,7 +475,7 @@ class MessagingV2OutboxTerminalStateTest {
         mockkObject(ApiService)
         coEvery { ApiService.sendMessageV2(any(), any()) } returns
             Result.success(com.maodouchat.core.model.SendMessageResponseV2(MESSAGE_ID, 2L, 1, false))
-        coordinator().flush(TOKEN, OWNER)
+        waitingCoordinator.flush(TOKEN, OWNER)
 
         assertNull(outboxOf(), "设备就绪后消息应自动送出并从 outbox 移除")
     }
@@ -455,7 +519,7 @@ class MessagingV2OutboxTerminalStateTest {
     }
 
     @Test
-    fun `inbox sync failure does not block offline outbox attempts from reaching failed`() = runTest {
+    fun `inbox sync failure does not block offline outbox attempts from retrying past the ceiling`() = runTest {
         seedQueuedMessage()
         val coordinator = MessagingV2OutboxCoordinator(
             dao = database.messagingV2Dao(),
@@ -466,7 +530,7 @@ class MessagingV2OutboxTerminalStateTest {
         var inboxAttempts = 0
         val deferredStages = mutableListOf<String>()
 
-        repeat(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS) { attempt ->
+        repeat(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS + 2) { attempt ->
             convergeTransportStages(
                 syncInbox = {
                     inboxAttempts++
@@ -475,23 +539,23 @@ class MessagingV2OutboxTerminalStateTest {
                 flushOutbox = { coordinator.flush(TOKEN, OWNER) },
                 onDeferred = { stage, _ -> deferredStages += stage },
             )
+            val row = outboxOf()
             if (attempt == 0) {
-                val row = outboxOf()
                 assertNotNull(row, "inbox 抛错时 outbox 仍必须被刷写")
                 assertEquals(1, row.attempts, "第一次失败必须累计 attempts")
                 assertEquals(MessagingV2OutboxState.RETRY_PREPARE, row.state)
             }
-            now += 10L * 60L * 1_000L
+            now = (row ?: error("outbox row missing at attempt $attempt")).nextAttemptAt
         }
 
-        assertEquals(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS, inboxAttempts)
+        assertEquals(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS + 2, inboxAttempts)
         assertEquals(
-            List(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS) { INBOX_STAGE },
+            List(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS + 2) { INBOX_STAGE },
             deferredStages,
             "只有 inbox 阶段失败",
         )
-        assertNull(outboxOf(), "累计到上限后 outbox 行必须清除")
-        assertEquals(MessageStatus.FAILED.name, statusOf(), "整机断网时消息也必须能进入 FAILED")
+        assertNotNull(outboxOf(), "整机断网是瞬态的，超过 8 次也不得删除 outbox 行")
+        assertEquals(MessageStatus.SENDING.name, statusOf(), "瞬态失败期间消息必须保持发送中")
     }
 
     @Test

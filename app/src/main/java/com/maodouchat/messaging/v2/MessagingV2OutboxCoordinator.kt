@@ -151,13 +151,15 @@ class MessagingV2OutboxCoordinator(
     ) {
         val now = clock()
         val attemptsAfterFailure = message.attempts + 1
+        val classification = OutboxFailureClassification.classify(error)
         if (
-            OutboxFailurePolicy.isPermanentFailure(error) ||
             OutboxGiveUpPolicy.shouldGiveUp(
                 attempts = attemptsAfterFailure,
                 createdAt = message.createdAt,
                 now = now,
                 errorCode = (error as? ApiException)?.serverCode,
+                transientFailure = classification == OutboxFailureClassification.Kind.TRANSIENT,
+                permanentFailure = classification == OutboxFailureClassification.Kind.PERMANENT,
             )
         ) {
             // 放弃终态：不再安排下一次重试，而是删掉 outbox 行并把消息标记 FAILED，

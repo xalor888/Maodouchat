@@ -83,7 +83,7 @@ class OutboxGiveUpPolicyTest {
     }
 
     @Test
-    fun `ordinary transient error still gives up at eight attempts`() {
+    fun `unclassified error still gives up at eight attempts`() {
         assertTrue(
             OutboxGiveUpPolicy.shouldGiveUp(
                 attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS,
@@ -91,6 +91,70 @@ class OutboxGiveUpPolicyTest {
                 now = 0L,
                 errorCode = "HTTP_503",
             ),
+        )
+    }
+
+    @Test
+    fun `transient failure never gives up on the attempt ceiling`() {
+        assertFalse(
+            OutboxGiveUpPolicy.shouldGiveUp(
+                attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS,
+                createdAt = 0L,
+                now = 0L,
+                transientFailure = true,
+            ),
+            "断网是暂时性故障，第 8 次失败后消息必须留在 outbox 等网络恢复",
+        )
+    }
+
+    @Test
+    fun `transient failure past twenty attempts still retries`() {
+        assertFalse(
+            OutboxGiveUpPolicy.shouldGiveUp(
+                attempts = 20,
+                createdAt = 0L,
+                now = 0L,
+                transientFailure = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `transient failure still gives up after twenty four hours`() {
+        assertTrue(
+            OutboxGiveUpPolicy.shouldGiveUp(
+                attempts = 20,
+                createdAt = 0L,
+                now = OutboxGiveUpPolicy.MAX_AGE_MS,
+                transientFailure = true,
+            ),
+            "挂满 24 小时的消息即使一直断网也可以放弃",
+        )
+    }
+
+    @Test
+    fun `permanent failure gives up on the very first attempt`() {
+        assertTrue(
+            OutboxGiveUpPolicy.shouldGiveUp(
+                attempts = 1,
+                createdAt = 0L,
+                now = 0L,
+                permanentFailure = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `coverage gap at eight attempts keeps waiting even when marked transient`() {
+        assertFalse(
+            OutboxGiveUpPolicy.shouldGiveUp(
+                attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS,
+                createdAt = 0L,
+                now = 0L,
+                errorCode = OutboxGiveUpPolicy.DEVICE_COVERAGE_MISMATCH,
+                transientFailure = false,
+            ),
+            "#2395 回归：设备覆盖缺口仍必须保留 outbox 行并走 15 分钟长退避",
         )
     }
 
