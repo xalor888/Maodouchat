@@ -17,7 +17,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupDetailUiState
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -68,6 +68,6 @@ internal fun GroupDetailTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.shadow(1.dp)
+        modifier = Modifier.shadow(MaodouDesign.Elevation.subtle)
     )
 }

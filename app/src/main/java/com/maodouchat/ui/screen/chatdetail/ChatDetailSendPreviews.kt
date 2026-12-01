@@ -63,7 +63,7 @@ internal fun ImageSendPreviewDialog(
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 360.dp)
+                        .heightIn(max = MaodouDesign.Size.reminderMaxHeight)
                         .clip(MaodouDesign.DesignShapes.control)
                 )
                 // 0.71：预览后可选「重新选择」（误选不用取消再进一次相册）
@@ -110,7 +110,7 @@ internal fun VideoSendPreviewDialog(
                     Icons.Outlined.Videocam,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp).padding(bottom = MaodouDesign.Spacing.sm)
+                    modifier = Modifier.size(MaodouDesign.Size.minTouchTarget).padding(bottom = MaodouDesign.Spacing.sm)
                 )
                 val fileName = pending.uri.lastPathSegment?.substringAfterLast('/')
                     ?: stringResource(R.string.message_preview_video)

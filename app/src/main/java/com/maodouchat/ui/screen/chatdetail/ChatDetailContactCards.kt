@@ -214,7 +214,7 @@ internal fun ContactCardPickerDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 320.dp)
+                            .heightIn(max = MaodouDesign.Size.dialogHalfHeight)
                             .verticalScroll(rememberScrollState())
                     ) {
                         filteredContacts.forEach { (chat, user) ->

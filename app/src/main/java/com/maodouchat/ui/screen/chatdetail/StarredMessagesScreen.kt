@@ -142,14 +142,14 @@ fun StarredMessagesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.shadow(1.dp)
+                modifier = Modifier.shadow(MaodouDesign.Elevation.subtle)
             )
         }
     ) { padding ->
         when {
             state.isLoading -> Column(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.subtle)
             ) {
                 repeat(6) {
                     Row(
@@ -159,11 +159,11 @@ fun StarredMessagesScreen(
                             .background(MaterialTheme.colorScheme.surface)
                             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md)
                     ) {
-                        ShimmerBox(modifier = Modifier.size(36.dp), cornerRadius = 18.dp)
+                        ShimmerBox(modifier = Modifier.size(MaodouDesign.Size.controlDense), cornerRadius = MaodouDesign.Radius.pill)
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
-                            ShimmerBox(modifier = Modifier.width(120.dp).height(14.dp))
-                            ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(12.dp))
+                            ShimmerBox(modifier = Modifier.width(MaodouDesign.Size.skeletonWide).height(MaodouDesign.Spacing.rowGutter))
+                            ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(MaodouDesign.Spacing.md))
                         }
                     }
                 }
@@ -226,7 +226,7 @@ fun StarredMessagesScreen(
                                     placementSpec = motion.listItemPlacementSpec()
                                 )
                             )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = 68.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndent))
                         }
                     }
                 }
@@ -283,12 +283,12 @@ private fun StarredMessageRow(
     ) {
         Avatar(name = senderName, size = AvatarSize.SM)
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(senderName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 IconButton(
                     onClick = onUnstar,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                 ) {
                     Icon(Icons.Filled.Star, contentDescription = stringResource(R.string.starred_unstar), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconSmall))
                 }

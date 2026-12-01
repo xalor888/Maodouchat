@@ -69,9 +69,9 @@ internal fun TranslationLanguageDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 420.dp)
+                    .heightIn(max = MaodouDesign.Size.dialogHeight)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs)
             ) {
                 OutlinedTextField(
                     value = languageSearch,
@@ -197,7 +197,7 @@ internal fun QuickPhrasesDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 320.dp)
+                        .heightIn(max = MaodouDesign.Size.dialogHalfHeight)
                         .verticalScroll(rememberScrollState())
                 ) {
                     phrases.forEach { phrase ->

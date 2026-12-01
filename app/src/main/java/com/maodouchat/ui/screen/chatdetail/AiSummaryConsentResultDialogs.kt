@@ -70,9 +70,9 @@ internal fun AiSummaryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconAction))
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                     Text(stringResource(R.string.chat_ai_summary_title))
                 }
@@ -87,7 +87,7 @@ internal fun AiSummaryDialog(
         },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)

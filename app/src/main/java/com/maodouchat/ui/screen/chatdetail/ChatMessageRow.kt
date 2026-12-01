@@ -132,8 +132,8 @@ internal fun ChatMessageRow(
         val gestureEligible = isMessageGestureEligible(message.type)
         var swipeOffsetPx by remember(message.id) { mutableFloatStateOf(0f) }
         var crossedReplyThreshold by remember(message.id) { mutableStateOf(false) }
-        val replyThresholdPx = with(LocalDensity.current) { 52.dp.toPx() }
-        val maxSwipePx = with(LocalDensity.current) { 76.dp.toPx() }
+        val replyThresholdPx = with(LocalDensity.current) { MaodouDesign.Size.swipeThreshold.toPx() }
+        val maxSwipePx = with(LocalDensity.current) { MaodouDesign.Size.swipeMax.toPx() }
         val displayedSwipeOffset by animateFloatAsState(
             targetValue = swipeOffsetPx,
             animationSpec = motion.springSpec(dampingRatio = 0.82f, stiffness = 620f),
@@ -158,7 +158,7 @@ internal fun ChatMessageRow(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = MaodouDesign.Spacing.compact)
-                        .size(30.dp)
+                        .size(MaodouDesign.Size.actionButton)
                         .graphicsLayer {
                             alpha = replyProgress
                             scaleX = replyIconScale
@@ -268,7 +268,7 @@ internal fun ChatMessageRow(
                         else Primary.copy(alpha = 0.16f * highlightProgress),
                         MaodouDesign.DesignShapes.pill
                     )
-                    .padding(vertical = 1.dp)
+                    .padding(vertical = MaodouDesign.Elevation.subtle)
                     .semantics {
                         customActions = buildList {
                             if (gestureEligible) {

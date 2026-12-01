@@ -134,7 +134,7 @@ fun GroupDetailScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.none)
                 ) {
                     item(key = "group_overview", contentType = "group_overview") {
                         GroupDetailOverview(
@@ -217,7 +217,7 @@ fun GroupDetailScreen(
                                         onOpenProfile = { onOpenProfile(member.userId) },
                                         highlightQuery = memberSearch
                                     )
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = 68.dp))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndent))
                                 }
                             }
                             if (!membersExpanded && searchDerived.filteredMembers.size > GroupDetailSearch.MEMBER_PAGE_SIZE) {
@@ -260,7 +260,7 @@ fun GroupDetailScreen(
                                 } else {
                                     items(searchDerived.visibleCandidates, key = { it.id }, contentType = { "group_candidate" }) { user ->
                                         CandidateRow(user = user, enabled = !state.isUpdating, onAdd = { viewModel.addMember(user.id) })
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = 68.dp))
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndent))
                                     }
                                     if (searchDerived.filteredCandidates.size > GroupDetailSearch.CANDIDATE_PAGE_SIZE) {
                                         item(key = "candidates_toggle", contentType = "toggle") {
@@ -314,7 +314,7 @@ fun GroupDetailScreen(
                             } else {
                                 items(searchDerived.visibleAuditLogs, key = { it.id }, contentType = { "audit_log" }) { audit ->
                                     GroupAuditRow(audit)
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 52.dp))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndentCompact))
                                 }
                                 if (searchDerived.filteredAuditLogs.size > GroupDetailSearch.AUDIT_PAGE_SIZE || state.hasMoreAudit) {
                                     item(key = "audit_toggle", contentType = "toggle") {
@@ -354,7 +354,7 @@ fun GroupDetailScreen(
                                     onOpenMessage = onOpenMessage,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = 240.dp, max = 560.dp),
+                                        .heightIn(min = MaodouDesign.Size.dialogQuarterHeight, max = MaodouDesign.Size.groupMembersMaxHeight),
                                 )
                             }
                         }

@@ -80,7 +80,7 @@ AnimatedVisibility(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 220.dp)
+                .heightIn(max = MaodouDesign.Size.pickerHeight)
                 .verticalScroll(rememberScrollState())
         ) {
             candidates.forEach { candidate ->
@@ -107,7 +107,7 @@ AnimatedVisibility(
                 stringResource(R.string.chat_mention_picker_count, candidates.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalChatPalette.current.textHint,
-                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xxs)
             )
         }
     }

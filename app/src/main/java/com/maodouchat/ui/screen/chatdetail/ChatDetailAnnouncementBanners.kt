@@ -120,12 +120,12 @@ internal fun UnreadSummaryBanner(
             .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact)
     ) {
         if (isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
         } else {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(MaodouDesign.Size.iconWide)
                     .graphicsLayer { alpha = pulse }
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), CircleShape)
             ) {
@@ -133,7 +133,7 @@ internal fun UnreadSummaryBanner(
             }
         }
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)) {
             Text(
                 text = if (messageCount > 0) pluralStringResource(R.plurals.chat_unread_summary_count, messageCount, messageCount) else stringResource(R.string.chat_unread_summary),
                 style = MaterialTheme.typography.labelMedium,

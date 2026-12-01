@@ -128,7 +128,7 @@ fun GroupEditScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.shadow(1.dp)
+                    modifier = Modifier.shadow(MaodouDesign.Elevation.subtle)
                 )
             }
         ) { padding ->
@@ -139,7 +139,7 @@ fun GroupEditScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.none)
                 ) {
                     item(key = "edit_avatar", contentType = "edit_avatar") {
                         GroupEditAvatar(
@@ -218,7 +218,7 @@ fun GroupEditAvatar(
     ) {
         Box(
             modifier = Modifier
-                .size(88.dp)
+                .size(MaodouDesign.Size.groupAvatarEdit)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape)
                 .clickable(
                     enabled = (canChangeAvatar && !isUploadingAvatar) || (!canChangeAvatar && !groupAvatar.isNullOrBlank())
@@ -231,8 +231,8 @@ fun GroupEditAvatar(
             when {
                 isUploadingAvatar -> CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(30.dp)
+                    strokeWidth = MaodouDesign.Elevation.card,
+                    modifier = Modifier.size(MaodouDesign.Size.actionButton)
                 )
                 canChangeAvatar -> Icon(
                     Icons.Outlined.CameraAlt,
@@ -240,9 +240,9 @@ fun GroupEditAvatar(
                     tint = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(26.dp)
+                        .size(MaodouDesign.Size.composerIcon)
                         .background(MaterialTheme.colorScheme.primary, MaodouDesign.DesignShapes.small)
-                        .padding(5.dp)
+                        .padding(MaodouDesign.Spacing.hairline)
                 )
             }
         }

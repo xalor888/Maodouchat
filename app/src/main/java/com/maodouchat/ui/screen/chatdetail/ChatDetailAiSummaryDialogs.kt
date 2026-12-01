@@ -92,7 +92,7 @@ internal fun AiSummaryScopeDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs)) {
                 Text(
                     stringResource(R.string.chat_ai_summary_style_title),
                     style = MaterialTheme.typography.labelLarge,
@@ -143,7 +143,7 @@ internal fun AiSummaryScopeDialog(
                             icon,
                             contentDescription = null,
                             tint = if (enabled) Primary else TextHint,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.iconAction)
                         )
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
@@ -200,10 +200,10 @@ internal fun AiSummaryHistoryDialog(
         text = {
             when {
                 isLoading -> Box(
-                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                    modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.mediaPlaceholderHeight),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
                 }
                 summaries.isEmpty() -> Text(
                     stringResource(R.string.chat_ai_summary_history_empty),
@@ -213,7 +213,7 @@ internal fun AiSummaryHistoryDialog(
                     textAlign = TextAlign.Center
                 )
                 else -> Column(
-                    modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogMaxHeight).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                 ) {
                     if (summaries.size >= 4) {

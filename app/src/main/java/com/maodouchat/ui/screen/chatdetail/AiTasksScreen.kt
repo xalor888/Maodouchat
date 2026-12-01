@@ -149,7 +149,7 @@ fun AiTasksScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.shadow(1.dp)
+                modifier = Modifier.shadow(MaodouDesign.Elevation.subtle)
             )
         }
     ) { padding ->

@@ -51,7 +51,7 @@ internal fun ChatDetailComposerStrips(
     // 加载指示器
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.lg), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
         }
     }
 
@@ -101,7 +101,7 @@ internal fun ChatDetailComposerStrips(
     // 发送中指示器
     if (state.isSending) {
         Box(modifier = Modifier.fillMaxWidth().padding(MaodouDesign.Spacing.sm), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
         }
     }
 

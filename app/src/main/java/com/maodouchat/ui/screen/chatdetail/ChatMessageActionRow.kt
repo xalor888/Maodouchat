@@ -37,15 +37,15 @@ internal fun MessageActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
         modifier = Modifier.padding(
-            top = 2.dp,
-            start = if (isOwnMessage) 0.dp else 44.dp,
-            end = if (isOwnMessage) 14.dp else 0.dp
+            top = MaodouDesign.Spacing.xxs,
+            start = if (isOwnMessage) MaodouDesign.Elevation.none else MaodouDesign.Size.controlNarrow,
+            end = if (isOwnMessage) MaodouDesign.Spacing.rowGutter else MaodouDesign.Elevation.none
         )
     ) {
         if (isOwnMessage) {
             Box(
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(MaodouDesign.Size.actionButton)
                     .clickable(enabled = onStatusClick != null) {
                         onStatusClick?.invoke(message)
                     },
@@ -73,7 +73,7 @@ internal fun MessageActionRow(
             )
             Box(
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(MaodouDesign.Size.actionButton)
                     .semantics { contentDescription = readDescription }
                     .clickable(enabled = onStatusClick != null) {
                         onStatusClick?.invoke(message)
@@ -83,7 +83,7 @@ internal fun MessageActionRow(
                 CircularProgressIndicator(
                     progress = { readProgress },
                     modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                    strokeWidth = 2.dp,
+                    strokeWidth = MaodouDesign.Elevation.card,
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )

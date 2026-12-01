@@ -59,24 +59,24 @@ fun ChatLockGate(
             modifier = Modifier.padding(MaodouDesign.Spacing.xxl)
         ) {
             Box(
-                modifier = Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                modifier = Modifier.size(MaodouDesign.Size.lockHero).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.controlDense))
             }
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             Text(stringResource(R.string.chat_lock_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
             Text(stringResource(R.string.chat_lock_enter_pin, chatName), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Size.iconWide))
 
             Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
                 repeat(ChatPinUnlockPolicy.MAX_PIN_LENGTH) { i ->
                     val filled = i < pin.length
                     Box(
                         modifier = Modifier
-                            .size(width = 32.dp, height = 40.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .size(width = MaodouDesign.Size.leadingTileSize, height = MaodouDesign.Size.controlTile)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(MaodouDesign.Radius.sm))
                             .background(if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
                         contentAlignment = Alignment.Center
                     ) {
@@ -89,7 +89,7 @@ fun ChatLockGate(
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Size.iconWide))
             NumberPad(
                 onDigit = { d ->
                     if (pin.length < 8) {
@@ -141,9 +141,9 @@ private fun NumberPad(
             Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg)) {
                 row.forEach { key ->
                     when (key) {
-                        "" -> Spacer(modifier = Modifier.size(72.dp))
+                        "" -> Spacer(modifier = Modifier.size(MaodouDesign.Size.lockAvatar))
                         "DEL" -> Box(
-                            modifier = Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
+                            modifier = Modifier.size(MaodouDesign.Size.lockAvatar).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.Center
                         ) {
                             IconButton(onClick = onBackspace) {
@@ -152,7 +152,7 @@ private fun NumberPad(
                         }
                         else -> Box(
                             modifier = Modifier
-                                .size(72.dp)
+                                .size(MaodouDesign.Size.lockAvatar)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surface)
                                 .clickableNumber { onDigit(key) },
@@ -167,9 +167,9 @@ private fun NumberPad(
         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         Box(
             modifier = Modifier
-                .height(48.dp)
-                .width(220.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                .height(MaodouDesign.Size.minTouchTarget)
+                .width(MaodouDesign.Size.pickerHeight)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(MaodouDesign.Radius.sheet))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickableNumber { onSubmit() },
             contentAlignment = Alignment.Center

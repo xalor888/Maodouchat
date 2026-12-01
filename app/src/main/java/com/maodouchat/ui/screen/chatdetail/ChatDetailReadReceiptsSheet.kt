@@ -121,7 +121,7 @@ internal fun ChatDetailReadReceiptsSheet(
                             stringResource(R.string.chat_read_details_ratio, readCount, totalCount),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xxs)
                         )
                     }
                     if (totalCount > readCount) {
@@ -134,7 +134,7 @@ internal fun ChatDetailReadReceiptsSheet(
                                 stringResource(R.string.chat_read_details_unread, totalCount - readCount),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = LocalChatPalette.current.unreadRed,
-                                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.xxs)
                             )
                         }
                     }
@@ -142,7 +142,7 @@ internal fun ChatDetailReadReceiptsSheet(
             }
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.compact))
             Column(
-                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
             ) {
                 if (totalCount > 0 && !isLoading) {
@@ -154,7 +154,7 @@ internal fun ChatDetailReadReceiptsSheet(
                     )
                     LinearProgressIndicator(
                         progress = { progressAnim.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                        modifier = Modifier.fillMaxWidth().height(MaodouDesign.Spacing.tight).clip(RoundedCornerShape(MaodouDesign.Spacing.dense)),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
                     )
@@ -180,7 +180,7 @@ internal fun ChatDetailReadReceiptsSheet(
                 }
                 if (isLoading) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Text(stringResource(R.string.chat_loading), color = MaterialTheme.colorScheme.secondary)
                     }
@@ -195,7 +195,7 @@ internal fun ChatDetailReadReceiptsSheet(
                             // 1.59：点击已读/未读成员打开其资料
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 2.dp)
+                                .padding(vertical = MaodouDesign.Spacing.xxs)
                                 .clickable(enabled = onOpenProfile != null) {
                                     onOpenProfile?.invoke(receipt.userId)
                                 }
@@ -212,8 +212,8 @@ internal fun ChatDetailReadReceiptsSheet(
                                     Text(receipt.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                     // 1.65：在线状态小绿点
                                     if (receipt.isOnline) {
-                                        Spacer(modifier = Modifier.width(5.dp))
-                                        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(OnlineGreen))
+                                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.hairline))
+                                        Box(modifier = Modifier.size(MaodouDesign.Spacing.micro).clip(CircleShape).background(OnlineGreen))
                                     }
                                 }
                                 Text(
@@ -223,7 +223,7 @@ internal fun ChatDetailReadReceiptsSheet(
                                 )
                             }
                             Box(
-                                modifier = Modifier.size(20.dp).clip(CircleShape)
+                                modifier = Modifier.size(MaodouDesign.Size.iconCompact).clip(CircleShape)
                                     .background(if (receipt.readAt != null) OnlineGreen else androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -232,7 +232,7 @@ internal fun ChatDetailReadReceiptsSheet(
                                         imageVector = androidx.compose.material.icons.Icons.Default.Check,
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(MaodouDesign.Spacing.md)
                                     )
                                 }
                             }

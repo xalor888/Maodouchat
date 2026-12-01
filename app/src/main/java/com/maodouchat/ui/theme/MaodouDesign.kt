@@ -27,9 +27,21 @@ object MaodouDesign {
         val sm: Dp = 8.dp
         /** 10dp 紧凑间距：列表块内 padding 与纵向堆叠。来源：chatlist 中 9 个文件的 padding/spacedBy。 */
         val compact: Dp = 10.dp
+        /** 5dp 密集行内间距：聊天时间线、操作行、进度条与列表细槽。 */
+        val hairline: Dp = 5.dp
         val md: Dp = 12.dp
         /** 14dp 行内槽：列表行左右内边距、头像/图标与文本之间的间距。来源：chatlist 6 个文件。 */
         val rowGutter: Dp = 14.dp
+        /** 15dp 聊天行内边距：消息气泡横向留白与 AI 任务图标。 */
+        val contentGutter: Dp = 15.dp
+        /** 13dp 内容行垂直内边距：媒体中心文件与网页结果行。 */
+        val contentRow: Dp = 13.dp
+        /** 9dp AI 输入栏垂直留白。 */
+        val aiBarVertical: Dp = 9.dp
+        /** 7dp 细分隔间隙：在线指示与分组概览副标题。 */
+        val micro: Dp = 7.dp
+        val halfDp: Dp = 0.5.dp
+        val threeQuarterDp: Dp = 0.75.dp
         val lg: Dp = 16.dp
         val xl: Dp = 24.dp
         val xxl: Dp = 32.dp
@@ -46,6 +58,8 @@ object MaodouDesign {
     object Radius {
         val xs: Dp = 6.dp
         val sm: Dp = 8.dp
+        /** 5dp 细分隔线圆角：时间线细条与聊天锁输入框。 */
+        val hairline: Dp = 5.dp
         val control: Dp = 12.dp
         val md: Dp = 14.dp
         val card: Dp = 16.dp
@@ -94,6 +108,8 @@ object MaodouDesign {
         val iconSmall: Dp = 16.dp
         /** 18dp 图标：搜索框内前导图标、区块标题图标。来源：chatlist 6 个文件。 */
         val iconDense: Dp = 18.dp
+        /** 13dp AI 进度指示器：发送与生成状态中的小图标。 */
+        val iconMicro: Dp = 13.dp
         val iconCompact: Dp = 20.dp
         /** 22dp 操作图标：输入栏工具栏图标（附件/表情）、AI 入口与摘要图标、22dp 进度圈。来源：chatdetail 12 个文件共 18 处 .size(22.dp)。 */
         val iconAction: Dp = 22.dp
@@ -105,6 +121,43 @@ object MaodouDesign {
         val controlDense: Dp = 36.dp
         /** 40dp 控件底座：输入栏圆形按钮、表情/媒体格子、工具条图标底与 40dp IconButton。来源：chatdetail 10 个文件共 24 处 .size(40.dp)。 */
         val controlTile: Dp = 40.dp
+        /** 44dp 锁屏联系人字母键宽度；同时也是 44dp 图标尺寸。 */
+        val controlNarrow: Dp = 44.dp
+        val actionButton: Dp = 30.dp
+        val listRowIcon: Dp = 34.dp
+        val emptyMediaIcon: Dp = 42.dp
+        val floatingActionButton: Dp = 46.dp
+        val pendingThumbnail: Dp = 56.dp
+        val swipeThreshold: Dp = 52.dp
+        val swipeMax: Dp = 76.dp
+        val taskIcon: Dp = 80.dp
+        val lockAvatar: Dp = 72.dp
+        val lockHero: Dp = 80.dp
+        val lockKeypadRow: Dp = 104.dp
+        val groupAvatarEdit: Dp = 88.dp
+        val safetyHero: Dp = 96.dp
+        val mediaPlaceholderHeight: Dp = 96.dp
+        val listIndent: Dp = 68.dp
+        val listIndentWide: Dp = 62.dp
+        val listIndentCompact: Dp = 52.dp
+        val listIndentSmall: Dp = 56.dp
+        val skeletonWide: Dp = 120.dp
+        val dialogHeight: Dp = 420.dp
+        val dialogMaxHeight: Dp = 440.dp
+        val aiDialogMaxHeight: Dp = 460.dp
+        val dialogLargeHeight: Dp = 400.dp
+        val dialogHalfHeight: Dp = 320.dp
+        val dialogQuarterHeight: Dp = 240.dp
+        val groupMembersMaxHeight: Dp = 560.dp
+        val sheetMaxHeight: Dp = 640.dp
+        val pickerHeight: Dp = 220.dp
+        val reminderMaxHeight: Dp = 360.dp
+        val stickerManagerMaxHeight: Dp = 480.dp
+        val textDialogMaxHeight: Dp = 280.dp
+        val emojiPanelHeight: Dp = 224.dp
+        val stickerPanelHeight: Dp = 280.dp
+        val mediaGridCell: Dp = 112.dp
+        val qrCanvas: Dp = 248.dp
         /** 聊天输入栏圆形按钮边长：TG ChatActivityEnterView.java:2755（44×44dp）。 */
         val composerButton: Dp = 44.dp
         /** 聊天输入栏按钮图标：TG ChatActivityEnterView.java:2718、:2721（44dp 按钮内约 26dp 图标）。 */
@@ -124,6 +177,7 @@ object MaodouDesign {
         val card: Dp = 2.dp
         val floating: Dp = 6.dp
         val dialog: Dp = 12.dp
+        val large: Dp = 24.dp
     }
 
     object Motion {

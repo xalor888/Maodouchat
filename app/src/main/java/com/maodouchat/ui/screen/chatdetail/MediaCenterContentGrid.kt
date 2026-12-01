@@ -66,10 +66,10 @@ internal fun MediaGrid(
         }
     }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(112.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = Modifier.fillMaxSize().padding(3.dp)
+        columns = GridCells.Adaptive(MaodouDesign.Size.mediaGridCell),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
+        modifier = Modifier.fillMaxSize().padding(MaodouDesign.Spacing.dense)
     ) {
         items(items, key = { it.message.id }, contentType = { "media_${it.message.type.name}" }) { item ->
             val message = item.message
@@ -111,10 +111,10 @@ internal fun MediaGrid(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Icon(Icons.Outlined.Image, stringResource(R.string.media_center_cache_missing), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(42.dp).align(Alignment.Center))
+                    Icon(Icons.Outlined.Image, stringResource(R.string.media_center_cache_missing), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.emptyMediaIcon).align(Alignment.Center))
                 }
                 if (message.type == MessageType.VIDEO) {
-                    Icon(Icons.Filled.PlayArrow, stringResource(R.string.message_preview_video), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp).align(Alignment.Center).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), MaodouDesign.DesignShapes.pill).padding(5.dp))
+                    Icon(Icons.Filled.PlayArrow, stringResource(R.string.message_preview_video), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(MaodouDesign.Size.listRowIcon).align(Alignment.Center).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), MaodouDesign.DesignShapes.pill).padding(MaodouDesign.Spacing.hairline))
                 }
                 IconButton(onClick = { onOpenMessage(message.id) }, modifier = Modifier.align(Alignment.TopEnd).size(MaodouDesign.Size.controlDense)) {
                     Icon(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.media_center_open_message), tint = MaterialTheme.colorScheme.onPrimary)

@@ -83,7 +83,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
         reverseLayout = true,
         modifier = Modifier.fillMaxSize().padding(horizontal = MaodouDesign.Spacing.md),
         // 9.264：TG 式分组密度基线——组内紧凑 3dp，跨组由消息项额外 padding 补到 8dp
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)
     ) {
     itemsIndexed(
         reversedChatItems,
@@ -136,7 +136,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 modifier = Modifier.fillMaxWidth().padding(vertical = MaodouDesign.Spacing.md),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = 2.dp)
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = MaodouDesign.Elevation.card)
             }
         }
     }
@@ -149,7 +149,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
         exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.9f),
         modifier = Modifier
             .align(Alignment.BottomEnd)
-            .padding(end = 14.dp, bottom = MaodouDesign.Spacing.md)
+            .padding(end = MaodouDesign.Spacing.rowGutter, bottom = MaodouDesign.Spacing.md)
     ) {
         Box {
             FloatingActionButton(
@@ -159,13 +159,13 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 },
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = Primary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp, pressedElevation = 6.dp),
-                modifier = Modifier.size(46.dp)
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = MaodouDesign.Spacing.xs, pressedElevation = MaodouDesign.Spacing.tight),
+                modifier = Modifier.size(MaodouDesign.Size.floatingActionButton)
             ) {
                 Icon(
                     Icons.Outlined.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.chat_scroll_to_latest),
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.composerIcon)
                 )
             }
             if (scroll.pendingNewMessageCount > 0) {
@@ -174,7 +174,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = MaodouDesign.Spacing.xs, y = (-4).dp)
-                        .size(20.dp)
+                        .size(MaodouDesign.Size.iconCompact)
                         .background(UnreadRed, CircleShape)
                 ) {
                     Text(

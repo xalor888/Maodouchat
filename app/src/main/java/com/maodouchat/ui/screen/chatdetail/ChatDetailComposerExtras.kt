@@ -67,7 +67,7 @@ internal fun RecordingIndicator(
             .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(8.dp).graphicsLayer { this.alpha = alpha }.background(UnreadRed, CircleShape))
+            Box(modifier = Modifier.size(MaodouDesign.Spacing.sm).graphicsLayer { this.alpha = alpha }.background(UnreadRed, CircleShape))
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Text(stringResource(R.string.chat_recording), color = LocalChatPalette.current.unreadRed, style = MaterialTheme.typography.bodyMedium)
             Spacer(modifier = Modifier.weight(1f))
@@ -90,8 +90,8 @@ internal fun RecordingWaveformRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(36.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .height(MaodouDesign.Size.controlDense),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         bars.forEach { h ->
@@ -101,7 +101,7 @@ internal fun RecordingWaveformRow(
                     .weight(1f)
                     .fillMaxWidth()
                     .height((36 * heightFrac).dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Spacing.xxs))
                     .background(UnreadRed.copy(alpha = 0.35f + h * 0.55f))
             )
         }
@@ -169,8 +169,8 @@ internal fun VoicePreviewBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = MaodouDesign.Spacing.xs)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp)),
+                        .height(MaodouDesign.Spacing.dense)
+                        .clip(RoundedCornerShape(MaodouDesign.Spacing.xxs)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = Primary.copy(alpha = 0.15f),
                 )

@@ -62,7 +62,7 @@ internal fun ExpressionPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (mode == "STICKER") 280.dp else 224.dp)
+            .height(if (mode == "STICKER") MaodouDesign.Size.stickerPanelHeight else MaodouDesign.Size.emojiPanelHeight)
             .background(LocalChatPalette.current.chatInputBackground)
             .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
     ) {

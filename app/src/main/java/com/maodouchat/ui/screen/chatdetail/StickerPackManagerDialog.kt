@@ -76,7 +76,7 @@ internal fun StickerPackManagerDialog(
         content = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
-                modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())
+                modifier = Modifier.heightIn(max = MaodouDesign.Size.stickerManagerMaxHeight).verticalScroll(rememberScrollState())
             ) {
                 StickerCatalog.BUILT_IN_PACKS.forEach { pack ->
                     val enabled = pack.id in enabledPackIds
@@ -111,7 +111,7 @@ internal fun StickerPackManagerDialog(
                         )
                     }
                 }
-                androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = LocalChatPalette.current.textHint.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = MaodouDesign.Spacing.tight))
+                androidx.compose.material3.HorizontalDivider(thickness = MaodouDesign.Spacing.halfDp, color = LocalChatPalette.current.textHint.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = MaodouDesign.Spacing.tight))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.sticker_store_remote_title),
@@ -150,7 +150,7 @@ internal fun StickerPackManagerDialog(
                             modifier = Modifier.weight(1f)
                         )
                         if (remoteDownloading == packId) {
-                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         } else {
                             TextButton(onClick = { downloadRemotePack(packId) }) {

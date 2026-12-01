@@ -7,7 +7,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun ChatDetailSnackbarHost(chatSnackbarHostState: SnackbarHostState) {
@@ -15,7 +15,7 @@ internal fun ChatDetailSnackbarHost(chatSnackbarHostState: SnackbarHostState) {
         hostState = chatSnackbarHostState,
         modifier = Modifier
             .navigationBarsPadding()
-            .padding(bottom = 80.dp)
+            .padding(bottom = MaodouDesign.Size.taskIcon)
     )
 }
 

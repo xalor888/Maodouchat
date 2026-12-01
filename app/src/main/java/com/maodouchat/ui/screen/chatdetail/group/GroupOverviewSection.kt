@@ -49,12 +49,12 @@ fun GroupHeader(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = MaodouDesign.Spacing.xl, vertical = 22.dp),
+            .padding(horizontal = MaodouDesign.Spacing.xl, vertical = MaodouDesign.Size.iconAction),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(80.dp)
+                .size(MaodouDesign.Size.taskIcon)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
@@ -96,8 +96,8 @@ fun GroupFeaturesCard(
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
         shape = MaodouDesign.DesignShapes.control,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        border = BorderStroke(MaodouDesign.Elevation.subtle, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = MaodouDesign.Elevation.none)
     ) {
         actions.chunked(2).forEachIndexed { rowIndex, rowActions ->
             Row(
@@ -107,8 +107,8 @@ fun GroupFeaturesCard(
                 GroupFeatureButton(rowActions[0], Modifier.weight(1f))
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(64.dp)
+                        .width(MaodouDesign.Elevation.subtle)
+                        .height(MaodouDesign.Size.avatarLarge)
                         .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
                 )
                 if (rowActions.size == 2) {
@@ -128,7 +128,7 @@ fun GroupFeaturesCard(
 fun GroupFeatureButton(action: GroupFeatureAction, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .height(104.dp)
+            .height(MaodouDesign.Size.lockKeypadRow)
             .clickable(onClick = action.onClick)
             .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -147,7 +147,7 @@ fun GroupFeatureButton(action: GroupFeatureAction, modifier: Modifier = Modifier
                 modifier = Modifier.size(MaodouDesign.Size.iconMedium)
             )
         }
-        Spacer(modifier = Modifier.height(7.dp))
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.micro))
         Text(
             text = action.label,
             style = MaterialTheme.typography.labelLarge,
