@@ -17,6 +17,8 @@ import com.maodouchat.network.ApiService
 import io.mockk.coEvery
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -26,8 +28,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * W34：发件箱「放弃」终态。
@@ -100,6 +106,32 @@ class MessagingV2OutboxTerminalStateTest {
                 attempts = attempts,
                 createdAt = createdAt,
                 updatedAt = createdAt,
+            ),
+        )
+    }
+
+    private suspend fun seedQueuedMessage() {
+        database.chatDao().insertChats(listOf(ChatEntity(id = CHAT_ID)))
+        database.messageDao().insertMessage(
+            MessageEntity(
+                id = MESSAGE_ID,
+                chatId = CHAT_ID,
+                senderId = OWNER,
+                content = "hello",
+                status = MessageStatus.SENDING.name,
+            ),
+        )
+        database.messagingV2Dao().enqueueOutbox(
+            MessagingV2OutboxEntity(
+                messageId = MESSAGE_ID,
+                ownerUserId = OWNER,
+                conversationId = CHAT_ID,
+                kind = "DATA",
+                localPayload = """{"type":"TEXT","body":"hello"}""",
+                clientTimestamp = now,
+                state = MessagingV2OutboxState.QUEUED,
+                createdAt = now,
+                updatedAt = now,
             ),
         )
     }
@@ -241,6 +273,83 @@ class MessagingV2OutboxTerminalStateTest {
 
         assertNull(outboxOf(), "超过 24 小时的消息再重试没有意义，直接放弃")
         assertEquals(MessageStatus.FAILED.name, statusOf())
+    }
+
+    @Test
+    fun `inbox sync failure does not block offline outbox attempts from reaching failed`() = runTest {
+        seedQueuedMessage()
+        val coordinator = MessagingV2OutboxCoordinator(
+            dao = database.messagingV2Dao(),
+            preparer = { _, _ -> throw IOException("network is unreachable") },
+            terminalPort = MessagingV2OutboxTerminalStore(database),
+            clock = { now },
+        )
+        var inboxAttempts = 0
+        val deferredStages = mutableListOf<String>()
+
+        repeat(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS) { attempt ->
+            convergeTransportStages(
+                syncInbox = {
+                    inboxAttempts++
+                    throw IOException("offline inbox")
+                },
+                flushOutbox = { coordinator.flush(TOKEN, OWNER) },
+                onDeferred = { stage, _ -> deferredStages += stage },
+            )
+            if (attempt == 0) {
+                val row = outboxOf()
+                assertNotNull(row, "inbox 抛错时 outbox 仍必须被刷写")
+                assertEquals(1, row.attempts, "第一次失败必须累计 attempts")
+                assertEquals(MessagingV2OutboxState.RETRY_PREPARE, row.state)
+            }
+            now += 10L * 60L * 1_000L
+        }
+
+        assertEquals(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS, inboxAttempts)
+        assertEquals(
+            List(OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS) { INBOX_STAGE },
+            deferredStages,
+            "只有 inbox 阶段失败",
+        )
+        assertNull(outboxOf(), "累计到上限后 outbox 行必须清除")
+        assertEquals(MessageStatus.FAILED.name, statusOf(), "整机断网时消息也必须能进入 FAILED")
+    }
+
+    @Test
+    fun `outbox flush failure does not abort the next inbox pass`() = runTest {
+        var inboxPasses = 0
+        var outboxAttempts = 0
+        val deferredStages = mutableListOf<String>()
+
+        repeat(2) {
+            convergeTransportStages(
+                syncInbox = { inboxPasses++ },
+                flushOutbox = {
+                    outboxAttempts++
+                    throw IOException("offline outbox")
+                },
+                onDeferred = { stage, _ -> deferredStages += stage },
+            )
+        }
+
+        assertEquals(2, inboxPasses, "outbox 抛错后下一轮 inbox 仍必须执行")
+        assertEquals(2, outboxAttempts)
+        assertEquals(listOf(OUTBOX_STAGE, OUTBOX_STAGE), deferredStages)
+    }
+
+    @Test
+    fun `cancellation is rethrown instead of being reported as deferred`() = runTest {
+        var outboxFlushed = false
+
+        assertFailsWith<CancellationException> {
+            convergeTransportStages(
+                syncInbox = { throw CancellationException("stop") },
+                flushOutbox = { outboxFlushed = true },
+                onDeferred = { stage, _ -> fail("cancellation must not be deferred: $stage") },
+            )
+        }
+
+        assertFalse(outboxFlushed, "取消后不得继续刷写 outbox")
     }
 
     @Test
