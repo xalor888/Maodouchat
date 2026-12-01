@@ -84,6 +84,8 @@ object MaodouDesign {
         val buttonHeight: Dp = 48.dp
         val compactButtonHeight: Dp = 38.dp
         val capsuleHeight: Dp = 42.dp
+        /** 日期分隔条胶囊最大宽：TG ChatActionCell.java:1817 的 dp(272)。 */
+        val chatActionMaxWidth: Dp = 272.dp
         val minTouchTarget: Dp = 48.dp
         /** 设置一级页单行行高：TG SettingsActivity.java:1240、Cells/TextCell.java:64（50dp）。 */
         val listRowMinHeight: Dp = 50.dp

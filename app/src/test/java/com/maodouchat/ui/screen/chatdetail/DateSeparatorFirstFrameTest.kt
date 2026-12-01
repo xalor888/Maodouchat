@@ -14,10 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.ui.theme.DarkChatPalette
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -47,6 +51,10 @@ class DateSeparatorFirstFrameTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val density by lazy { compose.activity.resources.displayMetrics.density }
+
+    private val DATE_CAPSULE_TAG = "date-capsule-width"
 
     @Test
     fun darkCapsuleShowsBackgroundAndTextOnFirstFrame() {
@@ -120,5 +128,24 @@ class DateSeparatorFirstFrameTest {
         val capsule = DarkChatPalette.systemMessageBackground.compositeOver(DarkChatPalette.chatBackground)
         val ratio = contrastRatio(dateSeparatorTextColor(DarkChatPalette), capsule)
         assertTrue("深色日期胶囊对比度 $ratio:1 低于 $MIN_TEXT_CONTRAST:1", ratio >= MIN_TEXT_CONTRAST)
+    }
+
+    @Test
+    fun longDateCapsuleIsCappedAt272dp() {
+        compose.setContent {
+            Box(modifier = Modifier.fillMaxSize()) {
+                DateSeparatorCapsule(
+                    label = "2026年12月1日 星期二 12:34 下午 永远不会成为一条短日期文本",
+                    modifier = Modifier.testTag(DATE_CAPSULE_TAG),
+                )
+            }
+        }
+        val capsuleWidth = compose.onNodeWithTag(DATE_CAPSULE_TAG)
+            .getUnclippedBoundsInRoot()
+            .width
+        assertTrue(
+            "日期胶囊实际宽度 ${capsuleWidth}px 必须封顶 272dp",
+            capsuleWidth <= 272.dp,
+        )
     }
 }
