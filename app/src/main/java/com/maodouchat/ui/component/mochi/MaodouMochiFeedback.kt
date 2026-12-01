@@ -103,8 +103,8 @@ fun MaodouToastHost(
 fun MaodouDialog(
     onDismissRequest: () -> Unit,
     title: String,
-    titleContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
+    titleContent: (@Composable () -> Unit)? = null,
     message: String? = null,
     icon: (@Composable () -> Unit)? = null,
     confirmButton: @Composable () -> Unit,
