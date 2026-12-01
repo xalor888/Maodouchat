@@ -55,6 +55,7 @@ import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextHint
@@ -62,7 +63,6 @@ import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.util.MediaCache
 import com.maodouchat.domain.messaging.VoiceTranscriptPolicy
-
 /**
  * 语音消息气泡（G129 从 `MediaMessageBubbles.kt` 拆出，原 400 行）。
  *
@@ -140,11 +140,11 @@ internal fun VoiceBubble(
                 Avatar(
                     name = senderName ?: "?",
                     size = AvatarSize.SM,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             } else {
-                Spacer(modifier = Modifier.width(44.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Size.composerButton))
             }
         }
 
@@ -157,12 +157,12 @@ internal fun VoiceBubble(
                     .background(if (isOwnMessage) Brush.linearGradient(com.maodouchat.theme.ChatBubbleColorPalette.gradient(LocalChatBubbleColor.current)) else Brush.linearGradient(listOf(palette.chatBubbleReceived, palette.chatBubbleReceived)))
                     .then(
                         if (!isOwnMessage) Modifier.border(
-                            1.dp,
+                            MaodouDesign.Stroke.bubbleBorder,
                             palette.chatBubbleReceivedBorder,
                             com.maodouchat.ui.theme.LocalBubbleShapes.current.received
                         ) else Modifier
                     )
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact)
             ) {
                 Column {
                     Row(
@@ -191,7 +191,7 @@ internal fun VoiceBubble(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(MaodouDesign.Size.controlDense)
                                 .background(
                                     if (isOwnMessage) Color.White else Primary,
                                     CircleShape
@@ -201,28 +201,28 @@ internal fun VoiceBubble(
                                 imageVector = if (isThisPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isThisPlaying) stringResource(R.string.message_pause) else stringResource(R.string.message_play),
                                 tint = if (isOwnMessage) Primary else Color.White,
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(MaodouDesign.Size.iconMedium)
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
 
                         val waveHeights = remember(message.id) { waveHeightsFor(message.id) }
                         Box(modifier = Modifier.weight(1f).height(28.dp)) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.align(Alignment.CenterStart)
                             ) {
                                 waveHeights.forEach { h ->
                                     Box(
                                         modifier = Modifier
-                                            .width(3.dp)
+                                            .width(MaodouDesign.Size.actionProgressWidth)
                                             .height((24 * h).dp)
                                             .background(
                                                 if (isOwnMessage) Color.White.copy(alpha = 0.5f)
                                                 else Primary.copy(alpha = 0.3f),
-                                                RoundedCornerShape(2.dp)
+                                                RoundedCornerShape(MaodouDesign.Radius.xxs)
                                             )
                                     )
                                 }
@@ -230,18 +230,18 @@ internal fun VoiceBubble(
                             val activeCount = (waveHeights.size * progress).toInt().coerceIn(0, waveHeights.size)
                             if (activeCount > 0) {
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.align(Alignment.CenterStart)
                                 ) {
                                     waveHeights.take(activeCount).forEach { h ->
                                         Box(
                                             modifier = Modifier
-                                                .width(3.dp)
+                                                .width(MaodouDesign.Size.actionProgressWidth)
                                                 .height((24 * h).dp)
                                                 .background(
                                                     if (isOwnMessage) Color.White else Primary,
-                                                    RoundedCornerShape(2.dp)
+                                                    RoundedCornerShape(MaodouDesign.Radius.xxs)
                                                 )
                                         )
                                     }
@@ -267,14 +267,14 @@ internal fun VoiceBubble(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 2.dp)
+                                .padding(horizontal = MaodouDesign.Spacing.xxs)
                                 .height(20.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -300,7 +300,7 @@ internal fun VoiceBubble(
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = if (isOwnMessage) LocalSentBubbleContent.current else Primary,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
                                     .clickable {
                                         com.maodouchat.util.VoicePlayer.ensureContext(context)
                                         if (!isThisActive) {
@@ -312,7 +312,7 @@ internal fun VoiceBubble(
                                         }
                                         com.maodouchat.util.VoicePlayer.cycleSpeed()
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs)
                             )
                             // 无障碍：可见字形只有「S」/「T」，TalkBack 念不出是扬声器还是听筒——补一条名字。
                             val routeLabel = stringResource(if (earpiece) R.string.message_voice_earpiece else R.string.message_voice_speaker)
@@ -321,13 +321,13 @@ internal fun VoiceBubble(
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = if (isOwnMessage) LocalSentBubbleContent.current else Primary,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
                                     .clickable(onClickLabel = stringResource(if (earpiece) R.string.message_voice_speaker else R.string.message_voice_earpiece)) {
                                         com.maodouchat.util.VoicePlayer.ensureContext(context)
                                         com.maodouchat.util.VoicePlayer.toggleEarpiece(context)
                                     }
                                     .semantics { contentDescription = routeLabel }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs),
                             )
                         }
                         if (isOwnMessage && showStatusIcon) {
@@ -355,7 +355,7 @@ internal fun VoiceBubble(
                 } else if (needsDownload && downloadFailed) {
                     IconButton(
                         onClick = { onRequestAttachment?.invoke(message.id) },
-                        modifier = Modifier.align(Alignment.Center).size(42.dp)
+                        modifier = Modifier.align(Alignment.Center).size(MaodouDesign.Size.capsuleHeight)
                             .background(Color.Black.copy(alpha = 0.34f), CircleShape)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.chat_retry), tint = Color.White)
@@ -365,8 +365,8 @@ internal fun VoiceBubble(
                         progress = { (transferProgress ?: 0f).coerceIn(0f, 1f) },
                         color = if (isOwnMessage) Color.White else Primary,
                         trackColor = if (isOwnMessage) Color.White.copy(alpha = 0.25f) else Primary.copy(alpha = 0.18f),
-                        modifier = Modifier.align(Alignment.Center).size(34.dp),
-                        strokeWidth = 3.dp
+                        modifier = Modifier.align(Alignment.Center).size(MaodouDesign.Size.listRowIcon),
+                        strokeWidth = MaodouDesign.Stroke.actionProgress
                     )
                 }
             }
@@ -376,15 +376,15 @@ internal fun VoiceBubble(
                 isTranscribing = isTranscribing
             )
             if (showInlineEntry && onRequestVoiceTranscript != null) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .width(220.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .width(MaodouDesign.Size.pickerHeight)
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.bubbleCard))
                         .background(if (isOwnMessage) Color.White.copy(alpha = 0.18f) else palette.chatInputBackground)
                         .clickable { onRequestVoiceTranscript.invoke(message.id) }
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro)
                 ) {
                     Text(
                         text = stringResource(R.string.chat_transcribe),
@@ -400,17 +400,17 @@ internal fun VoiceBubble(
                 } else {
                     VoiceTranscriptPolicy.displayText(voiceTranscript, expanded)
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                 Column(
                     modifier = Modifier
-                        .width(220.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .width(MaodouDesign.Size.pickerHeight)
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.bubbleCard))
                         .background(if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.58f) else palette.chatInputBackground)
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro)
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
                         Box(
-                            modifier = Modifier.width(20.dp),
+                            modifier = Modifier.width(MaodouDesign.Size.iconCompact),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             if (isTranscribing) {
@@ -421,8 +421,8 @@ internal fun VoiceBubble(
                                     label = "voicePulse"
                                 )
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp).graphicsLayer { alpha = pulseAlpha },
-                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator).graphicsLayer { alpha = pulseAlpha },
+                                    strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                     color = if (isOwnMessage) LocalSentBubbleContent.current else Primary
                                 )
                             }
@@ -435,9 +435,9 @@ internal fun VoiceBubble(
                         )
                     }
                     if (!isTranscribing && VoiceTranscriptPolicy.hasTranscript(voiceTranscript)) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (needsToggle) {

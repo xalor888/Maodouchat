@@ -44,6 +44,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.TextWhite
 import com.maodouchat.util.MediaCache
 import com.maodouchat.util.RuntimeFlags
@@ -104,10 +105,10 @@ internal fun VideoBubble(
     ) {
         if (!isOwnMessage) {
             if (showAvatar) {
-                Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = 4.dp))
-                Spacer(modifier = Modifier.width(8.dp))
+                Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             } else {
-                Spacer(modifier = Modifier.width(44.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Size.composerButton))
             }
         }
 
@@ -115,11 +116,11 @@ internal fun VideoBubble(
             Box(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
-                    .widthIn(max = 260.dp)
+                    .widthIn(max = MaodouDesign.Size.bubbleMediaMaxWidth)
                     .clip(if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent else com.maodouchat.ui.theme.LocalBubbleShapes.current.received)
                     .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
-                    .then(if (!isOwnMessage) Modifier.border(1.dp, palette.chatBubbleReceivedBorder, com.maodouchat.ui.theme.LocalBubbleShapes.current.received) else Modifier)
-                    .padding(4.dp)
+                    .then(if (!isOwnMessage) Modifier.border(MaodouDesign.Stroke.bubbleBorder, palette.chatBubbleReceivedBorder, com.maodouchat.ui.theme.LocalBubbleShapes.current.received) else Modifier)
+                    .padding(MaodouDesign.Spacing.xs)
                     .then(
                         // 9.146：与 ImageBubble 同构——阅后即焚锁定不可点；防剧透点击揭示；
                         // 正常点击打开视频并标记 view-once 已查看
@@ -137,8 +138,8 @@ internal fun VideoBubble(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(160.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .height(MaodouDesign.Size.videoBubbleHeight)
+                                .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                                 .background(Color.Black.copy(alpha = 0.72f)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -160,7 +161,7 @@ internal fun VideoBubble(
                         ),
                         contentDescription = stringResource(R.string.message_video),
                         contentScale = ContentScale.FillWidth,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).height(160.dp)
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MaodouDesign.Radius.md)).height(MaodouDesign.Size.videoBubbleHeight)
                     )
                     // 9.146：防剧透视频叠遮罩（与图片一致）
                     if (spoilerHidden) {
@@ -180,13 +181,13 @@ internal fun VideoBubble(
                     // 播放按钮叠加
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(48.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape)
+                        modifier = Modifier.size(MaodouDesign.Size.avatarMedium).background(Color.Black.copy(alpha = 0.4f), CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
                             contentDescription = stringResource(R.string.message_play_video),
                             tint = Color.White,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(MaodouDesign.Size.leadingTileSize)
                         )
                     }
                     } // end not viewOnceLocked
@@ -203,7 +204,7 @@ internal fun VideoBubble(
                     } else if (needsDownload && downloadFailed) {
                         IconButton(
                             onClick = { onRequestAttachment?.invoke(message.id) },
-                            modifier = Modifier.size(48.dp).background(Color.Black.copy(alpha = 0.56f), CircleShape)
+                            modifier = Modifier.size(MaodouDesign.Size.avatarMedium).background(Color.Black.copy(alpha = 0.56f), CircleShape)
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.chat_retry), tint = Color.White)
                         }
@@ -212,8 +213,8 @@ internal fun VideoBubble(
                             progress = { (transferProgress ?: 0f).coerceIn(0f, 1f) },
                             color = Color.White,
                             trackColor = Color.Black.copy(alpha = 0.35f),
-                            modifier = Modifier.size(42.dp),
-                            strokeWidth = 3.dp
+                            modifier = Modifier.size(MaodouDesign.Size.capsuleHeight),
+                            strokeWidth = MaodouDesign.Stroke.actionProgress
                         )
                     }
                 }
@@ -222,8 +223,8 @@ internal fun VideoBubble(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(MaodouDesign.Radius.sm))
+                        .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs)
                 ) {
                     Text(
                         text = ChatDateDisplay.formatHourMinute(message.timestamp),
@@ -233,7 +234,7 @@ internal fun VideoBubble(
                     DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = true)
                     // 9.302：自己的媒体消息补上发送状态图标（与文本/语音/文件气泡一致）
                     if (isOwnMessage && showStatusIcon) {
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
                         if (onStatusClick != null) {
                             Box(modifier = Modifier.clickable { onStatusClick(message) }) {
                                 MessageStatusIcon(message.status)
