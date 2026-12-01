@@ -38,15 +38,16 @@ import com.maodouchat.domain.contacts.AvatarDisplayPolicy
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.theme.AvatarGradients
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnlineGreen
 import com.maodouchat.ui.theme.Surface
 
 enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
-    SM(36.dp, 14.sp),
-    MD(48.dp, 18.sp),
+    SM(MaodouDesign.Size.avatarSmall, 14.sp),
+    MD(MaodouDesign.Size.avatarMedium, 18.sp),
     /** 会话列表头像 52.dp：TG 默认两行布局 `ui/Cells/DialogCell.java:2472`（三行布局才是 56.dp）；Murexide ConversationItem 同为 52.dp。 */
     CHAT_LIST(52.dp, 19.sp),
-    LG(64.dp, 24.sp)
+    LG(MaodouDesign.Size.avatarLarge, 24.sp)
 }
 
 /**
@@ -173,9 +174,9 @@ fun Avatar(
 private fun AvatarPreview() {
     MaterialTheme {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(MaodouDesign.Spacing.lg)
         ) {
             Avatar(name = "Alice", size = AvatarSize.SM, isOnline = true)
             Avatar(name = "Bob", size = AvatarSize.MD)

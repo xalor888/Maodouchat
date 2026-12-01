@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
@@ -118,9 +119,9 @@ internal fun LocationBubble(
         verticalAlignment = Alignment.Bottom
     ) {
         if (!isOwnMessage) {
-            if (showAvatar) Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = 4.dp))
-            else Spacer(modifier = Modifier.width(36.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            if (showAvatar) Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs))
+            else Spacer(modifier = Modifier.width(MaodouDesign.Size.avatarSmall))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         }
         Column(horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start) {
             Column(
@@ -144,7 +145,7 @@ internal fun LocationBubble(
                     Box(modifier = Modifier.size(58.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape))
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = if (isOwnMessage) Color.White else Primary, modifier = Modifier.size(42.dp))
                 }
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = 9.dp)) {
                     Text(displayLocationLabel, style = MaterialTheme.typography.bodyLarge, color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         String.format(Locale.US, "%.5f, %.5f", payload.latitude, payload.longitude),
@@ -156,21 +157,21 @@ internal fun LocationBubble(
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp, end = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = MaodouDesign.Spacing.xxs, end = MaodouDesign.Spacing.xs)) {
                 if (presentation.meta.silent) {
                     Icon(
                         imageVector = Icons.Outlined.NotificationsOff,
                         contentDescription = null,
                         tint = LocalChatPalette.current.textHint,
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(MaodouDesign.Spacing.md)
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xxs))
                 }
                 Text(ChatDateDisplay.formatHourMinute(message.timestamp), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)
                 DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
                 // 1.51：点击已读状态图标打开阅读详情（仅自己消息可看）
                 if (isOwnMessage && showStatusIcon) {
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                     if (onStatusClick != null) {
                         Box(modifier = Modifier.clickable { onStatusClick(message) }) {
                             MessageStatusIcon(message.status)

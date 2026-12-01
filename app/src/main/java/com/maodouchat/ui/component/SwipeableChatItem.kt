@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.HapticGate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -322,7 +323,7 @@ private fun SwipeSemanticAction(
             .width(width)
             .background(if (highlight) containerColor.copy(alpha = 0.90f) else containerColor)
             .clickable(enabled = alpha > 0.3f, onClick = onClick)
-            .padding(horizontal = 4.dp)
+            .padding(horizontal = MaodouDesign.Spacing.xs)
             .graphicsLayer {
                 this.alpha = alpha
                 scaleX = scale
@@ -337,7 +338,7 @@ private fun SwipeSemanticAction(
                 tint = contentColor,
                 modifier = Modifier.size(21.dp)
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.dense))
             Text(
                 text = label,
                 color = contentColor,

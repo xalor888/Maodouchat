@@ -39,15 +39,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 
 /** 贴底导航与悬浮胶囊共用的控件尺寸，关掉悬浮底栏后按钮不应被撑大。 */
 internal object PinnedBottomNavMetrics {
-    val BarHeight = 64.dp
-    val IconSize = 22.dp
+    val BarHeight = MaodouDesign.Size.bottomBarHeight
+    val IconSize = MaodouDesign.Size.iconAction
     val LabelSize = 10.sp
-    val PillHeight = 56.dp
-    val SidePadding = 8.dp
-    val PillInset = 4.dp
+    val PillHeight = MaodouDesign.Size.topBarCollapsedHeight
+    val SidePadding = MaodouDesign.Spacing.sm
+    val PillInset = MaodouDesign.Spacing.xs
 }
 
 /**
@@ -79,7 +80,7 @@ fun AnimatedBottomNav(
     ) {
         HorizontalDivider(
             modifier = Modifier.align(Alignment.TopCenter),
-            thickness = 0.5.dp,
+            thickness = MaodouDesign.Stroke.hairline,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         )
         BoxWithConstraints(
@@ -154,7 +155,7 @@ fun AnimatedBottomNav(
                                     null
                                 }
                             ),
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs, Alignment.CenterVertically)
                     ) {
                         Box {
                             Icon(
@@ -168,7 +169,7 @@ fun AnimatedBottomNav(
                                     count = item.badgeCount,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 9.dp, y = (-5).dp)
+                                        .offset(x = MaodouDesign.Spacing.iconGap, y = -MaodouDesign.Spacing.iconGap)
                                 )
                             }
                         }

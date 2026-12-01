@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.domain.messaging.MdBlock
 import com.maodouchat.domain.messaging.parseMarkdownBlocks
-
+import com.maodouchat.ui.theme.MaodouDesign
 /**
  * Lightweight chat Markdown subset:
  * headings, bold, italic, strike, inline code, fenced code, links, lists, quotes.
@@ -47,7 +47,7 @@ fun MarkdownMessageContent(
                     androidx.compose.material3.HorizontalDivider(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = MaodouDesign.Spacing.sm),
                         color = bodyColor.copy(alpha = 0.25f)
                     )
                 }
@@ -55,9 +55,9 @@ fun MarkdownMessageContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .background(codeBg, RoundedCornerShape(8.dp))
-                            .padding(8.dp)
+                            .padding(vertical = MaodouDesign.Spacing.xs)
+                            .background(codeBg, RoundedCornerShape(MaodouDesign.Radius.sm))
+                            .padding(MaodouDesign.Spacing.sm)
                     ) {
                         block.rows.forEachIndexed { ri, row ->
                             Text(
@@ -68,7 +68,7 @@ fun MarkdownMessageContent(
                                     lineHeight = 18.sp
                                 ),
                                 color = bodyColor,
-                                modifier = Modifier.padding(vertical = 2.dp)
+                                modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
                             )
                         }
                     }
@@ -76,9 +76,9 @@ fun MarkdownMessageContent(
                 is MdBlock.Code -> {
                     val codeModifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .background(codeBg, RoundedCornerShape(8.dp))
-                        .padding(10.dp)
+                        .padding(vertical = MaodouDesign.Spacing.xs)
+                        .background(codeBg, RoundedCornerShape(MaodouDesign.Radius.sm))
+                        .padding(MaodouDesign.Spacing.compact)
                     val codeBlock: @Composable () -> Unit = {
                         Text(
                             text = block.code,
@@ -106,9 +106,9 @@ fun MarkdownMessageContent(
                         color = bodyColor.copy(alpha = 0.9f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 2.dp)
+                            .padding(vertical = MaodouDesign.Spacing.xxs)
                             .background(codeBg, RoundedCornerShape(4.dp))
-                            .padding(start = 10.dp, top = 4.dp, end = 8.dp, bottom = 4.dp)
+                            .padding(start = MaodouDesign.Spacing.compact, top = MaodouDesign.Spacing.xs, end = MaodouDesign.Spacing.sm, bottom = MaodouDesign.Spacing.xs)
                     )
                 }
                 is MdBlock.Heading -> {
@@ -120,7 +120,7 @@ fun MarkdownMessageContent(
                             else -> MaterialTheme.typography.titleSmall
                         }.copy(fontWeight = FontWeight.Bold, lineHeight = 24.sp),
                         color = bodyColor,
-                        modifier = Modifier.padding(vertical = 2.dp)
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
                     )
                 }
                 is MdBlock.ListItem -> {

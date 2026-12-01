@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun ShimmerChatRow(
@@ -54,7 +55,7 @@ fun ShimmerChatRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
         Box(
             modifier = Modifier
@@ -62,7 +63,7 @@ fun ShimmerChatRow(
                 .clip(CircleShape)
                 .background(fill)
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -73,7 +74,7 @@ fun ShimmerChatRow(
                     modifier = Modifier
                         .width(124.dp)
                         .height(15.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
                         .background(fill)
                 )
                 Box(
@@ -84,7 +85,7 @@ fun ShimmerChatRow(
                         .background(fill)
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -94,7 +95,7 @@ fun ShimmerChatRow(
                     modifier = Modifier
                         .fillMaxWidth(0.72f)
                         .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
                         .background(fill)
                 )
                 Box(

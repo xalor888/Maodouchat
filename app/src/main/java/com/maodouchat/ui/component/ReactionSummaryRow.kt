@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ReactionSummaryPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun ReactionSummaryRow(
@@ -34,8 +35,8 @@ internal fun ReactionSummaryRow(
     val visible = summary.visible
     val overflow = summary.overflow
     Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(top = 4.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+        modifier = Modifier.padding(top = MaodouDesign.Spacing.xs)
     ) {
         visible.forEach { group ->
             val reactedByMe = group.reactedByMe
@@ -44,7 +45,7 @@ internal fun ReactionSummaryRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = if (reactedByMe) tokens.accentColor else tokens.primaryText,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                     .background(
                         when {
                             reactedByMe -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -59,7 +60,7 @@ internal fun ReactionSummaryRow(
                             Modifier
                         }
                     )
-                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.micro, vertical = MaodouDesign.Spacing.dense)
             )
         }
         if (overflow > 0) {
@@ -68,12 +69,12 @@ internal fun ReactionSummaryRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = tokens.secondaryText,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                     .background(
                         if (isOwnMessage) tokens.chipBackground
                         else palette.chatInputBackground
                     )
-                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                    .padding(horizontal = MaodouDesign.Spacing.micro, vertical = MaodouDesign.Spacing.dense)
             )
         }
     }

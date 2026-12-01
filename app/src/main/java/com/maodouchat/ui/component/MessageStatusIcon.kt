@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.MessageStatus
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
@@ -53,7 +54,7 @@ fun MessageStatusIcon(
     )
     Box(
         modifier = Modifier
-            .size(14.dp)
+            .size(MaodouDesign.Size.chatInlineIndicator)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -74,7 +75,7 @@ fun MessageStatusIcon(
                     imageVector = Icons.Default.Check,
                     contentDescription = stringResource(R.string.message_status_sent),
                     tint = tint,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                 )
             }
             MessageStatus.DELIVERED -> {
@@ -82,7 +83,7 @@ fun MessageStatusIcon(
                     imageVector = Icons.Default.DoneAll,
                     contentDescription = stringResource(R.string.message_status_delivered),
                     tint = tint,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                 )
             }
             MessageStatus.READ -> {
@@ -90,7 +91,7 @@ fun MessageStatusIcon(
                     imageVector = Icons.Default.DoneAll,
                     contentDescription = stringResource(R.string.message_status_read),
                     tint = OnlineGreen,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                 )
             }
             MessageStatus.FAILED -> {
@@ -98,7 +99,7 @@ fun MessageStatusIcon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = stringResource(R.string.message_status_failed),
                     tint = LocalChatPalette.current.unreadRed,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                 )
             }
         }

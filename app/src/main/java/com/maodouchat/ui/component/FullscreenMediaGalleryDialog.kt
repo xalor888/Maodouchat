@@ -60,6 +60,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.ChatDateDisplay
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.MediaExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -168,7 +169,7 @@ internal fun FullscreenMediaGalleryDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.sm),
                 ) {
                     IconButton(onClick = onDismiss) {
                         Icon(
@@ -193,16 +194,16 @@ internal fun FullscreenMediaGalleryDialog(
                     if (galleryItems.size > 1) {
                         Surface(
                             color = Color.White.copy(alpha = 0.16f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(MaodouDesign.Radius.control),
                         ) {
                             Text(
                                 text = stringResource(R.string.media_gallery_counter, pagerState.currentPage + 1, galleryItems.size),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color.White,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.xs),
                             )
                         }
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
                     }
                     if (!currentMeta.viewOnce) {
                         IconButton(onClick = {
@@ -266,8 +267,8 @@ internal fun FullscreenMediaGalleryDialog(
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
                         .padding(bottom = 18.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(MaodouDesign.Radius.card))
+                        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.tight),
                 )
             }
         }
@@ -333,16 +334,16 @@ private fun FullscreenVideoPage(
 
         Surface(
             color = Color.Black.copy(alpha = 0.56f),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(MaodouDesign.Radius.pill),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sectionGap)
                 .fillMaxWidth(),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.tight),
             ) {
                 IconButton(
                     onClick = {
@@ -356,7 +357,7 @@ private fun FullscreenVideoPage(
                         }
                     },
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(MaodouDesign.Size.avatarMedium)
                         .background(Color.White.copy(alpha = 0.16f), CircleShape),
                 ) {
                     Icon(
@@ -365,7 +366,7 @@ private fun FullscreenVideoPage(
                         tint = Color.White,
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Slider(
                     value = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
                     onValueChange = { ratio ->
@@ -380,7 +381,7 @@ private fun FullscreenVideoPage(
                     ),
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     text = "${formatDurationSec(positionMs)} / ${formatDurationSec(durationMs)}",
                     style = MaterialTheme.typography.labelSmall,

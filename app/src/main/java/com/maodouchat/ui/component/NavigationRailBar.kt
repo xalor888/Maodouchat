@@ -43,6 +43,7 @@ import com.maodouchat.domain.conversation.ExploreBadgeStore
 import com.maodouchat.domain.conversation.UnreadBadgeStore
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -65,12 +66,12 @@ internal object NavigationRailMetrics {
     val ExpandedWidth = 104.dp
 
     val IconSize = PinnedBottomNavMetrics.IconSize
-    val ItemHeight = 56.dp
-    val PillWidth = 48.dp
-    val PillHeight = 40.dp
-    val PillRadius = 20.dp
-    val TopPadding = 8.dp
-    val BottomPadding = 12.dp
+    val ItemHeight = MaodouDesign.Size.topBarCollapsedHeight
+    val PillWidth = MaodouDesign.Size.avatarMedium
+    val PillHeight = MaodouDesign.Size.controlTile
+    val PillRadius = MaodouDesign.Radius.lg
+    val TopPadding = MaodouDesign.Spacing.sm
+    val BottomPadding = MaodouDesign.Spacing.md
 }
 
 /**
@@ -157,7 +158,7 @@ fun NavigationRailBar(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .padding(vertical = 2.dp)
+                    .padding(vertical = MaodouDesign.Spacing.xxs)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -165,7 +166,7 @@ fun NavigationRailBar(
                         onTabSelected(index)
                     },
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(
-                    2.dp,
+                    MaodouDesign.Spacing.xxs,
                     Alignment.CenterVertically,
                 ),
             ) {
@@ -193,7 +194,7 @@ fun NavigationRailBar(
                             count = item.badgeCount,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .offset(x = 9.dp, y = (-5).dp),
+                                .offset(x = MaodouDesign.Spacing.iconGap, y = -MaodouDesign.Spacing.iconGap),
                         )
                     }
                 }

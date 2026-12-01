@@ -23,6 +23,7 @@ import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.domain.messaging.LinkPreviewPolicy
 import com.maodouchat.domain.messaging.Preview
 
@@ -52,7 +53,7 @@ internal fun LinkPreviewCard(
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
             .clickable(onClick = onOpen)
-            .padding(bottom = 8.dp)
+            .padding(bottom = MaodouDesign.Spacing.sm)
     ) {
         if (!preview.imageUrl.isNullOrBlank()) {
             AsyncImage(
@@ -70,7 +71,7 @@ internal fun LinkPreviewCard(
                     .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
             )
         }
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)) {
             Text(
                 text = site,
                 style = MaterialTheme.typography.labelSmall,
@@ -80,7 +81,7 @@ internal fun LinkPreviewCard(
             )
             val title = preview.title
             if (!title.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -91,7 +92,7 @@ internal fun LinkPreviewCard(
             }
             val description = preview.description
             if (!description.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,

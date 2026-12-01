@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.domain.conversation.UnreadBadgePolicy
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.UnreadRed
 
@@ -73,7 +74,7 @@ fun AnimatedNotificationBadge(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(if (showDot && count == 0) 8.dp else 20.dp)
+                .size(if (showDot && count == 0) MaodouDesign.Spacing.sm else MaodouDesign.Size.iconCompact)
                 .clip(CircleShape)
                 .background(color)
                 .padding(horizontal = if (showDot && count == 0) 0.dp else 4.dp)

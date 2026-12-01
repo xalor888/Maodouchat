@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -41,7 +42,7 @@ import com.maodouchat.ui.theme.LocalMotionSettings
 fun GroupAvatar(
     participants: List<GroupParticipant>,
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp
+    size: Dp = MaodouDesign.Size.avatarMedium
 ) {
     val context = LocalContext.current
     val ownerUserId = CurrentSession.ownerUserId()

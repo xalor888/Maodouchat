@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.data.repository.GroupPollNetworkRepository
 import com.maodouchat.R
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.session.CurrentSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -107,7 +108,7 @@ internal fun InteractivePollCard(
     val selectedBg = if (tokens.isDarkContainer) Color.White.copy(alpha = 0.24f) else tokens.accentColor.copy(alpha = 0.16f)
     val maxCount = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
         Text(
             text = "📊 $question",
             style = MaterialTheme.typography.titleSmall,
@@ -143,7 +144,7 @@ internal fun InteractivePollCard(
                             }
                         } else Modifier
                     )
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -155,7 +156,7 @@ internal fun InteractivePollCard(
                     // tally bar
                     Box(
                         modifier = Modifier
-                            .padding(top = 4.dp)
+                            .padding(top = MaodouDesign.Spacing.xs)
                             .fillMaxWidth()
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
@@ -173,7 +174,7 @@ internal fun InteractivePollCard(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMedium,
                     color = subColor,
-                    modifier = Modifier.padding(start = 8.dp)
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.sm)
                 )
             }
         }

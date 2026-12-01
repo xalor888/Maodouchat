@@ -34,6 +34,7 @@ import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.glassSurface
+import com.maodouchat.ui.theme.MaodouDesign
 
 internal fun coerceCapsuleTabIndex(index: Int, tabCount: Int): Int {
     if (tabCount <= 0) return 0
@@ -53,7 +54,7 @@ fun CapsuleTabBar(
 
     val selectedIndex = coerceCapsuleTabIndex(selectedTabIndex, tabs.size)
     val selectedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer
-    val horizontalInset = 4.dp
+    val horizontalInset = MaodouDesign.Spacing.xs
     val selectionMotion = tween<androidx.compose.ui.unit.Dp>(
         durationMillis = 260,
         easing = FastOutSlowInEasing,
@@ -82,13 +83,13 @@ fun CapsuleTabBar(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(MaodouDesign.Size.composerButton)
             .then(trackModifier)
             .border(
-                BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                BorderStroke(MaodouDesign.Stroke.hairlineBorder, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 CircleShape
             )
-            .padding(horizontal = horizontalInset, vertical = 4.dp),
+            .padding(horizontal = horizontalInset, vertical = MaodouDesign.Spacing.xs),
     ) {
         val tabWidth = maxWidth / tabs.size
         val indicatorOffset by animateDpAsState(

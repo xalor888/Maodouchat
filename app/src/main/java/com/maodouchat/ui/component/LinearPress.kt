@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * Nekogram / Telegram 风格的线性微弹簧交互修饰符。
@@ -69,8 +70,8 @@ fun LinearActionButton(
     enabled: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
-    shape: Shape = RoundedCornerShape(12.dp),
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+    shape: Shape = RoundedCornerShape(MaodouDesign.Radius.control),
+    contentPadding: PaddingValues = PaddingValues(horizontal = MaodouDesign.Spacing.sectionGap, vertical = MaodouDesign.Spacing.md)
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -100,9 +101,9 @@ fun LinearActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(MaodouDesign.Size.iconDense)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             }
             Text(
                 text = text,

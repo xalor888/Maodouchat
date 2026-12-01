@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maodouchat.core.model.EmptyStateType
+import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalMotionSettings
 
 @Composable
@@ -91,12 +92,12 @@ fun EmptyState(
         val sizingModifier = if (constraints.hasBoundedHeight) {
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 32.dp, vertical = 24.dp)
+                .padding(horizontal = MaodouDesign.Spacing.xxl, vertical = MaodouDesign.Spacing.xl)
         } else {
             Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 260.dp)
-                .padding(horizontal = 24.dp, vertical = 32.dp)
+                .padding(horizontal = MaodouDesign.Spacing.xl, vertical = MaodouDesign.Spacing.xxl)
         }
 
         Box(
@@ -125,7 +126,7 @@ fun EmptyState(
                             1.dp,
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                         ),
-                        tonalElevation = 2.dp,
+                        tonalElevation = MaodouDesign.Elevation.card,
                         modifier = Modifier.size(72.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -149,7 +150,7 @@ fun EmptyState(
                 )
 
                 if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
@@ -167,14 +168,14 @@ fun EmptyState(
                         ) {
                             Button(
                                 onClick = onAction,
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.buttonHeight)
                             ) {
                                 Text(actionText)
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
                             OutlinedButton(
                                 onClick = onSecondaryAction,
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                             ) {
                                 Text(secondaryActionText)
                             }
@@ -182,7 +183,7 @@ fun EmptyState(
                     } else {
                         FilledTonalButton(
                             onClick = onAction,
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            modifier = Modifier.defaultMinSize(minHeight = MaodouDesign.Size.expressionCell)
                         ) {
                             Text(actionText)
                         }
