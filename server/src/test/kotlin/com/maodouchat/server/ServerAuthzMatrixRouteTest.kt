@@ -926,6 +926,7 @@ class ServerAuthzMatrixRouteTest : ServerAuthzMatrixSupport() {
             HttpStatusCode.Forbidden,
             "非成员读审计",
         )
+        client.expect(client.get("/api/chats/$chatId/audit"), HttpStatusCode.Unauthorized, "匿名读审计")
         client.expect(
             client.getAuth("/api/chats/$chatId/audit", admin),
             HttpStatusCode.OK,
