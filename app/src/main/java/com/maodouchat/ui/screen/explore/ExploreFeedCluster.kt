@@ -89,7 +89,7 @@ import com.maodouchat.domain.messaging.DistinctMergePolicy
                         }
                     },
                     onFailure = { error ->
-                        val msg = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_posts_load_failed))
+                        val msg = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_feed_load_failed_hint))
                         _uiState.update { current ->
                             current.copy(
                                 isLoading = false,

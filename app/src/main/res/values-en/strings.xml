@@ -178,6 +178,7 @@
     <string name="explore_visibility_contacts_subtitle">Visible to people you chat with</string>
     <string name="explore_visibility_private_subtitle">Visible only to you</string>
     <string name="explore_posts_load_failed">Could not load posts</string>
+    <string name="explore_feed_load_failed_hint">Check your connection and try again.</string>
     <string name="explore_load_more_failed">Could not load more</string>
     <string name="explore_load_older_comments">Load earlier comments</string>
     <string name="explore_load_older_posts">Load earlier posts</string>
