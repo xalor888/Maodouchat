@@ -175,7 +175,7 @@ class ChatMessageMutationControllerTest {
         harness.controller().deleteMessage("m1")
         harness.settle()
 
-        assertEquals("boom", harness.current.groupEncryptionWarning)
+        assertEquals("text:DELETE_SERVER_FAILED", harness.current.groupEncryptionWarning)
         assertEquals(
             listOf(
                 MessageMutationProjection.Remove("m1"),
@@ -196,7 +196,7 @@ class ChatMessageMutationControllerTest {
         assertEquals(listOf("m1", "m2"), harness.attempted)
         // m1 失败已回滚（仍在列表里），m2 成功删掉：剩下的应是 m1，不是 m2。
         assertEquals(listOf("m1"), harness.current.messages.map { it.id })
-        assertEquals("boom", harness.current.groupEncryptionWarning)
+        assertEquals("text:DELETE_SERVER_FAILED", harness.current.groupEncryptionWarning)
     }
 
     @Test
@@ -251,6 +251,18 @@ class ChatMessageMutationControllerTest {
         assertEquals(listOf("m1"), harness.attempted)
         assertEquals("new text", harness.current.messages.single().content)
         assertNull(harness.current.groupEncryptionWarning)
+    }
+
+    @Test
+    fun editFailureUsesLocalizedFallbackAndRollsBack() = runTest(dispatcher) {
+        val original = message()
+        val harness = Harness(state(listOf(original)), dispatcher).apply { failTargets = setOf("m1") }
+        harness.controller().editTextMessage("m1", "new text")
+        harness.settle()
+
+        assertEquals("text:EDIT_FAILED", harness.current.groupEncryptionWarning)
+        assertEquals(listOf("m1"), harness.attempted)
+        assertEquals("body", harness.current.messages.single().content)
     }
 
     @Test
