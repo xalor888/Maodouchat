@@ -80,10 +80,11 @@ class PostgresMigrationMatrixTest {
         assertEquals(listOf(1, 2, 3), MigrationRunner(upToV3).run())
         assertEquals(3, appliedMigrationVersion())
 
-        // 现在按真实启动路径升级：只应补 4、5、6、7。
+        // 现在按真实启动路径升级：只应补 4、5、6、7、8。
         // v7 是 W26 补的 auth_sessions.identity_mismatch_count 列 —— 既有库不会重跑 v1，
         // 所以这一列必须靠版本化迁移补上（否则密钥包上传会撞「column not found」）。
-        assertEquals(listOf(4, 5, 6, 7), runDatabaseMigrations())
+        // v8 新增 chats.member_limit（每群成员上限，NULL = 使用全局默认）。
+        assertEquals(listOf(4, 5, 6, 7, 8), runDatabaseMigrations())
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
     }
 
