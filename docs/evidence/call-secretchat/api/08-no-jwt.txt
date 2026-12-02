@@ -1,0 +1,11 @@
+## no JWT (expect 401)
+
+```http
+HTTP/1.1 401 Unauthorized
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 36
+Content-Type: application/json
+
+{"error":"Token 无效或已过期"}```

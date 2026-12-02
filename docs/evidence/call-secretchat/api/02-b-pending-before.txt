@@ -1,0 +1,12 @@
+## B GET /api/signaling/pending?offersOnly=true before consuming
+
+```http
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 328
+Content-Type: application/json
+
+[{"id":"sig_83c462a3-f590-48e6-9406-79141a2722f7","fromUserId":"u_d9f4835e-a893-49dc-8d0f-7cbb37a21fcd","type":"offer","payload":"v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n","timestamp":1796186534842,"callId":"qa_call_1796186500","epoch":1,"sequence":1,"idempotencyKey":"qa-offer-1"}]
+```

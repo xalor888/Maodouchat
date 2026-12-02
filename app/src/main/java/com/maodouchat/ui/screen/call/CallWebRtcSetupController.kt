@@ -59,18 +59,15 @@ internal class CallWebRtcSetupController(
         }
         // 8.39：直连 SDP/信令操作失败此前无任何反馈（onOperationError 从未接线），
         // 用户干等 30s 才见「无应答」。接线后立即结束通话并给出可读错误。
+        // 9.x：detail 是 WebRTC 内部英文（"set local offer failed: …" / "peer connection
+        // released …"），只进日志；给用户的仍是本地化文案（屏幕阅读器/英文系统语言一致）。
         manager.onOperationError = { peerUserId, detail ->
             run {
                 if (!current()) return@run
                 android.util.Log.w("CallViewModel", "webrtc operation error: $detail")
                 val currentContactId = currentState().contactId
                 if (peerUserId == null || peerUserId.isBlank() || peerUserId == currentContactId) {
-                    endCall(
-                        false,
-                        detail.take(200).takeIf { it.isNotBlank() }
-                            ?: text(R.string.call_operation_failed, emptyArray()),
-                        true
-                    )
+                    endCall(false, text(R.string.call_setup_failed, emptyArray()), true)
                 }
             }
         }

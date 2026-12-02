@@ -300,10 +300,10 @@
 | 4. 群聊：拉人 / 踢人 / 管理员 / 群公告 / 群设置 / 退群 | 只测了建群；成员管理需要第二个可交互账号 |
 | 5. 通讯录：好友申请 / 备注 / 分组 / 拉黑 / 举报 / 二维码 | 只看了列表渲染与 `New group` 入口 |
 | 6. 发现：发帖 / 点赞 / 评论 / 附近 / 朋友圈 | ✅ **2026-12-02 已补测**（`qa/explore-feed-audit`）：发帖/点赞/评论/举报/作者主页/我的动态/空态错误态完成 API+UI 实测；修复内部 code 直显、801 字评论静默失败、自赞中文原文、错误空态重复标题 4 条缺陷。附近 UI 被 `RuntimeFlagPolicy.FORCED_OFF_KEYS` 硬关闭，仅完成 API 验证。证据与红绿输出见 `docs/explore-audit.md`、`docs/evidence/explore/`。 |
-| 8. 通话：音频 / 视频 / 来电 / 拒接 / 挂断 / 群通话 | 需要双端同时在线的真实通话，单端无法验证 |
+| 8. 通话：音频 / 视频 / 来电 / 拒接 / 挂断 / 群通话 | ✅ **2026-12-02 已补测单端可验证部分**（`qa/call-secretchat-audit`）：入口与功能开关、来电拒接/挂断/超时三条终态（fake 状态机）、静音/视频/切摄像头接线、弱网/CONNECTION_STATS 提示、权限拒绝降级、客户端通话记录与未接计数全部由单测覆盖；服务端信令用真实 REST 验证了 offer/pending/reject/hang-up、自呼 400、目标不存在 404、无共同会话 403、被拉黑 403、邀请限流 429（`Retry-After: 60`）、ICE 配置 200。**发现并修复 2 条错误文案缺陷**：普通 `Throwable.message` 与控制器 catch 的 `e.message` 会经 `%1$s` 模板直出（原始 socket 主机名 / WebRTC 内部 token），中英同步修掉（commit `df390d327`、`6a21db821`）。**环境阻塞**：双端 WebRTC 媒体面（麦克风/摄像头/编解码/弱网恢复）与通知点击→来电页真实链路需第二台设备，本机只有一台 AVD 且被其它 worker 占用；服务端**没有**通话历史/未接计数 REST 存储，计数只在客户端本地。详见 `docs/call-secretchat-audit.md`。 |
 | 9. 群玩：接龙 / 打卡 / PK / 投票 | ✅ **2026-12-02 已补测**（`qa/groupplay-ai-audit`，`localhost:8080` 真实双账号）：投票创建/投票/改票/关闭/票数一致/0 票无 NaN/非成员拦截、接龙发起/参与/重复幂等/顺序、打卡重复与连续天数、PK 双方计分/改票/结束态均通过；发现并修复 1 条内部 code 直出（`polls_disabled`），接龙无结束入口/端点、投票选项上限 12 与任务书 2~10 不一致记为存疑。证据 `docs/groupplay-ai-audit.md`、`docs/evidence/groupplay-ai/`。 |
 | 10. AI：对话 / 摘要 / 翻译 / 智能回复 | ✅ **2026-12-02 已静态审计 + 离线验证**（`qa/groupplay-ai-audit`）：确认本地服务端无 chat inference 端点（`/api/ai/chat` 404）、宿主无模型 key、设备侧无 provider，**AI 后端未配置，无法端到端验证流式/停止/重试**；已修复 Agent 错误横幅直出上游 JSON，并补齐 401/403、429、超时、断网、5xx、禁用/未配置 provider 的分类文案（中英同步，7 个单测通过）。摘要/翻译/智能回复的无上下文提示、4000 字截断与 chatdetail 错误文案过滤已静态核对；工具审批无超时、Agent 无显式重试记为存疑。证据 `docs/groupplay-ai-audit.md`、`docs/evidence/groupplay-ai/`。 |
-| 11. 锁屏 / 应用锁 / 密聊 | 时间不足，未测（设备上存在 `app_lock.xml`，说明有该功能） |
+| 11. 锁屏 / 应用锁 / 密聊 | ✅ **2026-12-02 已补测单端可验证部分**（`qa/call-secretchat-audit`）：应用锁开/关、错误 PIN 5 次→30s 锁定、进程恢复仍锁定（X2/#2401 已修，未重复修）、密聊入口条件提示、`secret_chat_disabled`→「密聊已由管理员关闭」（修复 commit `bd140dad0`）、盲水印嵌取 7/7、密聊拒绝转发/复制/导出/搜索 21/21、`FLAG_SECURE`+最近任务快照隐藏、通知正文打码、发送失败三分类本地化全部由单测/静态核对覆盖；`POST /api/chats chatType=SECRET` 实测 201。**环境阻塞**：真实 Signal `CONFIRMED` 下的密聊收发（本机 PENDING、无第二台已确认设备）；设备 PENDING 的自助恢复卡片存在，但其失败对话框仍直出 `exception.message`（`DeviceIdentityResetCard.kt` 在允许编辑边界外，记为存疑）。详见 `docs/call-secretchat-audit.md`。 |
 | 12. 搜索：聊天内搜索 / 搜索历史持久化 | 只测了全局搜索；聊天内搜索未进 |
 
 ### 测试环境限制（与真实缺陷严格区分）

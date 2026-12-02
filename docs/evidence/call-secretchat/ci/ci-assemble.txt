@@ -1,0 +1,8 @@
+$ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+$ ./gradlew --offline :app:assembleDebug
+
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 14s
+62 actionable tasks: 4 executed, 1 from cache, 57 up-to-date
+
+app/build/outputs/apk/debug/app-debug.apk (52,177,613 bytes)

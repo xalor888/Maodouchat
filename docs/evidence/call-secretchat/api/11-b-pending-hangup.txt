@@ -1,0 +1,12 @@
+## A GET /api/signaling/pending after hang-up (B side receives it)
+
+```http
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 243
+Content-Type: application/json
+
+[{"id":"sig_b2e8349e-5e6c-448e-9211-adacadf30d64","fromUserId":"u_d9f4835e-a893-49dc-8d0f-7cbb37a21fcd","type":"hang-up","payload":"","timestamp":1796187210566,"callId":"qa_hang_1796187210","epoch":2,"sequence":2,"idempotencyKey":"qa-hang-1"}]
+```

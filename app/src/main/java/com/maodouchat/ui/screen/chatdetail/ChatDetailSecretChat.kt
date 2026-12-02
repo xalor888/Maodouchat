@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.maodouchat.data.repository.ChatNetworkRepository
+import com.maodouchat.core.model.ApiException
 import com.maodouchat.domain.groups.toDomainChat
 import com.maodouchat.domain.conversation.SecretChatPolicy
 
@@ -125,9 +126,37 @@ internal fun ChatDetailViewModel.startSecretChat() {
             },
             onFailure = { error ->
                 _uiState.update {
-                    it.copy(errorMessage = userFacingErrorCopy(error, text(R.string.secret_chat_start_failed)))
+                    val mapped = secretChatStartFailureResId(error)
+                    it.copy(
+                        errorMessage = if (mapped != null) {
+                            text(mapped)
+                        } else {
+                            userFacingErrorCopy(error, text(R.string.secret_chat_start_failed))
+                        }
+                    )
                 }
             }
         )
+    }
+}
+
+/**
+ * 密聊发起失败里可识别的服务端原因 → 专门文案。
+ *
+ * 服务端关闭密聊时返回 403 `{"error":"secret_chat_disabled"}`（`code` 为空），
+ * 该串落在 `ApiException.serverMessage`；旧实现只走 `userFacingErrorCopy`，
+ * 内部码虽被过滤，但用户只看到笼统的「无法发起密聊」，分不清是管理员关闭还是网络问题。
+ */
+internal fun secretChatStartFailureResId(error: Throwable): Int? {
+    val api = error as? ApiException ?: return null
+    val message = api.serverMessage?.trim()
+    val code = api.serverCode?.trim()
+    return if (
+        message.equals("secret_chat_disabled", ignoreCase = true) ||
+        code.equals("SECRET_CHAT_DISABLED", ignoreCase = true)
+    ) {
+        R.string.secret_chat_feature_disabled
+    } else {
+        null
     }
 }
