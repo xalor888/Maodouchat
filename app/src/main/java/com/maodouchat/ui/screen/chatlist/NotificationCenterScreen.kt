@@ -2,13 +2,11 @@ package com.maodouchat.ui.screen.chatlist
 
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -32,9 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.core.model.NotificationCenterItem
@@ -69,17 +65,11 @@ fun NotificationCenterScreen(
     var notificationsGranted by remember {
         mutableStateOf(NotificationPostPermission.isGranted(context))
     }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                notificationsGranted = NotificationPostPermission.isGranted(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LifecycleResumeEffect(context) {
+        notificationsGranted = NotificationPostPermission.isGranted(context)
+        onPauseOrDispose { }
     }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.markAllRead() } }
+    DisposableEffect(Unit) { onDispose { viewModel.markAllRead() } }
     val filteredItems = remember(items, filter, searchQuery) {
         val typeFiltered = items.filter { item -> filter.matches(item) }
         NotificationCenterFilterPolicy.filter(typeFiltered, searchQuery)
@@ -94,27 +84,20 @@ fun NotificationCenterScreen(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 NotificationCenterTopBar(
-                    onBack = onBack,
-                    unreadCount = unreadCount,
-                    hasItems = items.isNotEmpty(),
-                    onMarkAllRead = { viewModel.markAllRead() },
-                    onClearAll = { showClearConfirm = true }
+                    onBack = onBack, unreadCount = unreadCount, hasItems = items.isNotEmpty(),
+                    onMarkAllRead = { viewModel.markAllRead() }, onClearAll = { showClearConfirm = true }
                 )
             }
         ) { padding ->
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-                if (!notificationsGranted) {
-                    NotificationPermissionBanner()
-                }
+                if (!notificationsGranted) NotificationPermissionBanner()
                 if (items.isEmpty()) {
                     EmptyNotificationCenter(modifier = Modifier.fillMaxSize(), onBack = onBack)
                 } else {
                     NotificationFilterStrip(
                         selected = filter,
                         onSelect = { filter = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = MaodouDesign.Spacing.sm)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = MaodouDesign.Spacing.sm)
                     )
                     if (showSearch) {
                         OutlinedTextField(
@@ -123,19 +106,13 @@ fun NotificationCenterScreen(
                             singleLine = true,
                             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                             placeholder = { Text(stringResource(R.string.notif_center_search_hint)) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = MaodouDesign.Spacing.screenHorizontal)
-                                .padding(bottom = MaodouDesign.Spacing.sm)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.screenHorizontal).padding(bottom = MaodouDesign.Spacing.sm)
                         )
                     }
                     if (filteredItems.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
-                                stringResource(
-                                    if (searchQuery.isNotBlank()) R.string.notif_center_search_empty
-                                    else R.string.notif_center_filter_empty
-                                ),
+                                stringResource(if (searchQuery.isNotBlank()) R.string.notif_center_search_empty else R.string.notif_center_filter_empty),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LocalChatPalette.current.textSecondary
                             )
