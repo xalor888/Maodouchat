@@ -1988,6 +1988,7 @@
     <string name="notifications_dnd_start_time">开始时间</string>
     <string name="notifications_dnd_end_time">结束时间</string>
     <string name="notifications_dnd_overnight_hint">开始晚于结束即为跨夜时段（如 22:30 到次日 07:00）</string>
+    <string name="notifications_dnd_empty_window">开始时间和结束时间不能相同。如需关闭勿扰计划，请直接关闭开关。</string>
     <string name="notifications_dnd_presets">快捷时段</string>
     <string name="notifications_dnd_preset_night">夜间 22–7</string>
     <string name="notifications_dnd_preset_noon">午休 12–14</string>

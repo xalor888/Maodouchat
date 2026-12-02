@@ -21,6 +21,12 @@ internal fun NotificationSettingsViewModel.setDndSchedule(enabled: Boolean, star
         return
     }
     val (safeStart, safeEnd) = DndWindowPolicy.clampWindow(startMinute, endMinute)
+    if (enabled && DndWindowPolicy.isEmptyWindow(safeStart, safeEnd)) {
+        _uiState.update {
+            it.copy(errorMessage = context.getString(R.string.notifications_dnd_empty_window))
+        }
+        return
+    }
     if (_uiState.value.dndEnabled == enabled &&
         _uiState.value.dndStartMinute == safeStart &&
         _uiState.value.dndEndMinute == safeEnd

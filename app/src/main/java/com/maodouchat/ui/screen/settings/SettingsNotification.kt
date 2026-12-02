@@ -270,6 +270,7 @@ fun NotificationSettingsScreen(
     if (showDndDialog) {
         var startMinute by remember(state.dndStartMinute) { mutableIntStateOf(state.dndStartMinute) }
         var endMinute by remember(state.dndEndMinute) { mutableIntStateOf(state.dndEndMinute) }
+        val emptyWindow = startMinute == endMinute
         val activity = LocalContext.current.findActivity()
         val dndPresets = listOf(
             Triple(22 * 60, 7 * 60, R.string.notifications_dnd_preset_night),
@@ -288,10 +289,13 @@ fun NotificationSettingsScreen(
             onDismissRequest = { showDndDialog = false },
             title = stringResource(R.string.notifications_dnd_title),
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.setDndSchedule(state.dndEnabled, startMinute, endMinute)
-                    showDndDialog = false
-                }) {
+                TextButton(
+                    onClick = {
+                        viewModel.setDndSchedule(state.dndEnabled, startMinute, endMinute)
+                        showDndDialog = false
+                    },
+                    enabled = !emptyWindow,
+                ) {
                     Text(stringResource(R.string.common_save), color = MaterialTheme.colorScheme.primary)
                 }
             },
@@ -366,6 +370,13 @@ fun NotificationSettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalChatPalette.current.textSecondary,
                 )
+                if (emptyWindow) {
+                    Text(
+                        stringResource(R.string.notifications_dnd_empty_window),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
     }

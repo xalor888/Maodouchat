@@ -2022,6 +2022,7 @@
     <string name="notifications_dnd_start_time">Start time</string>
     <string name="notifications_dnd_end_time">End time</string>
     <string name="notifications_dnd_overnight_hint">A start later than the end means an overnight period (e.g. 22:30 to 07:00 the next day)</string>
+    <string name="notifications_dnd_empty_window">Start and end time can\'t be the same. To turn off the DND schedule, switch it off instead.</string>
     <string name="notifications_synced">Notification settings synced</string>
     <string name="notifications_sync_failed">Could not sync notification settings</string>
     <string name="notifications_saved_to_account">Saved to account</string>
