@@ -1,0 +1,66 @@
+## A2 sends 6 distinct offers within a minute: 6th should be 429 CALL_INVITE_RATE_LIMITED
+Chat: c_6e394d4c-40bb-4720-ae22-1b1c63d5aba9
+
+```http
+--- offer #1
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 15
+Content-Type: application/json
+
+{"status":"ok"}
+
+--- offer #2
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 15
+Content-Type: application/json
+
+{"status":"ok"}
+
+--- offer #3
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 15
+Content-Type: application/json
+
+{"status":"ok"}
+
+--- offer #4
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 15
+Content-Type: application/json
+
+{"status":"ok"}
+
+--- offer #5
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 15
+Content-Type: application/json
+
+{"status":"ok"}
+
+--- offer #6
+HTTP/1.1 429 Too Many Requests
+Retry-After: 60
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 111
+Content-Type: application/json
+
+{"error":"发起通话过于频繁，请稍后再试","code":"CALL_INVITE_RATE_LIMITED","retryAfterSeconds":60}
+
+```

@@ -1,0 +1,12 @@
+## A -> C without shared conversation (expect 403)
+
+```http
+HTTP/1.1 403 Forbidden
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 60
+Content-Type: application/json
+
+{"error":"双方无共同会话，无法发送通话信令"}
+```

@@ -1,0 +1,11 @@
+## A -> A self-send (expect 400)
+
+```http
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 39
+Content-Type: application/json
+
+{"error":"不能向自己发送信令"}```

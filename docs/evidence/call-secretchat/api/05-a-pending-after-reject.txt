@@ -1,0 +1,12 @@
+## A pending after reject
+
+```http
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 244
+Content-Type: application/json
+
+[{"id":"sig_626c2a17-96e9-4555-b8fe-eae248b9fe4b","fromUserId":"u_cf0d67b8-b3f3-4a31-a05a-46d0f5361374","type":"reject","payload":"","timestamp":1796186534917,"callId":"qa_call_1796186500","epoch":2,"sequence":2,"idempotencyKey":"qa-reject-2"}]
+```

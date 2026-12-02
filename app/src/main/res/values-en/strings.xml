@@ -1416,6 +1416,9 @@
     <string name="call_unknown_error">Unknown error</string>
     <string name="call_operation_failed">Could not establish the call, try again later</string>
     <string name="call_network_error">Network error</string>
+    <string name="call_setup_failed">Call component failed to initialize. Try again</string>
+    <string name="call_microphone_permission_required">Microphone permission is missing. Allow it in system settings and retry</string>
+    <string name="call_camera_permission_required">Camera permission is missing. Allow it in system settings and retry</string>
     <string name="call_error_invalid_request">Couldn\'t start the call: invalid call details</string>
     <string name="call_error_forbidden">Can\'t call this user (blocked or no shared chat)</string>
     <string name="call_error_user_not_found">That account doesn\'t exist</string>

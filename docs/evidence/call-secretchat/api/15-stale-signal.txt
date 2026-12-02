@@ -1,0 +1,13 @@
+## A2 -> B2 stale signal (epoch/sequence lower than the flood above, expect 409)
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 47
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 111
+Content-Type: application/json
+
+{"error":"发起通话过于频繁，请稍后再试","code":"CALL_INVITE_RATE_LIMITED","retryAfterSeconds":47}
+```

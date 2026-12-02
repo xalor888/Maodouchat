@@ -1,0 +1,11 @@
+## A -> nonexistent user (expect 404)
+
+```http
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 39
+Content-Type: application/json
+
+{"error":"信令目标用户不存在"}```
