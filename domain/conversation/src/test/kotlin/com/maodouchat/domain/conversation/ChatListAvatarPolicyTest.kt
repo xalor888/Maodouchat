@@ -48,4 +48,13 @@ class ChatListAvatarPolicyTest {
         assertEquals("a.png", ChatListAvatarPolicy.avatarUrl(chat, false))
         assertTrue(ChatListAvatarPolicy.showOnlineDot(chat, false))
     }
+
+    @Test
+    fun `direct uses the peer avatar even when self is listed first`() {
+        val self = User(id = "me", name = "我自己", avatar = "self.png", isOnline = false)
+        val peer = User(id = "peer", name = "对方", avatar = "peer.png", isOnline = true)
+        val chat = Chat(id = "c1", participants = listOf(self, peer))
+        assertEquals("peer.png", ChatListAvatarPolicy.avatarUrl(chat, false, ownerUserId = "me"))
+        assertTrue(ChatListAvatarPolicy.showOnlineDot(chat, false, ownerUserId = "me"))
+    }
 }

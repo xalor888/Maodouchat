@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
+import com.maodouchat.domain.conversation.ChatPeerPolicy
 import com.maodouchat.domain.conversation.SecretChatPolicy
 import com.maodouchat.domain.conversation.copyableName
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -90,7 +91,7 @@ internal fun ChatListScreenDialogs(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.secret_chat_menu_start)) },
                     onClick = {
-                        val peerId = chat.participants.firstOrNull()?.id.orEmpty()
+                        val peerId = ChatPeerPolicy.peer(chat, com.maodouchat.session.CurrentSession.ownerUserId())?.id.orEmpty()
                         onMenuChatChange(null)
                         viewModel.startSecretChatWithPeer(peerId)
                     }
@@ -146,7 +147,7 @@ internal fun ChatListScreenDialogs(
                     if (chat.isGroup || chat.isChannel) {
                         onOpenGroupDetail(chat.id)
                     } else {
-                        chat.participants.firstOrNull()?.id?.takeIf(String::isNotBlank)?.let(onOpenProfile)
+                        ChatPeerPolicy.peer(chat, com.maodouchat.session.CurrentSession.ownerUserId())?.id?.takeIf(String::isNotBlank)?.let(onOpenProfile)
                     }
                     onMenuChatChange(null)
                 }

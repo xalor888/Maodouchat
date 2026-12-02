@@ -84,7 +84,7 @@ internal fun ChatListItem(
         chat, isSecret,
         channelDefault = stringResource(R.string.chat_channel_default_name),
         groupDefault = stringResource(R.string.chat_group),
-        unknownLabel = stringResource(R.string.chat_unknown)
+        unknownLabel = stringResource(R.string.chat_unknown), ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId(),
     )
     val haptic = LocalHapticFeedback.current
     val hapticContext = LocalContext.current
@@ -157,9 +157,9 @@ internal fun ChatListItem(
         }
         Avatar(
             name = displayName,
-            avatarUrl = ChatListAvatarPolicy.avatarUrl(chat, isSecret),
+            avatarUrl = ChatListAvatarPolicy.avatarUrl(chat, isSecret, com.maodouchat.session.CurrentSession.ownerUserId()),
             size = AvatarSize.CHAT_LIST,
-            isOnline = ChatListAvatarPolicy.showOnlineDot(chat, isSecret)
+            isOnline = ChatListAvatarPolicy.showOnlineDot(chat, isSecret, com.maodouchat.session.CurrentSession.ownerUserId())
         )
         Spacer(modifier = Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {

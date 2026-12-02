@@ -48,4 +48,21 @@ class ChatListDisplayNamePolicyTest {
         val flagged = Chat(id = "c2", participants = listOf(User(id = "u1", name = "小明")))
         assertEquals("密聊", ChatListDisplayNamePolicy.resolve(flagged, true, "广播频道", "群聊", "未知"))
     }
+
+    @Test
+    fun `direct excludes the current user when the server puts self first`() {
+        // 服务端对非创建者返回 [self, peer]；列表标题必须取 peer，而不是自己。
+        val self = User(id = "me", name = "我自己")
+        val peer = User(id = "peer", name = "对方", nickname = "备注名")
+        val chat = Chat(id = "c1", participants = listOf(self, peer))
+        assertEquals(
+            "备注名",
+            ChatListDisplayNamePolicy.resolve(chat, false, "广播频道", "群聊", "未知", ownerUserId = "me"),
+        )
+        // 不传 owner 时保持旧行为，避免历史调用方语义变化。
+        assertEquals(
+            "我自己",
+            ChatListDisplayNamePolicy.resolve(chat, false, "广播频道", "群聊", "未知"),
+        )
+    }
 }
