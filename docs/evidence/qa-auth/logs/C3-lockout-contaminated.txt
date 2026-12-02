@@ -1,0 +1,21 @@
+Known-account wrong-password sequence (attempts 2-5), then correct password
+
+--- attempt 2 ---
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP 401
+
+--- attempt 3 ---
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP 401
+
+--- attempt 4 ---
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP 401
+
+--- attempt 5 ---
+{"error":"登录过于频繁，请稍后再试"}
+HTTP 429
+
+--- correct password immediately after lock ---
+{"error":"登录过于频繁，请稍后再试"}
+HTTP 429

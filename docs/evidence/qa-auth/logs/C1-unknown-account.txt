@@ -1,0 +1,8 @@
+HTTP/1.1 401 Unauthorized
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 53
+Content-Type: application/json
+
+{"error":"invalid credentials","code":"AUTH_INVALID"}

@@ -1,0 +1,2 @@
+09:55:55.845 [DefaultDispatcher-worker-3] WARN  c.m.server.service.EmailService - Development verification code (register) for qaui-***@example.test: 304228
+09:57:38.758 [eventLoopGroupProxy-4-4] WARN  LoginSecurity - Login account locked [emailKey=qaui-***@example.test ip=localhost] after 5 failures for 900000ms

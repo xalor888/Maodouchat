@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 600
+Content-Type: application/json
+
+{"token":"<redacted-jwt>","userId":"u_01945fc2-6f19-439d-a30c-b899bbf0f6ba","name":"QA Register","refreshToken":"<redacted-refresh-token>","expiresAt":1796176920240,"refreshExpiresAt":1798768020237}
