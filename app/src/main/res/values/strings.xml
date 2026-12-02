@@ -292,6 +292,12 @@
     <string name="contacts_group_invite_decline">拒绝</string>
     <string name="contacts_group_invite_accepted">已加入群聊</string>
     <string name="contacts_group_invite_declined">已拒绝邀请</string>
+    <string name="contacts_group_member_limit">群成员数量已达上限</string>
+    <string name="contacts_group_name_invalid">群名需为 1-50 个字符</string>
+    <string name="contacts_group_members_invalid">成员列表无效</string>
+    <string name="contacts_group_user_not_found">用户不存在</string>
+    <string name="contacts_group_create_blocked">无法与已屏蔽的用户创建群聊</string>
+    <string name="contacts_group_invite_create_failed">群邀请创建失败，请重试</string>
     <plurals name="contacts_group_invite_row_subtitle">
         <item quantity="other">%1$s 邀请你加入（%2$d 人已加入）</item>
     </plurals>

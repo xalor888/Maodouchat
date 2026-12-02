@@ -1,5 +1,6 @@
 package com.maodouchat.domain.contacts
 
+import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ConversationCreationPort
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.User
@@ -70,7 +71,7 @@ class ContactsChatCreationController(
                         updateState {
                             it.copy(
                                 isCreatingChat = false,
-                                errorMessage = error.message ?: text(ContactsMessage.CONTACTS_CREATE_CHAT_FAILED, emptyArray())
+                                errorMessage = creationErrorMessage(error)
                             )
                         }
                     }
@@ -82,10 +83,24 @@ class ContactsChatCreationController(
                 updateState {
                     it.copy(
                         isCreatingChat = false,
-                        errorMessage = error.message ?: text(ContactsMessage.CONTACTS_CREATE_CHAT_FAILED, emptyArray())
+                        errorMessage = creationErrorMessage(error)
                     )
                 }
             }
+        }
+    }
+
+    private fun creationErrorMessage(error: Throwable): String {
+        val code = (error as? ApiException)?.serverCode?.trim()?.uppercase()
+        return when (code) {
+            "GROUP_MEMBER_LIMIT_EXCEEDED" -> text(ContactsMessage.CONTACTS_GROUP_MEMBER_LIMIT, emptyArray())
+            "GROUP_NAME_INVALID" -> text(ContactsMessage.CONTACTS_GROUP_NAME_INVALID, emptyArray())
+            "GROUP_MEMBERS_INVALID" -> text(ContactsMessage.CONTACTS_GROUP_MEMBERS_INVALID, emptyArray())
+            "GROUP_USER_NOT_FOUND" -> text(ContactsMessage.CONTACTS_GROUP_USER_NOT_FOUND, emptyArray())
+            "GROUP_CREATE_BLOCKED", "CHANNEL_CREATE_BLOCKED" ->
+                text(ContactsMessage.CONTACTS_GROUP_CREATE_BLOCKED, emptyArray())
+            "GROUP_INVITES_FAILED" -> text(ContactsMessage.CONTACTS_GROUP_INVITE_CREATE_FAILED, emptyArray())
+            else -> error.message ?: text(ContactsMessage.CONTACTS_CREATE_CHAT_FAILED, emptyArray())
         }
     }
 }

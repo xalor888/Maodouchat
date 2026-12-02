@@ -27,4 +27,10 @@ internal fun contactsMessageResId(message: ContactsMessage): Int = when (message
     ContactsMessage.CONTACTS_GROUP_UNNAMED -> R.string.contacts_group_unnamed
     ContactsMessage.CONTACTS_GROUP_INVITE_ACCEPTED -> R.string.contacts_group_invite_accepted
     ContactsMessage.CONTACTS_GROUP_INVITE_DECLINED -> R.string.contacts_group_invite_declined
+    ContactsMessage.CONTACTS_GROUP_MEMBER_LIMIT -> R.string.contacts_group_member_limit
+    ContactsMessage.CONTACTS_GROUP_NAME_INVALID -> R.string.contacts_group_name_invalid
+    ContactsMessage.CONTACTS_GROUP_MEMBERS_INVALID -> R.string.contacts_group_members_invalid
+    ContactsMessage.CONTACTS_GROUP_USER_NOT_FOUND -> R.string.contacts_group_user_not_found
+    ContactsMessage.CONTACTS_GROUP_CREATE_BLOCKED -> R.string.contacts_group_create_blocked
+    ContactsMessage.CONTACTS_GROUP_INVITE_CREATE_FAILED -> R.string.contacts_group_invite_create_failed
 }

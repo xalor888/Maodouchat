@@ -1,5 +1,7 @@
 package com.maodouchat.domain.contacts
 
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.ConversationCreationPort
 import com.maodouchat.core.model.GroupInvitationDto
@@ -349,6 +351,23 @@ class ContactsControllersTest {
 
         assertEquals("[CONTACTS_ENTER_GROUP_NAME:]", h.live.errorMessage)
         assertEquals(0, h.creation.groupCalls)
+    }
+
+    @Test
+    fun `group creation server errors use localized message keys`() = runTest(dispatcher) {
+        val h = harness()
+        h.creation.result = Result.failure(
+            ApiException(
+                ApiFailureKind.HTTP,
+                409,
+                "群成员数量已达上限",
+                "GROUP_MEMBER_LIMIT_EXCEEDED",
+            )
+        )
+        h.chatCreation.createGroupChat("G", listOf(user("u1")))
+        advanceUntilIdle()
+
+        assertEquals("[CONTACTS_GROUP_MEMBER_LIMIT:]", h.live.errorMessage)
     }
 
     @Test

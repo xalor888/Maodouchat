@@ -299,6 +299,12 @@
     <string name="contacts_group_invite_decline">Decline</string>
     <string name="contacts_group_invite_accepted">Joined the group</string>
     <string name="contacts_group_invite_declined">Invitation declined</string>
+    <string name="contacts_group_member_limit">This group has reached its member limit</string>
+    <string name="contacts_group_name_invalid">Group name must be 1–50 characters</string>
+    <string name="contacts_group_members_invalid">The member list is invalid</string>
+    <string name="contacts_group_user_not_found">User not found</string>
+    <string name="contacts_group_create_blocked">You can\'t create a group with a user you\'ve blocked</string>
+    <string name="contacts_group_invite_create_failed">Could not create the group invite; try again</string>
     <plurals name="contacts_group_invite_row_subtitle">
         <item quantity="one">%1$s invited you (%2$d member)</item>
         <item quantity="other">%1$s invited you (%2$d members)</item>
