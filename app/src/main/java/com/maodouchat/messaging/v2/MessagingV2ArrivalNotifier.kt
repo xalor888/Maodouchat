@@ -51,6 +51,7 @@ class MessagingV2ArrivalNotifier(
             context = app,
             chatId = message.chatId,
             senderName = senderName,
+            groupName = chat.groupName,
             preview = preview(message),
             messageId = message.id,
             soundEnabled = NotificationPreferences.soundEnabled(app),

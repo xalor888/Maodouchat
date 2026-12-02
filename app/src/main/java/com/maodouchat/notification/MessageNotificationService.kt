@@ -11,6 +11,7 @@ import androidx.core.net.toUri
 import com.maodouchat.MainActivity
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ContactCardMarkerPolicy
+import com.maodouchat.domain.conversation.MessageNotificationContentPolicy
 import com.maodouchat.core.model.NotificationCenterItem
 import com.maodouchat.domain.conversation.NotificationCenterType
 import com.maodouchat.domain.messaging.NotificationSlotPolicy
@@ -32,6 +33,7 @@ object MessageNotificationService {
         context: Context,
         chatId: String,
         senderName: String,
+        groupName: String? = null,
         preview: String,
         messageId: String,
         soundEnabled: Boolean = true,
@@ -63,7 +65,15 @@ object MessageNotificationService {
         val chatLocked = NotificationInfrastructure.isChatPinLocked(context, chatId)
         val secretChat = NotificationInfrastructure.isSecretChat(context, chatId)
         val hideDetails = NotificationInfrastructure.shouldHideSensitiveDetails(context) || chatLocked || (secretChat && RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_NOTIF_PREVIEW_BLOCK))
-        val displayTitle = if (hideDetails) context.getString(R.string.app_name) else senderName
+        val content = MessageNotificationContentPolicy.resolve(
+            isGroup = isGroup,
+            groupName = groupName,
+            senderName = senderName,
+            fallbackGroupName = context.getString(R.string.contacts_group_unnamed),
+            messageBody = ContactCardMarkerPolicy.stripContactCardMarker(preview),
+        )
+        val displayTitle = if (hideDetails) context.getString(R.string.app_name) else content.title
+        val displaySubtitle = if (hideDetails) null else content.subtitle
         val displayPreview = if (hideDetails) {
             when {
                 chatLocked -> context.getString(R.string.chat_lock_list_preview)
@@ -72,7 +82,7 @@ object MessageNotificationService {
             }
         } else {
             // 1.23：名片裸标记不进通知正文（与会话列表预览 1.18 一致）
-            ContactCardMarkerPolicy.stripContactCardMarker(preview)
+            content.body
         }
         // 0.72：群聊消息走独立渠道（独立铃声）
         val channelId = if (isGroup) NotificationInfrastructure.CHANNEL_GROUP_MESSAGES else NotificationInfrastructure.CHANNEL_MESSAGES
@@ -168,7 +178,7 @@ object MessageNotificationService {
                     type = NotificationCenterType.MESSAGE,
                     mergeKey = "msg_$chatId",
                     title = displayTitle,
-                    subtitle = null,
+                    subtitle = displaySubtitle,
                     preview = displayPreview,
                     deeplink = "maodouchat:chat:$chatId",
                     extra = mapOf("messageId" to messageId, "chatId" to chatId)
