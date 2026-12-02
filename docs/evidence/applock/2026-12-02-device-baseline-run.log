@@ -1,0 +1,25 @@
+=== baseline ===
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 196 ms
+VISIBLE: Unlock Maodouchat
+VISIBLE: Widget settings
+PID_BEFORE=19706
+HAVE_SAVED_STATE_BEFORE=
+      mHaveState=false mIcicle=null
+HAVE_SAVED_STATE_AFTER_HOME=
+      mHaveState=true mIcicle=Bundle[mParcelledData.dataSize=2864]
+    * Hist  #0: ActivityRecord{2c19bcf u0 com.maodouchat/.widget.ConversationWidgetConfigActivity t602}
+      packageName=com.maodouchat processName=com.maodouchat
+      launchedFromUid=0 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+      app=ProcessRecord{c66553a 19706:com.maodouchat/u0a234}
+      Intent { flg=0x10000000 cmp=com.maodouchat/.widget.ConversationWidgetConfigActivity (has extras) }
+PID_AFTER=GONE
+HAVE_SAVED_STATE_AFTER_KILL=
+      mHaveState=true mIcicle=Bundle[mParcelledData.dataSize=2864]
+Warning: Activity not started, its current task has been brought to the front
+PID_NEW=19913
+VISIBLE: Widget settings
+MISSING: Unlock Maodouchat

@@ -236,10 +236,12 @@
     用真实 `BiometricPrompt` ViewModel 成功回调解锁；修复前
     `MAIN_RESTORED_CONTENT=0`、`WIDGET_RESTORED_CONTENT=1`（红灯），修复后均为 0。
     原始日志与 XML 在 `docs/evidence/applock/`。
-  - 设备：基线包解锁小组件配置页 → HOME → 重开，直接显示 `Widget settings`，无锁屏
-    （`docs/evidence/applock/2026-12-02-device-baseline-unlocked-then-home-relaunch.png`）；
-    修复包冷启动稳定显示 `Unlock Maodouchat`
-    （`docs/evidence/applock/2026-12-02-device-fixed-coldstart-locked.png`）。
+  - 设备：基线包解锁小组件配置页 → HOME（Android “不保留活动”保存 icicle 并销毁
+    Activity）→ `kill -9`（`pidof` 为空，任务仍保留 `mHaveState=true`）→ 重开同一 task，
+    直接显示 `Widget settings`，无锁屏
+    （`docs/evidence/applock/2026-12-02-device-baseline-process-death-content.png`）；
+    修复包同流程先出 `Unlock Maodouchat`
+    （`docs/evidence/applock/2026-12-02-device-fixed-process-death-locked.png`）。
 - **修复**：`AppLockGate` 的 `unlocked` 改为进程内 `remember(locked)`，不写 saved state；
   `locked` 变化时仍重新按当前锁状态初始化。`AppLockPolicy` / `AppLockManager` 未放宽。
 - **回归单测**：`AppLockManagerProcessRestoreTest` 固定“进程内标记为 null ⇒

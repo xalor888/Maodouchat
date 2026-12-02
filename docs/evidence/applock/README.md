@@ -62,44 +62,38 @@ WIDGET_RESTORED_CONTENT=0
 
 ### 红灯：基线包（1.5.9 版本号，同 release 签名）
 
-1. 安装基线包：
-   `adb -s emulator-5554 install -r -d /tmp/md/app-debug-baseline-releasekey.apk`
-2. 开启应用锁：Security Center → 向下滚动 → App lock 开关。
-3. 打开小组件配置页：
-   `adb -s emulator-5554 shell am start -n com.maodouchat/.widget.ConversationWidgetConfigActivity --ei appWidgetId 1`
-4. 指纹解锁：`adb -s emulator-5554 emu finger touch 1`
-5. 按 HOME 再点开同一个小组件配置任务。
+脚本：`/tmp/md/repro-applock-device.sh`（完整调用与输出见
+`2026-12-02-device-baseline-run.log`）。步骤：
 
-结果：直接显示 `Widget settings / Choose conversations... / Save`，**无锁屏**。
-证据：`2026-12-02-device-baseline-initial-locked.xml`（初始锁屏）、
-`2026-12-02-device-baseline-unlocked-then-home-relaunch.png` / `.xml`（重开后直接进内容）。
+1. 安装基线包并开启应用锁。
+2. 打开小组件配置页，先确认锁屏，再用 `emu finger touch 1` 完成真实解锁。
+3. 按 HOME，开启「不保留活动」让 Activity 保存 `icicle` 后 `onDestroy`。
+4. `kill -9` 杀掉进程，确认 `pidof` 为空、系统仍保留该 Activity 的
+   `mHaveState=true`（`2026-12-02-device-baseline-after-home-state.txt`，数据来自
+   `dumpsys activity activities` 的 `mIcicle=Bundle[...2864]`）。
+5. 重新打开同一 task。
 
-限制说明：该 emulator 的 `am kill` 对前台任务不生效（`pidof` 不变），`kill -9` 后任务栈
-被丢弃、重开是全新实例，无法保留 Activity saved state；因此设备证据走的是
-“解锁 → HOME → 重开同一任务”的 Activity 恢复路径，而不是真正的进程死亡。进程死亡等价的
-`savedInstanceState` 恢复由上面的 Robolectric 测试严格覆盖（同一 Bundle 重建）。
+结果：进程号 `19706 → 19913`（`PID_BEFORE/PID_NEW` 见运行日志），任务直接显示
+`Widget settings / Choose conversations... / Save`，**无锁屏**。
+证据：`2026-12-02-device-baseline-process-death-content.png` / `.xml`。
+
+这是真正的进程死亡恢复：新进程从系统保留的 saved state 重建 Activity，且没有进程内
+`authenticatedUserId`。
 
 ### 绿灯：修复包
 
-同样的步骤换装修复包（`/tmp/md/app-debug-releasekey.apk`）：
+完全同样的脚本换装修复包（`/tmp/md/app-debug-releasekey.apk`）。关键输出：
 
 ```text
-FIRST_LAUNCH → Unlock Maodouchat
-AFTER_UNLOCK → Widget settings
-AFTER_REOPEN → Widget settings   # 同任务仍在内存，未重建
+PID_BEFORE=20186
+PID_AFTER=GONE
+PID_NEW=20393
+MISSING: Widget settings
+VISIBLE: Unlock Maodouchat
 ```
 
-冷启动（`am force-stop` 后重开）则稳定出锁屏：
-
-```text
-AFTER_COLD_START → Unlock Maodouchat
-```
-
-证据：`2026-12-02-device-fixed-unlocked-visible.png` / `.xml`、
-`2026-12-02-device-fixed-coldstart-locked.png` / `.xml`。
-
-另有一次 `kill -9` 后的修复包验证：重新打开同样先出 `Unlock Maodouchat`
-（`2026-12-02-device-widget-after-process-kill.png` / `.xml`）。
+证据：`2026-12-02-device-fixed-process-death-locked.png` / `.xml`；
+`2026-12-02-device-fixed-coldstart-locked.png` 作为冷启动补充。
 
 ## 附：排除项
 
