@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,9 +28,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.core.model.NotificationCenterItem
@@ -37,6 +42,7 @@ import com.maodouchat.domain.conversation.NotifFilter
 import com.maodouchat.domain.conversation.NotificationCenterFilterPolicy
 import com.maodouchat.domain.messaging.groupByDay
 import com.maodouchat.domain.messaging.resolvedNotificationChatId
+import com.maodouchat.notification.NotificationPostPermission
 import com.maodouchat.ui.component.mochi.MaodouToastHost
 import com.maodouchat.ui.component.mochi.rememberMaodouToastState
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -59,6 +65,20 @@ fun NotificationCenterScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val toastState = rememberMaodouToastState()
     val motion = LocalMotionSettings.current
+    val context = LocalContext.current
+    var notificationsGranted by remember {
+        mutableStateOf(NotificationPostPermission.isGranted(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsGranted = NotificationPostPermission.isGranted(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.markAllRead() } }
     val filteredItems = remember(items, filter, searchQuery) {
         val typeFiltered = items.filter { item -> filter.matches(item) }
@@ -82,10 +102,13 @@ fun NotificationCenterScreen(
                 )
             }
         ) { padding ->
-            if (items.isEmpty()) {
-                EmptyNotificationCenter(modifier = Modifier.fillMaxSize().padding(padding), onBack = onBack)
-            } else {
-                Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+                if (!notificationsGranted) {
+                    NotificationPermissionBanner()
+                }
+                if (items.isEmpty()) {
+                    EmptyNotificationCenter(modifier = Modifier.fillMaxSize(), onBack = onBack)
+                } else {
                     NotificationFilterStrip(
                         selected = filter,
                         onSelect = { filter = it },
