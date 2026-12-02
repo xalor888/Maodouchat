@@ -1,0 +1,4 @@
+== RED: member reads /api/chats/{id}/audit (expected 403, actual 200) ==
+run_at=2026-12-02T20:17:25+08:00
+command=JAVA_HOME=jdk21 ./gradlew -p server test --offline --max-workers=1 --tests com.maodouchat.server.ServerAuthzAuditVisibilityTest
+expected: &lt;403 Forbidden&gt; but was: &lt;200 OK&gt;
