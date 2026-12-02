@@ -1,0 +1,4 @@
+# RED: image upload completes but message send fails (base origin/main a3ba17b08)
+
+12-02 21:32:20.621  7168  7196 I AttachmentTransferWorker: doWork start: m_a2400836-9aa5-4944-a285-4472e6e71c27 attempt=0
+12-02 21:32:20.680  7168  7218 I WM-WorkerWrapper: Worker result FAILURE for Work [ id=0432c80f-7f86-4243-8d23-941d08db1c6c, tags={ com.maodouchat.attachment.AttachmentTransferWorker, attachment_transfer } ]

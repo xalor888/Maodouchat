@@ -1,0 +1,5 @@
+build=8451ea61f (origin/main, includes #2414 #2415 #2416)
+window=21:36:41.707 -> 21:41:41.609
+full_log_lines=7919
+FATAL EXCEPTION count=0
+ANR in com.maodouchat count=0

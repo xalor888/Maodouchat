@@ -1,0 +1,11 @@
+date: 2026-12-02T21:42:25+08:00
+build_commit: 8451ea61fb79fe805f78fa12614250643fa3cd60 fix(attachment): finalize stale direct chats and surface failure branches (#2416)
+base: origin/main
+variant: debug (release endpoint policy requires https/wss; local smoke targets http://10.0.2.2:8080)
+adb: Android Debug Bridge version 1.0.41
+device: sdk_gphone64_arm64 / Android 14 (API 34) / arm64-v8a
+android_user: 10
+display: 1080x2340 @ 440
+server: http://localhost:8080 -> 200
+account: Qamedia C / u_579bc9fc-c18a-4ba0-9cd6-a42c72f98174
+install: adb install -r (data preserved)

@@ -1,0 +1,1099 @@
+# window(s): 21:37:10.500-21:37:36.500, 21:41:15.000-21:41:44.000 | lines=1098 | FATAL=0 | ANR=0
+12-02 21:37:11.405  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:37:12.391 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=500.0, y[0]=772.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121842009, downTime=121842009, deviceId=-1, source=0x1002, displayId=0, eventId=-935057178 }
+12-02 21:37:12.397 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=500.0, y[0]=772.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121842009, downTime=121842009, deviceId=-1, source=0x1002, displayId=0, eventId=-326458997 }
+12-02 21:37:12.410  9962  9962 W Bundle  : Key android-support-nav:controller:deepLinkIntent expected String but value was a android.content.Intent.  The default value <null> was returned.
+12-02 21:37:12.410  9962  9962 W Bundle  : Attempt to cast generated internal exception:
+12-02 21:37:12.410  9962  9962 W Bundle  : java.lang.ClassCastException: android.content.Intent cannot be cast to java.lang.String
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.os.BaseBundle.getString(BaseBundle.java:1418)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav(MainActivity.kt:241)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav$lambda$5(Unknown Source:6)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.$r8$lambda$3qemq9QMGgAV5-HXKBfeNubaCC4(Unknown Source:0)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:204)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recomposeToGroupEnd(GapComposer.kt:1678)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.skipCurrentGroup(GapComposer.kt:2014)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg(GapComposer.kt:2655)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recompose-aFTiNEg$runtime(GapComposer.kt:2577)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1164)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1318)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:191)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$2(Recomposer.kt:655)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$sdKIQuFT6MpOW8QdHT9yWSawFoM(Unknown Source:0)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.os.Handler.handleCallback(Handler.java:958)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.os.Looper.loop(Looper.java:294)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at java.lang.reflect.Method.invoke(Native Method)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-02 21:37:12.410  9962  9962 W Bundle  : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-02 21:37:12.423  4022  4223 D CoreBackPreview: Window{6d46b0 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@afbf7d9, mPriority=0, mIsAnimationCallback=true}
+12-02 21:37:12.548  9962  9962 I ScreenshotDetector: ScreenCaptureCallback registered
+12-02 21:37:12.548  9962  9962 I ScreenshotDetector: Screenshot/screen-record detector started
+12-02 21:37:12.559  4022  4223 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:12.571  9962 10005 D EGL_emulation: app_time_stats: avg=285.34ms min=1.35ms max=7248.75ms count=27
+12-02 21:37:12.575  4022  4223 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:12.941  9962  9971 I com.maodouchat: Compiler allocated 8276KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineItemsKt.ChatDetailTimelineItem(androidx.compose.foundation.lazy.LazyItemScope, int, com.maodouchat.domain.conversation.ChatItem, com.maodouchat.core.model.ChatDetailUiState, androidx.compose.foundation.lazy.LazyListState, com.maodouchat.ui.theme.MotionSettings, java.util.Set, boolean, java.lang.String, java.util.List, int, boolean, com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, java.util.List, boolean, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, java.lang.String, java.util.Set, java.util.Map, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int, int)
+12-02 21:37:12.952  9962  9971 I com.maodouchat: Compiler allocated 9183KB to compile void com.maodouchat.ui.component.FileMessageRendererKt.FileMessageRenderer(com.maodouchat.core.model.Message, com.maodouchat.ui.component.MessagePresentation, boolean, androidx.compose.ui.Modifier, boolean, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, java.lang.Float, java.lang.String, java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, boolean, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:37:13.112  9962  9971 I com.maodouchat: Compiler allocated 6290KB to compile kotlin.Unit com.maodouchat.ui.screen.chatdetail.ChatMessageRowKt.ChatMessageRow$lambda$11(com.maodouchat.core.model.Message, com.maodouchat.domain.messaging.ChatMessageRowState, com.maodouchat.ui.theme.MotionSettings, kotlin.jvm.functions.Function1, androidx.compose.runtime.State, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, androidx.compose.runtime.State, androidx.compose.animation.AnimatedVisibilityScope, androidx.compose.runtime.Composer, int)
+12-02 21:37:13.447  4022  5592 W ProcessStats: Tracking association SourceState{46716b8 com.google.android.googlequicksearchbox:search/1010132 Service #136922} whose proc state 8 is better than process ProcessState{53fe04c com.google.android.googlequicksearchbox:interactor/1010132 pkg=com.google.android.googlequicksearchbox} proc state 14 (61 skipped)
+12-02 21:37:13.484  4022  4223 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:13.613  4022  5592 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:13.623  9962 10232 W OpenGLRenderer: Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-02 21:37:13.623  9962 10232 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-02 21:37:13.640  9962 10005 D EGL_emulation: app_time_stats: avg=51.42ms min=17.17ms max=121.28ms count=13
+12-02 21:37:14.303 10233 10233 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:37:14.305 10233 10233 I AndroidRuntime: Using default boot image
+12-02 21:37:14.305 10233 10233 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:37:14.306 10233 10233 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:37:14.306 10233 10233 I app_process: Using CollectorTypeCC GC.
+12-02 21:37:14.332 10233 10233 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:37:14.336 10233 10233 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:37:14.336 10233 10233 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:37:14.339 10233 10233 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:37:14.340 10233 10233 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:37:14.349 10233 10233 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:37:14.351 10233 10233 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:37:14.351 10233 10233 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:37:14.351 10233 10233 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:37:14.352  4022  4223 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:37:14.352  4022  4223 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:37:14.353  4022  4223 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:14.353  5881 25675 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:14.354  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:37:14.354  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:37:14.354 10233 10251 V UiAutomation: Init UiAutomation@aae4031[id=1359, displayId=0, flags=0]
+12-02 21:37:14.354  7461  7520 I A11yListener: #onChange
+12-02 21:37:14.354 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:14.354  7461  7520 E TraceManager: Duplicate trace
+12-02 21:37:14.354  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:14.354  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:37:14.354  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:37:14.354  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:37:14.354  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:37:14.354  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:37:14.354 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:14.354  7461  7520 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:37:14.354  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:37:14.355  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:37:14.355  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:37:14.355  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:37:14.355  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:37:14.355  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:37:14.355  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:37:14.355  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:37:14.355  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:37:14.355  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:37:14.355  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:14.355  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:14.355  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:14.355  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:14.355  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:14.355  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:14.358  4022  5703 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:14.358  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:14.359  4022  5595 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:37:14.359  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:37:14.359  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:37:14.359  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:37:14.359  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:37:14.359  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:37:14.359  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:37:14.359  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:37:14.677  4022  4123 D ActivityManager: freezing 9693 com.android.keychain
+12-02 21:37:14.896  4780  4780 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-02 21:37:15.468 10233 10233 W AccessibilityNodeInfoDumper: Fetch time: 104ms
+12-02 21:37:15.470  4022  6232 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:15.470  4022  6232 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:37:15.470  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:15.470  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:37:15.471 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:37:15.471  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:37:15.471 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:37:15.471  7461  7520 I A11yListener: #onChange
+12-02 21:37:15.471  7461  7520 E TraceManager: Duplicate trace
+12-02 21:37:15.471  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:15.471  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:37:15.471  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:37:15.471  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:37:15.471  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:37:15.472  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:37:15.472  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:37:15.472  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:37:15.472  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:37:15.472  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:37:15.472  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:37:15.472  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:37:15.472  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:37:15.472  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:37:15.472  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:37:15.472  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:37:15.472  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:37:15.472  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:15.472  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:15.472  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:15.472  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:15.472  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:15.472  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:15.473 10233 10233 D AndroidRuntime: Shutting down VM
+12-02 21:37:15.482  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:37:15.482  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:37:15.482  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:37:15.482  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:37:15.482  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:37:15.482  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:37:15.482  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:37:16.031  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:37:16.406 10256 10256 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:37:16.407 10256 10256 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:37:16.413   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:37:16.413 10256 10257 I Gralloc4: mapper 4.x is not supported
+12-02 21:37:16.416   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:37:16.778  4780  5756 I PhenotypeProcessReaper: Memory state is: 125
+12-02 21:37:21.892 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=480.0, y[0]=2130.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121851510, downTime=121851510, deviceId=-1, source=0x1002, displayId=0, eventId=-340080679 }
+12-02 21:37:21.897 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=480.0, y[0]=2130.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121851510, downTime=121851510, deviceId=-1, source=0x1002, displayId=0, eventId=-885173404 }
+12-02 21:37:21.899  9962  9962 D Autofill Status: Autofill popup isn't shown because autofill is not available.
+12-02 21:37:21.899  9962  9962 D Autofill Status: 
+12-02 21:37:21.899  9962  9962 D Autofill Status: Did you set up autofill?
+12-02 21:37:21.899  9962  9962 D Autofill Status: 1. Go to Settings > System > Languages&input > Advanced > Autofill Service
+12-02 21:37:21.899  9962  9962 D Autofill Status: 2. Pick a service
+12-02 21:37:21.899  9962  9962 D Autofill Status: 
+12-02 21:37:21.899  9962  9962 D Autofill Status: Did you add an account?
+12-02 21:37:21.899  9962  9962 D Autofill Status: 1. Go to Settings > System > Languages&input > Advanced
+12-02 21:37:21.899  9962  9962 D Autofill Status: 2. Click on the settings icon next to the Autofill Service
+12-02 21:37:21.899  9962  9962 D Autofill Status: 3. Add your account
+12-02 21:37:21.915  9962  9962 I ImeTracker: com.maodouchat:887d946c: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT_BY_INSETS_API
+12-02 21:37:21.915  9962  9962 D InsetsController: show(ime(), fromIme=false)
+12-02 21:37:21.916  9962  9962 D InputMethodManager: showSoftInput() view=androidx.compose.ui.platform.AndroidComposeView{f7dc666 VFED..... .F....ID 0,0-1080,2340 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT_BY_INSETS_API
+12-02 21:37:21.917  4022  5592 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 1010236; state: ENABLED
+12-02 21:37:21.918  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:21.920  9962  9962 I ImeTracker: com.maodouchat:479ace0d: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-02 21:37:21.920  9962  9962 D InputMethodManager: showSoftInput() view=androidx.compose.ui.platform.AndroidComposeView{f7dc666 VFED..... .F....ID 0,0-1080,2340 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+12-02 21:37:21.921  4022  5592 D CoreBackPreview: Window{6d46b0 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@676557b, mPriority=0, mIsAnimationCallback=false}
+12-02 21:37:21.921  9962 10005 D EGL_emulation: app_time_stats: avg=1644.09ms min=27.35ms max=8025.45ms count=5
+12-02 21:37:21.921  4022  4036 I ImeTracker: com.maodouchat:887d946c: onFailed at PHASE_WM_SHOW_IME_RUNNER
+12-02 21:37:21.922  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:21.928  4022  5592 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:21.931  4022  5592 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:21.970 18746 18768 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:37:22.022  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:22.022  9962  9962 D InsetsController: show(ime(), fromIme=true)
+12-02 21:37:22.023  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:22.023  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:22.135  4237  4345 D EGL_emulation: app_time_stats: avg=939.33ms min=0.41ms max=37279.18ms count=40
+12-02 21:37:22.135  4022  5592 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:22.439  9962  9962 I ImeTracker: com.maodouchat:479ace0d: onShown
+12-02 21:37:22.808  9962  9974 W System  : A resource failed to call release. 
+12-02 21:37:22.887  4022  5592 I ImeTracker: com.maodouchat:5bd61eb6: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-02 21:37:22.888  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:22.940  9962  9962 D InsetsController: show(ime(), fromIme=true)
+12-02 21:37:22.940  9962  9962 I ImeTracker: com.maodouchat:5bd61eb6: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-02 21:37:22.943  4022  4036 I ImeTracker: com.maodouchat:157ac8c9: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-02 21:37:22.948  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:22.971  9962 10005 D EGL_emulation: app_time_stats: avg=54.99ms min=13.25ms max=142.45ms count=15
+12-02 21:37:23.017  9962  9962 D InsetsController: show(ime(), fromIme=true)
+12-02 21:37:23.017  9962  9962 I ImeTracker: com.maodouchat:157ac8c9: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-02 21:37:23.051  9962  9971 I com.maodouchat: Compiler allocated 5778KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailVoiceAndSendBarKt.ChatDetailVoiceAndSendBar(boolean, boolean, boolean, boolean, boolean, java.lang.String, boolean, float, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:37:23.143  9962  9971 I com.maodouchat: Compiler allocated 4678KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailComposerSectionKt.ChatDetailComposerSection(com.maodouchat.core.model.ChatDetailUiState, com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel, com.maodouchat.ui.screen.chatdetail.ChatDetailAiPanelState, com.maodouchat.ui.screen.chatdetail.ChatDetailAiResultState, com.maodouchat.ui.screen.chatdetail.ChatDetailScheduleState, com.maodouchat.ui.screen.chatdetail.ChatDetailMessageTargetState, com.maodouchat.ui.screen.chatdetail.ChatDetailConversationFlowState, com.maodouchat.ui.screen.chatdetail.ChatDetailPickers, com.maodouchat.ui.screen.chatdetail.ChatDetailSendPendingState, kotlinx.coroutines.CoroutineScope, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int, int)
+12-02 21:37:23.196  4237  4345 D EGL_emulation: app_time_stats: avg=25.94ms min=0.39ms max=232.50ms count=25
+12-02 21:37:23.331  9962  9971 I com.maodouchat: JIT allocated 50KB for compiled code of void com.maodouchat.ui.screen.chatdetail.ChatDetailComposerKt.ComposerPane(java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, com.maodouchat.ui.screen.chatdetail.ChatDetailPendingMediaUi, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, boolean, boolean, java.util.List, boolean, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, boolean, kotlin.jvm.functions.Function1, boolean, boolean, kotlin.jvm.functions.Function0, java.util.List, java.lang.String, boolean, boolean, java.lang.String, boolean, kotlin.jvm.functions.Function0, boolean, boolean, java.lang.String, boolean, java.util.List, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function2, java.util.List, com.maodouchat.ui.screen.chatdetail.ComposerState, androidx.compose.runtime.Composer, int, int, int, int, int, int, int, int)
+12-02 21:37:23.331  9962  9971 I com.maodouchat: Compiler allocated 9824KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailComposerKt.ComposerPane(java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, com.maodouchat.ui.screen.chatdetail.ChatDetailPendingMediaUi, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, boolean, boolean, java.util.List, boolean, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, boolean, kotlin.jvm.functions.Function1, boolean, boolean, kotlin.jvm.functions.Function0, java.util.List, java.lang.String, boolean, boolean, java.lang.String, boolean, kotlin.jvm.functions.Function0, boolean, boolean, java.lang.String, boolean, java.util.List, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function2, java.util.List, com.maodouchat.ui.screen.chatdetail.ComposerState, androidx.compose.runtime.Composer, int, int, int, int, int, int, int, int)
+12-02 21:37:23.343  9962  9971 I com.maodouchat: Compiler allocated 9514KB to compile void com.maodouchat.ui.component.MediaImageVideoBubblesKt.ImageBubble(com.maodouchat.core.model.Message, com.maodouchat.ui.component.MessagePresentation, boolean, androidx.compose.ui.Modifier, boolean, java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function2, java.lang.Float, java.lang.String, java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, boolean, java.lang.String, kotlin.jvm.functions.Function1, java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, boolean, androidx.compose.runtime.Composer, int, int, int, int)
+12-02 21:37:24.034  9962 10005 D EGL_emulation: app_time_stats: avg=40.22ms min=13.48ms max=81.11ms count=19
+12-02 21:37:24.059  9962  9971 I com.maodouchat: Compiler allocated 4112KB to compile kotlin.Unit com.maodouchat.ui.screen.chatdetail.ChatDetailTopBarKt.ChatDetailTopBar$lambda$0(com.maodouchat.core.model.ChatDetailUiState, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, com.maodouchat.domain.conversation.ChatHeaderStatus, java.util.Map, androidx.compose.runtime.Composer, int)
+12-02 21:37:24.263  9962  9971 I com.maodouchat: Compiler allocated 4357KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailComposerOverlaysKt.ChatDetailComposerOverlays(java.lang.String, kotlin.jvm.functions.Function1, boolean, boolean, boolean, boolean, java.lang.String, boolean, boolean, boolean, boolean, boolean, java.lang.String, java.util.List, java.util.List, boolean, boolean, boolean, boolean, boolean, boolean, java.lang.String, com.maodouchat.domain.messaging.ActiveQuery, java.util.List, java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, com.maodouchat.ui.screen.chatdetail.ChatDetailPendingMediaUi, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int, int, int, int, int, int, int, int, int)
+12-02 21:37:24.466  9962  9971 I com.maodouchat: Compiler allocated 4678KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailComposerSectionKt.ChatDetailComposerSection(com.maodouchat.core.model.ChatDetailUiState, com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel, com.maodouchat.ui.screen.chatdetail.ChatDetailAiPanelState, com.maodouchat.ui.screen.chatdetail.ChatDetailAiResultState, com.maodouchat.ui.screen.chatdetail.ChatDetailScheduleState, com.maodouchat.ui.screen.chatdetail.ChatDetailMessageTargetState, com.maodouchat.ui.screen.chatdetail.ChatDetailConversationFlowState, com.maodouchat.ui.screen.chatdetail.ChatDetailPickers, com.maodouchat.ui.screen.chatdetail.ChatDetailSendPendingState, kotlinx.coroutines.CoroutineScope, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int, int)
+12-02 21:37:25.437  9962 10005 D EGL_emulation: app_time_stats: avg=50.22ms min=13.23ms max=411.24ms count=20
+12-02 21:37:25.732 10270 10270 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:37:25.734 10270 10270 I AndroidRuntime: Using default boot image
+12-02 21:37:25.734 10270 10270 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:37:25.735 10270 10270 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:37:25.735 10270 10270 I app_process: Using CollectorTypeCC GC.
+12-02 21:37:25.759 10270 10270 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:37:25.763 10270 10270 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:37:25.763 10270 10270 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:37:25.766 10270 10270 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:37:25.767 10270 10270 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:37:25.776 10270 10270 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:37:25.778 10270 10270 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:37:25.778 10270 10270 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:37:25.778 10270 10270 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:37:25.779  4022  5595 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:37:25.779  4022  5595 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:37:25.779  4022  5595 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:25.780  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:25.780  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:37:25.780  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:37:25.780  7461  7518 I A11yListener: #onChange
+12-02 21:37:25.780  7461  7518 E TraceManager: Duplicate trace
+12-02 21:37:25.780  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:25.780  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:37:25.780  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:37:25.780  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:37:25.780  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:37:25.780  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:37:25.781  7461  7520 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:37:25.781  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:37:25.781  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:37:25.781  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:37:25.781  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:37:25.781 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:25.781 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:25.781  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:37:25.781  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:37:25.781  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:37:25.781  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:37:25.781  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:37:25.781  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:37:25.781  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:25.781  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:25.781  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:25.781  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:25.781  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:25.781  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:25.781  4022  5785 W ProcessStats: Tracking association SourceState{46716b8 com.google.android.googlequicksearchbox:search/1010132 Service #136938} whose proc state 8 is better than process ProcessState{53fe04c com.google.android.googlequicksearchbox:interactor/1010132 pkg=com.google.android.googlequicksearchbox} proc state 14 (12 skipped)
+12-02 21:37:25.783  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:37:25.783  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:37:25.784  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:37:25.784  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:37:25.784  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:37:25.784  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:37:25.784  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:37:25.785 10270 10286 V UiAutomation: Init UiAutomation@7aae2b4[id=1360, displayId=0, flags=0]
+12-02 21:37:25.786  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:25.787  4022  5595 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:25.788  4022  5595 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:37:26.028  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:37:26.824 10270 10270 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@15848; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(947, 400 - 986, 439); boundsInWindow: Rect(947, 400 - 986, 439); packageName: com.maodouchat; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: Sent; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-02 21:37:26.864  8521  8608 W TimedProcessReaper: Memory state is: 125
+12-02 21:37:26.883 10270 10270 W AccessibilityNodeInfoDumper: Fetch time: 85ms
+12-02 21:37:26.884  4022  5595 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:26.884  4022  5595 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:37:26.884  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:26.885  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:37:26.885 10270 10270 D AndroidRuntime: Shutting down VM
+12-02 21:37:26.885  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:37:26.885  7461  7520 I A11yListener: #onChange
+12-02 21:37:26.885 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:26.885  7461  7520 E TraceManager: Duplicate trace
+12-02 21:37:26.885  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:26.885  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:37:26.885  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:37:26.885  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:37:26.885  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:37:26.885  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:37:26.885 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:26.885  7461  7520 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:37:26.886  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:37:26.886  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:37:26.886  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:37:26.886  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:37:26.886  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:37:26.886  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:37:26.886  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:37:26.886  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:37:26.886  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:37:26.886  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:37:26.886  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:26.886  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:26.886  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:26.886  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:26.886  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:26.886  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:26.892  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:37:26.892  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:37:26.892  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:37:26.892  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:37:26.892  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:37:26.892  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:37:26.892  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:37:26.939  9962 10005 D EGL_emulation: app_time_stats: avg=500.76ms min=492.01ms max=511.01ms count=3
+12-02 21:37:27.778 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=1014.0, y[0]=2078.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121857396, downTime=121857396, deviceId=-1, source=0x1002, displayId=0, eventId=-774136026 }
+12-02 21:37:27.780 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=1014.0, y[0]=2078.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121857396, downTime=121857396, deviceId=-1, source=0x1002, displayId=0, eventId=-108519507 }
+12-02 21:37:27.794 18746 18768 D EGL_emulation: app_time_stats: avg=2886.29ms min=751.01ms max=5021.58ms count=2
+12-02 21:37:27.844  4022  4036 I ImeTracker: com.maodouchat:b927f573: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-02 21:37:27.846  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:27.964  9962  9962 D InsetsController: show(ime(), fromIme=true)
+12-02 21:37:27.964  9962  9962 I ImeTracker: com.maodouchat:b927f573: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-02 21:37:27.981  9962 10005 D EGL_emulation: app_time_stats: avg=244.27ms min=23.15ms max=489.90ms count=4
+12-02 21:37:28.005  9962  9971 I com.maodouchat: JIT allocated 54KB for compiled code of void com.maodouchat.ui.screen.chatdetail.ChatDetailUpperDialogHostKt.ChatDetailUpperDialogHost(com.maodouchat.core.model.ChatDetailUiState, com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel, com.maodouchat.ui.screen.chatdetail.ChatDetailSearchState, java.util.List, com.maodouchat.ui.screen.chatdetail.ChatDetailAiResultState, com.maodouchat.ui.screen.chatdetail.ChatDetailScheduleState, com.maodouchat.ui.screen.chatdetail.ChatDetailChatLockState, com.maodouchat.ui.screen.chatdetail.ChatDetailAiPanelState, com.maodouchat.ui.screen.chatdetail.ChatDetailContactSheetState, com.maodouchat.ui.screen.chatdetail.ChatDetailGroupCallState, com.maodouchat.ui.screen.chatdetail.ChatDetailPickers, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int)
+12-02 21:37:28.010  9962  9971 I com.maodouchat: Compiler allocated 6652KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailUpperDialogHostKt.ChatDetailUpperDialogHost(com.maodouchat.core.model.ChatDetailUiState, com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel, com.maodouchat.ui.screen.chatdetail.ChatDetailSearchState, java.util.List, com.maodouchat.ui.screen.chatdetail.ChatDetailAiResultState, com.maodouchat.ui.screen.chatdetail.ChatDetailScheduleState, com.maodouchat.ui.screen.chatdetail.ChatDetailChatLockState, com.maodouchat.ui.screen.chatdetail.ChatDetailAiPanelState, com.maodouchat.ui.screen.chatdetail.ChatDetailContactSheetState, com.maodouchat.ui.screen.chatdetail.ChatDetailGroupCallState, com.maodouchat.ui.screen.chatdetail.ChatDetailPickers, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int)
+12-02 21:37:29.412  9962 10005 D EGL_emulation: app_time_stats: avg=118.94ms min=15.35ms max=499.37ms count=10
+12-02 21:37:30.416  9962 10005 D EGL_emulation: app_time_stats: avg=502.04ms min=494.52ms max=509.56ms count=2
+12-02 21:37:30.852  4022  4041 D AutofillManagerService: onBackKeyPressed()
+12-02 21:37:30.854  4022  5703 I ImeTracker: com.maodouchat:ca65576a: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SOFT_INPUT_BY_BACK_KEY
+12-02 21:37:30.856  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=ImeCallback=ImeOnBackInvokedCallback@199049775 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@811ca61
+12-02 21:37:30.856  4022  6232 D CoreBackPreview: Window{6d46b0 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3860d36, mPriority=0, mIsAnimationCallback=true}
+12-02 21:37:30.859  4022  4043 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:30.859  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:30.867  4022  5785 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:30.875  4022  5785 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:30.875  4022  5785 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:30.876  4237  4345 D EGL_emulation: app_time_stats: avg=384.08ms min=0.42ms max=6919.64ms count=19
+12-02 21:37:31.185  9962  9962 I ImeTracker: com.maodouchat:12e55056: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-02 21:37:31.185  4022  6352 I ImeTracker: com.maodouchat:12e55056: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:37:31.188  9962  9962 I ImeTracker: com.maodouchat:ca65576a: onHidden
+12-02 21:37:31.200  9962  9971 I com.maodouchat: Compiler allocated 4613KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailLowerDialogHostKt.ChatDetailLowerDialogHost(com.maodouchat.core.model.ChatDetailUiState, com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel, com.maodouchat.ui.screen.chatdetail.ChatDetailConversationFlowState, com.maodouchat.ui.screen.chatdetail.ChatDetailDialogState, com.maodouchat.ui.screen.chatdetail.ChatDetailDraftState, com.maodouchat.ui.screen.chatdetail.ChatDetailMessageActionState, com.maodouchat.ui.screen.chatdetail.ChatDetailSendPendingState, com.maodouchat.ui.screen.chatdetail.ChatDetailParticleState, com.maodouchat.ui.screen.chatdetail.ChatDetailMessageTargetState, com.maodouchat.ui.screen.chatdetail.ChatDetailFullscreenMediaState, com.maodouchat.ui.screen.chatdetail.ChatDetailPickers, kotlinx.coroutines.CoroutineScope, java.util.List, kotlin.jvm.functions.Function1, boolean, java.lang.String, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, java.lang.String, java.lang.String, java.lang.String, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:37:31.522  9962 10005 D EGL_emulation: app_time_stats: avg=119.02ms min=20.63ms max=473.85ms count=8
+12-02 21:37:31.705  4022  6352 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:31.706  4022  6352 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:37:31.907  4237  4345 D EGL_emulation: app_time_stats: avg=13.09ms min=0.39ms max=358.26ms count=37
+12-02 21:37:31.945 10301 10301 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:37:31.947 10301 10301 I AndroidRuntime: Using default boot image
+12-02 21:37:31.947 10301 10301 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:37:31.948 10301 10301 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:37:31.949 10301 10301 I app_process: Using CollectorTypeCC GC.
+12-02 21:37:31.991 10301 10301 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:37:31.997 10301 10301 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:37:31.997 10301 10301 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:37:32.001 10301 10301 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:37:32.001 10301 10301 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:37:32.015 10301 10301 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:37:32.029 10301 10301 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:37:32.029 10301 10301 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:37:32.029 10301 10301 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:37:32.030  4022  6352 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:37:32.031  4022  6352 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:37:32.031  4022  6352 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:32.032  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:37:32.033  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:32.033  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:37:32.033 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:32.033 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:32.034 10301 10353 V UiAutomation: Init UiAutomation@77a812a[id=1361, displayId=0, flags=0]
+12-02 21:37:32.034  7461  7518 I A11yListener: #onChange
+12-02 21:37:32.034  7461  7518 E TraceManager: Duplicate trace
+12-02 21:37:32.034  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:32.034  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:37:32.034  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:37:32.034  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:37:32.034  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:37:32.034  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:37:32.035  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:37:32.035  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:37:32.035  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:37:32.035  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:37:32.035  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:37:32.035  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:37:32.035  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:37:32.035  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:37:32.035  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:37:32.035  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:37:32.035  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:37:32.035  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:32.035  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:32.035  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:32.035  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:32.035  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:32.035  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:32.036  4022  4036 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:32.039  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:32.041  4022  6352 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:37:32.044  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:37:32.044  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:37:32.044  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:37:32.044  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:37:32.044  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:37:32.044  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:37:32.044  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:37:32.733  9962  9962 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.maodouchat>
+12-02 21:37:32.908  4237  4345 D EGL_emulation: app_time_stats: avg=2.83ms min=0.51ms max=16.65ms count=52
+12-02 21:37:32.994  9962 10005 D EGL_emulation: app_time_stats: avg=490.88ms min=473.99ms max=511.53ms count=3
+12-02 21:37:33.059 10301 10301 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@154d2; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(391, 384 - 457, 448); boundsInWindow: Rect(391, 384 - 457, 448); packageName: com.maodouchat; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: File; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-02 21:37:33.059 10301 10301 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1552f; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(504, 384 - 836, 420); boundsInWindow: Rect(504, 384 - 836, 420); packageName: com.maodouchat; className: android.widget.TextView; text: chatdetail-report.txt; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-02 21:37:33.110 10301 10301 W AccessibilityNodeInfoDumper: Fetch time: 67ms
+12-02 21:37:33.111  4022  6232 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:37:33.111  4022  6232 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:37:33.112 10301 10301 D AndroidRuntime: Shutting down VM
+12-02 21:37:33.112  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:37:33.113 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:33.113 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:37:33.113  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:37:33.113  7461  7518 I A11yListener: #onChange
+12-02 21:37:33.113  7461  7518 E TraceManager: Duplicate trace
+12-02 21:37:33.113  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:33.113  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:37:33.113  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:37:33.113  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:37:33.113  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:37:33.113  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:37:33.114  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:37:33.114  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:37:33.114  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:37:33.114  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:37:33.114  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:37:33.114  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:37:33.114  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:37:33.114  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:37:33.114  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:37:33.114  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:37:33.114  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:37:33.114  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:37:33.114  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:37:33.114  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:37:33.114  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:37:33.114  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:37:33.114  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:37:33.115  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:37:33.120  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:37:33.120  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:37:33.120  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:37:33.120  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:37:33.120  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:37:33.120  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:37:33.120  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:37:33.987 10358 10358 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:37:33.987 10358 10358 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:37:33.995   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:37:33.995 10358 10359 I Gralloc4: mapper 4.x is not supported
+12-02 21:37:33.997   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:37:34.012  9962 10005 D EGL_emulation: app_time_stats: avg=508.97ms min=500.79ms max=517.14ms count=2
+12-02 21:37:34.182  4022  5703 W BatteryExternalStatsWorker: error reading Bluetooth stats: 11
+12-02 21:37:35.545  9962 10005 D EGL_emulation: app_time_stats: avg=510.84ms min=499.10ms max=534.10ms count=3
+12-02 21:37:36.031  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:41:15.302  4022  4538 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:15.446  4022  4538 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:15.545  9962 10005 D EGL_emulation: app_time_stats: avg=52.30ms min=16.01ms max=110.63ms count=13
+12-02 21:41:15.990 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=700.0, y[0]=700.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122085608, downTime=122085608, deviceId=-1, source=0x1002, displayId=0, eventId=-457034365 }
+12-02 21:41:16.196  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:41:16.570  9962 10005 D EGL_emulation: app_time_stats: avg=92.84ms min=23.57ms max=396.12ms count=8
+12-02 21:41:16.896 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=700.0, y[0]=700.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122086513, downTime=122085608, deviceId=-1, source=0x1002, displayId=0, eventId=-218637072 }
+12-02 21:41:17.158  4022  4393 D CoreBackPreview: Window{974097d u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1a1d21f, mPriority=-1, mIsAnimationCallback=false}
+12-02 21:41:17.158  4022  4393 D CoreBackPreview: Window{974097d u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2e6196c, mPriority=0, mIsAnimationCallback=true}
+12-02 21:41:17.167  4022  5382 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.359  9962 10005 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:41:17.435  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.437  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.487  4237  4345 D EGL_emulation: app_time_stats: avg=17474.94ms min=17474.94ms max=17474.94ms count=1
+12-02 21:41:17.509  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.528  4022  5382 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.605  9962 10005 D EGL_emulation: app_time_stats: avg=53.55ms min=25.21ms max=150.95ms count=13
+12-02 21:41:17.674  4022  5382 I ImeTracker: com.maodouchat:fe4ab13b: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-02 21:41:17.674  4022  5382 I ImeTracker: com.maodouchat:fe4ab13b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:41:17.675  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.689  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.694  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:17.881  4237  4345 D EGL_emulation: app_time_stats: avg=1768.43ms min=0.85ms max=34910.05ms count=20
+12-02 21:41:18.169 11276 11276 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:41:18.172 11276 11276 I AndroidRuntime: Using default boot image
+12-02 21:41:18.172 11276 11276 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:41:18.175 11276 11276 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:41:18.175 11276 11276 I app_process: Using CollectorTypeCC GC.
+12-02 21:41:18.211 11276 11276 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:41:18.216 11276 11276 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:41:18.216 11276 11276 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:41:18.220 11276 11276 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:41:18.220 11276 11276 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:41:18.233 11276 11276 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:41:18.243 11276 11276 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:41:18.243 11276 11276 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:41:18.243 11276 11276 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:41:18.247  4022  5382 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:41:18.247  4022  5382 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:41:18.250  4022  5382 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:18.251  5881  5932 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:18.252  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:41:18.254  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:41:18.254  7461  7520 I A11yListener: #onChange
+12-02 21:41:18.254  7461  7520 E TraceManager: Duplicate trace
+12-02 21:41:18.254  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:18.254  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:41:18.254  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:41:18.254  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:41:18.254  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:41:18.258 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:18.258  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:41:18.258 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:18.259  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:41:18.259  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:41:18.260  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:41:18.260  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:41:18.260  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:41:18.260  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:41:18.260  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:41:18.260  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:41:18.260  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:41:18.260  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:41:18.260  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:41:18.260  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:18.260  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:18.260  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:18.260  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:18.260  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:18.260  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:18.262  4022  7886 W ProcessStats: Tracking association SourceState{46716b8 com.google.android.googlequicksearchbox:search/1010132 Service #137332} whose proc state 8 is better than process ProcessState{53fe04c com.google.android.googlequicksearchbox:interactor/1010132 pkg=com.google.android.googlequicksearchbox} proc state 14 (5 skipped)
+12-02 21:41:18.265  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:41:18.265  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:41:18.265  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:41:18.265  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:41:18.265  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:41:18.265 11276 11292 V UiAutomation: Init UiAutomation@da96c45[id=1382, displayId=0, flags=0]
+12-02 21:41:18.265  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:41:18.265  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:41:18.271  4022  4104 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:18.271  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:18.274  4022  7886 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:41:18.903  4237  4345 D EGL_emulation: app_time_stats: avg=15.96ms min=0.47ms max=67.19ms count=33
+12-02 21:41:19.282  9962 10005 D EGL_emulation: app_time_stats: avg=605.75ms min=10.02ms max=1361.38ms count=3
+12-02 21:41:19.313 11276 11276 W AccessibilityNodeInfoDumper: Fetch time: 42ms
+12-02 21:41:19.314  4022  7886 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:19.315  4022  7886 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:41:19.315  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:19.316 11276 11276 D AndroidRuntime: Shutting down VM
+12-02 21:41:19.323  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:41:19.329 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:41:19.329 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:41:19.330  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:41:19.330  7461  7518 I A11yListener: #onChange
+12-02 21:41:19.330  7461  7518 E TraceManager: Duplicate trace
+12-02 21:41:19.330  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:19.330  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:41:19.330  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:41:19.330  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:41:19.330  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:41:19.330  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:41:19.330  7461  7520 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:41:19.336  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:41:19.336  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:41:19.336  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:41:19.336  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:41:19.336  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:41:19.336  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:41:19.336  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:41:19.336  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:41:19.336  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:41:19.336  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:41:19.336  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:19.336  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:19.336  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:19.336  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:19.336  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:19.336  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:19.347  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:41:19.347  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:41:19.348  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:41:19.348  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:41:19.348  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:41:19.348  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:41:19.348  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:41:19.826  4780 10794 V NativeCrypto: Read error: ssl=0xb400007c12c55858: Failure in SSL library, usually a protocol error
+12-02 21:41:19.826  4780 10794 V NativeCrypto: error:1e000065:Cipher functions:OPENSSL_internal:BAD_DECRYPT (third_party/openssl/boringssl/src/crypto/fipsmodule/cipher/e_aes.c:1078 0x79c44a28e6:0x00000000)
+12-02 21:41:19.826  4780 10794 V NativeCrypto: error:1000008b:SSL routines:OPENSSL_internal:DECRYPTION_FAILED_OR_BAD_RECORD_MAC (third_party/openssl/boringssl/src/ssl/tls_record.cc:294 0x79c44a28e6:0x00000000)
+12-02 21:41:19.827  4780 10161 V NativeCrypto: SSL shutdown failed: ssl=0xb400007c12c55858: Failure in SSL library, usually a protocol error
+12-02 21:41:19.827  4780 10161 V NativeCrypto: error:100000c2:SSL routines:OPENSSL_internal:PROTOCOL_IS_SHUTDOWN (third_party/openssl/boringssl/src/ssl/s3_pkt.cc:412 0x79c44a28e6:0x00000000)
+12-02 21:41:19.827  4780 10161 E WakeLock: GCM_HB_ALARM release without a matched acquire!
+12-02 21:41:19.827  4780 10161 W WakeLock: GCM_HB_ALARM counter does not exist
+12-02 21:41:19.828  4022  4172 D ConnectivityService: reportNetworkConnectivity(115, false) by 10128
+12-02 21:41:19.828  4780 10161 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_CONN_ALARM type: 2 triggerAtMillis: 122090348]
+12-02 21:41:19.828  4780 10161 E WakeLock: GCM_CONN_ALARM release without a matched acquire!
+12-02 21:41:19.828  4780 10161 W WakeLock: GCM_CONN_ALARM counter does not exist
+12-02 21:41:19.828  4293 23713 D NetworkMonitor/115: Forcing reevaluation for UID 10128. Dns signal count: 0
+12-02 21:41:19.829  4293 11296 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-02 21:41:19.829  4293 11295 D TrafficStats: tagSocket(89) with statsTag=0xffffff81, statsUid=-1
+12-02 21:41:19.830  4293 11296 D TrafficStats: tagSocket(107) with statsTag=0xffffff81, statsUid=-1
+12-02 21:41:19.830  4293 11295 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-02 21:41:19.831  3960 11297 I resolv  : ResNSendHandler::run: 0 / {115 983155 115 983155 1073 1}
+12-02 21:41:19.831  3960 11298 I resolv  : ResNSendHandler::run: 0 / {115 983155 115 983155 1073 1}
+12-02 21:41:19.834  3960 11299 I resolv  : ResNSendHandler::run: 0 / {115 983155 115 983155 1073 1}
+12-02 21:41:19.834  3960 11300 I resolv  : ResNSendHandler::run: 0 / {115 983155 115 983155 1073 1}
+12-02 21:41:19.836  3960 11297 I resolv  : res_nsend: used send_dg 47 terrno: 0
+12-02 21:41:19.838  3960 11298 I resolv  : res_nsend: used send_dg 32 terrno: 0
+12-02 21:41:19.839  3960 11299 I resolv  : res_nsend: used send_dg 63 terrno: 0
+12-02 21:41:19.839  3960 11300 I resolv  : res_nsend: used send_dg 48 terrno: 0
+12-02 21:41:19.839  4293  4293 D TrafficStats: tagSocket(68) with statsTag=0xffffffff, statsUid=-1
+12-02 21:41:19.840  4293  4293 D TrafficStats: tagSocket(68) with statsTag=0xffffffff, statsUid=-1
+12-02 21:41:19.840  4293 11296 D NetworkMonitor/115: PROBE_DNS connectivitycheck.gstatic.com 11ms OK 198.18.0.22
+12-02 21:41:19.841  3960 11302 I resolv  : GetAddrInfoHandler::run: {115 983155 115 983155 1073 1}
+12-02 21:41:19.841  4293 11295 D NetworkMonitor/115: PROBE_DNS www.google.com 11ms OK 198.18.0.23
+12-02 21:41:19.841  3960 11303 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-02 21:41:19.841  3960 11304 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-02 21:41:19.841  3960 11304 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb4000070105375f0
+12-02 21:41:19.841  3960 11304 I resolv  : doQuery: rcode=0, ancount=1, return value=63
+12-02 21:41:19.842  3960 11305 I resolv  : GetAddrInfoHandler::run: {115 983155 115 983155 1073 1}
+12-02 21:41:19.842  3960 11307 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-02 21:41:19.842  3960 11307 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb400007050546df0
+12-02 21:41:19.842  3960 11307 I resolv  : doQuery: rcode=0, ancount=1, return value=48
+12-02 21:41:19.842  3960 11306 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-02 21:41:19.845  3960 11303 I resolv  : res_nsend: used send_dg 47 terrno: 0
+12-02 21:41:19.845  3960 11303 I resolv  : doQuery: rcode=0, ancount=0, return value=47
+12-02 21:41:19.845  4293 11296 D TrafficStats: tagSocket(89) with statsTag=0xffffff81, statsUid=-1
+12-02 21:41:19.848  3960 11306 I resolv  : res_nsend: used send_dg 32 terrno: 0
+12-02 21:41:19.848  3960 11306 I resolv  : doQuery: rcode=0, ancount=0, return value=32
+12-02 21:41:19.848  4293 11295 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-02 21:41:20.126  4293 11296 D NetworkMonitor/115: PROBE_HTTP http://connectivitycheck.gstatic.com/generate_204 time=285ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Wed, 02 Dec 2026 13:41:21 GMT], X-Android-Received-Millis=[1796218880126], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1796218879849]}
+12-02 21:41:20.202 11311 11311 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:41:20.202 11311 11311 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:41:20.214   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:41:20.214 11311 11312 I Gralloc4: mapper 4.x is not supported
+12-02 21:41:20.218  4293 11295 D NetworkMonitor/115: PROBE_HTTPS https://www.google.com/generate_204 time=376ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Alt-Svc=[h3=":443"; ma=2592000,h3-29=":443"; ma=2592000], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Wed, 02 Dec 2026 13:41:21 GMT], X-Android-Received-Millis=[1796218880217], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1796218880132]}
+12-02 21:41:20.217   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:41:20.218  4293 11294 D NetworkMonitor/115: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=389ms
+12-02 21:41:20.219  4022  4172 D ConnectivityService: [115 WIFI] validation passed
+12-02 21:41:23.949  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:41:24.839  3960 11313 I resolv  : GetAddrInfoHandler::run: {115 786547 115 983155 10128 0}
+12-02 21:41:24.839  3960 11315 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-02 21:41:24.839  3960 11314 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-02 21:41:24.843  3960 11314 I resolv  : res_nsend: used send_dg 34 terrno: 0
+12-02 21:41:24.843  3960 11314 I resolv  : doQuery: rcode=0, ancount=0, return value=34
+12-02 21:41:24.845  3960 11315 I resolv  : res_nsend: used send_dg 50 terrno: 0
+12-02 21:41:24.845  3960 11315 I resolv  : doQuery: rcode=0, ancount=1, return value=50
+12-02 21:41:24.847  4780  3942 D TrafficStats: tagSocket(-1) with statsTag=0x20000407, statsUid=-1
+12-02 21:41:24.847  4780  3942 I TrafficStats: tagSocketFd(-1, 536871943, -1) failed with errno-9
+12-02 21:41:24.847  4780  3942 D TrafficStats: tagSocket(79) with statsTag=0x20000407, statsUid=-1
+12-02 21:41:25.493  4780 10161 D TrafficStats: tagSocket(80) with statsTag=0x20000407, statsUid=-1
+12-02 21:41:25.495  4780 10161 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 122655113]
+12-02 21:41:25.496  4780  4780 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-02 21:41:25.496  4780  4780 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-02 21:41:25.502  4022  5382 D ActivityManager: sync unfroze 2057 com.google.android.gms for 6
+12-02 21:41:25.505  2057  2057 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.stats.NotificationLoggingTask.ACTION_TASK_READY dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsInternalBoundBrokerService }
+12-02 21:41:25.505  2057  2057 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.stats.NotificationLoggingTask.ACTION_TASK_READY dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsInternalBoundBrokerService }
+12-02 21:41:25.507  2057  2621 W ChimeraUtils: Module com.google.android.gms.core missing resource null(0)
+12-02 21:41:25.508  4780 10794 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.common.stats.NotificationLoggingTask started execution. cause:2 exec_start_elapsed_seconds: 122095 [CONTEXT service_id=218 ]
+12-02 21:41:25.508  4780 11316 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.stats.PlatformStatsCollectorService started execution. cause:2 exec_start_elapsed_seconds: 122095 [CONTEXT service_id=218 ]
+12-02 21:41:25.509  4780 10161 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.common.stats.NotificationLoggingTask finished executing. cause:2 result: 1 elapsed_millis: 8 uptime_millis: 8 exec_start_elapsed_seconds: 122095 [CONTEXT service_id=218 ]
+12-02 21:41:25.509  2057  2057 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.stats.NotificationLoggingTask.ACTION_TASK_READY dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsInternalBoundBrokerService }
+12-02 21:41:25.514  4780 10161 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.stats.PlatformStatsCollectorService finished executing. cause:2 result: 1 elapsed_millis: 5 uptime_millis: 5 exec_start_elapsed_seconds: 122095 [CONTEXT service_id=218 ]
+12-02 21:41:25.603  4780 10161 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 122655221]
+12-02 21:41:25.604  4780 10161 E WakeLock: GCM_CONN_ALARM release without a matched acquire!
+12-02 21:41:25.604  4780 10161 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 122655222]
+12-02 21:41:26.204  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:41:26.956  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:41:28.997 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=970.0, y[0]=246.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122098615, downTime=122098615, deviceId=-1, source=0x1002, displayId=0, eventId=-267728632 }
+12-02 21:41:28.998 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=970.0, y[0]=246.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122098615, downTime=122098615, deviceId=-1, source=0x1002, displayId=0, eventId=-402385419 }
+12-02 21:41:29.009  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@20cef78
+12-02 21:41:29.009  4022  5382 D CoreBackPreview: Window{974097d u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback null
+12-02 21:41:29.011  4022  5382 W InputManager-JNI: Input channel object '974097d com.maodouchat/com.maodouchat.MainActivity (client)' was disposed without first being removed with the input manager!
+12-02 21:41:29.012  4022  5382 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:29.013  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:29.026  4022  4043 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-02 21:41:29.051  4237  4345 D EGL_emulation: app_time_stats: avg=2270.82ms min=13.33ms max=11248.93ms count=5
+12-02 21:41:29.051  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:29.140  9962 10005 D EGL_emulation: app_time_stats: avg=2867.05ms min=63.23ms max=11153.89ms count=4
+12-02 21:41:29.178  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:29.193  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:29.256  4237  4345 D EGL_emulation: app_time_stats: avg=370.72ms min=0.46ms max=9632.45ms count=27
+12-02 21:41:29.958  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:41:30.060 11325 11325 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:41:30.062 11325 11325 I AndroidRuntime: Using default boot image
+12-02 21:41:30.062 11325 11325 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:41:30.063 11325 11325 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:41:30.063 11325 11325 I app_process: Using CollectorTypeCC GC.
+12-02 21:41:30.099 11325 11325 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:41:30.104 11325 11325 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:41:30.105 11325 11325 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:41:30.114 11325 11325 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:41:30.114 11325 11325 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:41:30.133 11325 11325 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:41:30.138 11325 11325 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:41:30.138 11325 11325 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:41:30.138 11325 11325 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:41:30.139  4022  5382 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:41:30.139  4022  5382 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:41:30.141  4022  5382 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:30.141  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:30.142 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:30.143 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:30.143  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:41:30.143  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:41:30.143 11325 11341 V UiAutomation: Init UiAutomation@d48a931[id=1383, displayId=0, flags=0]
+12-02 21:41:30.149  7461  7520 I A11yListener: #onChange
+12-02 21:41:30.149  7461  7520 E TraceManager: Duplicate trace
+12-02 21:41:30.149  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:30.149  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:41:30.149  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:41:30.149  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:41:30.149  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:41:30.149  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:41:30.149  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:41:30.149  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:41:30.149  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:41:30.149  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:41:30.149  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:41:30.150  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:41:30.150  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:41:30.150  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:41:30.150  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:41:30.150  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:41:30.150  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:41:30.150  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:30.150  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:30.150  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:30.150  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:30.150  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:30.150  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:30.150  4022  4864 W ProcessStats: Tracking association SourceState{46716b8 com.google.android.googlequicksearchbox:search/1010132 Service #137357} whose proc state 8 is better than process ProcessState{53fe04c com.google.android.googlequicksearchbox:interactor/1010132 pkg=com.google.android.googlequicksearchbox} proc state 14 (13 skipped)
+12-02 21:41:30.157  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:41:30.157  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:41:30.157  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:41:30.157  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:30.157  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:41:30.157  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:41:30.157  4022  7886 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:30.157  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:41:30.157  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:41:30.159  4022  5442 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:41:30.257  4237  4345 D EGL_emulation: app_time_stats: avg=2.35ms min=0.37ms max=17.23ms count=60
+12-02 21:41:31.175 11325 11325 W AccessibilityNodeInfoDumper: Fetch time: 20ms
+12-02 21:41:31.175  4022  4538 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:31.175  4022  4538 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:41:31.175  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:31.176  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:41:31.176 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:31.176 11325 11325 D AndroidRuntime: Shutting down VM
+12-02 21:41:31.176 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:31.177  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:41:31.177  7461  7520 I A11yListener: #onChange
+12-02 21:41:31.177  7461  7520 E TraceManager: Duplicate trace
+12-02 21:41:31.177  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:31.177  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:41:31.177  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:41:31.177  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:41:31.177  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:41:31.177  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:41:31.177  7461  7520 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:41:31.177  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:41:31.178  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:41:31.178  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:41:31.178  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:41:31.178  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:41:31.178  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:41:31.178  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:41:31.178  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:41:31.178  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:41:31.178  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:41:31.178  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:31.178  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:31.178  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:31.178  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:31.178  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:31.178  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:31.181  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:41:31.181  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:41:31.181  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:41:31.181  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:41:31.181  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:41:31.181  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:41:31.181  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:41:32.969  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:41:35.541  4022  4123 D ActivityManager: freezing 2057 com.google.android.gms
+12-02 21:41:36.209  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:41:36.325 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=600.0, y[0]=1143.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122105942, downTime=122105942, deviceId=-1, source=0x1002, displayId=0, eventId=-743727848 }
+12-02 21:41:36.345  9962 10005 D EGL_emulation: app_time_stats: avg=7204.91ms min=7204.91ms max=7204.91ms count=1
+12-02 21:41:36.929  4022  7886 D CoreBackPreview: Window{707f7a9 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e456eeb, mPriority=-1, mIsAnimationCallback=false}
+12-02 21:41:36.930  4022  7886 D CoreBackPreview: Window{707f7a9 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1e0448, mPriority=0, mIsAnimationCallback=true}
+12-02 21:41:37.003  4022  7886 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:37.197  9962 10005 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:41:37.261  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:37.262  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:37.275  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:37.309  9962  9962 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-02 21:41:37.311 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=600.0, y[0]=1143.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122106929, downTime=122105942, deviceId=-1, source=0x1002, displayId=0, eventId=-641747618 }
+12-02 21:41:37.314  4022  7886 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:37.351  9962 10005 D EGL_emulation: app_time_stats: avg=56.20ms min=29.25ms max=100.98ms count=13
+12-02 21:41:37.452  4022  7886 I ImeTracker: com.maodouchat:7f7fe99a: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-02 21:41:37.452  4022  7886 I ImeTracker: com.maodouchat:7f7fe99a: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:41:37.453  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:37.605  9962 10036 I OpenGLRenderer: Davey! duration=745ms; Flags=0, FrameTimelineVsyncId=10750013, IntendedVsync=122106376903917, Vsync=122106926903895, InputEventId=-365840416, HandleInputStart=122106928576891, AnimationStart=122106929030807, PerformTraversalsStart=122106931620182, DrawStart=122107045204516, FrameDeadline=122107076903889, FrameInterval=122106927952724, FrameStartTime=16666666, SyncQueued=122107045803016, SyncStart=122107067969807, IssueDrawCommandsStart=122107068212516, SwapBuffers=122107102098057, FrameCompleted=122107144687349, DequeueBufferDuration=1292, QueueBufferDuration=65834, GpuCompleted=122107144687349, SwapBuffersCompleted=122107102421141, DisplayPresentTime=0, CommandSubmissionCompleted=122107102098057, 
+12-02 21:41:38.502 11352 11352 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:41:38.504 11352 11352 I AndroidRuntime: Using default boot image
+12-02 21:41:38.504 11352 11352 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:41:38.505 11352 11352 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:41:38.505 11352 11352 I app_process: Using CollectorTypeCC GC.
+12-02 21:41:38.530 11352 11352 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:41:38.535 11352 11352 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:41:38.535 11352 11352 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:41:38.539 11352 11352 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:41:38.539 11352 11352 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:41:38.549 11352 11352 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:41:38.551 11352 11352 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:41:38.551 11352 11352 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:41:38.551 11352 11352 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:41:38.552  4022  7886 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:41:38.552  4022  7886 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:41:38.552  4022  7886 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:38.553 11352 11368 V UiAutomation: Init UiAutomation@25d7c79[id=1384, displayId=0, flags=0]
+12-02 21:41:38.553  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:41:38.554 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:38.554 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:38.554  5881  5932 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:38.555  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:41:38.555  7461  7518 I A11yListener: #onChange
+12-02 21:41:38.555  7461  7518 E TraceManager: Duplicate trace
+12-02 21:41:38.555  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:38.555  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:41:38.555  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:41:38.555  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:41:38.555  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:41:38.555  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:41:38.555  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:41:38.555  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:41:38.555  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:41:38.555  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:41:38.555  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:41:38.555  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:41:38.555  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:41:38.555  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:41:38.555  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:41:38.555  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:41:38.555  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:41:38.555  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:38.555  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:38.555  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:38.555  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:38.555  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:38.555  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:38.557  4022  4864 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:38.558  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:38.559  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:41:38.559  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:41:38.560  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:41:38.560  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:41:38.560  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:41:38.560  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:41:38.560  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:41:38.572  4022  4104 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:41:38.980  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:41:39.577  9962 10005 D EGL_emulation: app_time_stats: avg=229.69ms min=24.37ms max=1453.80ms count=10
+12-02 21:41:39.592 11352 11352 W AccessibilityNodeInfoDumper: Fetch time: 32ms
+12-02 21:41:39.612  4022  4104 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:41:39.612  4022  4104 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:41:39.613 11352 11352 D AndroidRuntime: Shutting down VM
+12-02 21:41:39.613  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:41:39.614  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:41:39.614  7461  7518 I A11yListener: #onChange
+12-02 21:41:39.614  7461  7518 E TraceManager: Duplicate trace
+12-02 21:41:39.614  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:39.614  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:41:39.614  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:41:39.614  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:41:39.614  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:41:39.614  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:41:39.614 10299 10326 I A       : NGA enabled in interactor.
+12-02 21:41:39.614 10299 10328 I A       : NGA enabled in interactor.
+12-02 21:41:39.615  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:41:39.615  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:41:39.615  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:41:39.615  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:41:39.615  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:41:39.615  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:41:39.615  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:41:39.615  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:41:39.615  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:41:39.615  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:41:39.615  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:41:39.615  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:41:39.615  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:41:39.615  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:41:39.615  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:41:39.615  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:41:39.615  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:41:39.617  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:41:39.619  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:41:39.619  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:41:39.619  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:41:39.619  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:41:39.619  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:41:39.619  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:41:39.619  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:41:40.481 11373 11373 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:41:40.481 11373 11373 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:41:40.491   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:41:40.491 11373 11374 I Gralloc4: mapper 4.x is not supported
+12-02 21:41:40.493   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:41:40.610  4780  4780 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-02 21:41:40.630 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=100.0, y[0]=500.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122110248, downTime=122110248, deviceId=-1, source=0x1002, displayId=0, eventId=-1069628662 }
+12-02 21:41:40.631 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=100.0, y[0]=500.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122110248, downTime=122110248, deviceId=-1, source=0x1002, displayId=0, eventId=-738649064 }
+12-02 21:41:40.644  9962 10005 D EGL_emulation: app_time_stats: avg=1067.65ms min=1067.65ms max=1067.65ms count=1
+12-02 21:41:40.914  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@c7cfcb1
+12-02 21:41:40.914  4022  4104 D CoreBackPreview: Window{707f7a9 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback null
+12-02 21:41:40.935  4022  4104 W InputManager-JNI: Input channel object '707f7a9 com.maodouchat/com.maodouchat.MainActivity (client)' was disposed without first being removed with the input manager!
+12-02 21:41:40.935  4022  4104 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:40.936  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:40.943  4022  4043 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-02 21:41:40.971  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:41:40.991  9962 10005 D EGL_emulation: app_time_stats: avg=388.22ms min=31.42ms max=2836.83ms count=9
+12-02 21:41:41.487 11382 11382 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:41:41.487 11382 11382 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:41:41.494   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:41:41.494 11382 11383 I Gralloc4: mapper 4.x is not supported
+12-02 21:41:41.497   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:41:41.609   161   161 I logd    : logdr: UID=0 GID=0 PID=11384 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
