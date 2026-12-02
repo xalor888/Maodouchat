@@ -35,10 +35,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
+import com.maodouchat.domain.messaging.NotificationPermissionGuidancePolicy
 import com.maodouchat.domain.messaging.formatDndTime
 import com.maodouchat.notification.NotificationInfrastructure
+import com.maodouchat.notification.NotificationPostPermission
 import com.maodouchat.notification.NotificationPreferences
 import com.maodouchat.ui.component.mochi.MaodouChip
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -61,6 +64,11 @@ fun NotificationSettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDndDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    var notificationsGranted by remember { mutableStateOf(NotificationPostPermission.isGranted(context)) }
+    LifecycleResumeEffect(context) {
+        notificationsGranted = NotificationPostPermission.isGranted(context)
+        onPauseOrDispose { }
+    }
     val scrollState = rememberScrollState()
     val ringtoneDefault = stringResource(R.string.notifications_ringtone_default)
 
@@ -119,6 +127,19 @@ fun NotificationSettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),
         ) {
+            if (NotificationPermissionGuidancePolicy.shouldShowBanner(
+                    notificationsEnabled = state.enableNotifications,
+                    systemPermissionGranted = notificationsGranted,
+                )
+            ) {
+                SettingsNotificationPermissionBanner(
+                    onOpenSettings = {
+                        runCatching {
+                            context.startActivity(NotificationPostPermission.systemSettingsIntent(context))
+                        }
+                    }
+                )
+            }
             if (state.isLoading || state.isSaving || state.errorMessage != null || state.infoMessage != null) {
                 Text(
                     text = when {

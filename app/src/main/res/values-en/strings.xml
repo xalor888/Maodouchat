@@ -1988,6 +1988,9 @@
     <string name="notifications_syncing">Syncing notification settings</string>
     <string name="notifications_saving">Saving to your account</string>
     <string name="notifications_enable_title">Allow message notifications</string>
+    <string name="settings_notifications_permission_blocked_title">System notifications are blocked</string>
+    <string name="settings_notifications_permission_blocked_body">The system is blocking Maodou notifications, so the switches below have no effect. Allow notifications in system settings.</string>
+    <string name="settings_notifications_permission_open">Open settings</string>
     <string name="notifications_enable_subtitle">When off, banners and sounds are disabled</string>
     <string name="notifications_sound_title">Message sounds</string>
     <string name="notifications_sound_subtitle">Play a sound for new messages</string>
