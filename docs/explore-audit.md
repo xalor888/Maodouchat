@@ -174,12 +174,16 @@ BUILD SUCCESSFUL
 - `./gradlew :app:lintDebug --offline` → `BUILD SUCCESSFUL in 1m 50s`（21 warnings，0 errors）
 - `./gradlew :app:assembleDebug --offline` → `BUILD SUCCESSFUL in 14s`
 
-CI 链接：
+PR：<https://github.com/xalor888/Maodouchat/pull/2408>
 
-- Unit tests：待 PR 创建后回填
-- Lint：待 PR 创建后回填
-- Assemble：待 PR 创建后回填
-- Check caps：待 PR 创建后回填
+CI（全部通过）：
+
+- Android（compile + unit + lint + assemble + release dry-run）：<https://github.com/xalor888/Maodouchat/actions/runs/46813259920/job/143228503094>
+- Android Instrumented：<https://github.com/xalor888/Maodouchat/actions/runs/46813259920/job/143228503262>
+- Server：<https://github.com/xalor888/Maodouchat/actions/runs/46813259920/job/143228503322>
+- Docker Compose Config：<https://github.com/xalor888/Maodouchat/actions/runs/46813259920/job/143228503439>
+
+`check_caps.py` 不在 CI workflow 中，以上本地输出为准。
 
 ## 证据索引
 
