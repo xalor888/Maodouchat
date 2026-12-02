@@ -196,6 +196,7 @@
     <string name="explore_comment_failed">Could not post the comment</string>
     <string name="explore_comment_too_long">Comments are limited to 800 characters.</string>
     <string name="explore_comment_empty">Comment cannot be empty.</string>
+    <string name="explore_like_own_post">You can’t like your own post.</string>
     <string name="explore_entry_unavailable">%1$s is not available yet</string>
     <string name="explore_nearby_status_failed">Could not load nearby status</string>
     <string name="explore_nearby_share_failed">Could not share location</string>

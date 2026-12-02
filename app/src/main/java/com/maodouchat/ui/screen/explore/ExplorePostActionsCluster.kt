@@ -7,6 +7,7 @@ import com.maodouchat.domain.conversation.ExploreDeleteRollbackPolicy
 import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import com.maodouchat.domain.conversation.ExplorePostReplacePolicy
+import com.maodouchat.domain.conversation.ExploreSelfLikePolicy
 import com.maodouchat.network.api.SocialApiClient
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -16,6 +17,10 @@ import kotlinx.coroutines.launch
         val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
         if (!com.maodouchat.session.CurrentSession.hasSession() || ownerUserId.isBlank()) {
             _uiState.update { it.copy(errorMessage = text(R.string.explore_login_required)) }
+            return
+        }
+        if (ExploreSelfLikePolicy.isSelfLike(ownerUserId, post.author.id)) {
+            _uiState.update { it.copy(errorMessage = text(R.string.explore_like_own_post)) }
             return
         }
         val currentJob = likeJobs[post.id]

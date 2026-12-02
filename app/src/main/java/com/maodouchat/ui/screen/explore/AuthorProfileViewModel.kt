@@ -19,6 +19,7 @@ import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreLikeTogglePolicy
 import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import com.maodouchat.domain.conversation.ExplorePostReplacePolicy
+import com.maodouchat.domain.conversation.ExploreSelfLikePolicy
 import com.maodouchat.data.repository.UserNetworkRepository
 import com.maodouchat.data.repository.ModerationNetworkRepository
 import com.maodouchat.data.repository.PostNetworkRepository
@@ -304,6 +305,10 @@ class AuthorProfileViewModel @JvmOverloads constructor(
         val likeOwnerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
         if (!com.maodouchat.session.CurrentSession.hasSession() || likeOwnerUserId.isBlank()) {
             _uiState.update { it.copy(errorMessage = text(R.string.error_session_expired)) }
+            return
+        }
+        if (ExploreSelfLikePolicy.isSelfLike(likeOwnerUserId, post.author.id)) {
+            _uiState.update { it.copy(errorMessage = text(R.string.explore_like_own_post)) }
             return
         }
         val currentPost = ExplorePostLookupPolicy.findById(_uiState.value.posts, post.id) ?: return
