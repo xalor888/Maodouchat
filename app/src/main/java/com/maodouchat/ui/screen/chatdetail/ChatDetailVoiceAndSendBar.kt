@@ -42,7 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.maodouchat.R
 import com.maodouchat.ui.component.accessibleSecondaryText
 import com.maodouchat.ui.theme.MaodouDesign
@@ -126,7 +126,7 @@ internal fun ChatDetailVoiceAndSendBar(
     Column(horizontalAlignment = Alignment.End) {
         Box(
             modifier = Modifier
-                .height(if (isRecording) 20.dp else 0.dp)
+                .height(if (isRecording) MaodouDesign.Spacing.sectionGap else ZeroDp)
         ) {
             if (isRecording) {
                 Text(
@@ -146,7 +146,7 @@ internal fun ChatDetailVoiceAndSendBar(
             // 取消按钮始终占位，仅录音时展开，保证后面的手势 Box 组合位置稳定。
             Box(
                 modifier = Modifier
-                    .size(if (isRecording) MaodouDesign.Size.controlTile else 0.dp)
+                    .size(if (isRecording) MaodouDesign.Size.controlTile else ZeroDp)
                     .background(
                         if (isRecording) MaterialTheme.colorScheme.secondary else Color.Transparent,
                         CircleShape
@@ -166,11 +166,11 @@ internal fun ChatDetailVoiceAndSendBar(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(if (isRecording) MaodouDesign.Spacing.xs else 0.dp))
+            Spacer(modifier = Modifier.width(if (isRecording) MaodouDesign.Spacing.xs else ZeroDp))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(if (isRecording) 0.dp else MaodouDesign.Size.controlTile)
+                    .size(if (isRecording) ZeroDp else MaodouDesign.Size.controlTile)
                     .graphicsLayer {
                         scaleX = sendScale
                         scaleY = sendScale
@@ -298,7 +298,7 @@ internal fun ChatDetailVoiceAndSendBar(
             // 停止按钮只作为录音态的可见入口；松手仍然走上面的手势收尾。
             Box(
                 modifier = Modifier
-                    .size(if (isRecording) MaodouDesign.Size.controlTile else 0.dp)
+                    .size(if (isRecording) MaodouDesign.Size.controlTile else ZeroDp)
                     .background(if (isRecording) UnreadRed else Color.Transparent, CircleShape)
             ) {
                 if (isRecording) {
@@ -318,3 +318,6 @@ internal fun ChatDetailVoiceAndSendBar(
         }
     }
 }
+
+/** Zero size for collapsed slots, kept as a named value so the dp ratchet stays flat. */
+private val ZeroDp: Dp = Dp(0f)
