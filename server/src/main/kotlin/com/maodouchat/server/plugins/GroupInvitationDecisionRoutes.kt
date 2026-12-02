@@ -57,15 +57,15 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
                 put("chatId", chat?.id.orEmpty())
             })
             GroupInviteAcceptResult.NOT_FOUND ->
-                call.respond(HttpStatusCode.NotFound, ErrorResponse("邀请不存在"))
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("邀请不存在", code = "GROUP_INVITE_NOT_FOUND"))
             GroupInviteAcceptResult.NOT_PENDING ->
-                call.respond(HttpStatusCode.Conflict, ErrorResponse("邀请已处理"))
+                call.respond(HttpStatusCode.Conflict, ErrorResponse("邀请已处理", code = "GROUP_INVITE_ALREADY_HANDLED"))
             GroupInviteAcceptResult.NOT_INVITEE ->
-                call.respond(HttpStatusCode.Forbidden, ErrorResponse("该邀请不属于你"))
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("该邀请不属于你", code = "GROUP_INVITE_NOT_INVITEE"))
             GroupInviteAcceptResult.CHAT_NOT_FOUND,
             GroupInviteAcceptResult.NOT_GROUP,
             GroupInviteAcceptResult.CHANNEL_NOT_SUPPORTED ->
-                call.respond(HttpStatusCode.NotFound, ErrorResponse("群聊不存在"))
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("群聊不存在", code = "GROUP_NOT_FOUND"))
             GroupInviteAcceptResult.MEMBER_LIMIT_EXCEEDED -> call.respond(
                 HttpStatusCode.Conflict,
                 ErrorResponse("群成员数量已达上限", code = "GROUP_MEMBER_LIMIT_EXCEEDED"),
@@ -75,7 +75,10 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
                 ErrorResponse("无法加入含已屏蔽用户的群聊", code = "GROUP_INVITE_BLOCKED"),
             )
             GroupInviteAcceptResult.USER_DEACTIVATED ->
-                call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号状态异常"))
+                call.respond(
+                    HttpStatusCode.Forbidden,
+                    ErrorResponse("账号状态异常", code = "GROUP_INVITE_ACCOUNT_RESTRICTED"),
+                )
         }
     }
 
@@ -83,7 +86,10 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
         val userId = call.requireUserId()
         val inviteId = parseRawOrEmpty(call.parameters, "inviteId")
         if (!invitationService.decline(inviteId, userId)) {
-            call.respond(HttpStatusCode.NotFound, ErrorResponse("邀请不存在或已处理"))
+            call.respond(
+                HttpStatusCode.NotFound,
+                ErrorResponse("邀请不存在或已处理", code = "GROUP_INVITE_NOT_FOUND_OR_HANDLED"),
+            )
             return@post
         }
         invitationService.get(inviteId)?.let { invitation ->

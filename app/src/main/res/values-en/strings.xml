@@ -305,6 +305,12 @@
     <string name="contacts_group_user_not_found">User not found</string>
     <string name="contacts_group_create_blocked">You can\'t create a group with a user you\'ve blocked</string>
     <string name="contacts_group_invite_create_failed">Could not create the group invite; try again</string>
+    <string name="contacts_group_invite_already_handled">That invitation was already handled</string>
+    <string name="contacts_group_invite_not_found">That invitation doesn\'t exist or has expired</string>
+    <string name="contacts_group_invite_not_yours">That invitation isn\'t yours</string>
+    <string name="contacts_group_invite_blocked">You can\'t join a group that contains a blocked user</string>
+    <string name="contacts_group_invite_account_restricted">Your account can\'t join this group right now</string>
+    <string name="contacts_group_invite_failed">That couldn\'t be completed; try again</string>
     <plurals name="contacts_group_invite_row_subtitle">
         <item quantity="one">%1$s invited you (%2$d member)</item>
         <item quantity="other">%1$s invited you (%2$d members)</item>

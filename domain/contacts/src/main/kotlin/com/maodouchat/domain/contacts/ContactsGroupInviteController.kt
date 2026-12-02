@@ -1,5 +1,6 @@
 package com.maodouchat.domain.contacts
 
+import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.GroupInvitationDto
 import com.maodouchat.core.model.GroupInviteAcceptResponse
 import kotlinx.coroutines.CancellationException
@@ -86,7 +87,7 @@ class ContactsGroupInviteController(
                         updateState {
                             it.copy(
                                 isGroupInviteBusy = false,
-                                errorMessage = error.message ?: text(ContactsMessage.OPERATION_FAILED, emptyArray())
+                                errorMessage = inviteErrorMessage(error)
                             )
                         }
                     }
@@ -98,10 +99,26 @@ class ContactsGroupInviteController(
                 updateState {
                     it.copy(
                         isGroupInviteBusy = false,
-                        errorMessage = error.message ?: text(ContactsMessage.OPERATION_FAILED, emptyArray())
+                        errorMessage = inviteErrorMessage(error)
                     )
                 }
             }
+        }
+    }
+
+    private fun inviteErrorMessage(error: Throwable): String {
+        val api = error as? ApiException
+            ?: return error.message ?: text(ContactsMessage.OPERATION_FAILED, emptyArray())
+        return when (api.serverCode?.trim()?.uppercase()) {
+            "GROUP_INVITE_ALREADY_HANDLED" -> text(ContactsMessage.CONTACTS_GROUP_INVITE_ALREADY_HANDLED, emptyArray())
+            "GROUP_INVITE_NOT_FOUND", "GROUP_INVITE_NOT_FOUND_OR_HANDLED" ->
+                text(ContactsMessage.CONTACTS_GROUP_INVITE_NOT_FOUND, emptyArray())
+            "GROUP_INVITE_NOT_INVITEE" -> text(ContactsMessage.CONTACTS_GROUP_INVITE_NOT_YOURS, emptyArray())
+            "GROUP_INVITE_BLOCKED" -> text(ContactsMessage.CONTACTS_GROUP_INVITE_BLOCKED, emptyArray())
+            "GROUP_MEMBER_LIMIT_EXCEEDED" -> text(ContactsMessage.CONTACTS_GROUP_MEMBER_LIMIT, emptyArray())
+            "GROUP_INVITE_ACCOUNT_RESTRICTED" ->
+                text(ContactsMessage.CONTACTS_GROUP_INVITE_ACCOUNT_RESTRICTED, emptyArray())
+            else -> text(ContactsMessage.CONTACTS_GROUP_INVITE_FAILED, emptyArray())
         }
     }
 }

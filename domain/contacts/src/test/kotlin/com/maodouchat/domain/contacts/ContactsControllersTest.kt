@@ -430,6 +430,28 @@ class ContactsControllersTest {
     }
 
     @Test
+    fun `group invite decision errors use localized message keys`() = runTest(dispatcher) {
+        val h = harness(
+            ContactsUiState(
+                groupInvites = listOf(GroupInviteItem("i1", "c1", "G", "Bob"))
+            )
+        )
+        h.acceptorResult = Result.failure(
+            ApiException(
+                ApiFailureKind.HTTP,
+                409,
+                "邀请已处理",
+                "GROUP_INVITE_ALREADY_HANDLED",
+            )
+        )
+        h.invites.acceptGroupInvite("i1")
+        advanceUntilIdle()
+
+        assertEquals("[CONTACTS_GROUP_INVITE_ALREADY_HANDLED:]", h.live.errorMessage)
+        assertEquals(1, h.live.groupInvites.size)
+    }
+
+    @Test
     fun `group invite load without session does nothing`() = runTest(dispatcher) {
         val h = harness()
         h.hasSession = false

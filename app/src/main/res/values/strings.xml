@@ -298,6 +298,12 @@
     <string name="contacts_group_user_not_found">用户不存在</string>
     <string name="contacts_group_create_blocked">无法与已屏蔽的用户创建群聊</string>
     <string name="contacts_group_invite_create_failed">群邀请创建失败，请重试</string>
+    <string name="contacts_group_invite_already_handled">邀请已处理</string>
+    <string name="contacts_group_invite_not_found">邀请不存在或已失效</string>
+    <string name="contacts_group_invite_not_yours">该邀请不属于你</string>
+    <string name="contacts_group_invite_blocked">无法加入含已屏蔽用户的群聊</string>
+    <string name="contacts_group_invite_account_restricted">账号状态异常，无法加入群聊</string>
+    <string name="contacts_group_invite_failed">操作无法完成，请重试</string>
     <plurals name="contacts_group_invite_row_subtitle">
         <item quantity="other">%1$s 邀请你加入（%2$d 人已加入）</item>
     </plurals>
