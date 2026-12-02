@@ -10,10 +10,13 @@ import com.maodouchat.domain.contacts.FriendRequestItem
 import com.maodouchat.domain.contacts.FriendRequestsSnapshot
 import com.maodouchat.domain.contacts.FriendRequestUseCase
 import com.maodouchat.core.model.ConversationCreationPort
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.realtime.RealtimeDomainEvent
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.User
 import com.maodouchat.domain.contacts.ContactMutationUseCase
+import com.maodouchat.domain.contacts.ContactsReportPort
 import com.maodouchat.core.model.GroupInviteAcceptResponse
 import com.maodouchat.domain.contacts.ContactsController
 import com.maodouchat.domain.contacts.ContactsRepository
@@ -59,6 +62,12 @@ class ContactsViewModelTest {
         io.mockk.every { android.util.Log.w(any(), any<String>(), any()) } returns 0
         io.mockk.every { android.util.Log.e(any(), any<String>()) } returns 0
         io.mockk.every { android.util.Log.e(any(), any<String>(), any()) } returns 0
+
+        // 文案断言需要可区分的字符串：relaxed mock 的 getString 一律返回 ""，
+        // 会把「内部码直显」与「本地化兜底」都变成空串，测不出区别。
+        io.mockk.every { mockApplication.getString(any<Int>(), *anyVararg()) } answers {
+            "res:" + firstArg<Int>()
+        }
 
         io.mockk.mockkObject(com.maodouchat.network.TokenManager)
         val mockTm = io.mockk.mockk<com.maodouchat.network.TokenManager>(relaxed = true)
@@ -176,7 +185,18 @@ class ContactsViewModelTest {
         friendRequestUseCase: FriendRequestUseCase = createFakeFriendRequestUseCase(),
         contactMutationUseCase: ContactMutationUseCase = createFakeContactMutationUseCase(),
         conversationCreationPort: ConversationCreationPort = createFakeConversationCreationPort(),
-        realtimeSyncCoordinator: ContactsRealtimeSyncCoordinator = createFakeRealtimeCoordinator()
+        realtimeSyncCoordinator: ContactsRealtimeSyncCoordinator = createFakeRealtimeCoordinator(),
+        reportPort: ContactsReportPort = object : ContactsReportPort {
+            override suspend fun submit(
+                token: String,
+                targetType: String,
+                targetId: String,
+                chatId: String?,
+                messageId: String?,
+                reason: String,
+                description: String?,
+            ) = Result.success(Unit)
+        },
     ): ContactsViewModel {
         val vm = ContactsViewModel(
             application = mockApplication,
@@ -187,7 +207,8 @@ class ContactsViewModelTest {
             realtimeSyncCoordinator = realtimeSyncCoordinator,
             groupInviteLoader = { Result.success(emptyList()) },
             groupInviteAcceptor = { _ -> Result.success(GroupInviteAcceptResponse("ok")) },
-            groupInviteDecliner = { _ -> Result.success(GroupInviteAcceptResponse("ok")) }
+            groupInviteDecliner = { _ -> Result.success(GroupInviteAcceptResponse("ok")) },
+            reportPort = reportPort,
         )
         createdViewModels.add(vm)
         return vm
@@ -379,5 +400,77 @@ class ContactsViewModelTest {
         vm.rejectAllFriendRequests()
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(batchRejectCalled.get())
+    }
+
+    @Test
+    fun reportUser_disabledFeature_doesNotLeakServerCodeIntoTheBanner() = runTest {
+        val vm = buildTestViewModel(
+            reportPort = object : ContactsReportPort {
+                override suspend fun submit(
+                    token: String,
+                    targetType: String,
+                    targetId: String,
+                    chatId: String?,
+                    messageId: String?,
+                    reason: String,
+                    description: String?,
+                ): Result<Unit> = Result.failure(
+                    ApiException(
+                        kind = ApiFailureKind.HTTP,
+                        statusCode = 403,
+                        serverCode = null,
+                        serverMessage = "block_report_disabled",
+                    ),
+                )
+            }
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+        com.maodouchat.session.CurrentSession.override = {
+            com.maodouchat.domain.messaging.SessionSnapshot("token-1", "owner-1")
+        }
+
+        vm.reportUser(testUser("friend-1", "Alice"), "spam", null)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val shown = vm.uiState.value.errorMessage
+        assertFalse(
+            "内部错误码不得直显到界面：$shown",
+            shown.orEmpty().contains("block_report_disabled"),
+        )
+        assertTrue("举报失败必须给出可见反馈", !shown.isNullOrBlank())
+    }
+
+    @Test
+    fun reportUser_rateLimited_replacesServerChineseWithLocalizedCopy() = runTest {
+        val vm = buildTestViewModel(
+            reportPort = object : ContactsReportPort {
+                override suspend fun submit(
+                    token: String,
+                    targetType: String,
+                    targetId: String,
+                    chatId: String?,
+                    messageId: String?,
+                    reason: String,
+                    description: String?,
+                ): Result<Unit> = Result.failure(
+                    ApiException(
+                        kind = ApiFailureKind.HTTP,
+                        statusCode = 429,
+                        serverMessage = "举报过于频繁，请稍后再试",
+                    ),
+                )
+            }
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+        com.maodouchat.session.CurrentSession.override = {
+            com.maodouchat.domain.messaging.SessionSnapshot("token-1", "owner-1")
+        }
+
+        vm.reportUser(testUser("friend-1", "Alice"), "spam", null)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val shown: String = vm.uiState.value.errorMessage.orEmpty()
+        assertFalse("英文兜底文案不应再夹带中文：$shown", shown.any { it.code in 0x4E00..0x9FFF })
+        assertTrue("限流也要给出可见反馈", shown.isNotBlank())
     }
 }

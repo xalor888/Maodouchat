@@ -1,0 +1,36 @@
+== register ==
+{
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYW9kb3VjaGF0Iiwic3ViIjoidV83NWNjMDA2OC0zZjhhLTRlYWUtOTRlMS1iMGY4N2E1MzM3MjYiLCJqdGkiOiIxYjFjYmRjZS1lODYyLTQyMzEtOGU2MC0xZmRhZjM2ZjFlZmMiLCJ0b2tlbl92ZXJzaW9uIjowLCJpYXQiOjE3OTYxNzgxNTgsImV4cCI6MTc5NjE3OTA1OCwiYXV0aF9zZXNzaW9uX2lkIjoiYzZjYTg1ZjctMjMzNC00OGQ5LWEwZDItOWQ5OTYwYjEwOGExIn0.fXn85Gf6CYavVtofsj5WU5cE4I90AOxfp7moiG4lWJE",
+    "userId": "u_75cc0068-3f8a-4eae-94e1-b0f87a533726",
+    "name": "audit_report_1796178158",
+    "refreshToken": "pF56axLIgZpsbW2DtxNw3RPUQXaxOytNu7FfcRsArEdbLki0e1_S2iaodJYp4Oca",
+    "expiresAt": 1796179058369,
+    "refreshExpiresAt": 1798770158368
+}
+
+== report a user (feature flag is ON by default) ==
+{"error":"用户不存在"}
+HTTP 400
+
+== rate limit: 6 reports in a row (limit is 5/min) ==
+-- attempt 1
+{"error":"用户不存在"}
+HTTP 400
+-- attempt 2
+{"error":"用户不存在"}
+HTTP 400
+-- attempt 3
+{"error":"用户不存在"}
+HTTP 400
+-- attempt 4
+{"error":"用户不存在"}
+HTTP 400
+-- attempt 5
+{"error":"举报过于频繁，请稍后再试"}
+HTTP 429
+-- attempt 6
+{"error":"举报过于频繁，请稍后再试"}
+HTTP 429
+
+== the feature-disabled response body (from route source) ==
+HTTP 403 {"error":"block_report_disabled"}

@@ -1,0 +1,7 @@
+captured_at=2026-12-02T10:50:36
+result_files=287 tests=5321 failures=0 errors=0 skipped=0
+ContactNicknameSyncTest tests=3 failures=0 errors=0 skipped=0 timestamp=2026-12-02T02:44:49.457Z
+ContactsReportFailureLiveProofTest tests=1 failures=0 errors=0 skipped=0 timestamp=2026-12-02T02:44:51.946Z
+ContactsViewModelTest tests=8 failures=0 errors=0 skipped=0 timestamp=2026-12-02T02:44:53.116Z
+MyQrCodeBitmapScanabilityTest tests=2 failures=0 errors=0 skipped=0 timestamp=2026-12-02T02:44:54.684Z
+ContactsReportFailurePolicyTest tests=3 failures=0 errors=0 skipped=0 timestamp=2026-12-02T02:40:43.973Z

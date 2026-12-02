@@ -1,0 +1,20 @@
+A=u_abd2f695-3c81-4330-82c4-a50636718bf9
+B=u_b70f8475-2995-445f-aa3c-e7b1b385e20e
+
+== A creates a DIRECT chat with B (POST /api/chats) ==
+chatId=c_91d68b1f-6227-4d21-8cba-8da99f3e8199
+A's create response participants:
+['u_b70f8475-2995-445f-aa3c-e7b1b385e20e', 'u_abd2f695-3c81-4330-82c4-a50636718bf9']
+
+== GET /api/chats as A ==
+['u_b70f8475-2995-445f-aa3c-e7b1b385e20e', 'u_abd2f695-3c81-4330-82c4-a50636718bf9']
+== GET /api/chats as B (non-creator) ==
+['u_b70f8475-2995-445f-aa3c-e7b1b385e20e', 'u_abd2f695-3c81-4330-82c4-a50636718bf9']
+
+== B opens the same chat from its side (POST /api/chats) ==
+same chat: c_91d68b1f-6227-4d21-8cba-8da99f3e8199
+participants: ['u_b70f8475-2995-445f-aa3c-e7b1b385e20e', 'u_abd2f695-3c81-4330-82c4-a50636718bf9']
+
+== what the app would resolve with ChatListDisplayNamePolicy (firstOrNull) ==
+A sees title from: u_b70f8475-2995-445f-aa3c-e7b1b385e20e (expected B = u_b70f8475-2995-445f-aa3c-e7b1b385e20e)
+B sees title from: u_b70f8475-2995-445f-aa3c-e7b1b385e20e (expected A = u_abd2f695-3c81-4330-82c4-a50636718bf9)
