@@ -253,7 +253,7 @@ class DefaultConversationCommandFacade(
         privacy: ConversationPrivacyContext = ConversationPrivacyContext(isSecret = target.isSecret),
     ): ConversationCommandOutcome {
         val sourceMeta = source.parsedMeta()
-        val metadata = sourceMeta.copy(forwardedFrom = sourceMeta.forwardedFrom ?: sourceName)
+        val metadata = ForwardMetaPolicy.scrub(sourceMeta, sourceName)
         return stage(
             capability = ConversationCapability.FORWARD,
             privacy = privacy,
