@@ -1,0 +1,1323 @@
+# window(s): 21:38:51.000-21:39:07.000, 21:40:20.000-21:40:36.500 | lines=1322 | FATAL=0 | ANR=0
+12-02 21:38:53.625  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:38:54.231  4022  4041 D AutofillManagerService: onBackKeyPressed()
+12-02 21:38:54.256  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@e46be50
+12-02 21:38:54.257  4022  5703 D CoreBackPreview: Window{6d46b0 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@207aaca, mPriority=-1, mIsAnimationCallback=false}
+12-02 21:38:54.325  9962  9971 I com.maodouchat: Compiler allocated 8198KB to compile kotlin.Unit com.maodouchat.ui.screen.explore.ExplorePostCardsKt.PostCard$lambda$10(com.maodouchat.core.model.PostDto, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, androidx.compose.runtime.MutableState, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, android.content.Context, androidx.compose.runtime.Composer, int)
+12-02 21:38:54.352  9962  9971 I com.maodouchat: JIT allocated 52KB for compiled code of void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:38:54.352  9962  9971 I com.maodouchat: JIT allocated 56KB for stack maps of void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:38:54.352  9962  9971 I com.maodouchat: Compiler allocated 11MB to compile void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:38:54.399  9962 10005 D EGL_emulation: app_time_stats: avg=3173.88ms min=51.92ms max=6295.84ms count=2
+12-02 21:38:54.414  4022  5703 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:54.423  4022  5703 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:55.280 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=500.0, y[0]=772.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121944897, downTime=121944897, deviceId=-1, source=0x1002, displayId=0, eventId=-428655605 }
+12-02 21:38:55.284 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=500.0, y[0]=772.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121944897, downTime=121944897, deviceId=-1, source=0x1002, displayId=0, eventId=-704662570 }
+12-02 21:38:55.289  9962  9962 W Bundle  : Key android-support-nav:controller:deepLinkIntent expected String but value was a android.content.Intent.  The default value <null> was returned.
+12-02 21:38:55.290  9962  9962 W Bundle  : Attempt to cast generated internal exception:
+12-02 21:38:55.290  9962  9962 W Bundle  : java.lang.ClassCastException: android.content.Intent cannot be cast to java.lang.String
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.os.BaseBundle.getString(BaseBundle.java:1418)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav(MainActivity.kt:241)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav$lambda$5(Unknown Source:6)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.$r8$lambda$3qemq9QMGgAV5-HXKBfeNubaCC4(Unknown Source:0)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:204)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recomposeToGroupEnd(GapComposer.kt:1678)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.skipCurrentGroup(GapComposer.kt:2014)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg(GapComposer.kt:2655)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recompose-aFTiNEg$runtime(GapComposer.kt:2577)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1164)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1318)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:191)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$2(Recomposer.kt:655)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$sdKIQuFT6MpOW8QdHT9yWSawFoM(Unknown Source:0)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.os.Handler.handleCallback(Handler.java:958)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.os.Looper.loop(Looper.java:294)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at java.lang.reflect.Method.invoke(Native Method)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-02 21:38:55.290  9962  9962 W Bundle  : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-02 21:38:55.298  4022  4104 D CoreBackPreview: Window{6d46b0 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@35da996, mPriority=0, mIsAnimationCallback=true}
+12-02 21:38:55.357  9962  9962 I ScreenshotDetector: ScreenCaptureCallback registered
+12-02 21:38:55.357  9962  9962 I ScreenshotDetector: Screenshot/screen-record detector started
+12-02 21:38:55.364  4022  4104 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:55.401  9962 10005 D EGL_emulation: app_time_stats: avg=42.85ms min=11.16ms max=88.44ms count=15
+12-02 21:38:55.417  4022  4104 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:55.955  4022  4104 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:56.085  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:38:56.120  4022  4104 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:56.627  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:38:56.841 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=997.0, y[0]=219.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121946458, downTime=121946458, deviceId=-1, source=0x1002, displayId=0, eventId=-199484283 }
+12-02 21:38:56.843 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=997.0, y[0]=219.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121946458, downTime=121946458, deviceId=-1, source=0x1002, displayId=0, eventId=-831269782 }
+12-02 21:38:56.865  4022  4104 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 1010236; state: DISABLED
+12-02 21:38:56.865  4022  4104 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 1010236; state: DISABLED
+12-02 21:38:56.871  4022  4104 D CoreBackPreview: Window{e88140f u10 Pop-Up Window}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d2fb821, mPriority=1000000, mIsAnimationCallback=false}
+12-02 21:38:56.873  9962 10005 D EGL_emulation: app_time_stats: avg=92.48ms min=16.26ms max=551.62ms count=12
+12-02 21:38:56.893  4022  4104 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.052  9962 10005 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:38:57.107  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.108  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.110  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.230  4022  4104 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.279  4022  5703 I ImeTracker: com.maodouchat:c04c9ae3: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-02 21:38:57.279  4022  5703 I ImeTracker: com.maodouchat:c04c9ae3: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:38:57.279  4022  4104 E IPCThreadState: Binder transaction failure: 23070201/29201/-28
+12-02 21:38:57.279  4022  4104 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:38:57.280  4022  4104 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:38:57.280  4022  4104 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:38:57.280  4022  4104 E IPCThreadState: Binder transaction failure: 23070202/29201/-28
+12-02 21:38:57.280  4022  4104 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:38:57.280  4022  4104 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:38:57.280  4022  4104 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:38:57.280  4022  4104 E IPCThreadState: Binder transaction failure: 23070203/29201/-28
+12-02 21:38:57.280  4022  4104 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:38:57.280  4022  4104 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:38:57.280  4022  4104 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:38:57.280  4022  4104 E IPCThreadState: Binder transaction failure: 23070204/29201/-28
+12-02 21:38:57.280  4022  4104 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:38:57.280  4022  4104 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:38:57.280  4022  4104 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:38:57.280  4022  4104 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:38:57.282  4104  4104 W binder_debug: 1 callbacks suppressed
+12-02 21:38:57.282  4104  4104 I binder  : cannot allocate buffer: no space left
+12-02 21:38:57.282  4104  4104 I binder  : 4022:4104 transaction async to 18391:0 failed 23070201/29201/-28, size 140-0 line 3406
+12-02 21:38:57.282  4104  4104 I binder  : cannot allocate buffer: no space left
+12-02 21:38:57.282  4104  4104 I binder  : 4022:4104 transaction async to 4513:0 failed 23070202/29201/-28, size 140-0 line 3406
+12-02 21:38:57.283  4104  4104 I binder  : cannot allocate buffer: no space left
+12-02 21:38:57.283  4104  4104 I binder  : 4022:4104 transaction async to 4513:0 failed 23070203/29201/-28, size 140-0 line 3406
+12-02 21:38:57.283  4104  4104 I binder  : cannot allocate buffer: no space left
+12-02 21:38:57.283  4104  4104 I binder  : 4022:4104 transaction async to 4513:0 failed 23070204/29201/-28, size 140-0 line 3406
+12-02 21:38:57.282  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.286  4022  5703 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.356  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:57.880  9962 10005 D EGL_emulation: app_time_stats: avg=37.43ms min=13.11ms max=86.52ms count=17
+12-02 21:38:57.909 10691 10691 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:38:57.912 10691 10691 I AndroidRuntime: Using default boot image
+12-02 21:38:57.912 10691 10691 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:38:57.914 10691 10691 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:38:57.914 10691 10691 I app_process: Using CollectorTypeCC GC.
+12-02 21:38:57.948 10691 10691 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:38:57.953 10691 10691 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:38:57.953 10691 10691 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:38:57.958 10691 10691 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:38:57.958 10691 10691 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:38:57.975 10691 10691 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:38:57.986 10691 10691 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:38:57.986 10691 10691 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:38:57.986 10691 10691 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:38:57.988  4022  5442 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:38:57.988  4022  5442 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:38:57.991  4022  5442 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:38:57.991  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:38:57.992  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:38:57.992 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:38:57.992  7461  7520 I A11yListener: #onChange
+12-02 21:38:57.992 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:38:57.992  7461  7520 E TraceManager: Duplicate trace
+12-02 21:38:57.992  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:38:57.992  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:38:57.992  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:38:57.992  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:38:57.992  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:38:57.992  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:38:57.993 10691 10707 V UiAutomation: Init UiAutomation@a1a6070[id=1369, displayId=0, flags=0]
+12-02 21:38:58.000  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:38:58.000  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:38:58.001  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:38:58.001  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:38:58.001  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:38:58.001  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:38:58.001  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:38:58.001  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:38:58.001  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:38:58.001  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:38:58.001  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:38:58.001  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:38:58.001  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:38:58.001  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:38:58.001  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:38:58.001  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:38:58.001  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:38:58.001  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:38:58.002  4022  5442 W ProcessStats: Tracking association SourceState{46716b8 com.google.android.googlequicksearchbox:search/1010132 Service #137076} whose proc state 8 is better than process ProcessState{53fe04c com.google.android.googlequicksearchbox:interactor/1010132 pkg=com.google.android.googlequicksearchbox} proc state 14 (7 skipped)
+12-02 21:38:58.002  4022  4104 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:38:58.002  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:38:58.007  4022  6217 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:38:58.008  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:38:58.008  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:38:58.008  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:38:58.008  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:38:58.008  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:38:58.008  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:38:58.008  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:38:59.026  9962 10005 D EGL_emulation: app_time_stats: avg=640.38ms min=76.90ms max=1671.70ms count=3
+12-02 21:38:59.027  4022  6217 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:38:59.067 10691 10691 W AccessibilityNodeInfoDumper: Fetch time: 53ms
+12-02 21:38:59.070  4022  6217 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:38:59.070  4022  6217 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:38:59.070  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:38:59.070  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:38:59.071  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:38:59.071  7461  7518 I A11yListener: #onChange
+12-02 21:38:59.071  7461  7518 E TraceManager: Duplicate trace
+12-02 21:38:59.071  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:38:59.071  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:38:59.071  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:38:59.071  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:38:59.071  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:38:59.071  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:38:59.071  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:38:59.071  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:38:59.071 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:38:59.071 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:38:59.072  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:38:59.072  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:38:59.072  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:38:59.072  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:38:59.072  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:38:59.072  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:38:59.072  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:38:59.072  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:38:59.072  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:38:59.072  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:38:59.072  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:38:59.072  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:38:59.072  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:38:59.072  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:38:59.072  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:38:59.073 10691 10691 D AndroidRuntime: Shutting down VM
+12-02 21:38:59.094  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:38:59.094  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:38:59.095  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:38:59.095  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:38:59.095  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:38:59.095  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:38:59.095  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:38:59.635  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:38:59.967 10712 10712 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:38:59.968 10712 10712 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:38:59.975   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:38:59.975 10712 10713 I Gralloc4: mapper 4.x is not supported
+12-02 21:38:59.977   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:39:00.002  8632  8656 I AiAiEcho: Predicting[0]: 
+12-02 21:39:00.002  8632  8656 I AiAiEcho: EchoTargets: 
+12-02 21:39:00.002  8632  8656 I AiAiEcho: Filtered by AiAi flag check: 
+12-02 21:39:00.002  8632  8656 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-02 21:39:00.002  8632  8656 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-02 21:39:00.010  4237  4237 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-02 21:39:00.010  4237  4345 D EGL_emulation: app_time_stats: avg=33933.85ms min=33933.85ms max=33933.85ms count=1
+12-02 21:39:00.088 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=620.0, y[0]=1676.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121949706, downTime=121949706, deviceId=-1, source=0x1002, displayId=0, eventId=-250988479 }
+12-02 21:39:00.089 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=620.0, y[0]=1676.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=121949706, downTime=121949706, deviceId=-1, source=0x1002, displayId=0, eventId=-185074655 }
+12-02 21:39:00.095  9962  9962 W Bundle  : Key android-support-nav:controller:deepLinkIntent expected String but value was a android.content.Intent.  The default value <null> was returned.
+12-02 21:39:00.095  9962  9962 W Bundle  : Attempt to cast generated internal exception:
+12-02 21:39:00.095  9962  9962 W Bundle  : java.lang.ClassCastException: android.content.Intent cannot be cast to java.lang.String
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.os.BaseBundle.getString(BaseBundle.java:1418)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav(MainActivity.kt:241)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav$lambda$5(Unknown Source:6)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.$r8$lambda$3qemq9QMGgAV5-HXKBfeNubaCC4(Unknown Source:0)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:204)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recomposeToGroupEnd(GapComposer.kt:1678)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.skipCurrentGroup(GapComposer.kt:2014)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg(GapComposer.kt:2655)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recompose-aFTiNEg$runtime(GapComposer.kt:2577)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1164)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1318)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:191)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$2(Recomposer.kt:655)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$sdKIQuFT6MpOW8QdHT9yWSawFoM(Unknown Source:0)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.os.Handler.handleCallback(Handler.java:958)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.os.Looper.loop(Looper.java:294)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at java.lang.reflect.Method.invoke(Native Method)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-02 21:39:00.095  9962  9962 W Bundle  : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-02 21:39:00.106  9962 10005 D EGL_emulation: app_time_stats: avg=1080.01ms min=1080.01ms max=1080.01ms count=1
+12-02 21:39:00.189  9962 10005 D EGL_emulation: app_time_stats: avg=1126.86ms min=42.44ms max=2211.29ms count=2
+12-02 21:39:00.189  9962  9962 I ScreenshotDetector: ScreenCaptureCallback registered
+12-02 21:39:00.189  9962  9962 I ScreenshotDetector: Screenshot/screen-record detector started
+12-02 21:39:00.196  4022  4393 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:00.211  4022  4393 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:00.286  4022  7886 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:00.319  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=androidx.compose.ui.window.Api33Impl$$ExternalSyntheticLambda0@8590392
+12-02 21:39:00.319  4022  7886 D CoreBackPreview: Window{e88140f u10 Pop-Up Window}: Setting back callback null
+12-02 21:39:00.330  9962 10005 D OpenGLRenderer: endAllActiveAnimators on 0xb400007a62d91ac0 (UnprojectedRipple) with handle 0xb400007ac2c9e700
+12-02 21:39:00.331  4022  7886 W InputManager-JNI: Input channel object 'e88140f Pop-Up Window (client)' was disposed without first being removed with the input manager!
+12-02 21:39:00.331  4022  7886 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:00.332  4022  7886 E IPCThreadState: Binder transaction failure: 23071490/29201/-28
+12-02 21:39:00.332  4022  7886 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:39:00.332  4022  7886 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:39:00.332  4022  7886 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:39:00.332  4022  7886 E IPCThreadState: Binder transaction failure: 23071491/29201/-28
+12-02 21:39:00.332  4022  7886 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:39:00.332  4022  7886 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:39:00.332  4022  7886 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:39:00.332  4022  7886 E IPCThreadState: Binder transaction failure: 23071492/29201/-28
+12-02 21:39:00.332  4022  7886 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:39:00.332  4022  7886 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:39:00.332  4022  7886 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:39:00.332  4022  7886 E IPCThreadState: Binder transaction failure: 23071493/29201/-28
+12-02 21:39:00.332  4022  7886 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:39:00.332  4022  7886 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:39:00.332  4022  7886 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:39:00.332  4022  7886 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:39:00.335  7886  7886 I binder  : cannot allocate buffer: no space left
+12-02 21:39:00.335  7886  7886 I binder  : 4022:7886 transaction async to 18391:0 failed 23071490/29201/-28, size 124-0 line 3406
+12-02 21:39:00.333  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:00.334  4022  7886 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:00.350  4022  4043 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-02 21:39:00.526  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:01.951 10719 10719 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:39:01.952 10719 10719 I AndroidRuntime: Using default boot image
+12-02 21:39:01.952 10719 10719 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:39:01.953 10719 10719 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:39:01.953 10719 10719 I app_process: Using CollectorTypeCC GC.
+12-02 21:39:01.977 10719 10719 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:39:01.982 10719 10719 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:39:01.982 10719 10719 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:39:01.985 10719 10719 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:39:01.985 10719 10719 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:39:01.996 10719 10719 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:39:01.997 10719 10719 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:39:01.997 10719 10719 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:39:01.997 10719 10719 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:39:01.998  4022  7886 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:39:01.998  4022  7886 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:39:01.999  4022  7886 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:39:01.999  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:39:02.000 10719 10735 V UiAutomation: Init UiAutomation@4a4ca14[id=1370, displayId=0, flags=0]
+12-02 21:39:02.000  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:39:02.000  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:39:02.000  7461  7518 I A11yListener: #onChange
+12-02 21:39:02.000  7461  7518 E TraceManager: Duplicate trace
+12-02 21:39:02.000  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:39:02.000  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:39:02.000  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:39:02.000  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:39:02.000  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:39:02.000  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:39:02.000  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:39:02.000  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:39:02.001  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:39:02.001  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:39:02.001  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:39:02.001  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:39:02.001  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:39:02.001  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:39:02.001  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:39:02.001  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:39:02.001  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:39:02.001  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:39:02.001  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:39:02.001  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:39:02.001  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:39:02.001  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:39:02.001  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:39:02.001 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:39:02.002 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:39:02.003  4022  5703 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:39:02.004  5881 25675 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:39:02.005  4022  5703 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:39:02.005  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:39:02.005  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:39:02.005  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:39:02.006  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:39:02.006  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:39:02.006  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:39:02.006  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:39:02.646  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:39:03.013 10719 10719 W AccessibilityNodeInfoDumper: Fetch time: 3ms
+12-02 21:39:03.014  4022  4538 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:39:03.014  4022  4538 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:39:03.015  5881 25675 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:39:03.016  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:39:03.016 10719 10719 D AndroidRuntime: Shutting down VM
+12-02 21:39:03.017 10299 10327 I A       : NGA enabled in interactor.
+12-02 21:39:03.018 10299 10327 I A       : NGA enabled in interactor.
+12-02 21:39:03.018  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:39:03.019  7461  7518 I A11yListener: #onChange
+12-02 21:39:03.019  7461  7518 E TraceManager: Duplicate trace
+12-02 21:39:03.019  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:39:03.019  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:39:03.019  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:39:03.019  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:39:03.019  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:39:03.019  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:39:03.019  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:39:03.019  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:39:03.020  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:39:03.020  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:39:03.020  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:39:03.020  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:39:03.020  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:39:03.020  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:39:03.020  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:39:03.020  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:39:03.020  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:39:03.020  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:39:03.020  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:39:03.020  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:39:03.020  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:39:03.020  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:39:03.020  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:39:03.047  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:39:03.047  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:39:03.047  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:39:03.047  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:39:03.047  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:39:03.047  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:39:03.047  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:39:03.890 10739 10739 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:39:03.890 10739 10739 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:39:03.898   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:39:03.898 10739 10740 I Gralloc4: mapper 4.x is not supported
+12-02 21:39:03.900   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:39:03.985  4022  4041 D AutofillManagerService: onBackKeyPressed()
+12-02 21:39:03.993  9962  9962 W Bundle  : Key android-support-nav:controller:deepLinkIntent expected String but value was a android.content.Intent.  The default value <null> was returned.
+12-02 21:39:03.993  9962  9962 W Bundle  : Attempt to cast generated internal exception:
+12-02 21:39:03.993  9962  9962 W Bundle  : java.lang.ClassCastException: android.content.Intent cannot be cast to java.lang.String
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.os.BaseBundle.getString(BaseBundle.java:1418)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav(MainActivity.kt:241)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav$lambda$5(Unknown Source:6)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.$r8$lambda$3qemq9QMGgAV5-HXKBfeNubaCC4(Unknown Source:0)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:204)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recomposeToGroupEnd(GapComposer.kt:1678)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.skipCurrentGroup(GapComposer.kt:2014)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg(GapComposer.kt:2655)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recompose-aFTiNEg$runtime(GapComposer.kt:2577)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1164)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1318)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:191)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$2(Recomposer.kt:655)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$sdKIQuFT6MpOW8QdHT9yWSawFoM(Unknown Source:0)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.os.Handler.handleCallback(Handler.java:958)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.os.Looper.loop(Looper.java:294)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at java.lang.reflect.Method.invoke(Native Method)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-02 21:39:03.993  9962  9962 W Bundle  : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-02 21:39:04.044  9962 10005 D EGL_emulation: app_time_stats: avg=280.70ms min=1.35ms max=3115.93ms count=13
+12-02 21:39:04.044  9962  9962 I ScreenshotDetector: ScreenCaptureCallback registered
+12-02 21:39:04.044  9962  9962 I ScreenshotDetector: Screenshot/screen-record detector started
+12-02 21:39:04.053  4022  4538 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:04.067  4022  5703 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:05.020  4022  4041 D AutofillManagerService: onBackKeyPressed()
+12-02 21:39:05.031  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@e46be50
+12-02 21:39:05.031  4022  4538 D CoreBackPreview: Window{6d46b0 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1f2f0de, mPriority=-1, mIsAnimationCallback=false}
+12-02 21:39:05.052  9962  9971 I com.maodouchat: Compiler allocated 5641KB to compile void com.maodouchat.ui.component.SwipeableChatItemKt.SwipeableChatItem(androidx.compose.ui.Modifier, boolean, boolean, boolean, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, kotlin.jvm.functions.Function1, boolean, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:39:05.156  9962 10005 D EGL_emulation: app_time_stats: avg=45.23ms min=16.83ms max=221.99ms count=15
+12-02 21:39:05.169  4022  5703 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:05.182  4022  5703 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:39:05.987  9962  9971 I com.maodouchat: Compiler allocated 4734KB to compile void com.maodouchat.ui.screen.contacts.ContactsListScreenKt.ContactsScreen(kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, long, com.maodouchat.ui.screen.contacts.ContactsViewModel, androidx.compose.runtime.Composer, int, int)
+12-02 21:39:06.090  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:39:06.187  9962 10005 D EGL_emulation: app_time_stats: avg=38.78ms min=8.67ms max=88.63ms count=17
+12-02 21:40:20.133  4780 10161 D TrafficStats: tagSocket(80) with statsTag=0x20000407, statsUid=-1
+12-02 21:40:20.135  4780 10161 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 122589754]
+12-02 21:40:20.137  4780  4780 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-02 21:40:20.137  4780  4780 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-02 21:40:20.335  4780 11163 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 122589953]
+12-02 21:40:20.335  4780 11163 E WakeLock: GCM_CONN_ALARM release without a matched acquire!
+12-02 21:40:20.336  4780 11163 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 122589954]
+12-02 21:40:23.127 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=750.0, y[0]=1808.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122032745, downTime=122032745, deviceId=-1, source=0x1002, displayId=0, eventId=-796981808 }
+12-02 21:40:23.129 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=750.0, y[0]=1808.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122032745, downTime=122032745, deviceId=-1, source=0x1002, displayId=0, eventId=-61453790 }
+12-02 21:40:23.142  9962  9962 W Bundle  : Key android-support-nav:controller:deepLinkIntent expected String but value was a android.content.Intent.  The default value <null> was returned.
+12-02 21:40:23.143  9962  9962 W Bundle  : Attempt to cast generated internal exception:
+12-02 21:40:23.143  9962  9962 W Bundle  : java.lang.ClassCastException: android.content.Intent cannot be cast to java.lang.String
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.os.BaseBundle.getString(BaseBundle.java:1418)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav(MainActivity.kt:241)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav$lambda$5(Unknown Source:6)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.$r8$lambda$3qemq9QMGgAV5-HXKBfeNubaCC4(Unknown Source:0)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:204)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recomposeToGroupEnd(GapComposer.kt:1678)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.skipCurrentGroup(GapComposer.kt:2014)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg(GapComposer.kt:2655)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recompose-aFTiNEg$runtime(GapComposer.kt:2577)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1164)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1318)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:191)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$2(Recomposer.kt:655)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$sdKIQuFT6MpOW8QdHT9yWSawFoM(Unknown Source:0)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.os.Handler.handleCallback(Handler.java:958)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.os.Looper.loop(Looper.java:294)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at java.lang.reflect.Method.invoke(Native Method)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-02 21:40:23.143  9962  9962 W Bundle  : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-02 21:40:23.151  9962 10005 D EGL_emulation: app_time_stats: avg=6490.63ms min=6490.63ms max=6490.63ms count=1
+12-02 21:40:23.179  9962  9962 I ScreenshotDetector: ScreenCaptureCallback registered
+12-02 21:40:23.179  9962  9962 I ScreenshotDetector: Screenshot/screen-record detector started
+12-02 21:40:23.181  9962 10005 D EGL_emulation: app_time_stats: avg=3782.39ms min=20.81ms max=7543.96ms count=2
+12-02 21:40:23.186  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:23.236  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:23.324  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:23.355  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=androidx.compose.ui.window.Api33Impl$$ExternalSyntheticLambda0@d1175c5
+12-02 21:40:23.355  4022  4864 D CoreBackPreview: Window{cf5edb3 u10 Pop-Up Window}: Setting back callback null
+12-02 21:40:23.363  9962 10005 D OpenGLRenderer: endAllActiveAnimators on 0xb400007a62de9620 (UnprojectedRipple) with handle 0xb400007ac2cccba0
+12-02 21:40:23.363  9962  9962 E BLASTBufferQueue: [VRI[Pop-Up Window]#5](f:0,a:1) Applying pending transactions on dtor 1
+12-02 21:40:23.363  4022  4864 W InputManager-JNI: Input channel object 'cf5edb3 Pop-Up Window (client)' was disposed without first being removed with the input manager!
+12-02 21:40:23.364  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:23.365  4022  4864 E IPCThreadState: Binder transaction failure: 23090212/29201/-28
+12-02 21:40:23.365  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:23.365  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:23.365  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:23.365  4022  4864 E IPCThreadState: Binder transaction failure: 23090213/29201/-28
+12-02 21:40:23.365  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:23.365  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:23.365  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:23.365  4022  4864 E IPCThreadState: Binder transaction failure: 23090214/29201/-28
+12-02 21:40:23.365  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:23.365  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:23.365  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:23.365  4022  4864 E IPCThreadState: Binder transaction failure: 23090215/29201/-28
+12-02 21:40:23.365  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:23.365  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:23.365  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.postWindowRemoveCleanupLocked(WindowManagerService.java:2035)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeImmediately(WindowState.java:2391)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowState.removeIfPossible(WindowState.java:2509)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.removeWindow(WindowManagerService.java:1976)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.remove(Session.java:231)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:666)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:23.365  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:23.368  4864  4864 I binder  : cannot allocate buffer: no space left
+12-02 21:40:23.368  4864  4864 I binder  : 4022:4864 transaction async to 18391:0 failed 23090212/29201/-28, size 124-0 line 3406
+12-02 21:40:23.368  4864  4864 I binder  : cannot allocate buffer: no space left
+12-02 21:40:23.368  4864  4864 I binder  : 4022:4864 transaction async to 4513:0 failed 23090213/29201/-28, size 124-0 line 3406
+12-02 21:40:23.368  4864  4864 I binder  : cannot allocate buffer: no space left
+12-02 21:40:23.368  4864  4864 I binder  : 4022:4864 transaction async to 4513:0 failed 23090214/29201/-28, size 124-0 line 3406
+12-02 21:40:23.368  4864  4864 I binder  : cannot allocate buffer: no space left
+12-02 21:40:23.368  4864  4864 I binder  : 4022:4864 transaction async to 4513:0 failed 23090215/29201/-28, size 124-0 line 3406
+12-02 21:40:23.367  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:23.376  4022  4043 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-02 21:40:23.435  9962 10232 W OpenGLRenderer: Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-02 21:40:23.436  9962 10232 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-02 21:40:23.589  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:24.981 11169 11169 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:40:24.983 11169 11169 I AndroidRuntime: Using default boot image
+12-02 21:40:24.983 11169 11169 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:40:24.984 11169 11169 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:40:24.984 11169 11169 I app_process: Using CollectorTypeCC GC.
+12-02 21:40:25.007 11169 11169 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:40:25.011 11169 11169 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:40:25.011 11169 11169 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:40:25.014 11169 11169 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:40:25.014 11169 11169 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:40:25.024 11169 11169 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:40:25.025 11169 11169 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:40:25.025 11169 11169 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:40:25.025 11169 11169 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:40:25.026  4022  4864 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:40:25.026  4022  4864 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:40:25.027  4022  4864 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:40:25.027  5881  6062 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:40:25.027  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:40:25.027  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:40:25.027 11169 11185 V UiAutomation: Init UiAutomation@f5cda1f[id=1379, displayId=0, flags=0]
+12-02 21:40:25.027  7461  7518 I A11yListener: #onChange
+12-02 21:40:25.028  7461  7518 E TraceManager: Duplicate trace
+12-02 21:40:25.028  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:25.028  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:40:25.028  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:40:25.028  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:40:25.028  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:40:25.028  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:40:25.028  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:40:25.028  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:40:25.028  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:40:25.028  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:40:25.028  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:40:25.028  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:40:25.028  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:40:25.028  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:40:25.028  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:40:25.028  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:40:25.028  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:40:25.028  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:25.028  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:25.028  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:25.028  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:25.028  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:25.028  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:25.028  4022  4538 W ProcessStats: Tracking association SourceState{fa580a9 com.google.android.googlequicksearchbox:interactor/1010132 BFgs #137289} whose proc state 4 is better than process ProcessState{89e4093 com.google.android.googlequicksearchbox:search/1010132 pkg=com.google.android.googlequicksearchbox} proc state 6 (29 skipped)
+12-02 21:40:25.029 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:40:25.029 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:40:25.030  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:40:25.030  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:40:25.030  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:40:25.030  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:40:25.030  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:40:25.030  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:40:25.030  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:40:25.034  5881  6062 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:40:25.034  4022  7886 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:40:25.035  4022  7886 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:40:26.040 11169 11169 W AccessibilityNodeInfoDumper: Fetch time: 9ms
+12-02 21:40:26.041  4022  4864 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:40:26.041  4022  4864 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:40:26.041  5881 25675 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:40:26.042  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:40:26.042  7461  7518 I A11yListener: #onChange
+12-02 21:40:26.042  7461  7518 E TraceManager: Duplicate trace
+12-02 21:40:26.042  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:26.042  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:40:26.042  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:40:26.042  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:40:26.042  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:40:26.042  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:40:26.042 10299 10326 I A       : NGA enabled in interactor.
+12-02 21:40:26.043 10299 10326 I A       : NGA enabled in interactor.
+12-02 21:40:26.043  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:40:26.043  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:40:26.043  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:40:26.043  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:40:26.043  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:40:26.043  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:40:26.043  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:40:26.043  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:40:26.043  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:40:26.043  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:40:26.043  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:40:26.043  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:26.043  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:26.043  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:26.043  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:26.043  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:26.043  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:26.043 11169 11169 D AndroidRuntime: Shutting down VM
+12-02 21:40:26.045  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:40:26.046  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:40:26.046  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:40:26.046  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:40:26.046  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:40:26.046  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:40:26.046  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:40:26.046  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:40:26.156  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:40:26.910 11190 11190 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:40:26.910 11190 11190 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:40:26.918   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:40:26.918 11190 11191 I Gralloc4: mapper 4.x is not supported
+12-02 21:40:26.920   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:40:27.015  4022  4041 D AutofillManagerService: onBackKeyPressed()
+12-02 21:40:27.026  9962  9962 W Bundle  : Key android-support-nav:controller:deepLinkIntent expected String but value was a android.content.Intent.  The default value <null> was returned.
+12-02 21:40:27.026  9962  9962 W Bundle  : Attempt to cast generated internal exception:
+12-02 21:40:27.026  9962  9962 W Bundle  : java.lang.ClassCastException: android.content.Intent cannot be cast to java.lang.String
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.os.BaseBundle.getString(BaseBundle.java:1418)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav(MainActivity.kt:241)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.AppNav$lambda$5(Unknown Source:6)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity.$r8$lambda$3qemq9QMGgAV5-HXKBfeNubaCC4(Unknown Source:0)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at com.maodouchat.MainActivity$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:204)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recomposeToGroupEnd(GapComposer.kt:1678)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.skipCurrentGroup(GapComposer.kt:2014)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg(GapComposer.kt:2655)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.GapComposer.recompose-aFTiNEg$runtime(GapComposer.kt:2577)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1164)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1318)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:191)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$2(Recomposer.kt:655)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$sdKIQuFT6MpOW8QdHT9yWSawFoM(Unknown Source:0)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.os.Handler.handleCallback(Handler.java:958)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.os.Looper.loop(Looper.java:294)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at java.lang.reflect.Method.invoke(Native Method)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-02 21:40:27.026  9962  9962 W Bundle  : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-02 21:40:27.045  9962  9971 I com.maodouchat: Compiler allocated 4675KB to compile void com.maodouchat.ui.screen.chatdetail.ChatDetailComposerSectionKt.ChatDetailComposerSection(com.maodouchat.core.model.ChatDetailUiState, com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel, com.maodouchat.ui.screen.chatdetail.ChatDetailAiPanelState, com.maodouchat.ui.screen.chatdetail.ChatDetailAiResultState, com.maodouchat.ui.screen.chatdetail.ChatDetailScheduleState, com.maodouchat.ui.screen.chatdetail.ChatDetailMessageTargetState, com.maodouchat.ui.screen.chatdetail.ChatDetailConversationFlowState, com.maodouchat.ui.screen.chatdetail.ChatDetailPickers, com.maodouchat.ui.screen.chatdetail.ChatDetailSendPendingState, kotlinx.coroutines.CoroutineScope, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int, int)
+12-02 21:40:27.087  9962 10005 D EGL_emulation: app_time_stats: avg=342.96ms min=10.81ms max=3168.17ms count=11
+12-02 21:40:27.087  9962  9962 I ScreenshotDetector: ScreenCaptureCallback registered
+12-02 21:40:27.087  9962  9962 I ScreenshotDetector: Screenshot/screen-record detector started
+12-02 21:40:27.094  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:27.101  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.050 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=997.0, y[0]=219.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122037667, downTime=122037667, deviceId=-1, source=0x1002, displayId=0, eventId=-494713927 }
+12-02 21:40:28.051 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=997.0, y[0]=219.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122037667, downTime=122037667, deviceId=-1, source=0x1002, displayId=0, eventId=-1054448510 }
+12-02 21:40:28.064  4022  4864 D CoreBackPreview: Window{652cad5 u10 Pop-Up Window}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9a0c8b7, mPriority=1000000, mIsAnimationCallback=false}
+12-02 21:40:28.075  4022  4538 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.158  9962 10005 D EGL_emulation: app_time_stats: avg=46.12ms min=15.27ms max=138.52ms count=15
+12-02 21:40:28.248  9962 10005 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:40:28.320  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.320  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.326  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.327  4022  4538 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.366  4022  4538 E IPCThreadState: Binder transaction failure: 23091629/29201/-28
+12-02 21:40:28.366  4022  4538 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:40:28.366  4022  4538 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:28.366  4022  4538 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:28.366  4022  4538 E IPCThreadState: Binder transaction failure: 23091630/29201/-28
+12-02 21:40:28.366  4022  4538 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:40:28.366  4022  4538 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:28.366  4022  4538 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:28.366  4022  4538 E IPCThreadState: Binder transaction failure: 23091631/29201/-28
+12-02 21:40:28.366  4022  4538 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:40:28.366  4022  4538 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:28.366  4022  4538 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:28.366  4022  4538 E IPCThreadState: Binder transaction failure: 23091632/29201/-28
+12-02 21:40:28.366  4022  4538 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 140)
+12-02 21:40:28.366  4022  4538 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:28.366  4022  4538 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(WindowManagerService.java:4649)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.reportSystemGestureExclusionChanged(Session.java:531)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:1044)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-02 21:40:28.366  4022  4538 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:28.369  4538  4538 I binder  : cannot allocate buffer: no space left
+12-02 21:40:28.369  4538  4538 I binder  : 4022:4538 transaction async to 18391:0 failed 23091629/29201/-28, size 140-0 line 3406
+12-02 21:40:28.369  4538  4538 I binder  : cannot allocate buffer: no space left
+12-02 21:40:28.369  4538  4538 I binder  : 4022:4538 transaction async to 4513:0 failed 23091630/29201/-28, size 140-0 line 3406
+12-02 21:40:28.369  4538  4538 I binder  : cannot allocate buffer: no space left
+12-02 21:40:28.369  4538  4538 I binder  : 4022:4538 transaction async to 4513:0 failed 23091631/29201/-28, size 140-0 line 3406
+12-02 21:40:28.369  4538  4538 I binder  : cannot allocate buffer: no space left
+12-02 21:40:28.369  4538  4538 I binder  : 4022:4538 transaction async to 4513:0 failed 23091632/29201/-28, size 140-0 line 3406
+12-02 21:40:28.373  4022  4538 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.413  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:28.431  4022  4538 I ImeTracker: com.maodouchat:ab749bda: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-02 21:40:28.432  4022  4538 I ImeTracker: com.maodouchat:ab749bda: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:40:28.433  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.083 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=600.0, y[0]=620.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122038701, downTime=122038701, deviceId=-1, source=0x1002, displayId=0, eventId=-221996741 }
+12-02 21:40:29.166 25746 25746 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=600.0, y[0]=620.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=122038701, downTime=122038701, deviceId=-1, source=0x1002, displayId=0, eventId=-977336885 }
+12-02 21:40:29.192  9962 10005 D EGL_emulation: app_time_stats: avg=42.97ms min=17.77ms max=107.69ms count=16
+12-02 21:40:29.224  4022  4538 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.236  4022  4538 D CoreBackPreview: Window{eea73a8 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dd7b2f2, mPriority=-1, mIsAnimationCallback=false}
+12-02 21:40:29.236  4022  4538 D CoreBackPreview: Window{eea73a8 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6891d43, mPriority=0, mIsAnimationCallback=true}
+12-02 21:40:29.252  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.253  4022  4864 E IPCThreadState: Binder transaction failure: 23092017/29201/-28
+12-02 21:40:29.253  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:29.253  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:29.253  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.relayoutWindow(WindowManagerService.java:2410)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.relayout(Session.java:249)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:701)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:29.253  4022  4864 E IPCThreadState: Binder transaction failure: 23092018/29201/-28
+12-02 21:40:29.253  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:29.253  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:29.253  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.relayoutWindow(WindowManagerService.java:2410)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.relayout(Session.java:249)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:701)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:29.253  4022  4864 E IPCThreadState: Binder transaction failure: 23092019/29201/-28
+12-02 21:40:29.253  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:29.253  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:29.253  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.relayoutWindow(WindowManagerService.java:2410)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.relayout(Session.java:249)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:701)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:29.253  4022  4864 E IPCThreadState: Binder transaction failure: 23092020/29201/-28
+12-02 21:40:29.253  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:40:29.253  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:40:29.253  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.WindowManagerService.relayoutWindow(WindowManagerService.java:2410)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.relayout(Session.java:249)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.view.IWindowSession$Stub.onTransact(IWindowSession.java:701)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at com.android.server.wm.Session.onTransact(Session.java:178)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:40:29.253  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:40:29.255  4864  4864 I binder  : cannot allocate buffer: no space left
+12-02 21:40:29.255  4864  4864 I binder  : 4022:4864 transaction async to 18391:0 failed 23092017/29201/-28, size 124-0 line 3406
+12-02 21:40:29.257  9962 10005 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:40:29.306  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.308  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.309  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.322  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.328  4237  4345 D EGL_emulation: app_time_stats: avg=23185.68ms min=23185.68ms max=23185.68ms count=1
+12-02 21:40:29.457  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.490  9962 10005 D EGL_emulation: app_time_stats: avg=140.05ms min=4.04ms max=668.09ms count=8
+12-02 21:40:29.496  9962  9962 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=androidx.compose.ui.window.Api33Impl$$ExternalSyntheticLambda0@5f62e90
+12-02 21:40:29.496  4022  4864 D CoreBackPreview: Window{652cad5 u10 Pop-Up Window}: Setting back callback null
+12-02 21:40:29.546  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.559  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.564  9962 10005 D OpenGLRenderer: endAllActiveAnimators on 0xb400007a62dc3f70 (UnprojectedRipple) with handle 0xb400007ac2d040d0
+12-02 21:40:29.566  4022  4864 W InputManager-JNI: Input channel object '652cad5 Pop-Up Window (client)' was disposed without first being removed with the input manager!
+12-02 21:40:29.567  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.596  4022  4864 I ImeTracker: com.maodouchat:c958a254: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-02 21:40:29.596  4022  4864 I ImeTracker: com.maodouchat:c958a254: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:40:29.598  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:40:29.624  4237  4345 D EGL_emulation: app_time_stats: avg=3266.03ms min=0.62ms max=55370.66ms count=17
+12-02 21:40:29.905  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:40:30.499 11209 11209 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:40:30.502 11209 11209 I AndroidRuntime: Using default boot image
+12-02 21:40:30.502 11209 11209 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:40:30.503 11209 11209 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:40:30.503 11209 11209 I app_process: Using CollectorTypeCC GC.
+12-02 21:40:30.540 11209 11209 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:40:30.545 11209 11209 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:40:30.545 11209 11209 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:40:30.556 11209 11209 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:40:30.557 11209 11209 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:40:30.585 11209 11209 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:40:30.591 11209 11209 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:40:30.591 11209 11209 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:40:30.591 11209 11209 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:40:30.599  4022  4864 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:40:30.599  4022  4864 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:40:30.603  4022  4864 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:40:30.604  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:40:30.604  5881 25675 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:40:30.605  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:40:30.605 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:40:30.605 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:40:30.605  7461  7518 I A11yListener: #onChange
+12-02 21:40:30.606  7461  7518 E TraceManager: Duplicate trace
+12-02 21:40:30.606  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:30.606  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:40:30.606  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:40:30.606  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:40:30.606  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:40:30.606  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:40:30.606  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:40:30.606  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:40:30.607  7461  7520 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:40:30.607  7461  7520 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:40:30.607  7461  7520 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:40:30.607  7461  7520 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:40:30.607  7461  7520 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:40:30.607  7461  7520 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:40:30.607  7461  7520 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:40:30.607  7461  7520 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:40:30.607  7461  7520 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:40:30.607  7461  7520 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:30.607  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:30.607  7461  7520 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:30.607  7461  7520 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:30.607  7461  7520 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:30.607  7461  7520 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:30.610 11209 11225 V UiAutomation: Init UiAutomation@f2c7895[id=1380, displayId=0, flags=0]
+12-02 21:40:30.613  4022  6217 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:40:30.614  5881 25675 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:40:30.615  4022  5442 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:40:30.616  7461  7518 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:40:30.616  7461  7518 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:40:30.616  7461  7518 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:40:30.616  7461  7518 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:40:30.616  7461  7518 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:40:30.616  7461  7518 I A       : #invalidationSource: adding headset checker
+12-02 21:40:30.616  7461  7518 I A       : #invalidationSource : adding a11y checker
+12-02 21:40:30.638  4237  4345 D EGL_emulation: app_time_stats: avg=13.95ms min=0.39ms max=66.68ms count=36
+12-02 21:40:31.635  9962 10005 D EGL_emulation: app_time_stats: avg=1169.75ms min=151.34ms max=2188.15ms count=2
+12-02 21:40:31.639 11209 11209 W AccessibilityNodeInfoDumper: Fetch time: 22ms
+12-02 21:40:31.640  4022  6217 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:40:31.640  4022  6217 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:40:31.640 11209 11209 D AndroidRuntime: Shutting down VM
+12-02 21:40:31.641  5881 25675 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:40:31.642  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:40:31.642 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:40:31.643  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:40:31.643  7461  7518 I A11yListener: #onChange
+12-02 21:40:31.643  7461  7518 E TraceManager: Duplicate trace
+12-02 21:40:31.643  7461  7518 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:31.643  7461  7518 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:40:31.643  7461  7518 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:40:31.643  7461  7518 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:40:31.643  7461  7518 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:40:31.643  7461  7518 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:40:31.643  7461  7518 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:40:31.643  7461  7518 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:40:31.643  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:40:31.643  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:40:31.643  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:40:31.643  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:40:31.643  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:40:31.643  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:40:31.643  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:40:31.643  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:40:31.643  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:40:31.643  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:40:31.643  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:40:31.643  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:40:31.643  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:40:31.643  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:40:31.643  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:40:31.643 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:40:31.676  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:40:31.676  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:40:31.676  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:40:31.677  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:40:31.677  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:40:31.677  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:40:31.678  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:40:31.680  4237  4279 W Looper  : Slow dispatch took 38ms wmshell.main h=android.view.ViewRootImpl$ViewRootHandler c=android.view.accessibility.AccessibilityManager$$ExternalSyntheticLambda1@d234738 m=0
+12-02 21:40:32.522 11230 11230 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:40:32.523 11230 11230 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:40:32.533   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:40:32.533 11230 11231 I Gralloc4: mapper 4.x is not supported
+12-02 21:40:32.536   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:40:32.861  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:40:33.806  4022  4165 E WifiStaIfaceAidlImpl: installApfPacketFilter failed with service-specific exception: android.os.ServiceSpecificException:  (code 4)
+12-02 21:40:33.881 23121 23160 I bluetooth: packages/modules/Bluetooth/system/gd/hci/le_address_manager.cc:265 ack_pause: Client already in paused state
+12-02 21:40:33.886 23121 23160 I bluetooth: packages/modules/Bluetooth/system/gd/hci/le_address_manager.cc:596 OnCommandComplete: Received command complete with op_code LE_SET_RANDOM_ADDRESS
+12-02 21:40:33.886 23121 23160 I bluetooth: packages/modules/Bluetooth/system/gd/hci/le_address_manager.cc:616 OnCommandComplete: update random address : xx:xx:xx:xx:9d:82
+12-02 21:40:33.886 23121 23160 I bluetooth: packages/modules/Bluetooth/system/gd/hci/le_address_manager.cc:294 resume_registered_clients: Resuming registered clients
+12-02 21:40:35.340  4780  4780 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-02 21:40:36.176  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:40:36.177  4237  4345 D EGL_emulation: app_time_stats: avg=1113.92ms min=1.58ms max=6556.34ms count=6

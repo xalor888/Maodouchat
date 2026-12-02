@@ -1,0 +1,579 @@
+# window(s): 21:36:42.000-21:36:48.500 | lines=578 | FATAL=0 | ANR=0
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 1010236; state: DISABLED
+12-02 21:36:42.778  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 1010236; state: DISABLED
+12-02 21:36:42.779  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 1010236; state: ENABLED
+12-02 21:36:42.779  4022  4043 E IPCThreadState: Binder transaction failure: 23036543/29201/-28
+12-02 21:36:42.779  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.779  4022  4043 E IPCThreadState: Binder transaction failure: 23036548/29201/-28
+12-02 21:36:42.779  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.780  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 1010236; state: DISABLED
+12-02 21:36:42.780  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 1010236; state: DISABLED
+12-02 21:36:42.780  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 1010236; state: ENABLED
+12-02 21:36:42.781  4022  4225 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 1010236; state: ENABLED
+--------- beginning of kernel
+12-02 21:36:42.782  4043  4043 W binder_debug: 140 callbacks suppressed
+12-02 21:36:42.782  4043  4043 I binder  : cannot allocate buffer: no space left
+12-02 21:36:42.782  4043  4043 I binder  : 4022:4043 transaction async to 18391:0 failed 23036543/29201/-28, size 88-0 line 3406
+12-02 21:36:42.782  4043  4043 I binder  : cannot allocate buffer: no space left
+12-02 21:36:42.782  4043  4043 I binder  : 4022:4043 transaction async to 4513:0 failed 23036548/29201/-28, size 88-0 line 3406
+12-02 21:36:42.782  4022  4225 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:42.782  4237  4279 V WindowManagerShell: Transition requested: android.os.BinderProxy@80a2f59 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=10 taskId=1000072 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.maodouchat/.MainActivity } baseActivity=ComponentInfo{com.maodouchat/com.maodouchat.MainActivity} topActivity=ComponentInfo{com.maodouchat/com.maodouchat.MainActivity} origActivity=null realActivity=ComponentInfo{com.maodouchat/com.maodouchat.MainActivity} numActivities=1 lastActiveTime=121812399 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e99771e} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{8d70bff com.maodouchat.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-02 21:36:42.782  4022  4225 I ActivityTaskManager: START u10 {flg=0x10000000 cmp=com.maodouchat/.MainActivity} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036592/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036595/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036600/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036604/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036608/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 184)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036611/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 184)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036618/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036622/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036628/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:42.782  4022  4043 E IPCThreadState: Binder transaction failure: 23036631/29201/-28
+12-02 21:36:42.782  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:42.783  4022  4043 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 1010236; state: DISABLED
+12-02 21:36:42.783  4022  4043 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 1010236; state: DISABLED
+12-02 21:36:42.783  4022  4043 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 1010236; state: DISABLED
+12-02 21:36:42.783  4022  4043 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 1010236; state: ENABLED
+12-02 21:36:42.783  4022  4043 E IPCThreadState: Binder transaction failure: 23036635/29201/-28
+12-02 21:36:42.783  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 80)
+12-02 21:36:42.783  4022  4043 E IPCThreadState: Binder transaction failure: 23036638/29201/-28
+12-02 21:36:42.783  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 80)
+12-02 21:36:42.783  4022  4043 E IPCThreadState: Binder transaction failure: 23036642/29201/-28
+12-02 21:36:42.783  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 80)
+12-02 21:36:42.783  4022  4043 E IPCThreadState: Binder transaction failure: 23036645/29201/-28
+12-02 21:36:42.783  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 80)
+12-02 21:36:42.783  4022  4057 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 1010236; state: ENABLED
+12-02 21:36:42.783  3956  3956 W Zygote  : forkRepeatedly terminated due to non-simple command
+12-02 21:36:42.783  3956  3956 D Zygote  : mbuffer starts with 19, nice name is , mEnd = 1162, mNext = 35, mLinesLeft = 17, mFd = 55
+12-02 21:36:42.785  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:42.786  4022  4864 E IPCThreadState: Binder transaction failure: 23036680/29201/-28
+12-02 21:36:42.786  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:36:42.786  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:36:42.786  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.continueLayout(WindowSurfacePlacer.java:97)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityTaskManagerService.continueWindowLayout(ActivityTaskManagerService.java:4660)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityRecord.activityPaused(ActivityRecord.java:6353)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.activityPaused(ActivityClientController.java:216)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.app.IActivityClientController$Stub.onTransact(IActivityClientController.java:663)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.onTransact(ActivityClientController.java:153)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:36:42.786  4022  4864 E IPCThreadState: Binder transaction failure: 23036681/29201/-28
+12-02 21:36:42.786  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:36:42.786  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:36:42.786  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.continueLayout(WindowSurfacePlacer.java:97)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityTaskManagerService.continueWindowLayout(ActivityTaskManagerService.java:4660)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityRecord.activityPaused(ActivityRecord.java:6353)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.activityPaused(ActivityClientController.java:216)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.app.IActivityClientController$Stub.onTransact(IActivityClientController.java:663)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.onTransact(ActivityClientController.java:153)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:36:42.786  4022  4864 E IPCThreadState: Binder transaction failure: 23036682/29201/-28
+12-02 21:36:42.786  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:36:42.786  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:36:42.786  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.continueLayout(WindowSurfacePlacer.java:97)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityTaskManagerService.continueWindowLayout(ActivityTaskManagerService.java:4660)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityRecord.activityPaused(ActivityRecord.java:6353)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.activityPaused(ActivityClientController.java:216)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.app.IActivityClientController$Stub.onTransact(IActivityClientController.java:663)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.onTransact(ActivityClientController.java:153)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:36:42.786  4022  4864 E IPCThreadState: Binder transaction failure: 23036683/29201/-28
+12-02 21:36:42.786  4022  4864 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 124)
+12-02 21:36:42.786  4022  4864 E WindowManager: Failed to notify SystemGestureExclusionListener
+12-02 21:36:42.786  4022  4864 E WindowManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.view.ISystemGestureExclusionListener$Stub$Proxy.onSystemGestureExclusionChanged(ISystemGestureExclusionListener.java:152)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.DisplayContent.updateSystemGestureExclusion(DisplayContent.java:5731)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.lambda$performSurfacePlacementNoTrace$7(RootWindowContainer.java:924)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.$r8$lambda$vD6FbR4840aks9LZzFBGV8DCdrQ(RootWindowContainer.java:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda33.accept(R8$$SyntheticClass:0)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.forAllDisplays(RootWindowContainer.java:1221)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:922)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.WindowSurfacePlacer.continueLayout(WindowSurfacePlacer.java:97)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityTaskManagerService.continueWindowLayout(ActivityTaskManagerService.java:4660)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityRecord.activityPaused(ActivityRecord.java:6353)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.activityPaused(ActivityClientController.java:216)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.app.IActivityClientController$Stub.onTransact(IActivityClientController.java:663)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at com.android.server.wm.ActivityClientController.onTransact(ActivityClientController.java:153)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 21:36:42.786  4022  4864 E WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 21:36:42.785  4043  4043 I binder  : cannot allocate buffer: no space left
+12-02 21:36:42.785  4043  4043 I binder  : 4022:4043 transaction async to 18391:0 failed 23036592/29201/-28, size 88-0 line 3406
+12-02 21:36:42.785  4043  4043 I binder  : cannot allocate buffer: no space left
+12-02 21:36:42.785  4043  4043 I binder  : 4022:4043 transaction async to 4513:0 failed 23036595/29201/-28, size 88-0 line 3406
+12-02 21:36:42.785  4043  4043 I binder  : cannot allocate buffer: no space left
+12-02 21:36:42.785  4043  4043 I binder  : 4022:4043 transaction async to 18391:0 failed 23036600/29201/-28, size 88-0 line 3406
+12-02 21:36:42.790  4237  4297 D SplashScreenView: Build android.window.SplashScreenView{dcea001 V.E...... ......ID 0,0-0,0}
+12-02 21:36:42.790  4237  4297 D SplashScreenView: Icon: view: android.widget.ImageView{7809ea6 V.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@c7e50e7 size: 528
+12-02 21:36:42.790  4237  4297 D SplashScreenView: Branding: view: android.view.View{8190494 G.ED..... ......I. 0,0-0,0 #10204ef android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-02 21:36:42.791  3956  3956 I Zygote  : Entering forkRepeatedly native zygote loop
+12-02 21:36:42.792   395   395 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-02 21:36:42.792  4022  5700 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:42.804  3956  3956 D Zygote  : Forked child process 9962
+12-02 21:36:42.804  4022  4057 I ActivityManager: Start proc 9962:com.maodouchat/u10a236 for next-top-activity {com.maodouchat/com.maodouchat.MainActivity}
+12-02 21:36:42.811  4237  4345 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:36:42.832 25746 26114 D EGL_emulation: app_time_stats: avg=7295.79ms min=7295.79ms max=7295.79ms count=1
+12-02 21:36:42.832  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:42.833  4237  4279 V WindowManagerShell: onTransitionReady android.os.BinderProxy@80a2f59: {id=483 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@318522c} m=OPEN f=NONE leash=Surface(name=Task=1000072)/@0x1fe4e39 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@46c94f5} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xe32dc7e sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+12-02 21:36:42.833  4237  4279 V WindowManagerShell: Playing animation for (#483)android.os.BinderProxy@80a2f59@0
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@3460092
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@be6ea63
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@84e2660
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@737c719
+12-02 21:36:42.833  4237  4279 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@7bf93de
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@753c9bf
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@edf488c
+12-02 21:36:42.833  4237  4279 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=483 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@318522c} m=OPEN f=NONE leash=Surface(name=Task=1000072)/@0x1fe4e39 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@46c94f5} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xe32dc7e sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+12-02 21:36:42.833  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@1ae2b45, appThread = android.app.IApplicationThread$Stub$Proxy@4b5a29a, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@5fd57cb, appThread = android.app.IApplicationThread$Stub$Proxy@fa06ba8, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@65fe1fa, appThread = android.app.IApplicationThread$Stub$Proxy@f0993ab, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@3542a08, appThread = android.app.IApplicationThread$Stub$Proxy@9d485a1, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@9df49b7, appThread = android.app.IApplicationThread$Stub$Proxy@7125524, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@697688d, appThread = android.app.IApplicationThread$Stub$Proxy@a60aa42, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@d3d05d6, appThread = android.app.IApplicationThread$Stub$Proxy@446e057, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@4d23744, appThread = android.app.IApplicationThread$Stub$Proxy@cf0702d, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@33a9944, appThread = android.app.IApplicationThread$Stub$Proxy@93e2a2d, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@c1fdb62, appThread = android.app.IApplicationThread$Stub$Proxy@e3474f3, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@eea05b0, appThread = android.app.IApplicationThread$Stub$Proxy@d803c29, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@2a44bae, appThread = android.app.IApplicationThread$Stub$Proxy@5976d4f, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@167b60e, appThread = android.app.IApplicationThread$Stub$Proxy@f74f82f, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@bc62e3c, appThread = android.app.IApplicationThread$Stub$Proxy@3e027c5, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@f1356dc, appThread = android.app.IApplicationThread$Stub$Proxy@9db33e5, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@4430eba, appThread = android.app.IApplicationThread$Stub$Proxy@ce6216b, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@fed04c8, appThread = android.app.IApplicationThread$Stub$Proxy@a102961, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@7835c86, appThread = android.app.IApplicationThread$Stub$Proxy@ec36947, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@429035f, appThread = android.app.IApplicationThread$Stub$Proxy@ef791ac, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@4d39e75, appThread = android.app.IApplicationThread$Stub$Proxy@be04e0a, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@988794c, appThread = android.app.IApplicationThread$Stub$Proxy@d8fd95, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@fe58eaa, appThread = android.app.IApplicationThread$Stub$Proxy@7b1ba9b, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@4ba8b27, appThread = android.app.IApplicationThread$Stub$Proxy@fd51d4, debugName = LauncherToDream }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8c29f7d, appThread = android.app.IApplicationThread$Stub$Proxy@f242e72, debugName = QuickstepLaunchHome }}
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  Delegate animation for #483 to null
+12-02 21:36:42.834  4237  4279 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@574bbd5
+12-02 21:36:42.834  4237  4279 V WindowManagerShell: start default transition animation, info = {id=483 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@318522c} m=OPEN f=NONE leash=Surface(name=Task=1000072)/@0x1fe4e39 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@46c94f5} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xe32dc7e sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+12-02 21:36:42.835  4237  4279 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@30a90fb animAttr=0x13 type=OPEN isEntrance=false
+12-02 21:36:42.836  4022  4040 V WindowManager: Sent Transition #483 createdAt=12-02 21:36:42.779 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=10 taskId=1000072 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.maodouchat/.MainActivity } baseActivity=ComponentInfo{com.maodouchat/com.maodouchat.MainActivity} topActivity=ComponentInfo{com.maodouchat/com.maodouchat.MainActivity} origActivity=null realActivity=ComponentInfo{com.maodouchat/com.maodouchat.MainActivity} numActivities=1 lastActiveTime=121812399 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{fe70a05 Task{af68238 #1000072 type=standard A=1010236:com.maodouchat}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{f4afa5a com.maodouchat.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-02 21:36:42.836  4022  4040 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-02 21:36:42.836  4237  4279 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@7e741d7 animAttr=0x12 type=OPEN isEntrance=true
+12-02 21:36:42.836  4022  4040 V WindowManager:     info={id=483 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{fe70a05 Task{af68238 #1000072 type=standard A=1010236:com.maodouchat}}} m=OPEN f=NONE leash=Surface(name=Task=1000072)/@0x5fa006f sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0},{WCT{RemoteToken{c50f6a4 Task{c1e6cfa #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xa06b008 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+12-02 21:36:42.836  4237  4279 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@574bbd5
+12-02 21:36:42.838  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:42.855  9962  9962 I com.maodouchat: Late-enabling -Xcheck:jni
+12-02 21:36:42.863  9962  9962 I com.maodouchat: Using CollectorTypeCC GC.
+12-02 21:36:42.886  4022  4043 E IPCThreadState: Binder transaction failure: 23036902/29201/-28
+12-02 21:36:42.886  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 80)
+12-02 21:36:42.886  4022  4043 E IPCThreadState: Binder transaction failure: 23036905/29201/-28
+12-02 21:36:42.886  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 80)
+12-02 21:36:42.889  4022  5700 D ActivityTaskManager: Skipping, user setup not complete: Task{af68238 #1000072 type=standard A=1010236:com.maodouchat}
+12-02 21:36:42.889  4022  5700 D ActivityTaskManager: Skipping, user setup not complete: Task{e5e3407 #1000007 type=standard A=1010132:com.google.android.googlequicksearchbox.googleapp}
+12-02 21:36:42.889  4022  5700 D ActivityTaskManager: Skipping, user setup not complete: Task{d1d810e #1000018 type=standard A=1001000:com.android.settings}
+12-02 21:36:42.905  4918  4925 I adbd    : jdwp connection from 9962
+12-02 21:36:42.912  7461  7461 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+12-02 21:36:42.912  7461  7523 I HwDetectorWithState: (REDACTED) a: %d
+12-02 21:36:42.922  4237  4345 D EGL_emulation: app_time_stats: avg=5609.86ms min=5609.86ms max=5609.86ms count=1
+12-02 21:36:42.925  4022  4043 E IPCThreadState: Binder transaction failure: 23036999/29201/-28
+12-02 21:36:42.925  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.925  4022  4043 E IPCThreadState: Binder transaction failure: 23037002/29201/-28
+12-02 21:36:42.925  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.925  4022  4043 E IPCThreadState: Binder transaction failure: 23037007/29201/-28
+12-02 21:36:42.925  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.925  4022  4043 E IPCThreadState: Binder transaction failure: 23037012/29201/-28
+12-02 21:36:42.925  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 88)
+12-02 21:36:42.931  7461  7520 I AssistantForeground: (REDACTED) Get launcher package: %s
+12-02 21:36:42.936  9962  9962 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 1010236; state: ENABLED
+12-02 21:36:42.936  9962  9962 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 1010236; state: ENABLED
+12-02 21:36:42.943  9962  9962 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-02 21:36:42.943  9962  9962 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-02 21:36:42.946  9962  9962 W ziparchive: Unable to open '/data/app/~~G_sdrmIngqOGAv_cSepZ-A==/com.maodouchat-4UV82kXuEhx0m3PoBcR9oA==/base.dm': No such file or directory
+12-02 21:36:42.946  9962  9962 W ziparchive: Unable to open '/data/app/~~G_sdrmIngqOGAv_cSepZ-A==/com.maodouchat-4UV82kXuEhx0m3PoBcR9oA==/base.dm': No such file or directory
+12-02 21:36:43.153  4237  4279 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#483)android.os.BinderProxy@80a2f59@0
+12-02 21:36:43.154  4022  4040 V WindowManager: Finish Transition #483: created at 12-02 21:36:42.779 collect-started=0.006ms request-sent=2.668ms started=4.282ms ready=53.576ms sent=54.141ms finished=374.937ms
+12-02 21:36:43.155  4237  4279 V WindowManagerShell: Track 0 became idle
+12-02 21:36:43.155  4237  4279 V WindowManagerShell: All active transition animations finished
+12-02 21:36:43.163  4237  4345 D EGL_emulation: app_time_stats: avg=249.80ms min=0.47ms max=6732.00ms count=28
+12-02 21:36:43.163  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:43.182  4022  5700 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:43.193  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:43.448  9962  9962 D nativeloader: Configuring clns-6 for other apk /data/app/~~G_sdrmIngqOGAv_cSepZ-A==/com.maodouchat-4UV82kXuEhx0m3PoBcR9oA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~G_sdrmIngqOGAv_cSepZ-A==/com.maodouchat-4UV82kXuEhx0m3PoBcR9oA==/lib/arm64:/data/app/~~G_sdrmIngqOGAv_cSepZ-A==/com.maodouchat-4UV82kXuEhx0m3PoBcR9oA==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/10/com.maodouchat
+12-02 21:36:43.456  9962  9962 V GraphicsEnvironment: Currently set values for:
+12-02 21:36:43.456  9962  9962 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-02 21:36:43.456  9962  9962 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-02 21:36:43.456  9962  9962 V GraphicsEnvironment: ANGLE GameManagerService for com.maodouchat: false
+12-02 21:36:43.456  9962  9962 V GraphicsEnvironment: com.maodouchat is not listed in per-application setting
+12-02 21:36:43.456  9962  9962 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-02 21:36:43.475  4022  5700 W PackageConfigPersister: App-specific configuration not found for packageName: com.maodouchat and userId: 10
+12-02 21:36:43.485  9962  9962 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+12-02 21:36:43.497  9962  9962 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+12-02 21:36:43.497  9962  9962 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+12-02 21:36:43.539  9962  9982 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 1010236; state: ENABLED
+12-02 21:36:43.541  9962  9984 D TrafficStats: tagSocket(70) with statsTag=0xffffffff, statsUid=-1
+12-02 21:36:43.558  9962  9982 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 1010236; state: ENABLED
+12-02 21:36:43.558  9962  9982 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 1010236; state: ENABLED
+12-02 21:36:43.639  4022  5700 I ActivityManager: Background started FGS: Allowed [callingPackage: com.maodouchat; callingUid: 1010236; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.maodouchat/.push.PushKeepAliveService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-02 21:36:43.640  9962  9962 I PushKeepAlive: keepalive started (stored=foreground effective=foreground)
+12-02 21:36:43.640  9962  9962 I PushRegistration: push channel = websocket keepalive (FCM removed)
+12-02 21:36:43.652  4022  4172 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 3]
+12-02 21:36:43.666  9962  9962 I PushKeepAlive: keepalive started (stored=foreground effective=foreground)
+12-02 21:36:43.667  4022  5700 W Telecom : : registerPhoneAccount - attempt to set a group from a non-system caller.: TSI.rPA(cm)@B/k🔒
+12-02 21:36:43.667  4022  5700 I Telecom : : registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{10} Capabilities: SelfManaged  Audio Routes: BESW Schemes: sip  Extras: null GroupId: ***]: TSI.rPA(cm)@B/k🔒
+12-02 21:36:43.667  4022  5700 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{10}(lbl: Maodouchat calls -> Maodouchat)]: TSI.rPA(cm)@B/k🔒
+12-02 21:36:43.668  4022  5700 I Telecom : AppLabelProxy: package com.maodouchat: name is Maodouchat: TSI.rPA(cm)@B/k🔒
+12-02 21:36:43.668  4022  5700 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{10} Capabilities: SelfManaged  Audio Routes: BESW Schemes: sip  Extras: null GroupId: ***]: TSI.rPA(cm)@B/k🔒
+12-02 21:36:43.668  9962  9962 I TelecomHelper: PhoneAccount registered
+12-02 21:36:43.671  4022  5700 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 1010236. pid: 9962
+12-02 21:36:43.684  9962 10007 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-02 21:36:43.688  9962 10007 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-02 21:36:43.689  9962 10007 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-02 21:36:43.700  4022  5700 W PackageConfigPersister: App-specific configuration not found for packageName: com.maodouchat and userId: 10
+12-02 21:36:43.705  4022  4043 E IPCThreadState: Binder transaction failure: 23038044/29201/-28
+12-02 21:36:43.705  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:43.705  4022  4043 E IPCThreadState: Binder transaction failure: 23038047/29201/-28
+12-02 21:36:43.705  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:43.722  4022  4043 E IPCThreadState: Binder transaction failure: 23038091/29201/-28
+12-02 21:36:43.722  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:43.723  4022  4043 E IPCThreadState: Binder transaction failure: 23038094/29201/-28
+12-02 21:36:43.723  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:43.723  4022  4043 E IPCThreadState: Binder transaction failure: 23038098/29201/-28
+12-02 21:36:43.723  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:43.723  4022  4043 E IPCThreadState: Binder transaction failure: 23038105/29201/-28
+12-02 21:36:43.723  4022  4043 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 3128)
+12-02 21:36:43.772  9962  9962 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 1010236; state: DISABLED
+12-02 21:36:43.773  9962  9962 W OpenGLRenderer: Unknown dataspace 0
+12-02 21:36:43.784  4022  4864 D CoreBackPreview: Window{6d46b0 u10 com.maodouchat/com.maodouchat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@820624f, mPriority=-1, mIsAnimationCallback=false}
+12-02 21:36:43.877  9962  9962 W com.maodouchat: Accessing hidden method Landroid/os/SystemProperties;->addChangeCallback(Ljava/lang/Runnable;)V (unsupported, reflection, allowed)
+12-02 21:36:43.878  9962  9962 D CompatibilityChangeReporter: Compat change id reported: 193247900; UID 1010236; state: ENABLED
+12-02 21:36:43.907  9962  9989 D TrafficStats: tagSocket(100) with statsTag=0xffffffff, statsUid=-1
+12-02 21:36:44.119  9962  9985 D TrafficStats: tagSocket(101) with statsTag=0xffffffff, statsUid=-1
+12-02 21:36:44.173  4237  4345 D EGL_emulation: app_time_stats: avg=1.00ms min=0.43ms max=14.01ms count=61
+12-02 21:36:44.223  9962 10013 D CompatibilityChangeReporter: Compat change id reported: 263076149; UID 1010236; state: ENABLED
+12-02 21:36:44.310  4022  4864 W PackageConfigPersister: App-specific configuration not found for packageName: com.maodouchat and userId: 10
+12-02 21:36:44.353  4237  4237 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-02 21:36:44.405  9962  9962 D CompatibilityChangeReporter: Compat change id reported: 289878283; UID 1010236; state: ENABLED
+12-02 21:36:44.751  9962  9971 I com.maodouchat: JIT allocated 52KB for compiled code of void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:36:44.751  9962  9971 I com.maodouchat: JIT allocated 56KB for stack maps of void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:36:44.751  9962  9971 I com.maodouchat: Compiler allocated 11MB to compile void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:36:44.848  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:44.857  9962 10005 W OpenGLRenderer: Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-02 21:36:44.857  9962 10005 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-02 21:36:44.877   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:36:44.877  9962 10005 I Gralloc4: mapper 4.x is not supported
+12-02 21:36:44.879   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:36:44.890  9962 10005 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:36:45.053  9962  9962 I PushKeepAlive: onCreate mode=foreground
+12-02 21:36:45.057  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.061  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.062  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.062  4022  4040 W ziparchive: Unable to open '/data/app/~~G_sdrmIngqOGAv_cSepZ-A==/com.maodouchat-4UV82kXuEhx0m3PoBcR9oA==/base.dm': No such file or directory
+12-02 21:36:45.063  4022  4864 I WifiService: acquireWifiLock uid=1010236 lockMode=3
+12-02 21:36:45.065  4022  4040 I ActivityTaskManager: Displayed com.maodouchat/.MainActivity for user 10: +2s279ms
+12-02 21:36:45.065  4022  5700 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.071  9962  9985 I PushKeepAlive: connecting foreground push transport
+12-02 21:36:45.075  9962 10042 D TrafficStats: tagSocket(117) with statsTag=0xffffffff, statsUid=-1
+12-02 21:36:45.100  9962  9993 I PushKeepAlive: connecting foreground push transport
+12-02 21:36:45.111  9962  9985 I PushKeepAlive: connecting foreground push transport
+12-02 21:36:45.136  9962 10036 I OpenGLRenderer: Davey! duration=1594ms; Flags=1, FrameTimelineVsyncId=10714836, IntendedVsync=121813126915647, Vsync=121813393582303, InputEventId=0, HandleInputStart=121813401718251, AnimationStart=121813401719626, PerformTraversalsStart=121813401758959, DrawStart=121814549001126, FrameDeadline=121813143582313, FrameInterval=121813401492751, FrameStartTime=16666666, SyncQueued=121814579895376, SyncStart=121814580725126, IssueDrawCommandsStart=121814581047918, SwapBuffers=121814669766126, FrameCompleted=121814721770251, DequeueBufferDuration=1500, QueueBufferDuration=114958, GpuCompleted=121814721770251, SwapBuffersCompleted=121814670644835, DisplayPresentTime=0, CommandSubmissionCompleted=121814669766126, 
+12-02 21:36:45.138  4022  4172 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 0]
+12-02 21:36:45.143  4237  4345 D EGL_emulation: app_time_stats: avg=358.41ms min=7.29ms max=2027.93ms count=6
+12-02 21:36:45.143  9962 10000 I PushKeepAlive: network available, rebinding + reconnect ws
+12-02 21:36:45.148  9962 10000 I PushKeepAlive: network available, rebinding + reconnect ws
+12-02 21:36:45.206  9962  9962 I Choreographer: Skipped 83 frames!  The application may be doing too much work on its main thread.
+12-02 21:36:45.265  4022  4022 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 10
+12-02 21:36:45.267  5881  5929 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-02 21:36:45.267  5881  5929 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-02 21:36:45.279  8632  8710 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-02 21:36:45.279  8632  8710 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-02 21:36:45.319  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.479  4022  4225 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.480  4022  4864 W InputManager-JNI: Input channel object '8ad89e4 Splash Screen com.maodouchat (client)' was disposed without first being removed with the input manager!
+12-02 21:36:45.480  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.480  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.483 25746 25814 I ImeTracker: com.google.android.apps.nexuslauncher:43a2ef1f: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-02 21:36:45.483  4022  5700 I ImeTracker: com.google.android.apps.nexuslauncher:43a2ef1f: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:36:45.483 25746 26502 D OneSearchSuggestProvider: Shut down the binder channel
+12-02 21:36:45.484 25746 16072 I IPCThreadState: oneway function results for code 2 on binder at 0xb400007ac2cb6fd0 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-02 21:36:45.485 23121 23230 D BtGatt.ScanManager: uid 1010128 isForeground true scanMode -1
+12-02 21:36:45.485 23121 23230 D BtGatt.ScanManager: uid 1010128 isForeground true scanMode -1
+12-02 21:36:45.489  4237  4343 D LocalImageResolver: Couldn't use ImageDecoder for drawable, falling back to non-resized load.
+12-02 21:36:45.491  4237  4343 D LocalImageResolver: Couldn't use ImageDecoder for drawable, falling back to non-resized load.
+12-02 21:36:45.494  4022  4864 I ActivityManager: Killing 5513:com.google.android.googlequicksearchbox:search/u11a132 (adj 995): empty #17
+12-02 21:36:45.514  4022  4058 I libprocessgroup: Successfully killed process cgroup uid 1110132 pid 5513 in 11ms
+12-02 21:36:45.522  4022  4172 D ConnectivityService: releasing NetworkRequest [ REQUEST id=2346, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1110132 RequestorUid: 1110132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-02 21:36:45.522  4022  4172 D ConnectivityService: releasing NetworkRequest [ REQUEST id=2351, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1110132 RequestorUid: 1110132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-02 21:36:45.522  4022  4172 D ConnectivityService: releasing NetworkRequest [ REQUEST id=2358, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1110132 RequestorUid: 1110132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-02 21:36:45.522  4022  4172 D ConnectivityService: releasing NetworkRequest [ REQUEST id=2348, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1110132 RequestorUid: 1110132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-02 21:36:45.522  3956  3956 I Zygote  : Process 5513 exited due to signal 9 (Killed)
+12-02 21:36:45.522  4022  4103 D ActivityManager: sync unfroze 9553 com.google.android.googlequicksearchbox:interactor for 5
+12-02 21:36:45.567 23121 23230 D BtGatt.ScanManager: uid 1010128 isForeground true scanMode -1
+12-02 21:36:45.567 23121 23230 D BtGatt.ScanManager: uid 1010128 isForeground true scanMode -1
+12-02 21:36:45.581 30170 30394 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-02 21:36:45.581 30170 30394 I FontLog : Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-02 21:36:45.583 30170 30394 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-02 21:36:45.588 30170 30394 I FontLog : Pulling font file for id = 144, cache size = 4 [CONTEXT service_id=132 ]
+12-02 21:36:45.617 30170 30394 I FontLog : Pulling font file for id = 144, cache size = 4 [CONTEXT service_id=132 ]
+12-02 21:36:45.620  4022  4103 D CompatibilityChangeReporter: Compat change id reported: 214016041; UID 1010236; state: ENABLED
+12-02 21:36:45.620  4022  4103 I ImeTracker: com.maodouchat:5c8c4c62: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_STATE_HIDDEN_FORWARD_NAV
+12-02 21:36:45.620  4022  4103 I ImeTracker: com.maodouchat:5c8c4c62: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-02 21:36:45.621  9962  9962 D StartupTracer: StartupTracer cold start: total=2138ms
+12-02 21:36:45.621  9962  9962 D StartupTracer:   +2138ms  fullyDrawn
+12-02 21:36:45.621  9962  9962 D StartupTracer:   +1624ms  firstFrame
+12-02 21:36:45.621  9962  9962 D StartupTracer:   +158ms  applicationInit
+12-02 21:36:45.621  9962  9962 D StartupTracer:   +0ms  begin:coldStart
+12-02 21:36:45.621  9962  9962 D StartupTracer:   firstFrame budget=1200 OVERRUN(+424ms)
+12-02 21:36:45.621  9962  9962 D StartupTracer:   interactive budget=1800 OVERRUN(+338ms)
+12-02 21:36:45.622  4022  4040 I ActivityTaskManager: Fully drawn com.maodouchat/.MainActivity: +2s844ms
+12-02 21:36:45.623  4022  4040 W ziparchive: Unable to open '/data/app/~~G_sdrmIngqOGAv_cSepZ-A==/com.maodouchat-4UV82kXuEhx0m3PoBcR9oA==/base.dm': No such file or directory
+12-02 21:36:45.624  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.629  9962  9993 D CompatibilityChangeReporter: Compat change id reported: 236825255; UID 1010236; state: ENABLED
+12-02 21:36:45.633  9962 10004 D TrafficStats: tagSocket(121) with statsTag=0xffffffff, statsUid=-1
+12-02 21:36:45.645  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.672  4022  4044 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.678  9962  9990 D TrafficStats: tagSocket(126) with statsTag=0xffffffff, statsUid=-1
+12-02 21:36:45.704  4022  4103 D ConnectivityService: requestNetwork for uid/pid:1010236/9962 activeRequest: null callbackRequest: 2384 [NetworkRequest [ REQUEST id=2385, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1010236 RequestorUid: 1010236 RequestorPkg: com.maodouchat UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-02 21:36:45.704  4022  4165 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=2385, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1010236 RequestorUid: 1010236 RequestorPkg: com.maodouchat UnderlyingNetworks: Null] ]
+12-02 21:36:45.704  4022  4165 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=2385, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1010236 RequestorUid: 1010236 RequestorPkg: com.maodouchat UnderlyingNetworks: Null] ]
+12-02 21:36:45.704  4022  4165 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=2385, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1010236 RequestorUid: 1010236 RequestorPkg: com.maodouchat UnderlyingNetworks: Null] ]
+12-02 21:36:45.704  4022  4165 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=2385, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 1010236 RequestorUid: 1010236 RequestorPkg: com.maodouchat UnderlyingNetworks: Null] ]
+12-02 21:36:45.704  4022  4172 D ConnectivityService: NetReassign [2385 : null → 115] [c 0] [a 0] [i 0]
+12-02 21:36:45.706  9962 10005 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-02 21:36:45.716  9962  9976 I OpenGLRenderer: Davey! duration=1894ms; Flags=0, FrameTimelineVsyncId=10715008, IntendedVsync=121813426915635, Vsync=121814810248913, InputEventId=0, HandleInputStart=121814825571501, AnimationStart=121814825574918, PerformTraversalsStart=121814936886418, DrawStart=121814937572043, FrameDeadline=121814743582249, FrameInterval=121814824584710, FrameStartTime=16666666, SyncQueued=121815144604543, SyncStart=121815144692335, IssueDrawCommandsStart=121815144854501, SwapBuffers=121815276178585, FrameCompleted=121815321484710, DequeueBufferDuration=1458, QueueBufferDuration=44736834, GpuCompleted=121815299163252, SwapBuffersCompleted=121815321484710, DisplayPresentTime=0, CommandSubmissionCompleted=121815276178585, 
+12-02 21:36:45.722  4022  4103 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.759  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:45.813  9962 10013 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=d88a030e-dcd7-411a-8ba8-a3f7c59b0d37, tags={ com.maodouchat.ai.AiTaskReminderReconcileWorker, ai_task_reminders } ]
+12-02 21:36:45.835  4022  4864 W WindowManager: lockNow pending, ignore updating lockscreen timeout
+12-02 21:36:45.872  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:45.941  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:45.942  4022  4103 W JobScheduler: Job didn't exist in JobStore: 689eb86 #u10a236/350 com.maodouchat/androidx.work.impl.background.systemjob.SystemJobService
+12-02 21:36:45.945  9962  9989 I PushKeepAlive: keepalive started (stored=foreground effective=foreground)
+12-02 21:36:45.969  9962  9995 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=76ae0419-7794-4138-8436-cf36de8d71d3, tags={ com.maodouchat.sync.BacklogSyncWorker } ]
+12-02 21:36:45.984  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:45.990  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:45.994  9962  9971 I com.maodouchat: JIT allocated 52KB for compiled code of void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:36:45.994  9962  9971 I com.maodouchat: JIT allocated 56KB for stack maps of void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:36:45.999  9962  9971 I com.maodouchat: Compiler allocated 11MB to compile void ui.feice.mochi.list.MochiListRowKt.ListRowImpl-d99TCYY(java.lang.String, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, java.lang.String, java.lang.String, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, boolean, boolean, boolean, boolean, boolean, ui.feice.mochi.list.MochiListColors, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function2, ui.feice.mochi.list.MochiListLeadingStyle, float, float, kotlin.jvm.functions.Function2, androidx.compose.runtime.Composer, int, int, int)
+12-02 21:36:46.011  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:46.011  4237  4237 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 21:36:46.012  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:46.014  9962 10005 E FrameEvents: updateAcquireFence: Did not find frame.
+12-02 21:36:46.145  4022  4864 W JobScheduler: Job didn't exist in JobStore: 792e44b #u10a236/351 com.maodouchat/androidx.work.impl.background.systemjob.SystemJobService
+12-02 21:36:46.367  4022  4956 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-02 21:36:46.367  4022  4956 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-02 21:36:46.367  4022  4956 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-02 21:36:46.393 10064 10064 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 21:36:46.395 10064 10064 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 21:36:46.402   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-02 21:36:46.402 10064 10065 I Gralloc4: mapper 4.x is not supported
+12-02 21:36:46.404   154   154 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-02 21:36:46.559 10066 10066 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 21:36:46.562 10066 10066 I AndroidRuntime: Using default boot image
+12-02 21:36:46.562 10066 10066 I AndroidRuntime: Leaving lock profiling enabled
+12-02 21:36:46.563 10066 10066 I app_process: Core platform API reporting enabled, enforcing=false
+12-02 21:36:46.563 10066 10066 I app_process: Using CollectorTypeCC GC.
+12-02 21:36:46.596 10066 10066 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-02 21:36:46.601 10066 10066 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 21:36:46.601 10066 10066 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 21:36:46.607 10066 10066 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-02 21:36:46.607 10066 10066 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-02 21:36:46.619 10066 10066 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 21:36:46.621 10066 10066 D UiAutomationConnection: Created on user UserHandle{0}
+12-02 21:36:46.621 10066 10066 I UiAutomation: Initialized for user 0 on display 0
+12-02 21:36:46.621 10066 10066 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-02 21:36:46.622  4022  4103 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-02 21:36:46.622  4022  4103 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-02 21:36:46.623  4022  4103 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:36:46.623 10066 10083 V UiAutomation: Init UiAutomation@e55cb5[id=1354, displayId=0, flags=0]
+12-02 21:36:46.624  4022  4022 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-02 21:36:46.625  5881  5894 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:36:46.625 10299 10327 I A       : NGA enabled in interactor.
+12-02 21:36:46.625 10299 10327 I A       : NGA enabled in interactor.
+12-02 21:36:46.625  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:36:46.626  7461  7520 I A11yListener: #onChange
+12-02 21:36:46.626  7461  7520 E TraceManager: Duplicate trace
+12-02 21:36:46.626  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:36:46.626  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:36:46.626  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:36:46.626  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:36:46.626  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:36:46.626  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:36:46.627  7461  7520 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:36:46.627  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:36:46.627  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:36:46.627  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:36:46.627  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:36:46.627  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:36:46.627  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:36:46.627  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:36:46.627  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:36:46.627  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:36:46.627  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:36:46.627  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:36:46.627  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:36:46.627  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:36:46.627  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:36:46.627  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:36:46.627  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:36:46.638 30170 30170 W SystemServiceRegistry: No service published for: persistent_data_block
+12-02 21:36:46.640  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:36:46.640  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:36:46.640  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:36:46.640  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:36:46.640  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:36:46.640 30801 30801 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.checkin.START pkg=com.google.android.gms }
+12-02 21:36:46.640 30801 30801 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.checkin.START pkg=com.google.android.gms }
+12-02 21:36:46.640  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:36:46.640  7461  7520 I A       : #invalidationSource : adding a11y checker
+12-02 21:36:46.640  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:36:46.640  4022  4103 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:36:46.653  4022  4223 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:36:46.654  4022  4103 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:36:46.655  4022  4538 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+12-02 21:36:47.162  4780  4780 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.pseudonymous.service.START pkg=com.google.android.gms }
+12-02 21:36:47.171  4780  4780 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.phenotype.service.START pkg=com.google.android.gms }
+12-02 21:36:47.171  4022  4538 W ProcessStats: Tracking association SourceState{a2b0e1a com.google.android.gms.persistent/10128 BFgs #136796} whose proc state 4 is better than process ProcessState{41f6033 com.google.android.gms/10128 pkg=com.google.android.gms} proc state 8 (415 skipped)
+12-02 21:36:47.530  4022  4123 D ActivityManager: freezing 9619 com.google.android.gms.unstable
+12-02 21:36:47.662  9962 10005 D EGL_emulation: app_time_stats: avg=166.49ms min=9.63ms max=1155.55ms count=15
+12-02 21:36:47.712 10066 10066 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@10fb0; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(119, 2015 - 251, 2169); boundsInWindow: Rect(119, 2015 - 251, 2169); packageName: com.maodouchat; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+12-02 21:36:47.713 10066 10066 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1106a; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(356, 2015 - 488, 2169); boundsInWindow: Rect(356, 2015 - 488, 2169); packageName: com.maodouchat; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+12-02 21:36:47.714 10066 10066 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@11124; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(593, 2015 - 725, 2169); boundsInWindow: Rect(593, 2015 - 725, 2169); packageName: com.maodouchat; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+12-02 21:36:47.715 10066 10066 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@111de; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(830, 2015 - 962, 2169); boundsInWindow: Rect(830, 2015 - 962, 2169); packageName: com.maodouchat; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+12-02 21:36:47.776 10066 10066 W AccessibilityNodeInfoDumper: Fetch time: 137ms
+12-02 21:36:47.778  4022  4103 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-02 21:36:47.778  4022  4103 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-02 21:36:47.778  5881  5893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-02 21:36:47.779 10066 10066 D AndroidRuntime: Shutting down VM
+12-02 21:36:47.779  7461  7525 I A11yListener: (REDACTED) #onAccessibilityStateChanged enabled: %s
+12-02 21:36:47.779  4022  4022 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-02 21:36:47.780 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:36:47.780  7461  7520 I A11yListener: #onChange
+12-02 21:36:47.780 10299 10330 I A       : NGA enabled in interactor.
+12-02 21:36:47.780  7461  7520 E TraceManager: Duplicate trace
+12-02 21:36:47.780  7461  7520 E TraceManager: com.google.apps.tiktok.tracing.w: Starting new trace A11yEventListener_onChange when already associated with a trace: . For more help, see http://go/tiktok-tracing#fixing-duplicate-trace-issues
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.f(PG:6)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.el.g(PG:2)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.apps.tiktok.tracing.dv.d(PG:1)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.g.a(PG:7)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.android.libraries.search.assistant.a.b.b(PG:2)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at i.c.b.a.a.h(PG:4)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at kotlinx.coroutines.bk.run(PG:14)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.apps.tiktok.coroutines.g.run(PG:1)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:36:47.780  7461  7520 E TraceManager: 	Suppressed: com.google.apps.tiktok.tracing.fv: 
+12-02 21:36:47.780  7461  7520 E TraceManager: 		at tk_trace.(Unknown Source:0)
+12-02 21:36:47.780  7461  7520 E TraceManager: 		at tk_trace.Missing root trace(Unknown Source:0)
+12-02 21:36:47.780  7461  7520 E TraceManager: Caused by: com.google.apps.tiktok.tracing.aa
+12-02 21:36:47.780  7461  7520 I Ma-Fcf-A11yChangeNotifier: #FCF: onChange
+12-02 21:36:47.781  7461  7520 I A       : FCF A11y Checker - readyForTngMa
+12-02 21:36:47.781  7461  7520 I A       : (REDACTED) #FCF: Continued Conversation Mode Enabled: %s
+12-02 21:36:47.781  7461  7518 I A       : (REDACTED) #FCF: Headset Connected Status: %s
+12-02 21:36:47.781  7461  7518 I A       : (REDACTED) #FCF: Assistant primary locale : %s
+12-02 21:36:47.781  7461  7518 I A       : (REDACTED) #FCF: Assistant Primary locale check status : %s
+12-02 21:36:47.781  7461  7518 W A       : Unable to check for productivity accounts. Assuming there are none.
+12-02 21:36:47.781  7461  7518 W A       : com.google.android.libraries.geller.portable.GellerException: Code: INVALID_ARGUMENT, Message: Account name is null.
+12-02 21:36:47.781  7461  7518 W A       : 	at com.google.android.libraries.search.h.k.a(PG:6)
+12-02 21:36:47.781  7461  7518 W A       : 	at com.google.apps.tiktok.tracing.es.a(PG:3)
+12-02 21:36:47.781  7461  7518 W A       : 	at com.google.common.w.a.bc.a(PG:1)
+12-02 21:36:47.781  7461  7518 W A       : 	at com.google.common.w.a.cw.run(PG:4)
+12-02 21:36:47.781  7461  7518 W A       : 	at com.google.android.libraries.i.z.run(PG:1)
+12-02 21:36:47.781  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 21:36:47.781  7461  7518 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 21:36:47.781  7461  7518 W A       : 	at com.google.android.libraries.i.h.run(PG:2)
+12-02 21:36:47.781  7461  7518 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-02 21:36:47.781  7461  7518 W A       : 	at com.google.android.libraries.i.ai.run(PG:5)
+12-02 21:36:47.785  7461  7520 I A       : (REDACTED) #FCF evaluate: %s
+12-02 21:36:47.785  7461  7520 I A       : (REDACTED) TngMaStatusChecker#evaluateInternal completed in %s millis
+12-02 21:36:47.785  7461  7520 I Ma-Entry-Triggering: (REDACTED) TNG:MA status updated: %s
+12-02 21:36:47.785  7461  7520 I Ma-Entry-Triggering: TNG:MA became ineligible, client should disconnect
+12-02 21:36:47.785  7461  7520 I Ma-Entry-Triggering: #disconnectAndStop - preventing double stop
+12-02 21:36:47.785  7461  7520 I A       : #invalidationSource: adding headset checker
+12-02 21:36:47.785  7461  7520 I A       : #invalidationSource : adding a11y checker
