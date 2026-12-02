@@ -38,7 +38,10 @@ internal fun Route.configureGroupAdminMembershipNicknameRoutes(
                 }
             val normalized = request.groupNickname.trim()
             if (normalized.length > 100) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("群昵称不能超过 100 字符"))
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("群昵称不能超过 100 字符", code = "GROUP_NICKNAME_TOO_LONG"),
+                )
                 return@put
             }
             val result = profileRepository.updateOwnNickname(chatId, userId, normalized.takeIf(String::isNotEmpty))
@@ -60,7 +63,10 @@ internal fun Route.configureGroupAdminMembershipNicknameRoutes(
                 }
             val normalized = request.title.trim()
             if (normalized.length > 50) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("成员头衔不能超过 50 字符"))
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("成员头衔不能超过 50 字符", code = "GROUP_TITLE_TOO_LONG"),
+                )
                 return@put
             }
             val result = profileRepository.updateMemberTitle(

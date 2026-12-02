@@ -51,7 +51,7 @@ internal suspend fun ApplicationCall.handleUpdateGroupMemberRole(
         return
     }
     if (request.role !in listOf("ADMIN", "MEMBER")) {
-        respond(HttpStatusCode.BadRequest, ErrorResponse("角色只能是 ADMIN 或 MEMBER"))
+        respond(HttpStatusCode.BadRequest, ErrorResponse("角色只能是 ADMIN 或 MEMBER", code = "GROUP_ROLE_INVALID"))
         return
     }
     val commit = groupMembershipService.updateRole(chatId, actorId, targetUserId, request.role)
@@ -94,14 +94,14 @@ internal suspend fun ApplicationCall.handleTransferGroupOwnership(
         }
         com.maodouchat.server.repository.TransferOwnershipResult.CHAT_NOT_FOUND,
         com.maodouchat.server.repository.TransferOwnershipResult.NOT_GROUP ->
-            respond(HttpStatusCode.NotFound, ErrorResponse("群聊不存在"))
+            respond(HttpStatusCode.NotFound, ErrorResponse("群聊不存在", code = "GROUP_NOT_FOUND"))
         com.maodouchat.server.repository.TransferOwnershipResult.NOT_OWNER ->
-            respond(HttpStatusCode.Forbidden, ErrorResponse("只有群主可以转让群主身份"))
+            respond(HttpStatusCode.Forbidden, ErrorResponse("只有群主可以转让群主身份", code = "GROUP_PERMISSION_DENIED"))
         com.maodouchat.server.repository.TransferOwnershipResult.TARGET_NOT_PARTICIPANT ->
-            respond(HttpStatusCode.NotFound, ErrorResponse("该用户不是群成员"))
+            respond(HttpStatusCode.NotFound, ErrorResponse("该用户不是群成员", code = "GROUP_TARGET_NOT_MEMBER"))
         com.maodouchat.server.repository.TransferOwnershipResult.TARGET_DEACTIVATED ->
-            respond(HttpStatusCode.Conflict, ErrorResponse("该账号已注销，不能转让群主"))
+            respond(HttpStatusCode.Conflict, ErrorResponse("该账号已注销，不能转让群主", code = "GROUP_TARGET_DEACTIVATED"))
         com.maodouchat.server.repository.TransferOwnershipResult.SAME_USER ->
-            respond(HttpStatusCode.BadRequest, ErrorResponse("不能将群主身份转让给自己"))
+            respond(HttpStatusCode.BadRequest, ErrorResponse("不能将群主身份转让给自己", code = "GROUP_SELF_ACTION_NOT_ALLOWED"))
     }
 }

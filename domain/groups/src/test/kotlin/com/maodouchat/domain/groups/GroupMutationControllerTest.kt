@@ -1,6 +1,8 @@
 package com.maodouchat.domain.groups
 
 import com.maodouchat.core.model.ChatDto
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.GroupLifecycleService
 import com.maodouchat.core.model.GroupMemberDto
 import com.maodouchat.core.model.GroupMutationCommit
@@ -240,6 +242,27 @@ class GroupMutationControllerTest {
         assertTrue(h.live.feedback?.canRetry == true)
         assertFalse(h.live.isUpdating)
         assertNotNull(h.pendingRetry)
+    }
+
+    @Test
+    fun `server group errors use localized message keys instead of raw detail`() = runTest(dispatcher) {
+        val h = harness()
+        h.service.updateGroupInfoFn = { _, _, _, _ ->
+            throw ApiException(
+                ApiFailureKind.HTTP,
+                403,
+                "当前角色无权执行该操作",
+                "GROUP_PERMISSION_DENIED",
+            )
+        }
+
+        h.controller.renameGroup("New")
+        awaitQuiescence()
+
+        assertEquals("[ERROR_PERMISSION_DENIED]", h.live.message)
+        assertEquals("当前角色无权执行该操作", h.live.feedback?.detail)
+        assertEquals("GROUP_PERMISSION_DENIED", h.live.feedback?.serverCode)
+        assertFalse(h.live.isUpdating)
     }
 
     @Test

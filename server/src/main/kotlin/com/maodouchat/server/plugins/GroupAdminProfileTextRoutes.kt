@@ -1,7 +1,7 @@
 package com.maodouchat.server.plugins
 
-import com.maodouchat.server.model.CreateChatRequest
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.model.RenameGroupRequest
 import com.maodouchat.server.model.UpdateGroupAnnouncementRequest
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.ConversationQueryRepository
@@ -34,12 +34,15 @@ internal fun Route.configureGroupAdminProfileTextRoutes(
             val chatId = parseRawOrEmpty(call.parameters, "chatId")
             if (call.rejectIfSuspended(userRepo, userId)) return@put
             val name = call.receiveBoundedText()
-                ?.let { parseJson<CreateChatRequest>(it) }
+                ?.let { parseJson<RenameGroupRequest>(it) }
                 ?.groupName
                 .orEmpty()
                 .trim()
             if (name.isEmpty() || name.length > 50) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("群名长度需 1-50 字符"))
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("群名长度需 1-50 字符", code = "GROUP_NAME_INVALID"),
+                )
                 return@put
             }
             val result = profileRepository.updateName(chatId, userId, name)
@@ -60,7 +63,10 @@ internal fun Route.configureGroupAdminProfileTextRoutes(
                 }
             val announcement = request.announcement.trim().takeIf(String::isNotEmpty)
             if ((announcement?.length ?: 0) > 1200) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("群公告不能超过 1200 字符"))
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("群公告不能超过 1200 字符", code = "GROUP_ANNOUNCEMENT_TOO_LONG"),
+                )
                 return@put
             }
             val result = profileRepository.updateAnnouncement(chatId, userId, announcement)

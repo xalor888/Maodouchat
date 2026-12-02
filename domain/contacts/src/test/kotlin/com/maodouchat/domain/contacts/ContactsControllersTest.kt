@@ -1,5 +1,7 @@
 package com.maodouchat.domain.contacts
 
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.ConversationCreationPort
 import com.maodouchat.core.model.GroupInvitationDto
@@ -352,6 +354,23 @@ class ContactsControllersTest {
     }
 
     @Test
+    fun `group creation server errors use localized message keys`() = runTest(dispatcher) {
+        val h = harness()
+        h.creation.result = Result.failure(
+            ApiException(
+                ApiFailureKind.HTTP,
+                409,
+                "群成员数量已达上限",
+                "GROUP_MEMBER_LIMIT_EXCEEDED",
+            )
+        )
+        h.chatCreation.createGroupChat("G", listOf(user("u1")))
+        advanceUntilIdle()
+
+        assertEquals("[CONTACTS_GROUP_MEMBER_LIMIT:]", h.live.errorMessage)
+    }
+
+    @Test
     fun `secret chat disabled shows disabled error`() = runTest(dispatcher) {
         val h = harness()
         h.secretChatEnabled = false
@@ -408,6 +427,28 @@ class ContactsControllersTest {
         assertTrue(h.live.groupInvites.isEmpty())
         assertEquals("[CONTACTS_GROUP_INVITE_ACCEPTED:]", h.live.infoMessage)
         assertEquals(1, h.inviteAcceptedCalls)
+    }
+
+    @Test
+    fun `group invite decision errors use localized message keys`() = runTest(dispatcher) {
+        val h = harness(
+            ContactsUiState(
+                groupInvites = listOf(GroupInviteItem("i1", "c1", "G", "Bob"))
+            )
+        )
+        h.acceptorResult = Result.failure(
+            ApiException(
+                ApiFailureKind.HTTP,
+                409,
+                "邀请已处理",
+                "GROUP_INVITE_ALREADY_HANDLED",
+            )
+        )
+        h.invites.acceptGroupInvite("i1")
+        advanceUntilIdle()
+
+        assertEquals("[CONTACTS_GROUP_INVITE_ALREADY_HANDLED:]", h.live.errorMessage)
+        assertEquals(1, h.live.groupInvites.size)
     }
 
     @Test

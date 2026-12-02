@@ -11,6 +11,9 @@ internal fun groupDetailLoadMessageResId(message: GroupDetailLoadMessage): Int =
     GroupDetailLoadMessage.LOAD_FAILED -> R.string.group_detail_load_failed
     GroupDetailLoadMessage.INVITE_REFRESHED -> R.string.group_detail_invite_refreshed
     GroupDetailLoadMessage.INVITE_FAILED -> R.string.group_detail_invite_failed
+    GroupDetailLoadMessage.ERROR_NOT_MEMBER -> R.string.group_error_actor_not_member
+    GroupDetailLoadMessage.ERROR_PERMISSION_DENIED -> R.string.group_error_permission_denied
+    GroupDetailLoadMessage.ERROR_GROUP_NOT_FOUND -> R.string.group_error_not_found
 }
 
 /** domain 侧 GroupInviteBotMessage 到 app 字符串资源的映射。 */

@@ -1,0 +1,5 @@
+CH=c_39300fe1-ffbb-4f56-9dfe-65d52bfd0e9f
+1.7b invitee C blocks owner A | POST /api/users/block/u1 -> HTTP 200 | {"status":"ok"}
+1.7b owner A invites C after C blocked A | POST /api/chats/c_39300fe1-ffbb-4f56-9dfe-65d52bfd0e9f/members -> HTTP 403 | {"error":"无法邀请已屏蔽的用户","code":"GROUP_MEMBER_BLOCKED"}
+1.7b C unblocks owner A | DELETE /api/users/block/u1 -> HTTP 200 | {"status":"ok"}
+DONE

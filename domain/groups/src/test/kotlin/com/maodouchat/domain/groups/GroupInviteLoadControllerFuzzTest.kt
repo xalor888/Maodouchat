@@ -224,7 +224,9 @@ private fun gilOracle208c(c: GilCase208c): String {
                     effects += "RETRY:" + bit208c(op.rotate) + ":" + op.expires + ":" + op.maxUses
                     state = state.copy(
                         isLoadingInvite = false,
-                        message = fb.detail ?: gilText208c(GroupDetailLoadMessage.INVITE_FAILED),
+                        message = gilText208c(
+                            groupDetailFailureMessage(fb, GroupDetailLoadMessage.INVITE_FAILED)
+                        ),
                         feedback = fb.copy(canRetry = true),
                     )
                     snap("ST")

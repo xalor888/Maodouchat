@@ -98,11 +98,11 @@ private suspend fun io.ktor.server.application.ApplicationCall.respondCreationFa
         CreateConversationResult.INVALID_TYPE_SHAPE ->
             respond(HttpStatusCode.BadRequest, ErrorResponse("会话类型与群聊标记冲突"))
         CreateConversationResult.INVALID_PARTICIPANT ->
-            respond(HttpStatusCode.BadRequest, ErrorResponse("参与者 ID 无效"))
+            respond(HttpStatusCode.BadRequest, ErrorResponse("参与者 ID 无效", code = "GROUP_MEMBERS_INVALID"))
         CreateConversationResult.DUPLICATE_PARTICIPANT ->
-            respond(HttpStatusCode.BadRequest, ErrorResponse("参与者不能重复"))
+            respond(HttpStatusCode.BadRequest, ErrorResponse("参与者不能重复", code = "GROUP_MEMBERS_INVALID"))
         CreateConversationResult.EMPTY_PARTICIPANTS ->
-            respond(HttpStatusCode.BadRequest, ErrorResponse("参与者不能为空"))
+            respond(HttpStatusCode.BadRequest, ErrorResponse("参与者不能为空", code = "GROUP_MEMBERS_INVALID"))
         CreateConversationResult.SELF_DIRECT ->
             respond(HttpStatusCode.BadRequest, ErrorResponse("不能创建仅包含自己的私聊"))
         CreateConversationResult.DIRECT_MEMBER_COUNT -> respond(
@@ -110,13 +110,16 @@ private suspend fun io.ktor.server.application.ApplicationCall.respondCreationFa
             ErrorResponse(if (type == ChatType.SECRET) "密聊必须且只能包含 2 名用户" else "私聊必须且只能包含 2 名用户"),
         )
         CreateConversationResult.GROUP_NAME_TOO_LONG ->
-            respond(HttpStatusCode.BadRequest, ErrorResponse("群名不能超过 50 字符"))
+            respond(HttpStatusCode.BadRequest, ErrorResponse("群名不能超过 50 字符", code = "GROUP_NAME_INVALID"))
         CreateConversationResult.MEMBER_LIMIT_EXCEEDED -> {
             val limit = if (type == ChatType.CHANNEL) MAX_CHANNEL_SUBSCRIBERS else maxGroupMembers()
-            respond(HttpStatusCode.BadRequest, ErrorResponse("成员不能超过 $limit 人"))
+            respond(
+                HttpStatusCode.BadRequest,
+                ErrorResponse("成员不能超过 $limit 人", code = "GROUP_MEMBER_LIMIT_EXCEEDED"),
+            )
         }
         CreateConversationResult.PARTICIPANT_NOT_FOUND ->
-            respond(HttpStatusCode.NotFound, ErrorResponse("参与者不存在: ${outcome.missingUserId.orEmpty()}"))
+            respond(HttpStatusCode.NotFound, ErrorResponse("参与者不存在", code = "GROUP_USER_NOT_FOUND"))
         CreateConversationResult.PARTICIPANT_BLOCKED -> {
             val isChannel = type == ChatType.CHANNEL
             val isGroup = type == ChatType.GROUP
@@ -134,7 +137,7 @@ private suspend fun io.ktor.server.application.ApplicationCall.respondCreationFa
             respond(HttpStatusCode.Forbidden, ErrorResponse(message, code = code))
         }
         CreateConversationResult.INVITATION_FAILED ->
-            respond(HttpStatusCode.Conflict, ErrorResponse("群邀请创建失败，请重试"))
+            respond(HttpStatusCode.Conflict, ErrorResponse("群邀请创建失败，请重试", code = "GROUP_INVITES_FAILED"))
         CreateConversationResult.CREATED ->
             respond(HttpStatusCode.InternalServerError, ErrorResponse("会话创建状态异常，请重试"))
     }

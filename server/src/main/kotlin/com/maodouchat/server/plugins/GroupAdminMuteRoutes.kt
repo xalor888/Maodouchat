@@ -91,7 +91,7 @@ internal fun Route.configureGroupAdminMuteRoutes(
 private suspend fun io.ktor.server.application.ApplicationCall.normalizeMuteDeadline(requested: Long): Long? {
     val now = System.currentTimeMillis()
     if (requested > now + MAX_MUTE_DURATION_MS) {
-        respond(HttpStatusCode.BadRequest, ErrorResponse("禁言最长不能超过 30 天"))
+        respond(HttpStatusCode.BadRequest, ErrorResponse("禁言最长不能超过 30 天", code = "GROUP_MUTE_TOO_LONG"))
         return null
     }
     return if (requested <= now) 0L else requested
