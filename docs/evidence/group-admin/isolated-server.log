@@ -1,0 +1,207 @@
+18:41:47.253 [main] INFO  com.zaxxer.hikari.HikariDataSource - maodouchat-db - Starting...
+18:41:47.353 [main] INFO  com.zaxxer.hikari.pool.HikariPool - maodouchat-db - Added connection conn0: url=jdbc:h2:mem:group_admin_verify user=SA
+18:41:47.354 [main] INFO  com.zaxxer.hikari.HikariDataSource - maodouchat-db - Start completed.
+18:41:47.479 [main] INFO  Exposed - Preparing create tables statements took 39ms
+18:41:47.563 [main] INFO  Exposed - Executing create tables statements took 84ms
+18:41:47.574 [main] INFO  Exposed - Extracting table columns took 10ms
+18:41:47.577 [main] INFO  Exposed - Extracting primary keys took 2ms
+18:41:47.589 [main] INFO  Exposed - Extracting column constraints took 7ms
+18:41:47.589 [main] INFO  Exposed - Preparing alter table statements took 25ms
+18:41:47.594 [main] INFO  Exposed - Executing alter table statements took 5ms
+18:41:47.600 [main] WARN  Exposed - List of excessive indices:
+18:41:47.600 [main] WARN  Exposed - 			'refresh_tokens'.'user_id' -> FK_REFRESH_TOKENS_USER_ID__ID_INDEX_C, IDX_REFRESH_TOKENS_USER_ID
+18:41:47.601 [main] WARN  Exposed - 			'friendships'.'user_high_id' -> IDX_FRIENDSHIPS_HIGH, FK_FRIENDSHIPS_USER_HIGH_ID__ID_INDEX_D
+18:41:47.601 [main] WARN  Exposed - 			'pinned_messages'.'message_id' -> FK_PINNED_MESSAGES_MESSAGE_ID__ID_INDEX_9, IDX_PINNED_MESSAGES_MESSAGE_ID
+18:41:47.601 [main] WARN  Exposed - 			'chat_participants'.'user_id' -> FK_CHAT_PARTICIPANTS_USER_ID__ID_INDEX_1, IDX_CHAT_PARTICIPANTS_USER_ID
+18:41:47.601 [main] WARN  Exposed - 			'user_tag_assignments'.'user_id' -> FK_USER_TAG_ASSIGNMENTS_USER_ID__ID_INDEX_D, IDX_USER_TAG_ASSIGNMENTS_USER
+18:41:47.601 [main] WARN  Exposed - 			'messaging_v2_envelopes'.'message_id' -> IDX_MESSAGING_V2_ENVELOPE_MESSAGE, FK_MESSAGING_V2_ENVELOPES_MESSAGE_ID__ID_INDEX_F
+18:41:47.601 [main] WARN  Exposed - 			'blocked_users'.'blocked_id' -> FK_BLOCKED_USERS_BLOCKED_ID__ID_INDEX_C, IDX_BLOCKED_USERS_BLOCKED_ID
+18:41:47.601 [main] WARN  Exposed - 			'push_tokens'.'user_id' -> IDX_PUSH_TOKENS_USER_ID, FK_PUSH_TOKENS_USER_ID__ID_INDEX_2
+18:41:47.601 [main] WARN  Exposed - 			'post_likes'.'post_id' -> IDX_POST_LIKES_POST_ID, FK_POST_LIKES_POST_ID__ID_INDEX_C
+18:41:47.601 [main] WARN  Exposed - 			'revoked_access_tokens'.'user_id' -> IDX_REVOKED_ACCESS_TOKENS_USER_ID, FK_REVOKED_ACCESS_TOKENS_USER_ID__ID_INDEX_A
+18:41:47.601 [main] WARN  Exposed - 			'service_message_reactions'.'message_id' -> IDX_SERVICE_REACTIONS_MESSAGE, FK_SERVICE_MESSAGE_REACTIONS_MESSAGE_ID__ID_INDEX_9
+18:41:47.601 [main] WARN  Exposed - 			'encrypted_attachments'.'chat_id' -> IDX_ATTACHMENTS_CHAT, FK_ENCRYPTED_ATTACHMENTS_CHAT_ID__ID_INDEX_3
+18:41:47.601 [main] WARN  Exposed - 			'direct_chat_pairs'.'chat_id' -> IDX_DIRECT_CHAT_PAIRS_CHAT, FK_DIRECT_CHAT_PAIRS_CHAT_ID__ID_INDEX_A
+18:41:47.601 [main] WARN  Exposed - 			'secret_chat_pairs'.'chat_id' -> IDX_SECRET_CHAT_PAIRS_CHAT, FK_SECRET_CHAT_PAIRS_CHAT_ID__ID_INDEX_E
+18:41:47.601 [main] WARN  Exposed - 			'post_image_claims'.'post_id' -> IDX_POST_IMAGE_CLAIMS_POST, FK_POST_IMAGE_CLAIMS_POST_ID__ID_INDEX_C
+18:41:47.601 [main] WARN  Exposed - 			'comment_likes'.'comment_id' -> FK_COMMENT_LIKES_COMMENT_ID__ID_INDEX_A, IDX_COMMENT_LIKES_COMMENT
+18:41:47.601 [main] INFO  Exposed - SQL Queries to remove excessive indices:
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE REFRESH_TOKENS DROP CONSTRAINT FK_REFRESH_TOKENS_USER_ID__ID_INDEX_C];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE FRIENDSHIPS DROP CONSTRAINT IDX_FRIENDSHIPS_HIGH];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE PINNED_MESSAGES DROP CONSTRAINT FK_PINNED_MESSAGES_MESSAGE_ID__ID_INDEX_9];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE CHAT_PARTICIPANTS DROP CONSTRAINT FK_CHAT_PARTICIPANTS_USER_ID__ID_INDEX_1];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE USER_TAG_ASSIGNMENTS DROP CONSTRAINT FK_USER_TAG_ASSIGNMENTS_USER_ID__ID_INDEX_D];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE MESSAGING_V2_ENVELOPES DROP CONSTRAINT IDX_MESSAGING_V2_ENVELOPE_MESSAGE];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE BLOCKED_USERS DROP CONSTRAINT FK_BLOCKED_USERS_BLOCKED_ID__ID_INDEX_C];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE PUSH_TOKENS DROP CONSTRAINT IDX_PUSH_TOKENS_USER_ID];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE POST_LIKES DROP CONSTRAINT IDX_POST_LIKES_POST_ID];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE REVOKED_ACCESS_TOKENS DROP CONSTRAINT IDX_REVOKED_ACCESS_TOKENS_USER_ID];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE SERVICE_MESSAGE_REACTIONS DROP CONSTRAINT IDX_SERVICE_REACTIONS_MESSAGE];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE ENCRYPTED_ATTACHMENTS DROP CONSTRAINT IDX_ATTACHMENTS_CHAT];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE DIRECT_CHAT_PAIRS DROP CONSTRAINT IDX_DIRECT_CHAT_PAIRS_CHAT];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE SECRET_CHAT_PAIRS DROP CONSTRAINT IDX_SECRET_CHAT_PAIRS_CHAT];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE POST_IMAGE_CLAIMS DROP CONSTRAINT IDX_POST_IMAGE_CLAIMS_POST];
+18:41:47.601 [main] INFO  Exposed - 			[ALTER TABLE COMMENT_LIKES DROP CONSTRAINT FK_COMMENT_LIKES_COMMENT_ID__ID_INDEX_A];
+18:41:47.602 [main] INFO  Exposed - Index on table 'users' differs only in name: in db USERS_USERNAME_UNIQUE_INDEX_4 -> in mapping USERS_USERNAME_UNIQUE
+18:41:47.602 [main] INFO  Exposed - Index on table 'users' differs only in name: in db USERS_EMAIL_UNIQUE_INDEX_4 -> in mapping USERS_EMAIL_UNIQUE
+18:41:47.602 [main] INFO  Exposed - Index on table 'chats' differs only in name: in db CHATS_GROUP_INVITE_TOKEN_UNIQUE_INDEX_3 -> in mapping CHATS_GROUP_INVITE_TOKEN_UNIQUE
+18:41:47.602 [main] INFO  Exposed - Index on table 'chat_participants' differs only in name: in db FK_CHAT_PARTICIPANTS_USER_ID__ID_INDEX_1 -> in mapping idx_chat_participants_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'chat_participants' differs only in name: in db IDX_CHAT_PARTICIPANTS_USER_ID -> in mapping idx_chat_participants_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'chat_user_settings' differs only in name: in db IDX_CHAT_USER_SETTINGS_USER_ARCHIVE -> in mapping idx_chat_user_settings_user_archive
+18:41:47.602 [main] INFO  Exposed - Index on table 'group_audit_logs' differs only in name: in db IDX_GROUP_AUDIT_CHAT_CREATED -> in mapping idx_group_audit_chat_created
+18:41:47.602 [main] INFO  Exposed - Index on table 'encrypted_attachments' differs only in name: in db IDX_ATTACHMENTS_MESSAGE -> in mapping idx_attachments_message
+18:41:47.602 [main] INFO  Exposed - Index on table 'encrypted_attachments' differs only in name: in db IDX_ATTACHMENTS_CHAT -> in mapping idx_attachments_chat
+18:41:47.602 [main] INFO  Exposed - Index on table 'encrypted_attachments' differs only in name: in db IDX_ATTACHMENTS_UPLOADER_STATUS -> in mapping idx_attachments_uploader_status
+18:41:47.602 [main] INFO  Exposed - Index on table 'encrypted_attachments' differs only in name: in db FK_ENCRYPTED_ATTACHMENTS_CHAT_ID__ID_INDEX_3 -> in mapping idx_attachments_chat
+18:41:47.602 [main] INFO  Exposed - Index on table 'encrypted_attachments' differs only in name: in db IDX_ATTACHMENTS_EXPIRES -> in mapping idx_attachments_expires
+18:41:47.602 [main] INFO  Exposed - Index on table 'signal_keys' differs only in name: in db IDX_SIGNAL_KEYS_USER_DEVICE_TYPE -> in mapping idx_signal_keys_user_device_type
+18:41:47.602 [main] INFO  Exposed - Index on table 'signal_devices' differs only in name: in db IDX_SIGNAL_DEVICES_USER_STATUS -> in mapping idx_signal_devices_user_status
+18:41:47.602 [main] INFO  Exposed - Index on table 'signal_devices' differs only in name: in db IDX_SIGNAL_DEVICES_USER -> in mapping idx_signal_devices_user
+18:41:47.602 [main] INFO  Exposed - Index on table 'signaling_messages' differs only in name: in db IDX_SIGNALING_GROUP_CALL -> in mapping idx_signaling_group_call
+18:41:47.602 [main] INFO  Exposed - Index on table 'signaling_messages' differs only in name: in db IDX_SIGNALING_TO_USER_TS -> in mapping idx_signaling_to_user_ts
+18:41:47.602 [main] INFO  Exposed - Index on table 'signaling_messages' differs only in name: in db IDX_SIGNALING_CALL -> in mapping idx_signaling_call
+18:41:47.602 [main] INFO  Exposed - Index on table 'signaling_watermarks' differs only in name: in db IDX_SIGNALING_WATERMARKS_UPDATED -> in mapping idx_signaling_watermarks_updated
+18:41:47.602 [main] INFO  Exposed - Index on table 'posts' differs only in name: in db IDX_POSTS_CREATED_AT -> in mapping idx_posts_created_at
+18:41:47.602 [main] INFO  Exposed - Index on table 'post_image_claims' differs only in name: in db IDX_POST_IMAGE_CLAIMS_POST -> in mapping idx_post_image_claims_post
+18:41:47.602 [main] INFO  Exposed - Index on table 'post_image_claims' differs only in name: in db FK_POST_IMAGE_CLAIMS_POST_ID__ID_INDEX_C -> in mapping idx_post_image_claims_post
+18:41:47.602 [main] INFO  Exposed - Index on table 'post_likes' differs only in name: in db IDX_POST_LIKES_POST_ID -> in mapping idx_post_likes_post_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'post_likes' differs only in name: in db FK_POST_LIKES_POST_ID__ID_INDEX_C -> in mapping idx_post_likes_post_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'post_comments' differs only in name: in db IDX_POST_COMMENTS_POST_CREATED -> in mapping idx_post_comments_post_created
+18:41:47.602 [main] INFO  Exposed - Index on table 'comment_likes' differs only in name: in db FK_COMMENT_LIKES_COMMENT_ID__ID_INDEX_A -> in mapping idx_comment_likes_comment
+18:41:47.602 [main] INFO  Exposed - Index on table 'comment_likes' differs only in name: in db IDX_COMMENT_LIKES_COMMENT -> in mapping idx_comment_likes_comment
+18:41:47.602 [main] INFO  Exposed - Index on table 'blocked_users' differs only in name: in db FK_BLOCKED_USERS_BLOCKED_ID__ID_INDEX_C -> in mapping idx_blocked_users_blocked_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'blocked_users' differs only in name: in db IDX_BLOCKED_USERS_BLOCKED_ID -> in mapping idx_blocked_users_blocked_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'user_locations' differs only in name: in db IDX_USER_LOCATIONS_VISIBLE_EXPIRES -> in mapping idx_user_locations_visible_expires
+18:41:47.602 [main] INFO  Exposed - Index on table 'auth_sessions' differs only in name: in db IDX_AUTH_SESSIONS_USER_DEVICE -> in mapping idx_auth_sessions_user_device
+18:41:47.602 [main] INFO  Exposed - Index on table 'refresh_tokens' differs only in name: in db FK_REFRESH_TOKENS_USER_ID__ID_INDEX_C -> in mapping idx_refresh_tokens_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'refresh_tokens' differs only in name: in db IDX_REFRESH_TOKENS_USER_ID -> in mapping idx_refresh_tokens_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'revoked_access_tokens' differs only in name: in db IDX_REVOKED_ACCESS_TOKENS_EXPIRES_AT -> in mapping idx_revoked_access_tokens_expires_at
+18:41:47.602 [main] INFO  Exposed - Index on table 'revoked_access_tokens' differs only in name: in db IDX_REVOKED_ACCESS_TOKENS_USER_ID -> in mapping idx_revoked_access_tokens_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'revoked_access_tokens' differs only in name: in db FK_REVOKED_ACCESS_TOKENS_USER_ID__ID_INDEX_A -> in mapping idx_revoked_access_tokens_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'pinned_messages' differs only in name: in db IDX_PINNED_MESSAGES_CHAT_PINNED_AT -> in mapping idx_pinned_messages_chat_pinned_at
+18:41:47.602 [main] INFO  Exposed - Index on table 'pinned_messages' differs only in name: in db FK_PINNED_MESSAGES_MESSAGE_ID__ID_INDEX_9 -> in mapping idx_pinned_messages_message_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'pinned_messages' differs only in name: in db IDX_PINNED_MESSAGES_MESSAGE_ID -> in mapping idx_pinned_messages_message_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'push_tokens' differs only in name: in db PUSH_TOKENS_TOKEN_UNIQUE_INDEX_2 -> in mapping PUSH_TOKENS_TOKEN_UNIQUE
+18:41:47.602 [main] INFO  Exposed - Index on table 'push_tokens' differs only in name: in db IDX_PUSH_TOKENS_USER_ID -> in mapping idx_push_tokens_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'push_tokens' differs only in name: in db FK_PUSH_TOKENS_USER_ID__ID_INDEX_2 -> in mapping idx_push_tokens_user_id
+18:41:47.602 [main] INFO  Exposed - Index on table 'bot_apps' differs only in name: in db BOT_APPS_USERNAME_UNIQUE_INDEX_A -> in mapping BOT_APPS_USERNAME_UNIQUE
+18:41:47.602 [main] INFO  Exposed - Index on table 'reports' differs only in name: in db IDX_REPORTS_TARGET -> in mapping idx_reports_target
+18:41:47.602 [main] INFO  Exposed - Index on table 'reports' differs only in name: in db IDX_REPORTS_STATUS_CREATED -> in mapping idx_reports_status_created
+18:41:47.602 [main] INFO  Exposed - Index on table 'reports' differs only in name: in db IDX_REPORTS_REPORTER_CREATED -> in mapping idx_reports_reporter_created
+18:41:47.602 [main] INFO  Exposed - Index on table 'ai_audit_logs' differs only in name: in db IDX_AI_AUDIT_USER_CREATED -> in mapping idx_ai_audit_user_created
+18:41:47.602 [main] INFO  Exposed - Index on table 'moderation_rules' differs only in name: in db IDX_MODERATION_RULES_ENABLED_PRIORITY -> in mapping idx_moderation_rules_enabled_priority
+18:41:47.602 [main] INFO  Exposed - Index on table 'risk_events' differs only in name: in db IDX_RISK_EVENTS_NEEDS_REVIEW -> in mapping idx_risk_events_needs_review
+18:41:47.602 [main] INFO  Exposed - Index on table 'risk_events' differs only in name: in db IDX_RISK_EVENTS_USER_CREATED -> in mapping idx_risk_events_user_created
+18:41:47.602 [main] INFO  Exposed - Index on table 'risk_events' differs only in name: in db IDX_RISK_EVENTS_RULE_CREATED -> in mapping idx_risk_events_rule_created
+18:41:47.602 [main] INFO  Exposed - Index on table 'direct_chat_pairs' differs only in name: in db IDX_DIRECT_CHAT_PAIRS_CHAT -> in mapping idx_direct_chat_pairs_chat
+18:41:47.602 [main] INFO  Exposed - Index on table 'direct_chat_pairs' differs only in name: in db FK_DIRECT_CHAT_PAIRS_CHAT_ID__ID_INDEX_A -> in mapping idx_direct_chat_pairs_chat
+18:41:47.602 [main] INFO  Exposed - Index on table 'secret_chat_pairs' differs only in name: in db IDX_SECRET_CHAT_PAIRS_CHAT -> in mapping idx_secret_chat_pairs_chat
+18:41:47.602 [main] INFO  Exposed - Index on table 'secret_chat_pairs' differs only in name: in db FK_SECRET_CHAT_PAIRS_CHAT_ID__ID_INDEX_E -> in mapping idx_secret_chat_pairs_chat
+18:41:47.602 [main] INFO  Exposed - Index on table 'friend_requests' differs only in name: in db IDX_FRIEND_REQUESTS_TO_STATUS -> in mapping idx_friend_requests_to_status
+18:41:47.602 [main] INFO  Exposed - Index on table 'friend_requests' differs only in name: in db IDX_FRIEND_REQUESTS_PAIR -> in mapping idx_friend_requests_pair
+18:41:47.602 [main] INFO  Exposed - Index on table 'friend_requests' differs only in name: in db IDX_FRIEND_REQUESTS_FROM_STATUS -> in mapping idx_friend_requests_from_status
+18:41:47.603 [main] INFO  Exposed - Index on table 'friendships' differs only in name: in db IDX_FRIENDSHIPS_HIGH -> in mapping idx_friendships_high
+18:41:47.603 [main] INFO  Exposed - Index on table 'friendships' differs only in name: in db FK_FRIENDSHIPS_USER_HIGH_ID__ID_INDEX_D -> in mapping idx_friendships_high
+18:41:47.603 [main] INFO  Exposed - Index on table 'chat_folders' differs only in name: in db IDX_CHAT_FOLDERS_USER_SORT -> in mapping idx_chat_folders_user_sort
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_invitations' differs only in name: in db IDX_GROUP_INVITATIONS_CHAT_USER_INDEX_D -> in mapping idx_group_invitations_chat_user
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_invitations' differs only in name: in db IDX_GROUP_INVITATIONS_CHAT_STATUS -> in mapping idx_group_invitations_chat_status
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_invitations' differs only in name: in db IDX_GROUP_INVITATIONS_USER_STATUS -> in mapping idx_group_invitations_user_status
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_checkins' differs only in name: in db IDX_GROUP_CHECKINS_CHAT_DATE -> in mapping idx_group_checkins_chat_date
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_checkins' differs only in name: in db IDX_GROUP_CHECKINS_USER -> in mapping idx_group_checkins_user
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_chains' differs only in name: in db IDX_GROUP_CHAINS_CHAT_CREATED -> in mapping idx_group_chains_chat_created
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_chain_entries' differs only in name: in db IDX_GROUP_CHAIN_ENTRIES_CHAIN_USER -> in mapping idx_group_chain_entries_chain_user
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_chain_entries' differs only in name: in db IDX_GROUP_CHAIN_ENTRIES_CHAIN_SEQ -> in mapping idx_group_chain_entries_chain_seq
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_pk_rounds' differs only in name: in db IDX_GROUP_PK_CHAT_CREATED -> in mapping idx_group_pk_chat_created
+18:41:47.603 [main] INFO  Exposed - Index on table 'group_pk_votes' differs only in name: in db IDX_GROUP_PK_VOTES_PK -> in mapping idx_group_pk_votes_pk
+18:41:47.603 [main] INFO  Exposed - Index on table 'user_tags' differs only in name: in db UIDX_USER_TAGS_NAME_INDEX_B -> in mapping uidx_user_tags_name
+18:41:47.603 [main] INFO  Exposed - Index on table 'user_tag_assignments' differs only in name: in db FK_USER_TAG_ASSIGNMENTS_USER_ID__ID_INDEX_D -> in mapping idx_user_tag_assignments_user
+18:41:47.603 [main] INFO  Exposed - Index on table 'user_tag_assignments' differs only in name: in db IDX_USER_TAG_ASSIGNMENTS_USER -> in mapping idx_user_tag_assignments_user
+18:41:47.603 [main] INFO  Exposed - Index on table 'system_announcements' differs only in name: in db IDX_ANNOUNCEMENTS_CREATED_AT -> in mapping idx_announcements_created_at
+18:41:47.603 [main] INFO  Exposed - Index on table 'system_announcements' differs only in name: in db IDX_ANNOUNCEMENTS_STATUS_WINDOW -> in mapping idx_announcements_status_window
+18:41:47.603 [main] INFO  Exposed - Index on table 'audit_export_records' differs only in name: in db IDX_AUDIT_EXPORT_ACTOR_CREATED -> in mapping idx_audit_export_actor_created
+18:41:47.603 [main] INFO  Exposed - Index on table 'rate_limit_stats_snapshots' differs only in name: in db IDX_RATE_LIMIT_STATS_BUCKET_START -> in mapping idx_rate_limit_stats_bucket_start
+18:41:47.603 [main] INFO  Exposed - Index on table 'rate_limit_stats_snapshots' differs only in name: in db UIDX_RATE_LIMIT_STATS_BUCKET_INDEX_9 -> in mapping uidx_rate_limit_stats_bucket
+18:41:47.603 [main] INFO  Exposed - Index on table 'device_event_consistency_log' differs only in name: in db IDX_DEVICE_EVENT_LOG_STATUS -> in mapping idx_device_event_log_status
+18:41:47.603 [main] INFO  Exposed - Index on table 'device_event_consistency_log' differs only in name: in db IDX_DEVICE_EVENT_LOG_USER_TS -> in mapping idx_device_event_log_user_ts
+18:41:47.603 [main] INFO  Exposed - Index on table 'messaging_v2_messages' differs only in name: in db IDX_MESSAGING_V2_MESSAGES_SENDER_TIME -> in mapping idx_messaging_v2_messages_sender_time
+18:41:47.603 [main] INFO  Exposed - Index on table 'messaging_v2_messages' differs only in name: in db IDX_MESSAGING_V2_MESSAGES_CONVERSATION_TIME -> in mapping idx_messaging_v2_messages_conversation_time
+18:41:47.603 [main] INFO  Exposed - Index on table 'messaging_v2_envelopes' differs only in name: in db MESSAGING_V2_ENVELOPES_SEQUENCE_UNIQUE_INDEX_F -> in mapping MESSAGING_V2_ENVELOPES_SEQUENCE_UNIQUE
+18:41:47.603 [main] INFO  Exposed - Index on table 'messaging_v2_envelopes' differs only in name: in db IDX_MESSAGING_V2_ENVELOPE_MESSAGE -> in mapping idx_messaging_v2_envelope_message
+18:41:47.603 [main] INFO  Exposed - Index on table 'messaging_v2_envelopes' differs only in name: in db IDX_MESSAGING_V2_INBOX_PENDING -> in mapping idx_messaging_v2_inbox_pending
+18:41:47.603 [main] INFO  Exposed - Index on table 'messaging_v2_envelopes' differs only in name: in db FK_MESSAGING_V2_ENVELOPES_MESSAGE_ID__ID_INDEX_F -> in mapping idx_messaging_v2_envelope_message
+18:41:47.603 [main] INFO  Exposed - Index on table 'messaging_v2_envelopes' differs only in name: in db UIDX_MESSAGING_V2_ENVELOPE_TARGET_INDEX_F -> in mapping uidx_messaging_v2_envelope_target
+18:41:47.603 [main] INFO  Exposed - Index on table 'service_messages' differs only in name: in db IDX_SERVICE_MESSAGES_SENDER_TIME -> in mapping idx_service_messages_sender_time
+18:41:47.603 [main] INFO  Exposed - Index on table 'service_messages' differs only in name: in db IDX_SERVICE_MESSAGES_CHAT_TIME -> in mapping idx_service_messages_chat_time
+18:41:47.603 [main] INFO  Exposed - Index on table 'service_message_reactions' differs only in name: in db IDX_SERVICE_REACTIONS_MESSAGE -> in mapping idx_service_reactions_message
+18:41:47.603 [main] INFO  Exposed - Index on table 'service_message_reactions' differs only in name: in db FK_SERVICE_MESSAGE_REACTIONS_MESSAGE_ID__ID_INDEX_9 -> in mapping idx_service_reactions_message
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'GROUP_AUDIT_LOGS':
+		Index 'FK_GROUP_AUDIT_LOGS_ACTOR_ID__ID_INDEX_6' for 'GROUP_AUDIT_LOGS' on columns com.maodouchat.server.db.GroupAuditLogs.actor_id
+		Index 'FK_GROUP_AUDIT_LOGS_CHAT_ID__ID_INDEX_6' for 'GROUP_AUDIT_LOGS' on columns com.maodouchat.server.db.GroupAuditLogs.chat_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'CHAT_PARTICIPANTS':
+		Index 'FK_CHAT_PARTICIPANTS_CHAT_ID__ID_INDEX_1' for 'CHAT_PARTICIPANTS' on columns com.maodouchat.server.db.ChatParticipants.chat_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'BLOCKED_USERS':
+		Index 'FK_BLOCKED_USERS_BLOCKER_ID__ID_INDEX_C' for 'BLOCKED_USERS' on columns com.maodouchat.server.db.BlockedUsers.blocker_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'POST_COMMENTS':
+		Index 'FK_POST_COMMENTS_POST_ID__ID_INDEX_6' for 'POST_COMMENTS' on columns com.maodouchat.server.db.PostComments.post_id
+		Index 'FK_POST_COMMENTS_AUTHOR_ID__ID_INDEX_6' for 'POST_COMMENTS' on columns com.maodouchat.server.db.PostComments.author_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'REPORTS':
+		Index 'FK_REPORTS_REPORTER_ID__ID_INDEX_6' for 'REPORTS' on columns com.maodouchat.server.db.Reports.reporter_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'COMMENT_LIKES':
+		Index 'FK_COMMENT_LIKES_USER_ID__ID_INDEX_A' for 'COMMENT_LIKES' on columns com.maodouchat.server.db.CommentLikes.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'SIGNAL_KEYS':
+		Index 'FK_SIGNAL_KEYS_USER_ID__ID_INDEX_A' for 'SIGNAL_KEYS' on columns com.maodouchat.server.db.SignalKeys.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'SIGNALING_WATERMARKS':
+		Index 'FK_SIGNALING_WATERMARKS_FROM_USER_ID__ID_INDEX_D' for 'SIGNALING_WATERMARKS' on columns com.maodouchat.server.db.SignalingWatermarks.from_user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'FRIENDSHIPS':
+		Index 'FK_FRIENDSHIPS_USER_LOW_ID__ID_INDEX_D' for 'FRIENDSHIPS' on columns com.maodouchat.server.db.Friendships.user_low_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'DEVICE_EVENT_SEQUENCES':
+		Index 'FK_DEVICE_EVENT_SEQUENCES_USER_ID__ID_INDEX_1' for 'DEVICE_EVENT_SEQUENCES' on columns com.maodouchat.server.db.DeviceEventSequences.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'SIGNALING_MESSAGES':
+		Index 'FK_SIGNALING_MESSAGES_TO_USER_ID__ID_INDEX_3' for 'SIGNALING_MESSAGES' on columns com.maodouchat.server.db.SignalingMessages.to_user_id
+		Index 'FK_SIGNALING_MESSAGES_FROM_USER_ID__ID_INDEX_3' for 'SIGNALING_MESSAGES' on columns com.maodouchat.server.db.SignalingMessages.from_user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'SERVICE_MESSAGE_REACTIONS':
+		Index 'FK_SERVICE_MESSAGE_REACTIONS_BOT_USER_ID__ID_INDEX_9' for 'SERVICE_MESSAGE_REACTIONS' on columns com.maodouchat.server.db.ServiceMessageReactions.bot_user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'POST_LIKES':
+		Index 'FK_POST_LIKES_USER_ID__ID_INDEX_C' for 'POST_LIKES' on columns com.maodouchat.server.db.PostLikes.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'CHAT_FOLDERS':
+		Index 'FK_CHAT_FOLDERS_USER_ID__ID_INDEX_1' for 'CHAT_FOLDERS' on columns com.maodouchat.server.db.ChatFolders.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'ENCRYPTED_ATTACHMENTS':
+		Index 'FK_ENCRYPTED_ATTACHMENTS_UPLOADER_ID__ID_INDEX_3' for 'ENCRYPTED_ATTACHMENTS' on columns com.maodouchat.server.db.EncryptedAttachments.uploader_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'POSTS':
+		Index 'FK_POSTS_AUTHOR_ID__ID_INDEX_4' for 'POSTS' on columns com.maodouchat.server.db.Posts.author_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'ANNOUNCEMENT_ACKS':
+		Index 'FK_ANNOUNCEMENT_ACKS_ANNOUNCEMENT_ID__ID_INDEX_E' for 'ANNOUNCEMENT_ACKS' on columns com.maodouchat.server.db.AnnouncementAcks.announcement_id
+		Index 'FK_ANNOUNCEMENT_ACKS_USER_ID__ID_INDEX_E' for 'ANNOUNCEMENT_ACKS' on columns com.maodouchat.server.db.AnnouncementAcks.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'STAR_MESSAGES':
+		Index 'FK_STAR_MESSAGES_USER_ID__ID_INDEX_D' for 'STAR_MESSAGES' on columns com.maodouchat.server.db.StarMessages.user_id
+		Index 'FK_STAR_MESSAGES_MESSAGE_ID__ID_INDEX_D' for 'STAR_MESSAGES' on columns com.maodouchat.server.db.StarMessages.message_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'PINNED_MESSAGES':
+		Index 'FK_PINNED_MESSAGES_PINNED_BY__ID_INDEX_9' for 'PINNED_MESSAGES' on columns com.maodouchat.server.db.PinnedMessages.pinned_by
+		Index 'FK_PINNED_MESSAGES_CHAT_ID__ID_INDEX_9' for 'PINNED_MESSAGES' on columns com.maodouchat.server.db.PinnedMessages.chat_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'FRIEND_REQUESTS':
+		Index 'FK_FRIEND_REQUESTS_TO_USER_ID__ID_INDEX_5' for 'FRIEND_REQUESTS' on columns com.maodouchat.server.db.FriendRequests.to_user_id
+		Index 'FK_FRIEND_REQUESTS_FROM_USER_ID__ID_INDEX_5' for 'FRIEND_REQUESTS' on columns com.maodouchat.server.db.FriendRequests.from_user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'MESSAGING_V2_MESSAGES':
+		Index 'FK_MESSAGING_V2_MESSAGES_CONVERSATION_ID__ID_INDEX_F' for 'MESSAGING_V2_MESSAGES' on columns com.maodouchat.server.db.MessagingV2Messages.conversation_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'GROUP_INVITATIONS':
+		Index 'FK_GROUP_INVITATIONS_CHAT_ID__ID_INDEX_D' for 'GROUP_INVITATIONS' on columns com.maodouchat.server.db.GroupInvitations.chat_id
+		Index 'FK_GROUP_INVITATIONS_INVITER_ID__ID_INDEX_D' for 'GROUP_INVITATIONS' on columns com.maodouchat.server.db.GroupInvitations.inviter_id
+		Index 'FK_GROUP_INVITATIONS_USER_ID__ID_INDEX_D' for 'GROUP_INVITATIONS' on columns com.maodouchat.server.db.GroupInvitations.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'CHAT_USER_SETTINGS':
+		Index 'FK_CHAT_USER_SETTINGS_USER_ID__ID_INDEX_5' for 'CHAT_USER_SETTINGS' on columns com.maodouchat.server.db.ChatUserSettings.user_id
+		Index 'FK_CHAT_USER_SETTINGS_CHAT_ID__ID_INDEX_5' for 'CHAT_USER_SETTINGS' on columns com.maodouchat.server.db.ChatUserSettings.chat_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'RISK_EVENTS':
+		Index 'FK_RISK_EVENTS_USER_ID__ID_INDEX_F' for 'RISK_EVENTS' on columns com.maodouchat.server.db.RiskEvents.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'USER_TAG_ASSIGNMENTS':
+		Index 'FK_USER_TAG_ASSIGNMENTS_TAG_ID__ID_INDEX_D' for 'USER_TAG_ASSIGNMENTS' on columns com.maodouchat.server.db.UserTagAssignments.tag_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'MESSAGING_V2_ENVELOPES':
+		Index 'FK_MESSAGING_V2_ENVELOPES_RECIPIENT_USER_ID__ID_INDEX_F' for 'MESSAGING_V2_ENVELOPES' on columns com.maodouchat.server.db.MessagingV2Envelopes.recipient_user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'AI_AUDIT_LOGS':
+		Index 'FK_AI_AUDIT_LOGS_USER_ID__ID_INDEX_8' for 'AI_AUDIT_LOGS' on columns com.maodouchat.server.db.AiAuditLogs.user_id
+18:41:47.603 [main] WARN  Exposed - Indices exist in database and not mapped in code on class 'SERVICE_MESSAGES':
+		Index 'FK_SERVICE_MESSAGES_SENDER_ID__ID_INDEX_E' for 'SERVICE_MESSAGES' on columns com.maodouchat.server.db.ServiceMessages.sender_id
+		Index 'FK_SERVICE_MESSAGES_CHAT_ID__ID_INDEX_E' for 'SERVICE_MESSAGES' on columns com.maodouchat.server.db.ServiceMessages.chat_id
+18:41:47.604 [main] INFO  Exposed - Checking mapping consistence took 10ms
+18:41:52.007 [main] INFO  ktor.application - Autoreload is disabled because the development mode is off.
+18:41:52.473 [main] INFO  ktor.application - Application started in 0.475 seconds.
+18:41:52.578 [DefaultDispatcher-worker-2] INFO  ktor.application - Responding at http://127.0.0.1:18087

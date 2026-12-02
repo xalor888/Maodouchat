@@ -36,6 +36,20 @@ fun GroupProfileRepository.updateAnnouncement(
     it[Chats.groupAnnouncement] = announcement
 }
 
+fun GroupProfileRepository.updateMemberLimit(
+    chatId: String,
+    actorId: String,
+    memberLimit: Int,
+    requireBotDeliverable: Boolean = false,
+): GroupMemberMutationResult = updateAdminField(
+    chatId = chatId,
+    actorId = actorId,
+    requireBotDeliverable = requireBotDeliverable,
+    auditAction = "MEMBER_LIMIT_UPDATED",
+) {
+    it[Chats.memberLimit] = memberLimit
+}
+
 internal fun GroupProfileRepository.updateAdminField(
     chatId: String,
     actorId: String,

@@ -26,6 +26,7 @@ object RuntimeConfigService {
     const val KEY_GLOBAL_BANNER = "global_banner"
     const val KEY_INVITE_ONLY_HINT = "invite_only_hint"
     const val KEY_MAX_GROUP_SIZE = "max_group_size"
+    const val MAX_GROUP_MEMBERS_HARD_CAP = 500
     const val KEY_SEALED_SENDER_ENABLED = "sealed_sender_enabled"
     const val KEY_ALLOW_BOTS = "allow_bots"
     const val KEY_FORCE_E2EE_BANNER = "force_e2ee_banner"
@@ -169,6 +170,10 @@ object RuntimeConfigService {
 
     fun getInt(key: String, default: Int): Int =
         get(key).toIntOrNull() ?: default
+
+    /** Effective group member ceiling (runtime setting, hard-capped). */
+    fun effectiveGroupMaxMembers(): Int =
+        getInt(KEY_MAX_GROUP_SIZE, 200).coerceIn(2, MAX_GROUP_MEMBERS_HARD_CAP)
 
     fun getLong(key: String, default: Long): Long =
         get(key).toLongOrNull() ?: default

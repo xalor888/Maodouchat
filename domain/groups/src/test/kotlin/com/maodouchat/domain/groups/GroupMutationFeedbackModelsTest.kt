@@ -50,7 +50,7 @@ class GroupMutationFeedbackModelsTest {
 
     @Test
     fun `action enum covers group management operations`() {
-        assertEquals(13, GroupMutationAction.entries.size)
+        assertEquals(15, GroupMutationAction.entries.size)
         assertEquals(5, GroupMutationFeedbackKind.entries.size)
     }
 }

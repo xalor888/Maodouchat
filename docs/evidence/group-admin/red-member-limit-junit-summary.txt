@@ -1,0 +1,5 @@
+testsuite=com.maodouchat.server.GroupMemberLimitRouteTest tests=3 failures=2 errors=0
+testcase=join by invite token also respects the per group limit()
+failure=org.opentest4j.AssertionFailedError: expected: <409 Conflict> but was: <200 OK>
+testcase=member limit endpoint enforces owner admin and range then caps invites()
+failure=org.opentest4j.AssertionFailedError: expected: <409 Conflict> but was: <200 OK>

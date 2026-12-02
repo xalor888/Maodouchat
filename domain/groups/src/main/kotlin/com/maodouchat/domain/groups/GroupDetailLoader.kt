@@ -98,6 +98,8 @@ class GroupDetailLoader(
                                 groupAnnouncement = chat?.groupAnnouncement.orEmpty(),
                                 groupAvatar = chat?.groupAvatar,
                                 memberRevision = chat?.memberRevision ?: 0,
+                                memberLimit = chat?.memberLimit,
+                                memberLimitDefault = chat?.memberLimitDefault,
                                 members = members,
                                 candidates = candidates,
                                 senderKeyStatus = senderKeyStatus,

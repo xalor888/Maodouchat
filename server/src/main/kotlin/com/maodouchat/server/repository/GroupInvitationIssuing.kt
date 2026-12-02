@@ -46,7 +46,7 @@ fun GroupInvitationRepository.inviteMembers(
         inviteByUser[userId]?.get(GroupInvitations.status)?.let { it != STATUS_PENDING } == true
     }
     val toCreate = newIds.filterNot(inviteByUser::containsKey)
-    val boundedMaxMembers = maxMembers.coerceAtLeast(0)
+    val boundedMaxMembers = effectiveGroupMemberLimit(chat, maxMembers)
     val pendingCount = GroupInvitations.selectAll().where {
         (GroupInvitations.chatId eq chatId) and
             (GroupInvitations.status eq STATUS_PENDING)

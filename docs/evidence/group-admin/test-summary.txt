@@ -1,0 +1,27 @@
+TEST SUMMARY (2026-12-02)
+code_commit=ca38d8112 (final docs-only commit 1646f2771)
+api_rerun_head=ca38d8112; code unchanged between the two commits
+
+server full: suites=364 tests=1601 failures=0 errors=0 skipped=0
+  log: server-full-green.log
+
+server route targeted: suites=2 tests=6 failures=0 errors=0 skipped=0
+  log: green-server-route-tests.log
+
+app unit: suites=296 tests=5361 failures=0 errors=0 skipped=0
+  GroupAdminSettingsUiTest: tests=6 failures=0
+  GroupMutationMessageMappingFuzzTest: tests=3 failures=0
+  log: app-unit-green.log
+
+domain groups targeted: suites=115 tests=641 failures=0 errors=0 skipped=0
+  log: domain-groups-green.log
+
+domain conversation targeted: tests=15 failures=0 errors=0
+  log: domain-conversation-green.log
+
+domain messaging full: suites=881 tests=4955 failures=0 errors=0 skipped=0
+  log: domain-messaging-green.log
+
+static caps/parity: see static-checks.txt
+lint: app-lint-green.log; check-lint-active.py OK
+live HTTP: checks=64 failures=0; see api-transcript.txt

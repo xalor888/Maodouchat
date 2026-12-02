@@ -6,9 +6,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun GroupEditScreen(
     onBack: () -> Unit,
+    onDissolved: () -> Unit,
     viewModel: GroupDetailViewModel = viewModel()
 ) {
-    com.maodouchat.ui.screen.chatdetail.group.GroupEditScreen(onBack = onBack, viewModel = viewModel)
+    com.maodouchat.ui.screen.chatdetail.group.GroupEditScreen(
+        onBack = onBack,
+        onDissolved = onDissolved,
+        viewModel = viewModel,
+    )
 }
 
 @Composable

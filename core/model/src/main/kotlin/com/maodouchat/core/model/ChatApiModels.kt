@@ -73,7 +73,11 @@ data class ChatDto(
     val archived: Boolean = false,
     val markedUnread: Boolean = false,
     val settingsUpdatedAt: Long = 0,
-    val disappearingMessageSeconds: Int = 0
+    val disappearingMessageSeconds: Int = 0,
+    /** 每群独立成员上限；null = 使用全局 max_group_size。 */
+    val memberLimit: Int? = null,
+    /** 全局 max_group_size（只读，用于「默认」展示与输入边界）。 */
+    val memberLimitDefault: Int? = null
 ) {
     val isChannel: Boolean get() = chatType == "CHANNEL"
     val isSecret: Boolean get() = chatType == "SECRET"

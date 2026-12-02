@@ -260,6 +260,34 @@ class ChatListMutationCoordinator(
         }
     }
 
+    /** server-side group dissolve already deleted the conversation; drop it locally without a second DELETE. */
+    fun forgetDissolvedChat(chatId: String) {
+        val deleteOwnerUserId = ownerUserId()
+        val cleanupSession = cleanupSessionFor(deleteOwnerUserId)
+        if (!hasSession() || deleteOwnerUserId.isBlank()) {
+            showError(sessionExpiredText())
+            return
+        }
+        if (isDeletingChat(chatId)) return
+        addDeletingChat(chatId)
+        scope.launch {
+            try {
+                if (!sessionMayContinue(deleteOwnerUserId)) return@launch
+                updateChats { chats -> chats.filterNot { it.id == chatId } }
+                deletedChatIds.add(chatId)
+                withContext(ioDispatcher + NonCancellable) {
+                    cleanupLocalChat(chatId, cleanupSession)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                logWarning("forgetDissolvedChat cleanup failed", error)
+            } finally {
+                removeDeletingChat(chatId)
+            }
+        }
+    }
+
     fun startSecretChatWithPeer(peerId: String) {
         if (peerId.isBlank()) return
         if (!secretChatFeatureEnabled()) {

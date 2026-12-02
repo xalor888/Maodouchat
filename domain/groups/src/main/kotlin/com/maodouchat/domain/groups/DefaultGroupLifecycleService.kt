@@ -101,6 +101,14 @@ class DefaultGroupLifecycleService(
         return commit
     }
 
+    override suspend fun updateMemberLimit(chatId: String, memberLimit: Int): GroupMutationCommit {
+        val commit = coordinator.mutate(chatId, rotateSenderKey = false) { token ->
+            gateway.updateGroupMemberLimit(token, chatId, memberLimit).getOrThrow()
+        }
+        applyCommitToStore(chatId, commit)
+        return commit
+    }
+
     override suspend fun leaveGroup(chatId: String): GroupMutationCommit {
         val commit = coordinator.mutate(chatId, rotateSenderKey = true) { token ->
             gateway.deleteChat(token, chatId).getOrThrow()
@@ -111,7 +119,7 @@ class DefaultGroupLifecycleService(
 
     override suspend fun dissolveGroup(chatId: String): GroupMutationCommit {
         val commit = coordinator.mutate(chatId, rotateSenderKey = false) { token ->
-            gateway.deleteChat(token, chatId).getOrThrow()
+            gateway.dissolveGroup(token, chatId).getOrThrow()
         }
         membershipStore?.invalidate(chatId)
         return commit

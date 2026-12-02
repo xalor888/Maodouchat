@@ -252,6 +252,22 @@ class ChatGroupRevisionHandlerTest {
     }
 
     @Test
+    fun dissolvedGroupClearsStateAndCleansUp() = runTest(dispatcher) {
+        val backend = FakeBackend()
+        val h = Harness(backend)
+        h.handler.handleGroupRevisionChanged(event(reason = "GROUP_DISSOLVED"))
+        assertNull(h.state.chat)
+        assertFalse(h.state.chatIsGroup)
+        assertTrue(h.state.messages.isEmpty())
+        assertEquals("LEFT_GROUP_KEY_CLEARED", h.state.groupEncryptionWarning)
+        assertEquals(1, h.clearTypingCalls)
+        assertEquals(1, backend.tombstoneCalls)
+        assertEquals(1, backend.deleteConversationCalls)
+        assertEquals(0, h.reloadCalls)
+        assertTrue(h.refreshedRoles.isEmpty())
+    }
+
+    @Test
     fun removedFromGroupCleanupFailureWarnsButStillClears() = runTest(dispatcher) {
         val backend = FakeBackend(failTombstone = true)
         val h = Harness(backend)

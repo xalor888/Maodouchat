@@ -41,6 +41,8 @@ class GroupMutationControllerTest {
             { _, _, _, _ -> GroupMutationCommit() }
         var updateMyNicknameFn: suspend (String, String) -> GroupMutationCommit =
             { _, _ -> GroupMutationCommit() }
+        var updateMemberLimitFn: suspend (String, Int) -> GroupMutationCommit =
+            { _, _ -> GroupMutationCommit() }
         var addMembersFn: suspend (String, List<String>) -> GroupMutationCommit =
             { _, _ -> GroupMutationCommit() }
         var removeMemberFn: suspend (String, String) -> GroupMutationCommit =
@@ -57,6 +59,8 @@ class GroupMutationControllerTest {
             { _, _ -> GroupMutationCommit() }
         var uploadAvatarFn: suspend (String, String) -> Result<String> =
             { _, _ -> Result.success("https://avatar/new") }
+        var dissolveGroupFn: suspend (String) -> GroupMutationCommit =
+            { _ -> GroupMutationCommit() }
 
         override suspend fun addMembers(chatId: String, userIds: List<String>): GroupMutationCommit {
             calls += "addMembers:$userIds"
@@ -108,8 +112,16 @@ class GroupMutationControllerTest {
             return updateMyNicknameFn(chatId, nickname)
         }
 
+        override suspend fun updateMemberLimit(chatId: String, memberLimit: Int): GroupMutationCommit {
+            calls += "updateMemberLimit:$memberLimit"
+            return updateMemberLimitFn(chatId, memberLimit)
+        }
+
         override suspend fun leaveGroup(chatId: String) = GroupMutationCommit()
-        override suspend fun dissolveGroup(chatId: String) = GroupMutationCommit()
+        override suspend fun dissolveGroup(chatId: String): GroupMutationCommit {
+            calls += "dissolveGroup"
+            return dissolveGroupFn(chatId)
+        }
         override suspend fun fetchGroupDetails(chatId: String) = Result.success(null)
         override suspend fun fetchGroupMembers(chatId: String) = Result.success(emptyList<GroupMemberDto>())
         override suspend fun fetchCandidates(
@@ -363,5 +375,81 @@ class GroupMutationControllerTest {
         assertTrue(h.encodeCalls.isEmpty())
         assertTrue(h.service.calls.isEmpty())
         assertFalse(h.live.isUploadingAvatar)
+    }
+
+    @Test
+    fun `dissolveGroup by non-owner is a no-op`() = runTest(dispatcher) {
+        val h = harness(initial = GroupDetailUiState(myRole = "ADMIN"))
+
+        h.controller.dissolveGroup()
+        awaitQuiescence()
+
+        assertTrue(h.service.calls.isEmpty())
+        assertFalse(h.live.dissolved)
+    }
+
+    @Test
+    fun `owner dissolve marks dissolved without reloading deleted group`() = runTest(dispatcher) {
+        val h = harness(initial = GroupDetailUiState(myRole = "OWNER"))
+
+        h.controller.dissolveGroup()
+        awaitQuiescence()
+
+        assertEquals(listOf("dissolveGroup"), h.service.calls)
+        assertEquals("[DISSOLVE_SUCCESS]", h.live.message)
+        assertTrue(h.live.dissolved)
+        assertNull(h.committed, "dissolved group must not trigger a reload of the deleted chat")
+        assertFalse(h.live.isUpdating)
+        assertNull(h.pendingRetry)
+    }
+
+    @Test
+    fun `member limit success refreshes state and reloads group`() = runTest(dispatcher) {
+        val h = harness(initial = GroupDetailUiState(myRole = "OWNER", memberLimitDefault = 200))
+        h.service.updateMemberLimitFn = { _, _ ->
+            GroupMutationCommit(refreshedChat = ChatDto(id = "c1", memberLimit = 33, memberLimitDefault = 200))
+        }
+
+        h.controller.updateMemberLimit(33)
+        awaitQuiescence()
+
+        assertEquals(listOf("updateMemberLimit:33"), h.service.calls)
+        assertEquals(33, h.live.memberLimit)
+        assertEquals("[MEMBER_LIMIT_UPDATED]", h.live.message)
+        assertEquals("[MEMBER_LIMIT_UPDATED]", h.committed)
+        assertFalse(h.live.isUpdating)
+    }
+
+    @Test
+    fun `member limit out of range is rejected locally`() = runTest(dispatcher) {
+        val h = harness(initial = GroupDetailUiState(myRole = "OWNER", memberLimitDefault = 50))
+
+        h.controller.updateMemberLimit(51)
+        awaitQuiescence()
+
+        assertTrue(h.service.calls.isEmpty())
+        assertEquals("[MEMBER_LIMIT_INVALID]", h.live.message)
+        assertEquals(GroupMutationFeedbackKind.ERROR_FATAL, h.live.feedback?.kind)
+        assertFalse(h.live.isUpdating)
+    }
+
+    @Test
+    fun `member limit permission failure is localized instead of leaking server code`() = runTest(dispatcher) {
+        val h = harness(initial = GroupDetailUiState(myRole = "ADMIN", memberLimitDefault = 200))
+        h.service.updateMemberLimitFn = { _, _ ->
+            throw ApiException(
+                kind = ApiFailureKind.HTTP,
+                statusCode = 403,
+                serverMessage = "当前角色无权执行该操作",
+                serverCode = "GROUP_PERMISSION_DENIED",
+            )
+        }
+
+        h.controller.updateMemberLimit(20)
+        awaitQuiescence()
+
+        assertEquals("[MEMBER_LIMIT_NO_PERMISSION]", h.live.message)
+        assertEquals("[MEMBER_LIMIT_NO_PERMISSION]", h.live.feedback?.detail)
+        assertEquals("GROUP_PERMISSION_DENIED", h.live.feedback?.serverCode)
     }
 }

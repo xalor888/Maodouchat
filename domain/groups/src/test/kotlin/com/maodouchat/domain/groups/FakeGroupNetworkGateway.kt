@@ -18,6 +18,8 @@ internal class FakeGroupNetworkGateway : GroupNetworkGateway {
     var muteAllMembers: (suspend (String, String, Long) -> Result<Unit>)? = null
     var renameGroup: (suspend (String, String, String) -> Result<Unit>)? = null
     var updateGroupAnnouncement: (suspend (String, String, String) -> Result<Unit>)? = null
+    var updateGroupMemberLimit: (suspend (String, String, Int) -> Result<Unit>)? = null
+    var dissolveGroup: (suspend (String, String) -> Result<Unit>)? = null
     var uploadGroupAvatar: (suspend (String, String, String) -> Result<String>)? = null
     var updateGroupNickname: (suspend (String, String, String) -> Result<Unit>)? = null
     var deleteChat: (suspend (String, String) -> Result<Unit>)? = null
@@ -58,6 +60,12 @@ internal class FakeGroupNetworkGateway : GroupNetworkGateway {
 
     override suspend fun updateGroupAnnouncement(token: String, chatId: String, announcement: String): Result<Unit> =
         updateGroupAnnouncement?.invoke(token, chatId, announcement) ?: unexpected("updateGroupAnnouncement")
+
+    override suspend fun updateGroupMemberLimit(token: String, chatId: String, memberLimit: Int): Result<Unit> =
+        updateGroupMemberLimit?.invoke(token, chatId, memberLimit) ?: unexpected("updateGroupMemberLimit")
+
+    override suspend fun dissolveGroup(token: String, chatId: String): Result<Unit> =
+        dissolveGroup?.invoke(token, chatId) ?: unexpected("dissolveGroup")
 
     override suspend fun uploadGroupAvatar(token: String, chatId: String, base64Data: String): Result<String> =
         uploadGroupAvatar?.invoke(token, chatId, base64Data) ?: unexpected("uploadGroupAvatar")

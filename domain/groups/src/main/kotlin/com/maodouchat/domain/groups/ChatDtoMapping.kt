@@ -18,5 +18,7 @@ fun ChatDto.toDomainChat(): Chat = Chat(
     groupAnnouncement = groupAnnouncement,
     groupAvatar = groupAvatar,
     memberRevision = memberRevision,
-    disappearingMessageSeconds = disappearingMessageSeconds
+    disappearingMessageSeconds = disappearingMessageSeconds,
+    memberLimit = memberLimit,
+    memberLimitDefault = memberLimitDefault
 )

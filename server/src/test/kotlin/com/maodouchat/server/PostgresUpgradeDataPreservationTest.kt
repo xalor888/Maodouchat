@@ -235,7 +235,7 @@ class PostgresUpgradeDataPreservationTest {
         assertNotNull(epochBeforeV4, "基线 schema 应已含 epoch 列（v4 是 IF NOT EXISTS 幂等补列）")
 
         // ── 3. 按生产启动路径升级 ──
-        assertEquals(listOf(4, 5, 6, 7), runDatabaseMigrations(), "带数据旧库只应补 v4、v5、v6、v7")
+        assertEquals(listOf(4, 5, 6, 7, 8), runDatabaseMigrations(), "带数据旧库只应补 v4、v5、v6、v7、v8")
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
 
         // ── 4. 数据存活：行数一项都不能少，也不许多 ──

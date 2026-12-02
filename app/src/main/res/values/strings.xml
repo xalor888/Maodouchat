@@ -2932,4 +2932,24 @@
     <string name="secret_code_launcher_restored">已恢复桌面入口</string>
     <string name="telecom_account_label">毛豆聊天通话</string>
     <string name="telecom_unknown_caller">未知来电</string>
+    <!-- 群治理：解散群与每群独立成员上限 -->
+    <string name="group_member_limit">成员上限</string>
+    <string name="group_member_limit_value">%1$d 人（默认 %2$d 人）</string>
+    <string name="group_member_limit_default_value">默认（%1$d 人）</string>
+    <string name="group_member_limit_hint">范围 %1$d–%2$d 人，仅群主或管理员可修改</string>
+    <string name="group_member_limit_dialog_title">设置成员上限</string>
+    <string name="group_member_limit_input_label">成员上限（人）</string>
+    <string name="group_member_limit_updated">成员上限已更新</string>
+    <string name="group_member_limit_invalid">成员上限需在 %1$d–%2$d 人之间</string>
+    <string name="group_member_limit_no_permission">只有群主或管理员可以修改成员上限</string>
+    <string name="group_member_limit_failed">成员上限修改失败，请稍后重试</string>
+    <string name="group_dissolve">解散群聊</string>
+    <string name="group_dissolve_title">解散群聊？</string>
+    <string name="group_dissolve_message">解散后，本群及全部聊天记录会永久删除，所有成员都将被移出，此操作不可恢复。</string>
+    <string name="group_dissolve_confirm_action">确认解散</string>
+    <string name="group_dissolve_success">群聊已解散</string>
+    <string name="group_dissolve_failed">解散群聊失败，请稍后重试</string>
+    <string name="group_dissolve_not_owner">只有群主可以解散群聊</string>
+    <string name="group_dissolve_confirmation_required">需要二次确认才能解散群聊</string>
+    <string name="group_danger_zone">危险操作</string>
 </resources>

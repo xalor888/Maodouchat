@@ -1,7 +1,7 @@
 // Fuzz / random-oracle tests for groupMutationMessageResId (checklist line 931,
 // 232nd block). Test-only, zero production changes. Oracle is the hand-written
 // enum -> R.string table read from the production file; the pinned test nails
-// all entries so a swapped resource shows up even if the random draw misses it.
+// all 48 entries so a swapped resource shows up even if the random draw misses it.
 package com.maodouchat.ui.screen.chatdetail
 
 import com.maodouchat.R
@@ -52,6 +52,14 @@ private fun mutationResIdOracle232(message: GroupMutationMessage): Int = when (m
     GroupMutationMessage.ERROR_NICKNAME_TOO_LONG -> R.string.group_error_nickname_too_long
     GroupMutationMessage.ERROR_TITLE_TOO_LONG -> R.string.group_error_title_too_long
     GroupMutationMessage.ERROR_CONFLICT -> R.string.group_error_conflict
+    GroupMutationMessage.DISSOLVE_SUCCESS -> R.string.group_dissolve_success
+    GroupMutationMessage.DISSOLVE_FAILED -> R.string.group_dissolve_failed
+    GroupMutationMessage.DISSOLVE_NOT_OWNER -> R.string.group_dissolve_not_owner
+    GroupMutationMessage.DISSOLVE_CONFIRMATION_REQUIRED -> R.string.group_dissolve_confirmation_required
+    GroupMutationMessage.MEMBER_LIMIT_UPDATED -> R.string.group_member_limit_updated
+    GroupMutationMessage.MEMBER_LIMIT_INVALID -> R.string.group_member_limit_invalid
+    GroupMutationMessage.MEMBER_LIMIT_NO_PERMISSION -> R.string.group_member_limit_no_permission
+    GroupMutationMessage.MEMBER_LIMIT_FAILED -> R.string.group_member_limit_failed
 }
 
 class GroupMutationMessageMappingFuzzTest {
@@ -68,7 +76,7 @@ class GroupMutationMessageMappingFuzzTest {
 
     @Test
     fun pinnedAllEntries() {
-        assertEquals(40, GroupMutationMessage.entries.size)
+        assertEquals(48, GroupMutationMessage.entries.size)
         assertEquals(R.string.chat_group_name_updated, groupMutationMessageResId(GroupMutationMessage.GROUP_NAME_UPDATED))
         assertEquals(R.string.group_detail_announcement_cleared, groupMutationMessageResId(GroupMutationMessage.ANNOUNCEMENT_CLEARED))
         assertEquals(R.string.chat_group_announcement_updated, groupMutationMessageResId(GroupMutationMessage.ANNOUNCEMENT_UPDATED))
@@ -109,12 +117,20 @@ class GroupMutationMessageMappingFuzzTest {
         assertEquals(R.string.group_error_nickname_too_long, groupMutationMessageResId(GroupMutationMessage.ERROR_NICKNAME_TOO_LONG))
         assertEquals(R.string.group_error_title_too_long, groupMutationMessageResId(GroupMutationMessage.ERROR_TITLE_TOO_LONG))
         assertEquals(R.string.group_error_conflict, groupMutationMessageResId(GroupMutationMessage.ERROR_CONFLICT))
+        assertEquals(R.string.group_dissolve_success, groupMutationMessageResId(GroupMutationMessage.DISSOLVE_SUCCESS))
+        assertEquals(R.string.group_dissolve_failed, groupMutationMessageResId(GroupMutationMessage.DISSOLVE_FAILED))
+        assertEquals(R.string.group_dissolve_not_owner, groupMutationMessageResId(GroupMutationMessage.DISSOLVE_NOT_OWNER))
+        assertEquals(R.string.group_dissolve_confirmation_required, groupMutationMessageResId(GroupMutationMessage.DISSOLVE_CONFIRMATION_REQUIRED))
+        assertEquals(R.string.group_member_limit_updated, groupMutationMessageResId(GroupMutationMessage.MEMBER_LIMIT_UPDATED))
+        assertEquals(R.string.group_member_limit_invalid, groupMutationMessageResId(GroupMutationMessage.MEMBER_LIMIT_INVALID))
+        assertEquals(R.string.group_member_limit_no_permission, groupMutationMessageResId(GroupMutationMessage.MEMBER_LIMIT_NO_PERMISSION))
+        assertEquals(R.string.group_member_limit_failed, groupMutationMessageResId(GroupMutationMessage.MEMBER_LIMIT_FAILED))
     }
 
     @Test
     fun distinctAndNonZeroResIds() {
         val ids = GroupMutationMessage.entries.map { groupMutationMessageResId(it) }
-        assertEquals(40, ids.toSet().size)
+        assertEquals(48, ids.toSet().size)
         assertTrue(ids.all { it != 0 })
     }
 }

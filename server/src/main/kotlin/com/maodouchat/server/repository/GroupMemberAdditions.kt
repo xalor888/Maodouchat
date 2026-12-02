@@ -36,7 +36,7 @@ fun GroupMembershipRepository.addMembers(
     }
     val existingIds = participants.mapTo(linkedSetOf()) { it[ChatParticipants.userId] }
     val addedIds = requestedIds.filterNot(existingIds::contains)
-    val boundedLimit = maxMembers.coerceAtLeast(0)
+    val boundedLimit = effectiveGroupMemberLimit(chat, maxMembers)
     if (existingIds.size > boundedLimit || addedIds.size > boundedLimit - existingIds.size) {
         return@transaction AddGroupMembersResult(GroupMemberMutationResult.MEMBER_LIMIT_EXCEEDED)
     }
@@ -110,7 +110,7 @@ fun GroupMembershipRepository.addOwnedBot(
     if (participants.any { it[ChatParticipants.userId] == botId }) {
         return@transaction AddOwnedBotResult.ALREADY_MEMBER
     }
-    if (participants.size >= maxMembers.coerceAtLeast(1)) {
+    if (participants.size >= effectiveGroupMemberLimit(chat, maxMembers).coerceAtLeast(1)) {
         return@transaction AddOwnedBotResult.MEMBER_LIMIT_EXCEEDED
     }
     ChatParticipants.insert {

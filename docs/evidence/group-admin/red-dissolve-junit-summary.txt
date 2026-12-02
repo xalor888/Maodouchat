@@ -1,0 +1,3 @@
+testsuite=com.maodouchat.server.GroupDissolveRouteTest tests=3 failures=1 errors=0
+testcase=owner can dissolve a group with members and everyone loses access()
+failure=org.opentest4j.AssertionFailedError: expected: <400 Bad Request> but was: <200 OK>

@@ -316,6 +316,10 @@ private fun gilProd208c(c: GilCase208c): String {
             throw NotImplementedError("unused")
         override suspend fun updateGroupAnnouncement(token: String, chatId: String, announcement: String): Result<Unit> =
             throw NotImplementedError("unused")
+        override suspend fun updateGroupMemberLimit(token: String, chatId: String, memberLimit: Int): Result<Unit> =
+            throw NotImplementedError("unused")
+        override suspend fun dissolveGroup(token: String, chatId: String): Result<Unit> =
+            throw NotImplementedError("unused")
         override suspend fun uploadGroupAvatar(token: String, chatId: String, base64Data: String): Result<String> =
             throw NotImplementedError("unused")
         override suspend fun updateGroupNickname(token: String, chatId: String, nickname: String): Result<Unit> =

@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.domain.groups.GroupAnnouncementPolicy
+import com.maodouchat.domain.groups.GroupMemberLimitPolicy
 import com.maodouchat.domain.groups.GroupNamePolicy
 import com.maodouchat.domain.groups.GroupNicknamePolicy
 import com.maodouchat.ui.component.Avatar
@@ -62,6 +63,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 @SuppressLint("HardwareIds")
 fun GroupEditScreen(
     onBack: () -> Unit,
+    onDissolved: () -> Unit,
     viewModel: GroupDetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,6 +75,9 @@ fun GroupEditScreen(
     var lastSyncedAnnouncement by remember(chatId) { mutableStateOf(state.groupAnnouncement) }
     var lastSyncedNickname by remember(chatId) { mutableStateOf(state.myNickname) }
     var showAvatarFull by remember { mutableStateOf(false) }
+    var showMemberLimitDialog by rememberSaveable(chatId) { mutableStateOf(false) }
+    var showDissolveDialog by rememberSaveable(chatId) { mutableStateOf(false) }
+    val defaultMemberLimit = state.memberLimitDefault ?: GroupMemberLimitPolicy.HARD_MAX
     val context = LocalContext.current
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(viewModel::uploadGroupAvatar)
@@ -105,7 +110,30 @@ fun GroupEditScreen(
             .fillMaxSize()
             .secretPageBlindWatermark(secretPagePayload)
     ) {
+        GroupDissolveCompletionEffect(state.dissolved, onDissolved)
         GroupDetailFeedbackDialog(state, viewModel)
+        if (showMemberLimitDialog) {
+            GroupMemberLimitDialog(
+                currentLimit = state.memberLimit,
+                defaultLimit = defaultMemberLimit,
+                saving = state.isUpdating,
+                onDismiss = { showMemberLimitDialog = false },
+                onSave = { limit ->
+                    showMemberLimitDialog = false
+                    viewModel.updateMemberLimit(limit)
+                },
+            )
+        }
+        if (showDissolveDialog) {
+            GroupDissolveConfirmDialog(
+                saving = state.isUpdating,
+                onDismiss = { showDissolveDialog = false },
+                onConfirm = {
+                    showDissolveDialog = false
+                    viewModel.dissolveGroup()
+                },
+            )
+        }
         if (showAvatarFull && !state.groupAvatar.isNullOrBlank()) {
             GroupAvatarPreview(
                 avatarUrl = state.groupAvatar.orEmpty(),
@@ -182,6 +210,17 @@ fun GroupEditScreen(
                             EmptyRow(stringResource(R.string.group_detail_read_only_hint))
                         }
                     }
+                    if (!state.isChannel) {
+                        item(key = "edit_member_limit", contentType = "setting") {
+                            GroupMemberLimitRow(
+                                memberLimit = state.memberLimit,
+                                defaultLimit = defaultMemberLimit,
+                                canManage = state.canManageGroup,
+                                enabled = !state.isUpdating,
+                                onClick = { showMemberLimitDialog = true },
+                            )
+                        }
+                    }
                     item(key = "edit_nickname", contentType = "setting") {
                         SettingTextFieldRow(
                             label = stringResource(R.string.group_detail_my_nickname),
@@ -191,6 +230,17 @@ fun GroupEditScreen(
                             onSave = { viewModel.setMyNickname(nicknameDraft) },
                             saveEnabled = nicknameDraft.trim() != state.myNickname
                         )
+                    }
+                    if (state.isOwner && !state.isChannel) {
+                        item(key = "edit_danger_title", contentType = "section_header") {
+                            SectionTitle(stringResource(R.string.group_danger_zone))
+                        }
+                        item(key = "edit_dissolve", contentType = "setting") {
+                            GroupDissolveRow(
+                                enabled = !state.isUpdating,
+                                onClick = { showDissolveDialog = true },
+                            )
+                        }
                     }
                     item(key = "edit_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl)) }
                 }

@@ -73,6 +73,8 @@ fun ConversationQueryRepository.listForUser(userId: String): List<ChatResponse> 
             markedUnread = settings?.get(ChatUserSettings.markedUnread) ?: false,
             settingsUpdatedAt = settings?.get(ChatUserSettings.updatedAt) ?: 0L,
             disappearingMessageSeconds = effectiveTimer(chat),
+            memberLimit = chat[Chats.memberLimit],
+            memberLimitDefault = com.maodouchat.server.service.RuntimeConfigService.effectiveGroupMaxMembers(),
         )
     }.sortedByDescending(ChatResponse::lastMessageTime)
 }
