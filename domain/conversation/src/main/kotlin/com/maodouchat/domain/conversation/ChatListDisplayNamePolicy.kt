@@ -11,11 +11,12 @@ object ChatListDisplayNamePolicy {
         channelDefault: String,
         groupDefault: String,
         unknownLabel: String,
+        ownerUserId: String? = null,
     ): String {
         val raw = when {
             chat.isChannel -> chat.groupName?.takeIf(String::isNotBlank) ?: channelDefault
             chat.isGroup -> chat.groupName?.takeIf(String::isNotBlank) ?: groupDefault
-            else -> chat.participants.firstOrNull()?.displayName?.takeIf(String::isNotBlank) ?: unknownLabel
+            else -> ChatPeerPolicy.peer(chat, ownerUserId)?.displayName?.takeIf(String::isNotBlank) ?: unknownLabel
         }
         return if (isSecret || chat.isSecret) SecretChatDisplayPolicy.mosaicDisplayName(raw) else raw
     }
