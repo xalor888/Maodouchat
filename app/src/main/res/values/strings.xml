@@ -1898,10 +1898,11 @@
     <string name="ai_privacy_global_disabled_hint">关闭后聊天内 AI 功能不可用</string>
     <string name="ai_privacy_local_consent">本机 AI 授权</string>
     <string name="ai_privacy_local_consent_hint">关闭后，下次使用 AI 前会重新确认数据处理方式</string>
-    <string name="ai_privacy_recent_calls">最近 AI 调用</string>
-    <string name="ai_privacy_audit_hint">仅记录功能、状态、模型和输入规模，不保存聊天明文</string>
+    <string name="ai_privacy_recent_calls">AI 调用记录（不可用）</string>
+    <string name="ai_privacy_audit_hint">当前版本不保存也不展示 AI 调用记录；此前的服务端审计接口已下线</string>
+    <string name="ai_privacy_history_unavailable_short">不可用</string>
     <string name="ai_privacy_loading">正在加载</string>
-    <string name="ai_privacy_empty">暂无 AI 调用记录</string>
+    <string name="ai_privacy_empty">当前版本没有可展示的 AI 调用记录</string>
     <string name="ai_privacy_audit_search_hint">搜索功能、状态、模型或错误</string>
     <string name="ai_privacy_audit_search_empty">没有匹配的 AI 调用记录</string>
     <string name="ai_privacy_input_chars">%1$d 字符</string>

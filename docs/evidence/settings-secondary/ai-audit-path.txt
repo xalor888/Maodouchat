@@ -1,0 +1,8 @@
+$ rg -n "auditLogs = emptyList" app/src/main/java/com/maodouchat/ui/screen/settings/SettingsAiPrivacySyncCluster.kt
+56:                    auditLogs = emptyList(),
+
+$ rg -n "/api/ai/audit" server/src/test/kotlin/com/maodouchat/server/MinimalRouteTest.kt
+1238:            "/api/ai/audit",
+
+$ rg -n "/api/ai/audit" server/src/main
+(no route in server main)

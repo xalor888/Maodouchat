@@ -1920,10 +1920,11 @@
     <string name="ai_privacy_global_disabled_hint">Chat AI features are unavailable when this is off</string>
     <string name="ai_privacy_local_consent">AI consent on this device</string>
     <string name="ai_privacy_local_consent_hint">When off, you will be asked to review data processing again before the next AI request</string>
-    <string name="ai_privacy_recent_calls">Recent AI requests</string>
-    <string name="ai_privacy_audit_hint">Records feature, status, model, and input size without storing chat plaintext</string>
+    <string name="ai_privacy_recent_calls">AI request history (unavailable)</string>
+    <string name="ai_privacy_audit_hint">This build neither stores nor displays AI request history; the former server audit endpoint has been removed</string>
+    <string name="ai_privacy_history_unavailable_short">Unavailable</string>
     <string name="ai_privacy_loading">Loading</string>
-    <string name="ai_privacy_empty">No AI request history</string>
+    <string name="ai_privacy_empty">This build has no AI request history to display</string>
     <string name="ai_privacy_audit_search_hint">Search feature, status, model or error</string>
     <string name="ai_privacy_audit_search_empty">No matching AI request history</string>
     <string name="ai_privacy_input_chars" tools:ignore="PluralsCandidate">%1$d characters</string>
