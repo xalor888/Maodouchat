@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -127,7 +126,6 @@ internal fun ChatDetailVoiceAndSendBar(
     Column(horizontalAlignment = Alignment.End) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
                 .height(if (isRecording) 20.dp else 0.dp)
         ) {
             if (isRecording) {
