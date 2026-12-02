@@ -51,6 +51,7 @@ import com.maodouchat.ui.theme.MotionSettings
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.core.model.UserFacingErrorPolicy
 
 @SuppressLint("LocalContextGetResourceValueCall") // 资源字符串在回调内读取，非组合作用域；lint 无法区分（同 ChatDetailRoute）
 @Composable
@@ -191,7 +192,10 @@ internal fun BoxScope.ChatDetailTimelineSection(
     if (!state.isLoading && state.messages.isEmpty() && state.initialLoadError != null) {
         EmptyState(
             title = stringResource(R.string.chat_load_failed_title),
-            subtitle = state.initialLoadError,
+            subtitle = UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                state.initialLoadError,
+                stringResource(R.string.error_operation_failed)
+            ),
             type = EmptyStateType.NETWORK_ERROR,
             actionText = stringResource(R.string.chat_load_failed_retry),
             onAction = { viewModel.reloadChat() },

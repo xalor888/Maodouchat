@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.maodouchat.R
 import com.maodouchat.network.ApiConfig
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.flow.collectLatest
 // B5 新增（仅追加）：平板双栏布局
 import androidx.compose.material3.AlertDialog
@@ -218,7 +219,7 @@ fun MaodouchatNavGraph(
                 is Outcome.Failed ->
                     Toast.makeText(
                         context,
-                        outcome.message?.takeIf { it.isNotBlank() } ?: createChatFailedMsg,
+                        UserFacingErrorPolicy.sanitizeDisplayedCopy(outcome.message, createChatFailedMsg),
                         Toast.LENGTH_SHORT
                     ).show()
             }

@@ -81,7 +81,10 @@ class GroupChainViewModel(application: Application, savedStateHandle: SavedState
             if (!resp.ok) {
                 _uiState.value = _uiState.value.copy(
                     loading = false,
-                    error = resp.errorText ?: text(R.string.group_play_load_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        text(R.string.group_play_load_failed)
+                    )
                 )
                 return@launch
             }
@@ -122,7 +125,10 @@ class GroupChainViewModel(application: Application, savedStateHandle: SavedState
             if (!resp.ok) {
                 _uiState.value = _uiState.value.copy(
                     creating = false,
-                    error = resp.errorText ?: text(R.string.group_play_create_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        text(R.string.group_play_create_failed)
+                    )
                 )
             } else {
                 _uiState.value = _uiState.value.copy(creating = false, title = "", topic = "")
@@ -135,7 +141,12 @@ class GroupChainViewModel(application: Application, savedStateHandle: SavedState
         viewModelScope.launch {
             val resp = GroupPlayHttp.get(authToken(), "/api/chains/$chainId")
             if (!resp.ok) {
-                _uiState.value = _uiState.value.copy(error = resp.errorText ?: text(R.string.group_play_chain_not_found))
+                _uiState.value = _uiState.value.copy(
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        text(R.string.group_play_chain_not_found)
+                    )
+                )
                 return@launch
             }
             val detail = GroupPlayJsonPolicy.parseChainDetail(resp.body)
@@ -181,7 +192,10 @@ class GroupChainViewModel(application: Application, savedStateHandle: SavedState
             } else {
                 _uiState.value = _uiState.value.copy(
                     detail = detail.copy(submitting = false),
-                    error = resp.errorText ?: text(R.string.group_play_chain_entry_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        text(R.string.group_play_chain_entry_failed)
+                    )
                 )
             }
         }
@@ -254,7 +268,16 @@ fun GroupChainScreen(
         }
 
         state.error?.takeIf { state.chains.isNotEmpty() }?.let { err ->
-            item { Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            item {
+                Text(
+                    com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        err,
+                        stringResource(R.string.error_operation_failed)
+                    ),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         items(state.chains, key = { it.id }) { chain ->

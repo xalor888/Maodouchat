@@ -1,5 +1,7 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import com.maodouchat.core.model.UserFacingErrorPolicy
+
 /**
  * 出错提示只给用户能理解的一句话，绝不把 `Throwable.message` 原样贴到横幅上。
  *
@@ -9,16 +11,4 @@ package com.maodouchat.ui.screen.chatdetail
  * D2 的教训：内部码直出会与同一屏的其它提示互相矛盾。
  */
 internal fun userFacingErrorCopy(error: Throwable, fallback: String): String =
-    error.message?.trim()?.takeIf { isHumanCopy(it) } ?: fallback
-
-/**
- * 有的人话（含中文、不带原始报文）可以留在提示里；内部码、模型接口 JSON、
- * 开发环境泄漏的异常细节一律换成兜底文案。
- */
-private fun isHumanCopy(text: String): Boolean =
-    text.length <= 160 &&
-        text.any { it in '\u4E00'..'\u9FFF' } &&
-        !text.contains("Exception") &&
-        !text.startsWith("服务器内部错误:") &&
-        !text.contains('{') &&
-        !text.contains('}')
+    UserFacingErrorPolicy.resolve(error, fallback)

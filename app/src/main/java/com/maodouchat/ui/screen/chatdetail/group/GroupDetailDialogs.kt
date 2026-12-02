@@ -34,6 +34,7 @@ import com.maodouchat.domain.groups.groupMutePresetLabelKind
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.groups.GroupDetailUiState
 import com.maodouchat.domain.groups.OwnedBotUi
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
@@ -57,7 +58,11 @@ fun GroupAvatarPreview(avatarUrl: String, groupName: String, onDismiss: () -> Un
 
 @Composable
 fun GroupDetailFeedbackDialog(state: GroupDetailUiState, viewModel: GroupDetailViewModel) {
-    val body = state.message ?: return
+    val originalBody = state.message ?: return
+    val fallbackBody = stringResource(
+        if (state.feedback == null) R.string.group_detail_notice else R.string.error_operation_failed
+    )
+    val body = UserFacingErrorPolicy.sanitizeDisplayedCopy(originalBody, fallbackBody)
     val feedback = state.feedback
     val isError = feedback != null && feedback.kind != GroupMutationFeedbackKind.SUCCESS
     val showSecondaryDismiss = isError && (feedback.canRetry || feedback.shouldReload)

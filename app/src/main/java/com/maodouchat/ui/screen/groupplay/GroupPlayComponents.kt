@@ -229,6 +229,10 @@ internal fun GroupPlayErrorState(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val displayMessage = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+        message,
+        stringResource(R.string.error_operation_failed)
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -238,7 +242,7 @@ internal fun GroupPlayErrorState(
         Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
         Spacer(Modifier.height(MaodouDesign.Spacing.sm))
         Text(
-            message,
+            displayMessage,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center

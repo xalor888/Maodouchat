@@ -79,7 +79,10 @@ class GroupCheckinViewModel(application: Application, savedStateHandle: SavedSta
             if (!meResp.ok || !rankResp.ok) {
                 _uiState.value = _uiState.value.copy(
                     loading = false,
-                    error = meResp.errorText ?: rankResp.errorText ?: localizedString(R.string.group_play_load_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        meResp.errorText ?: rankResp.errorText,
+                        localizedString(R.string.group_play_load_failed)
+                    )
                 )
                 return@launch
             }
@@ -109,7 +112,10 @@ class GroupCheckinViewModel(application: Application, savedStateHandle: SavedSta
             if (!resp.ok) {
                 _uiState.value = _uiState.value.copy(
                     checking = false,
-                    error = resp.errorText ?: localizedString(R.string.group_play_checkin_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        localizedString(R.string.group_play_checkin_failed)
+                    )
                 )
             } else {
                 _uiState.value = _uiState.value.copy(checking = false)

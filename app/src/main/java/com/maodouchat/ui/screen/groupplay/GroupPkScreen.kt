@@ -82,7 +82,10 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
             if (!resp.ok) {
                 _uiState.value = _uiState.value.copy(
                     loading = false,
-                    error = resp.errorText ?: localizedString(R.string.group_play_load_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        localizedString(R.string.group_play_load_failed)
+                    )
                 )
                 return@launch
             }
@@ -126,7 +129,10 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
             if (!resp.ok) {
                 _uiState.value = _uiState.value.copy(
                     creating = false,
-                    error = resp.errorText ?: localizedString(R.string.group_play_create_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        localizedString(R.string.group_play_create_failed)
+                    )
                 )
             } else {
                 _uiState.value = _uiState.value.copy(creating = false, leftTitle = "", rightTitle = "")
@@ -147,7 +153,10 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
                 refresh()
             } else {
                 _uiState.value = _uiState.value.copy(
-                    error = resp.errorText ?: localizedString(R.string.group_play_vote_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        localizedString(R.string.group_play_vote_failed)
+                    )
                 )
             }
         }
@@ -167,7 +176,10 @@ class GroupPkViewModel(application: Application, savedStateHandle: SavedStateHan
                 refresh()
             } else {
                 _uiState.value = _uiState.value.copy(
-                    error = resp.errorText ?: localizedString(R.string.group_play_close_failed),
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        localizedString(R.string.group_play_close_failed)
+                    ),
                 )
             }
         }

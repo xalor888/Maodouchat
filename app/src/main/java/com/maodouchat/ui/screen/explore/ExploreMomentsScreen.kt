@@ -145,7 +145,10 @@ fun MomentsScreen(
                 MaodouEmptyState(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     title = stringResource(R.string.explore_posts_load_failed),
-                    message = loadError,
+                    message = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        loadError,
+                        stringResource(R.string.explore_posts_load_failed)
+                    ),
                     icon = { ExploreEmptyStateIcon(EmptyStateType.NETWORK_ERROR) },
                     action = {
                         MaodouButton(onClick = { viewModel.refresh() }, style = MaodouButtonStyle.Tonal) {

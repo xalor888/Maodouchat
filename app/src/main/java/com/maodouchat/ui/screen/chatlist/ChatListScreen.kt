@@ -118,7 +118,7 @@ fun ChatListScreen(
 
     LaunchedEffect(state.errorMessage) {
         val msg = state.errorMessage ?: return@LaunchedEffect
-        snackbar.showSnackbar(msg)
+        snackbar.showSnackbar(com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(msg, context.getString(com.maodouchat.R.string.chat_refresh_failed_cached)))
         viewModel.clearError()
     }
 

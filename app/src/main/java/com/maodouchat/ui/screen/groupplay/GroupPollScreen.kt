@@ -98,7 +98,10 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
             if (!resp.ok) {
                 _uiState.value = _uiState.value.copy(
                     loading = false,
-                    error = resp.errorText ?: localizedString(R.string.group_play_load_failed)
+                error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                    resp.errorText,
+                    localizedString(R.string.group_play_load_failed)
+                )
                 )
                 return@launch
             }
@@ -165,7 +168,10 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
                 val serverError = GroupPlayErrorPolicy.serverErrorText(fail)
                 _uiState.value = _uiState.value.copy(
                     creating = false,
-                    error = serverError ?: localizedString(R.string.group_play_create_failed)
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        serverError,
+                        localizedString(R.string.group_play_create_failed)
+                    )
                 )
             } else {
                 val share = GroupPollPolicy.formatPollShare(pollId, question, options, s.multi)
@@ -197,7 +203,12 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
             } else {
                 val fail = result.exceptionOrNull()?.message.orEmpty()
                 val serverError = GroupPlayErrorPolicy.serverErrorText(fail)
-                _uiState.value = _uiState.value.copy(error = serverError ?: localizedString(R.string.group_play_vote_failed))
+                _uiState.value = _uiState.value.copy(
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        serverError,
+                        localizedString(R.string.group_play_vote_failed)
+                    )
+                )
             }
         }
     }
@@ -216,7 +227,10 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
                 refresh()
             } else {
                 _uiState.value = _uiState.value.copy(
-                    error = resp.errorText ?: localizedString(R.string.group_play_close_failed),
+                    error = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        resp.errorText,
+                        localizedString(R.string.group_play_close_failed)
+                    ),
                 )
             }
         }
