@@ -94,4 +94,37 @@ class CallErrorMessagesTest {
             }
         }
     }
+
+    /**
+     * 控制器 catch 分支把 `e.message` 直接塞进格式化模板
+     * （`call_initialization_failed` / `call_answer_failed` / `call_group_start_failed` /
+     * `call_handle_signaling_failed` / `call_webrtc_download_failed`）。
+     * 这条路径绕开了 `failureReason`，所以 `text()` 自己也要拒收技术串。
+     */
+    @Test
+    fun formattedDetailTemplatesNeverRenderRawThrowableText() {
+        val socket = "failed to connect to /10.0.2.2 (port 8080) after 10000ms"
+        listOf(
+            R.string.call_initialization_failed,
+            R.string.call_answer_failed,
+            R.string.call_group_start_failed,
+            R.string.call_handle_signaling_failed,
+        ).forEach { id ->
+            val copy = messages.text(id, socket)
+            assertFalse(copy.contains("10.0.2.2"), "raw host leaked via $id: $copy")
+            assertFalse(copy.contains("failed to connect"), "raw English leaked via $id: $copy")
+        }
+        val setup = messages.text(R.string.call_initialization_failed, "peer connection unavailable")
+        assertFalse(setup.contains("peer connection"), "raw WebRTC token leaked: $setup")
+    }
+
+    @Test
+    fun formattedDetailTemplatesKeepLocalizedHumanCopy() {
+        val human = app.getString(R.string.call_setup_failed)
+        assertEquals(
+            app.getString(R.string.call_initialization_failed, human),
+            messages.text(R.string.call_initialization_failed, human),
+        )
+    }
+
 }

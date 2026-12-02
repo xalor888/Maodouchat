@@ -15,7 +15,56 @@ import com.maodouchat.domain.calls.SignalingException
 internal class CallErrorMessages(application: Application) {
     private val app = application
 
-    fun text(id: Int, vararg args: Any): String = app.getString(id, *args)
+    /**
+     * 受控文案出口：带 `%1$s` 的通话模板（初始化/接听/群发起/信令处理/组件下载）会把
+     * 控制器的 `e.message` 当参数传入。这里统一把「不是本应用资源文案」的参数
+     * 换成 `call_setup_failed`，避免原始 Throwable 文本经模板直出。
+     */
+    fun text(id: Int, vararg args: Any): String {
+        val safeArgs = if (id in DETAIL_TEMPLATE_IDS) {
+            args.map { arg -> sanitizeFormatArgument(arg) }.toTypedArray()
+        } else {
+            args
+        }
+        return app.getString(id, *safeArgs)
+    }
+
+    private fun sanitizeFormatArgument(arg: Any): Any {
+        val raw = arg as? String ?: return arg
+        if (isLocalizedCopy(raw)) return raw
+        return literalFailureReason(raw)
+    }
+
+    /**
+     * 只放行「来自本应用 strings.xml 的文案」：含中文，或与当前 locale 下
+     * 本类会产出的几条固定文案完全相等。系统异常串（英文 socket/类名/内部 token）一律不放行。
+     */
+    private fun isLocalizedCopy(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return false
+        if (trimmed.any { it in '\u4E00'..'\u9FFF' }) return true
+        return LOCALIZED_COPY_IDS.any { id -> app.getString(id) == trimmed }
+    }
+
+    private companion object {
+        /** 带 `%1$s` 且参数来自 `Throwable.message` 的模板。 */
+        val DETAIL_TEMPLATE_IDS = listOf(
+            R.string.call_initialization_failed,
+            R.string.call_answer_failed,
+            R.string.call_group_start_failed,
+            R.string.call_handle_signaling_failed,
+            R.string.call_webrtc_download_failed,
+        )
+
+        /** 控制器作为模板参数传入的合法本应用文案。 */
+        val LOCALIZED_COPY_IDS = listOf(
+            R.string.call_network_error,
+            R.string.call_setup_failed,
+            R.string.call_microphone_permission_required,
+            R.string.call_camera_permission_required,
+            R.string.call_unknown_error,
+        )
+    }
 
     fun failureReason(error: Throwable): String =
         when {
