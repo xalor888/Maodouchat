@@ -1,0 +1,9 @@
+$ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+$ ./gradlew --offline :app:testDebugUnitTest
+
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 7m 22s
+55 actionable tasks: 1 executed, 54 up-to-date
+
+# JUnit XML aggregate (app/build/test-results/testDebugUnitTest)
+files=293 tests=5352 failures=0 skipped=0
