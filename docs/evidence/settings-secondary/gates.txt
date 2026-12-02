@@ -1,0 +1,6 @@
+$ python3 /tmp/md/check_caps.py .
+entries=54 mismatches=0
+
+$ python3 scripts/check-string-parity.py
+zh=2747 en=2747 only_zh=0 only_en=0
+string name parity OK

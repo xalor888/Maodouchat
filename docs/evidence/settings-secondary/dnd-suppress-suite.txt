@@ -1,0 +1,104 @@
+> Task :core:serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:messaging:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:conversation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:realtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:session:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:crypto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:contacts:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:conversation:processResources NO-SOURCE
+> Task :core:session:processResources NO-SOURCE
+> Task :domain:contacts:processResources NO-SOURCE
+> Task :core:crypto:processResources NO-SOURCE
+> Task :core:realtime:processResources NO-SOURCE
+> Task :domain:messaging:processResources NO-SOURCE
+> Task :domain:conversation:processTestResources NO-SOURCE
+> Task :core:model:compileKotlin UP-TO-DATE
+> Task :core:serialization:compileKotlin UP-TO-DATE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:serialization:compileJava NO-SOURCE
+> Task :core:serialization:processResources NO-SOURCE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:serialization:classes UP-TO-DATE
+> Task :core:model:jar UP-TO-DATE
+> Task :core:serialization:jar UP-TO-DATE
+> Task :core:session:compileKotlin UP-TO-DATE
+> Task :core:crypto:compileKotlin UP-TO-DATE
+> Task :core:crypto:compileJava NO-SOURCE
+> Task :core:session:compileJava NO-SOURCE
+> Task :core:session:classes UP-TO-DATE
+> Task :core:crypto:classes UP-TO-DATE
+> Task :core:session:jar UP-TO-DATE
+> Task :core:crypto:jar UP-TO-DATE
+> Task :core:realtime:compileKotlin UP-TO-DATE
+> Task :core:realtime:compileJava NO-SOURCE
+> Task :core:realtime:classes UP-TO-DATE
+> Task :core:realtime:jar UP-TO-DATE
+> Task :domain:contacts:compileKotlin UP-TO-DATE
+> Task :domain:contacts:compileJava NO-SOURCE
+> Task :domain:contacts:classes UP-TO-DATE
+> Task :domain:messaging:compileKotlin UP-TO-DATE
+> Task :domain:conversation:compileKotlin UP-TO-DATE
+> Task :domain:messaging:compileJava NO-SOURCE
+> Task :domain:conversation:compileJava NO-SOURCE
+> Task :domain:contacts:jar UP-TO-DATE
+> Task :domain:messaging:classes UP-TO-DATE
+> Task :domain:conversation:classes UP-TO-DATE
+> Task :domain:messaging:jar UP-TO-DATE
+> Task :domain:conversation:jar UP-TO-DATE
+
+> Task :domain:conversation:compileTestKotlin
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatGroupSecurityStateControllerTest.kt:62:43 Unnecessary safe call on a non-null receiver of type 'User'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatGroupSecurityStateControllerTest.kt:144:42 Unnecessary safe call on a non-null receiver of type 'User'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatGroupSecurityStateControllerTest.kt:422:43 Unnecessary safe call on a non-null receiver of type 'User'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatGroupSecurityStateControllerTest.kt:442:42 Unnecessary safe call on a non-null receiver of type 'User'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatGroupSecurityStateControllerTest.kt:522:46 Unnecessary safe call on a non-null receiver of type 'User'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatGroupSecurityStateControllerTest.kt:620:39 Unnecessary safe call on a non-null receiver of type 'User'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatListPreviewCoordinatorFuzzTest.kt:570:82 Elvis operator (?:) is redundant if the left operand is always null.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatListRealtimeProjectionFuzzTest.kt:628:76 Unnecessary non-null assertion (!!) on a non-null receiver of type 'AdminBroadcastProjection'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatListRemoteMergePolicyFuzzTest.kt:135:52 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Chat'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatListRemoteMergePolicyFuzzTest.kt:139:62 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Chat'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatListRemoteMergePolicyFuzzTest.kt:143:52 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Chat'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatListRemoteMergePolicyFuzzTest.kt:147:61 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Chat'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatListRemoteMergePolicyFuzzTest.kt:150:73 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Chat'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatSettingToggleControllerFuzzTest.kt:79:44 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Boolean'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatSettingToggleControllerFuzzTest.kt:105:40 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Long'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/ChatTimelineModelTest.kt:220:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/NavTargetsFuzzTest.kt:91:42 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/NavTargetsFuzzTest.kt:92:43 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/NotificationCenterOpenOutcomeTest.kt:12:43 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PinnedPreviewTest.kt:57:53 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PublishPostUseCaseModelsTest.kt:11:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PublishPostUseCaseModelsTest.kt:18:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PublishPostValidationPolicyFuzzTest.kt:248:20 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PublishPostValidationPolicyFuzzTest.kt:254:23 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushTransportModelsTest.kt:13:49 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushTransportModelsTest.kt:15:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushTransportModelsTest.kt:16:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushTransportModelsTest.kt:23:35 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushVerifyKeyPayloadTest.kt:42:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushVerifyKeyPayloadTest.kt:60:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushVerifyKeyPayloadTest.kt:63:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushWakePayloadPolicyTest.kt:22:41 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushWakePayloadPolicyTest.kt:31:30 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/PushWakePayloadPolicyTest.kt:40:30 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/SecretChatActivityHeartbeatPolicyTest.kt:155:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/SecretChatActivityHeartbeatPolicyTest.kt:159:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/SecretChatActivityHeartbeatPolicyTest.kt:160:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+
+> Task :domain:conversation:compileTestJava NO-SOURCE
+> Task :domain:conversation:testClasses UP-TO-DATE
+> Task :domain:conversation:test
+
+[Incubating] Problems report is available at: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 14s
+18 actionable tasks: 2 executed, 16 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html
