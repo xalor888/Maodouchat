@@ -172,6 +172,39 @@ private fun grpStateEnc210a(state: GroupDetailUiState, hasRetry: Boolean): Strin
 
 private fun grpText210a(msg: GroupMutationMessage): String = "T:" + msg.name
 
+// GroupMutationController.errorMessage 的纯镜像：先按 serverCode，再按反馈类型兜底。
+private fun grpErrorText210a(fb: GroupMutationFeedback, fallback: GroupMutationMessage): String =
+    when (fb.serverCode) {
+        "GROUP_PERMISSION_DENIED" -> grpText210a(GroupMutationMessage.ERROR_PERMISSION_DENIED)
+        "GROUP_ACTOR_NOT_MEMBER" -> grpText210a(GroupMutationMessage.ERROR_ACTOR_NOT_MEMBER)
+        "GROUP_TARGET_NOT_MEMBER", "GROUP_TARGET_DEACTIVATED" -> grpText210a(GroupMutationMessage.ERROR_TARGET_NOT_MEMBER)
+        "GROUP_OWNER_PROTECTED" -> grpText210a(GroupMutationMessage.ERROR_OWNER_PROTECTED)
+        "GROUP_ADMIN_PEER_PROTECTED" -> grpText210a(GroupMutationMessage.ERROR_ADMIN_PEER_PROTECTED)
+        "GROUP_MEMBER_BLOCKED" -> grpText210a(GroupMutationMessage.ERROR_MEMBER_BLOCKED)
+        "GROUP_USER_NOT_FOUND" -> grpText210a(GroupMutationMessage.ERROR_USER_NOT_FOUND)
+        "GROUP_MEMBER_LIMIT_EXCEEDED" -> grpText210a(GroupMutationMessage.ERROR_MEMBER_LIMIT)
+        "GROUP_OWNER_TRANSFER_REQUIRED" -> grpText210a(GroupMutationMessage.ERROR_OWNER_TRANSFER_REQUIRED)
+        "GROUP_SELF_ACTION_NOT_ALLOWED" -> grpText210a(GroupMutationMessage.ERROR_SELF_ACTION)
+        "GROUP_NOT_FOUND" -> grpText210a(GroupMutationMessage.ERROR_GROUP_NOT_FOUND)
+        "GROUP_ROLE_INVALID" -> grpText210a(GroupMutationMessage.ERROR_ROLE_INVALID)
+        "GROUP_NAME_INVALID" -> grpText210a(GroupMutationMessage.ERROR_NAME_INVALID)
+        "GROUP_ANNOUNCEMENT_TOO_LONG" -> grpText210a(GroupMutationMessage.ERROR_ANNOUNCEMENT_TOO_LONG)
+        "GROUP_MUTE_TOO_LONG" -> grpText210a(GroupMutationMessage.ERROR_MUTE_TOO_LONG)
+        "GROUP_AVATAR_INVALID" -> grpText210a(GroupMutationMessage.ERROR_AVATAR_INVALID)
+        "GROUP_AVATAR_RATE_LIMITED" -> grpText210a(GroupMutationMessage.ERROR_AVATAR_RATE_LIMITED)
+        "GROUP_MEMBERS_INVALID" -> grpText210a(GroupMutationMessage.ERROR_MEMBERS_INVALID)
+        "GROUP_MEMBERS_TOO_MANY" -> grpText210a(GroupMutationMessage.ERROR_MEMBERS_TOO_MANY)
+        "GROUP_NICKNAME_TOO_LONG" -> grpText210a(GroupMutationMessage.ERROR_NICKNAME_TOO_LONG)
+        "GROUP_TITLE_TOO_LONG" -> grpText210a(GroupMutationMessage.ERROR_TITLE_TOO_LONG)
+        else -> when (fb.kind) {
+            GroupMutationFeedbackKind.ERROR_PERMISSION -> grpText210a(GroupMutationMessage.ERROR_PERMISSION_DENIED)
+            GroupMutationFeedbackKind.ERROR_CONFLICT -> grpText210a(GroupMutationMessage.ERROR_CONFLICT)
+            GroupMutationFeedbackKind.ERROR_FATAL -> grpText210a(fallback)
+            GroupMutationFeedbackKind.ERROR_RETRYABLE -> fb.detail ?: grpText210a(fallback)
+            GroupMutationFeedbackKind.SUCCESS -> grpText210a(fallback)
+        }
+    }
+
 private sealed interface GrpSvcOut210a {
     data class Ok(val refreshed: ChatDto?) : GrpSvcOut210a
     data class Err(val err: GrpErr210a) : GrpSvcOut210a
@@ -258,7 +291,7 @@ private fun grpOracle210a(c: GrpCase210a): String {
                 updateState {
                     it.copy(
                         isUpdating = false,
-                        message = fb.detail ?: grpText210a(GroupMutationMessage.OPERATION_FAILED),
+                        message = grpErrorText210a(fb, GroupMutationMessage.OPERATION_FAILED),
                         feedback = fb,
                     )
                 }
@@ -372,7 +405,7 @@ private fun grpOracle210a(c: GrpCase210a): String {
                 updateState {
                     it.copy(
                         isUploadingAvatar = false,
-                        message = fb.detail ?: grpText210a(GroupMutationMessage.AVATAR_FAILED),
+                        message = grpErrorText210a(fb, GroupMutationMessage.AVATAR_FAILED),
                         feedback = fb,
                     )
                 }
@@ -390,7 +423,7 @@ private fun grpOracle210a(c: GrpCase210a): String {
                 updateState {
                     it.copy(
                         isUploadingAvatar = false,
-                        message = fb.detail ?: grpText210a(GroupMutationMessage.AVATAR_FAILED),
+                        message = grpErrorText210a(fb, GroupMutationMessage.AVATAR_FAILED),
                         feedback = fb,
                     )
                 }

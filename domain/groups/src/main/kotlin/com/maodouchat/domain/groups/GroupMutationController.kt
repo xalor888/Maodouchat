@@ -31,6 +31,28 @@ enum class GroupMutationMessage {
     IMAGE_PROCESS_FAILED,
     AVATAR_UPDATED,
     AVATAR_FAILED,
+    ERROR_PERMISSION_DENIED,
+    ERROR_ACTOR_NOT_MEMBER,
+    ERROR_TARGET_NOT_MEMBER,
+    ERROR_OWNER_PROTECTED,
+    ERROR_ADMIN_PEER_PROTECTED,
+    ERROR_MEMBER_BLOCKED,
+    ERROR_USER_NOT_FOUND,
+    ERROR_MEMBER_LIMIT,
+    ERROR_OWNER_TRANSFER_REQUIRED,
+    ERROR_SELF_ACTION,
+    ERROR_GROUP_NOT_FOUND,
+    ERROR_ROLE_INVALID,
+    ERROR_NAME_INVALID,
+    ERROR_ANNOUNCEMENT_TOO_LONG,
+    ERROR_MUTE_TOO_LONG,
+    ERROR_AVATAR_INVALID,
+    ERROR_AVATAR_RATE_LIMITED,
+    ERROR_MEMBERS_INVALID,
+    ERROR_MEMBERS_TOO_MANY,
+    ERROR_NICKNAME_TOO_LONG,
+    ERROR_TITLE_TOO_LONG,
+    ERROR_CONFLICT,
 }
 
 class GroupMutationController(
@@ -224,7 +246,7 @@ class GroupMutationController(
                         updateState {
                             it.copy(
                                 isUpdating = false,
-                                message = fb.detail ?: string(GroupMutationMessage.OPERATION_FAILED),
+                                message = errorMessage(fb, GroupMutationMessage.OPERATION_FAILED),
                                 feedback = fb
                             )
                         }
@@ -314,7 +336,7 @@ class GroupMutationController(
                         updateState {
                             it.copy(
                                 isUploadingAvatar = false,
-                                message = fb.detail ?: string(GroupMutationMessage.AVATAR_FAILED),
+                                message = errorMessage(fb, GroupMutationMessage.AVATAR_FAILED),
                                 feedback = fb
                             )
                         }
@@ -326,6 +348,43 @@ class GroupMutationController(
             }
         }
     }
+
+    /**
+     * Server details are Chinese and occasionally carry internal identifiers. Prefer a stable
+     * server code or the feedback class, and only fall back to the raw detail for transport
+     * failures (where it is the local exception text used by retry diagnostics).
+     */
+    private fun errorMessage(fb: GroupMutationFeedback, fallback: GroupMutationMessage): String =
+        when (fb.serverCode) {
+            "GROUP_PERMISSION_DENIED" -> string(GroupMutationMessage.ERROR_PERMISSION_DENIED)
+            "GROUP_ACTOR_NOT_MEMBER" -> string(GroupMutationMessage.ERROR_ACTOR_NOT_MEMBER)
+            "GROUP_TARGET_NOT_MEMBER", "GROUP_TARGET_DEACTIVATED" -> string(GroupMutationMessage.ERROR_TARGET_NOT_MEMBER)
+            "GROUP_OWNER_PROTECTED" -> string(GroupMutationMessage.ERROR_OWNER_PROTECTED)
+            "GROUP_ADMIN_PEER_PROTECTED" -> string(GroupMutationMessage.ERROR_ADMIN_PEER_PROTECTED)
+            "GROUP_MEMBER_BLOCKED" -> string(GroupMutationMessage.ERROR_MEMBER_BLOCKED)
+            "GROUP_USER_NOT_FOUND" -> string(GroupMutationMessage.ERROR_USER_NOT_FOUND)
+            "GROUP_MEMBER_LIMIT_EXCEEDED" -> string(GroupMutationMessage.ERROR_MEMBER_LIMIT)
+            "GROUP_OWNER_TRANSFER_REQUIRED" -> string(GroupMutationMessage.ERROR_OWNER_TRANSFER_REQUIRED)
+            "GROUP_SELF_ACTION_NOT_ALLOWED" -> string(GroupMutationMessage.ERROR_SELF_ACTION)
+            "GROUP_NOT_FOUND" -> string(GroupMutationMessage.ERROR_GROUP_NOT_FOUND)
+            "GROUP_ROLE_INVALID" -> string(GroupMutationMessage.ERROR_ROLE_INVALID)
+            "GROUP_NAME_INVALID" -> string(GroupMutationMessage.ERROR_NAME_INVALID)
+            "GROUP_ANNOUNCEMENT_TOO_LONG" -> string(GroupMutationMessage.ERROR_ANNOUNCEMENT_TOO_LONG)
+            "GROUP_MUTE_TOO_LONG" -> string(GroupMutationMessage.ERROR_MUTE_TOO_LONG)
+            "GROUP_AVATAR_INVALID" -> string(GroupMutationMessage.ERROR_AVATAR_INVALID)
+            "GROUP_AVATAR_RATE_LIMITED" -> string(GroupMutationMessage.ERROR_AVATAR_RATE_LIMITED)
+            "GROUP_MEMBERS_INVALID" -> string(GroupMutationMessage.ERROR_MEMBERS_INVALID)
+            "GROUP_MEMBERS_TOO_MANY" -> string(GroupMutationMessage.ERROR_MEMBERS_TOO_MANY)
+            "GROUP_NICKNAME_TOO_LONG" -> string(GroupMutationMessage.ERROR_NICKNAME_TOO_LONG)
+            "GROUP_TITLE_TOO_LONG" -> string(GroupMutationMessage.ERROR_TITLE_TOO_LONG)
+            else -> when (fb.kind) {
+                GroupMutationFeedbackKind.ERROR_PERMISSION -> string(GroupMutationMessage.ERROR_PERMISSION_DENIED)
+                GroupMutationFeedbackKind.ERROR_CONFLICT -> string(GroupMutationMessage.ERROR_CONFLICT)
+                GroupMutationFeedbackKind.ERROR_FATAL -> string(fallback)
+                GroupMutationFeedbackKind.ERROR_RETRYABLE -> fb.detail ?: string(fallback)
+                GroupMutationFeedbackKind.SUCCESS -> string(fallback)
+            }
+        }
 
     private fun string(message: GroupMutationMessage, vararg args: Any): String =
         text(message, args)

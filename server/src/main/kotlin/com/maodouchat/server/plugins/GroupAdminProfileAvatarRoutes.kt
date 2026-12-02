@@ -37,7 +37,10 @@ internal fun Route.configureGroupAdminProfileAvatarRoutes(
             val chatId = parseRawOrEmpty(call.parameters, "chatId")
             if (call.rejectIfSuspended(userRepo, userId)) return@post
             if (!avatarRateLimiter.acquire(userId, maxPerMinute = 10)) {
-                call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("头像操作过于频繁，请稍后再试"))
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("头像操作过于频繁，请稍后再试", code = "GROUP_AVATAR_RATE_LIMITED"),
+                )
                 return@post
             }
             if (!participantRepository.isOwnerOrAdmin(chatId, userId)) {
@@ -50,13 +53,16 @@ internal fun Route.configureGroupAdminProfileAvatarRoutes(
             val request = call.receiveBoundedText(MAX_UPLOAD_JSON_BODY_CHARS)
                 ?.let { parseJson<UploadAvatarRequest>(it) }
                 ?: run {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("头像参数无效"))
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("头像参数无效", code = "GROUP_AVATAR_INVALID"))
                     return@post
                 }
             val avatarUrl = try {
                 FileStorageService.saveGroupAvatar(request.base64Data, chatId)
             } catch (error: IllegalArgumentException) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse(error.message ?: "群头像无效"))
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse(error.message ?: "群头像无效", code = "GROUP_AVATAR_INVALID"),
+                )
                 return@post
             }
             var committed = false

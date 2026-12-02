@@ -37,13 +37,16 @@ internal fun Route.configureGroupInvitationMemberRoutes(
         if (requestedIds.isEmpty() || requestedIds.any(String::isBlank) ||
             requestedIds.distinct().size != requestedIds.size
         ) {
-            call.respond(HttpStatusCode.BadRequest, ErrorResponse("成员不能为空或重复"))
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("成员不能为空或重复", code = "GROUP_MEMBERS_INVALID"))
             return@post
         }
         val chatType = participantRepository.chatType(chatId)
         val memberCap = if (chatType == ChatType.CHANNEL) MAX_CHANNEL_SUBSCRIBERS else maxGroupMembers()
         if (requestedIds.size > memberCap) {
-            call.respond(HttpStatusCode.BadRequest, ErrorResponse("一次性添加成员不能超过 $memberCap 人"))
+            call.respond(
+                HttpStatusCode.BadRequest,
+                ErrorResponse("一次性添加成员不能超过 $memberCap 人", code = "GROUP_MEMBERS_TOO_MANY"),
+            )
             return@post
         }
         if (chatType == ChatType.CHANNEL) {

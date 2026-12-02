@@ -63,7 +63,10 @@ internal fun Route.configureGroupAdminProfileTextRoutes(
                 }
             val announcement = request.announcement.trim().takeIf(String::isNotEmpty)
             if ((announcement?.length ?: 0) > 1200) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("群公告不能超过 1200 字符"))
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("群公告不能超过 1200 字符", code = "GROUP_ANNOUNCEMENT_TOO_LONG"),
+                )
                 return@put
             }
             val result = profileRepository.updateAnnouncement(chatId, userId, announcement)
