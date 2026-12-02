@@ -209,6 +209,9 @@ abstract class ServerAuthzMatrixSupport {
     protected fun JsonObject.code(): String? = string("code")
 
     protected suspend fun HttpClient.expect(response: HttpResponse, expected: HttpStatusCode, label: String) {
-        assertEquals(expected, response.status, "$label => ${response.status} ${response.bodyAsText()}")
+        if (response.status != expected) {
+            val detail = runCatching { response.bodyAsText() }.getOrElse { "<binary body>" }
+            assertEquals(expected, response.status, "$label => ${response.status} $detail")
+        }
     }
 }

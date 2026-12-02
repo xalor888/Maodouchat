@@ -1,9 +1,23 @@
 package com.maodouchat.server
 
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.ChatParticipants
+import com.maodouchat.server.db.EncryptedAttachments
+import com.maodouchat.server.db.GroupAuditLogs
+import com.maodouchat.server.db.Users
+import com.maodouchat.server.repository.create
+import com.maodouchat.server.service.BlobStore
+import com.maodouchat.server.service.deleteGroupAvatarUrl
 import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -12,6 +26,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import java.security.MessageDigest
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -193,6 +208,33 @@ class ServerAuthzMatrixRouteTest : ServerAuthzMatrixSupport() {
         client.expect(client.getAuth("/api/chats/$chatId/members", outsider), HttpStatusCode.Forbidden, "非成员读成员列表")
         client.expect(client.get("/api/chats/$chatId/members"), HttpStatusCode.Unauthorized, "匿名读成员列表")
 
+        // 头像文件：成员可读，非成员 403，文件名与群不匹配 404，匿名 401
+        val avatarUpload = client.postJson(
+            "/api/chats/$chatId/avatar",
+            owner,
+            """{"base64Data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}""",
+        )
+        client.expect(avatarUpload, HttpStatusCode.OK, "群主上传合法头像")
+        val avatarUrl = bodyJson(avatarUpload.bodyAsText()).string("avatarUrl")!!
+        val avatarPath = java.net.URI(avatarUrl).path
+        val avatarFilename = avatarPath.substringAfterLast('/')
+        client.expect(client.getAuth(avatarPath, member), HttpStatusCode.OK, "成员读群头像文件")
+        client.expect(client.getAuth(avatarPath, outsider), HttpStatusCode.Forbidden, "非成员读群头像文件")
+        client.expect(client.getAuth(avatarPath, admin), HttpStatusCode.OK, "管理员读群头像文件")
+        client.expect(
+            client.getAuth("$avatarPath-copy", member),
+            HttpStatusCode.NotFound,
+            "头像文件名与群不匹配",
+        )
+        client.expect(
+            client.getAuth("/api/chats/$chatId/avatar/file/group_${chatId}_deadbeef.jpg", member),
+            HttpStatusCode.NotFound,
+            "伪造头像文件名",
+        )
+        client.expect(client.get(avatarPath), HttpStatusCode.Unauthorized, "匿名读群头像文件")
+        com.maodouchat.server.service.FileStorageService.deleteGroupAvatarUrl(avatarUrl, chatId)
+        assertTrue(avatarFilename.startsWith("group_"))
+
         suspendUser("u4")
         client.expect(
             client.putJson("/api/chats/$chatId/name", admin, """{"groupName":"Suspended Rename"}"""),
@@ -227,6 +269,17 @@ class ServerAuthzMatrixRouteTest : ServerAuthzMatrixSupport() {
             HttpStatusCode.OK,
             "管理员加人",
         )
+        // 群主拉黑 u6 后，管理员在另一个群加 u6 必须被拒绝（双向拉黑）
+        val blockGroup = seedGroup(listOf("u2", "u4"), name = "Blocked Add Matrix")
+        client.promoteToAdmin(owner, blockGroup, "u4")
+        client.expect(
+            client.postJson("/api/users/block/u6", owner, "{}"),
+            HttpStatusCode.OK,
+            "群主拉黑待入群用户",
+        )
+        val blockedAdd = client.postJson("/api/chats/$blockGroup/members", admin, """{"participantIds":["u6"]}""")
+        client.expect(blockedAdd, HttpStatusCode.Forbidden, "管理员加被拉黑用户")
+        assertEquals("GROUP_MEMBER_BLOCKED", bodyJson(blockedAdd.bodyAsText()).code())
 
         client.expect(
             client.deleteAuth("/api/chats/$chatId/members/u5", member),
@@ -604,6 +657,53 @@ class ServerAuthzMatrixRouteTest : ServerAuthzMatrixSupport() {
             HttpStatusCode.OK,
             "成员签到",
         )
+        // 打卡排行/我的打卡/投票同步：成员可读，非成员 403
+        client.expect(
+            client.getAuth("/api/chats/$chatId/checkins/rank", member),
+            HttpStatusCode.OK,
+            "成员读打卡排行",
+        )
+        client.expect(
+            client.getAuth("/api/chats/$chatId/checkins/rank", outsider),
+            HttpStatusCode.Forbidden,
+            "非成员读打卡排行",
+        )
+        client.expect(
+            client.getAuth("/api/chats/$chatId/checkins/me", outsider),
+            HttpStatusCode.Forbidden,
+            "非成员读我的打卡",
+        )
+        client.expect(
+            client.getAuth("/api/chats/$chatId/polls/sync", member),
+            HttpStatusCode.OK,
+            "成员读投票同步",
+        )
+        client.expect(
+            client.getAuth("/api/chats/$chatId/polls/sync", outsider),
+            HttpStatusCode.Forbidden,
+            "非成员读投票同步",
+        )
+        client.expect(
+            client.getAuth("/api/chains/$chainId", outsider),
+            HttpStatusCode.NotFound,
+            "非成员读接龙详情",
+        )
+        client.expect(
+            client.getAuth("/api/chains/$chainId", member),
+            HttpStatusCode.OK,
+            "成员读接龙详情",
+        )
+        val memberPollDetail = client.createPoll(member, chatId)
+        client.expect(
+            client.getAuth("/api/polls/$memberPollDetail", outsider),
+            HttpStatusCode.NotFound,
+            "非成员读投票详情",
+        )
+        client.expect(
+            client.getAuth("/api/polls/$memberPollDetail", member),
+            HttpStatusCode.OK,
+            "成员读投票详情",
+        )
 
         client.expect(
             client.postJson("/api/chats/$chatId/pk", outsider, """{"leftTitle":"L","rightTitle":"R"}"""),
@@ -842,6 +942,25 @@ class ServerAuthzMatrixRouteTest : ServerAuthzMatrixSupport() {
             "成员读密钥分发状态",
         )
 
+        // 频道：订阅者（普通群成员）也不得读管理员审计；频道主可读
+        val channelId = seedGroup(listOf("u2", "u4"), name = "Audit Channel", chatType = "CHANNEL")
+        client.promoteToAdmin(owner, channelId, "u4")
+        client.expect(
+            client.getAuth("/api/chats/$channelId/audit", member),
+            HttpStatusCode.Forbidden,
+            "频道订阅者读审计",
+        )
+        client.expect(
+            client.getAuth("/api/chats/$channelId/audit", admin),
+            HttpStatusCode.OK,
+            "频道管理员读审计",
+        )
+        client.expect(
+            client.getAuth("/api/chats/$channelId/audit", outsider),
+            HttpStatusCode.Forbidden,
+            "频道非成员读审计",
+        )
+
         client.expect(
             client.getAuth("/api/chats/$chatId", member),
             HttpStatusCode.OK,
@@ -939,5 +1058,259 @@ class ServerAuthzMatrixRouteTest : ServerAuthzMatrixSupport() {
             HttpStatusCode.Forbidden,
             "禁言成员发送 v2 消息",
         )
+    }
+
+    @Test
+    fun `dissolve owner only confirmation and cascade matrix`() = testApplication {
+        application { moduleUnderTest() }
+        val owner = client.login("alex@example.com")
+        val member = client.login("alice@example.com")
+        val outsider = client.login("bob@example.com")
+        val admin = client.login("elena@example.com")
+        val chatId = seedGroup(listOf("u2", "u4"), name = "Dissolve Matrix")
+        client.promoteToAdmin(owner, chatId, "u4")
+
+        // 二次确认：缺 body / confirm=false 都被 400 拒绝，群保持原状
+        val noBody = client.post("/api/chats/$chatId/dissolve") {
+            header(HttpHeaders.Authorization, bearer(owner))
+        }
+        client.expect(noBody, HttpStatusCode.BadRequest, "解散缺确认 body")
+        assertEquals("GROUP_DISSOLVE_CONFIRMATION_REQUIRED", bodyJson(noBody.bodyAsText()).code())
+        val falseConfirm = client.postJson("/api/chats/$chatId/dissolve", owner, """{"confirm":false}""")
+        client.expect(falseConfirm, HttpStatusCode.BadRequest, "解散 confirm=false")
+        assertEquals("GROUP_DISSOLVE_CONFIRMATION_REQUIRED", bodyJson(falseConfirm.bodyAsText()).code())
+        client.expect(client.getAuth("/api/chats/$chatId", owner), HttpStatusCode.OK, "未确认解散后群仍在")
+
+        // 权限：成员 / 管理员 / 非成员都不得解散
+        val memberAttempt = client.postJson("/api/chats/$chatId/dissolve", member, """{"confirm":true}""")
+        client.expect(memberAttempt, HttpStatusCode.Forbidden, "普通成员解散")
+        assertEquals("GROUP_PERMISSION_DENIED", bodyJson(memberAttempt.bodyAsText()).code())
+        val adminAttempt = client.postJson("/api/chats/$chatId/dissolve", admin, """{"confirm":true}""")
+        client.expect(adminAttempt, HttpStatusCode.Forbidden, "管理员解散")
+        assertEquals("GROUP_PERMISSION_DENIED", bodyJson(adminAttempt.bodyAsText()).code())
+        val outsiderAttempt = client.postJson("/api/chats/$chatId/dissolve", outsider, """{"confirm":true}""")
+        client.expect(outsiderAttempt, HttpStatusCode.Forbidden, "非成员解散")
+        assertEquals("GROUP_ACTOR_NOT_MEMBER", bodyJson(outsiderAttempt.bodyAsText()).code())
+        client.expect(client.postJson("/api/chats/$chatId/dissolve", owner, "{}"), HttpStatusCode.BadRequest, "群主空 body")
+
+        // 封禁群主：JWT 仍在但认证层 401，解散不得生效
+        val suspendedGroup = seedGroup(listOf("u2"), name = "Suspended Dissolve")
+        suspendUser("u1")
+        client.expect(
+            client.postJson("/api/chats/$suspendedGroup/dissolve", owner, """{"confirm":true}"""),
+            HttpStatusCode.Unauthorized,
+            "封禁群主解散",
+        )
+        transaction {
+            Users.update({ Users.id eq "u1" }) { it[suspendedUntil] = 0L }
+        }
+        client.expect(client.getAuth("/api/chats/$suspendedGroup", owner), HttpStatusCode.OK, "封禁解除后群仍在")
+
+        // 直聊不是群，不能解散
+        val direct = com.maodouchat.server.repository.ConversationCreationRepository().create(listOf("u1", "u2"))
+        val directAttempt = client.postJson("/api/chats/${direct.id}/dissolve", owner, """{"confirm":true}""")
+        client.expect(directAttempt, HttpStatusCode.NotFound, "直聊解散")
+        assertEquals("GROUP_NOT_FOUND", bodyJson(directAttempt.bodyAsText()).code())
+
+        // 群主解散：200，随后群主/成员/管理员均不可见，会话列表不再返回
+        val dissolved = client.postJson("/api/chats/$chatId/dissolve", owner, """{"confirm":true}""")
+        client.expect(dissolved, HttpStatusCode.OK, "群主解散")
+        assertEquals("dissolved", bodyJson(dissolved.bodyAsText()).string("status"))
+        client.expect(client.getAuth("/api/chats/$chatId", owner), HttpStatusCode.NotFound, "解散后群主读会话")
+        client.expect(client.getAuth("/api/chats/$chatId", member), HttpStatusCode.NotFound, "解散后成员读会话")
+        client.expect(client.getAuth("/api/chats/$chatId", admin), HttpStatusCode.NotFound, "解散后管理员读会话")
+        val ownerList = bodyArray(client.getAuth("/api/chats", owner).bodyAsText()).map { it.jsonObject }
+        assertTrue(ownerList.none { it.string("id") == chatId }, "解散后群主会话列表仍含该群")
+        val auditAfter = client.getAuth("/api/chats/$chatId/audit", owner)
+        // 审计路由先校验参与者；群已删除 → 403（仍是否决访问，不泄露残留审计）
+        client.expect(auditAfter, HttpStatusCode.Forbidden, "解散后审计不可读")
+
+        // 级联删除：成员、审计、会话行本身全部清空
+        transaction {
+            assertEquals(
+                0L,
+                ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.count(),
+                "解散后参与者未清空",
+            )
+            assertEquals(
+                0L,
+                GroupAuditLogs.selectAll().where { GroupAuditLogs.chatId eq chatId }.count(),
+                "解散后审计未清空",
+            )
+            assertEquals(
+                0L,
+                Chats.selectAll().where { Chats.id eq chatId }.count(),
+                "解散后会话行未删除",
+            )
+        }
+
+        // 重复解散：404，不泄露旧群
+        client.expect(
+            client.postJson("/api/chats/$chatId/dissolve", owner, """{"confirm":true}"""),
+            HttpStatusCode.NotFound,
+            "重复解散",
+        )
+        // 另一个群不受影响
+        val keep = seedGroup(listOf("u2"), name = "Keep Matrix")
+        client.expect(client.getAuth("/api/chats/$keep", member), HttpStatusCode.OK, "解散不影响其他群")
+    }
+
+    @Test
+    fun `member limit owner admin and range matrix`() = testApplication {
+        application { moduleUnderTest() }
+        val owner = client.login("alex@example.com")
+        val member = client.login("alice@example.com")
+        val outsider = client.login("bob@example.com")
+        val admin = client.login("elena@example.com")
+        val chatId = seedGroup(listOf("u2", "u4"), name = "Member Limit Matrix")
+        client.promoteToAdmin(owner, chatId, "u4")
+
+        // 普通成员 / 非成员不得改上限
+        val memberAttempt = client.putJson("/api/chats/$chatId/member-limit", member, """{"memberLimit":3}""")
+        client.expect(memberAttempt, HttpStatusCode.Forbidden, "普通成员改上限")
+        assertEquals("GROUP_PERMISSION_DENIED", bodyJson(memberAttempt.bodyAsText()).code())
+        val outsiderAttempt = client.putJson("/api/chats/$chatId/member-limit", outsider, """{"memberLimit":3}""")
+        client.expect(outsiderAttempt, HttpStatusCode.Forbidden, "非成员改上限")
+        assertEquals("GROUP_ACTOR_NOT_MEMBER", bodyJson(outsiderAttempt.bodyAsText()).code())
+
+        // 边界：0 / 负数 / 1 / 201（全局默认 200）/ 500 硬上限之上全部 400
+        listOf(0, -1, 1, 201, 501).forEach { limit ->
+            val rejected = client.putJson("/api/chats/$chatId/member-limit", owner, """{"memberLimit":$limit}""")
+            client.expect(rejected, HttpStatusCode.BadRequest, "非法上限 $limit")
+            assertEquals("GROUP_MEMBER_LIMIT_INVALID", bodyJson(rejected.bodyAsText()).code(), "非法上限 $limit code")
+        }
+        val maxInvalid = client.putJson("/api/chats/$chatId/member-limit", owner, """{"memberLimit":200}""")
+        client.expect(maxInvalid, HttpStatusCode.OK, "上限取全局默认 200")
+
+        // 管理员与群主都可改；响应带 memberLimit
+        val adminUpdate = client.putJson("/api/chats/$chatId/member-limit", admin, """{"memberLimit":3}""")
+        client.expect(adminUpdate, HttpStatusCode.OK, "管理员改上限")
+        assertEquals("3", bodyJson(adminUpdate.bodyAsText()).string("memberLimit"))
+        val ownerUpdate = client.putJson("/api/chats/$chatId/member-limit", owner, """{"memberLimit":4}""")
+        client.expect(ownerUpdate, HttpStatusCode.OK, "群主改上限")
+        assertEquals("4", bodyJson(ownerUpdate.bodyAsText()).string("memberLimit"))
+
+        // 直聊没有群上限
+        val direct = com.maodouchat.server.repository.ConversationCreationRepository().create(listOf("u1", "u2"))
+        val directLimit = client.putJson("/api/chats/${direct.id}/member-limit", owner, """{"memberLimit":3}""")
+        client.expect(directLimit, HttpStatusCode.NotFound, "直聊改上限")
+        assertEquals("GROUP_NOT_FOUND", bodyJson(directLimit.bodyAsText()).code())
+
+        // 封禁管理员：认证层 401
+        suspendUser("u4")
+        client.expect(
+            client.putJson("/api/chats/$chatId/member-limit", admin, """{"memberLimit":5}"""),
+            HttpStatusCode.Unauthorized,
+            "封禁管理员改上限",
+        )
+        transaction {
+            Users.update({ Users.id eq "u4" }) { it[suspendedUntil] = 0L }
+        }
+
+        // 上限封顶运行时生效：2 人群（u1+u2）设上限 2，加第三人 409；邀请 token 入群同样 409
+        val capGroup = seedGroup(listOf("u2"), name = "Cap Matrix")
+        client.expect(
+            client.putJson("/api/chats/$capGroup/member-limit", owner, """{"memberLimit":2}"""),
+            HttpStatusCode.OK,
+            "群主设上限 2",
+        )
+        val addThird = client.postJson("/api/chats/$capGroup/members", owner, """{"participantIds":["u6"]}""")
+        client.expect(addThird, HttpStatusCode.Conflict, "达到上限后加人")
+        assertEquals("GROUP_MEMBER_LIMIT_EXCEEDED", bodyJson(addThird.bodyAsText()).code())
+        val tokenIssue = client.postJson(
+            "/api/chats/$capGroup/invite-token",
+            owner,
+            """{"expiresInSeconds":600,"maxUses":10}""",
+        )
+        client.expect(tokenIssue, HttpStatusCode.OK, "上限群签发邀请")
+        val inviteToken = bodyJson(tokenIssue.bodyAsText()).string("token")!!
+        val joinAtCap = client.postJson("/api/chats/join-by-invite", outsider, """{"token":"$inviteToken"}""")
+        client.expect(joinAtCap, HttpStatusCode.Conflict, "达到上限后凭邀请入群")
+        assertEquals("GROUP_MEMBER_LIMIT_EXCEEDED", bodyJson(joinAtCap.bodyAsText()).code())
+    }
+
+    @Test
+    fun `committed attachment download and direct upload matrix`() = testApplication {
+        application { moduleUnderTest() }
+        val owner = client.login("alex@example.com")
+        val member = client.login("alice@example.com")
+        val outsider = client.login("bob@example.com")
+        val chatId = seedGroup(listOf("u2"), name = "Committed Attachment Matrix")
+
+        val ciphertext = "opaque-ciphertext-with-gcm-tag-for-authz-matrix"
+        val cipherHash = MessageDigest.getInstance("SHA-256")
+            .digest(ciphertext.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val messageId = "m_${UUID.randomUUID().toString().replace("-", "")}"
+
+        // 非成员不能直传附件（即使 chatId 合法）
+        val outsiderUpload = client.post("/api/attachments?chatId=$chatId&messageId=${UUID.randomUUID()}") {
+            header(HttpHeaders.Authorization, bearer(outsider))
+            header("X-Content-SHA256", cipherHash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(ciphertext.toByteArray())
+        }
+        client.expect(outsiderUpload, HttpStatusCode.Forbidden, "非成员直传附件")
+        // 匿名直传：认证层 401
+        val anonymousUpload = client.post("/api/attachments?chatId=$chatId&messageId=${UUID.randomUUID()}") {
+            header("X-Content-SHA256", cipherHash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(ciphertext.toByteArray())
+        }
+        client.expect(anonymousUpload, HttpStatusCode.Unauthorized, "匿名直传附件")
+
+        // 成员直传成功，随后提交为 v2 消息附件
+        val upload = client.post("/api/attachments?chatId=$chatId&messageId=$messageId") {
+            header(HttpHeaders.Authorization, bearer(member))
+            header("X-Content-SHA256", cipherHash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(ciphertext.toByteArray())
+        }
+        client.expect(upload, HttpStatusCode.Created, "成员直传附件")
+        val attachmentId = bodyJson(upload.bodyAsText()).string("id")!!
+        transaction {
+            insertMessagingV2MessageFixture(
+                messageId = messageId,
+                conversationId = chatId,
+                senderUserId = "u2",
+                timestamp = System.currentTimeMillis(),
+            )
+            EncryptedAttachments.update({ EncryptedAttachments.id eq attachmentId }) {
+                it[status] = "COMMITTED"
+                it[expiresAt] = null
+            }
+        }
+
+        // 已提交附件：群主/上传成员可下载，非成员 403；哈希头一致
+        val ownerDownload = client.getAuth("/api/attachments/$attachmentId", owner)
+        client.expect(ownerDownload, HttpStatusCode.OK, "群主下载已提交附件")
+        assertEquals(cipherHash, ownerDownload.headers["X-Content-SHA256"])
+        assertEquals(ciphertext, ownerDownload.bodyAsText())
+        val memberDownload = client.getAuth("/api/attachments/$attachmentId", member)
+        client.expect(memberDownload, HttpStatusCode.OK, "成员下载已提交附件")
+        assertEquals(ciphertext, memberDownload.bodyAsText())
+        client.expect(
+            client.getAuth("/api/attachments/$attachmentId", outsider),
+            HttpStatusCode.Forbidden,
+            "非成员下载已提交附件",
+        )
+        client.expect(
+            client.get("/api/attachments/$attachmentId"),
+            HttpStatusCode.Unauthorized,
+            "匿名下载已提交附件",
+        )
+
+        // 已提交附件不可走“待确认删除”：群主/非成员/上传者都 404（仅用于未提交会话）
+        client.expect(
+            client.deleteAuth("/api/attachments/$attachmentId", member),
+            HttpStatusCode.NotFound,
+            "上传者删除已提交附件",
+        )
+        client.expect(
+            client.deleteAuth("/api/attachments/$attachmentId", outsider),
+            HttpStatusCode.NotFound,
+            "非成员删除已提交附件",
+        )
+        BlobStore.delete(attachmentId)
     }
 }
