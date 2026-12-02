@@ -1,0 +1,8 @@
+# green: all contacts-audit tests after fix
+# captured 2026-12-02T02:33:00Z
+BUILD SUCCESSFUL in 14s
+PASS com.maodouchat.ui.screen.contacts.ContactNicknameSyncTest tests=3 failures=0 errors=0
+PASS com.maodouchat.ui.screen.contacts.ContactsReportFailureLiveProofTest tests=1 failures=0 errors=0
+PASS com.maodouchat.ui.screen.contacts.ContactsViewModelTest tests=8 failures=0 errors=0
+PASS com.maodouchat.ui.screen.contacts.MyQrCodeBitmapScanabilityTest tests=2 failures=0 errors=0
+PASS com.maodouchat.domain.contacts.ContactsReportFailurePolicyTest tests=3 failures=0 errors=0

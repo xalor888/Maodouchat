@@ -1,0 +1,6 @@
+# red: ContactsViewModelTest, old failure copy (error.message ?: chat_report_failed)
+# captured 2026-12-02T02:33:00Z via ./gradlew --offline :app:testDebugUnitTest --tests ...ContactsViewModelTest
+FAIL com.maodouchat.ui.screen.contacts.ContactsViewModelTest#reportUser_rateLimited_replacesServerChineseWithLocalizedCopy | java.lang.AssertionError: 英文兜底文案不应再夹带中文：举报过于频繁，请稍后再试
+FAIL com.maodouchat.ui.screen.contacts.ContactsViewModelTest#reportUser_disabledFeature_doesNotLeakServerCodeIntoTheBanner | java.lang.AssertionError: 内部错误码不得直显到界面：block_report_disabled
+8 tests completed, 2 failed
+BUILD FAILED in 5s

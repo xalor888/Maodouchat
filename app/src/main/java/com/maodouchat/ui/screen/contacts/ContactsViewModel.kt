@@ -28,6 +28,9 @@ import com.maodouchat.domain.contacts.ContactsGroupInviteController
 import com.maodouchat.domain.contacts.ContactsLoadController
 import com.maodouchat.domain.contacts.ContactsRealtimeController
 import com.maodouchat.domain.contacts.ContactsRealtimeSyncCoordinator
+import com.maodouchat.domain.contacts.ContactsReportFailure
+import com.maodouchat.domain.contacts.ContactsReportFailurePolicy
+import com.maodouchat.domain.contacts.ContactsReportPort
 import com.maodouchat.domain.contacts.ContactsSearchController
 import com.maodouchat.domain.conversation.NotificationCenterType
 import com.maodouchat.util.RuntimeFlags
@@ -77,7 +80,8 @@ class ContactsViewModel @JvmOverloads constructor(
     ),
     private val groupInviteLoader: suspend () -> Result<List<GroupInvitationDto>> = { ContactNetworkRepository().groupInvitations() },
     private val groupInviteAcceptor: suspend (inviteId: String) -> Result<GroupInviteAcceptResponse> = { id -> ContactNetworkRepository().acceptGroupInvitation(inviteId = id) },
-    private val groupInviteDecliner: suspend (inviteId: String) -> Result<GroupInviteAcceptResponse> = { id -> ContactNetworkRepository().declineGroupInvitation(inviteId = id) }
+    private val groupInviteDecliner: suspend (inviteId: String) -> Result<GroupInviteAcceptResponse> = { id -> ContactNetworkRepository().declineGroupInvitation(inviteId = id) },
+    private val reportPort: ContactsReportPort = AndroidContactsReportPort
 ) : AndroidViewModel(application) {
 
     private fun text(id: Int, vararg formatArgs: Any): String =
@@ -197,21 +201,41 @@ class ContactsViewModel @JvmOverloads constructor(
     fun setContactNickname(user: User, nickname: String) = friendActionController.setContactNickname(user, nickname)
 
     fun reportUser(user: User, reason: String, description: String?) {
-        if (!com.maodouchat.session.CurrentSession.hasSession()) return
+        val token = com.maodouchat.session.CurrentSession.snapshot().token.orEmpty()
+        if (token.isBlank()) return
         viewModelScope.launch {
-            ModerationNetworkRepository().createReport(
+            reportPort.submit(
+                token = token,
                 targetType = "USER",
                 targetId = user.id,
+                chatId = null,
+                messageId = null,
                 reason = reason,
-                description = description?.takeIf { it.isNotBlank() }
+                description = description?.takeIf { it.isNotBlank() },
             ).fold(
                 onSuccess = {
                     _uiState.update { it.copy(infoMessage = text(R.string.chat_report_submitted)) }
                 },
                 onFailure = { error ->
-                    _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.chat_report_failed)) }
+                    _uiState.update {
+                        it.copy(errorMessage = reportFailureText(error))
+                    }
                 }
             )
+        }
+    }
+
+    /** 举报失败文案：内部错误码/服务端中文原文不得直显，只在本地化资源里挑一条。 */
+    private fun reportFailureText(error: Throwable): String {
+        return when (ContactsReportFailurePolicy.classify(error)) {
+            ContactsReportFailure.FEATURE_DISABLED_BY_ADMIN ->
+                text(R.string.feature_disabled_by_admin)
+
+            ContactsReportFailure.RATE_LIMITED ->
+                text(R.string.settings_server_error_rate_limited)
+
+            ContactsReportFailure.UNKNOWN ->
+                text(R.string.chat_report_failed)
         }
     }
 
@@ -231,4 +255,25 @@ class ContactsViewModel @JvmOverloads constructor(
     companion object {
         fun getInitial(name: String): String = ContactsIndexPolicy.initialFor(name)
     }
+}
+
+/** 生产装配：举报直通 `ModerationNetworkRepository`。 */
+private object AndroidContactsReportPort : ContactsReportPort {
+    override suspend fun submit(
+        token: String,
+        targetType: String,
+        targetId: String,
+        chatId: String?,
+        messageId: String?,
+        reason: String,
+        description: String?,
+    ): Result<Unit> = ModerationNetworkRepository().createReport(
+        token = token,
+        targetType = targetType,
+        targetId = targetId,
+        chatId = chatId,
+        messageId = messageId,
+        reason = reason,
+        description = description,
+    ).map { }
 }
