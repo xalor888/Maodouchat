@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import com.maodouchat.core.model.Message
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.domain.messaging.ComposerLengthPolicy
 
 /** 下半区弹窗簇：撤回/删除确认、复制操作弹窗、编辑与重发弹窗，原在 ChatDetailLowerDialogHost 内联，纯搬移。 */
 @Composable
@@ -85,7 +86,7 @@ internal fun ChatDetailMutationConfirmDialogs(
     EditMessageDialog(
         visible = messageActions.messageToEdit != null,
         draft = drafts.editDraft,
-        onDraftChange = { drafts.editDraft = it.take(2000) },
+        onDraftChange = { drafts.editDraft = clipEditDraft(it) },
         onSave = {
             messageActions.messageToEdit?.let { viewModel.editTextMessage(it.id, drafts.editDraft) }
             messageActions.messageToEdit = null
@@ -108,3 +109,12 @@ internal fun ChatDetailMutationConfirmDialogs(
         onDismiss = { messageActions.messageToRetry = null },
     )
 }
+
+/**
+ * 编辑草稿上限。
+ *
+ * 旧实现写死 `take(2000)`，但输入框允许发送到 `ComposerLengthPolicy.MAX_LENGTH`（4000），
+ * 于是 2000 字以上的消息只要在编辑框里改动一个字符，尾部就会被静默截掉。
+ * 这里与发送侧共用同一个上限。
+ */
+internal fun clipEditDraft(text: String): String = text.take(ComposerLengthPolicy.MAX_LENGTH)
