@@ -1,0 +1,26 @@
+ERROR COPY SWEEP — TEST SUMMARY (2026-12-02)
+
+RED (policy + guard only, on origin/main UI code)
+  :app:testDebugUnitTest --tests 'com.maodouchat.UserFacingErrorDirectReadGuardTest'
+  -> FAILED: ui never renders throwable message directly
+  -> 9 offenders, see red-guard-offenders.txt
+
+GREEN (this PR applied)
+  UserFacingErrorDirectReadGuardTest: tests=2 failures=0 skipped=0
+  UserFacingErrorPolicyTest:        tests=14 failures=0 skipped=0
+  SecretChatStartFailureCopyTest:   tests=5 failures=0 skipped=0
+  :app:testDebugUnitTest (full):    5370 tests, 0 failed (BUILD SUCCESSFUL 7m25s)
+  :app:compileDebugKotlin:          BUILD SUCCESSFUL
+  :app:compileDebugAndroidTestKotlin: BUILD SUCCESSFUL
+
+REGRESSION FOUND & FIXED
+  SecretChatStartFailureCopyTest.humanServerCopyIsStillPreserved was RED after the first pass.
+  Root cause 1: language-mismatch rule dropped Chinese human server copy on English UI
+               (contradicts #2409). Removed.
+  Root cause 2: bare-host regex matched CJK in "2 名用户" under IGNORE_CASE.
+               Bare-host check is now ASCII-only; regression test added.
+
+GATES
+  scripts/check-string-parity.py: zh=2747 en=2747 only_zh=0 only_en=0
+  /tmp/md/check_caps.py: entries=54 mismatches=0
+  no changes to app/lint-baseline.xml or ClientArchitectureTest.frozenHotspotLineCaps

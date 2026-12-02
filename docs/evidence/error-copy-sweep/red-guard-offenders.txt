@@ -1,0 +1,10 @@
+java.lang.AssertionError: ui/ 直接展示了 Throwable.message；请走 UserFacingErrorPolicy / 现有适配器，或只写日志。
+app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailFeatureGates.kt:164: it.copy(groupEncryptionWarning = e.message?.take(120) ?: "callback failed")
+app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailLiveLocationSharing.kt:92: groupEncryptionWarning = err.message?.take(120)
+app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailLiveLocationSharing.kt:102: it.copy(isSending = false, groupEncryptionWarning = e.message?.take(120))
+app/src/main/java/com/maodouchat/ui/screen/chatdetail/DeviceIdentityResetCard.kt:129: errorText = result.exceptionOrNull()?.message
+app/src/main/java/com/maodouchat/ui/screen/chatlist/GlobalSearchAiCluster.kt:125: error = error.message ?: text(R.string.global_search_ai_failed)
+app/src/main/java/com/maodouchat/ui/screen/contacts/MyQrCodeViewModel.kt:126: errorMessage = error.message
+app/src/main/java/com/maodouchat/ui/screen/contacts/ScanScreenDialogs.kt:114: state.scannedUserFriendMessage = error.message
+app/src/main/java/com/maodouchat/ui/screen/contacts/ScanScreenDialogs.kt:121: state.scannedUserFriendMessage = error.message
+app/src/main/java/com/maodouchat/ui/screen/explore/PublicProfileScreen.kt:125: (e.localizedMessage ?: context.getString(R.string.public_profile_network_error))
