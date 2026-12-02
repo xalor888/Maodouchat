@@ -1,0 +1,6 @@
+$ rg -n "blocked_action_error|onSuccess|onFailure" app/src/main/java/com/maodouchat/ui/screen/settings/SettingsBlockedUsersScreen.kt
+74:            .onSuccess { blocked.value = it }
+75:            .onFailure { error.value = blockedLoadFailedText }
+155:                    item(key = "blocked_action_error", contentType = "error") {
+243:                                                .onSuccess {
+247:                                                .onFailure { error.value = unblockFailedText }
