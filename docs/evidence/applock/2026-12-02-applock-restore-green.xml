@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.maodouchat.security.AppLockGateRestoreTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:56:04.300Z" hostname="Mac.lan" time="3.782">
+  <properties/>
+  <testcase name="mainTaskRestoreKeepsLockAfterGateLeavesComposition" classname="com.maodouchat.security.AppLockGateRestoreTest" time="2.924"/>
+  <testcase name="widgetConfigRestoreKeepsLockWhenGateStaysComposed" classname="com.maodouchat.security.AppLockGateRestoreTest" time="0.857"/>
+  <system-out><![CDATA[MAIN_RESTORED_CONTENT=0
+WIDGET_RESTORED_CONTENT=0
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
