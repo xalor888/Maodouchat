@@ -1,0 +1,61 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlin UP-TO-DATE
+> Task :compileJava NO-SOURCE
+> Task :extractWebRtcNativeLib UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+
+> Task :compileTestKotlin
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/AuthLogoutRefreshRouteTest.kt:91:9 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/LoginLockoutPrivacyRouteTest.kt:74:10 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/LoginLockoutPrivacyRouteTest.kt:77:10 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/PostgresRestoreUpgradeTest.kt:75:21 Unnecessary non-null assertion (!!) on a non-null receiver of type 'File'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/TotpFlowRouteTest.kt:132:10 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/messaging/v2/MessagingV2RepositoryTest.kt:490:43 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/messaging/v2/MessagingV2RepositoryTest.kt:522:32 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/BotSendDocumentParseFuzzTest.kt:270:58 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/BotSendTableParseFuzzTest.kt:95:21 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/BotSendTableParseFuzzTest.kt:96:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:173:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:201:41 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:217:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:247:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/plugins/DeveloperAccountParseFuzzTest.kt:226:43 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/repository/AuthTokenAndProfileFixTest.kt:57:15 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/repository/AuthTokenAndProfileFixTest.kt:61:29 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/service/AiContentModerationPolicyFuzzTest.kt:207:9 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/service/BackgroundTaskHealthTest.kt:52:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/service/DispositionValidateFuzzTest.kt:226:50 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/service/DispositionValidateFuzzTest.kt:227:60 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/src/test/kotlin/com/maodouchat/server/service/OpenAiCompatibleCodecFuzzTest.kt:85:5 'when' is exhaustive so 'else' is redundant here.
+
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :test
+
+GroupMemberAuditRouteTest > membership user errors do not echo user ids() FAILED
+    org.opentest4j.AssertionFailedError at GroupMemberAuditRouteTest.kt:175
+
+GroupMemberAuditRouteTest > rename accepts groupName only body and keeps legacy payload compatible() FAILED
+    org.opentest4j.AssertionFailedError at GroupMemberAuditRouteTest.kt:140
+
+2 tests completed, 2 failed
+
+> Task :test FAILED
+
+[Incubating] Problems report is available at: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-members/server/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 14s
+6 actionable tasks: 2 executed, 4 up-to-date

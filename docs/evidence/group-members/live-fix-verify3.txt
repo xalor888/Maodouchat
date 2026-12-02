@@ -1,0 +1,9 @@
+CH=c_405fa26b-bd32-4b8c-b9d2-5db309465101
+5.6 avatar valid PNG | POST /api/chats/c_405fa26b-bd32-4b8c-b9d2-5db309465101/avatar -> HTTP 200 | {"status":"ok","avatarUrl":"http://localhost:18086/api/chats/c_405fa26b-bd32-4b8c-b9d2-5db309465101/avatar/file/group_c_405fa26b-bd32-4b8c-b9d2-5db309465101_4c585f40.jpg"}
+5.5 avatar truncated PNG | POST /api/chats/c_405fa26b-bd32-4b8c-b9d2-5db309465101/avatar -> HTTP 400 | {"error":"群头像无法解析","code":"GROUP_AVATAR_INVALID"}
+D7 member B accepts invite | POST /api/group-invitations/gi_0dae2d12-acd7-406f-8031-9cd690cd8da5/accept -> HTTP 200 | {"status":"accepted","chatId":"c_405fa26b-bd32-4b8c-b9d2-5db309465101"}
+D7 member B GET members before leave | GET /api/chats/c_405fa26b-bd32-4b8c-b9d2-5db309465101/members -> HTTP 200 | [{"userId":"u1","name":"陈亚历克斯","role":"OWNER","joinedAt":1796194111532},{"userId":"u2","name":"Alice Chen","joinedAt":1796194111756}]
+D7 member B leaves | DELETE /api/chats/c_405fa26b-bd32-4b8c-b9d2-5db309465101 -> HTTP 200 | {"status":"ok"}
+D7 member B GET members after leave | GET /api/chats/c_405fa26b-bd32-4b8c-b9d2-5db309465101/members -> HTTP 403 | {"error":"你不在该群聊中","code":"NOT_PARTICIPANT"}
+D7 member B GET chat after leave | GET /api/chats/c_405fa26b-bd32-4b8c-b9d2-5db309465101 -> HTTP 404 | {"error":"聊天不存在"}
+DONE

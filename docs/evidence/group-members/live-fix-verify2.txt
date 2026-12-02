@@ -1,0 +1,7 @@
+CH=c_c9009369-1500-4d3a-ad6a-e1bdc59214bd
+member invites outsider: HTTP 403 {"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+owner leave with member: HTTP 409 {"error":"群主需先转让群主身份再退出群聊","code":"GROUP_OWNER_TRANSFER_REQUIRED"}
+avatar valid: HTTP 500 {"error":"服务器内部错误: Error reading PNG image data","code":"internal_error:2fcf5fbe"}
+admin dissolve: HTTP 200 {"status":"dissolved"}
+member GET after dissolve: HTTP 404 {"error":"聊天不存在"}
+DONE
