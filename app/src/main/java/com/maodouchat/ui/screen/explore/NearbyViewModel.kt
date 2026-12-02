@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.AndroidViewModel
 import com.maodouchat.R
 import com.maodouchat.core.model.User
+import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.contacts.NearbyPolicy
 import com.maodouchat.domain.messaging.LocationFailureKind
 import com.maodouchat.domain.messaging.locationFailureKind
@@ -86,7 +87,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     if (status.sharing) refresh()
                 }.onFailure { e ->
-                    _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: text(R.string.explore_nearby_status_failed)) }
+                    _uiState.update { it.copy(isLoading = false, errorMessage = ExploreErrorDisplayPolicy.message(e, text(R.string.explore_nearby_status_failed))) }
                 }
             } catch (error: kotlinx.coroutines.CancellationException) {
                 _uiState.update { it.copy(isLoading = false) }
@@ -134,7 +135,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
                                 _uiState.update { it.copy(isSharing = status.sharing, expiresAt = status.expiresAt, isLoading = false) }
                                 refresh()
                             },
-                            onFailure = { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.message ?: text(R.string.explore_nearby_share_failed)) } }
+                            onFailure = { error -> _uiState.update { it.copy(isLoading = false, errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_nearby_share_failed))) } }
                         )
                     },
                     onFailure = { error -> _uiState.update { it.copy(isLoading = false, errorMessage = locationErrorText(error)) } }
@@ -175,7 +176,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     _uiState.update { it.copy(isSharing = false, expiresAt = 0, items = emptyList(), errorMessage = null) }
                 },
-                onFailure = { error -> _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.explore_nearby_stop_failed)) } }
+                onFailure = { error -> _uiState.update { it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_nearby_stop_failed))) } }
             )
         }
     }
@@ -262,7 +263,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
                     },
                     onFailure = { error ->
                         if (generation != refreshGeneration) return@fold
-                        _uiState.update { it.copy(isLoading = false, errorMessage = error.message ?: text(R.string.explore_nearby_load_failed)) }
+                        _uiState.update { it.copy(isLoading = false, errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_nearby_load_failed))) }
                     }
                 )
             } catch (error: kotlinx.coroutines.CancellationException) {

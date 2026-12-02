@@ -4,6 +4,7 @@ import android.net.Uri
 import com.maodouchat.R
 import com.maodouchat.core.model.PostVisibility
 import com.maodouchat.core.model.UploadStatus
+import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,7 +51,7 @@ import com.maodouchat.core.model.ExploreDraftPolicy
                     _uiState.update {
                         it.copy(
                             isPublishing = false,
-                            errorMessage = error.message ?: text(R.string.explore_publish_failed)
+                            errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_publish_failed))
                         )
                     }
                 }

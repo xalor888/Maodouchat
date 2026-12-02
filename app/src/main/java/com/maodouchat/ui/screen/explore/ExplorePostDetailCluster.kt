@@ -2,6 +2,7 @@ package com.maodouchat.ui.screen.explore
 
 import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
+import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -52,7 +53,7 @@ import kotlinx.coroutines.launch
                         _uiState.update {
                             it.copy(
                                 isPostDetailLoading = false,
-                                postDetailError = error.message ?: text(R.string.explore_posts_load_failed)
+                                postDetailError = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_posts_load_failed))
                             )
                         }
                     }

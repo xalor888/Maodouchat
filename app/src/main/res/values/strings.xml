@@ -173,6 +173,7 @@
     <string name="explore_visibility_contacts_subtitle">与你有会话的人可见</string>
     <string name="explore_visibility_private_subtitle">仅自己可见</string>
     <string name="explore_posts_load_failed">动态加载失败</string>
+    <string name="explore_feed_load_failed_hint">请检查网络后重试</string>
     <string name="explore_load_more_failed">加载更多失败</string>
     <string name="explore_load_older_comments">加载更早评论</string>
     <string name="explore_load_older_posts">加载更早动态</string>
@@ -189,6 +190,9 @@
     <string name="explore_edited">已编辑</string>
     <string name="explore_comments_load_failed">评论加载失败</string>
     <string name="explore_comment_failed">评论失败</string>
+    <string name="explore_comment_too_long">评论最多 800 字</string>
+    <string name="explore_comment_empty">评论不能为空</string>
+    <string name="explore_like_own_post">不能给自己的动态点赞</string>
     <string name="explore_entry_unavailable">%1$s 功能暂不可用</string>
     <string name="explore_nearby_status_failed">附近状态加载失败</string>
     <string name="explore_nearby_share_failed">位置共享失败</string>

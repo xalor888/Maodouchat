@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
+import com.maodouchat.domain.conversation.ExploreCommentInputPolicy
 import com.maodouchat.domain.conversation.ExploreSearchPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
@@ -348,7 +349,7 @@ internal fun CommentsDialog(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
                     OutlinedTextField(
                         value = commentText,
-                        onValueChange = onTextChange,
+                        onValueChange = { onTextChange(ExploreCommentInputPolicy.limit(it)) },
                         placeholder = { Text(stringResource(R.string.explore_write_comment)) },
                         singleLine = true,
                         // 1.186：键盘「发送」键直接发送评论
@@ -357,7 +358,18 @@ internal fun CommentsDialog(
                             onSend = { if (commentText.isNotBlank() && !isSending) onSend() }
                         ),
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(MaodouDesign.Radius.md)
+                        shape = RoundedCornerShape(MaodouDesign.Radius.md),
+                        supportingText = {
+                            Text(
+                                "${commentText.length}/${ExploreCommentInputPolicy.MAX_COMMENT_LENGTH}",
+                                color = if (commentText.length >= ExploreCommentInputPolicy.MAX_COMMENT_LENGTH) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    LocalChatPalette.current.textSecondary
+                                },
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     )
                     IconButton(onClick = onSend, enabled = commentText.isNotBlank() && !isSending) {
                         if (isSending) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)

@@ -1,0 +1,6 @@
+--- admin PUT
+{"sharing":true,"expiresAt":1796187370114}
+--- B PUT
+{"sharing":true,"expiresAt":1796187370124}
+--- admin list
+[{"user":{"id":"u_5f4f4b1a-4115-495f-aef5-a12301f294ea","name":"Admin QA","status":"在线","isOnline":true},"distanceMeters":100,"locationUpdatedAt":1796184670114},{"user":{"id":"u_0ed42184-1198-4c99-9f4d-323493ad3067","name":"QA 8082 B","status":"在线"},"distanceMeters":600,"locationUpdatedAt":1796184670124}]

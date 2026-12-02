@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.explore
 
-import com.maodouchat.notification.SocialNotificationService
 import com.maodouchat.core.model.PostCommentDto
 import android.annotation.SuppressLint
 import android.widget.Toast
@@ -25,8 +24,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
@@ -44,24 +41,22 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.session.CurrentSession
-import com.maodouchat.ui.component.Avatar
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
+import com.maodouchat.ui.component.mochi.MaodouToastHost
+import com.maodouchat.ui.component.mochi.rememberMaodouToastState
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LikeAccent
 import com.maodouchat.core.model.ExploreFeedPolicy
@@ -69,15 +64,14 @@ import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import com.maodouchat.domain.conversation.ExploreSearchPolicy
 import com.maodouchat.domain.conversation.ExploreShareTextPolicy
 import com.maodouchat.ui.theme.MaodouDesign
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 /**
  * 「动态详情」页（G115 从 `ExploreSubScreens.kt` 拆出，原 659 行）。
  * 作者头部由 `PostDetailAuthorHeader` 承载：Online 与作者名同带、头像不被挤
  * 动；离线 `lastSeen` 仍在信息列内。布局契约和回滚行为见头部组件的 KDoc。
  */
-
 /**
  * 「动态详情」页：完整评论列表 + 点赞
  */
@@ -96,7 +90,15 @@ fun PostDetailScreen(
     val viewModelProvider = PostDetailViewModelAdapter(viewModel)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val toastState = rememberMaodouToastState()
     val currentUserId = CurrentSession.ownerUserId()
+    LaunchedEffect(state.errorMessage, state.infoMessage) {
+        val message = state.errorMessage ?: state.infoMessage
+        if (!message.isNullOrBlank()) {
+            toastState.show(message)
+            viewModel.consumeMessage()
+        }
+    }
     // 1.101：发送新评论后自动滚动到底部（分页加载不触发——它在头部插入，末条 id 不变）
     val commentListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val commentListScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -142,7 +144,6 @@ fun PostDetailScreen(
     val isLoading = state.isCommentsLoading
     val post = state.detailPost?.takeIf { it.id == postId }
         ?: ExplorePostLookupPolicy.findById(state.posts, postId)
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -154,6 +155,9 @@ fun PostDetailScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
             )
+        },
+        snackbarHost = {
+            MaodouToastHost(state = toastState)
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
@@ -193,7 +197,6 @@ fun PostDetailScreen(
                             viewModel = viewModelProvider,
                             onOpenAuthor = onOpenAuthor,
                         )
-
                         if (post.content.isNotBlank()) {
                             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                             Text(post.content, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -359,7 +362,6 @@ fun PostDetailScreen(
             }
                 }
             }
-
             // 1.97：评论输入条（始终可见；支持回复目标提示）
         HorizontalDivider(color = LocalChatPalette.current.textHint, thickness = MaodouDesign.Stroke.hairline)
             CommentComposerBar(
@@ -372,7 +374,6 @@ fun PostDetailScreen(
             )
         }
     }
-
     // 1.93/1.94：详情页点赞者弹窗（与 Explore 共用）
     if (state.likersPostId != null) {
         LikersDialog(
@@ -381,7 +382,6 @@ fun PostDetailScreen(
             onDismiss = viewModel::closeLikers
         )
     }
-
     // 1.247：评论长按操作菜单 + 编辑弹窗
     PostDetailCommentDialogHost(
         viewModel = viewModel,
