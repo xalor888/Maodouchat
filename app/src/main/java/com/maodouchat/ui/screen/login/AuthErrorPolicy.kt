@@ -9,6 +9,7 @@ internal enum class AuthFailureKind {
     ACCOUNT_LOCKED,
     VERIFICATION_CODE_INVALID,
     EMAIL_REGISTERED,
+    PASSWORD_TOO_SHORT,
     EMAIL_DOMAIN_BLOCKED,
     TOTP_REQUIRED,
     TOTP_INVALID,
@@ -80,6 +81,7 @@ internal object AuthErrorPolicy {
             "VERIFICATION_CODE_INVALID" -> return AuthFailureKind.VERIFICATION_CODE_INVALID
             "EMAIL_REGISTERED", "EMAIL_ALREADY_REGISTERED", "ACCOUNT_EXISTS" ->
                 return AuthFailureKind.EMAIL_REGISTERED
+            "PASSWORD_TOO_SHORT" -> return AuthFailureKind.PASSWORD_TOO_SHORT
         }
 
         val message = serverMessage?.trim().orEmpty()

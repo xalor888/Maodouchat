@@ -135,6 +135,15 @@ class AuthHardeningTest {
             setBody("""{"name":"probe","email":"$email","password":"$password"}""")
         }
 
+    private suspend fun ApplicationTestBuilder.registerWithCode(
+        email: String,
+        password: String,
+        code: String = "000000",
+    ) = client.post("/api/auth/register-with-code") {
+        contentType(ContentType.Application.Json)
+        setBody("""{"name":"probe","email":"$email","password":"$password","code":"$code"}""")
+    }
+
     @Test
     fun `registration rejects a seven character password`() = testApplication {
         application { moduleUnderTest() }
@@ -143,6 +152,18 @@ class AuthHardeningTest {
             response.status == HttpStatusCode.BadRequest,
             "7 位口令应被注册接口拒绝，实际 ${response.status}：${response.bodyAsText()}",
         )
+        val body = json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals("PASSWORD_TOO_SHORT", body["code"]?.jsonPrimitive?.content, response.bodyAsText())
+    }
+
+    @Test
+    fun `code registration returns a localizable short-password error`() = testApplication {
+        application { moduleUnderTest() }
+        val response = registerWithCode("shortpw-code@example.com", "Abcdef1")
+        assertEquals(HttpStatusCode.BadRequest, response.status, response.bodyAsText())
+        val body = json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals("PASSWORD_TOO_SHORT", body["code"]?.jsonPrimitive?.content, response.bodyAsText())
+        assertEquals("密码至少需要 8 位", body["error"]?.jsonPrimitive?.content, response.bodyAsText())
     }
 
     @Test

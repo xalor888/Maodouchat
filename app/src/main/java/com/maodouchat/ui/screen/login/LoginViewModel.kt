@@ -68,6 +68,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             AuthFailureKind.ACCOUNT_LOCKED -> text(R.string.login_error_account_locked)
             AuthFailureKind.VERIFICATION_CODE_INVALID -> text(R.string.login_error_code_invalid)
             AuthFailureKind.EMAIL_REGISTERED -> text(R.string.login_error_email_registered)
+            AuthFailureKind.PASSWORD_TOO_SHORT -> text(R.string.error_password_min_length_8)
             AuthFailureKind.EMAIL_DOMAIN_BLOCKED -> text(R.string.login_error_domain_blocked)
             AuthFailureKind.TOTP_REQUIRED -> text(R.string.login_totp_required)
             AuthFailureKind.TOTP_INVALID -> text(R.string.login_totp_invalid)

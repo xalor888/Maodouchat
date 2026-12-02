@@ -35,7 +35,18 @@ internal fun Route.configureAuthRegisterWithCodeRoutes(
                         return@post
                     }
                     val req = call.receiveJsonOr400<RegisterWithCodeRequest>() ?: return@post
-                if (req.name.isBlank() || req.email.isBlank() || !isValidPassword(req.password)) {
+                if (req.name.isBlank() || req.email.isBlank()) {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
+                    return@post
+                }
+                if (req.password.length < MIN_PASSWORD_LENGTH) {
+                    call.respond(
+                        HttpStatusCode.BadRequest,
+                        ErrorResponse("密码至少需要 8 位", code = "PASSWORD_TOO_SHORT"),
+                    )
+                    return@post
+                }
+                if (!isValidPassword(req.password)) {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
                     return@post
                 }
