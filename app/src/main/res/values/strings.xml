@@ -2494,7 +2494,6 @@
     <string name="chat_live_location_send">实时位置</string>
     <string name="message_location_live_active">实时位置 · 剩余 %1$s</string>
     <string name="message_preview_live_location">[实时位置]</string>
-    <string name="message_location_unavailable">无法获取位置</string>
     <string name="message_location_open_map_failed">没有可打开地图的应用</string>
     <string name="secret_chat_sealed_ready_ttl">密封发送就绪，约 %1$d 小时内有效</string>
     <string name="secret_chat_sealed_chip">密封 · 约%1$d时</string>

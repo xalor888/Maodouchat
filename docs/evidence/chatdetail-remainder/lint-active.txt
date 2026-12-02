@@ -1,0 +1,6 @@
+$ ./gradlew --offline :app:lintDebug --console=plain
+exit=0
+
+$ python3 scripts/check-lint-active.py app/build/reports/lint-results-debug.xml
+exit=0
+active lint guard OK：白名单之外零活跃 issue。

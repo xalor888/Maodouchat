@@ -178,8 +178,9 @@
 | `:domain:conversation:test` | 1964 tests，0 skipped，0 failed，0 errors |
 | `:app:testDebugUnitTest`（全量） | 5390 tests，0 skipped，0 failed，0 errors；含 `UserFacingErrorDirectReadGuardTest` |
 | `:app:compileDebugKotlin` / `:app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL` |
-| `scripts/check-string-parity.py` | `zh=2771 en=2771 only_zh=0 only_en=0` |
+| `scripts/check-string-parity.py` | `zh=2770 en=2770 only_zh=0 only_en=0` |
 | `/tmp/md/check_caps.py .` | `entries=54 mismatches=0` |
+| `:app:lintDebug` + `scripts/check-lint-active.py` | `BUILD SUCCESSFUL`；白名单之外零活跃 issue（移除 1 条历史未使用字符串，未新增 lint baseline） |
 
 | 证据 | 内容 |
 |---|---|
@@ -189,6 +190,8 @@
 | `pin-star-copy-red.txt` / `pin-star-copy-green.txt` | 置顶/星标内部码过滤：红 → 绿 |
 | `reaction-failure-red.txt` / `reaction-failure-green.txt` | 表情回应失败文案：红 → 绿 |
 | `gates-full.txt` | 最终全量 Gradle 门禁输出 |
+| `lint-active.txt` | `:app:lintDebug` 后的活跃 lint 守卫输出 |
+| `compile-after-cleanup.txt` | 移除未使用字符串后再次编译 debug / androidTest |
 | `string-parity.txt` | `scripts/check-string-parity.py` 输出 |
 | `caps.txt` | `/tmp/md/check_caps.py` 输出（要求 `mismatches=0`） |
 
