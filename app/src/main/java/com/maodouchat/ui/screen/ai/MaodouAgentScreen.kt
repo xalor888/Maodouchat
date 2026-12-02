@@ -34,7 +34,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
 
     val messages = MaodouAgentService.messages
     val pending = MaodouAgentService.pendingApproval.value
-    val error = MaodouAgentService.errorMessage.value
+    val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
     val listState = rememberLazyListState()
