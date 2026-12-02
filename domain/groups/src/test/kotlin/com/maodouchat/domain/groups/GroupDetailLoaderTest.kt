@@ -53,6 +53,7 @@ class GroupDetailLoaderTest {
         override suspend fun setMuteAll(chatId: String, muted: Boolean): GroupMutationCommit = error("unused")
         override suspend fun updateGroupInfo(chatId: String, name: String?, announcement: String?, avatar: String?): GroupMutationCommit = error("unused")
         override suspend fun updateMyNickname(chatId: String, nickname: String): GroupMutationCommit = error("unused")
+        override suspend fun updateMemberLimit(chatId: String, memberLimit: Int): GroupMutationCommit = error("unused")
         override suspend fun leaveGroup(chatId: String): GroupMutationCommit = error("unused")
         override suspend fun dissolveGroup(chatId: String): GroupMutationCommit = error("unused")
         override suspend fun uploadAvatar(chatId: String, base64: String): Result<String> = error("unused")
@@ -155,7 +156,14 @@ class GroupDetailLoaderTest {
 
     private fun successService() = FakeLifecycleService(
         details = Result.success(
-            ChatDto(id = "c1", groupName = "G", groupAnnouncement = "Ann", memberRevision = 5),
+            ChatDto(
+                id = "c1",
+                groupName = "G",
+                groupAnnouncement = "Ann",
+                memberRevision = 5,
+                memberLimit = 42,
+                memberLimitDefault = 200,
+            ),
         ),
         members = Result.success(
             listOf(
@@ -209,6 +217,8 @@ class GroupDetailLoaderTest {
         assertEquals("G", h.live.groupName)
         assertEquals("Ann", h.live.groupAnnouncement)
         assertEquals(5L, h.live.memberRevision)
+        assertEquals(42, h.live.memberLimit)
+        assertEquals(200, h.live.memberLimitDefault)
         assertEquals(listOf("me", "u2"), h.live.members.map { it.userId })
         assertEquals("OWNER", h.live.myRole)
         assertEquals("Nick", h.live.myNickname)

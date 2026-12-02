@@ -79,6 +79,12 @@ internal object AndroidGroupNetworkGateway : GroupNetworkGateway {
     override suspend fun updateGroupAnnouncement(token: String, chatId: String, announcement: String) =
         ApiService.updateGroupAnnouncement(token, chatId, announcement)
 
+    override suspend fun updateGroupMemberLimit(token: String, chatId: String, memberLimit: Int) =
+        ApiService.updateGroupMemberLimit(token, chatId, memberLimit)
+
+    override suspend fun dissolveGroup(token: String, chatId: String) =
+        ApiService.dissolveGroup(token, chatId)
+
     override suspend fun uploadGroupAvatar(token: String, chatId: String, base64Data: String) =
         ApiService.uploadGroupAvatar(token, chatId, base64Data)
 

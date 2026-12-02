@@ -187,6 +187,34 @@ class ChatListMutationCoordinatorTest {
     }
 
     @Test
+    fun forgetDissolvedChatRemovesLocallyWithoutSecondDelete() = runTest(dispatcher) {
+        val chat = Chat(id = "c1", isGroup = true)
+        val other = Chat(id = "c2")
+        val state = State(listOf(chat, other))
+        val deleted = mutableSetOf<String>()
+        var remoteDeletes = 0
+        var cleaned = false
+        val coordinator = buildCoordinator(
+            state = state,
+            deletedChatIds = deleted,
+            deleteChatRemote = { _ ->
+                remoteDeletes++
+                Result.success(Unit)
+            },
+            cleanupLocalChat = { _, _ -> cleaned = true },
+        )
+
+        coordinator.forgetDissolvedChat("c1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("c2"), state.chats.value.map { it.id })
+        assertTrue(deleted.contains("c1"))
+        assertTrue(cleaned)
+        assertEquals(0, remoteDeletes, "server already dissolved the group; no second DELETE")
+        assertFalse(state.deletingChatIds.contains("c1"))
+    }
+
+    @Test
     fun updateChatSettingsRemoteFailureRollsBackAndReportsSyncFailed() = runTest(dispatcher) {
         val chat = Chat(id = "c1", pinnedAt = 0, settingsUpdatedAt = 1)
         val optimistic = chat.copy(pinnedAt = 10, settingsUpdatedAt = 20)

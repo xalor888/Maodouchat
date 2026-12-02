@@ -21,6 +21,7 @@ interface GroupLifecycleService {
     suspend fun setMuteAll(chatId: String, muted: Boolean): GroupMutationCommit
     suspend fun updateGroupInfo(chatId: String, name: String?, announcement: String?, avatar: String?): GroupMutationCommit
     suspend fun updateMyNickname(chatId: String, nickname: String): GroupMutationCommit
+    suspend fun updateMemberLimit(chatId: String, memberLimit: Int): GroupMutationCommit
     suspend fun leaveGroup(chatId: String): GroupMutationCommit
     suspend fun dissolveGroup(chatId: String): GroupMutationCommit
 

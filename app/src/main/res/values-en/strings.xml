@@ -2970,4 +2970,24 @@
     <string name="secret_code_launcher_restored">Launcher icon restored</string>
     <string name="telecom_account_label">Maodouchat calls</string>
     <string name="telecom_unknown_caller">Unknown caller</string>
+    <!-- Group governance: dissolve and per-group member limit -->
+    <string name="group_member_limit">Member limit</string>
+    <string name="group_member_limit_value">Current: %1$d (default: %2$d)</string>
+    <string name="group_member_limit_default_value">Default: %1$d</string>
+    <string name="group_member_limit_hint">Allowed: %1$d–%2$d; owner/admin only</string>
+    <string name="group_member_limit_dialog_title">Set member limit</string>
+    <string name="group_member_limit_input_label">Member limit (people)</string>
+    <string name="group_member_limit_updated">Member limit updated</string>
+    <string name="group_member_limit_invalid">Allowed range: %1$d–%2$d</string>
+    <string name="group_member_limit_no_permission">Only the owner or admins can change the member limit</string>
+    <string name="group_member_limit_failed">Could not update the member limit, please try again later</string>
+    <string name="group_dissolve">Dissolve group</string>
+    <string name="group_dissolve_title">Dissolve this group?</string>
+    <string name="group_dissolve_message">The group and its entire chat history will be permanently deleted, every member will be removed, and this action can\'t be undone.</string>
+    <string name="group_dissolve_confirm_action">Dissolve</string>
+    <string name="group_dissolve_success">Group dissolved</string>
+    <string name="group_dissolve_failed">Could not dissolve the group, please try again later</string>
+    <string name="group_dissolve_not_owner">Only the owner can dissolve the group</string>
+    <string name="group_dissolve_confirmation_required">Confirm again before dissolving this group</string>
+    <string name="group_danger_zone">Danger zone</string>
 </resources>

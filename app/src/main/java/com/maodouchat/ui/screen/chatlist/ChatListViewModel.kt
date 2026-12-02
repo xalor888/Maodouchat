@@ -441,7 +441,7 @@ class ChatListViewModel private constructor(
 
     /** 删除聊天：退出服务端会话 + 清理本地缓存 + 从 UI 列表移除。 */
     fun deleteChat(chatId: String) = mutationCoordinator.deleteChat(chatId)
-
+    fun removeDissolvedChat(chatId: String) = mutationCoordinator.forgetDissolvedChat(chatId)
     /** 1.142：会话列表长按菜单「清除草稿」（本地，不打开会话）。 */
     fun clearChatDraft(chatId: String) = localCleanupCoordinator.clearChatDraft(chatId)
 

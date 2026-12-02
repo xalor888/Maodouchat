@@ -185,7 +185,6 @@ private fun grpErrorText210a(fb: GroupMutationFeedback, fallback: GroupMutationM
         "GROUP_MEMBER_LIMIT_EXCEEDED" -> grpText210a(GroupMutationMessage.ERROR_MEMBER_LIMIT)
         "GROUP_OWNER_TRANSFER_REQUIRED" -> grpText210a(GroupMutationMessage.ERROR_OWNER_TRANSFER_REQUIRED)
         "GROUP_SELF_ACTION_NOT_ALLOWED" -> grpText210a(GroupMutationMessage.ERROR_SELF_ACTION)
-        "GROUP_NOT_FOUND" -> grpText210a(GroupMutationMessage.ERROR_GROUP_NOT_FOUND)
         "GROUP_ROLE_INVALID" -> grpText210a(GroupMutationMessage.ERROR_ROLE_INVALID)
         "GROUP_NAME_INVALID" -> grpText210a(GroupMutationMessage.ERROR_NAME_INVALID)
         "GROUP_ANNOUNCEMENT_TOO_LONG" -> grpText210a(GroupMutationMessage.ERROR_ANNOUNCEMENT_TOO_LONG)
@@ -196,6 +195,7 @@ private fun grpErrorText210a(fb: GroupMutationFeedback, fallback: GroupMutationM
         "GROUP_MEMBERS_TOO_MANY" -> grpText210a(GroupMutationMessage.ERROR_MEMBERS_TOO_MANY)
         "GROUP_NICKNAME_TOO_LONG" -> grpText210a(GroupMutationMessage.ERROR_NICKNAME_TOO_LONG)
         "GROUP_TITLE_TOO_LONG" -> grpText210a(GroupMutationMessage.ERROR_TITLE_TOO_LONG)
+        "GROUP_NOT_FOUND" -> grpText210a(GroupMutationMessage.ERROR_GROUP_NOT_FOUND)
         else -> when (fb.kind) {
             GroupMutationFeedbackKind.ERROR_PERMISSION -> grpText210a(GroupMutationMessage.ERROR_PERMISSION_DENIED)
             GroupMutationFeedbackKind.ERROR_CONFLICT -> grpText210a(GroupMutationMessage.ERROR_CONFLICT)
@@ -597,6 +597,8 @@ private fun grpProd210a(c: GrpCase210a): String {
             effects += "CALL:svc:updateMyNickname:" + encStr210a(chatId) + ":" + encStr210a(nickname)
             return svcResult(curOp)
         }
+        override suspend fun updateMemberLimit(chatId: String, memberLimit: Int): GroupMutationCommit =
+            throw UnsupportedOperationException()
         override suspend fun leaveGroup(chatId: String): GroupMutationCommit = throw UnsupportedOperationException()
         override suspend fun dissolveGroup(chatId: String): GroupMutationCommit = throw UnsupportedOperationException()
         override suspend fun fetchGroupDetails(chatId: String): Result<com.maodouchat.core.model.ChatDto?> = throw UnsupportedOperationException()

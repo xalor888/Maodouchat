@@ -17,6 +17,10 @@ data class GroupDetailUiState(
     val groupAnnouncement: String = "",
     val groupAvatar: String? = null,
     val memberRevision: Long = 0,
+    /** 每群独立成员上限；null = 使用全局默认。 */
+    val memberLimit: Int? = null,
+    /** 服务端全局 max_group_size。 */
+    val memberLimitDefault: Int? = null,
     val members: List<GroupMemberUi> = emptyList(),
     val candidates: List<User> = emptyList(),
     val senderKeyStatus: SenderKeyDistributionStatusDto? = null,
@@ -45,6 +49,8 @@ data class GroupDetailUiState(
     val isChannel: Boolean = false,
     val ownedBots: List<GroupOwnedBotUi> = emptyList(),
     val isInvitingBot: Boolean = false,
+    /** 解散成功后的单向标记：UI 据此返回会话列表，不等待反馈框确认。 */
+    val dissolved: Boolean = false,
 ) {
     val canManageGroup: Boolean get() = myRole == "OWNER" || myRole == "ADMIN"
     val isOwner: Boolean get() = myRole == "OWNER"

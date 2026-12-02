@@ -21,6 +21,12 @@ data class UpdateMemberMuteRequest(val mutedUntil: Long)
 data class UpdateGroupAnnouncementRequest(val announcement: String)
 
 @Serializable
+data class UpdateGroupMemberLimitRequest(val memberLimit: Int)
+
+@Serializable
+data class DissolveGroupRequest(val confirm: Boolean = true)
+
+@Serializable
 data class CreateGroupInviteRequest(val rotate: Boolean = false, val expiresInSeconds: Long = 7L * 24L * 60L * 60L, val maxUses: Int = 100)
 
 @Serializable

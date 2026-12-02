@@ -15,6 +15,7 @@ import com.maodouchat.ui.screen.chatdetail.GroupEditScreen
 import com.maodouchat.ui.screen.chatdetail.GroupInviteQrScreen
 import com.maodouchat.ui.screen.chatdetail.MediaCenterScreen
 import com.maodouchat.ui.screen.chatdetail.StarredMessagesScreen
+import com.maodouchat.ui.screen.chatlist.ChatListViewModel
 import com.maodouchat.navigation.Routes
 
 /**
@@ -66,9 +67,18 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
         arguments = listOf(navArgument("chatId") { type = NavType.StringType })
     ) { entry ->
         val detailEntry = remember(entry) { navController.getBackStackEntry(Routes.GROUP_DETAIL) }
+        val mainEntry = remember(entry) { navController.getBackStackEntry(Routes.MAIN) }
         val groupViewModel: GroupDetailViewModel = viewModel(detailEntry)
+        val chatListViewModel: ChatListViewModel = viewModel(mainEntry)
+        val groupChatId = Uri.decode(entry.arguments?.getString("chatId") ?: "")
         GroupEditScreen(
             onBack = { navController.popBackStack() },
+            onDissolved = {
+                chatListViewModel.removeDissolvedChat(groupChatId)
+                if (!navController.popBackStack(Routes.MAIN, inclusive = false)) {
+                    navController.navigate(Routes.MAIN) { launchSingleTop = true }
+                }
+            },
             viewModel = groupViewModel
         )
     }

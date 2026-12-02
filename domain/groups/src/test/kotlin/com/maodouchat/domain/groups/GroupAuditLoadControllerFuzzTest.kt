@@ -247,6 +247,10 @@ private fun audProd206b(c: AudCase206b): String {
             Result.failure(UnsupportedOperationException("unused"))
         override suspend fun updateGroupAnnouncement(tok: String, chatId: String, announcement: String): Result<Unit> =
             Result.failure(UnsupportedOperationException("unused"))
+        override suspend fun updateGroupMemberLimit(tok: String, chatId: String, memberLimit: Int): Result<Unit> =
+            Result.failure(UnsupportedOperationException("unused"))
+        override suspend fun dissolveGroup(tok: String, chatId: String): Result<Unit> =
+            Result.failure(UnsupportedOperationException("unused"))
         override suspend fun uploadGroupAvatar(tok: String, chatId: String, base64Data: String): Result<String> =
             Result.failure(UnsupportedOperationException("unused"))
         override suspend fun updateGroupNickname(tok: String, chatId: String, nickname: String): Result<Unit> =

@@ -22,6 +22,8 @@ interface GroupNetworkGateway {
     suspend fun muteAllMembers(token: String, chatId: String, mutedUntil: Long): Result<Unit>
     suspend fun renameGroup(token: String, chatId: String, newName: String): Result<Unit>
     suspend fun updateGroupAnnouncement(token: String, chatId: String, announcement: String): Result<Unit>
+    suspend fun updateGroupMemberLimit(token: String, chatId: String, memberLimit: Int): Result<Unit>
+    suspend fun dissolveGroup(token: String, chatId: String): Result<Unit>
     suspend fun uploadGroupAvatar(token: String, chatId: String, base64Data: String): Result<String>
     suspend fun updateGroupNickname(token: String, chatId: String, nickname: String): Result<Unit>
     suspend fun deleteChat(token: String, chatId: String): Result<Unit>

@@ -92,6 +92,7 @@ class ChatMessageLoadingControllerTest {
         override suspend fun setMuteAll(chatId: String, muted: Boolean): GroupMutationCommit = error("unused")
         override suspend fun updateGroupInfo(chatId: String, name: String?, announcement: String?, avatar: String?): GroupMutationCommit = error("unused")
         override suspend fun updateMyNickname(chatId: String, nickname: String): GroupMutationCommit = error("unused")
+        override suspend fun updateMemberLimit(chatId: String, memberLimit: Int): GroupMutationCommit = error("unused")
         override suspend fun leaveGroup(chatId: String): GroupMutationCommit = error("unused")
         override suspend fun dissolveGroup(chatId: String): GroupMutationCommit = error("unused")
         override suspend fun fetchGroupDetails(chatId: String): Result<ChatDto?> = error("unused")

@@ -5,12 +5,14 @@ import com.maodouchat.core.model.GroupInviteResponse
 import com.maodouchat.network.*
 import com.maodouchat.core.model.CreateChatRequest
 import com.maodouchat.domain.groups.CreateGroupInviteRequest
+import com.maodouchat.domain.groups.DissolveGroupRequest
 import com.maodouchat.core.model.GroupAuditLogDto
 import com.maodouchat.core.model.GroupMemberDto
 import com.maodouchat.domain.groups.GroupMembersRequest
 import com.maodouchat.domain.groups.JoinGroupInviteRequest
 import com.maodouchat.core.model.SenderKeyDistributionStatusDto
 import com.maodouchat.domain.groups.UpdateGroupAnnouncementRequest
+import com.maodouchat.domain.groups.UpdateGroupMemberLimitRequest
 import com.maodouchat.domain.groups.UpdateGroupNicknameRequest
 import com.maodouchat.domain.groups.UpdateMemberMuteRequest
 import com.maodouchat.domain.groups.UpdateMemberRoleRequest
@@ -84,6 +86,12 @@ override suspend fun muteAllMembers(token: String, chatId: String, mutedUntil: L
 
 override suspend fun updateGroupAnnouncement(token: String, chatId: String, announcement: String): Result<Unit> =
     sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/announcement").addHeader("Authorization", "Bearer $token").put(jsonBody(json.encodeToString(UpdateGroupAnnouncementRequest.serializer(), UpdateGroupAnnouncementRequest(announcement)))).build())
+
+override suspend fun updateGroupMemberLimit(token: String, chatId: String, memberLimit: Int): Result<Unit> =
+    sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/member-limit").addHeader("Authorization", "Bearer $token").put(jsonBody(json.encodeToString(UpdateGroupMemberLimitRequest.serializer(), UpdateGroupMemberLimitRequest(memberLimit)))).build())
+
+override suspend fun dissolveGroup(token: String, chatId: String): Result<Unit> =
+    sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/dissolve").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(DissolveGroupRequest.serializer(), DissolveGroupRequest(confirm = true)))).build())
 
 override suspend fun getOrCreateGroupInvite(token: String, chatId: String, rotate: Boolean, expiresInSeconds: Long, maxUses: Int): Result<GroupInviteResponse> =
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/invite-token").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(CreateGroupInviteRequest.serializer(), CreateGroupInviteRequest(rotate, expiresInSeconds, maxUses)))).build(), GroupInviteResponse.serializer())

@@ -45,4 +45,12 @@ internal fun groupMutationMessageResId(message: GroupMutationMessage): Int = whe
     GroupMutationMessage.ERROR_NICKNAME_TOO_LONG -> R.string.group_error_nickname_too_long
     GroupMutationMessage.ERROR_TITLE_TOO_LONG -> R.string.group_error_title_too_long
     GroupMutationMessage.ERROR_CONFLICT -> R.string.group_error_conflict
+    GroupMutationMessage.DISSOLVE_SUCCESS -> R.string.group_dissolve_success
+    GroupMutationMessage.DISSOLVE_FAILED -> R.string.group_dissolve_failed
+    GroupMutationMessage.DISSOLVE_NOT_OWNER -> R.string.group_dissolve_not_owner
+    GroupMutationMessage.DISSOLVE_CONFIRMATION_REQUIRED -> R.string.group_dissolve_confirmation_required
+    GroupMutationMessage.MEMBER_LIMIT_UPDATED -> R.string.group_member_limit_updated
+    GroupMutationMessage.MEMBER_LIMIT_INVALID -> R.string.group_member_limit_invalid
+    GroupMutationMessage.MEMBER_LIMIT_NO_PERMISSION -> R.string.group_member_limit_no_permission
+    GroupMutationMessage.MEMBER_LIMIT_FAILED -> R.string.group_member_limit_failed
 }

@@ -53,6 +53,14 @@ enum class GroupMutationMessage {
     ERROR_NICKNAME_TOO_LONG,
     ERROR_TITLE_TOO_LONG,
     ERROR_CONFLICT,
+    DISSOLVE_SUCCESS,
+    DISSOLVE_FAILED,
+    DISSOLVE_NOT_OWNER,
+    DISSOLVE_CONFIRMATION_REQUIRED,
+    MEMBER_LIMIT_UPDATED,
+    MEMBER_LIMIT_INVALID,
+    MEMBER_LIMIT_NO_PERMISSION,
+    MEMBER_LIMIT_FAILED,
 }
 
 class GroupMutationController(
@@ -100,6 +108,54 @@ class GroupMutationController(
             successMessage = string(GroupMutationMessage.NICKNAME_UPDATED),
             retry = { setMyNickname(trimmed) }
         ) { groupLifecycleService.updateMyNickname(chatId(), trimmed) }
+    }
+
+    /** owner 解散群聊：成功后置 `dissolved`，由 UI 直接返回会话列表（不重新加载已删除的群）。 */
+    fun dissolveGroup() {
+        if (!currentState().isOwner) return
+        updateGroup(
+            action = GroupMutationAction.DISSOLVE,
+            successMessage = string(GroupMutationMessage.DISSOLVE_SUCCESS),
+            retry = { dissolveGroup() },
+            reloadOnSuccess = false,
+            dissolvedOnSuccess = true,
+            failureMessage = { error -> string(GroupAdminErrorMessagePolicy.dissolveFailure(error)) },
+        ) { groupLifecycleService.dissolveGroup(chatId()) }
+    }
+
+    fun updateMemberLimit(memberLimit: Int) {
+        val globalLimit = currentState().memberLimitDefault ?: GroupMemberLimitPolicy.HARD_MAX
+        if (!GroupMemberLimitPolicy.isWithinRange(memberLimit, globalLimit)) {
+            val text = string(
+                GroupMutationMessage.MEMBER_LIMIT_INVALID,
+                GroupMemberLimitPolicy.MIN,
+                GroupMemberLimitPolicy.upperBound(globalLimit),
+            )
+            updateState {
+                it.copy(
+                    isUpdating = false,
+                    message = text,
+                    feedback = GroupMutationFeedback(
+                        kind = GroupMutationFeedbackKind.ERROR_FATAL,
+                        action = GroupMutationAction.MEMBER_LIMIT,
+                        detail = text,
+                    )
+                )
+            }
+            return
+        }
+        updateGroup(
+            action = GroupMutationAction.MEMBER_LIMIT,
+            successMessage = string(GroupMutationMessage.MEMBER_LIMIT_UPDATED),
+            retry = { updateMemberLimit(memberLimit) },
+            failureMessage = { error ->
+                string(
+                    GroupAdminErrorMessagePolicy.memberLimitFailure(error),
+                    GroupMemberLimitPolicy.MIN,
+                    GroupMemberLimitPolicy.upperBound(globalLimit),
+                )
+            },
+        ) { groupLifecycleService.updateMemberLimit(chatId(), memberLimit) }
     }
 
     fun addMember(userId: String) {
@@ -174,6 +230,9 @@ class GroupMutationController(
         action: GroupMutationAction,
         successMessage: String,
         retry: (() -> Unit)? = null,
+        reloadOnSuccess: Boolean = true,
+        dissolvedOnSuccess: Boolean = false,
+        failureMessage: ((Throwable) -> String)? = null,
         mutation: suspend () -> GroupMutationCommit
     ) {
         if (currentState().isUpdating) return
@@ -232,22 +291,27 @@ class GroupMutationController(
                                 memberRevision = refreshed?.memberRevision
                                     ?.takeIf { it > 0L }
                                     ?: state.memberRevision,
+                                memberLimit = refreshed?.memberLimit ?: state.memberLimit,
+                                memberLimitDefault = refreshed?.memberLimitDefault ?: state.memberLimitDefault,
                                 isUpdating = false,
                                 message = successMessage,
                                 feedback = GroupMutationFeedbackPolicy.success(action, successMessage),
+                                dissolved = state.dissolved || dissolvedOnSuccess,
                             )
                         }
-                        onCommitted(successMessage)
+                        if (reloadOnSuccess) onCommitted(successMessage)
                     },
                     onFailure = { error ->
                         val fb = GroupMutationFeedbackPolicy.fromThrowable(action, error)
+                        val localized = failureMessage?.invoke(error)
+                        val shown = if (localized != null) fb.copy(detail = localized) else fb
                         // Keep error dialog visible; permission/conflict offer explicit reload, not silent wipe.
-                        pendingRetrySet(if (fb.canRetry) retry else null)
+                        pendingRetrySet(if (shown.canRetry) retry else null)
                         updateState {
                             it.copy(
                                 isUpdating = false,
-                                message = errorMessage(fb, GroupMutationMessage.OPERATION_FAILED),
-                                feedback = fb
+                                message = localized ?: errorMessage(fb, GroupMutationMessage.OPERATION_FAILED),
+                                feedback = shown
                             )
                         }
                     }

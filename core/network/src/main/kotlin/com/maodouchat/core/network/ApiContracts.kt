@@ -45,6 +45,12 @@ interface GroupApi {
 
     suspend fun updateGroupAnnouncement(token: String, chatId: String, announcement: String): Result<Unit>
 
+    /** 每群独立成员上限（owner/admin）。 */
+    suspend fun updateGroupMemberLimit(token: String, chatId: String, memberLimit: Int): Result<Unit>
+
+    /** 群主解散群聊（服务端要求二次确认；客户端始终携带 confirm=true）。 */
+    suspend fun dissolveGroup(token: String, chatId: String): Result<Unit>
+
     suspend fun getOrCreateGroupInvite(token: String, chatId: String, rotate: Boolean = false, expiresInSeconds: Long = 7L * 24L * 60L * 60L, maxUses: Int = 100): Result<GroupInviteResponse>
 
     suspend fun getGroupAudit(token: String, chatId: String, limit: Int = 50, offset: Int = 0): Result<List<GroupAuditLogDto>>

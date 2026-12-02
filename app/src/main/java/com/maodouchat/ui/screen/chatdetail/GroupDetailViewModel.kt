@@ -39,8 +39,7 @@ import com.maodouchat.domain.groups.GroupDetailUiState
 class GroupDetailViewModel(
     application: Application,
     savedStateHandle: SavedStateHandle
-) : AndroidViewModel(application) {
-
+    ) : AndroidViewModel(application) {
     val chatId: String = savedStateHandle["chatId"] ?: ""
     private val groupMessagingCoordinator =
         GroupDetailAccess.groupMessagingCoordinator(application)
@@ -188,7 +187,8 @@ class GroupDetailViewModel(
     fun updateMemberMute(userId: String, mutedUntil: Long) = mutationController.updateMemberMute(userId, mutedUntil)
 
     fun muteAllMembers(mutedUntil: Long) = mutationController.muteAllMembers(mutedUntil)
-
+    fun updateMemberLimit(memberLimit: Int) = mutationController.updateMemberLimit(memberLimit)
+    fun dissolveGroup() = mutationController.dissolveGroup()
     private val inviteLoadController by lazy {
         GroupInviteLoadController(
             scope = viewModelScope,

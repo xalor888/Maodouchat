@@ -16,6 +16,8 @@ enum class GroupMutationAction {
     TITLE,
     MUTE,
     NICKNAME,
+    DISSOLVE,
+    MEMBER_LIMIT,
     SENDER_KEY,
     LOAD
 }
