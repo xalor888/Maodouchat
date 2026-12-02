@@ -3,7 +3,7 @@ package com.maodouchat.ui.component
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -51,7 +51,7 @@ internal object VoiceWaveformEnvelope {
     }
 
     private fun localFile(source: String): File? {
-        val uri = runCatching { Uri.parse(source) }.getOrNull() ?: return null
+        val uri = runCatching { source.toUri() }.getOrNull() ?: return null
         val path = when (uri.scheme?.lowercase()) {
             null -> source
             "file" -> uri.path
