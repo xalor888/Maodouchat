@@ -1,0 +1,36 @@
+$ curl -i -H "Content-Type: application/json" -d '{"name":"QA Short","email":"qa-short@example.test","password":"Abcdef1","code":"000000"}' http://127.0.0.1:8081/api/auth/register-with-code
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 64
+Content-Type: application/json
+
+{"error":"密码至少需要 8 位","code":"PASSWORD_TOO_SHORT"}
+$ curl -i -H "Content-Type: application/json" -d '{"name":"QA Short","email":"qa-short-direct@example.test","password":"Abcdef1"}' http://127.0.0.1:8081/api/auth/register
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 64
+Content-Type: application/json
+
+{"error":"密码至少需要 8 位","code":"PASSWORD_TOO_SHORT"}
+$ curl -i -H "Content-Type: application/json" -d '{"name":"QA Bad","email":"bad@","password":"Abcdef12!","code":"000000"}' http://127.0.0.1:8081/api/auth/register-with-code
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 53
+Content-Type: application/json
+
+{"error":"邮件格式无效","code":"EMAIL_INVALID"}
+# duplicate email with a fresh valid code
+HTTP/1.1 409 Conflict
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 27
+Content-Type: application/json
+
+{"error":"邮箱已注册"}

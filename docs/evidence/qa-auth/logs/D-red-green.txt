@@ -1,0 +1,96 @@
+# 2026-12-02 auth defects: red -> green (base c8e7e01d6)
+
+## D1 server red (tests applied, fix absent)
+
+$ cd server && ../gradlew test --offline --tests 'com.maodouchat.server.AuthHardeningTest'
+
+AuthHardeningTest > registration rejects a seven character password() FAILED
+    org.opentest4j.AssertionFailedError at AuthHardeningTest.kt:148
+AuthHardeningTest > code registration returns a localizable short-password error() FAILED
+    org.opentest4j.AssertionFailedError at AuthHardeningTest.kt:160
+
+10 tests completed, 2 failed
+BUILD FAILED in 39s
+
+# test-result XML, failure message (both tests):
+org.opentest4j.AssertionFailedError: {"error":"参数无效"} ==> expected: <PASSWORD_TOO_SHORT> but was: <null>
+
+## D1 app red
+
+$ ./gradlew :app:testDebugUnitTest --offline --tests 'com.maodouchat.ui.screen.login.AuthErrorPolicyTest'
+
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-auth-loop/app/src/test/java/com/maodouchat/ui/screen/login/AuthErrorPolicyTest.kt:65:29 Unresolved reference 'PASSWORD_TOO_SHORT'.
+BUILD FAILED in 2s
+
+## D1 green
+
+$ cd server && ../gradlew test --offline --tests 'com.maodouchat.server.AuthHardeningTest'
+BUILD SUCCESSFUL in 22s
+# <testsuite name="com.maodouchat.server.AuthHardeningTest" tests="11" skipped="0" failures="0" errors="0">
+
+$ ./gradlew :app:testDebugUnitTest --offline --tests 'com.maodouchat.ui.screen.login.AuthErrorPolicyTest'
+BUILD SUCCESSFUL in 16s
+
+## D2 server red
+
+$ cd server && ../gradlew test --offline --tests 'com.maodouchat.server.AuthHardeningTest.code registration validates email before the verification code'
+
+AuthHardeningTest > code registration validates email before the verification code() FAILED
+    org.opentest4j.AssertionFailedError at AuthHardeningTest.kt:170
+
+1 test completed, 1 failed
+BUILD FAILED in 4s
+
+# test-result XML, failure message:
+org.opentest4j.AssertionFailedError: {"error":"参数无效"} ==> expected: <EMAIL_INVALID> but was: <null>
+
+## D2 app red
+
+$ ./gradlew :app:testDebugUnitTest --offline --tests 'com.maodouchat.ui.screen.login.AuthErrorPolicyTest'
+
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-auth-loop/app/src/test/java/com/maodouchat/ui/screen/login/AuthErrorPolicyTest.kt:73:29 Unresolved reference 'EMAIL_INVALID'.
+BUILD FAILED in 7s
+
+## D2 green
+
+$ cd server && ../gradlew test --offline --tests 'com.maodouchat.server.AuthHardeningTest'
+BUILD SUCCESSFUL in 24s
+# <testsuite name="com.maodouchat.server.AuthHardeningTest" tests="11" skipped="0" failures="0" errors="0">
+
+$ ./gradlew :app:testDebugUnitTest --offline --tests 'com.maodouchat.ui.screen.login.AuthErrorPolicyTest'
+BUILD SUCCESSFUL in 7s
+
+## D3 no code change (existing behavior verified)
+
+$ ./gradlew :app:testDebugUnitTest --offline
+BUILD SUCCESSFUL in 7m 14s
+# <testsuite name="com.maodouchat.ui.screen.login.AuthErrorPolicyTest" tests="11" skipped="0" failures="0" errors="0">
+
+AuthErrorPolicyTest > already registered maps by status and message PASSED
+    AuthErrorPolicy.classify(api(409, message = "邮箱已注册")) == EMAIL_REGISTERED
+    AuthErrorPolicy.classify(api(409)) == EMAIL_REGISTERED
+
+## D4 app red (uncapped strength helper)
+
+$ ./gradlew :app:testDebugUnitTest --offline --tests 'com.maodouchat.ui.screen.login.AuthPasswordStrengthTest'
+
+AuthPasswordStrengthTest > seven character complex password cannot be strong FAILED
+    java.lang.AssertionError at AuthPasswordStrengthTest.kt:20
+AuthPasswordStrengthTest > seven character mixed password cannot exceed fair FAILED
+    java.lang.AssertionError at AuthPasswordStrengthTest.kt:13
+
+3 tests completed, 2 failed
+BUILD FAILED in 36s
+
+# test-result XML, failure messages:
+seven character complex password cannot be strong: java.lang.AssertionError: level=VERY_STRONG
+seven character mixed password cannot exceed fair: java.lang.AssertionError: expected:<FAIR> but was:<STRONG>
+
+## D4 green
+
+$ ./gradlew :app:testDebugUnitTest --offline --tests 'com.maodouchat.ui.screen.login.AuthPasswordStrengthTest'
+BUILD SUCCESSFUL in 1s
+# <testsuite name="com.maodouchat.ui.screen.login.AuthPasswordStrengthTest" tests="3" skipped="0" failures="0" errors="0">
+
+$ ./gradlew :app:testDebugUnitTest --offline
+BUILD SUCCESSFUL in 7m 14s

@@ -43,7 +43,6 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDimens
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.core.model.Level
-import com.maodouchat.core.model.PasswordStrength
 
 // 登录表单字段区：按 tab 切换用户名 / 邮箱 / TOTP / 验证码 / 密码（含强度条）与错误提示
 @Composable
@@ -202,7 +201,7 @@ internal fun LoginFormFields(
     // 注册 / 找回：密码强度提示
     if ((state.selectedTab == 1 || state.selectedTab == 2) && state.password.isNotEmpty()) {
         val strength = remember(state.password) {
-            PasswordStrength.evaluate(state.password)
+            authPasswordStrength(state.password)
         }
         val strengthColor = when (strength.level) {
             Level.WEAK -> MaterialTheme.colorScheme.error

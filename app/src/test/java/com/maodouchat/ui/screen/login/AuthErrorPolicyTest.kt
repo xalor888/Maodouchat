@@ -60,6 +60,22 @@ class AuthErrorPolicyTest {
     }
 
     @Test
+    fun `short password maps by server code`() {
+        assertEquals(
+            AuthFailureKind.PASSWORD_TOO_SHORT,
+            AuthErrorPolicy.classify(api(400, code = "PASSWORD_TOO_SHORT", message = "密码至少需要 8 位"))
+        )
+    }
+
+    @Test
+    fun `invalid email maps by server code`() {
+        assertEquals(
+            AuthFailureKind.EMAIL_INVALID,
+            AuthErrorPolicy.classify(api(400, code = "EMAIL_INVALID", message = "邮件格式无效"))
+        )
+    }
+
+    @Test
     fun `already registered maps by status and message`() {
         assertEquals(
             AuthFailureKind.EMAIL_REGISTERED,
