@@ -1,0 +1,4 @@
+--------- beginning of main
+12-02 21:01:51.752  4316  4369 I AttachmentTransferWorker: doWork start: m_1b8649dc-5c70-4b50-8bf4-966a9a9f9110 attempt=0
+12-02 21:01:51.829  4316  4369 I AttachmentFinalize: finalize_sent: message=m_1b8649dc-5c70-4b50-8bf4-966a9a9f9110 chat=c_efdff22b-5800-4211-88c9-8854f7be7c4f type=FILE
+12-02 21:01:51.832  4316  4369 D AttachmentTransferScheduler: cancel attachment work m_1b8649dc-5c70-4b50-8bf4-966a9a9f9110

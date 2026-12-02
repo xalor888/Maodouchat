@@ -1,0 +1,12 @@
+12-02 20:42:15.606 I/AttachmentTransferWorker( 2467): doWork start: m_29229495-d5e4-4b7a-85da-1e748e80a082 attempt=0
+12-02 20:42:15.691 I/AttachmentFinalize( 2467): finalize_sent: message=m_29229495-d5e4-4b7a-85da-1e748e80a082 chat=c_83890351-da84-4b8d-8c59-06ab323c8bc2 type=FILE
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): Work [ id=2dd3dbcf-ba04-4733-832b-ad0874f1f0c4, tags={ com.maodouchat.attachment.AttachmentTransferWorker, attachment_transfer } ] was cancelled
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): java.util.concurrent.CancellationException: Task was cancelled.
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at androidx.work.impl.utils.futures.AbstractFuture.cancellationExceptionWithCause(AbstractFuture.java:1183)
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at androidx.work.impl.utils.futures.AbstractFuture.getDoneValue(AbstractFuture.java:513)
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at androidx.work.impl.utils.futures.AbstractFuture.get(AbstractFuture.java:474)
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at androidx.work.impl.WorkerWrapper$2.run(WorkerWrapper.java:316)
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at androidx.work.impl.utils.SerialExecutorImpl$Task.run(SerialExecutorImpl.java:96)
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-02 20:42:15.698 I/WM-WorkerWrapper( 2467): 	at java.lang.Thread.run(Thread.java:1012)
