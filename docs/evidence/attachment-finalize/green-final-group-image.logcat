@@ -1,0 +1,3 @@
+12-02 20:43:09.562 I/AttachmentTransferWorker( 2467): doWork start: m_38f64e72-0720-41ce-9bb8-faad210fdc15 attempt=0
+12-02 20:43:09.668 I/AttachmentFinalize( 2467): finalize_sent: message=m_38f64e72-0720-41ce-9bb8-faad210fdc15 chat=c_efdff22b-5800-4211-88c9-8854f7be7c4f type=IMAGE
+12-02 20:43:09.677 D/AttachmentTransferScheduler( 2467): cancel attachment work m_38f64e72-0720-41ce-9bb8-faad210fdc15

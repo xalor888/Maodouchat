@@ -1,0 +1,12 @@
+12-02 19:18:49.978 26236 26268 I AttachmentTransferWorker: doWork start: m_08cf9b40-ed52-486b-ae47-86ff64daff59 attempt=0
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: finalize_failed: message=m_08cf9b40-ed52-486b-ae47-86ff64daff59 code=SEND_IllegalStateException
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: java.lang.IllegalStateException: attachment_chat_owner_mismatch: chatType=DIRECT isGroup=false participants=1
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at com.maodouchat.attachment.AttachmentFinalizeUseCase.finalize(AttachmentTransferFinalizer.kt:119)
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at com.maodouchat.attachment.AttachmentFinalizeUseCase$finalize$1.invokeSuspend(Unknown Source:15)
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:99)
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:832)
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-02 19:18:50.035 26236 26268 W AttachmentFinalize: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-02 19:18:50.042 26236 26277 I WM-WorkerWrapper: Worker result FAILURE for Work [ id=d766010d-01e9-4707-a097-a80dff555efe, tags={ com.maodouchat.attachment.AttachmentTransferWorker, attachment_transfer } ]

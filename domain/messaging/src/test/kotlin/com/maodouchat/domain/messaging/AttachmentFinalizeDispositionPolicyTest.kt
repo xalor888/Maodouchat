@@ -1,5 +1,7 @@
 package com.maodouchat.domain.messaging
 
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import kotlin.test.Test
@@ -133,6 +135,31 @@ class AttachmentFinalizeDispositionPolicyTest {
     }
 
     @Test
+    fun `terminal and already claimed finalize outcomes never surface as failures`() {
+        assertEquals(
+            FinalizeDisposition.Success,
+            AttachmentFinalizeDispositionPolicy.finalizeDisposition(
+                AttachmentFinalizeOutcome.DiscardedTerminal,
+                runAttemptCount = 6,
+            ),
+        )
+        assertEquals(
+            FinalizeDisposition.Success,
+            AttachmentFinalizeDispositionPolicy.finalizeDisposition(
+                AttachmentFinalizeOutcome.AlreadyClaimed,
+                runAttemptCount = 6,
+            ),
+        )
+        assertEquals(
+            FinalizeDisposition.Failure(markRetryExhausted = false),
+            AttachmentFinalizeDispositionPolicy.finalizeDisposition(
+                AttachmentFinalizeOutcome.Failed(RuntimeException("boom")),
+                runAttemptCount = 0,
+            ),
+        )
+    }
+
+    @Test
     fun `max retries is six`() {
         assertEquals(6, AttachmentFinalizeDispositionPolicy.MAX_TRANSFER_RETRIES)
     }
@@ -142,6 +169,30 @@ class AttachmentFinalizeDispositionPolicyTest {
         assertEquals(
             "finalize_retry_exhausted",
             AttachmentFinalizeDispositionPolicy.FINALIZE_RETRY_EXHAUSTED_CODE,
+        )
+    }
+
+    @Test
+    fun `finalize failure reason keeps the branch without leaking server messages`() {
+        assertEquals(
+            "attachment_chat_owner_mismatch",
+            finalizeFailureReason(
+                IllegalStateException("attachment_chat_owner_mismatch: chatType=DIRECT isGroup=false participants=1"),
+            ),
+        )
+        assertEquals(
+            "api_http_403",
+            finalizeFailureReason(
+                ApiException(
+                    kind = ApiFailureKind.HTTP,
+                    statusCode = 403,
+                    serverMessage = "private server payload",
+                ),
+            ),
+        )
+        assertEquals(
+            "RuntimeException",
+            finalizeFailureReason(RuntimeException("private file content")),
         )
     }
 }

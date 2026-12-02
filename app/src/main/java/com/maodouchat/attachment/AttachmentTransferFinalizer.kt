@@ -1,5 +1,6 @@
 package com.maodouchat.attachment
 
+import android.util.Log
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.core.model.User
 import com.maodouchat.domain.messaging.AttachmentFinalizeFailure
@@ -7,7 +8,10 @@ import com.maodouchat.domain.messaging.AttachmentFinalizeOutcome
 import com.maodouchat.domain.messaging.composeFinalizeContent
 import com.maodouchat.domain.messaging.decideFinalizeFailure
 import com.maodouchat.domain.messaging.encodeEncryptedAttachmentReference
+import com.maodouchat.domain.messaging.finalizeFailureReason
+import com.maodouchat.domain.messaging.isFinalizeChatOwnerConsistent
 import com.maodouchat.domain.messaging.isFinalizeEligible
+import com.maodouchat.domain.messaging.resolveFinalizeChat
 import com.maodouchat.domain.messaging.sendFailureCode
 import com.maodouchat.data.local.entity.hasCompletedUpload
 import com.maodouchat.core.model.Chat
@@ -30,26 +34,36 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
         val dao = app.database.attachmentTransferDao()
         val tokenManager = TokenManager.getInstance(app)
         if (app.database.messagingV2Dao().isMessageTerminal(expectedOwnerUserId, messageId)) {
+            Log.w(TAG, "terminal_before_claim: message=$messageId")
             AttachmentTransferCoordinator.discardTerminal(app, messageId, expectedOwnerUserId)
             return AttachmentFinalizeOutcome.DiscardedTerminal
         }
         if (tokenManager.getUserId().orEmpty() != expectedOwnerUserId) {
+            Log.w(TAG, "owner_session_mismatch_before_claim: message=$messageId")
             return AttachmentFinalizeOutcome.AlreadyClaimed
         }
         val sessionToken = tokenManager.getToken().orEmpty()
         if (sessionToken.isBlank() || tokenManager.getUserId().orEmpty() != expectedOwnerUserId) {
+            Log.w(TAG, "session_token_unavailable: message=$messageId")
             return AttachmentFinalizeOutcome.AlreadyClaimed
         }
         if (dao.claimForSending(messageId, ownerUserId = expectedOwnerUserId) != 1) {
+            Log.w(
+                TAG,
+                "claim_unavailable: message=$messageId state=${dao.get(messageId, ownerUserId = expectedOwnerUserId)?.state}"
+            )
             return AttachmentFinalizeOutcome.AlreadyClaimed
         }
         if (app.database.messagingV2Dao().isMessageTerminal(expectedOwnerUserId, messageId)) {
+            Log.w(TAG, "terminal_after_claim: message=$messageId")
             AttachmentTransferCoordinator.discardTerminal(app, messageId, expectedOwnerUserId)
             return AttachmentFinalizeOutcome.DiscardedTerminal
         }
-        ensureSessionActive(tokenManager, expectedOwnerUserId)
         val transfer = dao.get(messageId, ownerUserId = expectedOwnerUserId)
-            ?: return AttachmentFinalizeOutcome.AlreadyClaimed
+            ?: run {
+                Log.w(TAG, "transfer_missing_after_claim: message=$messageId")
+                return AttachmentFinalizeOutcome.AlreadyClaimed
+            }
         ensureSessionActive(tokenManager, expectedOwnerUserId)
         val messageType = MessageType.fromWire(transfer.messageType)
         val messageRepo = LocalMessageStore(app.database.messageDao(), app.database)
@@ -60,7 +74,8 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
                 expectedOwnerUserId,
                 IllegalStateException("attachment_message_missing"),
                 tokenManager,
-                messageRepo
+                messageRepo,
+                detail = "chat=${transfer.chatId} type=${transfer.messageType}",
             )
         ensureSessionActive(tokenManager, expectedOwnerUserId)
         if (!isFinalizeEligible(
@@ -78,7 +93,10 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
                 expectedOwnerUserId,
                 IllegalStateException("attachment_transfer_invalid"),
                 tokenManager,
-                messageRepo
+                messageRepo,
+                detail = "type=${transfer.messageType} completed=${transfer.hasCompletedUpload()} " +
+                    "senderMatchesOwner=${original.senderId == expectedOwnerUserId} " +
+                    "messageChatMatchesTransfer=${original.chatId == transfer.chatId}",
             )
         }
         val attachmentId = transfer.attachmentId
@@ -88,16 +106,22 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
                 expectedOwnerUserId,
                 IllegalStateException("attachment_id_missing"),
                 tokenManager,
-                messageRepo
+                messageRepo,
+                detail = "chat=${transfer.chatId}",
             )
 
         var attachmentReadyVerified = false
         return try {
             // Prefer local chat (offline + cheap peer resolve); network list only if cache miss.
-            val chat = resolveChatForFinalize(app, sessionToken, transfer.chatId)
+            val chat = resolveChatForFinalize(app, sessionToken, transfer.chatId, expectedOwnerUserId)
                 ?: throw IllegalStateException("attachment_chat_missing")
             ensureSessionActive(tokenManager, expectedOwnerUserId)
-            check(chat.participants.any { it.id == expectedOwnerUserId }) { "attachment_chat_owner_mismatch" }
+            if (!isFinalizeChatOwnerConsistent(chat, expectedOwnerUserId)) {
+                throw IllegalStateException(
+                    "attachment_chat_owner_mismatch: chatType=${chat.chatType} isGroup=${chat.isGroup} " +
+                        "participants=${chat.participants.size}"
+                )
+            }
             ApiService.verifyEncryptedAttachmentReady(
                 token = sessionToken,
                 chatId = transfer.chatId,
@@ -152,9 +176,11 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
                 groupRevision = chat.memberRevision.takeIf { chat.isGroup && it > 0L },
             )
             if (!staged) {
+                Log.w(TAG, "stage_rejected_terminal: message=$messageId chat=${transfer.chatId}")
                 AttachmentTransferCoordinator.discardTerminal(app, messageId, expectedOwnerUserId)
                 return AttachmentFinalizeOutcome.DiscardedTerminal
             }
+            Log.i(TAG, "finalize_sent: message=$messageId chat=${transfer.chatId} type=$messageType")
             AttachmentTransferCoordinator.complete(app, messageId, expectedOwnerUserId)
             AttachmentFinalizeOutcome.Sent(finalMessage)
         } catch (cancelled: CancellationException) {
@@ -169,17 +195,30 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
             if (!sessionActive(tokenManager, expectedOwnerUserId)) {
                 throw CancellationException("attachment_session_changed").apply { initCause(error) }
             }
+            val reason = finalizeFailureReason(error)
             when (decideFinalizeFailure(attachmentReadyVerified, error)) {
                 AttachmentFinalizeFailure.ReuploadRequired -> {
+                    Log.w(
+                        TAG,
+                        "verify_reupload_required: message=$messageId code=${sendFailureCode(error)} reason=$reason"
+                    )
                     dao.resetForReupload(messageId, "ATTACHMENT_${(error as ApiException).statusCode}", ownerUserId = expectedOwnerUserId)
                     AttachmentFinalizeOutcome.ReuploadRequired
                 }
                 AttachmentFinalizeFailure.Transient -> {
                     // Keep READY + message SENDING so weak-net does not flash FAILED mid-retry.
+                    Log.w(
+                        TAG,
+                        "finalize_transient: message=$messageId code=${sendFailureCode(error)} reason=$reason"
+                    )
                     releaseSendingBestEffort(dao, messageId, expectedOwnerUserId)
                     AttachmentFinalizeOutcome.Transient(error)
                 }
                 AttachmentFinalizeFailure.Failed -> {
+                    Log.w(
+                        TAG,
+                        "finalize_failed: message=$messageId code=${sendFailureCode(error)} reason=$reason"
+                    )
                     ensureSessionActive(tokenManager, expectedOwnerUserId)
                     dao.markFailed(messageId, sendFailureCode(error), ownerUserId = expectedOwnerUserId)
                     ensureSessionActive(tokenManager, expectedOwnerUserId)
@@ -190,12 +229,23 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
         }
     }
 
-    private suspend fun resolveChatForFinalize(app: MaodouchatApp, token: String, chatId: String): Chat? {
+    private suspend fun resolveChatForFinalize(
+        app: MaodouchatApp,
+        token: String,
+        chatId: String,
+        ownerUserId: String,
+    ): Chat? {
         val chatRepo = ChatRepository(app.database.chatDao(), app.database.userDao())
-        chatRepo.getChatById(chatId)?.let { return it }
-        if (token.isBlank()) return null
-        val dto = ApiService.getChats(token).getOrThrow().firstOrNull { it.id == chatId } ?: return null
-        return dto.toDomainChat()
+        val cached = chatRepo.getChatById(chatId)
+        if (token.isBlank()) return cached
+        val chosen = resolveFinalizeChat(cached, ownerUserId) {
+            ApiService.getChats(token).getOrThrow().firstOrNull { it.id == chatId }?.toDomainChat()
+        }
+            ?: return cached
+        // Replace stale local participantIds (old caches could hold only the peer) so later
+        // finalizes and chat-detail renders use the authoritative membership.
+        if (chosen.refreshCache) chatRepo.cacheChats(listOf(chosen.chat))
+        return chosen.chat
     }
 
     private fun ChatDto.toDomainChat(): Chat = Chat(
@@ -227,10 +277,13 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
         ownerUserId: String,
         error: Throwable,
         tokenManager: TokenManager,
-        messageRepo: LocalMessageStore? = null
+        messageRepo: LocalMessageStore? = null,
+        detail: String = "",
     ): AttachmentFinalizeOutcome.Failed {
+        val code = sendFailureCode(error)
+        Log.w(TAG, "finalize_${error.message?.substringBefore(':') ?: "failed"}: message=$messageId code=$code $detail")
         ensureSessionActive(tokenManager, ownerUserId)
-        dao.markFailed(messageId, sendFailureCode(error), ownerUserId = ownerUserId)
+        dao.markFailed(messageId, code, ownerUserId = ownerUserId)
         // 与 catch 路径一致：把本地消息标为 FAILED，避免进程重启后永远停在 SENDING
         if (messageRepo != null) {
             ensureSessionActive(tokenManager, ownerUserId)
@@ -265,5 +318,9 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
         if (!sessionActive(tokenManager, expectedOwnerUserId)) {
             throw CancellationException("attachment_session_changed")
         }
+    }
+
+    private companion object {
+        const val TAG = "AttachmentFinalize"
     }
 }
