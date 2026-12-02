@@ -53,6 +53,8 @@ import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.domain.messaging.LiveLocationPolicy
 import java.util.Locale
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * 位置消息气泡：静态地图占位 + 坐标 + 「导航」按钮（G129 自 `MediaMessageBubbles.kt` 拆出）。
@@ -83,6 +85,7 @@ internal fun LocationBubble(
         return
     }
     val context = LocalContext.current
+    val openMapFailedText = stringResource(R.string.message_location_open_map_failed)
     val locationLabel = if (payload.label.isBlank() || payload.label == "当前位置") {
         stringResource(R.string.message_location_current)
     } else {
@@ -135,6 +138,8 @@ internal fun LocationBubble(
                         val uri = "geo:${payload.latitude},${payload.longitude}?q=${payload.latitude},${payload.longitude}($label)".toUri()
                         runCatching {
                             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.onFailure {
+                            Toast.makeText(context, openMapFailedText, Toast.LENGTH_SHORT).show()
                         }
                     }
             ) {
