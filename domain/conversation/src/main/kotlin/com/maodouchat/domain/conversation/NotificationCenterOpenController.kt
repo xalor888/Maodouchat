@@ -27,7 +27,12 @@ class NotificationCenterOpenController(
             val chatId = item.extra["chatId"].orEmpty()
             if (chatId.isBlank()) return NotificationCenterOpenOutcome.None
             clearMessageTray(chatId)
-            return NotificationCenterOpenOutcome.Navigate(AppLinkDestination.ChatDetail(chatId).toRoute())
+            return NotificationCenterOpenOutcome.Navigate(
+                AppLinkDestination.ChatDetail(
+                    chatId = chatId,
+                    messageId = item.extra["messageId"]?.takeIf(String::isNotBlank),
+                ).toRoute(),
+            )
         }
         // MISSED_CALL 类型无 deeplink 时仍打开未接箱，并按 callId 清托盘
         if (item.type == "MISSED_CALL" && item.deeplink.isNullOrBlank()) {
@@ -52,7 +57,9 @@ class NotificationCenterOpenController(
             }
             is AppLinkDestination.ChatDetail -> {
                 clearMessageTray(dest.chatId)
-                NotificationCenterOpenOutcome.Navigate(dest.toRoute())
+                val messageId = dest.messageId
+                    ?: item.extra["messageId"]?.takeIf(String::isNotBlank)
+                NotificationCenterOpenOutcome.Navigate(dest.copy(messageId = messageId).toRoute())
             }
             is AppLinkDestination.AiTasksChat -> {
                 clearAiTaskReminders(dest.chatId)

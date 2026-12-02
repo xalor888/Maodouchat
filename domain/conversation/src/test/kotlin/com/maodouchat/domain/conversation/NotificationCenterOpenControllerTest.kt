@@ -75,6 +75,16 @@ class NotificationCenterOpenControllerTest {
     }
 
     @Test
+    fun messageRowCarriesMessageIdIntoTheChatRoute() {
+        val rec = Recorder()
+        val outcome = rec.controller().onOpenItem(
+            item("MESSAGE", extra = mapOf("chatId" to "c-1", "messageId" to "m-9")),
+        )
+        assertEquals("chat_detail/c-1?messageId=m-9", (outcome as NotificationCenterOpenOutcome.Navigate).route)
+        assertEquals(listOf("c-1"), rec.clearedMessages)
+    }
+
+    @Test
     fun messageRowWithoutChatIdDoesNothing() {
         val rec = Recorder()
         val outcome = rec.controller().onOpenItem(item("MESSAGE"))
@@ -131,6 +141,29 @@ class NotificationCenterOpenControllerTest {
         val outcome = rec.controller().onOpenItem(item("MESSAGE", deeplink = "maodouchat:chat:c-9"))
         assertEquals("chat_detail/c-9", (outcome as NotificationCenterOpenOutcome.Navigate).route)
         assertEquals(listOf("c-9"), rec.clearedMessages)
+    }
+
+    @Test
+    fun chatDeeplinkAlsoCarriesMessageIdFromExtra() {
+        val rec = Recorder()
+        val outcome = rec.controller().onOpenItem(
+            item(
+                "MESSAGE",
+                deeplink = "maodouchat:chat:c-9",
+                extra = mapOf("chatId" to "c-9", "messageId" to "m-9"),
+            ),
+        )
+        assertEquals("chat_detail/c-9?messageId=m-9", (outcome as NotificationCenterOpenOutcome.Navigate).route)
+        assertEquals(listOf("c-9"), rec.clearedMessages)
+    }
+
+    @Test
+    fun blankMessageIdKeepsThePlainChatRoute() {
+        val rec = Recorder()
+        val outcome = rec.controller().onOpenItem(
+            item("MESSAGE", extra = mapOf("chatId" to "c-1", "messageId" to "   ")),
+        )
+        assertEquals("chat_detail/c-1", (outcome as NotificationCenterOpenOutcome.Navigate).route)
     }
 
     @Test
