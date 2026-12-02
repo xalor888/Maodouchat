@@ -1,0 +1,10 @@
+# avatar policy red (compile failure: class missing)
+> Task :domain:conversation:compileTestKotlin FAILED
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationAvatarPolicyTest.kt:13:13 Unresolved reference 'MessageNotificationAvatarPolicy'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationAvatarPolicyTest.kt:26:13 Unresolved reference 'MessageNotificationAvatarPolicy'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationAvatarPolicyTest.kt:38:13 Unresolved reference 'MessageNotificationAvatarPolicy'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationAvatarPolicyTest.kt:50:13 Unresolved reference 'MessageNotificationAvatarPolicy'.
+BUILD FAILED in 591ms
+
+# avatar policy green
+BUILD SUCCESSFUL in 1s

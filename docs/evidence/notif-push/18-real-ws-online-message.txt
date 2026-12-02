@@ -1,0 +1,14 @@
+    NotificationRecord(0x02db8fbc: pkg=com.android.systemui user=UserHandle{-1} id=2131952477 tag=low_battery importance=5 key=-1|com.android.systemui|2131952477|low_battery|10169: Notification(channel=BAT shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x800 color=0x00000000 vis=PUBLIC))
+                android.title=String (Very low battery)
+                android.subText=null
+                android.text=String (Your phone will shut down if it’s not charged soon)
+                android.largeIcon=null
+                android.bigText=String (Your phone will shut down if it’s not charged soon)
+    NotificationRecord(0x0e735302: pkg=com.maodouchat user=UserHandle{10} id=0 tag=maodouchat_c_a5192b0a-31b2-40da-9eea-aac21d230023 importance=4 key=10|com.maodouchat|0|maodouchat_c_a5192b0a-31b2-40da-9eea-aac21d230023|1010236: Notification(channel=messages_v4 shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0x00000000 actions=2 vis=PRIVATE publicVersion=Notification(channel=messages_v4 shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x0 color=0x00000000 vis=PRIVATE)))
+            actions={
+                [0] "Mark as read" -> PendingIntent{c5c5650: PendingIntentRecord{5ec7d88 com.maodouchat broadcastIntent (allowlist: 2e95515:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                [1] "Reply" -> PendingIntent{77d5049: PendingIntentRecord{3211321 com.maodouchat broadcastIntent (allowlist: 2e95515:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                android.title=String (Notif QA B)
+                android.subText=null
+                android.text=String (from-B-live-1)
+                android.largeIcon=null

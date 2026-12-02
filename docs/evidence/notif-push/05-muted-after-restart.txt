@@ -1,0 +1,10 @@
+    NotificationRecord(0x02db8fbc: pkg=com.android.systemui user=UserHandle{-1} id=2131952477 tag=low_battery importance=5 key=-1|com.android.systemui|2131952477|low_battery|10169: Notification(channel=BAT shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x800 color=0x00000000 vis=PUBLIC))
+                android.title=String (Very low battery)
+                android.subText=null
+                android.text=String (Your phone will shut down if it’s not charged soon)
+                android.largeIcon=null
+                android.bigText=String (Your phone will shut down if it’s not charged soon)
+    NotificationRecord(0x0159229a: pkg=android user=UserHandle{0} id=2345 tag=ChFBbmRyb2lkTG9ja1NjcmVlbhIRTm9TY3JlZW5Mb2NrSXNzdWUYAA== importance=3 key=0|android|2345|ChFBbmRyb2lkTG9ja1NjcmVlbhIRTm9TY3JlZW5Mb2NrSXNzdWUYAA==|1000: Notification(channel=safety_center_recommendation shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x800 color=0xff8ab4f8 vis=PRIVATE))
+                android.title=String (Set a screen lock)
+                android.text=String (For added security, set a PIN, pattern, or password for this device.)
+    NotificationRecord(0x0116ce66: pkg=android user=UserHandle{-1} id=55 tag=null importance=2 key=-1|android|55|null|1000: Notification(channel=DEVELOPER shortcut=null contentView=null vibrate=null sound=null tick defaults=0x0 flags=0x802 color=0x00000000 vis=PUBLIC))
