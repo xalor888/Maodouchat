@@ -1,0 +1,8 @@
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 39
+Content-Type: application/json
+
+{"error":"验证码无效或已过期"}

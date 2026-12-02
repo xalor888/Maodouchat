@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 70
+Content-Type: application/json
+
+{"status":"ok","message":"密码已重置，请使用新密码登录"}

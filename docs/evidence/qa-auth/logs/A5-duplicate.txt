@@ -1,0 +1,8 @@
+HTTP/1.1 409 Conflict
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 27
+Content-Type: application/json
+
+{"error":"邮箱已注册"}

@@ -1,0 +1,6 @@
+attempt 1: {"error":"invalid credentials","code":"AUTH_INVALID"} [HTTP 401]
+attempt 2: {"error":"invalid credentials","code":"AUTH_INVALID"} [HTTP 401]
+attempt 3: {"error":"invalid credentials","code":"AUTH_INVALID"} [HTTP 401]
+attempt 4: {"error":"invalid credentials","code":"AUTH_INVALID"} [HTTP 401]
+attempt 5: {"error":"invalid credentials","code":"AUTH_INVALID"} [HTTP 401]
+correct-after-lock: {"error":"该账号已被临时锁定，请稍后再试","code":"ACCOUNT_LOCKED"} [HTTP 429]
