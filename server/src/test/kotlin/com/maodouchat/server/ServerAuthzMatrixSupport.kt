@@ -6,6 +6,7 @@ import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.plugins.configureAdminEnhanceRouting
 import com.maodouchat.server.plugins.configureAuthentication
 import com.maodouchat.server.plugins.configureDeveloperRouting
+import com.maodouchat.server.plugins.configureMessagingV2Routing
 import com.maodouchat.server.plugins.configurePollRouting
 import com.maodouchat.server.plugins.configureRouting
 import com.maodouchat.server.plugins.configureSecretSurfaceRouting
@@ -21,6 +22,7 @@ import com.maodouchat.server.repository.UserTagRepository
 import com.maodouchat.server.repository.create
 import com.maodouchat.server.repository.createDefaultUsers
 import com.maodouchat.server.service.CallInviteRateLimiter
+import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -43,6 +45,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import java.util.concurrent.atomic.AtomicInteger
@@ -90,6 +93,7 @@ abstract class ServerAuthzMatrixSupport {
             rateLimitStatsRepo = RateLimitStatsRepository(),
         )
         configureSecretSurfaceRouting(userRepo = userRepo)
+        configureMessagingV2Routing(MessagingV2Repository())
     }
 
     protected suspend fun HttpClient.login(email: String): String {
@@ -108,11 +112,13 @@ abstract class ServerAuthzMatrixSupport {
         participantIds: List<String>,
         creatorId: String = "u1",
         name: String = "Authz Matrix Group",
+        chatType: String = "GROUP",
     ): String = ConversationCreationRepository().create(
         participantIds = (participantIds + creatorId).distinct(),
         isGroup = true,
         groupName = name,
         creatorId = creatorId,
+        chatType = chatType,
     ).id
 
     protected suspend fun HttpClient.acceptInviteFor(token: String, chatId: String) {
@@ -140,6 +146,40 @@ abstract class ServerAuthzMatrixSupport {
         }
     }
 
+    /** 种「已确认且有完整密钥包」的设备，并把该用户现有登录会话绑到设备 1。 */
+    protected fun bindDevices(vararg userIds: String, deviceId: Int = 1) {
+        transaction {
+            userIds.forEach { userId ->
+                com.maodouchat.server.db.SignalDevices.insert {
+                    it[com.maodouchat.server.db.SignalDevices.userId] = userId
+                    it[com.maodouchat.server.db.SignalDevices.deviceId] = deviceId
+                    it[deviceName] = "$userId-$deviceId"
+                    it[status] = "CONFIRMED"
+                    it[confirmedAt] = 1L
+                    it[confirmedByDeviceId] = deviceId
+                    it[createdAt] = 1L
+                    it[lastSeenAt] = 1L
+                }
+                listOf("identity_key", "registration_id", "signed_pre_key", "signed_pre_key_signature")
+                    .forEach { keyType ->
+                        com.maodouchat.server.db.SignalKeys.insert {
+                            it[id] = "$userId-$deviceId-$keyType"
+                            it[com.maodouchat.server.db.SignalKeys.userId] = userId
+                            it[com.maodouchat.server.db.SignalKeys.deviceId] = deviceId
+                            it[com.maodouchat.server.db.SignalKeys.keyType] = keyType
+                            it[keyData] = "x"
+                            it[createdAt] = 1L
+                        }
+                    }
+                com.maodouchat.server.db.AuthSessions.update(
+                    { com.maodouchat.server.db.AuthSessions.userId eq userId },
+                ) {
+                    it[com.maodouchat.server.db.AuthSessions.signalDeviceId] = deviceId
+                }
+            }
+        }
+    }
+
     protected suspend fun HttpClient.postJson(path: String, token: String, body: String): HttpResponse =
         post(path) {
             header(HttpHeaders.Authorization, bearer(token))
@@ -164,5 +204,11 @@ abstract class ServerAuthzMatrixSupport {
 
     protected fun bodyJson(text: String): JsonObject = json.parseToJsonElement(text).jsonObject
 
+    protected fun bodyArray(text: String) = json.parseToJsonElement(text).jsonArray
+
     protected fun JsonObject.code(): String? = string("code")
+
+    protected suspend fun HttpClient.expect(response: HttpResponse, expected: HttpStatusCode, label: String) {
+        assertEquals(expected, response.status, "$label => ${response.status} ${response.bodyAsText()}")
+    }
 }
