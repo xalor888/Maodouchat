@@ -68,6 +68,14 @@ class AuthErrorPolicyTest {
     }
 
     @Test
+    fun `invalid email maps by server code`() {
+        assertEquals(
+            AuthFailureKind.EMAIL_INVALID,
+            AuthErrorPolicy.classify(api(400, code = "EMAIL_INVALID", message = "邮件格式无效"))
+        )
+    }
+
+    @Test
     fun `already registered maps by status and message`() {
         assertEquals(
             AuthFailureKind.EMAIL_REGISTERED,

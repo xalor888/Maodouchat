@@ -167,6 +167,16 @@ class AuthHardeningTest {
     }
 
     @Test
+    fun `code registration validates email before the verification code`() = testApplication {
+        application { moduleUnderTest() }
+        val response = registerWithCode("bad@", "Abcdef12!", code = "000000")
+        assertEquals(HttpStatusCode.BadRequest, response.status, response.bodyAsText())
+        val body = json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals("EMAIL_INVALID", body["code"]?.jsonPrimitive?.content, response.bodyAsText())
+        assertEquals("邮件格式无效", body["error"]?.jsonPrimitive?.content, response.bodyAsText())
+    }
+
+    @Test
     fun `registration accepts an eight character password`() = testApplication {
         application { moduleUnderTest() }
         val response = register("okpw@example.com", "abcd1234")
