@@ -175,4 +175,14 @@ class FileStorageCoreFuzzTest {
         // decodeImage reads the header directly (no base64 involved).
         assertEquals(1, FileStorageService.decodeImage(png, "图片").width)
     }
+
+    @Test
+    fun `truncated png with a valid header is rejected as invalid input`() {
+        val png = pngBytes248(8, 8)
+        val truncated = png.copyOf(png.size / 2)
+        val b64 = Base64.getEncoder().encodeToString(truncated)
+        assertFailsWith<IllegalArgumentException> {
+            FileStorageService.decodeValidatedImage(b64, "群头像")
+        }
+    }
 }

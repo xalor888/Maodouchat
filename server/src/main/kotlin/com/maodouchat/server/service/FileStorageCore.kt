@@ -4,6 +4,7 @@ import com.maodouchat.server.config.ServerConfig
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Path
@@ -64,23 +65,31 @@ internal fun FileStorageService.decodeValidatedImage(base64Data: String, label: 
 
 internal fun FileStorageService.decodeImage(bytes: ByteArray, label: String): BufferedImage {
     val maxDim = ServerConfig.maxImageDimension
-    val stream = ImageIO.createImageInputStream(ByteArrayInputStream(bytes))
-        ?: throw IllegalArgumentException("${label}无法解析")
-    stream.use { iis ->
-        val readers = ImageIO.getImageReaders(iis)
-        if (!readers.hasNext()) throw IllegalArgumentException("${label}无法解析")
-        val reader = readers.next()
-        reader.input = iis
-        try {
-            val width = reader.getWidth(0)
-            val height = reader.getHeight(0)
-            require(width in 1..maxDim && height in 1..maxDim) { "${label}尺寸过大，最大 ${maxDim}px" }
-            // 像素总数上限：防超大分辨率（如 4096×4096=16.7M 像素 ≈ 67MB 堆）逐请求打爆内存
-            require(1L * width * height <= MAX_IMAGE_PIXELS) { "${label}像素总数过大" }
-            return reader.read(0) ?: throw IllegalArgumentException("${label}无法解析")
-        } finally {
-            reader.dispose()
+    return try {
+        val stream = ImageIO.createImageInputStream(ByteArrayInputStream(bytes))
+            ?: throw IllegalArgumentException("${label}无法解析")
+        stream.use { iis ->
+            val readers = ImageIO.getImageReaders(iis)
+            if (!readers.hasNext()) throw IllegalArgumentException("${label}无法解析")
+            val reader = readers.next()
+            reader.input = iis
+            try {
+                val width = reader.getWidth(0)
+                val height = reader.getHeight(0)
+                require(width in 1..maxDim && height in 1..maxDim) { "${label}尺寸过大，最大 ${maxDim}px" }
+                // 像素总数上限：防超大分辨率（如 4096×4096=16.7M 像素 ≈ 67MB 堆）逐请求打爆内存
+                require(1L * width * height <= MAX_IMAGE_PIXELS) { "${label}像素总数过大" }
+                reader.read(0) ?: throw IllegalArgumentException("${label}无法解析")
+            } finally {
+                reader.dispose()
+            }
         }
+    } catch (error: IllegalArgumentException) {
+        throw error
+    } catch (error: IOException) {
+        // 带合法魔数但数据损坏/截断的图片：ImageIO 抛 IIOException（IOException），
+        // 必须按无效输入返回 400，而不是冒成 500 并把底层解码错误透给客户端。
+        throw IllegalArgumentException("${label}无法解析", error)
     }
 }
 
