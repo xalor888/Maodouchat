@@ -21,7 +21,7 @@ class GeneralSettingsViewModel(application: Application) : AndroidViewModel(appl
 
     internal val _uiState = MutableStateFlow(
         GeneralSettingsUiState(
-            themeMode = prefs.getString(KEY_THEME, "system") ?: "system",
+            themeMode = com.maodouchat.util.ThemePreferences.getMode(application),
             themeStyle = com.maodouchat.util.ThemePreferences.getStyle(application),
             accentColor = com.maodouchat.util.ThemePreferences.getAccent(application),
             languageMode = AppLocaleManager.getMode(application),
