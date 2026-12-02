@@ -97,7 +97,7 @@ internal fun ChatDetailViewModel.groupAssistant(query: String, mode: String) {
                         it.copy(
                             inputText = if (it.inputText.isBlank()) "@AI $query" else it.inputText,
                             isAiWorking = false,
-                            groupEncryptionWarning = error.message ?: text(R.string.chat_group_ai_failed)
+                            groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.chat_group_ai_failed))
                         )
                     }
                     scheduleDraftPersistence(_uiState.value.inputText)
@@ -186,7 +186,7 @@ internal fun ChatDetailViewModel.semanticSearch(query: String, candidateMessageI
                 _uiState.update {
                     it.copy(
                         isSemanticSearching = false,
-                        semanticSearchError = error.message ?: text(R.string.chat_semantic_search_failed)
+                        semanticSearchError = userFacingErrorCopy(error, text(R.string.chat_semantic_search_failed))
                     )
                 }
             }

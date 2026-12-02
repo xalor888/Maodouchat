@@ -98,7 +98,7 @@ internal fun ChatDetailViewModel.setDisappearingMessages(seconds: Int) {
                             isUpdatingDisappearing = false,
                             disappearingMessageSeconds = previous,
                             chat = it.chat?.copy(disappearingMessageSeconds = previous),
-                            groupEncryptionWarning = error.message ?: text(R.string.disappear_update_failed)
+                            groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.disappear_update_failed))
                         )
                     }
                 }
@@ -118,7 +118,7 @@ internal fun ChatDetailViewModel.setDisappearingMessages(seconds: Int) {
                     isUpdatingDisappearing = false,
                     disappearingMessageSeconds = previous,
                     chat = it.chat?.copy(disappearingMessageSeconds = previous),
-                    groupEncryptionWarning = error.message ?: text(R.string.disappear_update_failed)
+                    groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.disappear_update_failed))
                 )
             }
         }

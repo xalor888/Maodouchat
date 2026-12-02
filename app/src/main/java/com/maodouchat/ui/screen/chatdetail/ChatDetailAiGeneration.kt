@@ -303,7 +303,7 @@ fun ChatDetailViewModel.cancelAiDraftStream() {
                     _uiState.update {
                         it.copy(
                             translatingMessageIds = it.translatingMessageIds - messageId,
-                            groupEncryptionWarning = error.message ?: text(R.string.chat_translation_failed)
+                            groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.chat_translation_failed))
                         )
                     }
                 }

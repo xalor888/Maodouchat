@@ -114,7 +114,7 @@ internal fun ChatDetailViewModel.transcribeVoiceMessage(messageId: String, opera
                 _uiState.update {
                     it.copy(
                         transcribingVoiceMessageIds = it.transcribingVoiceMessageIds - messageId,
-                        groupEncryptionWarning = error.message ?: text(R.string.chat_voice_transcribe_failed)
+                        groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.chat_voice_transcribe_failed))
                     )
                 }
             }

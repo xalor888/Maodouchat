@@ -161,7 +161,7 @@ internal fun ChatDetailViewModel.analyzeFileMessage(
                         analyzingFileMessageIds = it.analyzingFileMessageIds - messageId,
                         aiFileAnalysisMode = null,
                         aiFileAnalysisName = null,
-                        groupEncryptionWarning = error.message ?: text(R.string.chat_ai_file_failed)
+                        groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.chat_ai_file_failed))
                     )
                 }
             }

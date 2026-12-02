@@ -273,7 +273,7 @@ internal class ChatDetailDeps(
         currentState = host._uiState::value,
         updateState = { transform -> host._uiState.update(transform) },
         receiptsEnabled = { RuntimeFlags.isEnabled(application, RuntimeFlags.READ_RECEIPTS) },
-        errorMessage = { error -> error.message ?: host.text(R.string.chat_read_details_failed) },
+        errorMessage = { error -> userFacingErrorCopy(error, host.text(R.string.chat_read_details_failed)) },
     )
     internal val pinStarController = ChatPinStarController(
         messagePinEnabled = { RuntimeFlags.isEnabled(application, RuntimeFlags.MESSAGE_PIN) },
