@@ -608,6 +608,8 @@
     <string name="chat_forward_to_selected">转发到 %1$d 个会话</string>
     <string name="chat_no_forward_targets">暂无可转发的会话</string>
     <string name="chat_forwarded">已转发</string>
+    <string name="chat_forward_failed">转发失败，请稍后重试</string>
+    <string name="chat_forward_partial">部分转发失败（成功 %1$d 条，失败 %2$d 条）</string>
     <string name="chat_forward_targets_more">展开其余 %1$d 个会话</string>
     <string name="chat_forward_targets_showing_all">已显示全部 %1$d 个匹配会话</string>
     <string name="chat_forward_search_hint">搜索会话名称</string>

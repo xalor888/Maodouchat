@@ -7,10 +7,9 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.ForwardFailureReason
 import com.maodouchat.domain.messaging.ForwardRequest
-import com.maodouchat.domain.messaging.ForwardResultWarningKind
+import com.maodouchat.domain.messaging.ForwardTargetResult
 import com.maodouchat.domain.messaging.DefaultConversationForwardCoordinator
 import com.maodouchat.domain.messaging.forwardPreviewText
-import com.maodouchat.domain.messaging.forwardResultWarningKind
 import com.maodouchat.util.RuntimeFlags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
@@ -40,6 +39,42 @@ fun ChatDetailViewModel.loadForwardTargets() {
 
 fun ChatDetailViewModel.forwardMessage(message: Message, targetChatId: String) {
     forwardMessagesBatch(listOf(message), listOf(targetChatId), null)
+}
+
+/**
+ * 批量转发的用户提示。
+ *
+ * `forwardResultWarningKind` 把「部分失败」压成 `REFRESH_FAILED_CACHED`，在转发表里就是
+ * 「聊天列表刷新失败」——与用户刚做的动作无关；而 coordinator 整体抛异常时结果集为空，
+ * 原逻辑会落到 `FORWARDED`（「已转发」），等于把失败报成成功。这里保留每种优先级，
+ * 只为「有失败但无专门原因」与「部分成功」给出真实文案。
+ */
+internal sealed interface ForwardBatchOutcome {
+    data object Forwarded : ForwardBatchOutcome
+    data object SecretBlocked : ForwardBatchOutcome
+    data object AttachmentFailed : ForwardBatchOutcome
+    data object Failed : ForwardBatchOutcome
+    data class Partial(val successCount: Int, val failedCount: Int) : ForwardBatchOutcome
+}
+
+/** 结果集为空（coordinator 整体抛错）也按「失败」报，绝不能落到「已转发」。 */
+internal fun forwardBatchOutcome(
+    allResults: List<ForwardTargetResult>,
+    hasReliableAttachment: Boolean,
+): ForwardBatchOutcome {
+    if (allResults.isEmpty()) return ForwardBatchOutcome.Failed
+    val successCount = allResults.count { it.success }
+    val failedCount = allResults.size - successCount
+    if (failedCount == 0) return ForwardBatchOutcome.Forwarded
+    if (allResults.any { it.reason == ForwardFailureReason.PIN_LOCKED }) {
+        return ForwardBatchOutcome.SecretBlocked
+    }
+    if (allResults.any { it.reason == ForwardFailureReason.FORBIDDEN }) {
+        return ForwardBatchOutcome.SecretBlocked
+    }
+    if (hasReliableAttachment) return ForwardBatchOutcome.AttachmentFailed
+    if (successCount > 0) return ForwardBatchOutcome.Partial(successCount, failedCount)
+    return ForwardBatchOutcome.Failed
 }
 
 /**
@@ -99,27 +134,22 @@ fun ChatDetailViewModel.forwardMessagesBatch(messages: List<Message>, targetChat
             emptyMap()
         }
         val allResults = resultMap.values.flatten()
-        val anyFailed = allResults.any { !it.success }
-        val anyPinLocked = allResults.any { it.reason == ForwardFailureReason.PIN_LOCKED }
-        val anyForbidden = allResults.any { it.reason == ForwardFailureReason.FORBIDDEN }
-        val warningKind = forwardResultWarningKind(
-            hasResults = allResults.isNotEmpty(),
-            anyFailed = anyFailed,
-            anyPinLocked = anyPinLocked,
-            anyForbidden = anyForbidden,
+        val outcome = forwardBatchOutcome(
+            allResults = allResults,
             hasReliableAttachment = usable.any { msg -> msg.type in RELIABLE_ATTACHMENT_TYPES },
         )
-        _uiState.update {
-            it.copy(
-                isForwarding = false,
-                groupEncryptionWarning = text(when (warningKind) {
-                    ForwardResultWarningKind.FORWARDED -> R.string.chat_forwarded
-                    ForwardResultWarningKind.SECRET_BLOCKED -> R.string.secret_chat_forward_blocked
-                    ForwardResultWarningKind.ATTACHMENT_UPLOAD_FAILED -> R.string.chat_attachment_upload_failed
-                    ForwardResultWarningKind.REFRESH_FAILED_CACHED -> R.string.chat_refresh_failed_cached
-                }),
+        val warning = when (outcome) {
+            ForwardBatchOutcome.Forwarded -> text(R.string.chat_forwarded)
+            ForwardBatchOutcome.SecretBlocked -> text(R.string.secret_chat_forward_blocked)
+            ForwardBatchOutcome.AttachmentFailed -> text(R.string.chat_attachment_upload_failed)
+            ForwardBatchOutcome.Failed -> text(R.string.chat_forward_failed)
+            is ForwardBatchOutcome.Partial -> text(
+                R.string.chat_forward_partial,
+                outcome.successCount,
+                outcome.failedCount,
             )
         }
+        _uiState.update { it.copy(isForwarding = false, groupEncryptionWarning = warning) }
     }
 }
 

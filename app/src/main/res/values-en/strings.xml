@@ -623,6 +623,8 @@
     <string name="chat_forward_to_selected" tools:ignore="PluralsCandidate">Forward to %1$d chats</string>
     <string name="chat_no_forward_targets">No conversations available</string>
     <string name="chat_forwarded">Forwarded</string>
+    <string name="chat_forward_failed">Forwarding failed. Try again.</string>
+    <string name="chat_forward_partial" tools:ignore="PluralsCandidate">Some chats were not forwarded (%1$d succeeded, %2$d failed)</string>
     <string name="chat_forward_targets_more" tools:ignore="PluralsCandidate">Show %1$d more chats</string>
     <string name="chat_forward_targets_showing_all" tools:ignore="PluralsCandidate">Showing all %1$d matching chats</string>
     <string name="chat_forward_search_hint">Search chats</string>
