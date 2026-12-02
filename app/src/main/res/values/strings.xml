@@ -1550,6 +1550,10 @@
     <string name="privacy_online_nobody">无人</string>
     <string name="about_source">开源地址</string>
     <string name="about_source_url">https://github.com/xalor888/Maodouchat</string>
+    <string name="about_licenses">开源许可</string>
+    <string name="about_license_summary">毛豆聊天以 Apache License 2.0 开源。第三方依赖分别遵循其自身许可证；完整许可文本与依赖清单见代码仓库。</string>
+    <string name="about_license_open">查看 Apache 2.0 全文</string>
+    <string name="about_license_url">https://github.com/xalor888/Maodouchat/blob/main/LICENSE</string>
     <string name="about_check_update">检查更新</string>
     <string name="about_update_latest">已是最新版本</string>
     <string name="about_update_available">发现新版本 %1$s</string>
@@ -1898,10 +1902,11 @@
     <string name="ai_privacy_global_disabled_hint">关闭后聊天内 AI 功能不可用</string>
     <string name="ai_privacy_local_consent">本机 AI 授权</string>
     <string name="ai_privacy_local_consent_hint">关闭后，下次使用 AI 前会重新确认数据处理方式</string>
-    <string name="ai_privacy_recent_calls">最近 AI 调用</string>
-    <string name="ai_privacy_audit_hint">仅记录功能、状态、模型和输入规模，不保存聊天明文</string>
+    <string name="ai_privacy_recent_calls">AI 调用记录（不可用）</string>
+    <string name="ai_privacy_audit_hint">当前版本不保存也不展示 AI 调用记录；此前的服务端审计接口已下线</string>
+    <string name="ai_privacy_history_unavailable_short">不可用</string>
     <string name="ai_privacy_loading">正在加载</string>
-    <string name="ai_privacy_empty">暂无 AI 调用记录</string>
+    <string name="ai_privacy_empty">当前版本没有可展示的 AI 调用记录</string>
     <string name="ai_privacy_audit_search_hint">搜索功能、状态、模型或错误</string>
     <string name="ai_privacy_audit_search_empty">没有匹配的 AI 调用记录</string>
     <string name="ai_privacy_input_chars">%1$d 字符</string>
@@ -1966,6 +1971,9 @@
     <string name="notifications_syncing">正在同步通知设置</string>
     <string name="notifications_saving">正在保存到账号</string>
     <string name="notifications_enable_title">接收新消息通知</string>
+    <string name="settings_notifications_permission_blocked_title">系统通知权限未开启</string>
+    <string name="settings_notifications_permission_blocked_body">系统已阻止毛豆发送通知，下面的开关不会生效。请在系统设置中允许通知。</string>
+    <string name="settings_notifications_permission_open">打开系统设置</string>
     <string name="notifications_enable_subtitle">关闭后，应用内不会弹出通知横幅和声音</string>
     <string name="notifications_sound_title">消息声音</string>
     <string name="notifications_sound_subtitle">收到新消息时播放提示音（含当前打开的会话内短提示）。关闭后不再发声，来电铃声单独由系统通话渠道控制</string>
@@ -1988,6 +1996,7 @@
     <string name="notifications_dnd_start_time">开始时间</string>
     <string name="notifications_dnd_end_time">结束时间</string>
     <string name="notifications_dnd_overnight_hint">开始晚于结束即为跨夜时段（如 22:30 到次日 07:00）</string>
+    <string name="notifications_dnd_empty_window">开始时间和结束时间不能相同。如需关闭勿扰计划，请直接关闭开关。</string>
     <string name="notifications_dnd_presets">快捷时段</string>
     <string name="notifications_dnd_preset_night">夜间 22–7</string>
     <string name="notifications_dnd_preset_noon">午休 12–14</string>
@@ -2287,6 +2296,7 @@
     <string name="ai_privacy_reset_consent">撤回本机 AI 授权</string>
     <string name="ai_privacy_enable_all_title">一键开启全部 AI 体验</string>
     <string name="ai_privacy_enable_all_subtitle">一键开启聊天内 AI、端侧授权、消息自动翻译与图内文字检索，无需逐项手动开启。</string>
+    <string name="ai_privacy_enable_all_subtitle_provider_missing">一键开启聊天内 AI、端侧授权、消息自动翻译与图内文字检索。尚未配置本机模型：聊天内 AI 在配置前不会工作。</string>
     <string name="ai_privacy_enable_all_btn">一键开启全部</string>
     <string name="ai_privacy_enable_all_active">AI 功能已全部开启</string>
     <string name="agent_provider_supports_vision">多模态视觉理解 (Vision)</string>

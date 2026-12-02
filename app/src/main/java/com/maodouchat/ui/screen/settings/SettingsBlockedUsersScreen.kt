@@ -151,6 +151,18 @@ fun BlockedUsersScreen(onBack: () -> Unit = {}) {
                     bottom = rememberSecondaryScreenBottomPadding(),
                 ),
             ) {
+                error.value?.let { message ->
+                    item(key = "blocked_action_error", contentType = "error") {
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = MaodouDesign.Spacing.screenHorizontal, vertical = MaodouDesign.Spacing.sm),
+                        )
+                    }
+                }
                 item(key = "blocked_search", contentType = "search") {
                     OutlinedTextField(
                         value = blockedSearch,
@@ -228,7 +240,10 @@ fun BlockedUsersScreen(onBack: () -> Unit = {}) {
                                         unblockingIds.value = unblockingIds.value + user.id
                                         scope.launch {
                                             com.maodouchat.data.repository.AccountSecurityNetworkRepository().unblock(userId = user.id)
-                                                .onSuccess { blocked.value = blocked.value.filter { it.id != user.id } }
+                                                .onSuccess {
+                                                    error.value = null
+                                                    blocked.value = blocked.value.filter { it.id != user.id }
+                                                }
                                                 .onFailure { error.value = unblockFailedText }
                                             unblockingIds.value = unblockingIds.value - user.id
                                         }

@@ -312,12 +312,12 @@ fun SettingsScreen(
             onSave = viewModel::savePrivacy,
         )
     }
-
     if (state.showBlockedUsersDialog) {
         BlockedUsersDialog(
             blockedUsers = state.blockedUsers,
             isLoading = state.isLoadingBlockedUsers,
             isUpdating = state.isUpdatingBlockedUsers,
+            errorMessage = state.errorMessage,
             onUnblock = viewModel::unblockUser,
             onRefresh = viewModel::loadBlockedUsers,
             onDismiss = viewModel::closeBlockedUsers,

@@ -1,0 +1,8 @@
+$ rg -n "SettingsDeviceIdentityResetSection|SignalIdentityResetCoordinator|deviceResetRequiredFlow|SettingsServerErrorText.localize" app/src/main/java/com/maodouchat/ui/screen/settings/SettingsDeviceIdentityResetSection.kt app/src/main/java/com/maodouchat/ui/screen/settings/SettingsAccountSecurityDevices.kt
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsDeviceIdentityResetSection.kt:25:import com.maodouchat.crypto.SignalIdentityResetCoordinator
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsDeviceIdentityResetSection.kt:43:internal fun SettingsDeviceIdentityResetSection() {
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsDeviceIdentityResetSection.kt:44:    val required by SignalIdentityResetCoordinator
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsDeviceIdentityResetSection.kt:45:        .deviceResetRequiredFlow(SignalProtocolAccess.protocol)
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsDeviceIdentityResetSection.kt:95:                        val result = SignalIdentityResetCoordinator.reset(
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsDeviceIdentityResetSection.kt:105:                            errorText = SettingsServerErrorText.localize(
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsAccountSecurityDevices.kt:48:        SettingsDeviceIdentityResetSection()

@@ -45,6 +45,7 @@ internal fun AccountSecurityDevicesSection(
     onPendingRemove: (Int) -> Unit,
     onRename: (Int, String) -> Unit,
 ) {
+        SettingsDeviceIdentityResetSection()
         // 分组标题与卡内首行标题重复（Signed-in devices）→ 去掉分组标题，保留卡内标题。
         MaodouListSection(
             modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),

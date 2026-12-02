@@ -179,6 +179,7 @@ internal fun BlockedUsersDialog(
     blockedUsers: List<UserDto>,
     isLoading: Boolean,
     isUpdating: Boolean,
+    errorMessage: String?,
     onUnblock: (String) -> Unit,
     onRefresh: () -> Unit,
     onDismiss: () -> Unit
@@ -214,6 +215,9 @@ internal fun BlockedUsersDialog(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
         ) {
+            errorMessage?.takeIf { it.isNotBlank() }?.let { message ->
+                Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             when {
                 isLoading -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -222,7 +226,9 @@ internal fun BlockedUsersDialog(
                         Text(stringResource(R.string.blocked_loading), color = LocalChatPalette.current.textSecondary)
                     }
                 }
-                blockedUsers.isEmpty() -> Text(stringResource(R.string.blocked_empty), color = LocalChatPalette.current.textSecondary)
+                blockedUsers.isEmpty() -> if (errorMessage.isNullOrBlank()) {
+                    Text(stringResource(R.string.blocked_empty), color = LocalChatPalette.current.textSecondary)
+                }
                 else -> {
                     OutlinedTextField(
                         value = query,

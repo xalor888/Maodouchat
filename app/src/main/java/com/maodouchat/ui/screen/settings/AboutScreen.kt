@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import com.maodouchat.data.repository.PublicServerInfoRepository
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.component.mochi.MaodouListCard
 import com.maodouchat.ui.component.mochi.MaodouListRow
 import com.maodouchat.ui.theme.GlassScaffold
@@ -79,6 +81,7 @@ fun AboutScreen(onBack: () -> Unit = {}) {
     var downloadUrl by remember { mutableStateOf<String?>(null) }
     var downloadSha256 by remember { mutableStateOf<String?>(null) }
     var downloadVersionCode by remember { mutableIntStateOf(0) }
+    var showLicenses by remember { mutableStateOf(false) }
     val serverIdentity by com.maodouchat.network.ServerIdentity.current.collectAsState()
 
     LaunchedEffect(downloadingUpdate) {
@@ -169,6 +172,11 @@ fun AboutScreen(onBack: () -> Unit = {}) {
                         }
                     },
                 )
+                MaodouListRow(
+                    title = stringResource(R.string.about_licenses),
+                    leadingIcon = Icons.Outlined.Description,
+                    onClick = { showLicenses = true },
+                )
             }
 
             Text(
@@ -248,6 +256,37 @@ fun AboutScreen(onBack: () -> Unit = {}) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
             )
+        }
+    }
+
+    if (showLicenses) {
+        MaodouDialog(
+            onDismissRequest = { showLicenses = false },
+            title = stringResource(R.string.about_licenses),
+            confirmButton = {
+                TextButton(onClick = { showLicenses = false }) {
+                    Text(stringResource(R.string.common_close))
+                }
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
+                Text(
+                    text = stringResource(R.string.about_license_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalChatPalette.current.textSecondary,
+                )
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, context.getString(R.string.about_license_url).toUri())
+                            )
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.about_license_open))
+                }
+            }
         }
     }
 }

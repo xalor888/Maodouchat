@@ -122,10 +122,10 @@ fun AiPrivacySettingsScreen(
                 .verticalScroll(scrollState)
                 .imePadding(),
         ) {
-            val allAiReady = state.userEnabled && state.aiConsentAccepted && autoTranslateEnabled && imageOcrEnabled
+            val providerConfigured = com.maodouchat.ai.agent.LocalAiProviderStore.isConfigured(context)
+            val allAiReady = com.maodouchat.domain.messaging.AiSettingsReadinessPolicy.isReady(state.userEnabled, state.aiConsentAccepted, providerConfigured) && autoTranslateEnabled && imageOcrEnabled
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
+                modifier = Modifier.fillMaxWidth()
                     .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
                 shape = RoundedCornerShape(MaodouDesign.Radius.card),
                 color = if (allAiReady) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
@@ -151,7 +151,7 @@ fun AiPrivacySettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
                             Text(
-                                text = stringResource(R.string.ai_privacy_enable_all_subtitle),
+                                text = stringResource(if (providerConfigured) R.string.ai_privacy_enable_all_subtitle else R.string.ai_privacy_enable_all_subtitle_provider_missing),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = LocalChatPalette.current.textSecondary
                             )
@@ -541,8 +541,8 @@ fun AiPrivacySettingsScreen(
                         Text(stringResource(R.string.ai_privacy_recent_calls), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         Text(stringResource(R.string.ai_privacy_audit_hint), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                     }
-                    TextButton(onClick = { viewModel.refresh() }, enabled = !state.isLoading) {
-                        Text(stringResource(R.string.common_refresh))
+                    TextButton(onClick = {}, enabled = false) {
+                        Text(stringResource(R.string.ai_privacy_history_unavailable_short))
                     }
                 }
                 HorizontalDividerLite()

@@ -1,0 +1,200 @@
+> Task :core:crypto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:session:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:realtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:messaging:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:crypto:processResources NO-SOURCE
+> Task :domain:messaging:processResources NO-SOURCE
+> Task :core:session:processResources NO-SOURCE
+> Task :domain:messaging:processTestResources NO-SOURCE
+> Task :core:realtime:processResources NO-SOURCE
+> Task :core:model:compileKotlin UP-TO-DATE
+> Task :core:serialization:compileKotlin UP-TO-DATE
+> Task :core:serialization:compileJava NO-SOURCE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:serialization:processResources NO-SOURCE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:serialization:classes UP-TO-DATE
+> Task :core:model:jar UP-TO-DATE
+> Task :core:serialization:jar UP-TO-DATE
+> Task :core:crypto:compileKotlin UP-TO-DATE
+> Task :core:session:compileKotlin UP-TO-DATE
+> Task :core:crypto:compileJava NO-SOURCE
+> Task :core:session:compileJava NO-SOURCE
+> Task :core:crypto:classes UP-TO-DATE
+> Task :core:session:classes UP-TO-DATE
+> Task :core:crypto:jar UP-TO-DATE
+> Task :core:session:jar UP-TO-DATE
+> Task :core:realtime:compileKotlin UP-TO-DATE
+> Task :core:realtime:compileJava NO-SOURCE
+> Task :core:realtime:classes UP-TO-DATE
+> Task :core:realtime:jar UP-TO-DATE
+> Task :domain:messaging:compileKotlin
+> Task :domain:messaging:compileJava NO-SOURCE
+> Task :domain:messaging:classes UP-TO-DATE
+> Task :domain:messaging:jar
+
+> Task :domain:messaging:compileTestKotlin
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AgentTextCompletionFuzzTest.kt:285:38 Unnecessary non-null assertion (!!) on a non-null receiver of type 'List<AgentChatMessage>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AgentToolPolicyTest.kt:151:54 Unchecked cast of 'Any?' to 'Map<String, Any?>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AgentToolPolicyTest.kt:180:60 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Map<String, Any?>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AgentToolPolicyTest.kt:464:32 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Map<String, Any?>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AiPromptSanitizeTextTest.kt:40:35 Unnecessary non-null assertion (!!) on a non-null receiver of type 'SanitizedContextLine'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AiRetryThrottleFuzzTest.kt:129:22 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AiRetryThrottleFuzzTest.kt:131:30 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AiRetryThrottleFuzzTest.kt:134:22 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ArrivalPreviewPolicyTest.kt:19:44 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ArrivalPreviewPolicyTest.kt:27:48 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatAiOperationsControllerTest.kt:47:36 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatMessageMutationControllerTest.kt:275:28 Unnecessary non-null assertion (!!) on a non-null receiver of type 'MessageMeta'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatNudgeSenderTest.kt:152:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatNudgeSenderTest.kt:172:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatNudgeSenderTest.kt:203:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatReadWatermarkPolicyTest.kt:150:54 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Plan'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatRetrySenderTest.kt:104:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatRetrySenderTest.kt:128:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatRetrySenderTest.kt:139:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatRetrySenderTest.kt:149:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatRetrySenderTest.kt:166:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatRetrySenderTest.kt:184:9 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatVoicePlaybackReporterFuzzTest.kt:41:36 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ChatVoicePlaybackReporterTest.kt:49:36 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ConversationCommandPrivacyPolicyTest.kt:19:27 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ConversationForwardModelsTest.kt:23:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ConversationForwardModelsTest.kt:26:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/ConversationReactionCoordinatorFuzzTest.kt:93:20 Unnecessary safe call on a non-null receiver of type 'Message'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiAnthropicParseFuzzTest.kt:206:52 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiAnthropicParseFuzzTest.kt:210:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiAnthropicParseFuzzTest.kt:226:52 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiAnthropicParseFuzzTest.kt:307:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecFuzzTest.kt:73:43 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecFuzzTest.kt:94:32 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecFuzzTest.kt:118:32 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecFuzzTest.kt:142:32 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:97:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:112:40 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:134:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:147:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:211:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:216:27 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:222:48 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:225:49 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:228:52 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:380:48 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:385:41 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:390:29 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:395:51 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:410:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:424:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:438:35 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:452:39 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:465:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:501:27 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:507:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:516:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:521:27 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:530:48 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:539:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:548:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:560:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:612:35 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:617:39 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:625:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:634:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:642:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:683:45 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:690:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:698:39 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiProtocolCodecTest.kt:706:46 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiResponsesParseFuzzTest.kt:259:52 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiResponsesParseFuzzTest.kt:263:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiResponsesParseFuzzTest.kt:279:52 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiResponsesParseFuzzTest.kt:412:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiSseCodecFuzzTest.kt:90:59 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiSseCodecFuzzTest.kt:97:45 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiSseCodecFuzzTest.kt:110:59 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiSseCodecFuzzTest.kt:126:60 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalAiSseCodecFuzzTest.kt:140:59 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/LocalCryptoNotReadyExceptionTest.kt:12:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/MessageReactionJsonPolicyFuzzTest.kt:63:24 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/MessageReactionJsonPolicyFuzzTest.kt:130:69 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/MessageTerminalStoreTest.kt:586:45 Unnecessary safe call on a non-null receiver of type 'AssertionError'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/MessageTerminalStoreTest.kt:726:40 Unnecessary safe call on a non-null receiver of type 'RuntimeException'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/NoRecipientDevicesExceptionTest.kt:11:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/NotificationCenterExtraJsonPolicyFuzzTest.kt:60:24 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:22:39 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:34:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:49:46 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:57:51 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:65:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:75:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:83:47 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:90:46 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:97:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:104:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:112:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:123:29 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:132:45 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:140:40 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:148:48 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:156:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:169:39 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:176:45 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:183:46 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:190:46 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:197:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:205:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:216:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:226:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:234:59 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:242:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:250:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:259:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:269:42 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:280:44 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:287:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:295:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:303:42 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:311:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:320:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:327:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:335:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:342:35 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:350:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:358:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:371:39 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:379:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:389:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:401:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:409:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:418:46 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:426:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:439:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:449:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:459:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:471:28 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:479:34 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/OpenAiCompatClientTest.kt:505:36 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/QuickReplyCommandModelsTest.kt:25:66 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/QuickReplyModelsTest.kt:14:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/QuickReplyModelsTest.kt:21:20 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/VoicePlaybackSpeedTest.kt:182:69 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/VoicePlaybackSpeedTest.kt:183:71 Redundant call of conversion method.
+
+> Task :domain:messaging:compileTestJava NO-SOURCE
+> Task :domain:messaging:testClasses UP-TO-DATE
+> Task :domain:messaging:test
+
+[Incubating] Problems report is available at: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 19s
+14 actionable tasks: 4 executed, 10 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

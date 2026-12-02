@@ -1,0 +1,160 @@
+> Task :core:crypto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:calls:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:conversation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:contacts:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:messaging:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:session:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:groups:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:realtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:crypto:processResources NO-SOURCE
+> Task :domain:messaging:processResources NO-SOURCE
+> Task :domain:calls:processResources NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:network:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:conversation:processResources NO-SOURCE
+> Task :core:realtime:processResources NO-SOURCE
+> Task :app:preBuild UP-TO-DATE
+> Task :core:session:processResources NO-SOURCE
+> Task :core:network:processResources NO-SOURCE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :domain:contacts:processResources NO-SOURCE
+> Task :domain:groups:processResources NO-SOURCE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :core:model:compileKotlin UP-TO-DATE
+> Task :core:serialization:compileKotlin UP-TO-DATE
+> Task :core:serialization:compileJava NO-SOURCE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:serialization:processResources NO-SOURCE
+> Task :core:serialization:classes UP-TO-DATE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:model:jar UP-TO-DATE
+> Task :core:serialization:jar UP-TO-DATE
+> Task :core:network:compileKotlin UP-TO-DATE
+> Task :core:crypto:compileKotlin UP-TO-DATE
+> Task :core:network:compileJava NO-SOURCE
+> Task :core:crypto:compileJava NO-SOURCE
+> Task :core:crypto:classes UP-TO-DATE
+> Task :core:network:classes UP-TO-DATE
+> Task :core:crypto:jar UP-TO-DATE
+> Task :core:session:compileKotlin UP-TO-DATE
+> Task :core:network:jar UP-TO-DATE
+> Task :core:session:compileJava NO-SOURCE
+> Task :core:session:classes UP-TO-DATE
+> Task :core:session:jar UP-TO-DATE
+> Task :core:realtime:compileKotlin UP-TO-DATE
+> Task :core:realtime:compileJava NO-SOURCE
+> Task :core:realtime:classes UP-TO-DATE
+> Task :core:realtime:jar UP-TO-DATE
+> Task :domain:messaging:compileKotlin UP-TO-DATE
+> Task :domain:calls:compileKotlin UP-TO-DATE
+> Task :domain:contacts:compileKotlin UP-TO-DATE
+> Task :domain:conversation:compileKotlin UP-TO-DATE
+> Task :domain:messaging:compileJava NO-SOURCE
+> Task :domain:groups:compileKotlin UP-TO-DATE
+> Task :domain:messaging:classes UP-TO-DATE
+> Task :domain:calls:compileJava NO-SOURCE
+> Task :domain:calls:classes UP-TO-DATE
+> Task :domain:contacts:compileJava NO-SOURCE
+> Task :domain:messaging:jar UP-TO-DATE
+> Task :domain:conversation:compileJava NO-SOURCE
+> Task :domain:groups:compileJava NO-SOURCE
+> Task :domain:contacts:classes UP-TO-DATE
+> Task :domain:groups:classes UP-TO-DATE
+> Task :domain:conversation:classes UP-TO-DATE
+> Task :domain:calls:jar UP-TO-DATE
+> Task :domain:contacts:jar UP-TO-DATE
+> Task :domain:conversation:jar UP-TO-DATE
+> Task :domain:groups:jar UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:kspDebugKotlin UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :app:compileDebugJavaWithJavac
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ClientArchitectureTest.kt:1761:25 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'File?'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ClientArchitectureTest.kt:1761:25 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'File?'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/attachment/AttachmentProgressPolicyFuzzTest.kt:81:30 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Float'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/attachment/AttachmentProgressPolicyFuzzTest.kt:84:38 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Float'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/network/RealtimeEventPolicyTest.kt:121:50 Call uses reflection API which is not found in compilation classpath. Make sure you have kotlin-reflect.jar in the classpath.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/push/PushWakePayloadPolicyTest.kt:178:57 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/security/AppLockGateRestoreTest.kt:41:19 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/security/AppLockGateTest.kt:36:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/security/pin/PinSecurityPolicyTest.kt:285:23 Unchecked cast of 'Any?' to 'MutableSet<String>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/component/MaodouSwitchSemanticsTest.kt:29:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/component/ReplyQuoteBlockTest.kt:20:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/layout/AdaptiveLayoutStateTest.kt:24:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/navigation/AdaptiveShellLayoutTest.kt:39:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/ai/AgentMessageKeyTest.kt:26:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/call/CallScreenContractTest.kt:34:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/chatdetail/ChatDetailComposerImeTest.kt:38:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/chatdetail/DateSeparatorFirstFrameTest.kt:53:19 'fun <reified A : ComponentActivity> createAndroidComposeRule(effectContext: CoroutineContext = ...): AndroidComposeTestRule<ActivityScenarioRule<A>, A>' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createAndroidComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/chatdetail/NewDeviceRiskDialogsTest.kt:40:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/chatdetail/RobolectricSmokeTest.kt:27:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/chatlist/ChatListScaffoldInsetsTest.kt:40:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/contacts/MyQrCodeBitmapScanabilityTest.kt:55:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/AuthorProfileEffectRenderTest.kt:49:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/FeedControllerTest.kt:34:17 The corresponding parameter in the supertype 'FeedRepository' is named 'content'. This may cause problems when calling this function with named arguments.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/FeedControllerTest.kt:147:17 The corresponding parameter in the supertype 'FeedRepository' is named 'content'. This may cause problems when calling this function with named arguments.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/FeedControllerTest.kt:195:17 The corresponding parameter in the supertype 'FeedRepository' is named 'visibility'. This may cause problems when calling this function with named arguments.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/FeedControllerTest.kt:239:17 The corresponding parameter in the supertype 'FeedRepository' is named 'content'. This may cause problems when calling this function with named arguments.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/FeedControllerTest.kt:367:17 The corresponding parameter in the supertype 'FeedRepository' is named 'visibility'. This may cause problems when calling this function with named arguments.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/FeedControllerTest.kt:389:17 The corresponding parameter in the supertype 'FeedRepository' is named 'content'. This may cause problems when calling this function with named arguments.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/explore/PostDetailAuthorHeaderTest.kt:44:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/groupplay/GroupPollCardSelectionTest.kt:29:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/screen/settings/SettingsSectionLabelTest.kt:29:19 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/ui/theme/BackdropScopeTest.kt:48:19 'fun <reified A : ComponentActivity> createAndroidComposeRule(effectContext: CoroutineContext = ...): AndroidComposeTestRule<ActivityScenarioRule<A>, A>' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createAndroidComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt:71:35 Unnecessary safe call on a non-null receiver of type 'Pair<String, String>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt:80:38 Unnecessary safe call on a non-null receiver of type 'Triple<String, String, String>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt:81:35 Unnecessary safe call on a non-null receiver of type 'Triple<String, String, String>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt:88:34 Unnecessary safe call on a non-null receiver of type 'Pair<String, String>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt:105:34 Unnecessary safe call on a non-null receiver of type 'Triple<String, String, List<String>>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt:106:33 Unnecessary safe call on a non-null receiver of type 'Triple<String, String, List<String>>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt:107:51 Unnecessary safe call on a non-null receiver of type 'Triple<String, String, List<String>>'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/test/java/com/maodouchat/util/QrCodeGeneratorPayloadTest.kt:144:46 Check for instance is always 'true'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 13s
+55 actionable tasks: 13 executed, 2 from cache, 40 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

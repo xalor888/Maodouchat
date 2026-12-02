@@ -1,0 +1,10 @@
+$ rg -n "errorMessage|blocked_empty" app/src/main/java/com/maodouchat/ui/screen/settings/SettingsPrivacyCluster.kt app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt | tail -12
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsPrivacyCluster.kt:182:    errorMessage: String?,
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsPrivacyCluster.kt:218:            errorMessage?.takeIf { it.isNotBlank() }?.let { message ->
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsPrivacyCluster.kt:229:                blockedUsers.isEmpty() -> if (errorMessage.isNullOrBlank()) {
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsPrivacyCluster.kt:230:                    Text(stringResource(R.string.blocked_empty), color = LocalChatPalette.current.textSecondary)
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt:111:    LaunchedEffect(state.errorMessage) {
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt:112:        state.errorMessage?.let {
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt:276:            errorMessage = state.errorMessage,
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt:289:            errorMessage = state.errorMessage,
+app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt:320:            errorMessage = state.errorMessage,
