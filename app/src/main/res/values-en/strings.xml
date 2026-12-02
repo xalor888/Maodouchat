@@ -2317,6 +2317,7 @@
     <string name="ai_privacy_reset_consent">Revoke local AI authorization</string>
     <string name="ai_privacy_enable_all_title">Enable All AI Features</string>
     <string name="ai_privacy_enable_all_subtitle">Enable in-chat AI, local consent, message auto-translation, and image text search in one tap.</string>
+    <string name="ai_privacy_enable_all_subtitle_provider_missing">Enable in-chat AI, local consent, message auto-translation, and image text search in one tap. No local model is configured yet: in-chat AI will not work until you add one.</string>
     <string name="ai_privacy_enable_all_btn">Enable All</string>
     <string name="ai_privacy_enable_all_active">All AI Features Enabled</string>
     <string name="agent_provider_supports_vision">Multimodal Vision</string>

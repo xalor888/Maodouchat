@@ -2292,6 +2292,7 @@
     <string name="ai_privacy_reset_consent">撤回本机 AI 授权</string>
     <string name="ai_privacy_enable_all_title">一键开启全部 AI 体验</string>
     <string name="ai_privacy_enable_all_subtitle">一键开启聊天内 AI、端侧授权、消息自动翻译与图内文字检索，无需逐项手动开启。</string>
+    <string name="ai_privacy_enable_all_subtitle_provider_missing">一键开启聊天内 AI、端侧授权、消息自动翻译与图内文字检索。尚未配置本机模型：聊天内 AI 在配置前不会工作。</string>
     <string name="ai_privacy_enable_all_btn">一键开启全部</string>
     <string name="ai_privacy_enable_all_active">AI 功能已全部开启</string>
     <string name="agent_provider_supports_vision">多模态视觉理解 (Vision)</string>

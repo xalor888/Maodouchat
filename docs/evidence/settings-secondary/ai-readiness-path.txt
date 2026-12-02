@@ -1,0 +1,4 @@
+$ rg -n "providerConfigured|AiSettingsReadinessPolicy|provider_missing" app/src/main/java/com/maodouchat/ui/screen/settings/SettingsAiPrivacy.kt
+125:            val providerConfigured = com.maodouchat.ai.agent.LocalAiProviderStore.isConfigured(context)
+126:            val allAiReady = com.maodouchat.domain.messaging.AiSettingsReadinessPolicy.isReady(state.userEnabled, state.aiConsentAccepted, providerConfigured) && autoTranslateEnabled && imageOcrEnabled
+154:                                text = stringResource(if (providerConfigured) R.string.ai_privacy_enable_all_subtitle else R.string.ai_privacy_enable_all_subtitle_provider_missing),
