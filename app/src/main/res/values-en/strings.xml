@@ -767,6 +767,9 @@
     <string name="chat_attachment_voice">Voice</string>
     <string name="chat_attachment_location">Location</string>
     <string name="chat_attachment_file_too_large">Files can’t exceed 100 MB</string>
+    <string name="chat_attachment_storage_quota_exceeded">Not enough attachment storage. Free up space and try again.</string>
+    <string name="chat_attachment_rate_limited">Too many attachment requests. Try again later.</string>
+    <string name="chat_attachment_not_ready">The attachment hasn’t finished uploading. Try again shortly.</string>
     <string name="chat_camera_unavailable">Couldn’t open the camera. Check that a camera app is available.</string>
     <plurals name="chat_pending_media_count">
         <item quantity="one">%d item selected</item>

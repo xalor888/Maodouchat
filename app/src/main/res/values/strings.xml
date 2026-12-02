@@ -748,6 +748,9 @@
     <string name="chat_attachment_voice">语音</string>
     <string name="chat_attachment_location">位置</string>
     <string name="chat_attachment_file_too_large">文件不能超过 100 MB</string>
+    <string name="chat_attachment_storage_quota_exceeded">附件存储空间不足，请清理后重试</string>
+    <string name="chat_attachment_rate_limited">附件操作过于频繁，请稍后再试</string>
+    <string name="chat_attachment_not_ready">附件尚未上传完成，请稍后重试</string>
     <string name="chat_camera_unavailable">无法调起相机，请检查设备是否有相机应用</string>
     <plurals name="chat_pending_media_count">
         <item quantity="other">已选 %d 个</item>
