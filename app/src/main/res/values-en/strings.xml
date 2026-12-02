@@ -756,6 +756,7 @@
     <string name="chat_ai_file_disclaimer">AI may miss scanned pages, tables, or complex layouts and may misunderstand the content. Verify important details in the original file.</string>
     <plurals name="chat_ai_summary_messages"><item quantity="one">%d message</item><item quantity="other">%d messages</item></plurals>
     <string name="chat_recording">Recording…</string>
+    <string name="chat_recording_failed">Recording failed. Check your microphone and try again.</string>
     <string name="chat_attachment_unsupported">Attachments are not available in this chat</string>
     <string name="chat_ai_working">AI is generating</string>
     <string name="chat_clear_ai_suggestions">Clear AI suggestions</string>

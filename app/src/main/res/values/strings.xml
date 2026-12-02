@@ -737,6 +737,7 @@
     <string name="chat_ai_file_disclaimer">结果由 AI 生成，可能遗漏扫描页、表格或复杂排版，也可能理解错误；重要信息请核对原文件。</string>
     <plurals name="chat_ai_summary_messages"><item quantity="other">%d 条消息</item></plurals>
     <string name="chat_recording">正在录音…</string>
+    <string name="chat_recording_failed">录音失败，请检查麦克风后重试</string>
     <string name="chat_attachment_unsupported">当前聊天暂不支持附件发送</string>
     <string name="chat_ai_working">AI 正在生成</string>
     <string name="chat_clear_ai_suggestions">清除 AI 建议</string>
