@@ -141,7 +141,7 @@ internal fun ChatDetailViewModel.analyzeImageMessage(messageId: String, mode: Ai
                         isAiWorking = false,
                         analyzingImageMessageIds = it.analyzingImageMessageIds - messageId,
                         aiImageAnalysisMode = null,
-                        groupEncryptionWarning = error.message ?: text(R.string.chat_ai_image_failed)
+                        groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.chat_ai_image_failed))
                     )
                 }
             }

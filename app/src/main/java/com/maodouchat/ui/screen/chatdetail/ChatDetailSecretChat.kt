@@ -125,7 +125,7 @@ internal fun ChatDetailViewModel.startSecretChat() {
             },
             onFailure = { error ->
                 _uiState.update {
-                    it.copy(errorMessage = error.message ?: text(R.string.secret_chat_start_failed))
+                    it.copy(errorMessage = userFacingErrorCopy(error, text(R.string.secret_chat_start_failed)))
                 }
             }
         )

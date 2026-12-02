@@ -142,7 +142,7 @@ internal fun ChatDetailViewModel.summarizeMessages(
                         isAiWorking = false,
                         aiSummaryScope = null,
                         aiSummaryMessageCount = 0,
-                        groupEncryptionWarning = error.message ?: text(R.string.chat_ai_summary_failed)
+                        groupEncryptionWarning = userFacingErrorCopy(error, text(R.string.chat_ai_summary_failed))
                     )
                 }
             }

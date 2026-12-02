@@ -150,7 +150,12 @@ class StarredMessagesViewModel(
                     },
                     onFailure = { error ->
                         if (loadGeneration.get() == generation) {
-                            _uiState.update { it.copy(isLoading = false, error = error.message ?: text(R.string.starred_load_failed)) }
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    error = userFacingErrorCopy(error, text(R.string.starred_load_failed))
+                                )
+                            }
                         }
                     }
                 )

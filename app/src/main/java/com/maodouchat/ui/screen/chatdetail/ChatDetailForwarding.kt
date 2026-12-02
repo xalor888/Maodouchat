@@ -29,8 +29,10 @@ fun ChatDetailViewModel.loadForwardTargets() {
         } catch (error: Throwable) {
             _uiState.update {
                 it.copy(
-                    groupEncryptionWarning = error.message
-                        ?: text(R.string.chat_refresh_failed_cached),
+                    groupEncryptionWarning = userFacingErrorCopy(
+                        error,
+                        text(R.string.chat_refresh_failed_cached),
+                    ),
                 )
             }
         }
