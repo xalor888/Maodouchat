@@ -1,0 +1,84 @@
+### A1 send register code
+$ curl -sS -i -H 'Content-Type: application/json' -d '{"email":"qa-loop-reset-1796180780@example.test","purpose":"register"}' http://127.0.0.1:8081/api/auth/send-code
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 46
+Content-Type: application/json
+
+{"status":"ok","message":"验证码已发送"}
+register code=775195
+### A2 register-with-code (200 expected)
+{"token":"<redacted-jwt>","userId":"u_d2226108-d3b5-4aca-a83b-ae7cb7ca0a8a","name":"QA Reset","refreshToken":"<redacted-refresh>","expiresAt":1796181680804,"refreshExpiresAt":1798772780797}
+HTTP_STATUS:200
+
+### B1 send reset code
+$ curl -sS -i -H 'Content-Type: application/json' -d '{"email":"qa-loop-reset-1796180780@example.test","purpose":"reset"}' http://127.0.0.1:8081/api/auth/send-code
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 46
+Content-Type: application/json
+
+{"status":"ok","message":"验证码已发送"}
+reset code=102641
+### B2 reset-password
+$ curl -sS -i -H 'Content-Type: application/json' -d '{"email":"qa-loop-reset-1796180780@example.test","code":"102641","newPassword":"NewAbcd12!"}' http://127.0.0.1:8081/api/auth/reset-password
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 70
+Content-Type: application/json
+
+{"status":"ok","message":"密码已重置，请使用新密码登录"}
+### B3 login with new password
+{"token":"<redacted-jwt>","userId":"u_d2226108-d3b5-4aca-a83b-ae7cb7ca0a8a","name":"QA Reset","refreshToken":"<redacted-refresh>","expiresAt":1796181681531,"refreshExpiresAt":1798772781528}
+HTTP_STATUS:200
+
+### B4 login with old password (must fail)
+HTTP/1.1 401 Unauthorized
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 53
+Content-Type: application/json
+
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+### C1 send register code (lockout user)
+$ curl -sS -i -H 'Content-Type: application/json' -d '{"email":"qa-loop-lock-1796180780@example.test","purpose":"register"}' http://127.0.0.1:8081/api/auth/send-code
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Length: 46
+Content-Type: application/json
+
+{"status":"ok","message":"验证码已发送"}
+lockout user register code=191732
+### C2 register lockout user
+HTTP_STATUS:200
+
+### C3.1 wrong password attempt 1
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP_STATUS:401
+### C3.2 wrong password attempt 2
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP_STATUS:401
+### C3.3 wrong password attempt 3
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP_STATUS:401
+### C3.4 wrong password attempt 4
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP_STATUS:401
+### C3.5 wrong password attempt 5
+{"error":"invalid credentials","code":"AUTH_INVALID"}
+HTTP_STATUS:401
+### C4 correct password after 5 failures
+{"error":"该账号已被临时锁定，请稍后再试","code":"ACCOUNT_LOCKED"}
+HTTP_STATUS:429
+
+### server lock log
+11:06:23.825 [eventLoopGroupProxy-4-3] WARN  LoginSecurity - Login account locked [emailKey=qa-loop-lock-1796180780@example.test ip=localhost] after 5 failures for 900000ms

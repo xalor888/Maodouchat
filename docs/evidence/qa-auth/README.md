@@ -13,8 +13,12 @@
 | `logs/C1…C2` | 不存在账号与错误密码的等价响应 |
 | `logs/C4` | 干净 5 次失败锁定 + 正确密码被拒 |
 | `logs/server-observed-lines.txt` | 服务端验证码与锁定日志（邮箱已脱敏） |
+| `logs/D-red-green.txt` | 4 条缺陷修复前红 / 修复后绿原始测试输出 |
+| `logs/D-live-http.txt` | 修复后 8081 弱密码 / 邮箱格式 / 重复邮箱实测 |
+| `logs/D-rerun-loop.txt` | 修复后 8081 注册 / 重置 / 旧密码失败 / 5 次锁定复跑 |
 
-基线 `origin/main` @ `cf1b87104`；分支 `qa/auth-register-reset-loop`。
+首轮基线 `origin/main` @ `cf1b87104`；本轮修复复核基线 `origin/main` @ `c8e7e01d6`
+（PR #2402 合并后），同一分支 `qa/auth-register-reset-loop` rebase 后继续。
 独立服务端：`localhost:8081`（`DEV_LOG_CODES=true`、H2 内存库、`SEED_DEMO_USERS=false`），
 原有 `localhost:8080` 未动。App 使用 QA applicationId `com.maodouchat.qaauth`
 指向 `10.0.2.2:8081`；原 `com.maodouchat` 安装与登录态未清除。
@@ -27,16 +31,126 @@
 | B. 找回密码 | **跑通**：新密码登录 200，旧密码登录 401 |
 | C. 登录边界 | 枚举防护通过；限流/锁定为 5 次失败 / 15 分钟（按 `email|IP`） |
 
-发现但未改代码：
+## 本轮修复复核（base `c8e7e01d6`）
 
-1. 注册 API 弱密码（7 位）只回 `400 {"error":"参数无效"}`，未指出 8 位下限。UI 侧已本地拦截并显示 `Password must be at least 8 characters`。
-2. `register-with-code` 先校验验证码再校验邮箱格式；畸形邮箱 + 错码返回 `验证码无效或已过期`，而不是邮箱格式错误。
-3. 重复邮箱返回可读 `邮箱已注册`，但 HTTP 仍为 `409`。
-4. 密码强度条把 7 位 `Abcdef1` 标成 `Strong`，与提交时的 8 位下限矛盾（`ui-04-short-password-error.png`）。
+4 条遗留逐条先证伪再处理；D3 复核后判定无需改代码。
+
+| # | 处置 | commit | 红 → 绿 |
+|---|---|---|---|
+| 1 弱密码 | 服务端 400 `PASSWORD_TOO_SHORT` + `密码至少需要 8 位`；客户端按 code 取既有中英资源 `error_password_min_length_8` | `6ad9b38a8` | 服务端 2 failed → 11/0；客户端编译红 → 绿 |
+| 2 邮箱顺序 | `normalizedEmailStrict()` 前置到验证码校验前；400 `EMAIL_INVALID` + `邮件格式无效`；客户端取 `error_invalid_email` | `5e02f5487` | 服务端 1 failed → 11/0；客户端编译红 → 绿 |
+| 3 重复邮箱 409 | **不改**：409 是正确 REST 语义；客户端 `AuthErrorPolicy` 已按 409/消息映射 `EMAIL_REGISTERED`，没有当网络错误 | 无（复核） | 既有 `AuthErrorPolicyTest` 11/0 + 实测 409 |
+| 4 强度条 | 低于 8 位最高 `FAIR`、score ≤ 2；强度条改用 `authPasswordStrength()` | `9b5a1805d` | 2 failed → 3/0 |
+
+### D1. 弱密码返回可本地化错误码
+
+修复前（服务端红，测试先于实现）：
+
+```sh
+cd server && ../gradlew test --offline --tests 'com.maodouchat.server.AuthHardeningTest'
+# AuthHardeningTest > registration rejects a seven character password() FAILED
+# AuthHardeningTest > code registration returns a localizable short-password error() FAILED
+# 10 tests completed, 2 failed
+# AssertionFailedError: {"error":"参数无效"} ==> expected: <PASSWORD_TOO_SHORT> but was: <null>
+```
+
+客户端红（枚举/映射不存在，编译失败）：
+
+```text
+e: .../AuthErrorPolicyTest.kt:65:29 Unresolved reference 'PASSWORD_TOO_SHORT'.
+BUILD FAILED in 2s
+```
+
+修复后（8081 实测，两条注册路由一致）：
+
+```sh
+curl -i -H 'Content-Type: application/json' \
+  -d '{"name":"QA Short","email":"qa-short@example.test","password":"Abcdef1","code":"000000"}' \
+  http://127.0.0.1:8081/api/auth/register-with-code
+# HTTP/1.1 400 Bad Request
+# {"error":"密码至少需要 8 位","code":"PASSWORD_TOO_SHORT"}
+
+curl -i -H 'Content-Type: application/json' \
+  -d '{"name":"QA Short","email":"qa-short-direct@example.test","password":"Abcdef1"}' \
+  http://127.0.0.1:8081/api/auth/register
+# HTTP/1.1 400 Bad Request
+# {"error":"密码至少需要 8 位","code":"PASSWORD_TOO_SHORT"}
+```
+
+客户端把 `PASSWORD_TOO_SHORT` 映射到 `R.string.error_password_min_length_8`；该资源在
+`values/strings.xml` 与 `values-en/strings.xml` 均已存在且语义一致。完整红绿输出见
+`logs/D-red-green.txt`。
+
+### D2. 邮箱格式先于验证码校验
+
+修复前（`bad@` + 错码先落到服务端异常/验证码路径）：
+
+```sh
+cd server && ../gradlew test --offline \
+  --tests 'com.maodouchat.server.AuthHardeningTest.code registration validates email before the verification code'
+# AuthHardeningTest > code registration validates email before the verification code() FAILED
+# 1 test completed, 1 failed
+# AssertionError: {"error":"参数无效"} ==> expected: <EMAIL_INVALID> but was: <null>
+```
+
+修复后：
+
+```sh
+curl -i -H 'Content-Type: application/json' \
+  -d '{"name":"QA Bad","email":"bad@","password":"Abcdef12!","code":"000000"}' \
+  http://127.0.0.1:8081/api/auth/register-with-code
+# HTTP/1.1 400 Bad Request
+# {"error":"邮件格式无效","code":"EMAIL_INVALID"}
+```
+
+现在先做 `normalizedEmailStrict()`，再把规范化后的邮箱复用于限流、验证码、重复查询、
+域名黑名单与注册；客户端把 `EMAIL_INVALID` 映射到 `R.string.error_invalid_email`。
+
+### D3. 重复邮箱 409（复核，不改）
+
+服务端保持标准 REST 语义：
+
+```text
+HTTP/1.1 409 Conflict
+{"error":"邮箱已注册"}
+```
+
+客户端 `AuthErrorPolicy` 同时按 409 和消息映射：
+
+```kotlin
+AuthErrorPolicy.classify(api(409, message = "邮箱已注册")) == AuthFailureKind.EMAIL_REGISTERED
+AuthErrorPolicy.classify(api(409)) == AuthFailureKind.EMAIL_REGISTERED
+```
+
+`AuthErrorPolicyTest` 11 tests / 0 failures（见 `logs/D-red-green.txt`），因此客户端没有把
+409 当网络错误；不改代码。
+
+### D4. 7 位密码强度与 8 位下限一致
+
+修复前（强度 helper 直接返回通用评分）：
+
+```sh
+./gradlew :app:testDebugUnitTest --offline \
+  --tests 'com.maodouchat.ui.screen.login.AuthPasswordStrengthTest'
+# AuthPasswordStrengthTest > seven character mixed password cannot exceed fair FAILED
+# AssertionError: expected:<FAIR> but was:<STRONG>
+# AuthPasswordStrengthTest > seven character complex password cannot be strong FAILED
+# AssertionError: level=VERY_STRONG
+# 3 tests completed, 2 failed
+```
+
+修复后：`Abcdef1` 与 `Abcde1!` 均为 `FAIR`/score 2，`Abcdef12` 仍为 `VERY_STRONG`；
+`AuthPasswordStrengthTest` 3 tests / 0 failures。完整红绿输出见 `logs/D-red-green.txt`。
+
+本轮没有再跑模拟器 UI（`emulator-5554` 独占，且未跑 `connectedDebugAndroidTest`）；
+D1/D2 用 8081 API + 客户端策略单测取证，D4 用纯 JVM 强度单测取证。UI 文案复用既有 zh/en
+资源，未新增字符串。修复后 8081 复跑注册 / 重置 / 旧密码失败 / 5 次锁定见
+`logs/D-rerun-loop.txt`。
 
 ## 复现命令与原始输出
 
 所有请求均直达 `http://localhost:8081`；`logs/` 保存原始响应（JWT / refresh token 已脱敏）。
+以下 A/B/C 是首轮修复前原始记录；修复后的复跑见 `logs/D-rerun-loop.txt`。
 
 ### A. 注册
 
@@ -162,6 +276,9 @@ correct-after-lock: {"error":"该账号已被临时锁定，请稍后再试","co
 
 ## 未完成 / 限制
 
-- 本次没有改生产代码。上述 4 条都是实测现象，修复需要产品决策（文案、HTTP 状态、强度阈值）。
+- 本轮 D1/D2/D4 改了认证相关生产代码；D3 复核后确认 409 语义正确，未改代码。
+- 修复后未重跑模拟器 UI（`emulator-5554` 独占；未跑 `connectedDebugAndroidTest`）。
+  D1/D2 用 8081 API + 客户端策略单测取证，D4 用纯 JVM 强度单测取证；首轮 UI 截图保留
+  作为修复前证据。
 - UI 走的是独立 `qaauth` 安装包；原 `com.maodouchat` 未被清除，以免影响同一设备上其它自动化。
 - 注册成功返回 token（自动登录）已在 UI 侧验证：注册后直接进入 Chats 首页。
