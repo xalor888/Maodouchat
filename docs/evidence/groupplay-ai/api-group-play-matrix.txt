@@ -1,0 +1,94 @@
+=== POLL create 3 options ===
+{"id":"poll_eef8f21a9834445d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q1 lunch?","options":["A","B","C"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796181762286,"counts":[0,0,0]}
+__HTTP__200
+POLL=poll_eef8f21a9834445d
+=== POLL B vote index1 ===
+{"id":"poll_eef8f21a9834445d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q1 lunch?","options":["A","B","C"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796181762286,"counts":[0,1,0],"myVotes":[1],"totalVoters":1}
+__HTTP__200
+=== POLL A vote index0 ===
+{"id":"poll_eef8f21a9834445d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q1 lunch?","options":["A","B","C"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796181762286,"counts":[1,1,0],"myVotes":[0],"totalVoters":2}
+__HTTP__200
+=== POLL B change to index2 ===
+{"id":"poll_eef8f21a9834445d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q1 lunch?","options":["A","B","C"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796181762286,"counts":[1,0,1],"myVotes":[2],"totalVoters":2}
+__HTTP__200
+=== POLL list A (counts/myVotes) ===
+[{"id":"poll_eef8f21a9834445d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q1 lunch?","options":["A","B","C"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796181762286,"counts":[1,0,1],"myVotes":[0],"totalVoters":2}]
+__HTTP__200
+=== POLL B closes (should 403) ===
+{"error":"无法关闭投票"}
+__HTTP__403
+=== POLL A closes ===
+{"id":"poll_eef8f21a9834445d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q1 lunch?","options":["A","B","C"],"multi":false,"anonymous":false,"closed":true,"createdAt":1796181762286,"counts":[1,0,1],"myVotes":[0],"totalVoters":2}
+__HTTP__200
+=== POLL vote after close (should 400) ===
+{"error":"投票失败"}
+__HTTP__400
+=== POLL 1 option (should 400) ===
+{"error":"无法创建投票"}
+__HTTP__400
+=== POLL 0 vote list detail ===
+{"id":"poll_eef8f21a9834445d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q1 lunch?","options":["A","B","C"],"multi":false,"anonymous":false,"closed":true,"createdAt":1796181762286,"counts":[1,0,1],"myVotes":[0],"totalVoters":2}
+__HTTP__200
+=== CHAIN create ===
+{"id":"chain_64e1c0a6b3e248df","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","title":"chain","topic":"topic","maxEntries":2,"active":true,"createdAt":1796181762408}
+__HTTP__200
+CHAIN=chain_64e1c0a6b3e248df
+=== CHAIN B join ===
+{"id":"chain_64e1c0a6b3e248df","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","title":"chain","topic":"topic","maxEntries":2,"active":true,"createdAt":1796181762408,"entryCount":1,"myJoined":true,"entries":[{"id":"ce_a023ecea842d4723","userId":"u_874ce23f-2270-4bf8-8415-120fd56f6eee","sequence":1,"content":"B first","createdAt":1796181762442}]}
+__HTTP__200
+=== CHAIN A join ===
+{"id":"chain_64e1c0a6b3e248df","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","title":"chain","topic":"topic","maxEntries":2,"active":true,"createdAt":1796181762408,"entryCount":2,"myJoined":true,"entries":[{"id":"ce_a023ecea842d4723","userId":"u_874ce23f-2270-4bf8-8415-120fd56f6eee","sequence":1,"content":"B first","createdAt":1796181762442},{"id":"ce_b8bc298430a94135","userId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","sequence":2,"content":"A second","createdAt":1796181762458}]}
+__HTTP__200
+=== CHAIN B duplicate join ===
+{"id":"chain_64e1c0a6b3e248df","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","title":"chain","topic":"topic","maxEntries":2,"active":true,"createdAt":1796181762408,"entryCount":2,"myJoined":true,"entries":[{"id":"ce_a023ecea842d4723","userId":"u_874ce23f-2270-4bf8-8415-120fd56f6eee","sequence":1,"content":"B first","createdAt":1796181762442},{"id":"ce_b8bc298430a94135","userId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","sequence":2,"content":"A second","createdAt":1796181762458}]}
+__HTTP__200
+=== CHAIN detail A (order) ===
+{"id":"chain_64e1c0a6b3e248df","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","title":"chain","topic":"topic","maxEntries":2,"active":true,"createdAt":1796181762408,"entryCount":2,"myJoined":true,"entries":[{"id":"ce_a023ecea842d4723","userId":"u_874ce23f-2270-4bf8-8415-120fd56f6eee","sequence":1,"content":"B first","createdAt":1796181762442},{"id":"ce_b8bc298430a94135","userId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","sequence":2,"content":"A second","createdAt":1796181762458}]}
+__HTTP__200
+=== CHECKIN A ===
+{"chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","userId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","date":"2026-12-02","streak":1,"totalCount":1,"todayRank":1,"todayCount":2,"alreadyCheckedIn":true,"checkedAt":1796181738471}
+__HTTP__200
+=== CHECKIN A repeat ===
+{"chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","userId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","date":"2026-12-02","streak":1,"totalCount":1,"todayRank":1,"todayCount":2,"alreadyCheckedIn":true,"checkedAt":1796181738471}
+__HTTP__200
+=== CHECKIN B ===
+{"chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","userId":"u_874ce23f-2270-4bf8-8415-120fd56f6eee","date":"2026-12-02","streak":1,"totalCount":1,"todayRank":2,"todayCount":2,"alreadyCheckedIn":true,"checkedAt":1796181738503}
+__HTTP__200
+=== CHECKIN rank ===
+[{"userId":"u_874ce23f-2270-4bf8-8415-120fd56f6eee","streak":1,"totalCount":1,"lastCheckedAt":1796181738503},{"userId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","streak":1,"totalCount":1,"lastCheckedAt":1796181738471}]
+__HTTP__200
+=== PK create ===
+{"id":"pk_8d020c7fc285454a","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","leftTitle":"Left","rightTitle":"Right","active":true,"createdAt":1796181762518}
+__HTTP__200
+PK=pk_8d020c7fc285454a
+=== PK B right ===
+{"id":"pk_8d020c7fc285454a","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","leftTitle":"Left","rightTitle":"Right","active":true,"createdAt":1796181762518,"rightCount":1,"totalVoters":1,"myChoice":"right"}
+__HTTP__200
+=== PK A left ===
+{"id":"pk_8d020c7fc285454a","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","leftTitle":"Left","rightTitle":"Right","active":true,"createdAt":1796181762518,"leftCount":1,"rightCount":1,"totalVoters":2,"myChoice":"left"}
+__HTTP__200
+=== PK B change left ===
+{"id":"pk_8d020c7fc285454a","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","leftTitle":"Left","rightTitle":"Right","active":true,"createdAt":1796181762518,"leftCount":2,"totalVoters":2,"myChoice":"left"}
+__HTTP__200
+=== PK B close (403) ===
+{"error":"只有创建者可关闭 PK"}
+__HTTP__403
+=== PK A close ===
+{"id":"pk_8d020c7fc285454a","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","leftTitle":"Left","rightTitle":"Right","active":false,"createdAt":1796181762518,"closedAt":1796181762584,"leftCount":2,"totalVoters":2,"myChoice":"left"}
+__HTTP__200
+=== PK vote after close (400) ===
+{"error":"PK 投票失败：仅限群成员且未结束"}
+__HTTP__400
+=== OUTSIDER 403s ===
+-- /api/chats/c_03898404-7e23-4dd2-9242-030b036f0964/polls
+{"error":"无权访问该群"}
+__HTTP__403
+-- /api/chats/c_03898404-7e23-4dd2-9242-030b036f0964/chains
+{"error":"无权访问该群"}
+__HTTP__403
+-- /api/chats/c_03898404-7e23-4dd2-9242-030b036f0964/pk
+{"error":"无权访问该群"}
+__HTTP__403
+-- /api/chats/c_03898404-7e23-4dd2-9242-030b036f0964/checkins/rank
+{"error":"无权访问该群"}
+__HTTP__403

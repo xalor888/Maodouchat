@@ -1,0 +1,65 @@
+> Task :core:session:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:messaging:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:crypto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:realtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:crypto:processResources NO-SOURCE
+> Task :core:realtime:processResources NO-SOURCE
+> Task :core:session:processResources NO-SOURCE
+> Task :domain:messaging:processResources NO-SOURCE
+> Task :domain:messaging:processTestResources NO-SOURCE
+> Task :core:serialization:compileKotlin UP-TO-DATE
+> Task :core:model:compileKotlin UP-TO-DATE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:serialization:compileJava NO-SOURCE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:serialization:processResources NO-SOURCE
+> Task :core:serialization:classes UP-TO-DATE
+> Task :core:serialization:jar UP-TO-DATE
+> Task :core:model:jar UP-TO-DATE
+> Task :core:crypto:compileKotlin UP-TO-DATE
+> Task :core:crypto:compileJava NO-SOURCE
+> Task :core:session:compileKotlin UP-TO-DATE
+> Task :core:crypto:classes UP-TO-DATE
+> Task :core:session:compileJava NO-SOURCE
+> Task :core:session:classes UP-TO-DATE
+> Task :core:session:jar UP-TO-DATE
+> Task :core:crypto:jar UP-TO-DATE
+> Task :core:realtime:compileKotlin UP-TO-DATE
+> Task :core:realtime:compileJava NO-SOURCE
+> Task :core:realtime:classes UP-TO-DATE
+> Task :core:realtime:jar UP-TO-DATE
+> Task :domain:messaging:compileKotlin UP-TO-DATE
+> Task :domain:messaging:compileJava NO-SOURCE
+> Task :domain:messaging:classes UP-TO-DATE
+> Task :domain:messaging:jar UP-TO-DATE
+
+> Task :domain:messaging:compileTestKotlin FAILED
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-groupplay-ai/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AgentErrorPresentationPolicyTest.kt:54:47 Unresolved reference 'DISABLED'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-groupplay-ai/domain/messaging/src/test/kotlin/com/maodouchat/domain/messaging/AgentErrorPresentationPolicyTest.kt:58:47 Unresolved reference 'PROVIDER_MISSING'.
+
+[Incubating] Problems report is available at: file:///Users/xalor/orca/workspaces/Maodouchat/md-groupplay-ai/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':domain:messaging:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 1s
+13 actionable tasks: 1 executed, 12 up-to-date

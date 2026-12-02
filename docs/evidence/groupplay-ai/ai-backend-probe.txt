@@ -1,0 +1,34 @@
+AI backend availability probe — 2026-12-02
+
+$ curl -sS -o /tmp/md/groupplay-ai-api/ai-endpoint-probe.txt \
+    -w 'GET /api/ai/chat -> HTTP %{http_code}\n' \
+    http://localhost:8080/api/ai/chat
+GET /api/ai/chat -> HTTP 404
+
+Server source:
+server/src/main/kotlin/com/maodouchat/server/service/AiGatewayService.kt
+
+  /** Server AI is **content moderation only** (posts/comments). Chat inference
+   * (rewrite/summarize/translate/…) lives on the client with a user-configured model. */
+
+The only server-side OPENAI_API_KEY use found was in:
+server/src/main/kotlin/com/maodouchat/server/config/ServerConfig.kt
+
+  // OPENAI_API_KEY is optional: used only for feed/comment moderation when that flag is on.
+
+Host environment probe:
+
+$ env | rg -i '^(OPENAI|ANTHROPIC|AI_|MODEL_)' | sed 's/=.*/=<redacted>/'
+(no output)
+
+Device-side provider probe (prior check from the same task; not repeated while the
+emulator was busy):
+
+  maodou_local_ai-u1.xml contained encryption keysets only; no provider/base URL/
+  API key/model entry was present.
+
+Result:
+  AI chat inference is not configured end-to-end in this environment. No real
+  model request was sent, so streaming, stop, and retry are NOT claimed as
+  verified. Only static behavior and the offline error-classification tests
+  were verified.

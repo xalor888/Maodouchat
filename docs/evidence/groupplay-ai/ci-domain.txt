@@ -1,0 +1,64 @@
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:crypto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:realtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:groups:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:session:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:messaging:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:messaging:processResources NO-SOURCE
+> Task :core:session:processResources NO-SOURCE
+> Task :domain:groups:processResources NO-SOURCE
+> Task :core:crypto:processResources NO-SOURCE
+> Task :core:realtime:processResources NO-SOURCE
+> Task :domain:groups:processTestResources NO-SOURCE
+> Task :domain:messaging:processTestResources NO-SOURCE
+> Task :core:serialization:compileKotlin UP-TO-DATE
+> Task :core:model:compileKotlin UP-TO-DATE
+> Task :core:serialization:compileJava NO-SOURCE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:serialization:processResources NO-SOURCE
+> Task :core:serialization:classes UP-TO-DATE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:model:jar UP-TO-DATE
+> Task :core:serialization:jar UP-TO-DATE
+> Task :core:crypto:compileKotlin UP-TO-DATE
+> Task :core:session:compileKotlin UP-TO-DATE
+> Task :core:crypto:compileJava NO-SOURCE
+> Task :core:crypto:classes UP-TO-DATE
+> Task :core:session:compileJava NO-SOURCE
+> Task :core:session:classes UP-TO-DATE
+> Task :core:crypto:jar UP-TO-DATE
+> Task :core:session:jar UP-TO-DATE
+> Task :core:realtime:compileKotlin UP-TO-DATE
+> Task :core:realtime:compileJava NO-SOURCE
+> Task :core:realtime:classes UP-TO-DATE
+> Task :core:realtime:jar UP-TO-DATE
+> Task :domain:groups:compileKotlin UP-TO-DATE
+> Task :domain:groups:compileJava NO-SOURCE
+> Task :domain:groups:classes UP-TO-DATE
+> Task :domain:messaging:compileKotlin UP-TO-DATE
+> Task :domain:groups:jar UP-TO-DATE
+> Task :domain:messaging:compileJava NO-SOURCE
+> Task :domain:messaging:classes UP-TO-DATE
+> Task :domain:messaging:jar UP-TO-DATE
+> Task :domain:groups:compileTestKotlin UP-TO-DATE
+> Task :domain:groups:compileTestJava NO-SOURCE
+> Task :domain:groups:testClasses UP-TO-DATE
+> Task :domain:groups:test UP-TO-DATE
+> Task :domain:messaging:compileTestKotlin UP-TO-DATE
+> Task :domain:messaging:compileTestJava NO-SOURCE
+> Task :domain:messaging:testClasses UP-TO-DATE
+> Task :domain:messaging:test UP-TO-DATE
+
+[Incubating] Problems report is available at: file:///Users/xalor/orca/workspaces/Maodouchat/md-groupplay-ai/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 667ms
+18 actionable tasks: 18 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html
