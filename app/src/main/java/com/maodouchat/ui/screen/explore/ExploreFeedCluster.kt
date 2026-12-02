@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import com.maodouchat.core.model.ExploreDraftPolicy
 import com.maodouchat.core.model.ExplorePaging
+import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.messaging.DistinctMergePolicy
 
 // 信息流加载一族：刷新/加载更多/隐私默认可见性。纯搬移，调用点与协程语义不变。
@@ -88,7 +89,7 @@ import com.maodouchat.domain.messaging.DistinctMergePolicy
                         }
                     },
                     onFailure = { error ->
-                        val msg = error.message ?: text(R.string.explore_posts_load_failed)
+                        val msg = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_posts_load_failed))
                         _uiState.update { current ->
                             current.copy(
                                 isLoading = false,
@@ -137,7 +138,7 @@ import com.maodouchat.domain.messaging.DistinctMergePolicy
                             _uiState.update {
                                 it.copy(
                                     isLoadingMore = false,
-                                    errorMessage = error.message ?: text(R.string.explore_load_more_failed)
+                                    errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_load_more_failed))
                                 )
                             }
                         }

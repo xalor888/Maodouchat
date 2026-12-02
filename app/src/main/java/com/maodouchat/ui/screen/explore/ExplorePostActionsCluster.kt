@@ -4,6 +4,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.core.model.PostVisibility
 import com.maodouchat.domain.conversation.ExploreDeleteRollbackPolicy
+import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import com.maodouchat.domain.conversation.ExplorePostReplacePolicy
 import com.maodouchat.network.api.SocialApiClient
@@ -33,7 +34,7 @@ import kotlinx.coroutines.launch
                 },
                 onFailure = { error ->
                     _uiState.update {
-                        it.copy(errorMessage = error.message ?: text(R.string.error_operation_failed))
+                        it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.error_operation_failed)))
                     }
                 }
             )
@@ -91,7 +92,7 @@ import kotlinx.coroutines.launch
                     updatePost(updated)
                 },
                 onFailure = { error ->
-                    _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.explore_edit_failed)) }
+                    _uiState.update { it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_edit_failed))) }
                 }
             )
         }
@@ -121,7 +122,7 @@ import kotlinx.coroutines.launch
                 onFailure = { error ->
                     _uiState.update { state ->
                         val restored = ExploreDeleteRollbackPolicy.restore(state.posts, post, originalIndex)
-                        state.copy(posts = restored, errorMessage = error.message ?: text(R.string.explore_delete_failed))
+                        state.copy(posts = restored, errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_delete_failed)))
                     }
                 }
             )
@@ -137,7 +138,8 @@ import kotlinx.coroutines.launch
                     _uiState.update { it.copy(infoMessage = text(R.string.explore_report_sent)) }
                 },
                 onFailure = { error ->
-                    _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.explore_report_failed)) }
+                    // 举报失败只展示本地化通用文案，不透传 ApiException.serverMessage / 内部 code。
+                    _uiState.update { it.copy(errorMessage = text(R.string.explore_report_failed)) }
                 }
             )
         }
@@ -156,7 +158,7 @@ import kotlinx.coroutines.launch
                 },
                 onFailure = { error ->
                     refresh()
-                    _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.explore_block_failed)) }
+                    _uiState.update { it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_block_failed))) }
                 }
             )
         }

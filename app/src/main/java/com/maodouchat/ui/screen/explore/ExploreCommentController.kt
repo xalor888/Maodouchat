@@ -9,6 +9,7 @@ import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.core.model.ExplorePaging
 import com.maodouchat.domain.conversation.ExploreDeleteRollbackPolicy
+import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreCommentReplacePolicy
 import com.maodouchat.domain.conversation.ExploreOwnerPolicy
 import com.maodouchat.domain.messaging.DistinctMergePolicy
@@ -87,7 +88,7 @@ internal class ExploreCommentController(
                                 if (state.selectedPostId == postId) {
                                     state.copy(
                                         isCommentsLoading = false,
-                                        errorMessage = error.message ?: text(R.string.explore_comments_load_failed)
+                                        errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_comments_load_failed))
                                     )
                                 } else state
                             }
@@ -163,7 +164,7 @@ internal class ExploreCommentController(
                             if (state.selectedPostId == postId) {
                                 state.copy(
                                     isSendingComment = false,
-                                    errorMessage = error.message ?: text(R.string.explore_comment_failed)
+                                    errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_comment_failed))
                                 )
                             } else state
                         }
@@ -218,7 +219,7 @@ internal class ExploreCommentController(
                                 updateState {
                                     it.copy(
                                         isLoadingOlderComments = false,
-                                        errorMessage = error.message ?: text(R.string.explore_comments_load_failed)
+                                        errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_comments_load_failed))
                                     )
                                 }
                             }
@@ -258,7 +259,7 @@ internal class ExploreCommentController(
                     }
                 },
                 onFailure = { error ->
-                    updateState { it.copy(errorMessage = error.message ?: text(R.string.error_operation_failed)) }
+                    updateState { it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.error_operation_failed))) }
                 }
             )
         }
@@ -289,7 +290,7 @@ internal class ExploreCommentController(
                             comments = restored,
                             posts = ExploreFeedPolicy.incrementCommentCount(state.posts, postId),
                             detailPost = ExploreFeedPolicy.incrementCommentCount(state.detailPost, postId),
-                            errorMessage = error.message ?: text(R.string.error_operation_failed)
+                            errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.error_operation_failed))
                         )
                     }
                 }
@@ -319,7 +320,7 @@ internal class ExploreCommentController(
                     updateState {
                         it.copy(
                             isSavingCommentEdit = false,
-                            errorMessage = error.message ?: text(R.string.explore_comment_edit_failed)
+                            errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_comment_edit_failed))
                         )
                     }
                 }
@@ -339,7 +340,7 @@ internal class ExploreCommentController(
                     updateState { it.copy(infoMessage = text(R.string.explore_report_sent)) }
                 },
                 onFailure = { error ->
-                    updateState { it.copy(errorMessage = error.message ?: text(R.string.explore_report_failed)) }
+                    updateState { it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_report_failed))) }
                 }
             )
         }

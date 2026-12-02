@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.maodouchat.core.model.ExploreFeedPolicy
+import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreLikeTogglePolicy
 import com.maodouchat.domain.conversation.ExplorePostLookupPolicy
 import com.maodouchat.domain.conversation.ExplorePostReplacePolicy
@@ -123,7 +124,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                     }
                 }.onFailure { error ->
                     if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == loadOwnerUserId) {
-                        _uiState.update { it.copy(errorMessage = error.message ?: text(R.string.explore_author_load_failed)) }
+                        _uiState.update { it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_author_load_failed))) }
                     }
                 }
                 // 1.287：加载拉黑状态（决定操作按钮显示「拉黑」还是「解除拉黑」）
@@ -165,7 +166,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                     onFailure = { error ->
                         if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == loadOwnerUserId) {
                             _uiState.update {
-                                it.copy(isLoading = false, errorMessage = error.message ?: text(R.string.explore_author_load_failed))
+                                it.copy(isLoading = false, errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_author_load_failed)))
                             }
                         }
                     }
@@ -222,7 +223,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                                 _uiState.update {
                                     it.copy(
                                         isLoadingMore = false,
-                                        errorMessage = error.message ?: text(R.string.explore_load_more_failed)
+                                        errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_load_more_failed))
                                     )
                                 }
                             } else {
@@ -359,7 +360,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                                 state.copy(
                                     posts = ExplorePostReplacePolicy.replace(state.posts, post.id, currentPost),
                                     updatingPostIds = state.updatingPostIds - post.id,
-                                    errorMessage = error.message ?: text(R.string.explore_like_failed)
+                                    errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_like_failed))
                                 )
                             }
                         }
