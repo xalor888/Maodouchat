@@ -3,14 +3,16 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.lifecycle.viewModelScope
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.LocationPayload
+import com.maodouchat.domain.messaging.LocationException
+import com.maodouchat.domain.messaging.LocationFailureKind
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.LiveLocationPolicy
 import com.maodouchat.domain.messaging.LocationPayloadPolicy
+import com.maodouchat.domain.messaging.locationFailureKind
 import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.session.AppRuntime
 import com.maodouchat.util.LocationProvider
 import com.maodouchat.util.RuntimeFlags
-import com.maodouchat.core.model.UserFacingErrorPolicy
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
@@ -18,6 +20,15 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+internal fun liveLocationFailureKind(error: Throwable): LocationFailureKind =
+    locationFailureKind((error as? LocationException)?.failure)
+
+internal fun ChatDetailViewModel.liveLocationFailureText(error: Throwable): String =
+    when (liveLocationFailureKind(error)) {
+        LocationFailureKind.PERMISSION_REQUIRED -> text(R.string.location_error_permission)
+        LocationFailureKind.SERVICES_DISABLED -> text(R.string.location_error_services_disabled)
+        LocationFailureKind.UNAVAILABLE, LocationFailureKind.UNKNOWN -> text(R.string.location_error_unavailable)
+    }
 
 fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.DURATION_OPTIONS_MS.first()) {
     if (!RuntimeFlags.isEnabled(getApplication(), RuntimeFlags.LIVE_LOCATION)) {
@@ -90,11 +101,7 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
                     _uiState.update {
                         it.copy(
                             isSending = false,
-                            groupEncryptionWarning = UserFacingErrorPolicy.resolve(
-                                error = err,
-                                fallback = text(R.string.message_location_unavailable),
-                                permissionFallback = text(R.string.location_error_permission)
-                            )
+                            groupEncryptionWarning = liveLocationFailureText(err)
                         )
                     }
                 }
@@ -103,14 +110,7 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
             throw e
         } catch (e: Exception) {
             _uiState.update {
-                it.copy(
-                    isSending = false,
-                    groupEncryptionWarning = UserFacingErrorPolicy.resolve(
-                        error = e,
-                        fallback = text(R.string.message_location_unavailable),
-                        permissionFallback = text(R.string.location_error_permission)
-                    )
-                )
+                it.copy(isSending = false, groupEncryptionWarning = liveLocationFailureText(e))
             }
         }
     }
