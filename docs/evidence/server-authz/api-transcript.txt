@@ -1,0 +1,1047 @@
+== Maodouchat server-authz role x resource live verification ==
+base_url=http://127.0.0.1:18088
+started_at=2026-12-02T21:12:05+08:00
+head=788eefd32efd571e271a7edf405a2642ff5ebdc5
+tokens redacted: yes (ephemeral local test JWTs)
+shared instance localhost:8080 untouched: yes (isolated port only)
+
+--- register owner
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","refreshToken":"<redacted>","expiresAt":1796218025934,"refreshExpiresAt":1798809125930}
+
+--- register member
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","refreshToken":"<redacted>","expiresAt":1796218026241,"refreshExpiresAt":1798809126240}
+
+--- register outsider
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_df19f4d4-c0c5-4a2e-8301-553032a2c19d","name":"AZ Outsider","refreshToken":"<redacted>","expiresAt":1796218026513,"refreshExpiresAt":1798809126512}
+
+--- register admin
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","refreshToken":"<redacted>","expiresAt":1796218026782,"refreshExpiresAt":1798809126781}
+
+--- register spare
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_74dd3a9e-6bdf-4654-825d-37e5a645422d","name":"AZ Spare","refreshToken":"<redacted>","expiresAt":1796218027052,"refreshExpiresAt":1798809127051}
+
+--- register blocked
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_ea5d9c61-8b99-4d61-85b4-b18e6f18cb06","name":"AZ Blocked","refreshToken":"<redacted>","expiresAt":1796218027321,"refreshExpiresAt":1798809127320}
+
+
+-- conversation read / settings / leave --
+--- create group: AZ Conversation
+POST /api/chats
+HTTP 201
+{"id":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Conversation","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- conversation member invite
+POST /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f/members
+HTTP 200
+{"id":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Conversation","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- conversation member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_43240f48-053f-4b9c-91e5-6b9a306ddc54","chatId":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Conversation","memberCount":1,"createdAt":1796217127431,"updatedAt":1796217127431}]
+
+--- conversation member accept
+POST /api/group-invitations/gi_43240f48-053f-4b9c-91e5-6b9a306ddc54/accept
+HTTP 200
+{"status":"accepted","chatId":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f"}
+
+--- member GET conversation
+GET /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f
+HTTP 200
+{"id":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Conversation","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- outsider GET conversation
+GET /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f
+HTTP 404
+{"error":"聊天不存在"}
+
+--- anonymous GET conversation
+GET /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f
+HTTP 401
+{"error":"Token 无效或已过期"}
+
+--- member PUT own settings
+PUT /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f/settings
+HTTP 200
+{"chatId":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f","pinnedAt":1796217127563,"notificationsMuted":true,"archived":false,"markedUnread":false,"updatedAt":1796217127563}
+
+--- outsider PUT settings
+PUT /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f/settings
+HTTP 404
+{"error":"聊天不存在"}
+
+--- member chat list
+GET /api/chats
+HTTP 200
+[{"id":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Conversation","memberRevision":2,"pinnedAt":1796217127563,"notificationsMuted":true,"settingsUpdatedAt":1796217127563,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}]
+
+--- outsider DELETE conversation
+DELETE /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f
+HTTP 403
+{"error":"无权操作该聊天"}
+
+--- owner DELETE non-solo group
+DELETE /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f
+HTTP 409
+{"error":"群主需先转让群主身份再退出群聊","code":"GROUP_OWNER_TRANSFER_REQUIRED"}
+
+--- member leave group
+DELETE /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f
+HTTP 200
+{"status":"ok"}
+
+--- member GET after leave
+GET /api/chats/c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f
+HTTP 404
+{"error":"聊天不存在"}
+
+
+-- group profile / avatar / member list --
+--- create group: AZ Profile
+POST /api/chats
+HTTP 201
+{"id":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Profile","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- profile member invite
+POST /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/members
+HTTP 200
+{"id":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Profile","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- profile member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_62468095-a938-4a81-a3d6-f1f798a38de2","chatId":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Profile","memberCount":1,"createdAt":1796217127723,"updatedAt":1796217127723}]
+
+--- profile member accept
+POST /api/group-invitations/gi_62468095-a938-4a81-a3d6-f1f798a38de2/accept
+HTTP 200
+{"status":"accepted","chatId":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a"}
+
+--- profile admin invite
+POST /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/members
+HTTP 200
+{"id":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Profile","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- profile admin inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_e8f46769-19fc-439d-8a94-a827439c3ceb","chatId":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Profile","memberCount":2,"createdAt":1796217127785,"updatedAt":1796217127785}]
+
+--- profile admin accept
+POST /api/group-invitations/gi_e8f46769-19fc-439d-8a94-a827439c3ceb/accept
+HTTP 200
+{"status":"accepted","chatId":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a"}
+
+--- owner promotes admin
+PUT /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/members/u_84c2cf14-8776-48f1-9ee4-07ac155b7a70/role
+HTTP 200
+{"status":"ok"}
+
+--- member rename
+PUT /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/name
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- outsider rename
+PUT /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/name
+HTTP 403
+{"error":"操作者已不是群成员","code":"GROUP_ACTOR_NOT_MEMBER"}
+
+--- admin rename
+PUT /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/name
+HTTP 200
+{"id":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"Admin Rename","memberRevision":5,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- member announcement
+PUT /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/announcement
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- owner announcement
+PUT /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/announcement
+HTTP 200
+{"id":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"Admin Rename","groupAnnouncement":"owner","memberRevision":6,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- member avatar
+POST /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/avatar
+HTTP 403
+{"error":"只有群主或管理员可以修改群头像","code":"GROUP_PERMISSION_DENIED"}
+
+--- outsider avatar
+POST /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/avatar
+HTTP 403
+{"error":"只有群主或管理员可以修改群头像","code":"GROUP_PERMISSION_DENIED"}
+
+--- member member-list
+GET /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/members
+HTTP 200
+[{"userId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","role":"OWNER","joinedAt":1796217127689},{"userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","role":"ADMIN","joinedAt":1796217127831},{"userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","joinedAt":1796217127769}]
+
+--- outsider member-list
+GET /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/members
+HTTP 403
+{"error":"你不在该群聊中","code":"NOT_PARTICIPANT"}
+
+--- anonymous member-list
+GET /api/chats/c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a/members
+HTTP 401
+{"error":"Token 无效或已过期"}
+
+
+-- member management --
+--- create group: AZ Members
+POST /api/chats
+HTTP 201
+{"id":"c_fd830840-3e67-4024-9c17-4f7eef54958c","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Members","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- mgmt member invite
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members
+HTTP 200
+{"id":"c_fd830840-3e67-4024-9c17-4f7eef54958c","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Members","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- mgmt member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_9a9b023b-41ff-480d-99f8-1a3ac646ad25","chatId":"c_fd830840-3e67-4024-9c17-4f7eef54958c","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Members","memberCount":1,"createdAt":1796217128079,"updatedAt":1796217128079}]
+
+--- mgmt member accept
+POST /api/group-invitations/gi_9a9b023b-41ff-480d-99f8-1a3ac646ad25/accept
+HTTP 200
+{"status":"accepted","chatId":"c_fd830840-3e67-4024-9c17-4f7eef54958c"}
+
+--- mgmt admin invite
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members
+HTTP 200
+{"id":"c_fd830840-3e67-4024-9c17-4f7eef54958c","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Members","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- mgmt admin inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_30f1d9a0-3c23-461d-aa47-e70d86144e13","chatId":"c_fd830840-3e67-4024-9c17-4f7eef54958c","userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Members","memberCount":2,"createdAt":1796217128156,"updatedAt":1796217128156}]
+
+--- mgmt admin accept
+POST /api/group-invitations/gi_30f1d9a0-3c23-461d-aa47-e70d86144e13/accept
+HTTP 200
+{"status":"accepted","chatId":"c_fd830840-3e67-4024-9c17-4f7eef54958c"}
+
+--- mgmt spare invite
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members
+HTTP 200
+{"id":"c_fd830840-3e67-4024-9c17-4f7eef54958c","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"AZ Members","memberRevision":3,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- mgmt spare inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_d032d299-d516-4563-a9aa-f330bc726e09","chatId":"c_fd830840-3e67-4024-9c17-4f7eef54958c","userId":"u_74dd3a9e-6bdf-4654-825d-37e5a645422d","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Members","memberCount":3,"createdAt":1796217128234,"updatedAt":1796217128234}]
+
+--- mgmt spare accept
+POST /api/group-invitations/gi_d032d299-d516-4563-a9aa-f330bc726e09/accept
+HTTP 200
+{"status":"accepted","chatId":"c_fd830840-3e67-4024-9c17-4f7eef54958c"}
+
+--- owner promotes admin
+PUT /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_84c2cf14-8776-48f1-9ee4-07ac155b7a70/role
+HTTP 200
+{"status":"ok"}
+
+--- member add user
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- outsider add user
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members
+HTTP 403
+{"error":"操作者已不是群成员","code":"GROUP_ACTOR_NOT_MEMBER"}
+
+--- owner blocks candidate
+POST /api/users/block/u_ea5d9c61-8b99-4d61-85b4-b18e6f18cb06
+HTTP 200
+{"status":"ok"}
+
+--- admin add blocked user
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members
+HTTP 403
+{"error":"无法邀请已屏蔽的用户","code":"GROUP_MEMBER_BLOCKED"}
+
+--- member kick spare
+DELETE /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_74dd3a9e-6bdf-4654-825d-37e5a645422d
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- outsider kick spare
+DELETE /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_74dd3a9e-6bdf-4654-825d-37e5a645422d
+HTTP 403
+{"error":"操作者已不是群成员","code":"GROUP_ACTOR_NOT_MEMBER"}
+
+--- admin kick owner
+DELETE /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_1cde2f25-01e2-44e0-8237-b6b10a7dab52
+HTTP 403
+{"error":"不能对群主执行该操作","code":"GROUP_OWNER_PROTECTED"}
+
+--- admin kick self
+DELETE /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_84c2cf14-8776-48f1-9ee4-07ac155b7a70
+HTTP 400
+{"error":"不能对自己执行该操作","code":"GROUP_SELF_ACTION_NOT_ALLOWED"}
+
+--- member change role
+PUT /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_74dd3a9e-6bdf-4654-825d-37e5a645422d/role
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- admin change peer role
+PUT /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_74dd3a9e-6bdf-4654-825d-37e5a645422d/role
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- owner promote spare
+PUT /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_74dd3a9e-6bdf-4654-825d-37e5a645422d/role
+HTTP 200
+{"status":"ok"}
+
+--- admin transfer ownership
+PUT /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_74dd3a9e-6bdf-4654-825d-37e5a645422d/ownership
+HTTP 403
+{"error":"只有群主可以转让群主身份","code":"GROUP_PERMISSION_DENIED"}
+
+--- member mute peer
+PUT /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_74dd3a9e-6bdf-4654-825d-37e5a645422d/mute
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- admin mute owner
+PUT /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/members/u_1cde2f25-01e2-44e0-8237-b6b10a7dab52/mute
+HTTP 403
+{"error":"不能对群主执行该操作","code":"GROUP_OWNER_PROTECTED"}
+
+--- member mute-all
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/mute-all
+HTTP 403
+{"error":"只有群主或管理员可以全员静音","code":"GROUP_PERMISSION_DENIED"}
+
+--- admin mute-all
+POST /api/chats/c_fd830840-3e67-4024-9c17-4f7eef54958c/mute-all
+HTTP 200
+{"status":"ok","updated":1}
+
+
+-- invite token: issue / consume / replay / blocked / channel --
+--- create group: AZ Invite
+POST /api/chats
+HTTP 201
+{"id":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Invite","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- invite member invite
+POST /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/members
+HTTP 200
+{"id":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Invite","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- invite member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_3a686183-9570-4f83-b089-c8fb73ebe7ef","chatId":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Invite","memberCount":1,"createdAt":1796217128671,"updatedAt":1796217128671}]
+
+--- invite member accept
+POST /api/group-invitations/gi_3a686183-9570-4f83-b089-c8fb73ebe7ef/accept
+HTTP 200
+{"status":"accepted","chatId":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae"}
+
+--- member issue invite
+POST /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/invite-token
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- outsider issue invite
+POST /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/invite-token
+HTTP 403
+{"error":"操作者已不是群成员","code":"GROUP_ACTOR_NOT_MEMBER"}
+
+--- owner issue invite maxUses=1
+POST /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/invite-token
+HTTP 200
+{"token":"<redacted>","payload":"<redacted>","chat":{"id":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Invite","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},"expiresAt":1796217428777,"maxUses":1,"remainingUses":1}
+
+--- outsider joins by invite
+POST /api/chats/join-by-invite
+HTTP 200
+{"id":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_df19f4d4-c0c5-4a2e-8301-553032a2c19d","name":"AZ Outsider","status":"在线"}],"isGroup":true,"groupName":"AZ Invite","memberRevision":3,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- outsider replays invite
+POST /api/chats/join-by-invite
+HTTP 404
+{"error":"群邀请不存在或已失效"}
+
+--- second user after maxUses
+POST /api/chats/join-by-invite
+HTTP 404
+{"error":"群邀请不存在或已失效"}
+
+--- owner issues invite 2
+POST /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/invite-token
+HTTP 200
+{"token":"<redacted>","payload":"<redacted>","chat":{"id":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_df19f4d4-c0c5-4a2e-8301-553032a2c19d","name":"AZ Outsider","status":"在线"}],"isGroup":true,"groupName":"AZ Invite","memberRevision":3,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},"expiresAt":1796217728869,"maxUses":10,"remainingUses":10}
+
+--- spare joins by invite 2
+POST /api/chats/join-by-invite
+HTTP 200
+{"id":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_df19f4d4-c0c5-4a2e-8301-553032a2c19d","name":"AZ Outsider","status":"在线"},{"id":"u_74dd3a9e-6bdf-4654-825d-37e5a645422d","name":"AZ Spare","status":"在线"}],"isGroup":true,"groupName":"AZ Invite","memberRevision":4,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- blocked user joins by invite 2
+POST /api/chats/join-by-invite
+HTTP 403
+{"error":"无法加入含已屏蔽用户的群聊","code":"GROUP_INVITE_BLOCKED"}
+
+--- member reads invite queue
+GET /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/invitations
+HTTP 403
+{"error":"无权查看群邀请","code":"GROUP_PERMISSION_DENIED"}
+
+--- owner reads invite queue
+GET /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/invitations
+HTTP 200
+[]
+
+--- nonmember reads invite queue
+GET /api/chats/c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae/invitations
+HTTP 404
+{"error":"群聊不存在"}
+
+--- create group: AZ Channel
+POST /api/chats
+HTTP 201
+{"id":"c_fc9d0b74-06f6-4b69-ad7b-580a9878c24e","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Channel","memberRevision":1,"chatType":"CHANNEL","memberLimit":null,"memberLimitDefault":200}
+
+--- channel owner issue invite
+POST /api/chats/c_fc9d0b74-06f6-4b69-ad7b-580a9878c24e/invite-token
+HTTP 403
+{"error":"频道不支持邀请链接"}
+
+
+-- group play: poll / chain / checkin / pk --
+--- create group: AZ Play
+POST /api/chats
+HTTP 201
+{"id":"c_da520140-7695-4dbb-94a0-a09091639677","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Play","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- play member invite
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/members
+HTTP 200
+{"id":"c_da520140-7695-4dbb-94a0-a09091639677","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Play","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- play member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_d8dde9b3-0b27-4d5f-9566-6fd3c322440c","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Play","memberCount":1,"createdAt":1796217129096,"updatedAt":1796217129096}]
+
+--- play member accept
+POST /api/group-invitations/gi_d8dde9b3-0b27-4d5f-9566-6fd3c322440c/accept
+HTTP 200
+{"status":"accepted","chatId":"c_da520140-7695-4dbb-94a0-a09091639677"}
+
+--- play admin invite
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/members
+HTTP 200
+{"id":"c_da520140-7695-4dbb-94a0-a09091639677","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Play","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- play admin inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_d5dd4cac-ce4d-4a6c-b7eb-519ed0174f43","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Play","memberCount":2,"createdAt":1796217129190,"updatedAt":1796217129190}]
+
+--- play admin accept
+POST /api/group-invitations/gi_d5dd4cac-ce4d-4a6c-b7eb-519ed0174f43/accept
+HTTP 200
+{"status":"accepted","chatId":"c_da520140-7695-4dbb-94a0-a09091639677"}
+
+--- owner promotes play admin
+PUT /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/members/u_84c2cf14-8776-48f1-9ee4-07ac155b7a70/role
+HTTP 200
+{"status":"ok"}
+
+--- outsider creates poll
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/polls
+HTTP 403
+{"error":"无权访问该群"}
+
+--- member creates poll
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/polls
+HTTP 200
+{"id":"poll_e305afa257944625","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","question":"Q","options":["A","B"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796217129327,"counts":[0,0]}
+
+--- outsider votes poll
+POST /api/polls/poll_e305afa257944625/vote
+HTTP 400
+{"error":"投票失败"}
+
+--- member votes own poll
+POST /api/polls/poll_e305afa257944625/vote
+HTTP 200
+{"id":"poll_e305afa257944625","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","question":"Q","options":["A","B"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796217129327,"counts":[1,0],"myVotes":[0],"totalVoters":1}
+
+--- admin creates poll
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/polls
+HTTP 200
+{"id":"poll_af80652fd27a4ba6","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","question":"Q2","options":["A","B"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796217129418,"counts":[0,0]}
+
+--- member closes admin poll
+POST /api/polls/poll_af80652fd27a4ba6/close
+HTTP 403
+{"error":"无法关闭投票"}
+
+--- admin closes own poll
+POST /api/polls/poll_af80652fd27a4ba6/close
+HTTP 200
+{"id":"poll_af80652fd27a4ba6","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","question":"Q2","options":["A","B"],"multi":false,"anonymous":false,"closed":true,"createdAt":1796217129418,"counts":[0,0]}
+
+--- outsider reads poll list
+GET /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/polls
+HTTP 403
+{"error":"无权访问该群"}
+
+--- member reads poll detail
+GET /api/polls/poll_e305afa257944625
+HTTP 200
+{"id":"poll_e305afa257944625","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","question":"Q","options":["A","B"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796217129327,"counts":[1,0],"myVotes":[0],"totalVoters":1}
+
+--- outsider reads poll detail
+GET /api/polls/poll_e305afa257944625
+HTTP 404
+{"error":"poll not found"}
+
+--- member reads poll sync
+GET /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/polls/sync
+HTTP 200
+[{"id":"poll_af80652fd27a4ba6","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","question":"Q2","options":["A","B"],"multi":false,"anonymous":false,"closed":true,"createdAt":1796217129418,"counts":[0,0],"creatorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70"},{"id":"poll_e305afa257944625","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","question":"Q","options":["A","B"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796217129327,"counts":[1,0],"totalVoters":1,"creatorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","myVotes":[0]}]
+
+--- outsider reads poll sync
+GET /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/polls/sync
+HTTP 403
+{"error":"无权访问该群"}
+
+--- outsider creates chain
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/chains
+HTTP 403
+{"error":"无权访问该群"}
+
+--- member creates chain
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/chains
+HTTP 200
+{"id":"chain_6615dd9890a84e96","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","title":"T","topic":"x","maxEntries":10,"active":true,"createdAt":1796217129642}
+
+--- outsider reads chain detail
+GET /api/chains/chain_6615dd9890a84e96
+HTTP 404
+{"error":"接龙不存在"}
+
+--- member reads chain detail
+GET /api/chains/chain_6615dd9890a84e96
+HTTP 200
+{"id":"chain_6615dd9890a84e96","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","title":"T","topic":"x","maxEntries":10,"active":true,"createdAt":1796217129642}
+
+--- outsider joins chain
+POST /api/chains/chain_6615dd9890a84e96/entries
+HTTP 403
+{"error":"无权访问该群"}
+
+--- member joins chain
+POST /api/chains/chain_6615dd9890a84e96/entries
+HTTP 200
+{"id":"chain_6615dd9890a84e96","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","title":"T","topic":"x","maxEntries":10,"active":true,"createdAt":1796217129642,"entryCount":1,"myJoined":true,"entries":[{"id":"ce_ed60efa4a0954f2a","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","sequence":1,"content":"x","createdAt":1796217129734}]}
+
+--- outsider checkin
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/checkins
+HTTP 403
+{"error":"无权访问该群"}
+
+--- member checkin
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/checkins
+HTTP 200
+{"chatId":"c_da520140-7695-4dbb-94a0-a09091639677","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","date":"2026-12-02","streak":1,"totalCount":1,"todayRank":1,"todayCount":1,"alreadyCheckedIn":true,"checkedAt":1796217129771}
+
+--- member reads checkin rank
+GET /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/checkins/rank
+HTTP 200
+[{"userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","streak":1,"totalCount":1,"lastCheckedAt":1796217129771}]
+
+--- outsider reads checkin rank
+GET /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/checkins/rank
+HTTP 403
+{"error":"无权访问该群"}
+
+--- outsider creates pk
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/pk
+HTTP 403
+{"error":"无权访问该群"}
+
+--- admin creates pk
+POST /api/chats/c_da520140-7695-4dbb-94a0-a09091639677/pk
+HTTP 200
+{"id":"pk_e8a41c1ef1de452f","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","leftTitle":"L","rightTitle":"R","active":true,"createdAt":1796217129847}
+
+--- member reads pk
+GET /api/pk/pk_e8a41c1ef1de452f
+HTTP 200
+{"id":"pk_e8a41c1ef1de452f","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","leftTitle":"L","rightTitle":"R","active":true,"createdAt":1796217129847}
+
+--- outsider reads pk
+GET /api/pk/pk_e8a41c1ef1de452f
+HTTP 404
+{"error":"PK 不存在"}
+
+--- outsider votes pk
+POST /api/pk/pk_e8a41c1ef1de452f/vote
+HTTP 403
+{"error":"无权访问该群"}
+
+--- member votes pk
+POST /api/pk/pk_e8a41c1ef1de452f/vote
+HTTP 200
+{"id":"pk_e8a41c1ef1de452f","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","leftTitle":"L","rightTitle":"R","active":true,"createdAt":1796217129847,"leftCount":1,"totalVoters":1,"myChoice":"left"}
+
+--- member closes admin pk
+POST /api/pk/pk_e8a41c1ef1de452f/close
+HTTP 403
+{"error":"只有创建者可关闭 PK"}
+
+--- admin closes own pk
+POST /api/pk/pk_e8a41c1ef1de452f/close
+HTTP 200
+{"id":"pk_e8a41c1ef1de452f","chatId":"c_da520140-7695-4dbb-94a0-a09091639677","creatorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","leftTitle":"L","rightTitle":"R","active":false,"createdAt":1796217129847,"closedAt":1796217129979,"leftCount":1,"totalVoters":1}
+
+
+-- attachments: upload session / ownership / direct upload --
+--- create group: AZ Attachments
+POST /api/chats
+HTTP 201
+{"id":"c_78617bb7-8bbd-4347-bb27-933dee9c8ca7","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Attachments","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- attachment member invite
+POST /api/chats/c_78617bb7-8bbd-4347-bb27-933dee9c8ca7/members
+HTTP 200
+{"id":"c_78617bb7-8bbd-4347-bb27-933dee9c8ca7","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Attachments","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- attachment member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_cd05173b-36d7-4896-a703-c774819744ad","chatId":"c_78617bb7-8bbd-4347-bb27-933dee9c8ca7","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Attachments","memberCount":1,"createdAt":1796217130044,"updatedAt":1796217130044}]
+
+--- attachment member accept
+POST /api/group-invitations/gi_cd05173b-36d7-4896-a703-c774819744ad/accept
+HTTP 200
+{"status":"accepted","chatId":"c_78617bb7-8bbd-4347-bb27-933dee9c8ca7"}
+
+--- outsider creates upload session
+POST /api/attachment-uploads
+HTTP 403
+{"error":"无权向该聊天上传附件"}
+
+--- member creates upload session
+POST /api/attachment-uploads
+HTTP 201
+{"id":"att_eed2e14483904db89adb18ebb88952c2","cipherSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","cipherSize":32,"uploadedBytes":0,"status":"UPLOADING","expiresAt":1796303530131,"complete":false}
+
+--- member reads upload status
+GET /api/attachment-uploads/att_eed2e14483904db89adb18ebb88952c2
+HTTP 200
+{"id":"att_eed2e14483904db89adb18ebb88952c2","cipherSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","cipherSize":32,"uploadedBytes":0,"status":"UPLOADING","expiresAt":1796303530131,"complete":false}
+
+--- outsider reads upload status
+GET /api/attachment-uploads/att_eed2e14483904db89adb18ebb88952c2
+HTTP 404
+{"error":"附件上传会话不存在"}
+
+--- owner reads other upload status
+GET /api/attachment-uploads/att_eed2e14483904db89adb18ebb88952c2
+HTTP 404
+{"error":"附件上传会话不存在"}
+
+--- outsider deletes attachment
+DELETE /api/attachments/att_eed2e14483904db89adb18ebb88952c2
+HTTP 404
+{"error":"待确认附件不存在"}
+
+--- owner deletes other attachment
+DELETE /api/attachments/att_eed2e14483904db89adb18ebb88952c2
+HTTP 404
+{"error":"待确认附件不存在"}
+
+--- outsider downloads pending attachment
+GET /api/attachments/att_eed2e14483904db89adb18ebb88952c2
+HTTP 404
+{"error":"附件尚未关联消息"}
+
+--- outsider direct upload
+POST /api/attachments?chatId=c_78617bb7-8bbd-4347-bb27-933dee9c8ca7&messageId=m_az_direct_out
+HTTP 403
+{"error":"无权向该聊天上传附件"}
+
+--- anonymous direct upload
+POST /api/attachments?chatId=c_78617bb7-8bbd-4347-bb27-933dee9c8ca7&messageId=m_az_direct_anon
+HTTP 401
+{"error":"Token 无效或已过期"}
+
+--- member direct upload
+POST /api/attachments?chatId=c_78617bb7-8bbd-4347-bb27-933dee9c8ca7&messageId=m_az_direct_member
+HTTP 201
+{"id":"att_019055d65a1a40aeb3e79401cdb7a3b2","cipherSha256":"8d48d7dbb9c2f23abf34e4045de4900d730b98c190d859735d529dfbaaa13473","cipherSize":33,"expiresAt":1796303530397}
+
+--- outsider downloads member attachment
+GET /api/attachments/att_019055d65a1a40aeb3e79401cdb7a3b2
+HTTP 404
+{"error":"附件尚未关联消息"}
+
+--- member deletes own upload
+DELETE /api/attachments/att_eed2e14483904db89adb18ebb88952c2
+HTTP 200
+{"status":"ok"}
+
+--- verifyEncryptedAttachmentReady-style endpoint absent
+GET /api/attachments/att_019055d65a1a40aeb3e79401cdb7a3b2/verify
+HTTP 404
+
+
+
+-- pins / audit / sender-key distributions --
+--- create group: AZ Audit
+POST /api/chats
+HTTP 201
+{"id":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Audit","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- audit member invite
+POST /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/members
+HTTP 200
+{"id":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Audit","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- audit member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_d5302637-9bd8-44ac-b197-9af5aa0ad6e8","chatId":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Audit","memberCount":1,"createdAt":1796217130542,"updatedAt":1796217130542}]
+
+--- audit member accept
+POST /api/group-invitations/gi_d5302637-9bd8-44ac-b197-9af5aa0ad6e8/accept
+HTTP 200
+{"status":"accepted","chatId":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214"}
+
+--- audit admin invite
+POST /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/members
+HTTP 200
+{"id":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Audit","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- audit admin inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_5034cedd-91a9-4fe9-bae7-85ab2d3d0f0f","chatId":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214","userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Audit","memberCount":2,"createdAt":1796217130614,"updatedAt":1796217130614}]
+
+--- audit admin accept
+POST /api/group-invitations/gi_5034cedd-91a9-4fe9-bae7-85ab2d3d0f0f/accept
+HTTP 200
+{"status":"accepted","chatId":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214"}
+
+--- owner promotes audit admin
+PUT /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/members/u_84c2cf14-8776-48f1-9ee4-07ac155b7a70/role
+HTTP 200
+{"status":"ok"}
+
+--- member pins message
+POST /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/messages/m_missing/pin
+HTTP 403
+{"error":"仅群主或管理员可置顶"}
+
+--- outsider pins message
+POST /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/messages/m_missing/pin
+HTTP 403
+{"error":"无权操作"}
+
+--- admin pins missing message
+POST /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/messages/m_missing/pin
+HTTP 404
+{"error":"消息不存在"}
+
+--- member reads pins
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/pins
+HTTP 200
+{"chatId":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214"}
+
+--- outsider reads pins
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/pins
+HTTP 403
+{"error":"无权操作"}
+
+--- member reads audit
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/audit
+HTTP 403
+{"error":"无权查看群操作记录"}
+
+--- outsider reads audit
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/audit
+HTTP 403
+{"error":"无权查看群操作记录"}
+
+--- admin reads audit
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/audit
+HTTP 200
+[{"id":"gal_c1d7540a-4eba-4f2a-a27c-c10ad7a120db","actorId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","actorName":"AZ Owner","action":"MEMBER_PROMOTED","targetUserId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","targetUserName":"AZ Admin","createdAt":1796217130685},{"id":"gal_9ab67b79-ef3c-49f0-a115-3619839a52f2","actorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","actorName":"AZ Admin","action":"MEMBER_JOINED","targetUserId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","targetUserName":"AZ Admin","createdAt":1796217130667},{"id":"gal_0c6bae45-fe66-49e8-802c-ee1d50a9b8e7","actorId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","actorName":"AZ Owner","action":"MEMBER_INVITED","targetUserId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","targetUserName":"AZ Admin","createdAt":1796217130614},{"id":"gal_3e11901b-6c35-4cc4-a19c-f09b8faa752f","actorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","actorName":"AZ Member","action":"MEMBER_JOINED","targetUserId":"u_8ae52ad8-6338-4722-bef6-29856073f130","targetUserName":"AZ Member","createdAt":1796217130595},{"id":"gal_005c6fca-3012-4809-baf4-a7ce6c49b40b","actorId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","actorName":"AZ Owner","action":"MEMBER_INVITED","targetUserId":"u_8ae52ad8-6338-4722-bef6-29856073f130","targetUserName":"AZ Member","createdAt":1796217130543}]
+
+--- owner reads audit
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/audit
+HTTP 200
+[{"id":"gal_c1d7540a-4eba-4f2a-a27c-c10ad7a120db","actorId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","actorName":"AZ Owner","action":"MEMBER_PROMOTED","targetUserId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","targetUserName":"AZ Admin","createdAt":1796217130685},{"id":"gal_9ab67b79-ef3c-49f0-a115-3619839a52f2","actorId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","actorName":"AZ Admin","action":"MEMBER_JOINED","targetUserId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","targetUserName":"AZ Admin","createdAt":1796217130667},{"id":"gal_0c6bae45-fe66-49e8-802c-ee1d50a9b8e7","actorId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","actorName":"AZ Owner","action":"MEMBER_INVITED","targetUserId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","targetUserName":"AZ Admin","createdAt":1796217130614},{"id":"gal_3e11901b-6c35-4cc4-a19c-f09b8faa752f","actorId":"u_8ae52ad8-6338-4722-bef6-29856073f130","actorName":"AZ Member","action":"MEMBER_JOINED","targetUserId":"u_8ae52ad8-6338-4722-bef6-29856073f130","targetUserName":"AZ Member","createdAt":1796217130595},{"id":"gal_005c6fca-3012-4809-baf4-a7ce6c49b40b","actorId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","actorName":"AZ Owner","action":"MEMBER_INVITED","targetUserId":"u_8ae52ad8-6338-4722-bef6-29856073f130","targetUserName":"AZ Member","createdAt":1796217130543}]
+
+--- outsider reads sender-key state
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/sender-key-distributions
+HTTP 403
+{"error":"无权操作"}
+
+--- member reads sender-key state
+GET /api/chats/c_9aceaadf-2454-4b2a-a645-775f2e4ba214/sender-key-distributions
+HTTP 200
+{"chatId":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214","epoch":0,"total":0,"sent":0,"failed":0,"pending":0,"targets":[]}
+
+--- channel subscriber reads audit
+GET /api/chats/c_fc9d0b74-06f6-4b69-ad7b-580a9878c24e/audit
+HTTP 403
+{"error":"无权查看群操作记录"}
+
+--- channel owner reads audit
+GET /api/chats/c_fc9d0b74-06f6-4b69-ad7b-580a9878c24e/audit
+HTTP 200
+[]
+
+
+-- dissolve: owner-only / confirmation / cascade --
+--- create group: AZ Dissolve
+POST /api/chats
+HTTP 201
+{"id":"c_520fc84a-685a-4b1e-9272-84d4ff587098","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Dissolve","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- dissolve member invite
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/members
+HTTP 200
+{"id":"c_520fc84a-685a-4b1e-9272-84d4ff587098","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Dissolve","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- dissolve member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_080eff2e-3a5f-48b9-8445-fa7363a974e3","chatId":"c_520fc84a-685a-4b1e-9272-84d4ff587098","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Dissolve","memberCount":1,"createdAt":1796217130968,"updatedAt":1796217130968}]
+
+--- dissolve member accept
+POST /api/group-invitations/gi_080eff2e-3a5f-48b9-8445-fa7363a974e3/accept
+HTTP 200
+{"status":"accepted","chatId":"c_520fc84a-685a-4b1e-9272-84d4ff587098"}
+
+--- dissolve admin invite
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/members
+HTTP 200
+{"id":"c_520fc84a-685a-4b1e-9272-84d4ff587098","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Dissolve","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- dissolve admin inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_893f5308-23ae-4761-be8f-1a6d2f88fba8","chatId":"c_520fc84a-685a-4b1e-9272-84d4ff587098","userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Dissolve","memberCount":2,"createdAt":1796217131045,"updatedAt":1796217131045}]
+
+--- dissolve admin accept
+POST /api/group-invitations/gi_893f5308-23ae-4761-be8f-1a6d2f88fba8/accept
+HTTP 200
+{"status":"accepted","chatId":"c_520fc84a-685a-4b1e-9272-84d4ff587098"}
+
+--- owner promotes dissolve admin
+PUT /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/members/u_84c2cf14-8776-48f1-9ee4-07ac155b7a70/role
+HTTP 200
+{"status":"ok"}
+
+--- dissolve missing confirmation
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/dissolve
+HTTP 400
+{"error":"需要二次确认才能解散群聊","code":"GROUP_DISSOLVE_CONFIRMATION_REQUIRED"}
+
+--- dissolve confirm=false
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/dissolve
+HTTP 400
+{"error":"需要二次确认才能解散群聊","code":"GROUP_DISSOLVE_CONFIRMATION_REQUIRED"}
+
+--- member dissolve
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/dissolve
+HTTP 403
+{"error":"只有群主可以解散群聊","code":"GROUP_PERMISSION_DENIED"}
+
+--- admin dissolve
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/dissolve
+HTTP 403
+{"error":"只有群主可以解散群聊","code":"GROUP_PERMISSION_DENIED"}
+
+--- outsider dissolve
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/dissolve
+HTTP 403
+{"error":"操作者已不是群成员","code":"GROUP_ACTOR_NOT_MEMBER"}
+
+--- owner dissolves
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/dissolve
+HTTP 200
+{"status":"dissolved"}
+
+--- owner GET dissolved
+GET /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098
+HTTP 404
+{"error":"聊天不存在"}
+
+--- member GET dissolved
+GET /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098
+HTTP 404
+{"error":"聊天不存在"}
+
+--- owner list after dissolve
+GET /api/chats
+HTTP 200
+[{"id":"c_3aeba183-7f2e-4e87-aa1a-a3ea2bcd017f","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Conversation","memberRevision":3,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},{"id":"c_679f24ba-ad1e-49f6-9e5c-40ba712e1b0a","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"Admin Rename","groupAnnouncement":"owner","memberRevision":6,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},{"id":"c_fd830840-3e67-4024-9c17-4f7eef54958c","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"},{"id":"u_74dd3a9e-6bdf-4654-825d-37e5a645422d","name":"AZ Spare","status":"在线"}],"isGroup":true,"groupName":"AZ Members","memberRevision":7,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},{"id":"c_d5a9b3f4-d89c-46bb-b1ad-c4c1e552e8ae","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_df19f4d4-c0c5-4a2e-8301-553032a2c19d","name":"AZ Outsider","status":"在线"},{"id":"u_74dd3a9e-6bdf-4654-825d-37e5a645422d","name":"AZ Spare","status":"在线"}],"isGroup":true,"groupName":"AZ Invite","memberRevision":4,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},{"id":"c_fc9d0b74-06f6-4b69-ad7b-580a9878c24e","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Channel","memberRevision":1,"chatType":"CHANNEL","memberLimit":null,"memberLimitDefault":200},{"id":"c_da520140-7695-4dbb-94a0-a09091639677","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"AZ Play","memberRevision":4,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},{"id":"c_78617bb7-8bbd-4347-bb27-933dee9c8ca7","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Attachments","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200},{"id":"c_9aceaadf-2454-4b2a-a645-775f2e4ba214","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"AZ Audit","memberRevision":4,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}]
+
+--- second dissolve
+POST /api/chats/c_520fc84a-685a-4b1e-9272-84d4ff587098/dissolve
+HTTP 404
+{"error":"群聊不存在","code":"GROUP_NOT_FOUND"}
+
+
+-- member limit: owner/admin / range / enforcement --
+--- create group: AZ Limit
+POST /api/chats
+HTTP 201
+{"id":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Limit","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- limit member invite
+POST /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/members
+HTTP 200
+{"id":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"isGroup":true,"groupName":"AZ Limit","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- limit member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_66b0333f-9f21-43a4-9d13-b4152cea62e3","chatId":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","userId":"u_8ae52ad8-6338-4722-bef6-29856073f130","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Limit","memberCount":1,"createdAt":1796217131503,"updatedAt":1796217131503}]
+
+--- limit member accept
+POST /api/group-invitations/gi_66b0333f-9f21-43a4-9d13-b4152cea62e3/accept
+HTTP 200
+{"status":"accepted","chatId":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc"}
+
+--- limit admin invite
+POST /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/members
+HTTP 200
+{"id":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"}],"isGroup":true,"groupName":"AZ Limit","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- limit admin inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_5a0ba223-fd2a-413d-a6f2-bffa0b0ccfca","chatId":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","userId":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","inviterId":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","inviterName":"AZ Owner","chatName":"AZ Limit","memberCount":2,"createdAt":1796217131582,"updatedAt":1796217131582}]
+
+--- limit admin accept
+POST /api/group-invitations/gi_5a0ba223-fd2a-413d-a6f2-bffa0b0ccfca/accept
+HTTP 200
+{"status":"accepted","chatId":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc"}
+
+--- owner promotes limit admin
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/members/u_84c2cf14-8776-48f1-9ee4-07ac155b7a70/role
+HTTP 200
+{"status":"ok"}
+
+--- initial member-limit read
+GET /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc
+HTTP 200
+{"id":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"AZ Limit","memberRevision":4,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- member sets limit
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- outsider sets limit
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 403
+{"error":"操作者已不是群成员","code":"GROUP_ACTOR_NOT_MEMBER"}
+
+--- owner sets limit 0
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 400
+{"error":"成员上限需在 2–200 人之间","code":"GROUP_MEMBER_LIMIT_INVALID"}
+
+--- owner sets limit -1
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 400
+{"error":"成员上限需在 2–200 人之间","code":"GROUP_MEMBER_LIMIT_INVALID"}
+
+--- owner sets limit 1
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 400
+{"error":"成员上限需在 2–200 人之间","code":"GROUP_MEMBER_LIMIT_INVALID"}
+
+--- owner sets limit 201
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 400
+{"error":"成员上限需在 2–200 人之间","code":"GROUP_MEMBER_LIMIT_INVALID"}
+
+--- admin sets limit 3
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 200
+{"id":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"AZ Limit","memberRevision":5,"chatType":"GROUP","memberLimit":3,"memberLimitDefault":200}
+
+--- owner sets limit 200
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/member-limit
+HTTP 200
+{"id":"c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc","participants":[{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"},{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_84c2cf14-8776-48f1-9ee4-07ac155b7a70","name":"AZ Admin","status":"在线"}],"isGroup":true,"groupName":"AZ Limit","memberRevision":6,"chatType":"GROUP","memberLimit":200,"memberLimitDefault":200}
+
+
+-- direct chat is not a group --
+--- create direct chat
+POST /api/chats
+HTTP 201
+{"id":"c_007f09a9-4c49-4a6a-aedd-e3fe0f189358","participants":[{"id":"u_8ae52ad8-6338-4722-bef6-29856073f130","name":"AZ Member","status":"在线"},{"id":"u_1cde2f25-01e2-44e0-8237-b6b10a7dab52","name":"AZ Owner","status":"在线"}],"memberLimit":null,"memberLimitDefault":200}
+
+--- dissolve direct chat
+POST /api/chats/c_007f09a9-4c49-4a6a-aedd-e3fe0f189358/dissolve
+HTTP 404
+{"error":"群聊不存在","code":"GROUP_NOT_FOUND"}
+
+--- member-limit on direct chat
+PUT /api/chats/c_007f09a9-4c49-4a6a-aedd-e3fe0f189358/member-limit
+HTTP 404
+{"error":"群聊不存在","code":"GROUP_NOT_FOUND"}
+
+
+-- absent endpoints (explicit evidence, not a pass) --
+--- GET /api/chats/{id}/messages absent
+GET /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/messages
+HTTP 404
+
+
+--- PUT /api/chats/{id}/messages absent
+PUT /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/messages
+HTTP 404
+
+
+--- DELETE /api/chats/{id}/messages absent
+DELETE /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/messages
+HTTP 404
+
+
+--- server verifyEncryptedAttachmentReady absent
+POST /api/attachments/att_missing/verify-encrypted
+HTTP 404
+
+
+--- server draft endpoint absent
+GET /api/chats/c_2da1c77b-0826-4cdc-88d0-20fac70bd0bc/draft
+HTTP 404
+
+
+
+requests=203 checks=216 failures=0
+finished_at=2026-12-02T21:12:12+08:00
