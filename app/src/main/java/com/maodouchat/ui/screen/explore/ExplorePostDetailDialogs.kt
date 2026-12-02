@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.domain.conversation.ExploreCommentInputPolicy
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -76,10 +77,20 @@ internal fun PostDetailEditCommentDialog(
         content = {
             OutlinedTextField(
                 value = text,
-                onValueChange = onTextChange,
+                onValueChange = { onTextChange(ExploreCommentInputPolicy.limit(it)) },
                 label = { Text(stringResource(R.string.explore_comment_edit_hint)) },
                 minLines = 3,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                supportingText = {
+                    Text(
+                        "${text.length}/${ExploreCommentInputPolicy.MAX_COMMENT_LENGTH}",
+                        color = if (text.length >= ExploreCommentInputPolicy.MAX_COMMENT_LENGTH) {
+                            androidx.compose.material3.MaterialTheme.colorScheme.error
+                        } else {
+                            LocalChatPalette.current.textSecondary
+                        }
+                    )
+                }
             )
         },
         confirmButton = {

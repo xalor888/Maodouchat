@@ -9,6 +9,7 @@ import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.core.model.ExplorePaging
 import com.maodouchat.domain.conversation.ExploreDeleteRollbackPolicy
+import com.maodouchat.domain.conversation.ExploreCommentInputPolicy
 import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreCommentReplacePolicy
 import com.maodouchat.domain.conversation.ExploreOwnerPolicy
@@ -129,8 +130,17 @@ internal class ExploreCommentController(
             return
         }
         val postId = state().selectedPostId ?: return
-        val content = state().commentText.trim()
-        if (content.isBlank() || state().isSendingComment) return
+        if (state().isSendingComment) return
+        val submission = ExploreCommentInputPolicy.evaluate(state().commentText)
+        when (submission.rejection) {
+            ExploreCommentInputPolicy.Rejection.BLANK -> return
+            ExploreCommentInputPolicy.Rejection.TOO_LONG -> {
+                updateState { it.copy(errorMessage = text(R.string.explore_comment_too_long)) }
+                return
+            }
+            null -> Unit
+        }
+        val content = submission.text
         val replyTarget = state().replyToComment
         updateState { it.copy(isSendingComment = true, errorMessage = null) }
         scope.launch {
@@ -305,9 +315,21 @@ internal class ExploreCommentController(
             updateState { it.copy(errorMessage = text(R.string.explore_login_required)) }
             return
         }
+        val submission = ExploreCommentInputPolicy.evaluate(newText)
+        when (submission.rejection) {
+            ExploreCommentInputPolicy.Rejection.BLANK -> {
+                updateState { it.copy(errorMessage = text(R.string.explore_comment_empty)) }
+                return
+            }
+            ExploreCommentInputPolicy.Rejection.TOO_LONG -> {
+                updateState { it.copy(errorMessage = text(R.string.explore_comment_too_long)) }
+                return
+            }
+            null -> Unit
+        }
         updateState { it.copy(isSavingCommentEdit = true) }
         scope.launch {
-            commentPostUseCase.editComment(ownerUserId = ownerUserId, postId = postId, commentId = comment.id, newContent = newText).fold(
+            commentPostUseCase.editComment(ownerUserId = ownerUserId, postId = postId, commentId = comment.id, newContent = submission.text).fold(
                 onSuccess = { updated ->
                     updateState { state ->
                         state.copy(
@@ -353,7 +375,7 @@ internal class ExploreCommentController(
     }
 
     fun onCommentTextChange(text: String) {
-        updateState { it.copy(commentText = text) }
+        updateState { it.copy(commentText = ExploreCommentInputPolicy.limit(text)) }
     }
 
     fun setReplyToComment(comment: PostCommentDto) {

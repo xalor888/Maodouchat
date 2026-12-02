@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
+import com.maodouchat.domain.conversation.ExploreCommentInputPolicy
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
@@ -69,11 +70,22 @@ internal fun CommentComposerBar(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)) {
             OutlinedTextField(
                 value = text,
-                onValueChange = onTextChange,
+                onValueChange = { onTextChange(ExploreCommentInputPolicy.limit(it)) },
                 placeholder = { Text(stringResource(R.string.explore_write_comment)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(MaodouDesign.Radius.md)
+                shape = RoundedCornerShape(MaodouDesign.Radius.md),
+                supportingText = {
+                    Text(
+                        "${text.length}/${ExploreCommentInputPolicy.MAX_COMMENT_LENGTH}",
+                        color = if (text.length >= ExploreCommentInputPolicy.MAX_COMMENT_LENGTH) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            LocalChatPalette.current.textSecondary
+                        },
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             )
             IconButton(onClick = onSend, enabled = text.isNotBlank() && !isSending) {
                 if (isSending) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
