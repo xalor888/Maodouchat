@@ -39,4 +39,9 @@ internal fun Route.configureGroupAdminProfileRoutes(
         participantRepository = participantRepository,
         json = json,
     )
+    configureGroupAdminDissolveRoutes(
+        userRepo = userRepo,
+        profileRepository = profileRepository,
+        json = json,
+    )
 }
