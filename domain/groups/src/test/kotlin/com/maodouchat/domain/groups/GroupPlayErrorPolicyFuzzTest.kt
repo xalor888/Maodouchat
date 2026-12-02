@@ -172,7 +172,15 @@ internal class LenientJsonParser162(private val text: String) {
 internal fun stringOrNull162(obj: Map<String, JsonValue162>, key: String): String? {
     val v = obj[key] ?: return null
     if (v !is JsonValue162.Str) throw LenientJsonParseException162("not primitive")
-    return v.content.takeIf { it.isNotBlank() }
+    return visibleError162(v.content.takeIf { it.isNotBlank() })
+}
+
+internal fun visibleError162(value: String?): String? {
+    val trimmed = value?.trim() ?: return null
+    if (trimmed.length < 6 || trimmed.any { it.isWhitespace() }) return value
+    if (trimmed.any { !it.isLetterOrDigit() && it != '_' }) return value
+    val parts = trimmed.split('_')
+    return if (parts.size >= 2 && parts.all { it.isNotEmpty() }) null else value
 }
 
 internal fun errorMessageOracle162(body: String): String? {
@@ -490,6 +498,9 @@ internal val GRP_PINNED162 = listOf(
     "x: {error: a/b}",
     "x: {error: a-b}",
     "x: {error: a_b}",
+    "x: {\"error\":\"polls_disabled\"}",
+    "x: {\"error\":\"GROUP_PERMISSION_DENIED\"}",
+    "x: {\"error\":\"a_b\"}",
     "x: {error: a.b}",
     "x: {error: a:b}",
     "x: {error: a,b}",

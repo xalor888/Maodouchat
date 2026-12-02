@@ -36,4 +36,14 @@ class GroupPlayErrorPolicyTest {
     fun `only first colon is stripped`() {
         assertNull(GroupPlayErrorPolicy.serverErrorText("a: b: {\"error\":\"e\"}"))
     }
+
+    @Test
+    fun `machine readable error codes are not shown to users`() {
+        assertNull(GroupPlayErrorPolicy.serverErrorText("HTTP 400: {\"error\":\"polls_disabled\"}"))
+        assertNull(GroupPlayErrorPolicy.serverErrorText("HTTP 403: {\"message\":\"GROUP_PERMISSION_DENIED\"}"))
+        assertEquals(
+            "投票已关闭",
+            GroupPlayErrorPolicy.serverErrorText("HTTP 400: {\"error\":\"投票已关闭\"}")
+        )
+    }
 }
