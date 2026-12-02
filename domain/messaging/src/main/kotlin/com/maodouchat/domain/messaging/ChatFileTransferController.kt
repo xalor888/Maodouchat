@@ -1,6 +1,5 @@
 package com.maodouchat.domain.messaging
 
-import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
@@ -207,18 +206,21 @@ class ChatFileTransferController(
         when (AttachmentErrorUiPolicy.classify(error)) {
             AttachmentErrorKind.TOO_LARGE ->
                 text(FileTransferText.FILE_TOO_LARGE)
+            AttachmentErrorKind.STORAGE_QUOTA_EXCEEDED ->
+                text(FileTransferText.STORAGE_QUOTA_EXCEEDED)
+            AttachmentErrorKind.RATE_LIMITED ->
+                text(FileTransferText.RATE_LIMITED)
+            AttachmentErrorKind.NOT_READY ->
+                text(FileTransferText.READY_REJECTED)
             AttachmentErrorKind.INVALID_REFERENCE ->
                 text(FileTransferText.REFERENCE_INVALID)
             AttachmentErrorKind.INTEGRITY_FAILED ->
                 text(FileTransferText.INTEGRITY_FAILED)
             AttachmentErrorKind.CONTENT_MISMATCH ->
                 text(FileTransferText.CONTENT_MISMATCH)
-            AttachmentErrorKind.FALLBACK -> {
-                // 9.283：透传服务端具体错误（配额不足/总哈希校验失败/参数无效等），
-                // 避免笼统的「附件发送失败」掩盖真实原因，便于用户自查与我方定位
-                (error as? ApiException)?.serverMessage?.takeIf { it.isNotBlank() }
-                    ?: fallbackText
-            }
+            // 服务端错误体是诊断信息（中文/内部 code/异常串），不能直接当用户文案；
+            // 未知失败一律落到调用方传入的本地化兜底文案。
+            AttachmentErrorKind.FALLBACK -> fallbackText
         }
 
     /** 删除消息时清理附件传输记录和本地密文文件，防止孤儿行和磁盘泄漏。 */

@@ -159,6 +159,43 @@ class AttachmentErrorUiPolicyTest {
     }
 
     @Test
+    fun commonAttachmentHttpFailuresMapToLocalizedKinds() {
+        assertEquals(
+            AttachmentErrorKind.TOO_LARGE,
+            AttachmentErrorUiPolicy.classify(
+                ApiException(kind = ApiFailureKind.HTTP, statusCode = 413, serverMessage = "too large")
+            )
+        )
+        assertEquals(
+            AttachmentErrorKind.STORAGE_QUOTA_EXCEEDED,
+            AttachmentErrorUiPolicy.classify(
+                ApiException(kind = ApiFailureKind.HTTP, statusCode = 507, serverMessage = "quota")
+            )
+        )
+        assertEquals(
+            AttachmentErrorKind.RATE_LIMITED,
+            AttachmentErrorUiPolicy.classify(
+                ApiException(kind = ApiFailureKind.HTTP, statusCode = 429, serverMessage = "slow down")
+            )
+        )
+    }
+
+    @Test
+    fun attachmentNotReadyCodeWinsOverConflictStatus() {
+        assertEquals(
+            AttachmentErrorKind.NOT_READY,
+            AttachmentErrorUiPolicy.classify(
+                ApiException(
+                    kind = ApiFailureKind.HTTP,
+                    statusCode = 409,
+                    serverCode = "ATTACHMENT_NOT_READY",
+                    serverMessage = "附件尚未上传完成，请稍后重试",
+                )
+            )
+        )
+    }
+
+    @Test
     fun unexpectedKindFallsBack() {
         assertEquals(
             AttachmentErrorKind.FALLBACK,

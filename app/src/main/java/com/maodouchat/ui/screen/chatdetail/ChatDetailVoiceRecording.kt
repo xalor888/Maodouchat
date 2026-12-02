@@ -107,6 +107,7 @@ internal fun ChatDetailViewModel.stopRecordingMeter() {
 internal fun ChatDetailViewModel.stopRecordingAndSend() = stopRecordingToPreview()
 
 internal fun ChatDetailViewModel.stopRecordingToPreview() {
+    val wasRecording = _uiState.value.isRecording
     stopRecordingMeter()
     val result = voiceRecorder.stopRecording()
     _uiState.update {
@@ -118,7 +119,18 @@ internal fun ChatDetailViewModel.stopRecordingToPreview() {
     }
     if (result == null) {
         recordingWaveformBuffer.clear()
-        _uiState.update { it.copy(recordingWaveform = emptyList()) }
+        _uiState.update {
+            it.copy(
+                recordingWaveform = emptyList(),
+                // 录制中 stop 失败（麦克风被抢占/无采样）此前是静默丢弃，用户松手后
+                // 什么都不发生；给出可理解的本地化提示而不是让录音「消失」。
+                groupEncryptionWarning = if (wasRecording) {
+                    text(R.string.chat_recording_failed)
+                } else {
+                    it.groupEncryptionWarning
+                },
+            )
+        }
         return
     }
     val (filePath, duration) = result

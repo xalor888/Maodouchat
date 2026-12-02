@@ -15,6 +15,11 @@ import kotlin.test.assertEquals
 // (crypto or an INVALID_RESPONSE api failure), an unsupported media
 // content mismatch; anything else falls back.
 internal fun errorKindOracle172(error: Throwable): AttachmentErrorKind = when {
+    error is ApiException && error.serverCode == "ATTACHMENT_NOT_READY" ->
+        AttachmentErrorKind.NOT_READY
+    error is ApiException && error.statusCode == 413 -> AttachmentErrorKind.TOO_LARGE
+    error is ApiException && error.statusCode == 507 -> AttachmentErrorKind.STORAGE_QUOTA_EXCEEDED
+    error is ApiException && error.statusCode == 429 -> AttachmentErrorKind.RATE_LIMITED
     error is AttachmentTooLargeException -> AttachmentErrorKind.TOO_LARGE
     error is AttachmentCryptoException && error.failure == AttachmentCryptoFailure.TOO_LARGE ->
         AttachmentErrorKind.TOO_LARGE

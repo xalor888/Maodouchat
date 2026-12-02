@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -264,6 +265,27 @@ class DefaultConversationCommandFacadeTest {
         assertEquals("Alice", (first as ConversationCommandOutcome.Staged).message.meta.forwardedFrom)
         assertEquals("Bob", (second as ConversationCommandOutcome.Staged).message.meta.forwardedFrom)
         assertEquals(2, gateway.messages.size)
+    }
+
+    @Test
+    fun `forwardText drops reply and mention ids from the source chat`() = runTest {
+        val gateway = FakeGateway()
+        val facade = facade(gateway)
+        val reply = message().copy(
+            meta = MessageMeta(
+                replyToId = "source-message",
+                mentions = listOf("source-user"),
+                forceReply = true,
+            )
+        )
+
+        val staged = facade.forwardText(chat(), "owner-1", reply, "Alice")
+            as ConversationCommandOutcome.Staged
+
+        assertNull(staged.message.meta.replyToId)
+        assertTrue(staged.message.meta.mentions.isEmpty())
+        assertFalse(staged.message.meta.forceReply)
+        assertEquals("Alice", staged.message.meta.forwardedFrom)
     }
 
     @Test

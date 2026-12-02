@@ -768,6 +768,7 @@
     <string name="chat_ai_file_disclaimer">AI may miss scanned pages, tables, or complex layouts and may misunderstand the content. Verify important details in the original file.</string>
     <plurals name="chat_ai_summary_messages"><item quantity="one">%d message</item><item quantity="other">%d messages</item></plurals>
     <string name="chat_recording">Recording…</string>
+    <string name="chat_recording_failed">Recording failed. Check your microphone and try again.</string>
     <string name="chat_attachment_unsupported">Attachments are not available in this chat</string>
     <string name="chat_ai_working">AI is generating</string>
     <string name="chat_clear_ai_suggestions">Clear AI suggestions</string>
@@ -778,6 +779,9 @@
     <string name="chat_attachment_voice">Voice</string>
     <string name="chat_attachment_location">Location</string>
     <string name="chat_attachment_file_too_large">Files can’t exceed 100 MB</string>
+    <string name="chat_attachment_storage_quota_exceeded">Not enough attachment storage. Free up space and try again.</string>
+    <string name="chat_attachment_rate_limited">Too many attachment requests. Try again later.</string>
+    <string name="chat_attachment_not_ready">The attachment hasn’t finished uploading. Try again shortly.</string>
     <string name="chat_camera_unavailable">Couldn’t open the camera. Check that a camera app is available.</string>
     <plurals name="chat_pending_media_count">
         <item quantity="one">%d item selected</item>

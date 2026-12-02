@@ -132,9 +132,7 @@ class DefaultConversationForwardCoordinator(
         }
         val plainContent = message.parsedContent()
         val existingMeta = message.parsedMeta()
-        val forwardMeta = existingMeta.copy(
-            forwardedFrom = existingMeta.forwardedFrom ?: sourceName,
-        )
+        val forwardMeta = ForwardMetaPolicy.scrub(existingMeta, sourceName)
         val local = Message(
             id = id,
             chatId = target.id,

@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
-import com.maodouchat.domain.messaging.waveHeightsFor
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
@@ -207,7 +206,8 @@ internal fun VoiceBubble(
 
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
 
-                        val waveHeights = remember(message.id) { waveHeightsFor(message.id) }
+                        // 波形来自真实音频 PCM 包络；未下载/解码失败时才回落到稳定占位。
+                        val waveHeights = rememberVoiceWaveform(message.id, mediaContent)
                         Box(modifier = Modifier.weight(1f).height(28.dp)) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
