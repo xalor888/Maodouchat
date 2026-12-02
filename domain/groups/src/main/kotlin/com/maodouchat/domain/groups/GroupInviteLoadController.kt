@@ -88,7 +88,9 @@ class GroupInviteLoadController(
                         updateState {
                             it.copy(
                                 isLoadingInvite = false,
-                                message = fb.detail ?: text(GroupDetailLoadMessage.INVITE_FAILED),
+                                message = text(
+                                    groupDetailFailureMessage(fb, GroupDetailLoadMessage.INVITE_FAILED)
+                                ),
                                 feedback = fb.copy(canRetry = true)
                             )
                         }

@@ -1,5 +1,7 @@
 package com.maodouchat.domain.groups
 
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.GroupInviteResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -167,5 +169,27 @@ class GroupInviteLoadControllerTest {
 
         assertEquals("PAY", h.live.groupInvitePayload)
         assertNull(h.live.message)
+    }
+
+    @Test
+    fun `permission failure uses localized key instead of server chinese`() = runTest {
+        val h = harness()
+        h.gateway.getOrCreateGroupInvite = { _, _, _, _, _ ->
+            Result.failure(
+                ApiException(
+                    kind = ApiFailureKind.HTTP,
+                    statusCode = 403,
+                    serverMessage = "当前角色无权执行该操作",
+                    serverCode = "GROUP_PERMISSION_DENIED",
+                )
+            )
+        }
+        h.controller.loadGroupInvite()
+        h.awaitSettled()
+
+        assertFalse(h.live.isLoadingInvite)
+        assertEquals("ERROR_PERMISSION_DENIED", h.live.message)
+        assertEquals("当前角色无权执行该操作", h.live.feedback?.detail)
+        assertNotNull(h.pendingRetry)
     }
 }

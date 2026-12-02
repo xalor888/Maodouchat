@@ -158,7 +158,9 @@ class GroupDetailLoader(
                         updateState {
                             it.copy(
                                 isLoading = false,
-                                message = fb.detail ?: text(GroupDetailLoadMessage.LOAD_FAILED),
+                                message = text(
+                                    groupDetailFailureMessage(fb, GroupDetailLoadMessage.LOAD_FAILED)
+                                ),
                                 feedback = fb.copy(canRetry = true)
                             )
                         }

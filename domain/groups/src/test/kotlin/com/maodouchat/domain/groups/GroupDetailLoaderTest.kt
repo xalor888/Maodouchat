@@ -1,5 +1,7 @@
 package com.maodouchat.domain.groups
 
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.GroupAuditLogDto
 import com.maodouchat.core.model.GroupLifecycleService
@@ -249,6 +251,47 @@ class GroupDetailLoaderTest {
 
         assertEquals("G2", h.live.groupName)
         assertEquals(2, service.detailsCalls)
+    }
+
+    @Test
+    fun `membership failure uses localized key instead of server chinese`() = runTest {
+        val service = FakeLifecycleService(
+            details = Result.failure(
+                ApiException(
+                    kind = ApiFailureKind.HTTP,
+                    statusCode = 403,
+                    serverMessage = "你不在该群聊中",
+                    serverCode = "NOT_PARTICIPANT",
+                )
+            )
+        )
+        val h = Harness(GroupDetailUiState(), service, successGateway(), dispatcher)
+        h.controller.load()
+        h.awaitSettled()
+
+        assertEquals("ERROR_NOT_MEMBER", h.live.message)
+        assertEquals("你不在该群聊中", h.live.feedback?.detail)
+        assertTrue(h.live.feedback?.shouldReload == true)
+    }
+
+    @Test
+    fun `missing group failure uses localized key instead of server chinese`() = runTest {
+        val service = FakeLifecycleService(
+            details = Result.failure(
+                ApiException(
+                    kind = ApiFailureKind.HTTP,
+                    statusCode = 404,
+                    serverMessage = "聊天不存在",
+                    serverCode = "GROUP_NOT_FOUND",
+                )
+            )
+        )
+        val h = Harness(GroupDetailUiState(), service, successGateway(), dispatcher)
+        h.controller.load()
+        h.awaitSettled()
+
+        assertEquals("ERROR_GROUP_NOT_FOUND", h.live.message)
+        assertEquals("聊天不存在", h.live.feedback?.detail)
     }
 
     @Test
