@@ -7,6 +7,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageMutationProjection
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -182,7 +183,7 @@ class ChatMessageMutationController(
                 )
             }
             is ConversationMessageMutationOutcome.Failed -> updateState {
-                it.copy(groupEncryptionWarning = outcome.error.message ?: failureText)
+                it.copy(groupEncryptionWarning = UserFacingErrorPolicy.resolve(outcome.error, failureText))
             }
             ConversationMessageMutationOutcome.Ignored -> Unit
         }
@@ -217,8 +218,10 @@ class ChatMessageMutationController(
                 }
                 is ConversationReactionOutcome.Failed -> updateState {
                     it.copy(
-                        groupEncryptionWarning = outcome.error.message
-                            ?: text(ChatMessageMutationText.REACTION_FAILED),
+                        groupEncryptionWarning = UserFacingErrorPolicy.resolve(
+                            outcome.error,
+                            text(ChatMessageMutationText.REACTION_FAILED),
+                        ),
                     )
                 }
                 ConversationReactionOutcome.Ignored -> Unit

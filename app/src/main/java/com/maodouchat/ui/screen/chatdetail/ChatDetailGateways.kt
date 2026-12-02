@@ -28,13 +28,13 @@ internal class PinStarNetworkGateway : PinStarGateway {
     private val repository = PinStarNetworkRepository()
 
     override suspend fun pinned(token: String, chatId: String) =
-        repository.pinned(token, chatId)
+        repository.pinned(token, chatId).sanitizePinStarFailure()
 
     override suspend fun togglePin(token: String, chatId: String, messageId: String) =
-        repository.togglePin(token, chatId, messageId)
+        repository.togglePin(token, chatId, messageId).sanitizePinStarFailure()
 
     override suspend fun toggleStar(token: String, messageId: String) =
-        repository.toggleStar(token, messageId)
+        repository.toggleStar(token, messageId).sanitizePinStarFailure()
 }
 
 /** 会话级设置网络端口的 app 侧实现：直通 ChatNetworkRepository。 */

@@ -1,0 +1,4 @@
+$ python3 scripts/check-string-parity.py
+exit=0
+zh=2770 en=2770 only_zh=0 only_en=0
+string name parity OK

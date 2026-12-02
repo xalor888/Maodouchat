@@ -14,6 +14,7 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.core.model.MessagingV2MutationCommit
 import com.maodouchat.core.model.MessagingV2MutationFacade
 import com.maodouchat.core.model.PinnedMessageDto
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -440,7 +441,9 @@ private fun msgOracle211b(c: MsgCase211b): String {
                 )
             }
             is MsgOutcome211b.Failed -> updateState {
-                it.copy(groupEncryptionWarning = outcome.message ?: failureText)
+                it.copy(
+                    groupEncryptionWarning = UserFacingErrorPolicy.sanitizeDisplayedCopy(outcome.message, failureText),
+                )
             }
             MsgOutcome211b.Ignored -> Unit
         }
@@ -617,8 +620,10 @@ private fun msgOracle211b(c: MsgCase211b): String {
                             }
                             is MsgOutcome211b.Failed -> updateState {
                                 it.copy(
-                                    groupEncryptionWarning = outcome.message
-                                        ?: msgText211b(ChatMessageMutationText.REACTION_FAILED),
+                                    groupEncryptionWarning = UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                                        outcome.message,
+                                        msgText211b(ChatMessageMutationText.REACTION_FAILED),
+                                    ),
                                 )
                             }
                             MsgOutcome211b.Ignored -> Unit

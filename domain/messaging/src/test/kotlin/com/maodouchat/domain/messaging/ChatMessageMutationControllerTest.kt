@@ -175,7 +175,7 @@ class ChatMessageMutationControllerTest {
         harness.controller().deleteMessage("m1")
         harness.settle()
 
-        assertEquals("boom", harness.current.groupEncryptionWarning)
+        assertEquals("text:DELETE_SERVER_FAILED", harness.current.groupEncryptionWarning)
         assertEquals(
             listOf(
                 MessageMutationProjection.Remove("m1"),
@@ -196,7 +196,7 @@ class ChatMessageMutationControllerTest {
         assertEquals(listOf("m1", "m2"), harness.attempted)
         // m1 失败已回滚（仍在列表里），m2 成功删掉：剩下的应是 m1，不是 m2。
         assertEquals(listOf("m1"), harness.current.messages.map { it.id })
-        assertEquals("boom", harness.current.groupEncryptionWarning)
+        assertEquals("text:DELETE_SERVER_FAILED", harness.current.groupEncryptionWarning)
     }
 
     @Test
@@ -254,6 +254,18 @@ class ChatMessageMutationControllerTest {
     }
 
     @Test
+    fun editFailureUsesLocalizedFallbackAndRollsBack() = runTest(dispatcher) {
+        val original = message()
+        val harness = Harness(state(listOf(original)), dispatcher).apply { failTargets = setOf("m1") }
+        harness.controller().editTextMessage("m1", "new text")
+        harness.settle()
+
+        assertEquals("text:EDIT_FAILED", harness.current.groupEncryptionWarning)
+        assertEquals(listOf("m1"), harness.attempted)
+        assertEquals("body", harness.current.messages.single().content)
+    }
+
+    @Test
     fun editInvalidatesTheTranslationsOfThePreviousBody() = runTest(dispatcher) {
         var captured: MessageMeta? = null
         val translated = message(
@@ -297,5 +309,15 @@ class ChatMessageMutationControllerTest {
                 it.userId == "owner-1" && it.emoji == "👍"
             },
         )
+    }
+
+    @Test
+    fun reactionFailureUsesLocalizedFallback() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply { failTargets = setOf("m1") }
+        harness.controller().setMessageReaction("m1", "👍")
+        harness.settle()
+
+        assertEquals("text:REACTION_FAILED", harness.current.groupEncryptionWarning)
+        assertTrue(harness.current.messages.single().reactions.isEmpty())
     }
 }

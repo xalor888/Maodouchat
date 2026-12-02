@@ -2520,7 +2520,7 @@
     <string name="chat_live_location_send">Live location</string>
     <string name="message_location_live_active">Live location · %1$s left</string>
     <string name="message_preview_live_location">[Live location]</string>
-    <string name="message_location_unavailable">Location unavailable</string>
+    <string name="message_location_open_map_failed">No app can open this map</string>
     <string name="secret_chat_sealed_ready_ttl" tools:ignore="PluralsCandidate">Sealed-sender ready (~%1$d h left)</string>
     <string name="secret_chat_sealed_chip" tools:ignore="PluralsCandidate">Sealed · ~%1$dh</string>
     <string name="secret_chat_sealed_chip_pending">Sealed cert refreshing…</string>
