@@ -1,6 +1,8 @@
 $ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
-$ ./gradlew --offline :app:lintDebug
+$ ./gradlew --offline --rerun-tasks :app:lintDebug
 
 > Task :app:lintDebug
-BUILD SUCCESSFUL in 1m 11s
-53 actionable tasks: 9 executed, 1 from cache, 43 up-to-date
+BUILD SUCCESSFUL in 1m 53s
+53 actionable tasks: 53 executed
+
+app/build/reports/lint-results-debug.txt: 0 errors, 21 warnings (and 26 warnings filtered by baseline lint-baseline.xml)

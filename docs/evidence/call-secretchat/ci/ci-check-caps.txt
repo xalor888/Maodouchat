@@ -1,1 +1,2 @@
+$ python3 /tmp/md/check_caps.py .
 entries=54 mismatches=0

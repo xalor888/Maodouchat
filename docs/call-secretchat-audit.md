@@ -1,6 +1,6 @@
 # 通话 + 密聊 / 锁屏 单端可验证审计（2026-12-02）
 
-基线 `origin/main` @ `a3d61a559`，分支 `qa/call-secretchat-audit`。
+基线 `origin/main` @ `a7b3ed5fb`，分支 `qa/call-secretchat-audit`。
 对应 `docs/defects-audit.md`「未覆盖」第 8 条（通话）与第 11 条（锁屏 / 应用锁 / 密聊）。
 
 本任务**没有**伪造双端通话或 Signal `CONFIRMED` 密聊：下文按「单端可验证」与「环境阻塞」两栏分开写，

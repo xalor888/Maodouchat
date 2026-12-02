@@ -1,9 +1,11 @@
+$ git rev-parse HEAD
+44670c761eb245f41da5cf6ab1cf59ea93d528af
 $ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
-$ ./gradlew --offline :app:testDebugUnitTest
+$ ./gradlew --offline --rerun-tasks :app:testDebugUnitTest
 
 > Task :app:testDebugUnitTest
-BUILD SUCCESSFUL in 7m 22s
-55 actionable tasks: 1 executed, 54 up-to-date
+BUILD SUCCESSFUL in 8m 13s
+55 actionable tasks: 55 executed
 
 # JUnit XML aggregate (app/build/test-results/testDebugUnitTest)
-files=293 tests=5352 failures=0 skipped=0
+files=293 tests=5352 failures=0 errors=0 skipped=0
