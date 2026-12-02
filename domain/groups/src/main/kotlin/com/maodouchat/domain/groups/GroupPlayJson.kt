@@ -18,7 +18,8 @@ object GroupPlayJson {
         if (trimmed.isEmpty() || !trimmed.startsWith("{")) return null
         return runCatching {
             val obj = json.parseToJsonElement(trimmed).jsonObject
-            obj.stringOrNull("error") ?: obj.stringOrNull("message")
+            (obj.stringOrNull("error") ?: obj.stringOrNull("message"))
+                ?.takeUnless(::looksLikeInternalCode)
         }.getOrNull()
     }
 
@@ -45,6 +46,21 @@ object GroupPlayJson {
 
     private fun JsonObject.stringOrNull(key: String): String? =
         this[key]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+
+    /**
+     * Some endpoints return a machine code (`polls_disabled`,
+     * `GROUP_PERMISSION_DENIED`) instead of a sentence. Showing that in the
+     * banner is an internal-code leak; callers fall back to localized copy.
+     * Short values such as `a_b` stay untouched so ordinary server copy is
+     * not swallowed.
+     */
+    private fun looksLikeInternalCode(value: String): Boolean {
+        val trimmed = value.trim()
+        if (trimmed.length < 6 || trimmed.any { it.isWhitespace() }) return false
+        if (trimmed.any { !it.isLetterOrDigit() && it != '_' }) return false
+        val parts = trimmed.split('_')
+        return parts.size >= 2 && parts.all { it.isNotEmpty() }
+    }
 
     private val WRAPPER_KEYS = listOf(
         "items", "data", "polls", "pks", "chains", "ranking", "list"

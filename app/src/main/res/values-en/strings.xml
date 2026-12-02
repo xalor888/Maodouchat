@@ -1842,6 +1842,15 @@
     <string name="ai_approval_no_preview">This action will run only after you confirm</string>
     <string name="agent_send">Send</string>
     <string name="agent_stop">Stop generating</string>
+    <string name="agent_error_auth">Model authentication failed. Check the API key in Settings.</string>
+    <string name="agent_error_disabled">Enable AI and grant on-device permission in Settings first.</string>
+    <string name="agent_error_provider_missing">Configure a local model, API key, and context under Settings → AI and privacy first.</string>
+    <string name="agent_error_rate_limited">The model service is busy or rate-limited. Try again later.</string>
+    <string name="agent_error_timeout">The model timed out. Try again.</string>
+    <string name="agent_error_network">No network connection. Check your connection and retry.</string>
+    <string name="agent_error_server">The model service is temporarily unavailable. Try again later.</string>
+    <string name="agent_error_upstream">The model service returned an error. Check the model configuration or retry later.</string>
+    <string name="agent_error_unknown">The model request failed. Try again later.</string>
     <string name="agent_open">Open assistant</string>
     <string name="agent_provider_title">On-device model</string>
     <string name="agent_provider_hint">Model settings stay in encrypted storage on this device and are never sent to Maodou. Supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Chat ciphertext is never sent through Maodou to a model.</string>

@@ -1,0 +1,11 @@
+=== CREATE zero-vote poll (3 options) ===
+{"id":"poll_4c0a943ee36e4777","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q0 zero vote","options":["X","Y","Z"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796182631644,"counts":[0,0,0]}
+__HTTP__200
+POLL=poll_4c0a943ee36e4777
+=== LIST immediately (0 votes) ===
+{"id": "poll_4c0a943ee36e4777", "question": "Q0 zero vote", "options": ["X", "Y", "Z"], "counts": [0, 0, 0], "totalVoters": null}
+=== OPTION boundary (2,10,12,13) ===
+options=2 http=200 body={"id":"poll_f1d92ec2f741403d","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q2 options","options":["O1","O2"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796182631757,"counts":[0,0]}
+options=10 http=200 body={"id":"poll_aab34c2b042f4afc","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q10 options","options":["O1","O2","O3","O4","O5","O6","O7","O8","O9","O10"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796182631795,"counts":[0,0,0,0,0,0,0,0,0,0]}
+options=12 http=200 body={"id":"poll_1affd568a3f34633","chatId":"c_03898404-7e23-4dd2-9242-030b036f0964","creatorId":"u_eb309308-4179-4091-a2fe-f7999fb6a0de","question":"Q12 options","options":["O1","O2","O3","O4","O5","O6","O7","O8","O9","O10","O11","O12"],"multi":false,"anonymous":false,"closed":false,"createdAt":1796182631845,"counts":[0,0,0,0,0,0,0,0,0,0,0,0]}
+options=13 http=400 body={"error":"无法创建投票"}
