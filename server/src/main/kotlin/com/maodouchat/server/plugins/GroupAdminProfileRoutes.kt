@@ -32,4 +32,11 @@ internal fun Route.configureGroupAdminProfileRoutes(
         queryRepository = queryRepository,
         participantRepository = participantRepository,
     )
+    configureGroupAdminMemberLimitRoutes(
+        userRepo = userRepo,
+        profileRepository = profileRepository,
+        queryRepository = queryRepository,
+        participantRepository = participantRepository,
+        json = json,
+    )
 }

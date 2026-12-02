@@ -16,6 +16,8 @@ object Chats : Table("chats") {
     val groupInviteExpiresAt = long("group_invite_expires_at").default(0)
     val groupInviteMaxUses = integer("group_invite_max_uses").default(0)
     val groupInviteUseCount = integer("group_invite_use_count").default(0)
+    /** 每群独立成员上限；NULL = 使用全局 max_group_size。 */
+    val memberLimit = integer("member_limit").nullable()
     val memberRevision = long("member_revision").default(0)
     /** 1:1 阅后即焚时长（秒）；0=关；群聊强制 0 */
     val disappearingMessageSeconds = integer("disappearing_message_seconds").default(0)

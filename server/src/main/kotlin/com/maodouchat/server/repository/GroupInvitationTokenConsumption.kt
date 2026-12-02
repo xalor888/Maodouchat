@@ -43,7 +43,7 @@ fun GroupInvitationRepository.consumeToken(token: String, userId: String, maxMem
             if (hasBlockedCandidate(memberIds.toSet(), listOf(userId))) {
                 return@transaction JoinGroupInviteResult(chatId, false, blocked = true)
             }
-            if (memberIds.size >= maxMembers.coerceAtLeast(0)) {
+            if (memberIds.size >= effectiveGroupMemberLimit(chat, maxMembers)) {
                 return@transaction JoinGroupInviteResult(chatId, false, limitExceeded = true)
             }
             ChatParticipants.insert {

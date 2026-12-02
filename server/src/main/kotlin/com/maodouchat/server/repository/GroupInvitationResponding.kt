@@ -46,7 +46,7 @@ fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMember
             recipientsAfter = participants.map { it[ChatParticipants.userId] },
         )
     }
-    if (participants.size >= maxMembers.coerceAtLeast(0)) {
+    if (participants.size >= effectiveGroupMemberLimit(chat, maxMembers)) {
         return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.MEMBER_LIMIT_EXCEEDED)
     }
     val existingIds = participants.mapTo(linkedSetOf()) { it[ChatParticipants.userId] }

@@ -20,6 +20,9 @@ data class UpdateGroupAnnouncementRequest(val announcement: String)
 data class RenameGroupRequest(val groupName: String? = null)
 
 @Serializable
+data class UpdateGroupMemberLimitRequest(val memberLimit: Int)
+
+@Serializable
 data class GroupInviteResponse(
     val token: String,
     val payload: String,

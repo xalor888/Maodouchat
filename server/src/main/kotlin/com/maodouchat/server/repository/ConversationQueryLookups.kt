@@ -57,6 +57,8 @@ fun ConversationQueryRepository.getById(chatId: String, viewerId: String = ""): 
         groupAvatar = chat[Chats.groupAvatar],
         memberRevision = chat[Chats.memberRevision],
         disappearingMessageSeconds = effectiveTimer(chat),
+        memberLimit = chat[Chats.memberLimit],
+        memberLimitDefault = com.maodouchat.server.service.RuntimeConfigService.effectiveGroupMaxMembers(),
     )
 }
 

@@ -1,9 +1,12 @@
 package com.maodouchat.server.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class ChatResponse(
     val id: String, val participants: List<UserResponse>, val lastMessage: String = "",
     val lastMessageType: String = "TEXT", val lastMessageTime: Long = 0, val unreadCount: Int = 0,
@@ -12,7 +15,12 @@ data class ChatResponse(
     val archived: Boolean = false, val markedUnread: Boolean = false, val settingsUpdatedAt: Long = 0,
     val disappearingMessageSeconds: Int = 0,
     /** 会话类型：DIRECT / GROUP / CHANNEL / SECRET（密聊：独立 1:1，与普通私聊分开） */
-    val chatType: String = "DIRECT"
+    val chatType: String = "DIRECT",
+    /** 每群独立成员上限；null = 使用全局 max_group_size。 */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    val memberLimit: Int? = null,
+    /** 全局 max_group_size（只读，便于客户端展示「默认」与输入边界）。 */
+    val memberLimitDefault: Int? = null
 )
 
 object ChatType {

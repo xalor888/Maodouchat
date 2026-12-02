@@ -2,6 +2,7 @@ package com.maodouchat.server.db.migration
 
 import com.maodouchat.server.db.addSignalingEpochSequenceColumns
 import com.maodouchat.server.db.addAuthSessionIdentityMismatchCountColumn
+import com.maodouchat.server.db.addChatMemberLimitColumn
 import com.maodouchat.server.db.applyBaselineSchemaMigration
 import com.maodouchat.server.db.backfillDirectChatPairs
 import com.maodouchat.server.db.backfillMissingSignalDevices
@@ -112,6 +113,15 @@ internal object DatabaseMigrations {
                 // W26：既有库不会重跑 v1，因此给 auth_sessions 加新列必须走版本化迁移
                 // （否则线上既有库缺列 → 每次成功的密钥包上传都会撞 SQL 错误）。
                 addAuthSessionIdentityMismatchCountColumn()
+            }
+        },
+        object : DatabaseMigration {
+            override val version = 8
+            override val description = "Add chats.member_limit for per-group member caps"
+
+            override fun apply() {
+                // 既有群聊 NULL = 继续使用全局 max_group_size；新实例由 Chats 表定义直接建列。
+                addChatMemberLimitColumn()
             }
         },
     )

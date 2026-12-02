@@ -13,14 +13,11 @@ internal const val MAX_JSON_BODY_CHARS = 2_000_000
 internal const val MAX_UPLOAD_JSON_BODY_CHARS = 3_000_000
 internal const val MAX_GLOBAL_BODY_BYTES = 5L * 1024L * 1024L
 internal const val MAX_MUTE_DURATION_MS = 30L * 24 * 60 * 60 * 1000
-internal const val MAX_GROUP_MEMBERS_HARD_CAP = 500
 /** 广播频道订阅者上限（含创建者）。 */
 internal const val MAX_CHANNEL_SUBSCRIBERS = 5_000
 /** Effective group size limit (runtime setting, hard-capped). */
 internal fun maxGroupMembers(): Int =
-    com.maodouchat.server.service.RuntimeConfigService
-        .getInt(com.maodouchat.server.service.RuntimeConfigService.KEY_MAX_GROUP_SIZE, 200)
-        .coerceIn(2, MAX_GROUP_MEMBERS_HARD_CAP)
+    com.maodouchat.server.service.RuntimeConfigService.effectiveGroupMaxMembers()
 
 internal const val MAX_ATTACHMENT_CIPHER_BYTES = 100L * 1024L * 1024L + 64L
 internal const val MAX_ATTACHMENT_CHUNK_BYTES = 4L * 1024L * 1024L

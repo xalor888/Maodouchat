@@ -60,12 +60,12 @@ class SignalDeviceBackfillMigrationTest {
     }
 
     @Test
-    fun `full migration chain reaches version 7`() {
+    fun `full migration chain reaches version 8`() {
         val dbUrl =
             "jdbc:h2:mem:signal-device-chain-${kotlin.random.Random.nextInt(1_000_000)};MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
         database = Database.connect(dbUrl, driver = "org.h2.Driver", user = "sa", password = "")
-        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), runDatabaseMigrations())
-        assertEquals(7, expectedMigrationVersion())
-        assertEquals(7, appliedMigrationVersion())
+        assertEquals((1..8).toList(), runDatabaseMigrations())
+        assertEquals(8, expectedMigrationVersion())
+        assertEquals(8, appliedMigrationVersion())
     }
 }
