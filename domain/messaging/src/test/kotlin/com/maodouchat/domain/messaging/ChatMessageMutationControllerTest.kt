@@ -310,4 +310,14 @@ class ChatMessageMutationControllerTest {
             },
         )
     }
+
+    @Test
+    fun reactionFailureUsesLocalizedFallback() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply { failTargets = setOf("m1") }
+        harness.controller().setMessageReaction("m1", "👍")
+        harness.settle()
+
+        assertEquals("text:REACTION_FAILED", harness.current.groupEncryptionWarning)
+        assertTrue(harness.current.messages.single().reactions.isEmpty())
+    }
 }

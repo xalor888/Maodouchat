@@ -218,8 +218,10 @@ class ChatMessageMutationController(
                 }
                 is ConversationReactionOutcome.Failed -> updateState {
                     it.copy(
-                        groupEncryptionWarning = outcome.error.message
-                            ?: text(ChatMessageMutationText.REACTION_FAILED),
+                        groupEncryptionWarning = UserFacingErrorPolicy.resolve(
+                            outcome.error,
+                            text(ChatMessageMutationText.REACTION_FAILED),
+                        ),
                     )
                 }
                 ConversationReactionOutcome.Ignored -> Unit
