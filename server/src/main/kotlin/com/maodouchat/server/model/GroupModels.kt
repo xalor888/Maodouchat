@@ -15,6 +15,10 @@ data class CreateChatRequest(
 @Serializable
 data class UpdateGroupAnnouncementRequest(val announcement: String)
 
+/** 群改名：只要求 groupName；旧客户端多传 participantIds 也会被忽略。 */
+@Serializable
+data class RenameGroupRequest(val groupName: String? = null)
+
 @Serializable
 data class GroupInviteResponse(
     val token: String,
