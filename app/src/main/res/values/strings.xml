@@ -293,7 +293,7 @@
     <string name="contacts_group_invite_accepted">已加入群聊</string>
     <string name="contacts_group_invite_declined">已拒绝邀请</string>
     <string name="contacts_group_member_limit">群成员数量已达上限</string>
-    <string name="contacts_group_name_invalid">群名需为 1-50 个字符</string>
+    <string name="contacts_group_name_invalid">群名需为 1–50 个字符</string>
     <string name="contacts_group_members_invalid">成员列表无效</string>
     <string name="contacts_group_user_not_found">用户不存在</string>
     <string name="contacts_group_create_blocked">无法与已屏蔽的用户创建群聊</string>
@@ -1272,7 +1272,7 @@
     <string name="group_error_self_action">不能对自己执行该操作</string>
     <string name="group_error_not_found">群聊不存在</string>
     <string name="group_error_role_invalid">角色只能是管理员或成员</string>
-    <string name="group_error_name_invalid">群名需为 1-50 个字符</string>
+    <string name="group_error_name_invalid">群名需为 1–50 个字符</string>
     <string name="group_error_announcement_too_long">群公告不能超过 1200 个字符</string>
     <string name="group_error_mute_too_long">禁言最长不能超过 30 天</string>
     <string name="group_error_avatar_invalid">群头像数据无效</string>
