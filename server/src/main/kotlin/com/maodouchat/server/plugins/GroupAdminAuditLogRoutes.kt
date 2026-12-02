@@ -28,8 +28,7 @@ internal fun Route.configureGroupAdminAuditLogRoutes(
             val userId = call.requireUserId()
             val chatId = parseRawOrEmpty(call.parameters, "chatId")
             if (!participantRepository.isParticipant(chatId, userId) ||
-                (participantRepository.chatType(chatId) == ChatType.CHANNEL &&
-                    !participantRepository.isOwnerOrAdmin(chatId, userId))
+                !participantRepository.isOwnerOrAdmin(chatId, userId)
             ) {
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权查看群操作记录"))
                 return@get
