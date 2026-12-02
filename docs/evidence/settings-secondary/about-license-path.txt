@@ -1,0 +1,14 @@
+$ rg -n "about_licenses|about_license_url|showLicenses|versionName" app/src/main/java/com/maodouchat/ui/screen/settings/AboutScreen.kt
+68:    val versionName = remember {
+69:        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0" }.getOrDefault("1.0.0")
+84:    var showLicenses by remember { mutableStateOf(false) }
+144:                    text = stringResource(R.string.about_version_format, versionName),
+151:                MaodouListRow(title = stringResource(R.string.about_version), value = versionName, chevron = false)
+176:                    title = stringResource(R.string.about_licenses),
+178:                    onClick = { showLicenses = true },
+209:                                            remote.versionName.ifBlank { remote.versionCode.toString() },
+262:    if (showLicenses) {
+264:            onDismissRequest = { showLicenses = false },
+265:            title = stringResource(R.string.about_licenses),
+267:                TextButton(onClick = { showLicenses = false }) {
+282:                                Intent(Intent.ACTION_VIEW, context.getString(R.string.about_license_url).toUri())

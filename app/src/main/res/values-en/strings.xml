@@ -1571,6 +1571,10 @@
     <string name="privacy_online_nobody">Nobody</string>
     <string name="about_source">Source code</string>
     <string name="about_source_url">https://github.com/xalor888/Maodouchat</string>
+    <string name="about_licenses">Open-source licenses</string>
+    <string name="about_license_summary">Maodouchat is released under the Apache License 2.0. Third-party dependencies remain under their own licenses; the full license text and dependency list are in the source repository.</string>
+    <string name="about_license_open">View the full Apache 2.0 text</string>
+    <string name="about_license_url">https://github.com/xalor888/Maodouchat/blob/main/LICENSE</string>
     <string name="about_check_update">Check for updates</string>
     <string name="about_update_latest">You are on the latest version</string>
     <string name="about_update_available">New version %1$s is available</string>

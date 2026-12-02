@@ -1550,6 +1550,10 @@
     <string name="privacy_online_nobody">无人</string>
     <string name="about_source">开源地址</string>
     <string name="about_source_url">https://github.com/xalor888/Maodouchat</string>
+    <string name="about_licenses">开源许可</string>
+    <string name="about_license_summary">毛豆聊天以 Apache License 2.0 开源。第三方依赖分别遵循其自身许可证；完整许可文本与依赖清单见代码仓库。</string>
+    <string name="about_license_open">查看 Apache 2.0 全文</string>
+    <string name="about_license_url">https://github.com/xalor888/Maodouchat/blob/main/LICENSE</string>
     <string name="about_check_update">检查更新</string>
     <string name="about_update_latest">已是最新版本</string>
     <string name="about_update_available">发现新版本 %1$s</string>

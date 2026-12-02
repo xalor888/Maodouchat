@@ -1,0 +1,119 @@
+> Task :core:crypto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:conversation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:messaging:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:contacts:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:groups:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:session:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:calls:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:realtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:session:processResources NO-SOURCE
+> Task :domain:conversation:processResources NO-SOURCE
+> Task :core:crypto:processResources NO-SOURCE
+> Task :domain:contacts:processResources NO-SOURCE
+> Task :domain:messaging:processResources NO-SOURCE
+> Task :core:realtime:processResources NO-SOURCE
+> Task :domain:groups:processResources NO-SOURCE
+> Task :domain:calls:processResources NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:network:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :core:network:processResources NO-SOURCE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :core:model:compileKotlin UP-TO-DATE
+> Task :core:serialization:compileKotlin UP-TO-DATE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:serialization:compileJava NO-SOURCE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:serialization:processResources NO-SOURCE
+> Task :core:serialization:classes UP-TO-DATE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:model:jar UP-TO-DATE
+> Task :core:serialization:jar UP-TO-DATE
+> Task :core:network:compileKotlin UP-TO-DATE
+> Task :core:crypto:compileKotlin UP-TO-DATE
+> Task :core:network:compileJava NO-SOURCE
+> Task :core:network:classes UP-TO-DATE
+> Task :core:crypto:compileJava NO-SOURCE
+> Task :core:crypto:classes UP-TO-DATE
+> Task :core:network:jar UP-TO-DATE
+> Task :core:session:compileKotlin UP-TO-DATE
+> Task :core:crypto:jar UP-TO-DATE
+> Task :core:session:compileJava NO-SOURCE
+> Task :core:session:classes UP-TO-DATE
+> Task :core:session:jar UP-TO-DATE
+> Task :core:realtime:compileKotlin UP-TO-DATE
+> Task :core:realtime:compileJava NO-SOURCE
+> Task :core:realtime:classes UP-TO-DATE
+> Task :core:realtime:jar UP-TO-DATE
+> Task :domain:conversation:compileKotlin UP-TO-DATE
+> Task :domain:messaging:compileKotlin UP-TO-DATE
+> Task :domain:contacts:compileKotlin UP-TO-DATE
+> Task :domain:calls:compileKotlin UP-TO-DATE
+> Task :domain:conversation:compileJava NO-SOURCE
+> Task :domain:groups:compileKotlin UP-TO-DATE
+> Task :domain:conversation:classes UP-TO-DATE
+> Task :domain:calls:compileJava NO-SOURCE
+> Task :domain:calls:classes UP-TO-DATE
+> Task :domain:messaging:compileJava NO-SOURCE
+> Task :domain:groups:compileJava NO-SOURCE
+> Task :domain:messaging:classes UP-TO-DATE
+> Task :domain:groups:classes UP-TO-DATE
+> Task :domain:contacts:compileJava NO-SOURCE
+> Task :domain:contacts:classes UP-TO-DATE
+> Task :domain:calls:jar UP-TO-DATE
+> Task :domain:messaging:jar UP-TO-DATE
+> Task :domain:conversation:jar UP-TO-DATE
+> Task :domain:groups:jar UP-TO-DATE
+> Task :domain:contacts:jar UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugResources
+> Task :app:processDebugResources
+> Task :app:kspDebugKotlin
+
+> Task :app:compileDebugKotlin
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/push/PushKeepAliveService.kt:78:54 'static field WIFI_MODE_FULL_HIGH_PERF: Int' is deprecated. Deprecated in Java.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/telecom/MaodouchatConnectionService.kt:153:47 'static field CAPABILITY_SELF_MANAGED: Int' is deprecated. Deprecated in Java.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/telecom/TelecomHelper.kt:54:47 'static field CAPABILITY_SELF_MANAGED: Int' is deprecated. Deprecated in Java.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/ai/MaodouAgentBubbles.kt:99:28 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/call/CallHistoryScreen.kt:247:60 'val Icons.Filled.CallReceived: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.CallReceived.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/call/CallHistoryScreen.kt:248:54 'val Icons.Filled.CallMade: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.CallMade.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailTimelineItems.kt:298:21 Condition is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailTimelineItems.kt:306:21 Condition is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/chatdetail/GroupDetailTabs.kt:32:5 'fun ScrollableTabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., edgePadding: Dp = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/groupplay/GroupChainScreen.kt:312:33 Condition is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/settings/DeveloperBotsScreen.kt:63:21 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/settings/SettingsGeneral.kt:146:50 'val Icons.Outlined.ViewQuilt: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ViewQuilt.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/settings/SettingsNotification.kt:86:32 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/settings/SettingsNotification.kt:103:32 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/settings/SettingsProfileCluster.kt:206:37 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/settings/SettingsScreen.kt:223:52 'val Icons.Outlined.Article: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Article.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/ui/screen/settings/SettingsTotpDialog.kt:50:50 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/util/ChatExport.kt:41:26 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'SimpleDateFormat?'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/app/src/main/java/com/maodouchat/util/ChatExport.kt:76:24 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'SimpleDateFormat?'.
+
+[Incubating] Problems report is available at: file:///Users/xalor/orca/workspaces/Maodouchat/md-settings-secondary/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 20s
+40 actionable tasks: 9 executed, 31 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html
