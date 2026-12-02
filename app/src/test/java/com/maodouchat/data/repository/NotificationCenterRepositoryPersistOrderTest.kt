@@ -54,6 +54,42 @@ class NotificationCenterRepositoryPersistOrderTest {
         assertEquals(listOf("n2", "n1"), dao.snapshots.last().map { it.id })
     }
 
+    @Test
+    fun `switching accounts never loads another account's center rows`() {
+        var liveUser = "u1"
+        val context = mockk<Context>(relaxed = true)
+        val prefs = mockk<SharedPreferences>(relaxed = true)
+        every { context.applicationContext } returns context
+        every { context.getSharedPreferences(any(), any()) } returns prefs
+
+        val tokenManager = mockk<TokenManager>()
+        every { tokenManager.getUserId() } answers { liveUser }
+        every { tokenManager.getToken() } returns "token"
+
+        val dao = InMemoryDao()
+        val database = mockk<AppDatabase>()
+        every { database.notificationCenterDao() } returns dao
+        val repository = NotificationCenterRepository(
+            context = context,
+            tokenManagerProvider = { tokenManager },
+            databaseProvider = { database },
+            persistScope = CoroutineScope(Dispatchers.Unconfined),
+        )
+
+        repository.add(item(id = "a1", mergeKey = "ka"))
+        assertEquals(listOf("a1"), repository.snapshot().map { it.id })
+
+        liveUser = "u2"
+        repository.refreshAccount()
+        assertEquals(emptyList(), repository.snapshot().map { it.id })
+        repository.add(item(id = "b1", mergeKey = "kb"))
+        assertEquals(listOf("b1"), repository.snapshot().map { it.id })
+
+        liveUser = "u1"
+        repository.refreshAccount()
+        assertEquals(listOf("a1"), repository.snapshot().map { it.id })
+    }
+
     private fun item(id: String, mergeKey: String) = NotificationCenterItem(
         id = id,
         type = "MESSAGE",
@@ -84,6 +120,26 @@ class NotificationCenterRepositoryPersistOrderTest {
             }
             synchronized(this) { snapshots += entities }
             if (call == 2) secondWriteFinished.countDown()
+        }
+    }
+
+    private class InMemoryDao : NotificationCenterDao {
+        private val byOwner = mutableMapOf<String, List<NotificationCenterItemEntity>>()
+
+        override fun itemsForOwnerBlocking(ownerUserId: String): List<NotificationCenterItemEntity> =
+            byOwner[ownerUserId].orEmpty()
+
+        override fun upsertAllBlocking(entities: List<NotificationCenterItemEntity>) = Unit
+
+        override fun deleteForUserBlocking(ownerUserId: String): Int {
+            byOwner.remove(ownerUserId)
+            return 1
+        }
+
+        override fun deleteOlderThanBlocking(ownerUserId: String, cutoff: Long): Int = 0
+
+        override fun replaceAllBlocking(ownerUserId: String, entities: List<NotificationCenterItemEntity>) {
+            byOwner[ownerUserId] = entities.toList()
         }
     }
 
