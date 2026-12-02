@@ -1,0 +1,9 @@
+# final CI: unit + lint + assemble
+> Task :app:testDebugUnitTest UP-TO-DATE
+> Task :app:lintDebug
+> Task :app:assembleDebug UP-TO-DATE
+BUILD SUCCESSFUL in 6s
+
+entries=54 mismatches=0
+zh=2687 en=2687 only_zh=0 only_en=0
+string name parity OK

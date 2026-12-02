@@ -1,0 +1,14 @@
+    NotificationRecord(0x0cb5b9ac: pkg=com.maodouchat user=UserHandle{10} id=0 tag=maodouchat_c_1cdea8ce-9462-494b-9c2c-4a0ec62417ba importance=4 key=10|com.maodouchat|0|maodouchat_c_1cdea8ce-9462-494b-9c2c-4a0ec62417ba|1010236: Notification(channel=messages_v4 shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0x00000000 actions=2 vis=PRIVATE publicVersion=Notification(channel=messages_v4 shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x0 color=0x00000000 vis=PRIVATE)))
+            actions={
+                [0] "Mark as read" -> PendingIntent{2eeb60a: PendingIntentRecord{ba1025a com.maodouchat broadcastIntent (allowlist: 2e95515:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                [1] "Reply" -> PendingIntent{d6be7b: PendingIntentRecord{402f97c com.maodouchat broadcastIntent (allowlist: 2e95515:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                android.title=String (Notif QA Bot)
+                android.subText=null
+                android.text=String (bot-background-tray-1)
+                android.largeIcon=null
+                android.bigText=String (bot-background-tray-1)
+                android.title=String (Maodouchat)
+                android.subText=null
+                android.text=String (You received an encrypted message)
+                android.largeIcon=null
+    NotificationRecord(0x02db8fbc: pkg=com.android.systemui user=UserHandle{-1} id=2131952477 tag=low_battery importance=5 key=-1|com.android.systemui|2131952477|low_battery|10169: Notification(channel=BAT shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x800 color=0x00000000 vis=PUBLIC))

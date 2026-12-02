@@ -305,6 +305,7 @@
 | 10. AI：对话 / 摘要 / 翻译 / 智能回复 | ✅ **2026-12-02 已静态审计 + 离线验证**（`qa/groupplay-ai-audit`）：确认本地服务端无 chat inference 端点（`/api/ai/chat` 404）、宿主无模型 key、设备侧无 provider，**AI 后端未配置，无法端到端验证流式/停止/重试**；已修复 Agent 错误横幅直出上游 JSON，并补齐 401/403、429、超时、断网、5xx、禁用/未配置 provider 的分类文案（中英同步，7 个单测通过）。摘要/翻译/智能回复的无上下文提示、4000 字截断与 chatdetail 错误文案过滤已静态核对；工具审批无超时、Agent 无显式重试记为存疑。证据 `docs/groupplay-ai-audit.md`、`docs/evidence/groupplay-ai/`。 |
 | 11. 锁屏 / 应用锁 / 密聊 | ✅ **2026-12-02 已补测单端可验证部分**（`qa/call-secretchat-audit`）：应用锁开/关、错误 PIN 5 次→30s 锁定、进程恢复仍锁定（X2/#2401 已修，未重复修）、密聊入口条件提示、`secret_chat_disabled`→「密聊已由管理员关闭」（修复 commit `bd140dad0`）、盲水印嵌取 7/7、密聊拒绝转发/复制/导出/搜索 21/21、`FLAG_SECURE`+最近任务快照隐藏、通知正文打码、发送失败三分类本地化全部由单测/静态核对覆盖；`POST /api/chats chatType=SECRET` 实测 201。**环境阻塞**：真实 Signal `CONFIRMED` 下的密聊收发（本机 PENDING、无第二台已确认设备）；设备 PENDING 的自助恢复卡片存在，但其失败对话框仍直出 `exception.message`（`DeviceIdentityResetCard.kt` 在允许编辑边界外，记为存疑）。详见 `docs/call-secretchat-audit.md`。 |
 | 12. 搜索：聊天内搜索 / 搜索历史持久化 | 只测了全局搜索；聊天内搜索未进 |
+| 13. 通知中心 / 推送投递 | ✅ **2026-12-02 已补测（WS 链路）**：本仓库无 FCM/厂商推送（`FcmPushService.isConfigured=false`），验证了 WS 在线投递、断网恢复后 durable-inbox 补投且不重复、单聊/群聊通知标题正文、预览关闭脱敏、静音不投递、后台/前台/杀进程点击定位、通知中心筛选/未读/删除，以及 Android 13 权限拒绝后的 banner 与系统设置入口。真实 FCM、头像 bitmap 和同一安装内账号切换未验证（环境/边界限制），详见 `docs/notif-push-audit.md` 与 `docs/evidence/notif-push/`。 |
 
 ### 测试环境限制（与真实缺陷严格区分）
 

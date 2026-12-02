@@ -7,10 +7,13 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import com.maodouchat.MainActivity
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ContactCardMarkerPolicy
+import com.maodouchat.domain.conversation.MessageNotificationAvatarPolicy
+import com.maodouchat.domain.conversation.MessageNotificationContentPolicy
 import com.maodouchat.core.model.NotificationCenterItem
 import com.maodouchat.domain.conversation.NotificationCenterType
 import com.maodouchat.domain.messaging.NotificationSlotPolicy
@@ -18,6 +21,7 @@ import com.maodouchat.domain.messaging.NotificationSoundPolicy
 import com.maodouchat.network.TokenManager
 
 import com.maodouchat.util.RuntimeFlags
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * P07 服务拆分 4/4：Message（会话消息/稍后提醒/测试/定时失败）通知服务。
@@ -28,10 +32,13 @@ import com.maodouchat.util.RuntimeFlags
  */
 object MessageNotificationService {
 
-    fun showMessage(
+    suspend fun showMessage(
         context: Context,
         chatId: String,
         senderName: String,
+        groupName: String? = null,
+        senderAvatarUrl: String? = null,
+        groupAvatarUrl: String? = null,
         preview: String,
         messageId: String,
         soundEnabled: Boolean = true,
@@ -63,7 +70,15 @@ object MessageNotificationService {
         val chatLocked = NotificationInfrastructure.isChatPinLocked(context, chatId)
         val secretChat = NotificationInfrastructure.isSecretChat(context, chatId)
         val hideDetails = NotificationInfrastructure.shouldHideSensitiveDetails(context) || chatLocked || (secretChat && RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_NOTIF_PREVIEW_BLOCK))
-        val displayTitle = if (hideDetails) context.getString(R.string.app_name) else senderName
+        val content = MessageNotificationContentPolicy.resolve(
+            isGroup = isGroup,
+            groupName = groupName,
+            senderName = senderName,
+            fallbackGroupName = context.getString(R.string.contacts_group_unnamed),
+            messageBody = ContactCardMarkerPolicy.stripContactCardMarker(preview),
+        )
+        val displayTitle = if (hideDetails) context.getString(R.string.app_name) else content.title
+        val displaySubtitle = if (hideDetails) null else content.subtitle
         val displayPreview = if (hideDetails) {
             when {
                 chatLocked -> context.getString(R.string.chat_lock_list_preview)
@@ -72,7 +87,7 @@ object MessageNotificationService {
             }
         } else {
             // 1.23：名片裸标记不进通知正文（与会话列表预览 1.18 一致）
-            ContactCardMarkerPolicy.stripContactCardMarker(preview)
+            content.body
         }
         // 0.72：群聊消息走独立渠道（独立铃声）
         val channelId = if (isGroup) NotificationInfrastructure.CHANNEL_GROUP_MESSAGES else NotificationInfrastructure.CHANNEL_MESSAGES
@@ -92,6 +107,14 @@ object MessageNotificationService {
                     preferenceSoundEnabled = NotificationInfrastructure.effectiveSoundEnabled(context, soundEnabled),
                 )
             )
+        MessageNotificationAvatarPolicy.resolve(
+            isGroup = isGroup,
+            groupAvatar = groupAvatarUrl,
+            senderAvatar = senderAvatarUrl,
+            hideDetails = hideDetails,
+        )?.let { avatarUrl ->
+            loadAvatarBitmap(context, avatarUrl)?.let(builder::setLargeIcon)
+        }
         // 9.209：第三方服务器模式标注服务器名——服务器身份非隐私内容，脱敏模式下也展示，
         // 避免同时连多个自建服务器的用户分不清通知来自哪台
         if (com.maodouchat.network.ServerIdentity.isThirdPartyServer) {
@@ -168,7 +191,7 @@ object MessageNotificationService {
                     type = NotificationCenterType.MESSAGE,
                     mergeKey = "msg_$chatId",
                     title = displayTitle,
-                    subtitle = null,
+                    subtitle = displaySubtitle,
                     preview = displayPreview,
                     deeplink = "maodouchat:chat:$chatId",
                     extra = mapOf("messageId" to messageId, "chatId" to chatId)
@@ -281,4 +304,21 @@ object MessageNotificationService {
             }
         }
     }
+
+    private suspend fun loadAvatarBitmap(context: Context, url: String): android.graphics.Bitmap? =
+        withTimeoutOrNull(AVATAR_LOAD_TIMEOUT_MS) {
+            runCatching {
+                val result = coil.Coil.imageLoader(context).execute(
+                    coil.request.ImageRequest.Builder(context)
+                        .data(url)
+                        .size(AVATAR_SIZE_PX, AVATAR_SIZE_PX)
+                        .allowHardware(false)
+                        .build(),
+                )
+                result.drawable?.toBitmap()
+            }.getOrNull()
+        }
+
+    private const val AVATAR_LOAD_TIMEOUT_MS = 1_500L
+    private const val AVATAR_SIZE_PX = 128
 }

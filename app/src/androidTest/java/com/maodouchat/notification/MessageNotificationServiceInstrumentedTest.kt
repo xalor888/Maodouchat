@@ -17,6 +17,7 @@ import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
 import com.maodouchat.service.CallForegroundService
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -180,15 +181,17 @@ class MessageNotificationServiceInstrumentedTest {
         isGroup: Boolean = false,
     ) {
         usedTags += "maodouchat_$chatId"
-        MessageNotificationService.showMessage(
-            context = context,
-            chatId = chatId,
-            senderName = senderName,
-            preview = preview,
-            messageId = "m-1",
-            expectedUserId = expectedUserId,
-            isGroup = isGroup,
-        )
+        runBlocking {
+            MessageNotificationService.showMessage(
+                context = context,
+                chatId = chatId,
+                senderName = senderName,
+                preview = preview,
+                messageId = "m-1",
+                expectedUserId = expectedUserId,
+                isGroup = isGroup,
+            )
+        }
     }
 
     private fun findMessageNotification(chatId: String): Notification? =

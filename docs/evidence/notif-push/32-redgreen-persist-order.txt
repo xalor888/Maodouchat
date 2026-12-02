@@ -1,0 +1,8 @@
+# persist order red
+> Task :app:testDebugUnitTest FAILED
+NotificationCenterRepositoryPersistOrderTest > an older snapshot cannot overwrite a newer snapshot FAILED
+    java.lang.AssertionError at NotificationCenterRepositoryPersistOrderTest.kt:54
+BUILD FAILED in 9s
+
+# green
+BUILD SUCCESSFUL in 3s

@@ -44,13 +44,16 @@ class MessagingV2ArrivalNotifier(
             ChatQuietHoursStore.silentUntil(app, message.chatId) > clock()
         ) return
 
-        val senderName = app.database.userDao().getUserById(message.senderId)?.name
-            ?.takeIf(String::isNotBlank)
+        val sender = app.database.userDao().getUserById(message.senderId)
+        val senderName = sender?.name?.takeIf(String::isNotBlank)
             ?: app.getString(R.string.app_name)
         MessageNotificationService.showMessage(
             context = app,
             chatId = message.chatId,
             senderName = senderName,
+            groupName = chat.groupName,
+            senderAvatarUrl = sender?.avatar,
+            groupAvatarUrl = chat.groupAvatar,
             preview = preview(message),
             messageId = message.id,
             soundEnabled = NotificationPreferences.soundEnabled(app),

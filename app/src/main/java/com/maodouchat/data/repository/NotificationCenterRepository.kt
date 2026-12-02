@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 应用通知中心聚合仓库。
@@ -32,14 +35,27 @@ import kotlinx.coroutines.runBlocking
  * 磁盘读写经 `runBlocking(Dispatchers.IO)`/后台协程桥接，保持同步 API 不变，
  * 调用方横跨主线程与后台，直接换 suspend 会波及约 25 处）。
  */
-class NotificationCenterRepository(context: Context) {
+class NotificationCenterRepository internal constructor(
+    context: Context,
+    private val tokenManagerProvider: () -> TokenManager,
+    private val databaseProvider: () -> AppDatabase,
+    private val persistScope: CoroutineScope,
+) {
 
-    private val appContext = context.applicationContext
-    private val tokenManager = TokenManager.getInstance(appContext)
-    private val database: AppDatabase by lazy { AppDatabase.getInstance(appContext) }
+    constructor(context: Context) : this(
+        context = context.applicationContext,
+        tokenManagerProvider = { TokenManager.getInstance(context.applicationContext) },
+        databaseProvider = { AppDatabase.getInstance(context.applicationContext) },
+        persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    )
+
+    private val appContext = context.applicationContext ?: context
+    private val tokenManager by lazy(tokenManagerProvider)
+    private val database: AppDatabase by lazy(databaseProvider)
     private val legacyMigration by lazy { NotificationCenterLegacyMigration(appContext, database) }
-    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val accountLock = Any()
+    private val persistMutex = Mutex()
+    private val persistVersion = AtomicLong(0)
     @Volatile private var loadedUserId: String? = null
 
     private val _items = MutableStateFlow<List<NotificationCenterItem>>(emptyList())
@@ -95,10 +111,13 @@ class NotificationCenterRepository(context: Context) {
             if (target != null) {
                 runCatching {
                     kotlinx.coroutines.runBlocking(Dispatchers.IO) {
-                        database.notificationCenterDao().deleteForUserBlocking(target)
+                        persistMutex.withLock {
+                            database.notificationCenterDao().deleteForUserBlocking(target)
+                        }
                     }
                 }
             }
+            persistVersion.incrementAndGet()
             // Force next ensureCurrentAccount to re-bind after login.
             if (userId.isNullOrBlank() || userId == loadedUserId || target == loadedUserId) {
                 loadedUserId = null
@@ -304,6 +323,7 @@ class NotificationCenterRepository(context: Context) {
 
     private fun bindCurrentAccountLocked(userId: String) {
         if (loadedUserId == userId) return
+        persistVersion.incrementAndGet()
         if (userId.isNotBlank()) legacyMigration.migrateIfNeeded(userId)
         loadedUserId = userId
         _items.value = if (userId.isBlank()) emptyList() else loadFromDisk(userId)
@@ -332,11 +352,18 @@ class NotificationCenterRepository(context: Context) {
         if (loadedUserId != null && loadedUserId != userId) return
         // prefs apply() 语义的 Room 等价：后台协程写 behind，主线程不阻塞。
         val snapshot = items.map { it.toEntity(userId) }
+        val version = persistVersion.incrementAndGet()
         persistScope.launch {
-            runCatching {
-                database.notificationCenterDao().replaceAllBlocking(userId, snapshot)
-            }.onFailure { error ->
-                Log.w("NotificationCenter", "persist snapshot failed for $userId", error)
+            persistMutex.withLock {
+                if (version != persistVersion.get()) return@withLock
+                val liveUserId = tokenManager.getUserId().orEmpty()
+                if (liveUserId.isNotBlank() && liveUserId != userId) return@withLock
+                if (loadedUserId != null && loadedUserId != userId) return@withLock
+                runCatching {
+                    database.notificationCenterDao().replaceAllBlocking(userId, snapshot)
+                }.onFailure { error ->
+                    Log.w("NotificationCenter", "persist snapshot failed for $userId", error)
+                }
             }
         }
     }

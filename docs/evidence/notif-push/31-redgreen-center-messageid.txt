@@ -1,0 +1,9 @@
+# notification center messageId red
+> Task :domain:conversation:test FAILED
+NotificationCenterOpenControllerTest > messageRowCarriesMessageIdIntoTheChatRoute FAILED
+NotificationCenterOpenControllerTest > chatDeeplinkAlsoCarriesMessageIdFromExtra FAILED
+17 tests completed, 2 failed
+BUILD FAILED in 1s
+
+# green
+BUILD SUCCESSFUL in 999ms

@@ -1,0 +1,10 @@
+# group title red (compile failure: policy missing)
+> Task :domain:conversation:compileTestKotlin FAILED
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationContentPolicyTest.kt:11:23 Unresolved reference 'MessageNotificationContentPolicy'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationContentPolicyTest.kt:19:39 Unresolved reference 'title'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationContentPolicyTest.kt:20:28 Unresolved reference 'subtitle'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationContentPolicyTest.kt:21:39 Unresolved reference 'body'.
+e: file:///Users/xalor/orca/workspaces/Maodouchat/md-notif-push/domain/conversation/src/test/kotlin/com/maodouchat/domain/conversation/MessageNotificationContentPolicyTest.kt:26:23 Unresolved reference 'MessageNotificationContentPolicy'.
+
+# group title green
+BUILD SUCCESSFUL in 6s
