@@ -1,0 +1,240 @@
+== Maodouchat group admin live verification ==
+base_url=http://127.0.0.1:18087
+started_at=2026-12-02T19:29:16+08:00
+head=ca38d8112a9a8473237703c04d754a41e956e50e
+tokens redacted: yes (ephemeral local test JWTs)
+
+--- register owner
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","refreshToken":"<redacted>","expiresAt":1796211856461,"refreshExpiresAt":1798802956460}
+
+--- register member
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","refreshToken":"<redacted>","expiresAt":1796211856777,"refreshExpiresAt":1798802956776}
+
+--- register outsider
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_0bf7f243-823f-4816-99eb-bea81d833f68","name":"GA Outsider","refreshToken":"<redacted>","expiresAt":1796211857074,"refreshExpiresAt":1798802957073}
+
+--- register third
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_8e31c61e-4b74-4f45-aaa1-086b93810e42","name":"GA Third","refreshToken":"<redacted>","expiresAt":1796211857349,"refreshExpiresAt":1798802957348}
+
+--- register fourth
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_1fd499a3-dca2-413e-9795-8c6139f94977","name":"GA Fourth","refreshToken":"<redacted>","expiresAt":1796211857625,"refreshExpiresAt":1798802957625}
+
+--- register fifth
+POST /api/auth/register
+HTTP 200
+{"token":"<redacted>","userId":"u_f2c78e88-31ad-46df-a4b5-65171ccf4b3e","name":"GA Fifth","refreshToken":"<redacted>","expiresAt":1796211857904,"refreshExpiresAt":1798802957904}
+
+
+-- dissolve: owner-only + confirmation + cascade --
+--- create group: Dissolve Live
+POST /api/chats
+HTTP 201
+{"id":"c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"}],"isGroup":true,"groupName":"Dissolve Live","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- dissolve group member invite
+POST /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6/members
+HTTP 200
+{"id":"c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"}],"isGroup":true,"groupName":"Dissolve Live","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- dissolve group member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_f906910e-0017-4b50-a2b0-2f768f42ce63","chatId":"c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6","userId":"u_730eccb4-b4f0-4349-9637-734a22edeae6","inviterId":"u_1cd9c661-5c1b-4773-a16a-45da03121463","inviterName":"GA Owner","chatName":"Dissolve Live","memberCount":1,"createdAt":1796210958004,"updatedAt":1796210958004}]
+
+--- dissolve group member accept
+POST /api/group-invitations/gi_f906910e-0017-4b50-a2b0-2f768f42ce63/accept
+HTTP 200
+{"status":"accepted","chatId":"c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6"}
+
+--- dissolve missing confirmation
+POST /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6/dissolve
+HTTP 400
+{"error":"需要二次确认才能解散群聊","code":"GROUP_DISSOLVE_CONFIRMATION_REQUIRED"}
+
+--- dissolve confirm=false
+POST /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6/dissolve
+HTTP 400
+{"error":"需要二次确认才能解散群聊","code":"GROUP_DISSOLVE_CONFIRMATION_REQUIRED"}
+
+--- dissolve by member
+POST /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6/dissolve
+HTTP 403
+{"error":"只有群主可以解散群聊","code":"GROUP_PERMISSION_DENIED"}
+
+--- dissolve by outsider
+POST /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6/dissolve
+HTTP 403
+{"error":"操作者已不是群成员","code":"GROUP_ACTOR_NOT_MEMBER"}
+
+--- dissolve by owner
+POST /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6/dissolve
+HTTP 200
+{"status":"dissolved"}
+
+--- owner GET dissolved group
+GET /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6
+HTTP 404
+{"error":"聊天不存在"}
+
+--- member GET dissolved group
+GET /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6
+HTTP 404
+{"error":"聊天不存在"}
+
+--- owner list after dissolve
+GET /api/chats
+HTTP 200
+[]
+
+--- member list after dissolve
+GET /api/chats
+HTTP 200
+[]
+
+--- second dissolve
+POST /api/chats/c_2a9290a7-96b2-4beb-af73-b7f1bad6a0e6/dissolve
+HTTP 404
+{"error":"群聊不存在","code":"GROUP_NOT_FOUND"}
+
+
+-- member limit: read, permissions, range --
+--- create group: Limit Live
+POST /api/chats
+HTTP 201
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- limit group member invite
+POST /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/members
+HTTP 200
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":1,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- limit group member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_986d94da-2459-4325-b9d7-379784a63d5a","chatId":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","userId":"u_730eccb4-b4f0-4349-9637-734a22edeae6","inviterId":"u_1cd9c661-5c1b-4773-a16a-45da03121463","inviterName":"GA Owner","chatName":"Limit Live","memberCount":1,"createdAt":1796210958425,"updatedAt":1796210958425}]
+
+--- limit group member accept
+POST /api/group-invitations/gi_986d94da-2459-4325-b9d7-379784a63d5a/accept
+HTTP 200
+{"status":"accepted","chatId":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff"}
+
+--- initial GET member limit
+GET /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff
+HTTP 200
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"},{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":2,"chatType":"GROUP","memberLimit":null,"memberLimitDefault":200}
+
+--- member sets limit
+PUT /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/member-limit
+HTTP 403
+{"error":"当前角色无权执行该操作","code":"GROUP_PERMISSION_DENIED"}
+
+--- owner sets limit too low
+PUT /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/member-limit
+HTTP 400
+{"error":"成员上限需在 2–200 人之间","code":"GROUP_MEMBER_LIMIT_INVALID"}
+
+--- owner sets limit too high
+PUT /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/member-limit
+HTTP 400
+{"error":"成员上限需在 2–200 人之间","code":"GROUP_MEMBER_LIMIT_INVALID"}
+
+--- owner sets limit=3
+PUT /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/member-limit
+HTTP 200
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"},{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":3,"chatType":"GROUP","memberLimit":3,"memberLimitDefault":200}
+
+--- GET reflects member limit
+GET /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff
+HTTP 200
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"},{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":3,"chatType":"GROUP","memberLimit":3,"memberLimitDefault":200}
+
+--- third member invite
+POST /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/members
+HTTP 200
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"},{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":3,"chatType":"GROUP","memberLimit":3,"memberLimitDefault":200}
+
+--- third member inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_8dc09a72-4c41-47a6-a9c1-6455b12ed45a","chatId":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","userId":"u_8e31c61e-4b74-4f45-aaa1-086b93810e42","inviterId":"u_1cd9c661-5c1b-4773-a16a-45da03121463","inviterName":"GA Owner","chatName":"Limit Live","memberCount":2,"createdAt":1796210958712,"updatedAt":1796210958712}]
+
+--- third member accept
+POST /api/group-invitations/gi_8dc09a72-4c41-47a6-a9c1-6455b12ed45a/accept
+HTTP 200
+{"status":"accepted","chatId":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff"}
+
+--- invite fourth at limit=3
+POST /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/members
+HTTP 409
+{"error":"群成员数量已达上限","code":"GROUP_MEMBER_LIMIT_EXCEEDED"}
+
+--- owner promotes member to admin
+PUT /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/members/u_730eccb4-b4f0-4349-9637-734a22edeae6/role
+HTTP 200
+{"status":"ok"}
+
+--- admin raises limit=4
+PUT /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/member-limit
+HTTP 200
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"},{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"},{"id":"u_8e31c61e-4b74-4f45-aaa1-086b93810e42","name":"GA Third","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":6,"chatType":"GROUP","memberLimit":4,"memberLimitDefault":200}
+
+--- admin invites fourth
+POST /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/members
+HTTP 200
+{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"},{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"},{"id":"u_8e31c61e-4b74-4f45-aaa1-086b93810e42","name":"GA Third","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":6,"chatType":"GROUP","memberLimit":4,"memberLimitDefault":200}
+
+--- fourth inbox
+GET /api/group-invitations
+HTTP 200
+[{"id":"gi_6e50a2b1-3f7c-4049-bbe1-d14dd8913b5a","chatId":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","userId":"u_1fd499a3-dca2-413e-9795-8c6139f94977","inviterId":"u_730eccb4-b4f0-4349-9637-734a22edeae6","inviterName":"GA Member","chatName":"Limit Live","memberCount":3,"createdAt":1796210958857,"updatedAt":1796210958857}]
+
+--- fourth accepts
+POST /api/group-invitations/gi_6e50a2b1-3f7c-4049-bbe1-d14dd8913b5a/accept
+HTTP 200
+{"status":"accepted","chatId":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff"}
+
+--- invite fifth at limit=4
+POST /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/members
+HTTP 409
+{"error":"群成员数量已达上限","code":"GROUP_MEMBER_LIMIT_EXCEEDED"}
+
+--- create invite token at limit
+POST /api/chats/c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff/invite-token
+HTTP 200
+{"token":"<redacted>","payload":"<redacted>","chat":{"id":"c_6d629315-0765-41f7-ab6b-3c51d2c9e3ff","participants":[{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"},{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"},{"id":"u_8e31c61e-4b74-4f45-aaa1-086b93810e42","name":"GA Third","status":"在线"},{"id":"u_1fd499a3-dca2-413e-9795-8c6139f94977","name":"GA Fourth","status":"在线"}],"isGroup":true,"groupName":"Limit Live","memberRevision":7,"chatType":"GROUP","memberLimit":4,"memberLimitDefault":200},"expiresAt":1796214558954,"maxUses":10,"remainingUses":10}
+
+--- fifth joins by token at limit
+POST /api/chats/join-by-invite
+HTTP 409
+{"error":"群成员已达上限","code":"GROUP_MEMBER_LIMIT_EXCEEDED"}
+
+
+-- non-group chats are rejected --
+--- create direct chat
+POST /api/chats
+HTTP 201
+{"id":"c_e43bd21d-ec4d-4ed0-a7b5-298c7a5653d2","participants":[{"id":"u_730eccb4-b4f0-4349-9637-734a22edeae6","name":"GA Member","status":"在线"},{"id":"u_1cd9c661-5c1b-4773-a16a-45da03121463","name":"GA Owner","status":"在线"}],"memberLimit":null,"memberLimitDefault":200}
+
+--- dissolve direct chat
+POST /api/chats/c_e43bd21d-ec4d-4ed0-a7b5-298c7a5653d2/dissolve
+HTTP 404
+{"error":"群聊不存在","code":"GROUP_NOT_FOUND"}
+
+--- member limit on direct chat
+PUT /api/chats/c_e43bd21d-ec4d-4ed0-a7b5-298c7a5653d2/member-limit
+HTTP 404
+{"error":"群聊不存在","code":"GROUP_NOT_FOUND"}
+
+
+checks=64 failures=0
+finished_at=2026-12-02T19:29:19+08:00

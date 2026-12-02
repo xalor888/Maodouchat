@@ -1,0 +1,32 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :extractWebRtcNativeLib UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :jar
+> Task :compileTestKotlin UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :test
+
+GroupDissolveRouteTest > owner can dissolve a group with members and everyone loses access() FAILED
+    org.opentest4j.AssertionFailedError at GroupDissolveRouteTest.kt:23
+
+3 tests completed, 1 failed
+
+> Task :test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 12s
+6 actionable tasks: 3 executed, 3 up-to-date

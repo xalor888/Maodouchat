@@ -1,0 +1,71 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :extractWebRtcNativeLib
+> Task :processResources
+> Task :processTestResources NO-SOURCE
+
+> Task :compileKotlin
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AdminExportConversationAuxiliary.kt:60:14 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AdminExportConversationSettings.kt:31:14 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AdminExportConversationSettings.kt:35:93 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AdminExportPolls.kt:27:14 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AdminExportPolls.kt:31:89 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AdminManagementSession.kt:74:26 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AdminManagementSession.kt:84:29 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/AuthTokenSessionQueries.kt:78:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/DeveloperAnalyticsDashboard.kt:68:45 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/DeveloperAnalyticsDashboard.kt:89:18 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/DeveloperAnalyticsDashboard.kt:94:77 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/DeveloperAnalyticsDashboard.kt:97:18 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/DeveloperAnalyticsDashboard.kt:106:67 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/repository/ModerationRuleEvaluation.kt:81:38 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/FeedPostReads.kt:225:22 This extension is shadowed by a member: 'fun decodeImageUrls(value: String): List<String>' defined in 'com.maodouchat.server.repository.PostJson'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OpenAiCompatibleCodec.kt:32:9 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsDashboardQueries.kt:55:55 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsRankingQueries.kt:26:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsRankingQueries.kt:45:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsRankingQueries.kt:61:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsRankingQueries.kt:78:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:27:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:32:61 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:35:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:43:74 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:46:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:51:61 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:70:26 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:74:56 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:79:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:86:78 Redundant call of conversion method.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:93:10 'fun slice(column: Expression<*>, vararg columns: Expression<*>): FieldSet' is deprecated. As part of SELECT DSL design changes, this will be removed in future releases.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/main/kotlin/com/maodouchat/server/service/OperationsTrendQueries.kt:98:63 Redundant call of conversion method.
+
+> Task :compileJava NO-SOURCE
+> Task :classes
+> Task :jar
+
+> Task :compileTestKotlin
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/AuthLogoutRefreshRouteTest.kt:91:9 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/LoginLockoutPrivacyRouteTest.kt:74:10 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/LoginLockoutPrivacyRouteTest.kt:77:10 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/PostgresRestoreUpgradeTest.kt:75:21 Unnecessary non-null assertion (!!) on a non-null receiver of type 'File'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/TotpFlowRouteTest.kt:132:10 Redundant creation of Json format. Creating instances for each usage can be slow.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/messaging/v2/MessagingV2RepositoryTest.kt:490:43 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/messaging/v2/MessagingV2RepositoryTest.kt:522:32 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/BotSendDocumentParseFuzzTest.kt:270:58 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/BotSendTableParseFuzzTest.kt:95:21 Check for instance is always 'true'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/BotSendTableParseFuzzTest.kt:96:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:173:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:201:41 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:217:37 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/BotVotePollParseFuzzTest.kt:247:38 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/plugins/DeveloperAccountParseFuzzTest.kt:226:43 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/repository/AuthTokenAndProfileFixTest.kt:57:15 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/repository/AuthTokenAndProfileFixTest.kt:61:29 No cast needed.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/service/AiContentModerationPolicyFuzzTest.kt:207:9 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/service/BackgroundTaskHealthTest.kt:52:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/service/DispositionValidateFuzzTest.kt:226:50 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/service/DispositionValidateFuzzTest.kt:227:60 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
+w: file:///Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features/server/src/test/kotlin/com/maodouchat/server/service/OpenAiCompatibleCodecFuzzTest.kt:85:5 'when' is exhaustive so 'else' is redundant here.
+
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test

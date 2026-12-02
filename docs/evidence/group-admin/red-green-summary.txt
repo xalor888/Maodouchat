@@ -1,0 +1,19 @@
+RED/GREEN EVIDENCE SUMMARY
+date=2026-12-02T17:33:39+08:00
+
+1) Dissolve red (temporary mutation: confirmation guard disabled)
+   test: com.maodouchat.server.GroupDissolveRouteTest
+failure message="org.opentest4j.AssertionFailedError: expected: &lt;400 Bad Request&gt; but was: &lt;200 OK&gt;"
+   log: red-dissolve-confirmation.log
+   junit: red-dissolve-junit-summary.txt
+
+2) Member-limit red (temporary mutation: effectiveGroupMemberLimit ignored chats.member_limit)
+   tests: com.maodouchat.server.GroupMemberLimitRouteTest
+failure message="org.opentest4j.AssertionFailedError: expected: &lt;409 Conflict&gt; but was: &lt;200 OK&gt;"
+failure message="org.opentest4j.AssertionFailedError: expected: &lt;409 Conflict&gt; but was: &lt;200 OK&gt;"
+   log: red-member-limit-enforcement.log
+   junit: red-member-limit-junit-summary.txt
+
+3) Green after restoring production code
+   log: green-server-route-tests.log
+BUILD SUCCESSFUL in 26s

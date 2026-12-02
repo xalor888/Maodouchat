@@ -1,0 +1,6 @@
+command: python3 /tmp/md/check_caps.py /Users/xalor/orca/workspaces/Maodouchat/md-group-admin-features
+entries=54 mismatches=0
+
+command: python3 scripts/check-string-parity.py
+zh=2770 en=2770 only_zh=0 only_en=0
+string name parity OK
