@@ -6,7 +6,8 @@ import com.maodouchat.core.model.ApiException
 object ExploreErrorDisplayPolicy {
 
     fun message(error: Throwable?, fallback: String): String {
-        val api = error as? ApiException ?: return fallback
+        val api = error as? ApiException
+            ?: return error?.message?.takeIf { it.isNotBlank() } ?: fallback
         val raw = api.serverMessage?.trim().orEmpty()
         if (raw.isBlank()) return fallback
         if (isInternalCode(api.serverCode) || isInternalCode(raw)) return fallback

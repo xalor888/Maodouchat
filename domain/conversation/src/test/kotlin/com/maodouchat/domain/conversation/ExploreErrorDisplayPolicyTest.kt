@@ -57,9 +57,10 @@ class ExploreErrorDisplayPolicyTest {
     }
 
     @Test
-    fun `blank message and non api failures fall back`() {
+    fun `blank server message falls back while non server exception text is preserved`() {
         assertEquals("fallback", ExploreErrorDisplayPolicy.message(api("   "), "fallback"))
-        assertEquals("fallback", ExploreErrorDisplayPolicy.message(RuntimeException("socket closed"), "fallback"))
+        assertEquals("socket closed", ExploreErrorDisplayPolicy.message(RuntimeException("socket closed"), "fallback"))
+        assertEquals("fallback", ExploreErrorDisplayPolicy.message(RuntimeException(), "fallback"))
         assertEquals("fallback", ExploreErrorDisplayPolicy.message(null, "fallback"))
     }
 
