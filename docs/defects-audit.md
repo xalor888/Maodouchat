@@ -217,6 +217,37 @@
 - **如何避免**：真机验证图片气泡时，必须先把一张**内容已知且唯一**的测试图推入相册（本次的 `audit-test.jpg` / `audit-test.png`），不要用设备上来源不明的截图
 - **结论**：不计入缺陷清单，D1–D10 编号不变
 
+### X2 · 「应用锁在进程恢复后被绕过」——**主 Activity 不成立；小组件配置页成立并已修**
+
+- **曾被当成**：`AppLockGate` 用 `rememberSaveable(locked) { mutableStateOf(!locked) }`，
+  解锁后 `unlocked=true` 进入 Activity saved state，进程重建后直接渲染 content。
+- **主 Activity 结论：不成立（误报）**。`MainActivity` 的 `onUnlocked` 会先
+  `surfaceGateController.onAppLockUnlocked(...)`，把 `showAppLock` 置 `false`，整个
+  `AppLockGate` 离开 composition。解锁状态下 saved state 中没有这个 Composable 的
+  `unlocked=true`，所以进程重建时 `initialState()` 仍走 `shouldLock()`，先显示锁屏。
+  原探针（只 `locked=true`、从不解锁）得到 content=0，不能作为安全证明；它根本没走到
+  “解锁后再恢复”的状态。
+- **小组件配置页：成立（真缺陷）**。`ConversationWidgetConfigActivity` 的 `onUnlocked`
+  只把 `requiresUnlock=false`，`AppLockGate` 仍留在 composition。解锁后保存 / 恢复时，
+  `locked` 已是 `false`，`unlocked` 被 `rememberSaveable` 存为 `true`；若随后任务以
+  `locked=true` 重建（新进程恢复），gate 优先恢复 `unlocked=true`，直接渲染会话选择内容。
+- **复现证据**：
+  - Robolectric：`app/src/test/java/com/maodouchat/security/AppLockGateRestoreTest.kt`
+    用真实 `BiometricPrompt` ViewModel 成功回调解锁；修复前
+    `MAIN_RESTORED_CONTENT=0`、`WIDGET_RESTORED_CONTENT=1`（红灯），修复后均为 0。
+    原始日志与 XML 在 `docs/evidence/applock/`。
+  - 设备：基线包解锁小组件配置页 → HOME（Android “不保留活动”保存 icicle 并销毁
+    Activity）→ `kill -9`（`pidof` 为空，任务仍保留 `mHaveState=true`）→ 重开同一 task，
+    直接显示 `Widget settings`，无锁屏
+    （`docs/evidence/applock/2026-12-02-device-baseline-process-death-content.png`）；
+    修复包同流程先出 `Unlock Maodouchat`
+    （`docs/evidence/applock/2026-12-02-device-fixed-process-death-locked.png`）。
+- **修复**：`AppLockGate` 的 `unlocked` 改为进程内 `remember(locked)`，不写 saved state；
+  `locked` 变化时仍重新按当前锁状态初始化。`AppLockPolicy` / `AppLockManager` 未放宽。
+- **回归单测**：`AppLockManagerProcessRestoreTest` 固定“进程内标记为 null ⇒
+  `shouldLock=true`”。
+- **结论**：主 Activity 的假设排除；小组件配置页的恢复绕过按缺陷修复，编号记为 **X2**。
+
 ---
 
 ## 存疑（复现不稳定，需后续确认）

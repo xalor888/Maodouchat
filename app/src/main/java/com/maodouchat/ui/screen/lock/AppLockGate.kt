@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import com.maodouchat.security.AppLockRecovery
@@ -25,7 +24,9 @@ fun AppLockGate(
     errorMessage: String? = null,
     content: @Composable () -> Unit,
 ) {
-    var unlocked by rememberSaveable(locked) { mutableStateOf(!locked) }
+    // 解锁只属于当前 composition/进程：rememberSaveable 会把 unlocked=true 写入
+    // Activity saved state；进程死亡后 gate 以 locked=true 重建时会直接展开 content。
+    var unlocked by remember(locked) { mutableStateOf(!locked) }
     if (locked && !unlocked) {
         PasscodeLockScreen(
             onUnlocked = {

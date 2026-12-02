@@ -1,0 +1,5 @@
+    * Hist  #0: ActivityRecord{2d204c5 u0 com.maodouchat/.widget.ConversationWidgetConfigActivity t603}
+      packageName=com.maodouchat processName=com.maodouchat
+      launchedFromUid=0 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+      app=ProcessRecord{5333328 20186:com.maodouchat/u0a234}
+      Intent { flg=0x10000000 cmp=com.maodouchat/.widget.ConversationWidgetConfigActivity (has extras) }
