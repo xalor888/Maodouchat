@@ -59,7 +59,7 @@ internal fun Route.configureGroupInvitationMemberRoutes(
                     call.respond(
                         HttpStatusCode.NotFound,
                         ErrorResponse(
-                            "用户不存在: ${result.missingUserId.orEmpty()}",
+                            "用户不存在",
                             code = "GROUP_USER_NOT_FOUND",
                         ),
                     )
@@ -69,7 +69,7 @@ internal fun Route.configureGroupInvitationMemberRoutes(
                     call.respond(
                         HttpStatusCode.Forbidden,
                         ErrorResponse(
-                            "无法添加已屏蔽的用户: ${result.blockedUserId.orEmpty()}",
+                            "无法添加已屏蔽的用户",
                             code = "GROUP_MEMBER_BLOCKED",
                         ),
                     )
@@ -100,7 +100,7 @@ internal fun Route.configureGroupInvitationMemberRoutes(
                     call.respond(
                         HttpStatusCode.NotFound,
                         ErrorResponse(
-                            "用户不存在: ${result.missingUserId.orEmpty()}",
+                            "用户不存在",
                             code = "GROUP_USER_NOT_FOUND",
                         ),
                     )

@@ -116,7 +116,7 @@ private suspend fun io.ktor.server.application.ApplicationCall.respondCreationFa
             respond(HttpStatusCode.BadRequest, ErrorResponse("成员不能超过 $limit 人"))
         }
         CreateConversationResult.PARTICIPANT_NOT_FOUND ->
-            respond(HttpStatusCode.NotFound, ErrorResponse("参与者不存在: ${outcome.missingUserId.orEmpty()}"))
+            respond(HttpStatusCode.NotFound, ErrorResponse("参与者不存在", code = "GROUP_USER_NOT_FOUND"))
         CreateConversationResult.PARTICIPANT_BLOCKED -> {
             val isChannel = type == ChatType.CHANNEL
             val isGroup = type == ChatType.GROUP
