@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.domain.groups.QrScanFeedbackPolicy
 import com.maodouchat.core.model.QrTarget
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -114,15 +115,19 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
                                                 state.scannedUserFriendMessage = context.getString(R.string.contacts_friend_request_sent)
                                             },
                                             onFailure = { error ->
-                                                state.scannedUserFriendMessage = error.message
-                                                    ?: context.getString(R.string.contacts_friend_request_failed)
+                                                state.scannedUserFriendMessage = UserFacingErrorPolicy.resolve(
+                                                    error = error,
+                                                    fallback = context.getString(R.string.contacts_friend_request_failed)
+                                                )
                                             }
                                         )
                                     } catch (error: kotlinx.coroutines.CancellationException) {
                                         throw error
                                     } catch (error: Exception) {
-                                        state.scannedUserFriendMessage = error.message
-                                            ?: context.getString(R.string.contacts_friend_request_failed)
+                                        state.scannedUserFriendMessage = UserFacingErrorPolicy.resolve(
+                                            error = error,
+                                            fallback = context.getString(R.string.contacts_friend_request_failed)
+                                        )
                                     } finally {
                                         state.scannedUserFriendBusy = false
                                     }

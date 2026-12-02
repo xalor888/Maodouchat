@@ -251,7 +251,10 @@ fun NearbyScreen(
 
             state.errorMessage?.let {
                 Text(
-                    it,
+                    com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        it,
+                        stringResource(R.string.explore_nearby_load_failed)
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),

@@ -8,6 +8,7 @@ import com.maodouchat.domain.conversation.GlobalSearchMode
 import com.maodouchat.domain.conversation.GlobalSearchQueryPolicy
 import com.maodouchat.domain.conversation.GlobalSearchTypeFilter
 import com.maodouchat.util.RuntimeFlags
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -122,7 +123,7 @@ fun GlobalSearchViewModel.performAiSearch(query: String) {
                 it.copy(
                     isSearching = false,
                     aiSearchCompleted = true,
-                    error = error.message ?: text(R.string.global_search_ai_failed)
+                    error = UserFacingErrorPolicy.resolve(error, text(R.string.global_search_ai_failed))
                 )
             }
         }

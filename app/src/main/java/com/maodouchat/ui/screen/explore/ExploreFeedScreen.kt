@@ -125,7 +125,7 @@ fun ExploreScreen(
     LaunchedEffect(uiState.errorMessage, uiState.infoMessage) {
         val message = uiState.errorMessage ?: uiState.infoMessage
         if (!message.isNullOrBlank()) {
-            toastState.show(message)
+            toastState.show(if (uiState.errorMessage != null) sanitizeExploreErrorCopy(message, context.getString(R.string.error_operation_failed)) else message)
             viewModel.consumeMessage()
         }
     }
@@ -308,7 +308,7 @@ fun ExploreScreen(
                     uiState.posts.isEmpty() && !uiState.feedErrorMessage.isNullOrBlank() ->
                         item(key = "feed_error", contentType = "empty") {
                             FeedErrorEmptyState(
-                                message = uiState.feedErrorMessage.orEmpty(),
+                                message = sanitizeExploreErrorCopy(uiState.feedErrorMessage, stringResource(R.string.explore_posts_load_failed)),
                                 onRetry = { viewModel.refresh() }
                             )
                         }

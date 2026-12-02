@@ -7,6 +7,7 @@ import com.maodouchat.data.repository.GroupPollNetworkRepository
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatFeatureGatePolicy
 import com.maodouchat.util.RuntimeFlags
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -155,13 +156,18 @@ internal fun ChatDetailViewModel.sendBotCallback(messageId: String, botUserId: S
                 callbackData = data
             ).getOrDefault(false)
             if (!ok) {
-                _uiState.update { it.copy(groupEncryptionWarning = "callback failed") }
+                _uiState.update { it.copy(groupEncryptionWarning = text(R.string.error_operation_failed)) }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             _uiState.update {
-                it.copy(groupEncryptionWarning = e.message?.take(120) ?: "callback failed")
+                it.copy(
+                    groupEncryptionWarning = UserFacingErrorPolicy.resolve(
+                        error = e,
+                        fallback = text(R.string.error_operation_failed)
+                    )
+                )
             }
         }
     }

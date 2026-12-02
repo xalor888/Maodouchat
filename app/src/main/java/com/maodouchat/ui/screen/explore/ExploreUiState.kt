@@ -69,3 +69,6 @@ data class ExploreUiState(
         get() = isVisibilityReady && !isPublishing && !isUploadingImage &&
             (composerText.isNotBlank() || readyImageUrls.isNotEmpty())
 }
+
+internal fun sanitizeExploreErrorCopy(raw: String?, fallback: String): String =
+    com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(raw, fallback)

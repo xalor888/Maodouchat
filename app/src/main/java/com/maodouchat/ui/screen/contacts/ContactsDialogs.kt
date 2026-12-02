@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.domain.contacts.ContactsUiState
 import com.maodouchat.core.model.User
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -45,7 +46,15 @@ internal fun ContactsDialogs(
     onFriendRequestTargetChange: (User?) -> Unit,
 ) {
     var reportTarget by remember { mutableStateOf<User?>(null) }
-    val dialogMessage = state.errorMessage ?: state.infoMessage
+    val primaryMessage = state.errorMessage ?: state.infoMessage
+    val dialogMessage = if (state.errorMessage != null) {
+        UserFacingErrorPolicy.sanitizeDisplayedCopy(
+            primaryMessage,
+            stringResource(R.string.error_operation_failed)
+        )
+    } else {
+        primaryMessage
+    }
     dialogMessage?.let { message ->
         MaodouDialog(
             onDismissRequest = { viewModel.clearError() },

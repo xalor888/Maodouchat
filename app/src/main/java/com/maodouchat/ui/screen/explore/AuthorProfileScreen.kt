@@ -113,8 +113,12 @@ fun AuthorProfileScreen(
             state.errorMessage?.let { error ->
                 item(key = "error", contentType = "error") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
+                        val displayError = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
                             error,
+                            stringResource(R.string.explore_author_load_failed)
+                        )
+                        Text(
+                            displayError,
                             color = com.maodouchat.ui.theme.UnreadRed,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.sm)

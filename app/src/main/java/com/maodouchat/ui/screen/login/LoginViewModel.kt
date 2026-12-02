@@ -12,6 +12,7 @@ import com.maodouchat.ai.AiTaskReminderScheduler
 import com.maodouchat.login.LoginAccess
 import com.maodouchat.network.TokenManager
 import com.maodouchat.core.model.toUserFacingMessage
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.push.PushRegistrationManager
 import com.maodouchat.core.session.LogoutStorePolicy
 import com.maodouchat.core.session.Reason
@@ -78,11 +79,14 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
 
     private fun userFacingError(error: Throwable, fallback: String): String =
-        serverErrorMessage(error) ?: error.toUserFacingMessage(
-            networkMessage = text(R.string.error_network),
-            timeoutMessage = text(R.string.error_timeout),
-            invalidResponseMessage = text(R.string.error_invalid_response),
-            fallbackMessage = fallback,
+        serverErrorMessage(error) ?: UserFacingErrorPolicy.sanitizeDisplayedCopy(
+            error.toUserFacingMessage(
+                networkMessage = text(R.string.error_network),
+                timeoutMessage = text(R.string.error_timeout),
+                invalidResponseMessage = text(R.string.error_invalid_response),
+                fallbackMessage = fallback,
+            ),
+            fallback,
         )
 
     internal var countdownJob: Job? = null

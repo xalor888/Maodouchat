@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.maodouchat.R
 import com.maodouchat.data.repository.UserRepository
 import com.maodouchat.util.QrCodeGenerator
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -123,8 +124,10 @@ class MyQrCodeViewModel(application: Application) : AndroidViewModel(application
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = error.message
-                            ?: getApplication<Application>().getString(R.string.contacts_qr_generation_failed)
+                        errorMessage = UserFacingErrorPolicy.resolve(
+                            error = error,
+                            fallback = getApplication<Application>().getString(R.string.contacts_qr_generation_failed)
+                        )
                     )
                 }
             }

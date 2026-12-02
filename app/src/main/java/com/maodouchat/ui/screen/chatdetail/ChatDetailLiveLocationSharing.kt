@@ -10,6 +10,7 @@ import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.session.AppRuntime
 import com.maodouchat.util.LocationProvider
 import com.maodouchat.util.RuntimeFlags
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
@@ -89,8 +90,11 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
                     _uiState.update {
                         it.copy(
                             isSending = false,
-                            groupEncryptionWarning = err.message?.take(120)
-                                ?: text(R.string.message_location_unavailable)
+                            groupEncryptionWarning = UserFacingErrorPolicy.resolve(
+                                error = err,
+                                fallback = text(R.string.message_location_unavailable),
+                                permissionFallback = text(R.string.location_error_permission)
+                            )
                         )
                     }
                 }
@@ -99,7 +103,14 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
             throw e
         } catch (e: Exception) {
             _uiState.update {
-                it.copy(isSending = false, groupEncryptionWarning = e.message?.take(120))
+                it.copy(
+                    isSending = false,
+                    groupEncryptionWarning = UserFacingErrorPolicy.resolve(
+                        error = e,
+                        fallback = text(R.string.message_location_unavailable),
+                        permissionFallback = text(R.string.location_error_permission)
+                    )
+                )
             }
         }
     }

@@ -151,7 +151,15 @@ import com.maodouchat.core.model.ExploreDraftPolicy
                     if (item?.status == UploadStatus.SUCCESS && item.uploadUrl != null) {
                         updateDraft(draft.id) { it.copy(uploadUrl = item.uploadUrl, isUploading = false, errorMessage = null) }
                     } else {
-                        updateDraft(draft.id) { it.copy(isUploading = false, errorMessage = item?.errorMessage ?: text(R.string.explore_upload_failed)) }
+                        updateDraft(draft.id) {
+                            it.copy(
+                                isUploading = false,
+                                errorMessage = com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                                    item?.errorMessage,
+                                    text(R.string.explore_upload_failed)
+                                )
+                            )
+                        }
                     }
                 }
             } catch (_: Exception) {

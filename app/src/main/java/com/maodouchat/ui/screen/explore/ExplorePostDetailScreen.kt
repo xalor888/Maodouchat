@@ -95,7 +95,7 @@ fun PostDetailScreen(
     LaunchedEffect(state.errorMessage, state.infoMessage) {
         val message = state.errorMessage ?: state.infoMessage
         if (!message.isNullOrBlank()) {
-            toastState.show(message)
+            toastState.show(if (state.errorMessage != null) sanitizeExploreErrorCopy(message, context.getString(R.string.error_operation_failed)) else message)
             viewModel.consumeMessage()
         }
     }
@@ -177,7 +177,7 @@ fun PostDetailScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
                     ) {
-                        Text(detailError, color = MaterialTheme.colorScheme.error)
+                        Text(sanitizeExploreErrorCopy(detailError, stringResource(R.string.explore_posts_load_failed)), color = MaterialTheme.colorScheme.error)
                         MaodouButton(onClick = { viewModel.loadPostDetail(postId) }, style = MaodouButtonStyle.Text) {
                             Text(stringResource(R.string.empty_state_retry))
                         }

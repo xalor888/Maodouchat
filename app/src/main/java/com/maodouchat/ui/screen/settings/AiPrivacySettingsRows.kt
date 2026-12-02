@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.core.model.AiAuditLogResponse
 import com.maodouchat.R
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.domain.messaging.AiFeatureLabelKind
 import com.maodouchat.domain.messaging.AiStatusLabelKind
 import com.maodouchat.domain.messaging.aiFeatureLabelKind
@@ -52,7 +53,11 @@ internal fun AiAuditLogRow(log: AiAuditLogResponse) {
                 color = LocalChatPalette.current.textSecondary
             )
             log.error?.takeIf { it.isNotBlank() }?.let { error ->
-                Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                val displayError = UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                    error,
+                    stringResource(R.string.error_operation_failed)
+                )
+                Text(displayError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
         Text(formatAuditTime(log.createdAt), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)

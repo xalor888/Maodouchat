@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.core.model.ExplorePublicProfilePolicy
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.core.model.PublicProfileData
 import com.maodouchat.data.repository.PublicServerInfoRepository
 import com.maodouchat.ui.component.mochi.MaodouButton
@@ -115,17 +116,23 @@ fun PublicProfileScreen(
                     }
                 },
                 onFailure = { failure ->
-                    error = ExplorePublicProfilePolicy.displayLoadError(
-                        failure = failure,
-                        notFound = context.getString(R.string.public_profile_not_found),
-                        loadFailed = context.getString(R.string.public_profile_load_failed),
-                        networkError = context.getString(R.string.public_profile_network_error)
+                    error = UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                        ExplorePublicProfilePolicy.displayLoadError(
+                            failure = failure,
+                            notFound = context.getString(R.string.public_profile_not_found),
+                            loadFailed = context.getString(R.string.public_profile_load_failed),
+                            networkError = context.getString(R.string.public_profile_network_error)
+                        ),
+                        context.getString(R.string.public_profile_load_failed)
                     )
                 }
             )
         } catch (e: Exception) {
-            error = context.getString(R.string.public_profile_load_failed) + ": " +
-                (e.localizedMessage ?: context.getString(R.string.public_profile_network_error))
+            error = UserFacingErrorPolicy.resolve(
+                error = e,
+                fallback = context.getString(R.string.public_profile_load_failed),
+                networkFallback = context.getString(R.string.public_profile_network_error)
+            )
         } finally {
             loading = false
         }

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.crypto.SignalIdentityResetCoordinator
 import com.maodouchat.crypto.SignalProtocolAccess
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
@@ -131,8 +132,10 @@ private fun DeviceIdentityResetDialog(onDismiss: () -> Unit) {
                         if (result.isSuccess) {
                             onDismiss()
                         } else {
-                            errorText = result.exceptionOrNull()?.message
-                                ?: failedText
+                            errorText = UserFacingErrorPolicy.resolve(
+                                error = result.exceptionOrNull(),
+                                fallback = failedText
+                            )
                         }
                     }
                 },

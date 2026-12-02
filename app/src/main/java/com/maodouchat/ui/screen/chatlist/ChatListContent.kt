@@ -295,7 +295,14 @@ internal fun ChatListContent(
                             hasSearchQuery = state.searchQuery.isNotBlank(),
                             showArchived = state.showArchived,
                             selectedFolderId = state.selectedFolderId,
-                            loadError = if (state.errorMessage != null && state.chats.isEmpty()) state.errorMessage else null,
+                            loadError = if (state.errorMessage != null && state.chats.isEmpty()) {
+                                com.maodouchat.core.model.UserFacingErrorPolicy.sanitizeDisplayedCopy(
+                                    state.errorMessage,
+                                    stringResource(R.string.chat_refresh_failed_cached)
+                                )
+                            } else {
+                                null
+                            },
                             onRetry = { viewModel.refresh() },
                             onAddContact = { onNavigateToTab(MainTab.CONTACTS) },
                             onScan = onOpenScan

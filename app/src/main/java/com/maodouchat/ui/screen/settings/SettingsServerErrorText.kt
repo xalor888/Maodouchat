@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.UserFacingErrorPolicy
 
 /**
  * 设置二级页的服务端错误文案。
@@ -88,7 +89,9 @@ internal object SettingsServerErrorText {
         // 兜底文案本身是按当前语言取的：它含中文说明界面就是中文，此时保留服务端中文
         // 原文（信息更具体）；英文界面则把中文原文换成本地化的通用文案，不外泄中文。
         val chineseUi = fallback.any { it.isCjk() }
-        return if (!chineseUi && raw.any { it.isCjk() }) fallback else raw
+        if (!chineseUi && raw.any { it.isCjk() }) return fallback
+        // 语言匹配后再挡一层技术串：内部 code、异常类名、协议/堆栈片段也不该展示。
+        return UserFacingErrorPolicy.sanitizeDisplayedCopy(raw, fallback)
     }
 
     private fun Char.isCjk(): Boolean =
