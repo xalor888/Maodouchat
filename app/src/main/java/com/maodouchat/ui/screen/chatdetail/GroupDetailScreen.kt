@@ -152,7 +152,7 @@ fun GroupDetailScreen(
                     item(key = "group_tabs", contentType = "group_tabs") {
                         GroupDetailTabs(
                             selectedTab = selectedTab,
-                            onSelectTab = { selectedTab = it },
+                            onSelectTab = { selectedTab = it }, canManageGroup = state.canManageGroup,
                         )
                     }
                     when (selectedTab) {
