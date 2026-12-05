@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,6 +47,7 @@ import com.maodouchat.domain.conversation.UnreadBadgePolicy
 import com.maodouchat.domain.conversation.timelineContentType
 import com.maodouchat.perf.CoalescedScroller
 import com.maodouchat.ui.component.EmptyState
+import com.maodouchat.ui.component.LocalChatBubbleParentWidth
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionSettings
@@ -79,6 +82,9 @@ internal fun BoxScope.ChatDetailTimelineSection(
     onOpenProfile: ((String) -> Unit)?,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    // 双栏右栏可能窄于窗口：气泡最大宽取「父宽」而不是窗口宽（TG ChatMessageCell.java:7401）。
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalChatBubbleParentWidth provides maxWidth) {
     LazyColumn(
         state = listState,
         reverseLayout = true,
@@ -142,6 +148,8 @@ internal fun BoxScope.ChatDetailTimelineSection(
         }
     }
     item(key = "message_list_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm)) }
+    }
+    }
     }
 
     androidx.compose.animation.AnimatedVisibility(

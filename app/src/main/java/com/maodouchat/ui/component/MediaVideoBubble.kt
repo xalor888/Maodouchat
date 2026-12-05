@@ -117,10 +117,7 @@ internal fun VideoBubble(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
                     .widthIn(max = MaodouDesign.Size.bubbleMediaMaxWidth)
-                    .clip(if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent else com.maodouchat.ui.theme.LocalBubbleShapes.current.received)
-                    .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
-                    .then(if (!isOwnMessage) Modifier.border(MaodouDesign.Stroke.bubbleBorder, palette.chatBubbleReceivedBorder, com.maodouchat.ui.theme.LocalBubbleShapes.current.received) else Modifier)
-                    .padding(MaodouDesign.Spacing.xs)
+                    // 非对称圆角的 clip 会参与命中测试；可点击层必须留在 clip 外层。
                     .then(
                         // 9.146：与 ImageBubble 同构——阅后即焚锁定不可点；防剧透点击揭示；
                         // 正常点击打开视频并标记 view-once 已查看
@@ -131,6 +128,10 @@ internal fun VideoBubble(
                             if (viewOnce && !isOwnMessage) onViewOnceOpened?.invoke(message.id)
                         } else Modifier
                     )
+                    .clip(resolveBubbleShape(isOwnMessage, LocalBubbleGroupEdge.current))
+                    .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
+                    .then(if (!isOwnMessage) Modifier.border(MaodouDesign.Stroke.bubbleBorder, palette.chatBubbleReceivedBorder, resolveBubbleShape(isOwnMessage = false, isGroupEdge = LocalBubbleGroupEdge.current)) else Modifier)
+                    .padding(MaodouDesign.Spacing.xs)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (viewOnceLocked) {

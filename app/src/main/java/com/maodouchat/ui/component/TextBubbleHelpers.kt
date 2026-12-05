@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +23,23 @@ import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
+/** TG ChatMessageCell.java:7401：气泡左右各留 40dp，合计 80dp。 */
+private val BubbleHorizontalGutter = 80.dp
+
+// ─── LocalChatBubbleParentWidth ───
+/**
+ * 时间线所在容器的父宽。双栏右栏可能窄于窗口，TG 取的是
+ * `min(getParentWidth(), displaySize.y) - dp(80)`，不能继续用窗口宽代替父宽。
+ * 未提供时（预览 / 非聊天时间线调用点）退回窗口容器宽。
+ */
+internal val LocalChatBubbleParentWidth = compositionLocalOf<Dp?> { null }
+
+/** 当前消息是否处于分组边缘：媒体气泡没有 isGroupEdge 参数，经此继承文本气泡的贴近角。 */
+internal val LocalBubbleGroupEdge = compositionLocalOf { true }
+
+internal fun bubbleMaxWidthFor(parentWidth: Dp, screenHeight: Dp): Dp =
+    minOf(parentWidth, screenHeight) - BubbleHorizontalGutter
+
 // ─── resolveBubbleMaxWidth ───
 /**
  * 气泡最大宽度：TG `ui/Cells/ChatMessageCell.java:7401`（手机）与 `:7399`（平板）。
@@ -31,7 +49,8 @@ import com.maodouchat.ui.theme.MaodouDesign
  *   （`getMinTabletSide()` 本身就是 `min(displaySize.x, displaySize.y)`，见
  *   `org/telegram/messenger/AndroidUtilities.java:3007`）
  *
- * 两个分支等价于 **min(屏宽, 屏高) − 80dp**（左右各留 40dp）。
+ * 单栏下父宽≈窗口宽，两个分支等价于 **min(宽, 高) − 80dp**（左右各留 40dp）；
+ * 双栏右侧会话栏会通过 [LocalChatBubbleParentWidth] 传入实际父宽，避免按整窗算宽。
  * 此前是「屏宽 × 0.78、封顶 480dp」（9.252 的临时口径），与 TG 不一致。
  *
  * 尺寸取自 `LocalWindowInfo.current.containerSize`（窗口容器的像素尺寸，再按密度折 dp），
@@ -44,17 +63,18 @@ internal fun resolveBubbleMaxWidth(): Dp {
     val container = LocalWindowInfo.current.containerSize
     // 容器尺寸未知（预览 / 视图还没 attach）时不限宽，交给上层约束兜底
     if (container.width <= 0 || container.height <= 0) return Dp.Infinity
-    val minSide = with(density) {
-        minOf(container.width.toDp(), container.height.toDp())
-    }
-    return minSide - 80.dp
+    val screenHeight = with(density) { container.height.toDp() }
+    val parentWidth = LocalChatBubbleParentWidth.current
+        ?: with(density) { container.width.toDp() }
+    return bubbleMaxWidthFor(parentWidth, screenHeight).coerceAtLeast(Dp(0f))
 }
 
 // ─── resolveBubbleShape ───
-@Composable
-internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): androidx.compose.ui.graphics.Shape {
-    val base = if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent
-    else com.maodouchat.ui.theme.LocalBubbleShapes.current.received
+internal fun bubbleShapeFor(
+    base: androidx.compose.ui.graphics.Shape,
+    isOwnMessage: Boolean,
+    isGroupEdge: Boolean,
+): androidx.compose.ui.graphics.Shape {
     val rounded = base as? androidx.compose.foundation.shape.RoundedCornerShape ?: return base
     // TG：ChatMessageCell.java:11007 `nearRad = Math.min(dp(3), rad)`——rad 恒 ≥ 14dp，
     // 所以贴近角取 3dp（此前是 4.5dp）
@@ -74,6 +94,13 @@ internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): an
             bottomEnd = rounded.bottomEnd
         )
     }
+}
+
+@Composable
+internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): androidx.compose.ui.graphics.Shape {
+    val base = if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent
+    else com.maodouchat.ui.theme.LocalBubbleShapes.current.received
+    return bubbleShapeFor(base, isOwnMessage, isGroupEdge)
 }
 
 /** 输入框上方的「回复某条消息」提示条 */

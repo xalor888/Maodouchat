@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.theme.ChatPalette
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -34,6 +35,8 @@ internal fun DateSeparatorCapsule(label: String, modifier: Modifier = Modifier) 
         // Theme.java:8132 加粗——此前跟 M3 labelMedium(12sp)/Medium 走
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
         color = dateSeparatorTextColor(palette),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .widthIn(max = MaodouDesign.Size.chatActionMaxWidth)
             .background(dateSeparatorBackgroundColor(palette), RoundedCornerShape(percent = 50))

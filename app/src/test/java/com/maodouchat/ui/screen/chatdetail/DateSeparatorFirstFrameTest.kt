@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.ui.theme.DarkChatPalette
@@ -140,12 +141,15 @@ class DateSeparatorFirstFrameTest {
                 )
             }
         }
-        val capsuleWidth = compose.onNodeWithTag(DATE_CAPSULE_TAG)
-            .getUnclippedBoundsInRoot()
-            .width
+        val bounds = compose.onNodeWithTag(DATE_CAPSULE_TAG).getUnclippedBoundsInRoot()
         assertTrue(
-            "日期胶囊实际宽度 ${capsuleWidth}px 必须封顶 272dp",
-            capsuleWidth <= 272.dp,
+            "日期胶囊实际宽度 ${bounds.width}px 必须封顶 272dp",
+            bounds.width <= 272.dp,
+        )
+        // 换行会把胶囊撑到 ~50dp；单行 14sp/20sp 行高 + 上下 5dp 内边距约 30dp。
+        assertTrue(
+            "长日期必须单行省略，实际高度 ${bounds.height}px 说明发生了换行",
+            bounds.height <= 40.dp,
         )
     }
 }
