@@ -25,8 +25,9 @@ class SettingsTokenLiteralRatchetTest {
             }
 
         // 口径：统计 settings/**/*.kt 中所有 numeric dp 出现次数，含注释行，一行多次分别计数。
-        // 2026-12-01 W68 收敛：origin/main 基线为 72 处，本批收敛后保留 10 处无现成等值 token
-        // 或仅一次使用的字面量。只许下调：新增一处硬编码 dp 就会使测试变红。
-        assertEquals("settings 硬编码 dp 出现次数只许下调", 10, literalCount)
+        // 2026-12-01 W68 收敛：origin/main 基线为 72 处；2026-12-05 再由 10 降至 9 处，
+        // 保留的均为无现成等值且语义匹配 token 的一次性尺寸/描边字面量。
+        // 只许下调：新增一处硬编码 dp 就会使测试变红。
+        assertEquals("settings 硬编码 dp 出现次数只许下调", 9, literalCount)
     }
 }
