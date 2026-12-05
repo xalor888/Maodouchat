@@ -8,7 +8,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.maodouchat.R
-import com.maodouchat.data.repository.UserRepository
 import com.maodouchat.util.QrCodeGenerator
 import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.Dispatchers
@@ -21,9 +20,10 @@ import kotlinx.coroutines.withContext
 import com.maodouchat.data.repository.UserNetworkRepository
 
 class MyQrCodeViewModel(application: Application) : AndroidViewModel(application) {
-    // G72：经 AppDatabase.getInstance(context) 这个中立入口取库，不再 import/转型 MaodouchatApp。
-    // 装配点只剩 data 层的单例访问，ui 层从此不认识应用类（ClientArchitectureTest 的名单因此能收紧）。
-    private val userRepo = UserRepository(com.maodouchat.data.local.AppDatabase.getInstance(application).userDao())
+    // 2026-12-05：装配改走非 ui 的 AppRepositories.users——ui 层不再自己取 AppDatabase。
+    // 旧写法 `AppDatabase.getInstance(application)` 绕开了 `database.`/`MaodouchatApp` 两份棘轮
+    // （符号里既没有 `database.` 也没有应用类名），等于一条看不见的 UI 直连持久层通道。
+    private val userRepo = com.maodouchat.data.repository.AppRepositories.users
 
     private val _uiState = MutableStateFlow(MyQrCodeUiState())
     val uiState: StateFlow<MyQrCodeUiState> = _uiState.asStateFlow()
