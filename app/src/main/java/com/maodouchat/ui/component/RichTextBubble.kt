@@ -12,6 +12,9 @@ import com.maodouchat.domain.conversation.ContactCardMarkerPolicy
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 
+/** TG ui/ActionBar/Theme.java:8408：气泡内时间戳 12dp（Compose 字号按 12sp 落地）。 */
+internal val bubbleInlineTimeFontSize = 12.sp
+
 // ─── RichTextContent ───
 @Composable
 internal fun RichTextContent(
@@ -30,7 +33,7 @@ internal fun RichTextContent(
         append("  ")
         withStyle(
             androidx.compose.ui.text.SpanStyle(
-                fontSize = 12.sp,
+                fontSize = bubbleInlineTimeFontSize,
                 color = inlineTimeColor
             )
         ) {

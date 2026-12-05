@@ -1,6 +1,7 @@
 package com.maodouchat.ui.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -84,6 +85,7 @@ fun MessageBubble(
         message
     }
     val presentation = remember(message) { MessagePresentationMapper.map(message) }
+    CompositionLocalProvider(LocalBubbleGroupEdge provides isGroupEdge) {
     when (presentation.type) {
         MessageType.NUDGE -> {
             // Hoist format templates via stringResource so locale changes recompose correctly.
@@ -169,5 +171,6 @@ fun MessageBubble(
             showStatusIcon
         )
         MessageType.SK_DIST -> Unit
+    }
     }
 }

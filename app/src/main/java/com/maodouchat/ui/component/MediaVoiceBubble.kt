@@ -148,17 +148,17 @@ internal fun VoiceBubble(
         }
 
         Column(horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start) {
+            val bubbleShape = resolveBubbleShape(isOwnMessage, LocalBubbleGroupEdge.current)
             Box(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
                     .width(240.dp)
-                    .clip(if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent else com.maodouchat.ui.theme.LocalBubbleShapes.current.received)
-                    .background(if (isOwnMessage) Brush.linearGradient(com.maodouchat.theme.ChatBubbleColorPalette.gradient(LocalChatBubbleColor.current)) else Brush.linearGradient(listOf(palette.chatBubbleReceived, palette.chatBubbleReceived)))
+                    .background(if (isOwnMessage) Brush.linearGradient(com.maodouchat.theme.ChatBubbleColorPalette.gradient(LocalChatBubbleColor.current)) else Brush.linearGradient(listOf(palette.chatBubbleReceived, palette.chatBubbleReceived)), bubbleShape)
                     .then(
                         if (!isOwnMessage) Modifier.border(
                             MaodouDesign.Stroke.bubbleBorder,
                             palette.chatBubbleReceivedBorder,
-                            com.maodouchat.ui.theme.LocalBubbleShapes.current.received
+                            bubbleShape
                         ) else Modifier
                     )
                     .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact)

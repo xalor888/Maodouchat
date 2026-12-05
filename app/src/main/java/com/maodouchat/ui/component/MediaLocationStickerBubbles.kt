@@ -42,7 +42,6 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
-import com.maodouchat.ui.theme.LocalBubbleShapes
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
@@ -116,6 +115,7 @@ internal fun LocationBubble(
         durationMillis = 1_100,
         label = "locationPulse"
     )
+    val bubbleShape = resolveBubbleShape(isOwnMessage, LocalBubbleGroupEdge.current)
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = if (isOwnMessage) Arrangement.End else Arrangement.Start,
@@ -131,8 +131,6 @@ internal fun LocationBubble(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
                     .widthIn(max = 260.dp)
-                    .clip(if (isOwnMessage) LocalBubbleShapes.current.sent else LocalBubbleShapes.current.received)
-                    .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
                     .clickable {
                         val label = android.net.Uri.encode(payload.label)
                         val uri = "geo:${payload.latitude},${payload.longitude}?q=${payload.latitude},${payload.longitude}($label)".toUri()
@@ -142,6 +140,8 @@ internal fun LocationBubble(
                             Toast.makeText(context, openMapFailedText, Toast.LENGTH_SHORT).show()
                         }
                     }
+                    .clip(bubbleShape)
+                    .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(104.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = if (isOwnMessage) 0.22f else 0.12f)),

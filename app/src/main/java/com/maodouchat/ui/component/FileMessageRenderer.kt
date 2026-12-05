@@ -103,16 +103,17 @@ internal fun FileMessageRenderer(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
                     .widthIn(max = MaodouDesign.Size.bubbleMediaMaxWidth)
-                    .clip(if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent else com.maodouchat.ui.theme.LocalBubbleShapes.current.received)
+                    // 非对称圆角的 clip 会参与命中测试；可点击层必须留在 clip 外层。
+                    .then(if (onFileClick != null && transferState == null) Modifier.clickable { onFileClick(message) } else Modifier)
+                    .clip(resolveBubbleShape(isOwnMessage, LocalBubbleGroupEdge.current))
                     .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
                     .then(
                         if (!isOwnMessage) Modifier.border(
                             MaodouDesign.Stroke.bubbleBorder,
                             palette.chatBubbleReceivedBorder,
-                            com.maodouchat.ui.theme.LocalBubbleShapes.current.received,
+                            resolveBubbleShape(isOwnMessage = false, isGroupEdge = LocalBubbleGroupEdge.current),
                         ) else Modifier,
                     )
-                    .then(if (onFileClick != null && transferState == null) Modifier.clickable { onFileClick(message) } else Modifier)
                     .padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.compact),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -129,16 +129,7 @@ internal fun ImageBubble(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
                     .widthIn(max = MaodouDesign.Size.bubbleMediaMaxWidth)
-                    .clip(if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent else com.maodouchat.ui.theme.LocalBubbleShapes.current.received)
-                    .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
-                    .then(
-                        if (!isOwnMessage) Modifier.border(
-                            MaodouDesign.Stroke.bubbleBorder,
-                            palette.chatBubbleReceivedBorder,
-                            com.maodouchat.ui.theme.LocalBubbleShapes.current.received
-                        ) else Modifier
-                    )
-                    .padding(MaodouDesign.Spacing.xs)
+                    // 非对称圆角的 clip 会参与命中测试；可点击层必须留在 clip 外层。
                     .then(
                         if (viewOnceLocked) Modifier
                         else if (spoilerHidden) Modifier.clickable {
@@ -149,6 +140,16 @@ internal fun ImageBubble(
                             if (viewOnce && !isOwnMessage) onViewOnceOpened?.invoke(message.id)
                         } else Modifier
                     )
+                    .clip(resolveBubbleShape(isOwnMessage, LocalBubbleGroupEdge.current))
+                    .background(if (isOwnMessage) LocalChatBubbleColor.current else palette.chatBubbleReceived)
+                    .then(
+                        if (!isOwnMessage) Modifier.border(
+                            MaodouDesign.Stroke.bubbleBorder,
+                            palette.chatBubbleReceivedBorder,
+                            resolveBubbleShape(isOwnMessage = false, isGroupEdge = LocalBubbleGroupEdge.current)
+                        ) else Modifier
+                    )
+                    .padding(MaodouDesign.Spacing.xs)
             ) {
                 if (viewOnceLocked) {
                     Box(
