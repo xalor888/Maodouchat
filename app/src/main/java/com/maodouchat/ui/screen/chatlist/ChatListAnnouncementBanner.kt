@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.AnnouncementLevelKind
 import com.maodouchat.domain.messaging.announcementLevelKind
@@ -52,7 +51,7 @@ internal fun ChatListAnnouncementBanner(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-        .heightIn(max = 320.dp)
+        .heightIn(max = MaodouDesign.Size.dialogHalfHeight)
                             .verticalScroll(rememberScrollState())
                     )
                 }
