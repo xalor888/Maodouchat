@@ -98,9 +98,40 @@ object ChatDetailDataAccess {
 
     fun chatDraftDao() = MaodouchatApp.instance.database.chatDraftDao()
 
-    // 属性名刻意避开 `database`：ui 侧棘轮按 `database.` 符号计数，直呼其名会被误判为直连。
-    val appDatabase: com.maodouchat.data.local.AppDatabase
-        get() = MaodouchatApp.instance.database
+    // ─── 2026-12-05：ChatDetailDeps 里 7 处原始 AppDatabase 句柄的装配收口 ───
+    //
+    // 此前这里暴露了 `appDatabase` 属性，让 ui 层的 ChatDetailDeps 直接拿库去 new 仓库。
+    // 那个属性名刻意避开 `database`，于是三份棘轮（`database.` / `secretChatDao` /
+    // `MaodouchatApp`）一个都看不见它——等于给「UI 层直连持久层」开了一条静默通道。
+    // 现在改成在这里一次性装配好仓库/端口，ui 只拿现成对象，不再接触 AppDatabase。
+    fun aiConversationProfileSource(context: android.content.Context): com.maodouchat.domain.messaging.AiConversationProfileSource =
+        com.maodouchat.data.local.RoomAiConversationProfileSource(context, MaodouchatApp.instance.database)
+
+    fun aiChatClassificationSource(context: android.content.Context): com.maodouchat.domain.messaging.AiChatClassificationSource =
+        com.maodouchat.data.local.RoomAiChatClassificationSource(context, MaodouchatApp.instance.database)
+
+    fun aiEmotionReplySource(context: android.content.Context): com.maodouchat.domain.messaging.AiEmotionReplySource =
+        com.maodouchat.data.local.RoomAiEmotionReplySource(context, MaodouchatApp.instance.database)
+
+    fun aiWeeklyReportSource(context: android.content.Context): com.maodouchat.domain.messaging.AiWeeklyReportSource =
+        com.maodouchat.data.local.RoomAiWeeklyReportSource(context, MaodouchatApp.instance.database)
+
+    fun messageGateway(
+        messageStore: com.maodouchat.data.repository.LocalMessageStore,
+        outbox: com.maodouchat.messaging.v2.MessagingV2Outbox,
+        indexMessage: suspend (com.maodouchat.core.model.Message) -> Unit,
+    ) = com.maodouchat.messaging.v2.MessagingV2MessageGateway(
+        database = MaodouchatApp.instance.database,
+        messageStore = messageStore,
+        outbox = outbox,
+        indexMessage = indexMessage,
+    )
+
+    fun attachmentTransferRepository(context: android.content.Context) =
+        com.maodouchat.attachment.RoomTransferRepository(context, MaodouchatApp.instance.database.attachmentTransferDao())
+
+    fun aiMessageResultStore() =
+        com.maodouchat.data.repository.AiMessageResultStore(MaodouchatApp.instance.database)
 
     internal fun readReceiptSource() =
         com.maodouchat.data.local.RoomReadReceiptSource(MaodouchatApp.instance.database.messagingV2Dao())

@@ -9,7 +9,6 @@ import com.maodouchat.attachment.AttachmentDownloadCoordinator
 import com.maodouchat.attachment.AttachmentTransferSummaryRepository
 import com.maodouchat.attachment.DefaultAttachmentIntentController
 import com.maodouchat.attachment.DefaultAttachmentPreparationService
-import com.maodouchat.attachment.RoomTransferRepository
 import com.maodouchat.domain.messaging.DefaultConversationCommandFacade
 import com.maodouchat.domain.messaging.AiOperationRecord
 import com.maodouchat.domain.messaging.ChatAiOperationsController
@@ -39,7 +38,6 @@ import com.maodouchat.domain.messaging.UserPresenceSnapshot
 import com.maodouchat.core.model.mergeMessageVersions
 import com.maodouchat.crypto.SignalProtocol
 import com.maodouchat.data.local.entity.ChatDraftEntity
-import com.maodouchat.data.repository.AiMessageResultStore
 import com.maodouchat.data.repository.ChatNetworkRepository
 import com.maodouchat.data.repository.UserNetworkRepository
 import com.maodouchat.domain.messaging.AttachmentIntentController
@@ -67,7 +65,6 @@ import com.maodouchat.group.createAndroidGroupLifecycleService
 import com.maodouchat.core.model.ConversationMessageMutationCoordinator
 import com.maodouchat.domain.messaging.ConversationReactionCoordinator
 import com.maodouchat.core.model.MessagingV2EventOutbox
-import com.maodouchat.messaging.v2.MessagingV2MessageGateway
 import com.maodouchat.core.model.MessagingV2MutationFacade
 import com.maodouchat.notification.MessageNotificationService
 import com.maodouchat.scheduling.AndroidConversationScheduleBackend
@@ -102,10 +99,10 @@ internal class ChatDetailDeps(
     private val application: Application,
     private val host: ChatDetailViewModel,
 ) {
-    internal val aiConversationProfileSource: AiConversationProfileSource = com.maodouchat.data.local.RoomAiConversationProfileSource(application, com.maodouchat.chatdetail.ChatDetailDataAccess.appDatabase)
-    internal val aiChatClassificationSource: AiChatClassificationSource = com.maodouchat.data.local.RoomAiChatClassificationSource(application, com.maodouchat.chatdetail.ChatDetailDataAccess.appDatabase)
-    internal val aiEmotionReplySource: AiEmotionReplySource = com.maodouchat.data.local.RoomAiEmotionReplySource(application, com.maodouchat.chatdetail.ChatDetailDataAccess.appDatabase)
-    internal val aiWeeklyReportSource: AiWeeklyReportSource = com.maodouchat.data.local.RoomAiWeeklyReportSource(application, com.maodouchat.chatdetail.ChatDetailDataAccess.appDatabase)
+    internal val aiConversationProfileSource: AiConversationProfileSource = com.maodouchat.chatdetail.ChatDetailDataAccess.aiConversationProfileSource(application)
+    internal val aiChatClassificationSource: AiChatClassificationSource = com.maodouchat.chatdetail.ChatDetailDataAccess.aiChatClassificationSource(application)
+    internal val aiEmotionReplySource: AiEmotionReplySource = com.maodouchat.chatdetail.ChatDetailDataAccess.aiEmotionReplySource(application)
+    internal val aiWeeklyReportSource: AiWeeklyReportSource = com.maodouchat.chatdetail.ChatDetailDataAccess.aiWeeklyReportSource(application)
     internal val messageRepo = com.maodouchat.chatdetail.ChatDetailDataAccess.messageRepo()
     internal val attachmentDownloadCoordinator = AttachmentDownloadCoordinator(
         context = application,
@@ -124,14 +121,12 @@ internal class ChatDetailDeps(
         indexMessage = { message -> com.maodouchat.chatdetail.ChatDetailDataAccess.messageSearchRepository().indexMessage(message) },
         logWarning = { message, error -> android.util.Log.w("ChatDetailViewModel", message, error) },
     )
-    internal val messageGateway by lazy {
-        MessagingV2MessageGateway(database = com.maodouchat.chatdetail.ChatDetailDataAccess.appDatabase, messageStore = messageRepo, outbox = com.maodouchat.chatdetail.ChatDetailAccess.messagingOutbox, indexMessage = messagePreviewController::indexSearchableMessage)
-    }
+    internal val messageGateway by lazy { com.maodouchat.chatdetail.ChatDetailDataAccess.messageGateway(messageStore = messageRepo, outbox = com.maodouchat.chatdetail.ChatDetailAccess.messagingOutbox, indexMessage = messagePreviewController::indexSearchableMessage) }
     internal val commandFacade by lazy {
         DefaultConversationCommandFacade(gateway = messageGateway, resolveChat = chatRepo::getChatById, getMessage = messageRepo::getMessageById, ownerUserId = { host.currentUserId })
     }
     internal val attachmentIntentController: AttachmentIntentController by lazy {
-        DefaultAttachmentIntentController(context = application, transferRepository = RoomTransferRepository(application, com.maodouchat.chatdetail.ChatDetailDataAccess.appDatabase.attachmentTransferDao()), preparationService = DefaultAttachmentPreparationService(application), messageStore = messageRepo,
+        DefaultAttachmentIntentController(context = application, transferRepository = com.maodouchat.chatdetail.ChatDetailDataAccess.attachmentTransferRepository(application), preparationService = DefaultAttachmentPreparationService(application), messageStore = messageRepo,
             commandFacade = commandFacade, ownerUserId = { host.currentUserId }, onProgress = { id, completed, total -> host.updateFileTransferProgress(id, completed, total, 0f, 0.35f) })
     }
     internal val chatLockRepo = com.maodouchat.chatdetail.ChatDetailDataAccess.chatLockRepo()
@@ -255,7 +250,7 @@ internal class ChatDetailDeps(
             preview = { type, content -> host.forwardPreview(type, content) },
         )
     }
-    internal val aiMessageResultStore = AiMessageResultStore(com.maodouchat.chatdetail.ChatDetailDataAccess.appDatabase)
+    internal val aiMessageResultStore = com.maodouchat.chatdetail.ChatDetailDataAccess.aiMessageResultStore()
     internal val readReceiptBookkeeping = ChatDetailReadReceiptBookkeeping()
     internal val aiBookkeeping = ChatDetailAiBookkeeping()
     internal val liveLocationBookkeeping = ChatDetailLiveLocationBookkeeping()
