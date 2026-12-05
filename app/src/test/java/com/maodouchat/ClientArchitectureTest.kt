@@ -443,7 +443,9 @@ class ClientArchitectureTest {
         // 2026-11-12：聊天导出控制器迁入 :domain:messaging，ChatDetailDeps 接线 +11、另 +2 import、4 处纯格式压缩对冲 -15（826 → 824），上限同步收紧（两份 map 一起改）。
         // 2026-11-12：附件传输控制器迁入 :domain:messaging，ChatDetailDeps 接线 +12、另 +1 import、两处纯格式压缩对冲 -14（824 → 823），上限同步收紧（两份 map 一起改）。
         // 2026-11-12：实时控制器迁入 :domain:messaging（重建于最新 main），ChatDetailDeps 接线 +14、另 +4 import（含补 UserNetworkRepository）、4 处纯格式压缩对冲 -15（823 → 826），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatdetail/ChatDetailDeps.kt" to 826,
+        // 2026-12-05：ChatDetailDeps 里 7 处原始 AppDatabase 句柄改走 ChatDetailDataAccess
+        // 的工厂方法（3 个随迁 import 删除），826 → 821，上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatdetail/ChatDetailDeps.kt" to 821,
         // U02 延伸：ContactSubScreens 收口后（887 → 860）跌出「前 20」窗口，
         // ChatDetailAiDialogs2 首次进入窗口——按实测值纳入监管（先纳管，后续再拆）。
         // 本轮：摘要/画像/周报/分类簇搬出 ChatDetailAiSummaryDialogs（882 → 293，纯搬移；
@@ -775,7 +777,8 @@ class ClientArchitectureTest {
             // 2026-11-12：聊天导出控制器迁入 :domain:messaging，ChatDetailDeps 接线 +11、另 +2 import、4 处纯格式压缩对冲 -15（826 → 824），上限同步收紧（两份 map 一起改）。
             // 2026-11-12：附件传输控制器迁入 :domain:messaging，ChatDetailDeps 接线 +12、另 +1 import、两处纯格式压缩对冲 -14（824 → 823），上限同步收紧（两份 map 一起改）。
             // 2026-11-12：实时控制器迁入 :domain:messaging（重建于最新 main），ChatDetailDeps 接线 +14、另 +4 import（含补 UserNetworkRepository）、4 处纯格式压缩对冲 -15（823 → 826），上限同步收紧（两份 map 一起改）。
-            "com/maodouchat/ui/screen/chatdetail/ChatDetailDeps.kt" to 826,
+            // 2026-12-05：ChatDetailDeps 7 处原始 AppDatabase 句柄收口，826 → 821（两份 map 一起改）。
+            "com/maodouchat/ui/screen/chatdetail/ChatDetailDeps.kt" to 821,
         // U02 延伸：ContactSubScreens 收口后（887 → 860）跌出「前 20」窗口，
         // ChatDetailAiDialogs2 首次进入窗口——按实测值纳入监管（先纳管，后续再拆）。
         // 本轮：摘要/画像/周报/分类簇搬出 ChatDetailAiSummaryDialogs（882 → 293，纯搬移；
@@ -1447,6 +1450,15 @@ class ClientArchitectureTest {
         Regex("""(?<!android\.)\bdatabase\."""),
         Regex(Regex.escape("secretChatDao")),
         Regex(Regex.escape("MaodouchatApp")),
+        // 2026-12-05：补上第三条静默通道——`AppDatabase.getInstance(context)` 与
+        // `ChatDetailDataAccess.appDatabase` 这两种写法里，既没有 `database.` 也没有应用类名，
+        // 上面两条正则一个都抓不到。实测 ui/ 下曾有两处靠这个躲过全部三份棘轮：
+        // `MyQrCodeViewModel` 直接 `AppDatabase.getInstance(application).userDao()`，
+        // `ChatDetailDeps` 用刻意改名的 `appDatabase` 属性拿了 7 个原始库句柄。
+        // 两处都改走非 ui 的访问口后归零；此符号纳入后，同类写法新增即红。
+        // 大小写两种都要抓：`AppDatabase`（类型名）与 `appDatabase`（旧 ChatDetailDeps
+        // 刻意改名的属性）。后者不含大写前缀，只匹配 `AppDatabase` 会漏掉它。
+        Regex("""\b[aA]ppDatabase\b"""),
     )
 
     /**
@@ -1713,6 +1725,43 @@ class ClientArchitectureTest {
             directPersistenceHits(onlyComposableFiles = false),
             "ui/ 直连持久层/全局单例的总命中数变了。变多请先问是不是又绕过了 ports/effect handler；" +
                 "变少是好消息，请把 frozenUiDirectPersistence 改小。",
+        )
+    }
+
+    /**
+     * 2026-12-05：`AppDatabase` 这条判据必须真的抓得住历史上那两种静默写法。
+     *
+     * 它抓的是「UI 层直接取原始库句柄」——两种写法里既没有 `database.` 也没有应用类名，
+     * 所以 `database.` / `secretChatDao` / `MaodouchatApp` 三条老正则一个都看不见：
+     *   1. `AppDatabase.getInstance(application).userDao()`（MyQrCodeViewModel 旧写法）
+     *   2. 刻意改名的 `appDatabase` 属性（ChatDetailDeps 旧写法，7 处句柄）
+     *
+     * 这条自检固定住「新判据确实命中原文本」，同时确认剥注释后不误报「我们不取 AppDatabase」
+     * 这类 KDoc 声明——否则门禁会重演 G156b 那种注释虚增。
+     */
+    @Test
+    fun `the AppDatabase pattern catches the historical bypass forms without flagging comments`() {
+        val bypassForms = listOf(
+            """private val userRepo = UserRepository(AppDatabase.getInstance(application).userDao())""",
+            """internal val appDatabase: AppDatabase get() = MaodouchatApp.instance.database""",
+            """val store = AiMessageResultStore(ChatDetailDataAccess.appDatabase)""",
+        )
+        bypassForms.forEach { form ->
+            assertTrue(
+                "判据漏掉了历史上真实出现过的写法：$form",
+            ) { directPersistencePatterns.sumOf { it.findAll(form).count() } > 0 }
+        }
+
+        val commentOnly = """
+            // 旧写法 `AppDatabase.getInstance(application)` 已改走 AppRepositories
+            /* 不再使用 AppDatabase */
+            val userRepo = AppRepositories.users
+        """.trimIndent()
+        val stripped = stripComments(commentOnly)
+        assertEquals(
+            0,
+            directPersistencePatterns.sumOf { it.findAll(stripped).count() },
+            "剥注释后不应再命中——注释里提到 AppDatabase 不算直连持久层",
         )
     }
 
