@@ -122,7 +122,10 @@ internal fun PasswordStrengthIndicator(strength: PasswordStrengthResult) {
                     modifier = Modifier
                         .weight(1f)
                         .height(4.dp)
-                        .background(if (filled) color else LocalChatPalette.current.chatInputBorder, RoundedCornerShape(2.dp))
+                        .background(
+                            if (filled) color else LocalChatPalette.current.chatInputBorder,
+                            RoundedCornerShape(MaodouDesign.Radius.xxs)
+                        )
                 )
             }
         }
