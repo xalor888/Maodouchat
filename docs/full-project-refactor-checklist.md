@@ -489,13 +489,17 @@ Gate：ViewModel reducer、快速切会话、进程恢复、单 intent 单命令
 
 ### U02 Chat Detail Compose 页面
 
-当前状态：`[~]`。Telegram 预见性返回手势、线性弹性微动效就绪；`ChatDetailScreen.kt` 42 行薄路由（但仅代理一个 5061 行的 `ChatDetailRoute` 单体 composable，属表面收敛）。
+当前状态：`[x]`（2026-12-05 按实测复核）。Telegram 预见性返回手势、线性弹性微动效就绪；`ChatDetailScreen.kt` 42 行薄路由，`ChatDetailRoute.kt` **262 行 / 0 处 `LaunchedEffect`**——已不是单体 composable，只做状态持有与装配接线。
 
 - [x] 系统级预见性返回手势：在 `AndroidManifest.xml` 中启用 `android:enableOnBackInvokedCallback="true"`，适配 Android 13+ / 14+ 类似 TG 的侧滑返回预览。
 - [x] 拆为 `ConversationRoute`、`TimelinePane`、`ComposerPane` 等子面板，`ChatDetailScreen.kt` 仅 42 行纯代理入口。
 - [x] sheets：转发、定时、举报、安全码、联系人、AI、媒体操作。
 - [x] banners：置顶、断线、群公告、消失消息、安全变化、Sender Key 健康。
-- [~] 平台动作通过 effect handler 执行，不在 Composable 内直接写库（**未达标，但已量化、上了棘轮，且抽出的第一块已修出真缺陷**：`ChatDetailRoute.kt:879` 在 Composable 内取 `secretChatDao()`，`:891` 于 `while(true)` 中每 60s `touchActivity()` 写库，并内联 TTL 过期判定/`destroySession`；`:1010/1025/1042/1059` 另取 4 个 `database` 句柄驱动 AI 业务逻辑。`ChatDetailRoute.kt` 实为单个 5061 行 composable，含 78 处 `LaunchedEffect`。**G8 实测全量口径**：`app/src/main/java/com/maodouchat/ui/` 下 `database.`/`secretChatDao`/`MaodouchatApp` 共 **38 个文件 / 200 处**（最重 `ChatDetailViewModel.kt` 36、`ChatListPorts.kt` 26、`SettingsSubScreens.kt` 11），已由 `ClientHotspotRatchetTest` 精确相等冻结，只许下降；该门禁此前从不运行，G8 已接进 CI。**G9** 把上面那段密聊心跳抽成非 Composable 的 `security/SecretChatActivityHeartbeat.kt`，`ChatDetailRoute.kt` 直连命中 9→6、行数 5061→5048，口径校正为 Composable 主口径 **84 处 / 17 文件** 与全 ui 次口径 **197 处 / 38 文件**。**G10** 随即用它抓到并修掉一个真缺陷：抽出前的 `runCatching` 会把 `CancellationException` 一起吞掉，取消后仍写一次 `touchActivity`——而 `touchActivity` 会**延长密聊 TTL**，等于让泄漏的心跳给已离开/已销毁的会话续命；现按项目惯例重抛取消并在每次写活动前 `ensureActive()`，7 个单测（含 2 个取消用例）钉住**通讯录收口**：`AndroidContactsRepository` 改构造器注入 `UserRepository`（删掉 `application as MaodouchatApp`），`ContactsViewModel` 的 3 处 `app.database.userDao()` 直连改走非 ui 层的 `AppRepositories.users`；`AppRepositories` 新增裸 `UserDao` 入口（与 `users` 同一数据库实例，供实时同步协调器）；`frozenUiAppDatabaseGrabbers` 4→2、`frozenUiDirectPersistence` 通讯录两条目 3+10→0+3（删除一条）。）。
+- [x] 平台动作通过 effect handler 执行，不在 Composable 内直接写库。**2026-12-05 实测**：`ui/` 下 `database.`/`secretChatDao`/`MaodouchatApp` 两份口径均为 **0 文件 / 0 处**（`frozenComposableDirectPersistence` 与 `frozenUiDirectPersistence` 都已清空成空表，反向断言保证再出现即红）。密聊心跳走 `security/SecretChatActivityHeartbeat.kt`（纯循环在 `:domain:conversation` 的 `SecretChatActivityHeartbeatPolicy`，取消按 G10 重抛 + 写前 `ensureActive()`）；4 个 AI 能力（会话画像/分类/情感回复/周报）经 `AiConversationProfileSource` 等端口由 `ChatDetailDataAccess` 装配，ui 不再持有库句柄。
+
+  **门禁现状（重要）**：任务书里提到的 `ClientHotspotRatchetTest` **已不存在**——它在 `e60f56e1c`（G156b）被并入 `app/src/test/java/com/maodouchat/ClientArchitectureTest.kt`，原因原文件 3 条用例全红且 CI 从不调用 `:core:testing:test`。对应两条用例是 `composable files do not reach into the database directly` 与 `the whole ui layer keeps its direct persistence budget`。
+
+  **2026-12-05 补的盲区**：老判据只有 `database.` / `secretChatDao` / `MaodouchatApp` 三个符号，于是两种写法能静默绕过——`MyQrCodeViewModel` 的 `AppDatabase.getInstance(application).userDao()`，以及 `ChatDetailDeps` 里 7 处刻意改名的 `appDatabase` 属性（该属性注释自认「刻意避开 `database`」）。现判据增加 `\b[aA]ppDatabase\b`，两处都改走非 ui 装配口（`AppRepositories.users` / `ChatDetailDataAccess` 工厂方法）后归零；`ChatDetailDeps.kt` 826 → 821 行并同步收紧行数上限。
 - [x] 子组件接收稳定 model/event。
 
 Gate：大字体、长文本、RTL、中英文、横屏、平板、键盘和弹窗互斥 Compose 测试通过。
