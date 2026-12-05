@@ -663,7 +663,8 @@ class ClientArchitectureTest {
         // 2026-10-17：chatlist 时间格式化簇/搜索建议助手抽出（纯搬移；ChatListComponents 472 → 421），
         // 2026-10-17：BottomNavBar/ArchiveSuggestionsCard 抽出两个同包新文件（纯搬移；421 → 274），
         // 上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatlist/ChatListComponents.kt" to 251,
+        // 2026-12-05：会话行 11/15 内边距与 16dp 头像间距收进 MaodouDesign（删 3 个字面量+1 个 import，251 → 250），上限同步收紧。
+        "com/maodouchat/ui/screen/chatlist/ChatListComponents.kt" to 250,
         // #454/#456 合并后 ExplorePostDetailScreen（740→671）跌出前 20，
         // MaodouchatApp（700）首次进入窗口——按实测值纳入监管（先纳管，后续再拆）。
         // 2026-11-07：Message 迁入 :core:model，FQN 归一化为裸名 +1 行 import
@@ -955,7 +956,8 @@ class ClientArchitectureTest {
         // 2026-10-17：chatlist 时间格式化簇/搜索建议助手抽出（纯搬移；ChatListComponents 472 → 421），
         // 2026-10-17：BottomNavBar/ArchiveSuggestionsCard 抽出两个同包新文件（纯搬移；421 → 274），
         // 上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatlist/ChatListComponents.kt" to 251,
+        // 2026-12-05：会话行 11/15 内边距与 16dp 头像间距收进 MaodouDesign（删 3 个字面量+1 个 import，251 → 250），上限同步收紧。
+        "com/maodouchat/ui/screen/chatlist/ChatListComponents.kt" to 250,
         // #454/#456 合并后 ExplorePostDetailScreen（740→671）跌出前 20，
         // MaodouchatApp（700）首次进入窗口——按实测值纳入监管（先纳管，后续再拆）。
         // 2026-11-07：Message 迁入 :core:model，FQN 归一化为裸名 +1 行 import

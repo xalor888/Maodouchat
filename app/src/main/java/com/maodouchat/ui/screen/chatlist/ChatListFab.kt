@@ -2,6 +2,7 @@ package com.maodouchat.ui.screen.chatlist
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -18,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.MaodouDesign
@@ -48,13 +50,18 @@ internal fun ChatListFab(
     if (!liquidGlass && !state.selectionMode) {
         Box(
             Modifier
+                // M3 Scaffold 的 FabSpacing 固定 16dp；差值把 FAB 收到右 20 / 下 14。
+                .offset(
+                    x = MaodouDesign.Spacing.lg - MaodouDesign.Spacing.chatFabEndInset,
+                    y = MaodouDesign.Spacing.lg - MaodouDesign.Spacing.chatFabBottomInset
+                )
                 .navigationBarsPadding()
                 // 底部有 tab 栏时才抬高；宽屏（Medium/Expanded）底部没有栏，贴着系统导航条即可。
                 .padding(bottom = if (bottomBarOverlays) PinnedBottomNavMetrics.BarHeight else 0.dp)
         ) {
             FloatingActionButton(
                 onClick = { onShowCreateMenuChange(true) },
-                modifier = Modifier.size(MaodouDesign.Size.minTouchTarget),
+                modifier = Modifier.size(MaodouDesign.Size.minTouchTarget).testTag(ChatListFabTestTag),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
@@ -102,3 +109,6 @@ internal fun ChatListFab(
         }
     }
 }
+
+/** 供几何测试定位 FAB 的语义标签。 */
+internal const val ChatListFabTestTag = "chatListFab"

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,7 +83,7 @@ internal fun ChatListArchiveShortcutRow(
         }
     }
     HorizontalDivider(
-        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
+        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
     )
 }
@@ -103,11 +104,12 @@ internal fun ChatListUnreadBadge(
         } else Modifier,
         contentAlignment = Alignment.CenterEnd
     ) {
-        // M3 Badge 的形状本身就是整圆角胶囊：BadgeTokens.LargeShape = ShapeKeyTokens.CornerFull
-        // → M3 Shapes.kt 里 `ShapeKeyTokens.CornerFull -> CircleShape`（等价 RoundedCornerShape(percent = 50)），
-        // 与 TG 的 `canvas.drawRoundRect(rect, rect.height()/2f, rect.height()/2f, paint)`
-        // （ui/Cells/DialogCell.java:4574）一致，因此这里不再额外指定形状。
+        // 表 1 A 组要求显式全圆角胶囊；M3 Badge 默认 CornerFull，这里再用
+        // RoundedCornerShape(percent = 50) 夹一层，语义固定为
+        // `canvas.drawRoundRect(rect, rect.height()/2f, rect.height()/2f, paint)`
+        // （ui/Cells/DialogCell.java:4574）。
         Badge(
+            modifier = Modifier.clip(MaodouDesign.DesignShapes.full),
             containerColor = if (notificationsMuted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
             contentColor = if (notificationsMuted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
         ) {
