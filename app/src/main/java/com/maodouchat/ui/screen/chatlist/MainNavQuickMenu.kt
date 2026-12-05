@@ -140,7 +140,7 @@ internal fun TabQuickMenuOverlay(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
         .padding(horizontal = MaodouDesign.Spacing.xl, vertical = 96.dp)
-        .widthIn(min = 220.dp, max = 300.dp)
+        .widthIn(min = MaodouDesign.Size.pickerHeight, max = 300.dp)
                     .clip(shape)
                     .then(glassModifier),
                 shape = shape,
@@ -156,7 +156,7 @@ internal fun TabQuickMenuOverlay(
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                                 .clickable { onAction(item.target) }
-        .padding(horizontal = 18.dp, vertical = MaodouDesign.Spacing.md),
+        .padding(horizontal = MaodouDesign.Spacing.auditContentVertical, vertical = MaodouDesign.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.rowGutter)
                         ) {

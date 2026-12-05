@@ -162,7 +162,7 @@ internal fun NotificationRow(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-        .size(44.dp)
+        .size(MaodouDesign.Size.composerButton)
                     .clip(CircleShape)
                     .background(accent.copy(alpha = 0.16f))
             ) {
