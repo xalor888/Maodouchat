@@ -327,7 +327,7 @@ internal fun GroupInviteRow(
         ) {
             Box(
                 modifier = Modifier
-        .size(44.dp)
+        .size(MaodouDesign.Size.composerButton)
                     .clip(RoundedCornerShape(MaodouDesign.Radius.control))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center

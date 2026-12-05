@@ -164,7 +164,7 @@ fun MyQrCodeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.isLoading) {
-        Box(modifier = Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.dialogHalfHeight), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
                 return@Column
@@ -228,7 +228,7 @@ fun MyQrCodeScreen(
                         shadowElevation = MaodouDesign.Elevation.card,
                         modifier = Modifier.padding(MaodouDesign.Spacing.tinyGap)
                     ) {
-                        Box(modifier = Modifier.padding(18.dp)) {
+                        Box(modifier = Modifier.padding(MaodouDesign.Spacing.auditContentVertical)) {
                             if (qrBitmap != null && !qrBitmap.isRecycled) {
                                 Image(
                                     bitmap = qrBitmap.asImageBitmap(),

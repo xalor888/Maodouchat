@@ -22,9 +22,10 @@ class ContactsTokenLiteralRatchetTest {
             .filter { it.isFile && it.extension == "kt" }
             .sumOf { file -> literalPattern.findAll(file.readText()).count() }
 
-        // 2026-12-01 W77 收敛：numeric dp 全文计数。本批定稿实测为 9（22 个单次使用 token 已退回字面量）。
-        // 口径为 contacts/**/*.kt 全文计数，
+        // 口径为 contacts/**/*.kt 全文计数。
+        // 2026-12-05 token 收敛：0.5 → Spacing.halfDp，44 → Size.composerButton，
+        // 320 → Size.dialogHalfHeight，18 → Spacing.auditContentVertical；实测 5。
         // only down：只许下调，新增 +1 就红。
-        assertEquals(9, literalCount, "contacts 硬编码 dp 只许下调：实际=$literalCount，棘轮=9")
+        assertEquals(5, literalCount, "contacts 硬编码 dp 只许下调：实际=$literalCount，棘轮=5")
     }
 }
