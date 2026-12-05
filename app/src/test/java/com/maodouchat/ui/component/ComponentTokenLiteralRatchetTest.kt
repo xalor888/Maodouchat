@@ -36,8 +36,9 @@ class ComponentTokenLiteralRatchetTest {
 
         // 口径：统计 ui/component/**/*.kt 中所有 numeric dp 出现次数（含注释行，
         // 一行多次分别计数）；排除 mochi/** 与并行气泡任务负责的 6 个文件。
-        // 2026-12-01 W69 收敛后实测为 100。新增或回升任一处都会红；后续清理必须
+        // 2026-12-05：AvatarSize.CHAT_LIST 的 52dp 注释/代码收进
+        // MaodouDesign.Size.chatListAvatar（100 → 97）。新增或回升任一处都会红；后续清理必须
         // 先降低实测值，再同步下调该棘轮值。
-        assertEquals("component 硬编码 dp 出现次数只许下调", 100, literalCount)
+        assertEquals("component 硬编码 dp 出现次数只许下调", 97, literalCount)
     }
 }

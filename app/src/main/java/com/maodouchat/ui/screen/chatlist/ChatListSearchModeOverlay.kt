@@ -211,7 +211,7 @@ internal fun ChatListSearchOverlay(
                     }
                 )
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                 )
             }
@@ -237,7 +237,7 @@ internal fun ChatListSearchOverlay(
                     }
                 )
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                 )
             }
@@ -263,7 +263,7 @@ internal fun ChatListSearchOverlay(
                     }
                 )
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                 )
             }

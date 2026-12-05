@@ -399,7 +399,7 @@ internal fun ChatListContent(
                                         )
                                     }
                                     HorizontalDivider(
-                                        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatRowDividerStart),
+                                        modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
                                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                                     )
                                 }

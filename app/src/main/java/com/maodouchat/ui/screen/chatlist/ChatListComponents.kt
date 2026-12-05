@@ -39,7 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
 import com.maodouchat.data.local.entity.ChatDraftEntity
@@ -143,7 +142,7 @@ internal fun ChatListItem(
                     if (!isDeleting) onLongClick()
                 }
             )
-            .padding(start = 11.dp, top = MaodouDesign.Spacing.contentRowInset, end = 15.dp, bottom = MaodouDesign.Spacing.contentRowInset),
+            .padding(start = MaodouDesign.Spacing.chatRowStart, top = MaodouDesign.Spacing.contentRowInset, end = MaodouDesign.Spacing.chatRowEnd, bottom = MaodouDesign.Spacing.contentRowInset),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelecting) {
@@ -161,7 +160,7 @@ internal fun ChatListItem(
             size = AvatarSize.CHAT_LIST,
             isOnline = ChatListAvatarPolicy.showOnlineDot(chat, isSecret, com.maodouchat.session.CurrentSession.ownerUserId())
         )
-        Spacer(modifier = Modifier.width(13.dp))
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.chatAvatarGap))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

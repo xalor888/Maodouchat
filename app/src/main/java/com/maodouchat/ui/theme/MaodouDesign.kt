@@ -48,8 +48,20 @@ object MaodouDesign {
         val xxl: Dp = 32.dp
 
         val screenHorizontal: Dp = 16.dp
-        /** 76dp 会话行内容左缘：选区图标 + 头像 + 间距推导出的分隔线起点。来源：chatlist 4 个文件共 5 处 HorizontalDivider。 */
+        /** 76dp 联系人行分隔线起点：行左 16 + 头像 48 + 间距 12。来源：contacts 1 处 HorizontalDivider。 */
         val chatRowDividerStart: Dp = 76.dp
+        /** 11dp 会话行左内边距：TG `ui/Cells/DialogCell.java:170` 的 `avatarStart`。 */
+        val chatRowStart: Dp = 11.dp
+        /** 15dp 会话行右内边距：与 TG 时间戳右缘 `dp(15)` 对齐（`DialogCell.java:2270`）。 */
+        val chatRowEnd: Dp = 15.dp
+        /** 16dp 会话头像与文本列间距：表 1 A 组目标值。 */
+        val chatAvatarGap: Dp = 16.dp
+        /** 83dp 会话行分隔线起点：`chatRowStart` 11 + 头像 56 + `chatAvatarGap` 16。 */
+        val chatListDividerStart: Dp = 83.dp
+        /** 20dp 会话列表 FAB 右边距：表 1 A 组目标值（M3 Scaffold 默认 16dp，运行时左移 4dp）。 */
+        val chatFabEndInset: Dp = 20.dp
+        /** 14dp 会话列表 FAB 下边距：表 1 A 组目标值（M3 Scaffold 默认 16dp，运行时下移 2dp）。 */
+        val chatFabBottomInset: Dp = 14.dp
         val sectionGap: Dp = 20.dp
         /** 84dp 底部固定栏让位：宽屏无悬浮导航时的会话/搜索列表底部 padding。来源：chatlist 2 个文件。 */
         val bottomBarClearance: Dp = 84.dp
@@ -190,6 +202,8 @@ object MaodouDesign {
         /** 160dp 视频气泡媒体高度。来源：视频气泡 2 处。 */
         val videoBubbleHeight: Dp = 160.dp
 
+        /** 56dp 会话列表头像：表 1 A 组目标值（TG 三行布局 `ui/Cells/DialogCell.java:2449`）。 */
+        val chatListAvatar: Dp = 56.dp
         val avatarSmall: Dp = 36.dp
         val avatarMedium: Dp = 48.dp
         val avatarLarge: Dp = 64.dp
