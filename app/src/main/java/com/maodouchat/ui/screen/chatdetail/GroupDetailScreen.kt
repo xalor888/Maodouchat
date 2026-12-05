@@ -354,7 +354,7 @@ fun GroupDetailScreen(
                                     onOpenMessage = onOpenMessage,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = 240.dp, max = 560.dp),
+                                        .heightIn(min = MaodouDesign.Size.themeBubbleMaxWidth, max = 560.dp),
                                 )
                             }
                         }

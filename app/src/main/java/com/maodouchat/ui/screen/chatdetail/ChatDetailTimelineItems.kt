@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ChatItem
@@ -117,7 +116,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
             .fillMaxWidth()
             // TG ChatActionCell.java:1811：日期条文本最大宽 = 宽 − 30dp（居中，两侧各 ≥15dp）
             // （:1817 的 272dp 封顶只作用于 isMessageActionSuggestedPostApproval 分支，日期条不适用）
-            .padding(horizontal = 15.dp, vertical = MaodouDesign.Spacing.sm)
+            .padding(horizontal = MaodouDesign.Spacing.chatRowEnd, vertical = MaodouDesign.Spacing.sm)
             .then(
                 if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec)
                 else Modifier

@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.AiCostVisibilityPolicy
 import com.maodouchat.core.model.AiOperationUi
@@ -207,7 +206,7 @@ internal fun AiDraftStreamBar(
                 )
                 if (isStreaming) {
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-                    CircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.chatPinIcon), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
                 }
             }
             if (isStreaming || errorCode != null) {

@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 class ChatDetailTokenLiteralRatchetTest {
-    // Ratchet cap: 31 numeric dp literals measured on 2026-12-01; only decreases are allowed.
+    // Ratchet cap: 22 numeric dp literals measured on 2026-12-05; only decreases are allowed.
 
     @Test
     fun `chat detail dp literals do not increase from ratchet baseline`() {
@@ -19,7 +19,7 @@ class ChatDetailTokenLiteralRatchetTest {
             .filter { it.isFile && it.extension == "kt" }
             .sumOf { file -> Regex("\\b\\d+(?:\\.\\d+)?\\.dp\\b").findAll(file.readText()).count() }
 
-        assertEquals(31, literalCount)
+        assertEquals(22, literalCount)
     }
 
     @Test

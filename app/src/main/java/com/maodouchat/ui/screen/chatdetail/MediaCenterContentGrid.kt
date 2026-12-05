@@ -111,7 +111,7 @@ internal fun MediaGrid(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Icon(Icons.Outlined.Image, stringResource(R.string.media_center_cache_missing), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(42.dp).align(Alignment.Center))
+                    Icon(Icons.Outlined.Image, stringResource(R.string.media_center_cache_missing), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.capsuleHeight).align(Alignment.Center))
                 }
                 if (message.type == MessageType.VIDEO) {
                     Icon(Icons.Filled.PlayArrow, stringResource(R.string.message_preview_video), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(MaodouDesign.Size.listRowIcon).align(Alignment.Center).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), MaodouDesign.DesignShapes.pill).padding(MaodouDesign.Spacing.hairline))

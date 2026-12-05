@@ -42,7 +42,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.formatAiTaskDue
 import com.maodouchat.domain.messaging.AiSummaryHistoryFilterPolicy
@@ -200,7 +199,7 @@ internal fun AiSummaryHistoryDialog(
         content = {
             when {
                 isLoading -> Box(
-                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                    modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.floatingBottomBarClearance),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
