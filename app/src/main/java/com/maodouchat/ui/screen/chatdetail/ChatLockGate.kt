@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -168,7 +167,7 @@ private fun NumberPad(
         Box(
             modifier = Modifier
                 .height(MaodouDesign.Size.minTouchTarget)
-                .width(220.dp)
+                .width(MaodouDesign.Size.pickerHeight)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(MaodouDesign.Radius.sheet))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickableNumber { onSubmit() },

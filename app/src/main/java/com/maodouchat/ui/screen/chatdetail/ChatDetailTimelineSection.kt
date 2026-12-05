@@ -168,7 +168,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 },
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = Primary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp, pressedElevation = 6.dp),
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp, pressedElevation = MaodouDesign.Elevation.floating),
                 modifier = Modifier.size(46.dp)
             ) {
                 Icon(
