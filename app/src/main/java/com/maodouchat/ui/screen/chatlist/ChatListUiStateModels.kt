@@ -51,8 +51,17 @@ data class ChatListUiState(
     /** 本机最近一条可见消息的回执（chatId → 自己发出时才有）。不进 Room schema。 */
     val receiptsByChat: Map<String, Receipt> = emptyMap(),
 ) {
-    val filteredChats: List<Chat>
-        get() = ChatListVisibleChats.filterVisibleChats(
+    /**
+     * 1.369：过滤+排序结果**每次 state 实例只算一次**。
+     *
+     * 这里原来写成 `get()` 计算属性，一次组合里被读 4 次
+     * （ChatListScaffoldChrome.kt:76 / ChatListContent.kt:293/354 /
+     * ChatListSearchModeOverlay.kt:171），每次都重跑全量 filter + 搜索匹配 +
+     * sortedWith。state 是 data class 的不可变快照，字段不变结果就不变，
+     * 所以缓存到实例上既省掉重复计算，又不会读到过期数据。
+     */
+    private val cachedFilteredChats: List<Chat> by lazy(LazyThreadSafetyMode.NONE) {
+        ChatListVisibleChats.filterVisibleChats(
             chats = chats,
             showArchived = showArchived,
             selectedFolderId = selectedFolderId,
@@ -64,6 +73,10 @@ data class ChatListUiState(
             drafts = drafts.mapValues { (_, draft) -> ChatDraft(draft.chatId, draft.text, draft.updatedAt) },
             unreadPriorityEnabled = unreadPriorityEnabled
         )
+    }
+
+    val filteredChats: List<Chat>
+        get() = cachedFilteredChats
 
     val unreadChatCount: Int
         get() = ChatListVisibleChats.unreadChatCount(chats)
