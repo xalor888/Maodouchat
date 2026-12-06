@@ -124,6 +124,8 @@ fun AnimatedBottomNav(
             ) {
                 items.forEachIndexed { index, item ->
                     val isSelected = index == safeSelectedIndex
+                    // 按压反馈：原来 indication = null 且无任何按压态，按下去界面毫无变化。
+                    val tabInteraction = remember { MutableInteractionSource() }
 
                     val iconTint by animateColorAsState(
                         targetValue = if (isSelected) selectedTint else unselectedTint,
@@ -143,8 +145,9 @@ fun AnimatedBottomNav(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .navTabPressFeedback(tabInteraction)
                             .combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = tabInteraction,
                                 indication = null,
                                 role = Role.Tab,
                                 onClick = { onItemSelected(index) },

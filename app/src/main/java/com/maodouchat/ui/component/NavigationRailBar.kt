@@ -155,12 +155,15 @@ fun NavigationRailBar(
                 },
                 label = "railTint$index",
             )
+            // 按压反馈：原来 indication = null 且无任何按压态，按下去界面毫无变化。
+            val tabInteraction = remember { MutableInteractionSource() }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .padding(vertical = MaodouDesign.Spacing.xxs)
+                    .navTabPressFeedback(tabInteraction)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = tabInteraction,
                         indication = null,
                     ) {
                         onTabSelected(index)
