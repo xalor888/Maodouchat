@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,11 +97,20 @@ internal fun bubbleShapeFor(
     }
 }
 
+/**
+ * 气泡圆角形状。
+ *
+ * 改前每次调用都 `RoundedCornerShape(…)` 现建（外加一个 `CornerSize`），而同一个气泡
+ * 在一次组合里会被调用 1~3 次（clip + border + 背景各一处），滚动时每帧都重建。
+ * 形状只由「发送方形状 + 是否本人 + 是否分组边缘」决定，所以按这三者缓存。
+ */
 @Composable
 internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): androidx.compose.ui.graphics.Shape {
-    val base = if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent
-    else com.maodouchat.ui.theme.LocalBubbleShapes.current.received
-    return bubbleShapeFor(base, isOwnMessage, isGroupEdge)
+    val shapes = com.maodouchat.ui.theme.LocalBubbleShapes.current
+    return remember(shapes, isOwnMessage, isGroupEdge) {
+        val base = if (isOwnMessage) shapes.sent else shapes.received
+        bubbleShapeFor(base, isOwnMessage, isGroupEdge)
+    }
 }
 
 /** 输入框上方的「回复某条消息」提示条 */
