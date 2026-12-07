@@ -4,7 +4,7 @@ import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.shouldBroadcastOnline
-import com.maodouchat.server.repository.shouldShowOnlineTo
+import com.maodouchat.server.repository.onlineVisibleViewerIds
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
@@ -33,8 +33,10 @@ internal suspend fun broadcastUserStatus(userId: String, isOnline: Boolean, json
     // isBlockedEitherWay → 每人 2 次 BlockedUsers 查询，PRESENCE_FANOUT_CAP=500 → 1000 次）
     val onlineIds = ConnectionRegistry.onlineUsers.keys.filter { it != userId }
     val blockedIds = try { userRepo.blockedEitherWayIds(userId, onlineIds) } catch (_: Exception) { emptySet() }
+    // 批量取可见性：此前循环内 shouldShowOnlineTo 每人 1~2 条 SQL（N+1）。
+    val visibleIds = userRepo.onlineVisibleViewerIds(userId, onlineIds)
     onlineIds.forEach { uid ->
-        if (uid !in blockedIds && userRepo.shouldShowOnlineTo(userId, uid)) {
+        if (uid !in blockedIds && uid in visibleIds) {
             LocalRealtimeBus.publish(uid, msg)
         }
     }
