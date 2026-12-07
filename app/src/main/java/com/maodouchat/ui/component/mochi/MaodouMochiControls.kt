@@ -1,20 +1,27 @@
 package com.maodouchat.ui.component.mochi
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalAbsoluteTonalElevation
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
@@ -22,11 +29,17 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.contrastRatio
@@ -55,68 +68,77 @@ fun MaodouButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val shape = MaodouDesign.DesignShapes.capsule
-    val minHeight = MaodouDesign.Size.compactButtonHeight
-    when (style) {
-        MaodouButtonStyle.Filled -> Button(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minHeight = minHeight),
-            enabled = enabled,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-            content = content,
+    // 颜色仍走 M3 的 ButtonColors：禁用态的 alpha 是 M3 现算的，自己抄一份迟早会漂。
+    val colors = when (style) {
+        MaodouButtonStyle.Filled -> ButtonDefaults.buttonColors(
+            containerColor = scheme.primary,
+            contentColor = scheme.onPrimary,
         )
-        MaodouButtonStyle.Tonal -> FilledTonalButton(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minHeight = minHeight),
-            enabled = enabled,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
-            content = content,
+        MaodouButtonStyle.Tonal -> ButtonDefaults.filledTonalButtonColors(
+            containerColor = scheme.secondaryContainer,
+            contentColor = scheme.onSecondaryContainer,
         )
-        MaodouButtonStyle.Outlined -> OutlinedButton(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minHeight = minHeight),
-            enabled = enabled,
-            shape = shape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-            content = content,
+        MaodouButtonStyle.Outlined -> ButtonDefaults.outlinedButtonColors(
+            contentColor = scheme.onSurface,
         )
-        MaodouButtonStyle.Text -> TextButton(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minHeight = minHeight),
-            enabled = enabled,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.textButtonColors(
-                contentColor = MaterialTheme.colorScheme.primary,
-            ),
-            content = content,
+        MaodouButtonStyle.Text -> ButtonDefaults.textButtonColors(
+            contentColor = scheme.primary,
         )
-        MaodouButtonStyle.Destructive -> Button(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minHeight = minHeight),
-            enabled = enabled,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-            content = content,
+        MaodouButtonStyle.Destructive -> ButtonDefaults.buttonColors(
+            containerColor = scheme.error,
+            contentColor = scheme.onError,
         )
+    }
+    val border = if (style == MaodouButtonStyle.Outlined) {
+        BorderStroke(1.dp, scheme.outlineVariant)
+    } else {
+        null
+    }
+    // ButtonColors.containerColor(enabled) 在 1.4 是 internal，但实现就是这三行。
+    val containerColor = if (enabled) colors.containerColor else colors.disabledContainerColor
+    val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+    val interactionSource = remember { MutableInteractionSource() }
+    // M3 的 ProvideContentColorTextStyle 是「合并」不是「覆盖」：调用方 SetContent 里设的
+    // 颜色/字重必须留下，否则按钮文字会变样。
+    val textStyle = LocalTextStyle.current.merge(MaterialTheme.typography.labelLarge)
+
+    // 与 M3 的 TextButton → Button → Surface 链路逐像素等价（MaodouButtonRenderTest 守着），
+    // 但省掉了两层包装与一次 ProvideContentColorTextStyle：一个按钮从 10 个额外 scope 降到 4 个。
+    CompositionLocalProvider(
+        LocalContentColor provides contentColor,
+        LocalAbsoluteTonalElevation provides LocalAbsoluteTonalElevation.current,
+        LocalTextStyle provides textStyle,
+    ) {
+        Box(
+            modifier = modifier
+                .defaultMinSize(minHeight = MaodouDesign.Size.compactButtonHeight)
+                .semantics { role = Role.Button }
+                .minimumInteractiveComponentSize()
+                .then(if (border != null) Modifier.border(border, shape) else Modifier)
+                .background(color = containerColor, shape = shape)
+                .clip(shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(),
+                    enabled = enabled,
+                    onClick = onClick,
+                ),
+            propagateMinConstraints = true,
+        ) {
+            Row(
+                modifier = Modifier
+                    .defaultMinSize(
+                        minWidth = ButtonDefaults.MinWidth,
+                        minHeight = ButtonDefaults.MinHeight,
+                    )
+                    .padding(contentPadding),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
     }
 }
 
