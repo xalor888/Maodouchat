@@ -185,24 +185,53 @@ class ChatDetailRowSelectionRecompositionTest {
         )
     }
 
-    /** 对照组：正文内容变化必须看得见气泡重跑，证明计数器对气泡有分辨力。 */
+    /**
+     * 对照组：正文内容变化必须看得见气泡重跑，证明计数器对气泡有分辨力。
+     *
+     * 口径修正（第 11 轮）：原来这条断言拿「[ChatDetailRowCompositionBudgetTest.BUBBLE_CAP]
+     * 冷组合上限」当分母，但对照组量的是**已组合子树的重跑**，冷组合里那些只付一次的
+     * scope 本来就不在分母里——两者不是同一个量。第 11 轮拆掉行内 `AnimatedVisibility`
+     * 后，行外壳重跑少了它那 2 个 scope（16 → 14），旧断言（≥15）随之误报。
+     *
+     * 现在改成**同一个组合里自校准**：先量「切装饰」（同样的壳、同样的计数器），
+     * 再量「改正文」，要求正文重跑至少是装饰切换的 3 倍、且不低于 [BODY_RERUN_FLOOR]。
+     * 两个量在同一壳下测量，正文层的任何真实退化都还会被抓到。
+     */
     @Test
     fun contentChangeStillRerunsTheBubble() {
-        val enters = measure { holder ->
-            holder.value = rowState(message("改写后的正文，长度与原来接近，用来触发气泡文本重建。"))
+        val stableMessage = message()
+        val holder = mutableStateOf(rowState(stableMessage))
+        compose.setContent {
+            MaterialTheme { Row(state = holder.value) }
         }
-        RenderReport.record(
-            "row_content_change_control",
-            enters,
-            "scope_enters",
-            "jvm-robolectric",
-            "control: message content change must rerun bubble subtree",
-        )
-        assertTrue(
-            "正文变化只进入 $enters 个 scope，低于气泡冷组合量 " +
-                "${ChatDetailRowCompositionBudgetTest.BUBBLE_CAP}：计数器对气泡没有分辨力，门禁无效",
-            enters >= ChatDetailRowCompositionBudgetTest.BUBBLE_CAP,
-        )
+        compose.waitForIdle()
+        val counter = RecompositionCounter()
+        counter.attach(compose)
+        try {
+            counter.reset()
+            holder.value = rowState(stableMessage, selected = true)
+            compose.waitForIdle()
+            val decoration = counter.scopeEnters
+
+            counter.reset()
+            holder.value = rowState(message("改写后的正文，长度与原来接近，用来触发气泡文本重建。"))
+            compose.waitForIdle()
+            val enters = counter.scopeEnters
+
+            RenderReport.record(
+                "row_content_change_control",
+                enters,
+                "scope_enters",
+                "jvm-robolectric",
+                "control: message content change must rerun bubble subtree",
+            )
+            assertTrue(
+                "正文变化只进入 $enters 个 scope（同壳切装饰 $decoration）：计数器对气泡没有分辨力，门禁无效",
+                enters >= BODY_RERUN_FLOOR && enters >= decoration * 3,
+            )
+        } finally {
+            counter.close()
+        }
     }
 
     private val timelineCallbacks = ChatDetailTimelineCallbacks(
@@ -347,23 +376,34 @@ class ChatDetailRowSelectionRecompositionTest {
         private const val DEFAULT_CONTENT = "第 1 条消息，长度用来撑开气泡，模拟真实会话内容。"
 
         /**
-         * 单行：行外壳 + 装饰层 + 气泡分发壳。
+         * 单行：行外壳 + 装饰层。
          *
-         * 实测 7（改前 20）。正文层（TextBubble 及以下 16 scope）为 0，见类注释。
+         * 实测 4（第 8 轮改前 20；第 10 轮 7；第 11 轮拆掉 `AnimatedVisibility` 后 4——
+         * 原来那层 content lambda 的分发壳不再进入，正文层仍为 0 次）。
          */
-        const val DECORATION_CAP = 7
+        const val DECORATION_CAP = 4
 
         /**
          * 3 行 LazyColumn：把选中从一行移到另一行 —— 只有新旧两行重组。
          *
          * 第 9 轮实测 39（3 × 7 + 列表开销）；第 10 轮把选择集从 `inputs` 拆出、
-         * 行内按 id 建 derivedStateOf 后：3 行 13、8 行 16（都是「新旧两行 + 少量列表开销」，
-         * 不随可见行数增长），上限取 18。详见 `docs/render-performance.md` §11。
+         * 行内按 id 建 derivedStateOf 后：3 行 11、8 行 16（都是「新旧两行 + 少量列表开销」，
+         * 不随可见行数增长）；第 11 轮拆掉行内 `AnimatedVisibility` 后：3 行 7、8 行 12。
+         * 上限取两者中较大的 12。详见 `docs/render-performance.md` §11/§15。
          */
-        const val TIMELINE_DECORATION_CAP = 18
+        const val TIMELINE_DECORATION_CAP = 12
 
-        /** 3 行 LazyColumn：空选择集 → 选中一行，只有这一行重组。 */
-        const val TIMELINE_SINGLE_ROW_CAP = 8
+        /** 3 行 LazyColumn：空选择集 → 选中一行，只有这一行重组（第 11 轮实测 5，原 8）。 */
+        const val TIMELINE_SINGLE_ROW_CAP = 5
+
+        /**
+         * 正文变化时「行外壳 + 气泡子树重跑」的绝对下限（第 11 轮实测 14）。
+         *
+         * 第 11 轮之前这条控制组的门槛是 `BUBBLE_CAP = 15`（冷组合），但对照组量的是
+         * 重跑：拆掉 `AnimatedVisibility` 后行外壳少 2 个 scope，实测 14。留 2 的余量，
+         * 让正文层的小幅优化不必每轮改门禁；装饰切换（实测 4）仍是 3 倍以上的差距。
+         */
+        const val BODY_RERUN_FLOOR = 12
 
         @JvmStatic
         @AfterClass

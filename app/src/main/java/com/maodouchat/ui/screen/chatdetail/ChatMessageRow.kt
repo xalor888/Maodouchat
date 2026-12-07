@@ -1,11 +1,8 @@
 package com.maodouchat.ui.screen.chatdetail
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -33,11 +30,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -60,8 +59,8 @@ import com.maodouchat.ui.component.MessageBubble
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionTokens
-import com.maodouchat.ui.theme.listItemEnter
 import com.maodouchat.ui.theme.Primary
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -113,19 +112,28 @@ internal fun ChatMessageRow(
         label = "messageSearchHighlightScale"
     )
     val shouldAnimateEntry = motion.animationsEnabled && state.animateEntry
-    var visible by remember(message.id) { mutableStateOf(!shouldAnimateEntry) }
-    LaunchedEffect(message.id, shouldAnimateEntry) { visible = true }
-
-    // enter/exit 每次重组都新建（`slideInVertically` 的 offset lambda 每次都换身份），
-    // `AnimatedVisibility` 因此永远不能跳过：行内状态一变（选中/高亮）就把整棵子树
-    // 重新 invoke，气泡的跳过判定根本没机会生效。过渡只依赖动效设置，remember 住。
-    val enterTransition = remember(motion) {
-        motion.listItemEnter() +
-            scaleIn(tween(motion.duration(MotionTokens.Emphasized)), initialScale = 0.97f)
+    // 入场/删除动画不再走 `AnimatedVisibility`：它给每个可见行都付一份内部 scope
+    // （AnimatedEnterExitImpl 6 + Transition.animateTo 3），逐行滚动 20 行就是 +180。
+    // 改成两条 `Animatable`：只在真正要动的那一行启动，值全在绘制/测量阶段读，
+    // 组合期一次都不读，所以行内状态变化不会因为动画状态再触发重组。
+    val entryProgress = remember(message.id) { Animatable(if (shouldAnimateEntry) 0f else 1f) }
+    LaunchedEffect(message.id, shouldAnimateEntry) {
+        if (shouldAnimateEntry) {
+            entryProgress.animateTo(1f, tween(motion.duration(MotionTokens.Emphasized)))
+        } else {
+            entryProgress.snapTo(1f)
+        }
     }
-    val exitTransition = remember(motion) {
-        fadeOut(tween(motion.duration(MotionTokens.Fast))) +
-            shrinkVertically(tween(motion.duration(MotionTokens.Fast)))
+    // 删除/撤回：淡出 + 高度收缩（粒子动效在后面接棒）。0 = 正常，1 = 完全收起。
+    val removalProgress = remember(message.id) { Animatable(0f) }
+    LaunchedEffect(message.id, state.isAnimatingRemoval) {
+        if (!state.isAnimatingRemoval) {
+            removalProgress.snapTo(0f)
+        } else if (motion.animationsEnabled) {
+            removalProgress.animateTo(1f, tween(motion.duration(MotionTokens.Fast)))
+        } else {
+            removalProgress.snapTo(1f)
+        }
     }
     // 行内“装饰态”（选中 / 搜索高亮）之外的所有字段，先在这里取成局部量。
     // 原因：`AnimatedVisibility` 的 content lambda 只要有一个捕获值的身份变了，
@@ -156,11 +164,25 @@ internal fun ChatMessageRow(
     // `AnimatedVisibility` 每次选中都重新 invoke 整棵子树。
     val selectedDecoration = rememberUpdatedState(state.isSelected)
 
-    AnimatedVisibility(
-        visible = visible && !state.isAnimatingRemoval,
-        enter = enterTransition,
-        exit = exitTransition,
+    Box(
         modifier = modifier
+            .clipToBounds()
+            // 收缩在测量阶段读：只让本行重新测量，不重组，也不影响兄弟行的组合。
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val fraction = 1f - removalProgress.value
+                val height = (placeable.height * fraction).roundToInt().coerceIn(0, placeable.height)
+                layout(placeable.width, height) { placeable.place(0, 0) }
+            }
+            // 入场（淡入 + 上移 + 微缩放）与出场淡出都在绘制阶段读，零组合成本。
+            .graphicsLayer {
+                val enter = entryProgress.value
+                alpha = enter * (1f - removalProgress.value)
+                translationY = (1f - enter) * size.height / 8f
+                val scale = 0.97f + 0.03f * enter
+                scaleX = scale
+                scaleY = scale
+            }
     ) {
         if (message.type == MessageType.NUDGE) {
             MessageBubble(

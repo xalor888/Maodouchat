@@ -41,8 +41,11 @@ import org.robolectric.annotation.Config
  * |---|---|
  * | 裸 Text | 4 |
  * | MessageBubble | 15 |
- * | ChatMessageRow | 21 |
- * | ChatDetailTimelineItem（含 LazyColumn 容器） | 55 |
+ * | ChatMessageRow | 16 |
+ * | ChatDetailTimelineItem（含 LazyColumn 容器） | 34 |
+ *
+ * 第 11 轮把行内 `AnimatedVisibility`（6 个内部 scope + 3 个 `Transition.animateTo`）
+ * 换成两条 `Animatable`（值只在绘制/测量阶段读）后：46 → 34（行本体）、55 → 34（整行）。
  *
  * 只允许往下走。加一层包装/加一个动画都要在这里显式买单。
  */
@@ -215,8 +218,8 @@ class ChatDetailRowCompositionBudgetTest {
     companion object {
         const val BARE_TEXT_CAP = 4
         const val BUBBLE_CAP = 15
-        const val MESSAGE_ROW_CAP = 21
-        const val TIMELINE_ITEM_CAP = 55
+        const val MESSAGE_ROW_CAP = 16
+        const val TIMELINE_ITEM_CAP = 34
 
         @JvmStatic
         @AfterClass
