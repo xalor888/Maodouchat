@@ -466,7 +466,9 @@ class ClientArchitectureTest {
         // 历史注释 KDoc（209 → 194），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 58,
         // 2026-11-30：MD3 换血新增 GlassPrimitives（玻璃 primitive 簇）进入前 20——按实测值纳管。
-        "com/maodouchat/ui/theme/GlassPrimitives.kt" to 514,
+        // 2026-12-07：删掉零调用点的 GlassCapsule（58 行，含 indication=null 死点击分支）→ 456，
+        // 上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/theme/GlassPrimitives.kt" to 452,
         // G358：SettingsViewModel 拆分后窗口前移——SettingsGeneral 进入前 20，按实测值纳管。
         // 2026-10-08：行组件簇搬出同包 GeneralSettingsRows.kt（873 → 342 纯搬移；
         // 修 CI 时补 setValue import 并清掉 18 个闲置 import → 324；
@@ -790,7 +792,8 @@ class ClientArchitectureTest {
             "com/maodouchat/ui/screen/chatdetail/ChatDetailAiGeneration.kt" to 312,
                 "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 58,
             // 2026-11-30：MD3 换血新增 GlassPrimitives 进入前 20——按实测值纳管（两份 map 一起加）。
-            "com/maodouchat/ui/theme/GlassPrimitives.kt" to 514,
+            // 2026-12-07：GlassCapsule 死代码删除后收紧（两份 map 一起改）。
+            "com/maodouchat/ui/theme/GlassPrimitives.kt" to 452,
             // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
             "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 278,
             // 2026-10-17：群编辑/邀请二维码两个纯委托抽出 GroupDetailScreenDelegates（671 → 655 纯搬移），上限同步收紧（两份 map 一起改）。
@@ -1914,6 +1917,8 @@ class ClientArchitectureTest {
             "server/src/test/kotlin/com/maodouchat/server/messaging/MessagingInvariantTraceabilityTest.kt",
             // 第五份拷贝，本身不是门禁（G167b/G216b 的零引用棘轮），但受 copy-consistency 管辖
             "app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt",
+            // 2026-12-07：GlassCapsule 死代码门禁（源码文本断言），同样复用同一份 stripComments。
+            "app/src/test/java/com/maodouchat/regression/GlassCapsuleDeadCodeTest.kt",
         )
         val actual = mutableSetOf<String>()
         // app 侧与 server 侧分两个根扫——server/ 是独立 Gradle 构建

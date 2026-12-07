@@ -4,8 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -46,14 +44,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -155,64 +151,6 @@ fun GlassSurface(
     }
 }
 
-/**
- * Reusable Kyant backdrop 2.0 glass capsule for pills, search bars, and compact floating actions.
- */
-@Composable
-fun GlassCapsule(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    height: Dp = MaodouDesign.Size.capsuleHeight,
-    color: Color = defaultGlassSurfaceColor(),
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    borderColor: Color? = defaultGlassBorderColor(),
-    blurRadius: Dp = 8.dp,
-    lensHeight: Dp = 10.dp,
-    lensAmount: Dp = 20.dp,
-    contentPadding: PaddingValues = PaddingValues(
-        horizontal = MaodouDesign.Spacing.lg,
-        vertical = MaodouDesign.Spacing.sm,
-    ),
-    content: @Composable RowScope.() -> Unit,
-) {
-    val shape = MaodouDesign.DesignShapes.capsule
-    val clickModifier = if (onClick != null) {
-        Modifier
-            .clip(shape)
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-    } else {
-        Modifier.clip(shape)
-    }
-
-    GlassSurface(
-        modifier = modifier
-            .defaultMinSize(minHeight = height)
-            .then(clickModifier),
-        shape = shape,
-        color = color,
-        contentColor = contentColor,
-        borderColor = borderColor,
-        blurRadius = blurRadius,
-        lensHeight = lensHeight,
-        lensAmount = lensAmount,
-    ) {
-        Row(
-            modifier = Modifier
-                .defaultMinSize(minHeight = height)
-                .padding(contentPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            content = content,
-        )
-    }
-}
 
 /**
  * Collapsible MD3 + Kyant backdrop top bar supporting large display title with scroll collapse.
