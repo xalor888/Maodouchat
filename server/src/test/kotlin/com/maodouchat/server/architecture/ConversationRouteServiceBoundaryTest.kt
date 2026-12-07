@@ -30,7 +30,7 @@ class ConversationRouteServiceBoundaryTest {
         )
         val offenders = mutableListOf<String>()
         files.forEach { name ->
-            val code = stripComments(locate("src/main/kotlin/com/maodouchat/server/plugins/$name").readText())
+            val code = locate("src/main/kotlin/com/maodouchat/server/plugins/$name").readText()
             val hits = REPOSITORY_PACKAGE_REFERENCE.findAll(code).count()
             if (hits > 0) offenders += "$name ($hits)"
         }
@@ -43,9 +43,7 @@ class ConversationRouteServiceBoundaryTest {
 
     @Test
     fun `query service owns the participant-gated read model`() {
-        val code = stripComments(
-            locate("src/main/kotlin/com/maodouchat/server/service/ConversationQueryService.kt").readText()
-        )
+        val code = locate("src/main/kotlin/com/maodouchat/server/service/ConversationQueryService.kt").readText()
         listOf("listForUser", "getById", "getForParticipant").forEach { name ->
             assertTrue(
                 Regex("fun $name\\(").containsMatchIn(code),
@@ -64,37 +62,6 @@ class ConversationRouteServiceBoundaryTest {
         fail("找不到源码文件 $relative（从 user.dir=${System.getProperty("user.dir")} 向上查找均失败）")
     }
 
-    /** 与 ServerArchitectureTest 同口径：剥掉注释，避免注释里的引用误判。 */
-    private fun stripComments(text: String): String {
-        val out = StringBuilder(text.length)
-        var state = 0
-        var i = 0
-        while (i < text.length) {
-            val c = text[i]
-            val n = if (i + 1 < text.length) text[i + 1] else ' '
-            when (state) {
-                0 -> when {
-                    c == '/' && n == '/' -> { state = 1; i++ }
-                    c == '/' && n == '*' -> { state = 2; i++ }
-                    c == '"' -> { state = 3; out.append(c) }
-                    c == '\'' -> { state = 4; out.append(c) }
-                    else -> out.append(c)
-                }
-                1 -> if (c == '\n') { state = 0; out.append(c) }
-                2 -> if (c == '*' && n == '/') { state = 0; i++ }
-                3 -> {
-                    out.append(c)
-                    if (c == '\\') { out.append(n); i++ } else if (c == '"') state = 0
-                }
-                4 -> {
-                    out.append(c)
-                    if (c == '\\') { out.append(n); i++ } else if (c == '\'') state = 0
-                }
-            }
-            i++
-        }
-        return out.toString()
-    }
 
     private companion object {
         /** `repository/` 包引用（import 或全限定名），排除跨切面的 `UserRepository` 封禁门卫。 */

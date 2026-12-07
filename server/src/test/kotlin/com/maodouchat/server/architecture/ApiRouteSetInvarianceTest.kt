@@ -41,7 +41,7 @@ class ApiRouteSetInvarianceTest {
         root.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .forEach { file ->
-                ROUTE_DECLARATION.findAll(stripComments(file.readText())).forEach { match ->
+                ROUTE_DECLARATION.findAll(file.readText()).forEach { match ->
                     val path = match.groupValues[2]
                     if (path.startsWith("/api")) {
                         routes += "${match.groupValues[1].uppercase()} $path"
@@ -62,37 +62,6 @@ class ApiRouteSetInvarianceTest {
         fail("找不到目录 $relative（从 user.dir=${System.getProperty("user.dir")} 向上查找均失败）")
     }
 
-    /** 与 ServerArchitectureTest 同口径：剥掉注释，避免注释里的示例路径误判。 */
-    private fun stripComments(text: String): String {
-        val out = StringBuilder(text.length)
-        var state = 0
-        var i = 0
-        while (i < text.length) {
-            val c = text[i]
-            val n = if (i + 1 < text.length) text[i + 1] else ' '
-            when (state) {
-                0 -> when {
-                    c == '/' && n == '/' -> { state = 1; i++ }
-                    c == '/' && n == '*' -> { state = 2; i++ }
-                    c == '"' -> { state = 3; out.append(c) }
-                    c == '\'' -> { state = 4; out.append(c) }
-                    else -> out.append(c)
-                }
-                1 -> if (c == '\n') { state = 0; out.append(c) }
-                2 -> if (c == '*' && n == '/') { state = 0; i++ }
-                3 -> {
-                    out.append(c)
-                    if (c == '\\') { out.append(n); i++ } else if (c == '"') state = 0
-                }
-                4 -> {
-                    out.append(c)
-                    if (c == '\\') { out.append(n); i++ } else if (c == '\'') state = 0
-                }
-            }
-            i++
-        }
-        return out.toString()
-    }
 
     private companion object {
         /** 与 `grep -roE '(get|post|put|delete|patch|head|options)\s*\("…"'` 等价的文本口径。 */
