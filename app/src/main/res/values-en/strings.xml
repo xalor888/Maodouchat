@@ -1872,6 +1872,17 @@
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>
     <string name="ai_copied">Copied to clipboard</string>
+    <string name="ai_more_actions">More actions</string>
+    <string name="ai_export_conversation">Export chat</string>
+    <string name="ai_export_chooser">Export chat</string>
+    <string name="ai_export_user_label">Me</string>
+    <string name="ai_export_assistant_label">Assistant</string>
+    <string name="ai_export_empty">Nothing to export</string>
+    <string name="ai_clear_history">Clear history</string>
+    <string name="ai_clear_history_title">Clear this chat?</string>
+    <string name="ai_clear_history_body">Deletes every message stored on this device. The chat itself stays.</string>
+    <string name="ai_clear_history_done">Chat cleared</string>
+    <string name="ai_clear_history_busy">Wait for the current reply before clearing</string>
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>
     <string name="ai_tool_internal">internal command</string>

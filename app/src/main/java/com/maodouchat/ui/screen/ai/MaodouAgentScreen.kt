@@ -1,5 +1,7 @@
 package com.maodouchat.ui.screen.ai
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,15 +18,25 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentHistoryEditor
 import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.core.model.BallState
+import com.maodouchat.domain.messaging.AgentConversationExportPolicy
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
@@ -38,6 +50,30 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
     val listState = rememberLazyListState()
+    var confirmClear by remember { mutableStateOf(false) }
+    val clearDoneMessage = stringResource(R.string.ai_clear_history_done)
+    val clearBusyMessage = stringResource(R.string.ai_clear_history_busy)
+    val exportEmptyMessage = stringResource(R.string.ai_export_empty)
+    val exportChooserTitle = stringResource(R.string.ai_export_chooser)
+    val exportUserLabel = stringResource(R.string.ai_export_user_label)
+    val exportAssistantLabel = stringResource(R.string.ai_export_assistant_label)
+
+    fun exportConversation() {
+        val text = AgentConversationExportPolicy.toMarkdown(
+            messages.toList(),
+            userLabel = exportUserLabel,
+            assistantLabel = exportAssistantLabel
+        )
+        if (text.isBlank()) {
+            Toast.makeText(context, exportEmptyMessage, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(Intent.createChooser(send, exportChooserTitle))
+    }
     LaunchedEffect(messages.size, streamingText) {
         val total = messages.size + if (streamingText.isNotBlank()) 1 else 0
         if (total > 0) listState.animateScrollToItem(total - 1)
@@ -50,7 +86,13 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             .imePadding()
             .navigationBarsPadding()
     ) {
-        AgentTopBar(running = running, onBack = onBack)
+        AgentTopBar(
+            running = running,
+            onBack = onBack,
+            canClearHistory = messages.isNotEmpty() && !running && pending == null,
+            onClearHistory = { confirmClear = true },
+            onExport = { exportConversation() }
+        )
 
         Box(
             modifier = Modifier
@@ -116,6 +158,36 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             running = running,
             hasPending = pending != null,
             onSend = { MaodouAgentService.send(context, it) }, onStop = { MaodouAgentService.cancelTurn() },
+        )
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.ai_clear_history_title)) },
+            text = { Text(stringResource(R.string.ai_clear_history_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClear = false
+                        if (MaodouAgentHistoryEditor.clear(context)) {
+                            Toast.makeText(context, clearDoneMessage, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, clearBusyMessage, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.ai_clear_history),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
         )
     }
 }
