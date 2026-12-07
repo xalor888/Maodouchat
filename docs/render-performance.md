@@ -1,4 +1,4 @@
-# 渲染性能基线（Ralph 循环第 2 轮）
+# 渲染性能基线（Ralph 循环，持续追加）
 
 工作分支：`xalor888/md-render-loop`（PR #2430）。本文件只记录**实测**数字，
 没有实测的一律标「未落地」并写原因。
@@ -472,3 +472,133 @@ alpha 30 次」复刻帧写入）：
 
 结论：**组合体里读 `derivedStateOf` 的路径已经清零**；`ChatDetailScrollState` 是最后一处
 （第 4/5 轮记为「需单独一轮」的那处）。
+
+## 8. 第 7 轮：可执行回归基线 + 底栏/pager 两处下沉 + 光标设备目检
+
+### 8.1 一条命令的基线（`scripts/measure-render.sh`）
+
+```sh
+./scripts/measure-render.sh --device emulator-5556 --device-tests
+```
+
+- JVM 部分（GPU 无关）：`RenderBaselineReportTest` / `BottomNavSwitchRecompositionTest` /
+  `TabPagerPrecomposeTest`，数字写 `app/build/reports/render/jvm-baseline.tsv`。
+- 设备部分：`am start -W` ×5 取中位 + `RenderFirstFrameDeviceTest`（首帧墙钟 + FrameMetrics）
+  + `RenderScrollJankDeviceTest`（手势期间的帧耗时）+ `StreamingCursorDeviceTest`（像素差），
+  数字写 App 外部目录 `device-baseline.tsv` 后由脚本拉回。
+- 合并结果打印到 stdout，并写 `build/reports/render/report.md`。
+
+脚本默认拒绝 `68d27120`（真机）与 `emulator-5558`（共享实例），必须显式 `--device` 指定。
+
+### 8.2 第 7 轮基线（`emulator-5556` Metal，60Hz，debug APK，2026-12-07）
+
+设备口径：冷启动 5 次取中位；首帧 = `setContent → waitForIdle` 墙钟 + 首帧
+`FrameMetrics.TOTAL_DURATION`；滚动 = 两次全屏上滑（约 20 行）期间的帧耗时，预热 1s 后采样。
+
+| 指标 | 值 | 方式 |
+|---|---|---|
+| 冷启动（5 次中位） | **956 ms**（本轮四次测量 948–2442，见 8.5） | `am start -W` |
+| 会话列表首帧 | 114 ms 墙钟 / 88.9 ms GPU（同日波动 89–134） | device |
+| 会话列表滚动 20 行 | P50 **17.4 ms** / P90 **23.1 ms** / P99 117.0 ms；>33ms 帧 11.1% | device |
+| 会话列表滚动 20 行重组 | **524** scope / 20 组合 | JVM |
+| 聊天详情打开 50 条首帧 | 217 ms 墙钟 / 117.0 ms GPU（同日波动 117–134） | device |
+| 聊天详情滚动 20 行 | P50 **17.3 ms** / P90 **69.2 ms** / P99 100.3 ms；>33ms 帧 16.7% | device |
+| 聊天详情滚动 20 行重组 | **650** scope / 20 组合 | JVM |
+| 输入框每字符重组 | **14.2** scope（5 字符 71 次） | JVM |
+| 对照：裸 `BasicTextField` | 55 scope / 5 字符（地板 11/字符） | JVM |
+| 切底部 tab（底栏 + 整页） | **157** scope（改前 262） | JVM |
+| 切底部 tab（仅底栏） | **21** scope（改前 126） | JVM |
+| 打开设置页首帧 | 180 ms 墙钟 / 117.0 ms GPU（同日波动 117–151） | device |
+| pager 首帧组合（预组合 3 页窗口） | 718 scope / 29 组合 | JVM |
+| pager 首帧组合（预组合 1 页窗口） | **364** scope / 15 组合 | JVM |
+| 流式光标两帧像素差 | 348 px，包围盒 **5 × 57 px** | device |
+
+读数怎么解读（不夸大）：
+
+- 本机 60Hz 模拟器的帧 `TOTAL_DURATION` P50 本身就在 17–21 ms（合成器固定晚一个 vsync），
+  用 16.67 ms 判 jank 会把每一帧都算掉帧；表里用 **>33ms（两个 vsync）** 作为掉帧代理。
+- 聊天详情的 P90（67.2 ms）明显高于会话列表（21.7 ms），是本轮表里最差的滚动项；
+  但采样只有 24 帧，单次 P90 的置信度有限，作为回归只看「同机同口径的趋势」。
+- 首帧墙钟受测试进程类加载影响；`RenderFirstFrameDeviceTest` 有独立的 `t00_warmup`
+  先付掉进程冷启动成本，表里是预热后的数字。
+
+### 8.3 修复一：底栏选中色不再逐帧重组（commit 见 PR）
+
+**问题**：`AnimatedBottomNav` / `LiquidBottomTabs` 把 `animateColorAsState` 的值在组合体里读
+（图标 tint、标签 color）。弹簧每推进一帧就重组一次导航项：只切底栏（内容页为空）实测
+**126 次 scope 进入 / 8 次组合**，贴底路径更差（274 / 20）。
+
+**修法**：选中色瞬切（与 Telegram 底栏一致），删除 4 个 tab 的颜色补间。
+
+`BottomNavSwitchRecompositionTest`（Robolectric，动画开启）：
+
+| 路径 | 改前 | 改后 |
+|---|---|---|
+| 贴底底栏切 tab | enters **274** / compositions 20 | enters **22** / compositions 2 |
+| 玻璃底栏兜底路径切 tab | enters **126** / compositions 8 | enters **21** / compositions 1 |
+| 底栏 + 整页切换（报告口径） | 262 | **157** |
+
+静态外观不变（同一目标色，仅去掉过渡），这也让底栏与 Telegram 的瞬切手感一致。
+
+### 8.4 修复二：主 pager 只预组合相邻 1 页（commit 见 PR）
+
+**问题**：`HorizontalPager(beyondViewportPageCount = 3)` 在 4 个 tab 的场景下等于**首帧组合
+全部 4 页**。仓里 4 个 tab 都是完整页面（会话列表 / 联系人 / 发现 / 设置）。
+
+**修法**：窗口收到 1（`MainTabPagerPolicy.BEYOND_VIEWPORT_PAGES`），相邻页仍预组合，
+远处 tab 滑入视口时按需组合；`TabPagerPrecomposeTest.farTabComposesOnDemandWhenScrolledIntoView`
+钉住「滑到第 4 页必须组合出来」。
+
+| 指标（4 页 × 20 行 harness） | 预组合 3 | 预组合 1 |
+|---|---|---|
+| 首帧 scope 进入 | **718** | **364**（−49%） |
+| 首帧组合次数 | 29 | 15 |
+
+设备冷启动 A/B（交替安装，5 次中位）：`am start -W` 2442 → 1882 ms；`StartupTracer.firstFrame`
+1520 → 1346 ms。**但这组数字不作为收益证据**：本轮同一构建在一天内的冷启动中位从
+962 ms 波动到 2442 ms（见 8.5），ART/JIT 与宿主负载完全盖过了改动量。主证据是上面
+GPU 无关的组合量 −49%，设备数字只说明「没有变慢」。
+
+### 8.5 冷启动在本机为什么只能当参考
+
+同一台 `emulator-5556`、同一个 APK，本轮先后测到：
+
+| 时间点 | 5 次中位 |
+|---|---|
+| 刚装完、会话过期弹窗 | 2286 ms |
+| 第一轮 A/B（FIX） | 1882 ms |
+| 第一轮 A/B（BASE） | 2442 ms |
+| 脚本全流程（已多次启动） | **962 ms** |
+
+debug 包的 ART profile / JIT 状态、宿主负载、弹窗与网络超时都会改变结果。**回归门禁用
+JVM 组合计数，不用冷启动毫秒**；冷启动只记录，不设阈值。
+
+### 8.6 流式光标的设备目检（第 6 轮欠账，已补）
+
+`StreamingCursorDeviceTest` 在真实 RenderThread 上渲染 `AgentStreamingBubble`，关掉自动时钟，
+分别截取光标最暗（t=0）与最亮（t=600ms）两帧，逐像素比较：
+
+| 项 | 实测 |
+|---|---|
+| 差异像素 | 348 px |
+| 差异包围盒 | x 668–673、y 74–131（**5 × 57 px**） |
+| 文本其他区域 | **逐像素完全相同** |
+
+5 px 正好是 `2dp` 光标在 420dpi 下的宽度。结合第 6 轮的 `AgentStreamingCursorDrawTest`
+（30 次 alpha 写入 scope 进入 = 0），结论成立：**光标闪烁只重画光标列，不重建文本、不重排整行**。
+
+截图：`docs/screenshots/render-r7/streaming-cursor-dim.png` 与
+`streaming-cursor-bright.png`。
+
+### 8.7 本轮没做的事（如实记录）
+
+- **聊天详情首帧 / 滚动 P90 没有安全修法**：逐行成本来自一行里的头像、发送者名、气泡文本
+  排版、时间/状态/已读/响应等真实子组件（滚动 20 行 650 个 scope ≈ 32.5/行），不是某一处
+  重复读状态；要降只能改行结构，超出「一项一个 commit」的可验证范围。
+- **输入框 14.2/字符**：对照裸 `BasicTextField` 是 11/字符，差额主要是「上层 hoist 的 value
+  状态也会重组一次」这一 Compose 语义，不是外壳读值；尝试把外壳的读点收进子组件后
+  实测 71→70，无收益，已回退。
+- **滑动回复的逐帧重组**：静态审计显示 `displayedSwipeOffset` 在组合期被读，但
+  Robolectric 的手势注入把整段拖动压进一帧（实测只有 1 次组合），**无法在 JVM 得到可信 RED**；
+  本轮不改，记为「需设备侧计数器才能验收」。
+- 底栏同款问题还在 `NavigationRailBar`（宽屏）与 `CapsuleTabBar`：不在本轮测的路径上，未动。
