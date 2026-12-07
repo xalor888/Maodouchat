@@ -1,7 +1,5 @@
 package com.maodouchat.ui.component
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -127,18 +125,10 @@ fun AnimatedBottomNav(
                     // 按压反馈：原来 indication = null 且无任何按压态，按下去界面毫无变化。
                     val tabInteraction = remember { MutableInteractionSource() }
 
-                    val iconTint by animateColorAsState(
-                        targetValue = if (isSelected) selectedTint else unselectedTint,
-                        animationSpec = if (motion.animationsEnabled) {
-                            spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
-                        } else {
-                            snap()
-                        },
-                        label = "navTint$index"
-                    )
+                    // 选中色瞬切，不做颜色补间：`animateColorAsState` 的值是在组合体里读的，
+                    // 弹簧每推进一帧都会重组整个导航项（实测只切底栏就有 126 次 scope 进入 /
+                    // 8 次组合）。Telegram 底栏的 tint 也是瞬切；这里对齐它。
+                    val iconTint = if (isSelected) selectedTint else unselectedTint
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
