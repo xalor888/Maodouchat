@@ -8,9 +8,8 @@ AiMcpCatalogParityTest 会重跑本脚本并断言产物与仓库里的文件逐
 
 用法：python3 scripts/gen-ai-mcp-catalog.py [--check]
 """
-import glob
+import os
 import re
-import subprocess
 import sys
 
 REPO = __file__.rsplit("/scripts/", 1)[0]
@@ -86,9 +85,17 @@ def parse_params(raw):
 
 
 def load_tools():
-    files = subprocess.check_output(
-        ["rg", "-l", r"= ToolSpec\(", f"{REPO}/domain/messaging/src/main/kotlin"]
-    ).decode().split()
+    # 只用标准库：CI 镜像里没有 rg，早先依赖它会让 --check 直接崩掉。
+    root = os.path.join(REPO, "domain", "messaging", "src", "main", "kotlin")
+    files = []
+    for dirpath, _, filenames in os.walk(root):
+        for name in filenames:
+            if not name.endswith(".kt"):
+                continue
+            path = os.path.join(dirpath, name)
+            with open(path, encoding="utf-8") as handle:
+                if "= ToolSpec(" in handle.read():
+                    files.append(path)
     src = "\n".join(open(f, encoding="utf-8").read() for f in sorted(files))
     by_var = {}
     for m in re.finditer(r"val (\w+) = ToolSpec\(", src):
@@ -163,7 +170,7 @@ def main():
     rendered = render(load_tools())
     check = "--check" in sys.argv
     if check:
-        current = open(OUT, encoding="utf-8").read() if glob.os.path.exists(OUT) else ""
+        current = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
         if current != rendered:
             print("AiMcpToolCatalog.kt 与工具目录不一致，请重跑本脚本", file=sys.stderr)
             return 1
