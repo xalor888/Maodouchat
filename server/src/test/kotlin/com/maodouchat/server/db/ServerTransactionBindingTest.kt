@@ -68,7 +68,7 @@ class ServerTransactionBindingTest {
             .filter { it.isFile && it.name.endsWith(".kt") }
             .filter { file ->
                 file.readLines().withIndex().any { (index, line) ->
-                    line.contains("newSuspendedTransaction(Dispatchers.IO") &&
+                    line.contains("newSuspendedTransaction(") &&
                         !line.contains("db =") &&
                         !line.trimStart().startsWith("*") // KDoc 里的反例说明
                 }

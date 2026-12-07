@@ -6,7 +6,6 @@ import com.maodouchat.server.db.Chats
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
 import kotlinx.coroutines.Dispatchers
-import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
 /** 群主解散群聊：权限校验 + 整会话级联删除，返回事务外清理磁盘与实时广播所需快照。 */
 sealed interface DissolveGroupOutcome {
