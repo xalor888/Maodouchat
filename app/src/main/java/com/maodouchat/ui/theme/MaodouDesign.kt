@@ -213,6 +213,8 @@ object MaodouDesign {
         val progressRing: Dp = 32.dp
         /** 240dp 主题预览气泡最大宽：主题工作台收发气泡预览与水印取证图上限。来源：ui/screen/settings 3 处 max 尺寸。 */
         val themeBubbleMaxWidth: Dp = 240.dp
+        /** 240dp 语音气泡固定宽：TG 式语音条容器宽（MediaVoiceBubble 迁移前的一次性字面量）。 */
+        val voiceBubbleWidth: Dp = 240.dp
         /** 310dp AI 消息气泡最大宽度：助手/用户流式与已完成气泡共用。来源：ui/screen/ai 2 处 widthIn。 */
         val agentMessageMaxWidth: Dp = 310.dp
         /** 15dp 紧凑任务图标：AI 任务行的人物与时间图标。来源：chatdetail 2 处 .size(15.dp)。 */

@@ -148,7 +148,7 @@ internal fun VoiceBubble(
         }
 
         Column(horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start) {
-            Box(modifier = rememberVoiceBubbleSurface(isOwnMessage, palette, onBoundsMeasured)) {
+            Box(modifier = Modifier.rememberVoiceBubbleSurface(isOwnMessage, palette, onBoundsMeasured)) {
                 Column {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

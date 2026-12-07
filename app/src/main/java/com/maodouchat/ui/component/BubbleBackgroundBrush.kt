@@ -39,16 +39,16 @@ internal fun rememberBubbleBackgroundBrush(isOwnMessage: Boolean, palette: ChatP
  * 形状与画笔都在这里按输入缓存，重组时只重建 Modifier 链本身。
  */
 @Composable
-internal fun rememberVoiceBubbleSurface(
+internal fun Modifier.rememberVoiceBubbleSurface(
     isOwnMessage: Boolean,
     palette: ChatPalette,
     onBoundsMeasured: ((androidx.compose.ui.unit.IntOffset, androidx.compose.ui.unit.IntSize) -> Unit)?,
 ): androidx.compose.ui.Modifier {
     val shape = resolveBubbleShape(isOwnMessage, LocalBubbleGroupEdge.current)
     val brush = rememberBubbleBackgroundBrush(isOwnMessage, palette)
-    return androidx.compose.ui.Modifier
+    return this
         .captureBubbleBounds(onBoundsMeasured)
-        .width(240.dp)
+        .width(com.maodouchat.ui.theme.MaodouDesign.Size.voiceBubbleWidth)
         .background(brush, shape)
         .then(
             if (!isOwnMessage) {
