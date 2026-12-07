@@ -23,6 +23,19 @@ import kotlin.test.assertEquals
 class InitDatabaseConcurrencyTest {
 
     @Test
+    fun `initDatabase is idempotent on a clean H2 PostgreSQL database`() {
+        val url = "jdbc:h2:mem:init-idempotent-${Random.nextInt(1_000_000)};MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
+        org.jetbrains.exposed.sql.Database.connect(url, driver = "org.h2.Driver", user = "sa", password = "")
+
+        // 第二次、第三次对已建好的库再跑一遍，必须不抛异常（CI 偶发红在 initDatabase 的直接形态）。
+        repeat(3) { attempt ->
+            runCatching { initDatabase() }.onFailure {
+                throw AssertionError("第 ${attempt + 1} 次 initDatabase 失败：${it.message}", it)
+            }
+        }
+    }
+
+    @Test
     fun `concurrent initDatabase does not race on index creation`() {
         val url = "jdbc:h2:mem:init-concurrency-${Random.nextInt(1_000_000)};MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
         org.jetbrains.exposed.sql.Database.connect(url, driver = "org.h2.Driver", user = "sa", password = "")

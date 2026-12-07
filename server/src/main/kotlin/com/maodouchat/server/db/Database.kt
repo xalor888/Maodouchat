@@ -2,6 +2,8 @@ package com.maodouchat.server.db
 
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.TransactionManager
+import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.exceptions.ExposedSQLException
 import java.util.concurrent.locks.ReentrantLock
 
 /** 当前连接的数据库是否为 H2（测试常用）。H2 2.x 不支持 Exposed 单键 upsert 生成的 MERGE ... USING (VALUES)。 */
@@ -16,9 +18,23 @@ internal fun isH2Db(): Boolean =
  * only — baseline expand lives in migration v1 (`applyBaselineSchemaMigration`).
  */
 fun initDatabase() {
-    org.jetbrains.exposed.sql.transactions.transaction {
-        createSchemaTables()
+    // `createMissingTablesAndColumns` 的建表/建索引不是原子的（先查存在再建，详见 schemaInitLock）。
+    // 测试夹具这条路径在 CI 上偶发 `JdbcSQLSyntaxErrorException`、rerun 即过——是瞬时 DDL 竞态。
+    // 这里每次重试都开一个全新事务（失败的 DDL 可能已毒化当前事务），最多 3 次；仍失败才抛出，
+    // 并把 Exposed 实际执行的 SQL 带上，便于定位。生产启动走 runDatabaseMigrations()，不受影响。
+    var last: ExposedSQLException? = null
+    repeat(3) {
+        try {
+            transaction { createSchemaTables() }
+            return
+        } catch (e: ExposedSQLException) {
+            last = e
+        }
     }
+    throw IllegalStateException(
+        "initDatabase 建表在 3 次尝试后仍失败，最后一条 SQL：${last?.causedByQueries()?.lastOrNull()}",
+        last,
+    )
 }
 
 /**
