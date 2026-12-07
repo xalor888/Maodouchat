@@ -12,6 +12,14 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
 
+/** WS 会话复检结论：一次查询同时拿到「为什么失效」，不再补两次 SELECT。 */
+internal enum class WsSessionVerdict { ALLOWED, EXPIRED, ACCOUNT_DELETED, SUSPENDED, INVALID }
+
+internal data class WsSessionGuard(
+    val verdict: WsSessionVerdict,
+    val suspendedUntil: Long = 0L,
+)
+
 /**
  * access token 准入判定：一条 SQL 同时取用户状态与会话/吊销的 EXISTS 子查询。
  *
@@ -33,35 +41,89 @@ suspend fun AuthTokenRepository.isAccessTokenAllowed(
 ): Boolean {
     if (requireAuthSession && authSessionId.isNullOrBlank()) return false
     return serverTransaction {
-        val sessionActive = authSessionId?.takeIf { it.isNotBlank() }?.let { sessionId ->
-            Exists(
-                AuthSessions.selectAll().where {
-                    (AuthSessions.id eq sessionId) and
-                        (AuthSessions.userId eq userId) and
-                        AuthSessions.revokedAt.isNull()
-                }
-            )
-        }
-        val revoked = tokenId?.takeIf { it.isNotBlank() }?.let { id ->
-            Exists(RevokedAccessTokens.selectAll().where { RevokedAccessTokens.tokenId eq id })
-        }
-        val columns = buildList<Expression<*>>(3 + (if (sessionActive != null) 1 else 0) + (if (revoked != null) 1 else 0)) {
-            add(Users.accessTokenVersion)
-            add(Users.suspendedUntil)
-            add(Users.deletedAt)
-            sessionActive?.let(::add)
-            revoked?.let(::add)
-        }
-        val row = Users.select(columns)
-            .where { Users.id eq userId }
-            .firstOrNull()
-            ?: return@serverTransaction false
-        if (row[Users.deletedAt] != null) return@serverTransaction false
+        val row = loadSessionRow(userId, tokenId, authSessionId) ?: return@serverTransaction false
+        if (row.deletedAt != null) return@serverTransaction false
         // 封禁期内拒绝一切 access token（含封禁前签发、刷新竞态新发的）
-        if (row[Users.suspendedUntil] > System.currentTimeMillis()) return@serverTransaction false
-        if (row[Users.accessTokenVersion] != tokenVersion) return@serverTransaction false
-        if (sessionActive != null && !row[sessionActive]) return@serverTransaction false
-        if (revoked != null && row[revoked]) return@serverTransaction false
+        if (row.suspendedUntil > System.currentTimeMillis()) return@serverTransaction false
+        if (row.accessTokenVersion != tokenVersion) return@serverTransaction false
+        if (row.sessionActive == false) return@serverTransaction false
+        if (row.tokenRevoked == true) return@serverTransaction false
         true
     }
+}
+
+/**
+ * WS 空闲复检（watchdog）：原来 30 秒一轮 3 条 SELECT（token 准入 + 用户是否存在 + 封禁到期），
+ * 现在一条 Users 主键查询带 auth_sessions / revoked_access_tokens 两个 EXISTS 子查询，同时返回
+ * 失效原因。access token 已过期是纯内存比较，0 次查询。
+ *
+ * 关闭原因依赖 suspendedUntil 的**真实值**：只有 > now 才算封禁中。注意 `getSuspendedUntil`
+ * 会把过期值归一成 0，所以合并查询必须自己跟 now 比较，不能照抄「> 0 即封禁」。
+ */
+internal suspend fun AuthTokenRepository.checkWsSession(
+    userId: String,
+    tokenVersion: Long,
+    tokenId: String?,
+    authSessionId: String?,
+    accessExpiresAtMs: Long,
+    now: Long = System.currentTimeMillis(),
+): WsSessionGuard {
+    if (accessExpiresAtMs > 0L && accessExpiresAtMs <= now) {
+        return WsSessionGuard(WsSessionVerdict.EXPIRED)
+    }
+    if (authSessionId.isNullOrBlank()) return WsSessionGuard(WsSessionVerdict.INVALID)
+    return serverTransaction {
+        val row = loadSessionRow(userId, tokenId, authSessionId)
+            ?: return@serverTransaction WsSessionGuard(WsSessionVerdict.ACCOUNT_DELETED)
+        when {
+            row.deletedAt != null -> WsSessionGuard(WsSessionVerdict.ACCOUNT_DELETED)
+            row.suspendedUntil > now -> WsSessionGuard(WsSessionVerdict.SUSPENDED, row.suspendedUntil)
+            row.accessTokenVersion != tokenVersion -> WsSessionGuard(WsSessionVerdict.INVALID)
+            row.sessionActive == false -> WsSessionGuard(WsSessionVerdict.INVALID)
+            row.tokenRevoked == true -> WsSessionGuard(WsSessionVerdict.INVALID)
+            else -> WsSessionGuard(WsSessionVerdict.ALLOWED)
+        }
+    }
+}
+
+private class SessionRow(
+    val accessTokenVersion: Long,
+    val suspendedUntil: Long,
+    val deletedAt: Long?,
+    val sessionActive: Boolean?,
+    val tokenRevoked: Boolean?,
+)
+
+/** 一条 SELECT：用户状态 + 可选会话有效性与 token 吊销的 EXISTS 投影。 */
+private fun loadSessionRow(userId: String, tokenId: String?, authSessionId: String?): SessionRow? {
+    val sessionActive = authSessionId?.takeIf { it.isNotBlank() }?.let { sessionId ->
+        Exists(
+            AuthSessions.selectAll().where {
+                (AuthSessions.id eq sessionId) and
+                    (AuthSessions.userId eq userId) and
+                    AuthSessions.revokedAt.isNull()
+            }
+        )
+    }
+    val revoked = tokenId?.takeIf { it.isNotBlank() }?.let { id ->
+        Exists(RevokedAccessTokens.selectAll().where { RevokedAccessTokens.tokenId eq id })
+    }
+    val columns = buildList<Expression<*>>(3 + (if (sessionActive != null) 1 else 0) + (if (revoked != null) 1 else 0)) {
+        add(Users.accessTokenVersion)
+        add(Users.suspendedUntil)
+        add(Users.deletedAt)
+        sessionActive?.let(::add)
+        revoked?.let(::add)
+    }
+    val row = Users.select(columns)
+        .where { Users.id eq userId }
+        .firstOrNull()
+        ?: return null
+    return SessionRow(
+        accessTokenVersion = row[Users.accessTokenVersion],
+        suspendedUntil = row[Users.suspendedUntil],
+        deletedAt = row[Users.deletedAt],
+        sessionActive = sessionActive?.let { row[it] },
+        tokenRevoked = revoked?.let { row[it] },
+    )
 }
