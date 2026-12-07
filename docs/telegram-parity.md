@@ -12,6 +12,11 @@
 - **判定口径**：`一致`（量值相同）→ `轻微`（≤2dp / ≤1sp）→ `需调整`（几何错位或量值明显不同）→ `明显`（观感级差）→ `结构差异`（交互模型不同）→ `未对齐`（缺项）→ `未定位`（找不到可引用的行号）。
 - **Telegram 侧分档规则**：凡 Telegram 按屏幕尺寸分档的规格，本表给出「分档规则 + 阈值」，不只给一个数。
 
+> **第 14 轮（2026-12-08）复核结论**：表 1 的「Maodouchat 当前值」列写在 W25A 抽取时，之后 A/B/C 三组
+> 已分批落地（`#2341`、`#2349`、`#2371`、`#2376`、`#2422`、`#2423`）。因此该列多数已过期，
+> **实测现值以本文末尾「第 14 轮复核」一节为准**。复核同时发现 3 处「表与源码冲突」，
+> 已在同一节按 `文件:行号` 写明，后续排期不要按旧表改。
+
 ## 表 1：可量化规格对照
 
 ### A. 会话列表（`ui/screen/chatlist/**`）
@@ -196,6 +201,11 @@
 
 ## 下一轮（W25B）建议优先级
 
+> 第 14 轮复核：下列 1–9 中除第 4 项外均已落地（见下一节）；第 4 项与 TG 源码冲突
+> （默认布局的钉在时间戳左侧，不是行左侧），按 14.4 处理、不按本清单左移。
+> 第 10 项 `mochi-compose` 的来源问题也已用「设置页调用点显式覆盖 28/24」绕过。
+> 本清单保留为历史排期依据，不再作为待办。
+
 按「对 Telegram 同等水平」的可见影响排序，供协调者排期；本轮只记录，不改代码。
 
 1. 会话列表副标题 14sp → 16sp、标题 16sp → 17sp、时间戳 11sp → 12sp（表 1 A 组，3 处字号）。
@@ -208,3 +218,71 @@
 8. 设置行图标 18dp → 24dp、图标块 32dp → 28dp（TG:`ui/SettingsActivity.java:1174`、`:1194`）。
 9. 输入栏按钮容器 40dp → 44dp、图标 22dp → 26dp（TG:`ui/Components/ChatActivityEnterView.java:2755`）。
 10. 定位 `mochi-compose` 0.3.0 内的设置行字号 / 卡片圆角，纳入下一轮对齐。
+
+## 第 14 轮复核（2026-12-08）：A/B 已落地、3 处表/源码冲突
+
+### 14.1 复核方法
+
+- **TG 侧**：逐行回读 `reference/Telegram`。本版（v13.0.2）行号相对 W25A 抽取时已有 ±4 漂移，
+  所以每次先确认「那一行现在是不是那个值」，再比对。
+- **MD 侧**：读代码 + 设备实测。设备 `emulator-5556`（AVD `test` 的只读副本，Metal），
+  1080×2424 / 420dpi，debug APK；`px ÷ 2.625 = dp`。
+- **不按旧表的「建议」改**：三处冲突见 14.3–14.5。
+
+### 14.2 已落地（实测现值，后续直接引用这一节）
+
+| 组 | 元素 | 现值 | 落点 |
+| --- | --- | --- | --- |
+| A | 头像 | 56dp | `ui/screen/chatlist/ChatListComponents.kt` + `MaodouDesign.Size.chatListAvatar` |
+| A | 头像左边距 / 头像与文本间距 | 11dp / 16dp | `MaodouDesign.Spacing.chatRowStart`、`chatAvatarGap` |
+| A | 标题 / 副标题 / 时间戳 | 17sp / 16sp / 12sp | `ui/screen/chatlist/ChatListTypography.kt` |
+| A | 未读徽章 | 13sp Bold + 胶囊（`clip(DesignShapes.full)`） | `ChatListTimeHelpers.kt`、`ChatListBadgeStyle` |
+| A | 会话行高 | **74dp**（自然值 9 + 56 + 9，见 14.3） | `ChatListItemParityGeometryTest` 锚定 |
+| A | 左滑阈值 / 逃逸速度 | 行宽 45% / 3500 px·s⁻¹ | `ui/component/SwipeableChatItem.kt` |
+| A | 置顶钉尺寸 | **14dp**（本轮由 13dp 改，见 14.4） | `MaodouDesign.Size.chatListPinIcon` |
+| B | 气泡最大宽 | `min(父宽, 屏高) − 80dp` | `ui/component/TextBubbleHelpers.kt` |
+| B | 气泡圆角 / 贴近角 | 15dp / 3dp | `ui/theme/ThemeStyle.kt`、`bubbleShapeFor()` |
+| B | 气泡内时间戳 | 12sp | `ui/component/RichTextBubble.kt` |
+| B | 输入栏按钮 / 图标 | 44dp / 26dp | `MaodouDesign.Size.composerButton` / `composerIcon` |
+| B | 输入框高度 | 自然 44dp（24dp 行高 + 上下各 10dp）；下限本轮钉到 44dp | `ChatDetailComposerInput.kt` |
+| B | 日期分隔条 | 14sp Bold、最大宽 272dp | `ChatDetailDateSeparator.kt`、`Size.chatActionMaxWidth` |
+| B | 长按面板项高 | 48dp | `ChatDetailMessageActionsSheet.kt` |
+| C | 设置行高 | 50dp（设备实测 131px = 49.9dp） | `MaodouDesign.Size.listRowMinHeight` |
+| C | 设置行图标块 / 图标 | 28dp / 24dp（设备实测 74×73px = 28.2×27.8dp） | `SettingsScreenRows.kt` 调用点显式覆盖 |
+
+### 14.3 冲突一：行高「70dp」和头像「56dp」是两套 TG 布局，不能同时成立
+
+- TG 两行布局：`heightDefault = 70`（`ui/Cells/DialogCell.java:175`），头像 **52×52**、`avatarTop = dp(9)`
+  （`:2518`、`:2536`）→ 9 + 52 + 9 = 70。
+- TG 三行布局：`heightThreeLines = 76`（`:176`），头像 **56×56**、`avatarTop = dp(11)`（`:2495`、`:2513`）
+  → 11 + 56 + 9 = 76。
+- 旧表把「70dp 行高」与「56dp 头像」并列，数学上不成立（70 < 9 + 56 + 9）。
+- MD 现在 56dp 头像 + 上下 9dp = **74dp**，是 56dp 头像的自然值（表 2 已保留「副标题最多两行」的
+  三行布局取舍）。本轮不把行高改 70（要退回 52 头像），也不硬补 2dp 到 76。
+
+### 14.4 冲突二：置顶钉「行左侧 14dp」是拖拽/三行布局，默认布局在时间戳左侧
+
+- `pinLeft = 宽 − 图标宽 − dp(14)` 是 `DialogCell.java:2556-2560` 的拖拽排序绘制点；RTL 才取 `dp(14)`。
+- 默认两行布局的内联置顶钉画在时间带里：`canvas.translate(timeLeft, timeTop)` 之后
+  `canvas.translate(dp(20), 0)`，再用 `dialogs_pinnedDrawable2` 画在时间戳左侧
+  （`ui/Cells/DialogCell.java:4228-4258`）。
+- MD 现在就是「标题行右端、时间戳左侧」，与 TG 默认布局一致，**位置不改**；
+  只把尺寸从 13dp 改成 14dp：`msg_pin_mini` 的 mdpi 内在尺寸 14×14（hdpi 21 / xhdpi 28 / xxhdpi 42）。
+
+### 14.5 冲突三：设置「分组标题」组件在 MD 没有调用点
+
+- `SettingsSectionLabel`（`ui/screen/settings/SettingsChrome.kt`）与
+  `SecuritySectionLabel`（`ui/screen/settings/AccountSecurityDisplayRows.kt`）全仓库 **0 调用**。
+- 设置页实际用的是卡片分组（表 2「卡片式设置页」为有意差异），没有 TG 那种「列表外分组标题」。
+- 因此表 1 C 组的三行（14sp 加粗 / 40dp 容器 / 7dp 上边距）在 MD 没有对应渲染，
+  记「不适用（无分组标题）」，不按 HeaderCell 改字重。本轮曾按旧表改成 Bold，复核调用点后已回退。
+
+### 14.6 本轮改动（两个 commit）
+
+| 项 | 改前 | 改后 | 守卫 |
+| --- | --- | --- | --- |
+| 置顶钉尺寸 | 13dp（ink 28×30px @3x） | 14dp（ink 29×32px @3x） | `ChatListItemParityGeometryTest`「pinned icon … 14dp」；回退 13dp 时断言红 |
+| 输入框最小高 | 42dp（`capsuleHeight`；自然高本来就是 44dp） | 44dp | `ChatComposerInputGeometryTest`：渲染高 44dp + token 44dp；回退 42dp 时 token 断言红 |
+
+输入框这项目前**没有视觉差异**——自然高由 24dp 行高 + 上下各 10dp 得到，改的是失效下限，
+防止字号/内边距被收紧时塌回 42dp。像素对照与尺寸证据见 `docs/screenshots/render-r14/`。
