@@ -43,10 +43,20 @@ class ExplorePostCardBehaviorTest {
         commentCount = 2,
     )
 
-    private fun setCard(post: PostDto) {
+    private fun setCard(
+        post: PostDto,
+        onShare: () -> Unit = {},
+        onComment: () -> Unit = {},
+    ) {
         compose.setContent {
             MaterialTheme {
-                PostCard(post = post, onLike = {}, onComment = {}, onDelete = {})
+                PostCard(
+                    post = post,
+                    onLike = {},
+                    onComment = onComment,
+                    onDelete = {},
+                    onShare = onShare,
+                )
             }
         }
         compose.waitForIdle()
@@ -69,6 +79,23 @@ class ExplorePostCardBehaviorTest {
             "可见性文案不该再有独立节点",
             compose.onAllNodesWithText(visibility).fetchSemanticsNodes().isEmpty(),
         )
+    }
+
+    @Test
+    fun iconActionsStillFireAfterLeavingMaterialIconButton() {
+        // 第 12 轮：分享/复制/更多从 M3 IconButton 换成 Modifier.maodouIconButton（省 4 scope/个），
+        // 必须证明点击仍然到得了回调、复制仍然写进剪贴板。
+        var shared = false
+        setCard(post(), onShare = { shared = true })
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.chat_share)).performClick()
+        assertTrue("分享按钮点击没有触发回调", shared)
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.explore_copy_post)).performClick()
+        val clipboard = compose.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+            as android.content.ClipboardManager
+        val copied = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+        assertTrue("复制按钮没有写入正文：$copied", copied == post().content)
     }
 
     @Test

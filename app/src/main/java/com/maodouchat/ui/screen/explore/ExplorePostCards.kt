@@ -57,6 +57,7 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.component.mochi.maodouIconButton
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
@@ -265,7 +266,10 @@ internal fun PostCard(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onShare) {
+                Box(
+                    modifier = Modifier.maodouIconButton(onClick = onShare),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         Icons.Outlined.Share,
                         contentDescription = stringResource(R.string.chat_share),
@@ -273,13 +277,16 @@ internal fun PostCard(
                         modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                 }
-                IconButton(onClick = {
-                    val textToCopy = post.content.takeIf { it.isNotBlank() }
-                        ?: if (post.imageUrls.isNotEmpty()) ctx.getString(R.string.explore_post_copied_image) else return@IconButton
-                    val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("post", textToCopy))
-                    Toast.makeText(ctx, ctx.getString(R.string.explore_post_copied), Toast.LENGTH_SHORT).show()
-                }) {
+                Box(
+                    modifier = Modifier.maodouIconButton(onClick = {
+                        val textToCopy = post.content.takeIf { it.isNotBlank() }
+                            ?: if (post.imageUrls.isNotEmpty()) ctx.getString(R.string.explore_post_copied_image) else return@maodouIconButton
+                        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("post", textToCopy))
+                        Toast.makeText(ctx, ctx.getString(R.string.explore_post_copied), Toast.LENGTH_SHORT).show()
+                    }),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         Icons.Outlined.ContentCopy,
                         contentDescription = stringResource(R.string.explore_copy_post),

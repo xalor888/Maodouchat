@@ -142,6 +142,30 @@ fun MaodouButton(
     }
 }
 
+/**
+ * M3 `IconButton` 的 **Modifier** 版本：`IconButton` → private `IconButtonImpl` 两层包装
+ * 让一个图标按钮付 7 个额外 scope（`IconButton 9` vs 自绘 `5`），而它可见的东西只有
+ * 48dp 触控目标 + 40dp 圆形底座 + ripple。这里保留同样的尺寸/点击/语义，把
+ * `Icon(...)` 写在 `Box(contentAlignment = Center)` 里。
+ *
+ * 之所以是 `Modifier` 而不是 `@Composable MaodouIconButton`：多一层 composable 就多一个
+ * scope，等于把省下来的又还回去。
+ */
+fun Modifier.maodouIconButton(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+): Modifier = this
+    .minimumInteractiveComponentSize()
+    .size(MaodouDesign.Size.controlTile)
+    .clip(MaodouDesign.DesignShapes.capsule)
+    .clickable(
+        interactionSource = null,
+        indication = ripple(),
+        enabled = enabled,
+        role = Role.Button,
+        onClick = onClick,
+    )
+
 @Composable
 fun MaodouSwitch(
     checked: Boolean,
