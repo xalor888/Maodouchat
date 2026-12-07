@@ -1872,6 +1872,12 @@
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>
     <string name="ai_copied">Copied to clipboard</string>
+    <string name="ai_message_actions">Message actions</string>
+    <string name="ai_message_quote">Quote</string>
+    <string name="ai_message_regenerate">Regenerate</string>
+    <string name="ai_message_edit_resend">Edit and resend</string>
+    <string name="ai_message_editing">Editing this message</string>
+    <string name="ai_message_action_busy">Wait for the current reply before changing messages</string>
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>
     <string name="ai_tool_internal">internal command</string>

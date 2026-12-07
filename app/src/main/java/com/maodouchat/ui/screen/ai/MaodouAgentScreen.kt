@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.ai
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,11 +21,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.ai.agent.MaodouAgentTurnEditor
 import com.maodouchat.core.model.BallState
+import com.maodouchat.domain.messaging.AgentChatMessage
+import com.maodouchat.domain.messaging.AgentQuoteContextPolicy
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
@@ -38,6 +48,10 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
     val listState = rememberLazyListState()
+    var quoted by remember { mutableStateOf<AgentChatMessage?>(null) }
+    var editing by remember { mutableStateOf<AgentChatMessage?>(null) }
+    val actionBusyMessage = stringResource(R.string.ai_message_action_busy)
+    val actionsEnabled = !running && pending == null
     LaunchedEffect(messages.size, streamingText) {
         val total = messages.size + if (streamingText.isNotBlank()) 1 else 0
         if (total > 0) listState.animateScrollToItem(total - 1)
@@ -73,7 +87,23 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
                         if (message.role == "tool") {
                             AgentToolStatusCard(message)
                         } else {
-                            AgentMessageRow(message)
+                            AgentMessageRow(
+                                message = message,
+                                actionsEnabled = actionsEnabled,
+                                onQuote = {
+                                    editing = null
+                                    quoted = it
+                                },
+                                onRegenerate = {
+                                    if (!MaodouAgentTurnEditor.regenerate(context, it)) {
+                                        Toast.makeText(context, actionBusyMessage, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                onEditResend = {
+                                    quoted = null
+                                    editing = it
+                                }
+                            )
                         }
                     }
 
@@ -115,7 +145,25 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
         AgentInputBar(
             running = running,
             hasPending = pending != null,
-            onSend = { MaodouAgentService.send(context, it) }, onStop = { MaodouAgentService.cancelTurn() },
+            onSend = { text ->
+                val target = editing
+                if (target != null) {
+                    if (!MaodouAgentTurnEditor.editAndResend(context, target, text)) {
+                        Toast.makeText(context, actionBusyMessage, Toast.LENGTH_SHORT).show()
+                    }
+                    editing = null
+                } else {
+                    MaodouAgentService.send(context, AgentQuoteContextPolicy.compose(text, quoted))
+                    quoted = null
+                }
+            },
+            onStop = { MaodouAgentService.cancelTurn() },
+            quoted = quoted,
+            editing = editing != null,
+            prefill = editing?.content,
+            prefillKey = editing?.let { System.identityHashCode(it) } ?: 0,
+            onClearQuote = { quoted = null },
+            onCancelEditing = { editing = null }
         )
     }
 }

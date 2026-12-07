@@ -7,8 +7,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +28,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,13 +100,26 @@ internal fun AgentToolStatusCard(message: AgentChatMessage) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun AgentMessageRow(message: AgentChatMessage) {
+internal fun AgentMessageRow(
+    message: AgentChatMessage,
+    actionsEnabled: Boolean = true,
+    onQuote: (AgentChatMessage) -> Unit = {},
+    onRegenerate: (AgentChatMessage) -> Unit = {},
+    onEditResend: (AgentChatMessage) -> Unit = {}
+) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     // 在组合作用域里读资源：lint 的 LocalContextGetResourceValueCall 禁止在回调里 getString
     val copiedMessage = stringResource(R.string.ai_copied)
+    val actionsLabel = stringResource(R.string.ai_message_actions)
+    var menuOpen by remember { mutableStateOf(false) }
     val mine = message.role == "user"
+    val canQuote = message.content.isNotBlank()
+    val canRegenerate = actionsEnabled && message.role == "assistant"
+    val canEditResend = actionsEnabled && mine
+    val hasActions = canQuote || canRegenerate || canEditResend
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start
@@ -109,55 +129,98 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
             Spacer(Modifier.width(MaodouDesign.Spacing.sm))
         }
 
-        Surface(
-            shape = if (mine) {
-                RoundedCornerShape(MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.bubbleTail, MaodouDesign.Radius.pill)
-            } else {
-                RoundedCornerShape(MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.bubbleTail)
-            },
-            color = if (mine) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
-            },
-            tonalElevation = if (mine) MaodouDesign.Elevation.card else MaodouDesign.Elevation.subtle,
-            modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
-        ) {
-            Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
-                Text(
-                    text = message.content,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 22.sp
-                )
-
-                if (!mine && message.content.isNotBlank()) {
-                    Spacer(Modifier.height(MaodouDesign.Spacing.tight))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        // 图标 16dp 是视觉尺寸；触控目标必须 ≥48dp，所以外面包一层透明 48dp Box
-                        // （此前直接把 clickable 挂在 16dp 图标上，无障碍审计判过小）。
-                        Box(
-                            modifier = Modifier
-                                .size(MaodouDesign.Size.minTouchTarget)
-                                .clip(CircleShape)
-                                .linearPressEffect()
-                                .clickable {
-                                    clipboardManager.setText(AnnotatedString(message.content))
-                                    Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.ContentCopy,
-                                contentDescription = stringResource(R.string.common_copy),
-                                tint = LocalChatPalette.current.textHint,
-                                modifier = Modifier.size(MaodouDesign.Size.iconSmall)
+        Box {
+            Surface(
+                shape = if (mine) {
+                    RoundedCornerShape(MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.bubbleTail, MaodouDesign.Radius.pill)
+                } else {
+                    RoundedCornerShape(MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.pill, MaodouDesign.Radius.bubbleTail)
+                },
+                color = if (mine) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+                },
+                tonalElevation = if (mine) MaodouDesign.Elevation.card else MaodouDesign.Elevation.subtle,
+                modifier = Modifier
+                    .widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
+                    .then(
+                        if (hasActions) {
+                            Modifier.combinedClickable(
+                                onClick = {},
+                                onLongClickLabel = actionsLabel,
+                                onLongClick = { menuOpen = true }
                             )
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
+                    Text(
+                        text = message.content,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        lineHeight = 22.sp
+                    )
+
+                    if (!mine && message.content.isNotBlank()) {
+                        Spacer(Modifier.height(MaodouDesign.Spacing.tight))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            // 图标 16dp 是视觉尺寸；触控目标必须 ≥48dp，所以外面包一层透明 48dp Box
+                            // （此前直接把 clickable 挂在 16dp 图标上，无障碍审计判过小）。
+                            Box(
+                                modifier = Modifier
+                                    .size(MaodouDesign.Size.minTouchTarget)
+                                    .clip(CircleShape)
+                                    .linearPressEffect()
+                                    .clickable {
+                                        clipboardManager.setText(AnnotatedString(message.content))
+                                        Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Outlined.ContentCopy,
+                                    contentDescription = stringResource(R.string.common_copy),
+                                    tint = LocalChatPalette.current.textHint,
+                                    modifier = Modifier.size(MaodouDesign.Size.iconSmall)
+                                )
+                            }
                         }
                     }
+                }
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                if (canQuote) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_message_quote)) },
+                        onClick = {
+                            menuOpen = false
+                            onQuote(message)
+                        }
+                    )
+                }
+                if (canRegenerate) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_message_regenerate)) },
+                        onClick = {
+                            menuOpen = false
+                            onRegenerate(message)
+                        }
+                    )
+                }
+                if (canEditResend) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_message_edit_resend)) },
+                        onClick = {
+                            menuOpen = false
+                            onEditResend(message)
+                        }
+                    )
                 }
             }
         }
