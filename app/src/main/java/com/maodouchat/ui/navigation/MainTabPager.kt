@@ -31,6 +31,17 @@ import com.maodouchat.ui.theme.LocalMotionSettings
 import androidx.compose.runtime.saveable.SaveableStateHolder
 
 /**
+ * 主 pager 的预组合窗口。
+ *
+ * 4 个 tab 都是重页面（会话列表/联系人/发现/设置）。`beyondViewportPageCount = 3`
+ * 等于首帧就把 4 页全部组合，冷启动为三个不可见页面付全价；改成 1 只预组合相邻页，
+ * 其余页在滑动进入视口时按需组合（Compose pager 的标准行为）。
+ */
+internal object MainTabPagerPolicy {
+    const val BEYOND_VIEWPORT_PAGES = 1
+}
+
+/**
  * 四个主 Tab 的横向 pager —— 手机与宽屏**共用同一份**实现。
  *
  * 手机档：pager 铺满全屏，用户可以左右滑动切 Tab；
@@ -74,7 +85,7 @@ internal fun MainTabPager(
 
     HorizontalPager(
         state = pagerState,
-        beyondViewportPageCount = 3,
+        beyondViewportPageCount = MainTabPagerPolicy.BEYOND_VIEWPORT_PAGES,
         userScrollEnabled = userScrollEnabled,
         modifier = modifier.fillMaxSize(),
     ) { page ->
