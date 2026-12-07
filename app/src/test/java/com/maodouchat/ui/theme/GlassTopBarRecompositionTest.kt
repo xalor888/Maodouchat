@@ -1,8 +1,16 @@
 package com.maodouchat.ui.theme
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -140,5 +148,42 @@ class GlassTopBarRecompositionTest {
         runBlocking { scrollState.scrollTo(56) }
         compose.waitForIdle()
         compose.onNodeWithText("Chats").assertExists()
+    }
+
+    /**
+     * 真接入：顶栏 + `LazyColumn`（`listState` 路径，读的是 firstVisibleItemScrollOffset）。
+     * 在**第一条 item 内部**改滚动偏移（不新增/移除 item，列表自身零重组），
+     * 顶栏读数必须为 0。
+     */
+    @Test
+    fun inScreenScrollWithinFirstItemDoesNotRecomposeTopBar() {
+        val listState = LazyListState()
+        compose.setContent {
+            MaterialTheme {
+                Column(Modifier.fillMaxSize()) {
+                    GlassTopBar(title = "Chats", listState = listState, onBack = {})
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().weight(1f)) {
+                        items((0 until 200).toList()) { index ->
+                            Text("row $index")
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        // 先用相对滚动把塌陷进度推到 40px 左右并等列表稳定（上一段滚动可能新组合了 item）。
+        runBlocking { listState.scrollBy(40f) }
+        compose.waitForIdle()
+        RecompositionCounter().use { counter ->
+            counter.attach(compose)
+            counter.reset()
+            runBlocking { listState.scrollBy(1f) }
+            compose.waitForIdle()
+            assertEquals("同一 item 内滚动 1px 不该让顶栏重组", 0, counter.scopeEnters)
+            counter.reset()
+            runBlocking { listState.scrollBy(1f) }
+            compose.waitForIdle()
+            assertEquals("同一 item 内再滚 1px 也不该让顶栏重组", 0, counter.scopeEnters)
+        }
     }
 }

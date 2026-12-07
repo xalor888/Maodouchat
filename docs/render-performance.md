@@ -293,7 +293,7 @@ gesture 回调里，不在组合体，无问题）、`AgentMessageKeys`（`remem
 `GlassPrimitives.kt` 452 → 226（棘轮两处同步收紧）；窗口后移后
 `SignalProtocol.kt`（419）滑进前 20，按判据纳管。
 
-回归测试 `GlassTopBarRecompositionTest`（4 例）：
+回归测试 `GlassTopBarRecompositionTest`（5 例）：
 
 | 用例 | 改前 | 改后 |
 |---|---|---|
@@ -301,6 +301,7 @@ gesture 回调里，不在组合体，无问题）、`AgentMessageKeys`（`remem
 | 同上，无 backdrop 的降级路径 | **8** | **0** |
 | 完整塌陷（8 档 × 7px）的组合次数 | **8** | **2**（只在 0.05/0.98 两个阈值处） |
 | 收起后只剩一个 "Chats" 文本节点 | 通过 | 通过 |
+| 真接入：顶栏 + 200 行 `LazyColumn`（`listState` 路径），`scrollBy(1f)` 两次 | 未单独量 | **0 / 0** |
 
 ### 6.3 三条可量化基线（commit `fe3d117d2`）
 
