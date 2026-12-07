@@ -9,6 +9,11 @@ object AgentToolHost {
         val args = parseArgs(argumentsJson)
         val ports = AgentToolPorts.fromApp(MaodouchatApp.instance)
         if (ports.userId.isBlank()) return AgentToolHostPolicy.NOT_SIGNED_IN
+        return execute(ports, name, args)
+    }
+
+    internal suspend fun execute(ports: AgentToolPorts, name: String, args: Map<String, String>): String {
+        if (ports.userId.isBlank()) return AgentToolHostPolicy.NOT_SIGNED_IN
         if (name == "rewrite_text") return AgentToolHostPolicy.REWRITE_HANDLED_BY_ENGINE
         val result = (AgentMessagingToolHost.execute(name, ports, ports.userId, args)
             ?: AgentSocialToolHost.execute(name, ports, ports.userId, args)

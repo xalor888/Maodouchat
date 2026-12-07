@@ -1842,6 +1842,12 @@
     <string name="ai_privacy_global_enabled_hint">允许在聊天中改写、建议回复和摘要。模型由本机配置，聊天明文不经毛豆服务器。</string>
     <string name="agent_title">毛豆助手</string>
     <string name="agent_new_session">新对话</string>
+    <string name="agent_more_actions">更多操作</string>
+    <string name="ai_audit_title">AI 读取记录</string>
+    <string name="ai_audit_subtitle">只记录会话、工具、条数与时间，不保存消息正文；仅本机可见。</string>
+    <string name="ai_audit_empty">还没有读取记录</string>
+    <string name="ai_audit_entry">%1$s · %2$d 条 · %3$s</string>
+    <string name="ai_audit_all_chats">全部会话</string>
     <string name="agent_approval_title">需要你批准</string>
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>

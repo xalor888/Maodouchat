@@ -1864,6 +1864,12 @@
     <string name="ai_privacy_global_enabled_hint">Allow rewrite, reply suggestions, and summaries in chats. The model is configured on this device; chat plaintext is not sent through the Maodou server.</string>
     <string name="agent_title">Maodou assistant</string>
     <string name="agent_new_session">New chat</string>
+    <string name="agent_more_actions">More actions</string>
+    <string name="ai_audit_title">AI read log</string>
+    <string name="ai_audit_subtitle">Only chats, tools, counts, and time are recorded — never message text. Visible on this device only.</string>
+    <string name="ai_audit_empty">No reads recorded yet</string>
+    <string name="ai_audit_entry">%1$s · %2$d · %3$s</string>
+    <string name="ai_audit_all_chats">All chats</string>
     <string name="agent_approval_title">Needs your approval</string>
     <string name="agent_reject">Reject</string>
     <string name="agent_approve">Approve</string>
