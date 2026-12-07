@@ -101,3 +101,41 @@
 
 > 注：`connectedDebugAndroidTest` 跑完会卸载 `com.maodouchat`，每次量冷启动前都要
 > `adb install -r -d`。
+
+## 4. 第 3 轮：Lazy 列表 key/contentType 与派生量修复
+
+本轮按「一项一个 commit」修了 3 处（全部带 RED → GREEN 回归测试）：
+
+| commit | 问题 | 修复 | 回归测试 |
+|---|---|---|---|
+| `3b0aa82c8` | Agent 流式 token 每帧重过滤整段 transcript、重算每项 `hashCode` | 只订阅 `streamingActive` 布尔派生量；过滤走 `remember`+`derivedStateOf`；补 `contentType`；`streaming/thinking` 行加显式 key | `AgentTranscriptRenderTest`（改前 `:54` 断言失败） |
+| `52e5efc82` | 假聊天列表用 `hashCode()` 当 key：两条同文消息 key 冲突会崩，且内容一变就换身份 | `FakeMessage` 加稳定 `id`，key 用 id；补 `contentType` | `FakeChatMessageKeyTest`（改前 2 例失败） |
+| `3a01a1ed0` | 会话内联搜索的 3 段 `filter` 写在 `LazyColumn` 内容 lambda 里，滚动每帧重跑 | 提为 `buildChatSearchSections` + `rememberChatSearchSections` | `ChatSearchSectionsCostTest`（改前 `:48` 断言失败） |
+
+`MaodouAgentScreen` 121 → 111 行（transcript 列表抽到 `AgentTranscriptList`），
+两处棘轮上限同步收紧；`FakeChatScreen` 426 → 395 行（脚本抽到 `FakeChatScript`）。
+
+### 帧统计：本轮**无法**给出可信的前后对比
+
+按任务书要求用 `dumpsys gfxinfo` 量了 chatlist 滚动（`emulator-5558`，debug APK，
+13 个会话，同一份服务端数据），改前/改后交替各跑两次（每次 10 次 400ms 快滑）：
+
+| run | 构建 | Total frames | Janky | P50 | P90 | P99 |
+|---|---|---|---|---|---|---|
+| BASE_A | 改前 `2d409423c` | 196 | 193 (98.47%) | 125 ms | 150 ms | 150 ms |
+| FIX_A | 本轮 HEAD | 178 | 178 (100.00%) | 150 ms | 150 ms | 250 ms |
+| BASE_B | 改前 `2d409423c` | 190 | 188 (98.95%) | 129 ms | 150 ms | 150 ms |
+| FIX_B | 本轮 HEAD | 182 | 178 (97.80%) | 150 ms | 150 ms | 250 ms |
+
+**结论：这组数字不能用来声称收益或回退。** 原因是测量环境本身已饱和：
+
+- 模拟器渲染后端是 **SwiftShader 软件 GL**（`Android Emulator OpenGL ES Translator …
+  SwiftShader driver-5.0.0`），不是 GPU 加速；
+- 宿主机 load average 在测量期间是 **5～9**（另有两个 worker 在跑 Gradle/server 测试）；
+- 对照实验：**设置页**（静态列表，几乎无列表逻辑）同样 99.43% janky
+  （175 帧 / 174 janky，P50 117 ms）。一个几乎不干活的页面都全红，
+  说明这套仪器此刻**没有分辨力**，任何「改后更差」的读数都是环境噪声。
+
+因此本轮 3 项的收益证据只用**可断言的行为**（实例同一性 / key 唯一性），
+不引用帧数。要在本机拿到可信帧统计，需要：宿主负载降下来、模拟器换硬件加速
+（`-gpu host`），或改在真机 `68d27120` 上量——这三条本轮都不具备。
