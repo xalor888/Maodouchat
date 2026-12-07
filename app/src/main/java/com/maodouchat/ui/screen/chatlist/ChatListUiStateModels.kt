@@ -94,6 +94,20 @@ data class ChatListUiState(
     val unreadChatCount: Int
         get() = ChatListVisibleChats.unreadChatCount(chats)
 
+    /**
+     * 归档会话数：会话列表顶部的「已归档」入口用。
+     *
+     * 改前这个计数写在 `LazyColumn` 的内容 lambda 里（`state.chats.count { it.archived }`），
+     * 那个 lambda 每次列表重组都会重新执行，于是每次都对全部会话扫一遍。和
+     * `filteredChats`/`folderUnreadCounts` 一样缓存到 state 实例上，一次组合只算一次。
+     */
+    private val cachedArchivedChatCount: Int by lazy(LazyThreadSafetyMode.NONE) {
+        chats.count { it.archived }
+    }
+
+    val archivedChatCount: Int
+        get() = cachedArchivedChatCount
+
     val showUnreadPriorityHint: Boolean
         get() = ChatListVisibleChats.showUnreadPriorityHint(unreadPriorityEnabled, chats, searchQuery)
 

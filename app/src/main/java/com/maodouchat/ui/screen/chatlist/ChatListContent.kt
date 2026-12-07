@@ -342,7 +342,7 @@ internal fun ChatListContent(
                                     }
                                 )
                             ) {
-                                val archivedCount = state.chats.count { it.archived }
+                                val archivedCount = state.archivedChatCount
                                 if (!state.showArchived && archivedCount > 0) {
                                     item(key = "archive-row") {
                                         ChatListArchiveShortcutRow(archivedCount = archivedCount) {
