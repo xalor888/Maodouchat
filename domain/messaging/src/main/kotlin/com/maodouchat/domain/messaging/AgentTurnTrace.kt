@@ -26,6 +26,7 @@ data class AgentTraceRound(
 )
 
 data class AgentTurnTraceState(
+    val ownerId: String = "",
     val turnId: Long = 0,
     val startedAt: Long = 0,
     val lastEventAt: Long = 0,
@@ -72,6 +73,7 @@ class AgentTurnTraceReducer(
             state
         } else {
             AgentTurnTraceState(
+                ownerId = state.ownerId,
                 turnId = state.turnId + 1,
                 startedAt = now,
                 lastEventAt = now,
@@ -129,6 +131,13 @@ class AgentTurnTraceReducer(
                 durationMs = tool.durationMs.coerceAtLeast(0),
             ),
         )
+
+    /**
+     * 轨迹是进程内单例，换账号时必须清空：请求体/工具结果里有上一账号的聊天内容，
+     * 调试面板会把它们原样展示给下一个账号。
+     */
+    fun ensureOwner(state: AgentTurnTraceState, ownerId: String): AgentTurnTraceState =
+        if (state.ownerId == ownerId) state else AgentTurnTraceState(ownerId = ownerId)
 
     private fun isRetryContinuation(state: AgentTurnTraceState, now: Long): Boolean =
         !state.active &&
@@ -191,6 +200,12 @@ object AgentTurnTrace {
     @Synchronized
     fun addTool(tool: AgentTraceTool) {
         _state.value = reducer.addTool(_state.value, System.currentTimeMillis(), tool)
+    }
+
+    @Synchronized
+    fun ensureOwner(ownerId: String) {
+        val next = reducer.ensureOwner(_state.value, ownerId)
+        if (next !== _state.value) _state.value = next
     }
 
     @Synchronized

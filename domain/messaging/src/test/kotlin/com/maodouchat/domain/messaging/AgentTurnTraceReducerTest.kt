@@ -108,6 +108,23 @@ class AgentTurnTraceReducerTest {
     }
 
     @Test
+    fun `switching accounts clears the previous account's trace`() {
+        val owned = reducer.beginRound(empty, 1_000, "m", 3, 5, "{}").state.copy(ownerId = "u1")
+        val withTool = reducer.addTool(
+            owned,
+            1_100,
+            AgentTraceTool("list_chats", "{}", 5, 10, "u1 的会话"),
+        )
+        val switched = reducer.ensureOwner(withTool, "u2")
+        assertEquals("u2", switched.ownerId)
+        assertTrue(switched.rounds.isEmpty())
+        assertTrue(switched.tools.isEmpty())
+
+        val same = reducer.ensureOwner(withTool, "u1")
+        assertEquals(withTool, same)
+    }
+
+    @Test
     fun `elapsed is measured from the turn start`() {
         val started = reducer.beginRound(empty, 20_000, "m", 1, 5, "{}").state
         assertEquals(1_500, started.elapsedMs(21_500))

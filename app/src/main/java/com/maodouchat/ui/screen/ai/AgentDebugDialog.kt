@@ -32,11 +32,13 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.ai.agent.AgentDebugPreferences
 import com.maodouchat.domain.messaging.AgentTurnTrace
+import com.maodouchat.network.TokenManager
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun AgentDebugDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    AgentTurnTrace.ensureOwner(TokenManager.getInstance(context).getUserId().orEmpty())
     var debug by remember { mutableStateOf(AgentDebugPreferences.enabled(context)) }
     val trace by AgentTurnTrace.state.collectAsState()
 

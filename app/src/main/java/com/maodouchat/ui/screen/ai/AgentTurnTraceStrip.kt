@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.ai.agent.AgentDebugPreferences
 import com.maodouchat.domain.messaging.AgentTurnTrace
+import com.maodouchat.network.TokenManager
 import com.maodouchat.ui.theme.MaodouDesign
 import java.util.Locale
 
@@ -27,6 +28,8 @@ import java.util.Locale
 @Composable
 internal fun AgentTurnTraceStrip(onOpenDetails: () -> Unit) {
     val context = LocalContext.current
+    // 轨迹是进程内单例：换账号后先清空上一个账号残留的请求体/工具结果。
+    AgentTurnTrace.ensureOwner(TokenManager.getInstance(context).getUserId().orEmpty())
     val trace by AgentTurnTrace.state.collectAsState()
     val debug = AgentDebugPreferences.enabled(context)
     if (trace.rounds.isEmpty() && trace.tools.isEmpty()) return
