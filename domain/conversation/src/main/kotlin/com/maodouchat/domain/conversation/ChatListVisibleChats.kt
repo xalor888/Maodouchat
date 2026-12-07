@@ -5,6 +5,68 @@ import com.maodouchat.core.model.Chat
 // 会话列表可见会话的纯决策：文件夹过滤 + 搜索 + 置顶/未读优先排序；草稿用纯模型 ChatDraft。
 object ChatListVisibleChats {
 
+    /**
+     * 一次遍历算出所有文件夹 chip 的未读数。
+     *
+     * 改前 `ChatListContent` 给每个 chip 传 `unreadInFolder(id)`：每 chip 内部至少
+     * 两次 `filter`+`map`（组/私聊/密聊/锁定），再加自定义文件夹的 `associate`——
+     * 一次组合要扫 8+ 遍全量会话，而 `ChatFolderStrip` 的 lambda 在每次重组时都会重跑。
+     *
+     * 这里统一走单遍：结果与逐个调用 `unreadInFolder` 逐字一致（由测试钉住）。
+     */
+    class FolderUnreadCounts(
+        val unread: Int,
+        val groups: Int,
+        val direct: Int,
+        val secret: Int,
+        val locked: Int,
+        private val customByFolderId: Map<String, Int>,
+    ) {
+        /** 系统文件夹返回预统计值，自定义文件夹查表，未知 id 为 0。 */
+        fun forFolder(folderId: String): Int = when (folderId) {
+            ChatFolderPolicy.SYSTEM_UNREAD_ID -> unread
+            ChatFolderPolicy.SYSTEM_GROUPS_ID -> groups
+            ChatFolderPolicy.SYSTEM_DIRECT_ID -> direct
+            ChatFolderPolicy.SYSTEM_SECRET_ID -> secret
+            ChatFolderPolicy.SYSTEM_LOCKED_ID -> locked
+            else -> customByFolderId[folderId] ?: 0
+        }
+    }
+
+    fun folderUnreadCounts(
+        chats: List<Chat>,
+        folders: List<ChatFolder>,
+        secretChatIds: Set<String>,
+        lockedChatIds: Set<String>,
+    ): FolderUnreadCounts {
+        var unreadChats = 0
+        var groups = 0
+        var direct = 0
+        var secret = 0
+        var locked = 0
+        val unreadByChatId = HashMap<String, Int>(chats.size * 2)
+        for (chat in chats) {
+            if (!chat.isSecret) unreadByChatId[chat.id] = chat.unreadCount
+            val hasUnread = ChatFolderPolicy.isUnreadChat(chat.unreadCount, chat.markedUnread)
+            if (!chat.archived && !chat.isSecret && hasUnread) unreadChats++
+            if (!chat.archived && chat.isGroup && hasUnread) groups++
+            if (!chat.archived && !chat.isGroup && !chat.isSecret && hasUnread) direct++
+            if (!chat.archived && (chat.isSecret || chat.id in secretChatIds) && hasUnread) secret++
+            if (!chat.archived && chat.id in lockedChatIds && !chat.isSecret && hasUnread) locked++
+        }
+        val custom = folders.associate { folder ->
+            folder.id to ChatFolderPolicy.unreadInFolder(folder, unreadByChatId)
+        }
+        return FolderUnreadCounts(
+            unread = unreadChats,
+            groups = groups,
+            direct = direct,
+            secret = secret,
+            locked = locked,
+            customByFolderId = custom,
+        )
+    }
+
     fun filterVisibleChats(
         chats: List<Chat>,
         showArchived: Boolean,
