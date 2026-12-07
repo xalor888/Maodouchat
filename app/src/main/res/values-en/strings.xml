@@ -1906,6 +1906,10 @@
     <string name="agent_provider_name">Name</string>
     <string name="agent_provider_base_url">Base URL</string>
     <string name="agent_provider_model">Model</string>
+    <string name="agent_settings_title">AI settings</string>
+    <string name="agent_settings_prompt">System prompt (optional)</string>
+    <string name="agent_settings_prompt_hint">Synced with your account; local AI only and cannot override safety rules.</string>
+    <string name="agent_settings_saved">Saved and synced</string>
     <string name="agent_provider_api_key">API key</string>
     <string name="agent_provider_protocol">Protocol</string>
     <string name="agent_protocol_chat_completions">OpenAI Chat Completions</string>

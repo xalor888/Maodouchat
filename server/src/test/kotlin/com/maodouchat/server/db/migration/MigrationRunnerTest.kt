@@ -76,10 +76,10 @@ class MigrationRunnerTest {
         connectDatabase()
         initDatabase()
 
-        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), runDatabaseMigrations())
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
-            assertEquals(setOf(1, 2, 3, 4, 5, 6, 7, 8), appliedVersions())
+            assertEquals(setOf(1, 2, 3, 4, 5, 6, 7, 8, 9), appliedVersions())
         }
     }
 

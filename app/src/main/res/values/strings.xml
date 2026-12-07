@@ -1884,6 +1884,10 @@
     <string name="agent_provider_name">名称</string>
     <string name="agent_provider_base_url">接口地址</string>
     <string name="agent_provider_model">模型名</string>
+    <string name="agent_settings_title">AI 设置</string>
+    <string name="agent_settings_prompt">系统提示词（可选）</string>
+    <string name="agent_settings_prompt_hint">随账号同步；只影响本机 AI，不会覆盖安全规则。</string>
+    <string name="agent_settings_saved">已保存并同步</string>
     <string name="agent_provider_api_key">API Key</string>
     <string name="agent_provider_protocol">协议</string>
     <string name="agent_protocol_chat_completions">OpenAI Chat Completions</string>

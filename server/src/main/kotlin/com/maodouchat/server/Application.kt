@@ -6,6 +6,7 @@ import com.maodouchat.server.plugins.configureAuthentication
 import com.maodouchat.server.plugins.configureCORS
 import com.maodouchat.server.plugins.configureRateLimit
 import com.maodouchat.server.plugins.configureRouting
+import com.maodouchat.server.plugins.installAiSettingsRoutes
 import com.maodouchat.server.plugins.configureSerialization
 import com.maodouchat.server.plugins.configureSockets
 import com.maodouchat.server.plugins.configureStatusPages
@@ -161,6 +162,7 @@ fun main() {
             turnCredentialService = turnCredentialService,
             developerAnalyticsService = developerAnalyticsService,
         )
+        installAiSettingsRoutes()
         configureMessagingV2Routing(messagingV2Repository)
         // 群玩法 B3：群签到+排行 / 群接龙 / 群 PK / 投票同步（REST + WS 推送）
         configurePollRouting()
