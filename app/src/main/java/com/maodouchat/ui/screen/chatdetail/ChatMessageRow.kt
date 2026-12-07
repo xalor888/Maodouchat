@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -138,20 +140,20 @@ internal fun ChatMessageRow(
         }
 
         val gestureEligible = isMessageGestureEligible(message.type)
-        var swipeOffsetPx by remember(message.id) { mutableFloatStateOf(0f) }
+        val swipeOffsetPx = remember(message.id) { mutableFloatStateOf(0f) }
+        // 回复指示器只在「这一行真的被拖过」之后才组合：没拖过的行（滚动时的绝大多数）
+        // 不为它付 4 个 scope 的冷组合预算。拖过一次后常驻，保证回弹/再次拖动时动画连续。
+        val swipeFeedbackUsed = remember(message.id) { mutableStateOf(false) }
         var crossedReplyThreshold by remember(message.id) { mutableStateOf(false) }
         val replyThresholdPx = with(LocalDensity.current) { 52.dp.toPx() }
         val maxSwipePx = with(LocalDensity.current) { 76.dp.toPx() }
-        val displayedSwipeOffset by animateFloatAsState(
-            targetValue = swipeOffsetPx,
+        // 只拿 State，不在组合期读 `.value`：弹簧每推进一帧都会写这个状态，
+        // 组合期读一次就等于「回弹期间整行逐帧重组」（实测 30 帧 78 次 scope）。
+        // 所有读点都在 graphicsLayer / drawBehind 的 lambda 里（绘制阶段）。
+        val displayedSwipeOffset = animateFloatAsState(
+            targetValue = swipeOffsetPx.floatValue,
             animationSpec = motion.springSpec(dampingRatio = 0.82f, stiffness = 620f),
             label = "messageSwipeReply"
-        )
-        val replyProgress = MessageSwipeReplyPolicy.replyProgress(displayedSwipeOffset, replyThresholdPx)
-        val replyIconScale by animateFloatAsState(
-            targetValue = MessageSwipeReplyPolicy.replyIconScale(displayedSwipeOffset, replyThresholdPx),
-            animationSpec = motion.springSpec(dampingRatio = 0.55f, stiffness = 480f),
-            label = "replyIconScale"
         )
         val haptic = LocalHapticFeedback.current
         val hapticContext = LocalContext.current
@@ -161,30 +163,15 @@ internal fun ChatMessageRow(
 
         Box(modifier = Modifier.fillMaxWidth()) {
             // 左滑露出的回复图标（对标 Telegram 手势反馈）
-            if (MessageSwipeReplyPolicy.isReplyIconVisible(replyProgress, gestureEligible)) {
-                Box(
+            if (gestureEligible && swipeFeedbackUsed.value) {
+                SwipeReplyIndicator(
+                    offsetPx = { displayedSwipeOffset.value },
+                    thresholdPx = replyThresholdPx,
+                    label = replyActionLabel,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = MaodouDesign.Spacing.compact)
-                        .size(MaodouDesign.Size.actionButton)
-                        .graphicsLayer {
-                            alpha = replyProgress
-                            scaleX = replyIconScale
-                            scaleY = replyIconScale
-                        }
-                        .background(
-                            if (abs(displayedSwipeOffset) >= replyThresholdPx) Primary else Primary.copy(alpha = 0.55f),
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.Reply,
-                        contentDescription = replyActionLabel,
-                        tint = Color.White,
-                        modifier = Modifier.size(MaodouDesign.Size.iconSmall)
-                    )
-                }
+                )
             }
 
             Column(
@@ -239,37 +226,42 @@ internal fun ChatMessageRow(
                 onStatusClick = onStatusClick,
                 secretChatId = state.secretChatId,
                 modifier = Modifier
-                    .offset { IntOffset(displayedSwipeOffset.roundToInt(), 0) }
+                    // 绘制阶段读：滑动位移 + 搜索高亮缩放（都不进组合）
+                    .graphicsLayer {
+                        translationX = displayedSwipeOffset.value
+                        scaleX = highlightScale
+                        scaleY = highlightScale
+                    }
                     .pointerInput(message.id, state.selectionMode, gestureEligible) {
                         if (gestureEligible && !state.selectionMode) {
                             detectHorizontalDragGestures(
                                 onHorizontalDrag = { change, dragAmount ->
                                     change.consume()
-                                    swipeOffsetPx = MessageSwipeReplyPolicy.clampSwipeOffset(swipeOffsetPx + dragAmount, maxSwipePx)
-                                    val crossed = shouldTriggerSwipeReply(swipeOffsetPx, replyThresholdPx)
+                                    swipeFeedbackUsed.value = true
+                                    swipeOffsetPx.floatValue = MessageSwipeReplyPolicy.clampSwipeOffset(
+                                        swipeOffsetPx.floatValue + dragAmount,
+                                        maxSwipePx,
+                                    )
+                                    val crossed = shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)
                                     if (crossed && !crossedReplyThreshold) {
                                         com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.TextHandleMove)
                                     }
                                     crossedReplyThreshold = crossed
                                 },
                                 onDragCancel = {
-                                    swipeOffsetPx = 0f
+                                    swipeOffsetPx.floatValue = 0f
                                     crossedReplyThreshold = false
                                 },
                                 onDragEnd = {
-                                    if (shouldTriggerSwipeReply(swipeOffsetPx, replyThresholdPx)) {
+                                    if (shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)) {
                                         com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.LongPress)
                                         onReply(message)
                                     }
-                                    swipeOffsetPx = 0f
+                                    swipeOffsetPx.floatValue = 0f
                                     crossedReplyThreshold = false
                                 }
                             )
                         }
-                    }
-                    .graphicsLayer {
-                        scaleX = highlightScale
-                        scaleY = highlightScale
                     }
                     .background(
                         if (state.isSelected) Primary.copy(alpha = 0.20f)
@@ -333,5 +325,48 @@ internal fun ChatMessageRow(
                 )
             }
         }
+    }
+}
+
+/**
+ * 左滑露出的回复图标。
+ *
+ * 进度（位移 → 0..1）和缩放都在 `graphicsLayer` / `drawBehind` 里从 `offsetPx` 现算：
+ * 组合期一次都不读动画值，弹簧回弹的每一帧只重画这一小块，不重组整行。
+ * 旧写法在组合期算 `replyProgress`、把 scale 目标喂给第二个 `animateFloatAsState`、
+ * 还要读位移决定图标底色——30 帧回弹实测重组 78 次。
+ */
+@Composable
+private fun SwipeReplyIndicator(
+    offsetPx: () -> Float,
+    thresholdPx: Float,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(MaodouDesign.Size.actionButton)
+            // 静止时 alpha=0 也常驻在组合里；别让读屏念一个看不见的回复按钮
+            // （气泡本身已有「回复」自定义无障碍动作）。
+            .semantics { invisibleToUser() }
+            .graphicsLayer {
+                val offset = offsetPx()
+                alpha = MessageSwipeReplyPolicy.replyProgress(offset, thresholdPx)
+                val scale = MessageSwipeReplyPolicy.replyIconScale(offset, thresholdPx)
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                val reached = abs(offsetPx()) >= thresholdPx
+                drawCircle(if (reached) Primary else Primary.copy(alpha = 0.55f))
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Outlined.Reply,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(MaodouDesign.Size.iconSmall),
+        )
     }
 }
