@@ -11,6 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -39,6 +43,26 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
  */
 internal object MainTabPagerPolicy {
     const val BEYOND_VIEWPORT_PAGES = 1
+}
+
+/**
+ * 首帧只组合当前页，相邻页**延到下一帧**再预组合。
+ *
+ * `beyondViewportPageCount = 1` 让首帧同时组合当前页与相邻页：实测一页会话列表
+ * 首帧要 167 个 scope，两页就是 363（`docs/render-performance.md` §13）。相邻页在
+ * 首帧没有任何可见像素，晚一帧组合不会造成空白——用户不可能在一帧内滑过去。
+ *
+ * 用 `withFrameNanos` 而不是普通 `LaunchedEffect`：后者可能在首帧绘制前就被
+ * Recomposer 应用，等于没有延后。
+ */
+@Composable
+internal fun rememberDeferredBeyondViewportPages(): Int {
+    var neighboursReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        neighboursReady = true
+    }
+    return if (neighboursReady) MainTabPagerPolicy.BEYOND_VIEWPORT_PAGES else 0
 }
 
 /**
@@ -85,7 +109,7 @@ internal fun MainTabPager(
 
     HorizontalPager(
         state = pagerState,
-        beyondViewportPageCount = MainTabPagerPolicy.BEYOND_VIEWPORT_PAGES,
+        beyondViewportPageCount = rememberDeferredBeyondViewportPages(),
         userScrollEnabled = userScrollEnabled,
         modifier = modifier.fillMaxSize(),
     ) { page ->

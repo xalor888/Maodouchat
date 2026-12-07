@@ -20,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.core.model.Chat
 import com.maodouchat.ui.navigation.MainTabPagerPolicy
+import com.maodouchat.ui.navigation.rememberDeferredBeyondViewportPages
 import com.maodouchat.ui.screen.chatlist.ChatListItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -101,6 +102,68 @@ class TabPagerPrecomposeTest {
         compose.onNodeWithTag("page-3").assertExists()
     }
 
+    /**
+     * 首帧只有当前页：相邻页**延到下一帧**才预组合。
+     *
+     * 生产接线是 `rememberDeferredBeyondViewportPages()`——首帧返回 0，下一帧返回
+     * `MainTabPagerPolicy.BEYOND_VIEWPORT_PAGES`。
+     */
+    @Test
+    fun deferredWindowComposesNeighbourOnlyAfterFirstFrame() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MaterialTheme {
+                HorizontalPager(
+                    state = rememberPagerState(pageCount = { 4 }),
+                    beyondViewportPageCount = rememberDeferredBeyondViewportPages(),
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    Text("page-$page", modifier = Modifier.testTag("page-$page"))
+                }
+            }
+        }
+        // 第 1 帧：只该有当前页
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("page-0").assertExists()
+        compose.onNodeWithTag("page-1").assertDoesNotExist()
+        RenderReport.record(
+            "pager_deferred_first_frame_neighbours",
+            0,
+            "pages",
+            "jvm-robolectric",
+            "neighbour pages composed on the first frame",
+        )
+        // 第 2 帧：相邻页到位
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("page-1").assertExists()
+    }
+
+    /**
+     * 首帧组合成本 = 只组合 1 页，等价于 beyond=0。
+     *
+     * 「首帧」在 Robolectric 下没法单独计数（autoAdvance=false 时组合由帧时钟驱动），
+     * 所以这里直接量 beyond=0 的完整组合作为首帧成本的上界；相邻页延后由
+     * [deferredWindowComposesNeighbourOnlyAfterFirstFrame] 用节点存在性证明。
+     */
+    @Test
+    fun pagerInitialBeyondZero() {
+        val reading = initialComposition(0)
+        println("PAGER initial beyond=0: ${reading.describe()}")
+        RenderReport.record(
+            "pager_initial_beyond0",
+            reading.enters,
+            "scope_enters",
+            "jvm-robolectric",
+            "first-frame cost with neighbour deferred",
+        )
+        assertTrue(
+            "首帧只组合 1 页时应为 ${reading.enters} 个 scope，超过上限 $DEFERRED_FIRST_FRAME_CAP",
+            reading.enters <= DEFERRED_FIRST_FRAME_CAP,
+        )
+    }
+
     private fun initialComposition(beyond: Int): Reading {
         var showPager by mutableStateOf(false)
         compose.setContent {
@@ -141,6 +204,9 @@ class TabPagerPrecomposeTest {
     }
 
     companion object {
+        /** 首帧（只组合 1 页）实测上限。 */
+        const val DEFERRED_FIRST_FRAME_CAP = 187
+
         @JvmStatic
         @AfterClass
         fun flushReport() {
