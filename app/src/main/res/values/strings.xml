@@ -1878,6 +1878,9 @@
     <string name="agent_error_server">模型服务暂时不可用，请稍后重试</string>
     <string name="agent_error_upstream">模型服务返回了错误，请检查模型配置或稍后重试</string>
     <string name="agent_error_unknown">模型请求失败，请稍后重试</string>
+    <string name="agent_error_retry">重试</string>
+    <string name="agent_error_retry_hint">%1$s，可以重试；已执行过的操作不会重复执行</string>
+    <string name="agent_error_no_retry_hint">%1$s，重试无效，请先检查设置</string>
     <string name="agent_open">打开助手</string>
     <string name="agent_provider_title">本机模型</string>
     <string name="agent_provider_hint">模型配置只存在本机加密存储，不会发到毛豆服务器。支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages。聊天密文也不会经毛豆服务器送模型。</string>

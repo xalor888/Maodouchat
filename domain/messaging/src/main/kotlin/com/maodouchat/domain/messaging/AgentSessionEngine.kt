@@ -14,6 +14,7 @@ import com.maodouchat.domain.messaging.Approval
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
+import com.maodouchat.domain.messaging.Risk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -36,7 +37,18 @@ class AgentSessionEngine(
     ): Flow<AgentTurnEvent> = flow {
         val working = AgentTurnMessages.base(provider, history, userText, styleHint)
         if (approvedCall != null) {
-            emit(AgentTurnMessages.prefillApprovedCall(working, approvedCall, executeTool))
+            // 重试/继续时，同一个 callId 已经执行过就直接回放结果：
+            // 副作用工具（发消息、加好友…）绝不能因为用户点「重试」再执行一遍。
+            val executed = if (AgentToolPolicy.toolByName(approvedCall.name)?.risk != Risk.READ) {
+                AgentFailureRetryPolicy.alreadyExecuted(approvedCall, working)
+            } else {
+                null
+            }
+            if (executed != null) {
+                emit(AgentTurnEvent.ToolFinished(approvedCall.name, executed.content))
+            } else {
+                emit(AgentTurnMessages.prefillApprovedCall(working, approvedCall, executeTool))
+            }
         }
         var rounds = 0
         while (rounds < AgentToolPolicy.MAX_TOOL_ROUNDS) {
@@ -68,6 +80,17 @@ class AgentSessionEngine(
                         toolCalls = result.calls
                     )
                     for (call in result.calls) {
+                        // 重试/重复轮次里模型可能再次要求同一个 callId：已有结果就回放，
+                        // 不能对副作用工具再执行一遍（只读工具重跑无副作用，保持原行为）。
+                        val replayed = if (AgentToolPolicy.toolByName(call.name)?.risk != Risk.READ) {
+                            AgentFailureRetryPolicy.alreadyExecuted(call, working)
+                        } else {
+                            null
+                        }
+                        if (replayed != null) {
+                            emit(AgentTurnEvent.ToolFinished(call.name, replayed.content))
+                            continue
+                        }
                         val spec = AgentToolPolicy.toolByName(call.name)
                         if (spec == null) {
                             working += AgentChatMessage(

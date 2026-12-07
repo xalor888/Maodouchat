@@ -9,6 +9,7 @@ import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.ai.AiWritingStylePreferences
 import com.maodouchat.core.model.BallState
 import com.maodouchat.domain.messaging.AgentChatMessage
+import com.maodouchat.domain.messaging.AgentFailureRetryPolicy
 import com.maodouchat.domain.messaging.AgentOverlayMode
 import com.maodouchat.domain.messaging.AgentServiceMessagePolicy
 import com.maodouchat.domain.messaging.AgentSession
@@ -38,10 +39,13 @@ object MaodouAgentService {
     val streamingText = mutableStateOf("")
     val pendingApproval = mutableStateOf<PendingAgentApproval?>(null)
     val errorMessage = mutableStateOf<String?>(null)
+    /** 最近一次失败是否可重试；界面据此决定要不要显示「重试」按钮。 */
+    val errorRetryable = mutableStateOf(false)
     val overlayMode = mutableStateOf(AgentOverlayMode.DISABLED)
 
     private var turnJob: Job? = null
     private var lastUserText: String = ""
+    private var lastApprovedCall: AgentToolCall? = null
 
     fun init(context: Context) {
         overlayMode.value = LocalAiProviderStore.overlayMode(context)
@@ -78,15 +82,16 @@ object MaodouAgentService {
         val trimmed = text.trim()
         if (trimmed.isBlank()) return
         if (!AiPrivacyPreferences.userEnabled(context) || !AiPrivacyPreferences.consentAccepted(context)) {
-            errorMessage.value = AgentServiceMessagePolicy.AI_NOT_ENABLED
+            failWith(AgentServiceMessagePolicy.AI_NOT_ENABLED)
             return
         }
         val provider = LocalAiProviderStore.activeProvider(context)
         if (provider == null || provider.apiKey.isBlank()) {
-            errorMessage.value = LocalAiGateway.missingProviderMessage()
+            failWith(LocalAiGateway.missingProviderMessage())
             return
         }
         lastUserText = trimmed
+        lastApprovedCall = null
         messages.add(AgentChatMessage(role = "user", content = trimmed))
         persist(context)
         runEngine(context, provider, approvedCall = null)
@@ -98,9 +103,10 @@ object MaodouAgentService {
         val provider = LocalAiProviderStore.activeProvider(context)
         if (provider == null || provider.apiKey.isBlank()) {
             ballState.value = BallState.IDLE
-            errorMessage.value = LocalAiGateway.missingProviderMessage()
+            failWith(LocalAiGateway.missingProviderMessage())
             return
         }
+        lastApprovedCall = pending.call
         runEngine(context, provider, approvedCall = pending.call)
     }
 
@@ -119,6 +125,33 @@ object MaodouAgentService {
         ballState.value = BallState.IDLE
     }
 
+    /**
+     * 重试上一轮失败：复用同一条用户消息与同一个待执行工具调用，
+     * 不追加新用户消息、不重新生成 callId——副作用工具因此不会被执行第二遍。
+     */
+    fun retry(context: Context) {
+        val provider = LocalAiProviderStore.activeProvider(context)
+        if (provider == null || provider.apiKey.isBlank()) {
+            failWith(LocalAiGateway.missingProviderMessage())
+            return
+        }
+        val pending = lastApprovedCall
+        if (pending == null && lastUserText.isBlank()) return
+        errorMessage.value = null
+        errorRetryable.value = false
+        runEngine(context, provider, approvedCall = pending)
+    }
+
+    fun dismissError() {
+        errorMessage.value = null
+        errorRetryable.value = false
+    }
+
+    private fun failWith(message: String) {
+        errorMessage.value = message
+        errorRetryable.value = AgentFailureRetryPolicy.classify(message).retryable
+    }
+
     fun cancelTurn() {
         turnJob?.cancel()
         turnJob = null
@@ -131,6 +164,7 @@ object MaodouAgentService {
         turnJob?.cancel()
         ballState.value = BallState.RUNNING
         errorMessage.value = null
+        errorRetryable.value = false
         val app = context.applicationContext as? MaodouchatApp ?: MaodouchatApp.instance
         val style = AgentTextCompletion.styleHintFrom(AiWritingStylePreferences.snapshot(context))
         val history = messages.toList().filter { it.role != "system" }
@@ -171,7 +205,7 @@ object MaodouAgentService {
                         ballState.value = BallState.PENDING_APPROVAL
                     }
                     is AgentTurnEvent.Failed -> {
-                        errorMessage.value = event.message
+                        failWith(event.message)
                         ballState.value = BallState.IDLE
                     }
                 }

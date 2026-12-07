@@ -91,17 +91,13 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             enter = fadeIn(),
             exit = fadeOut()
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = error.orEmpty(),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
-                )
-            }
+            AgentErrorBanner(
+                message = MaodouAgentService.errorMessage.value.orEmpty(),
+                reason = error.orEmpty(),
+                retryable = MaodouAgentService.errorRetryable.value,
+                onRetry = { MaodouAgentService.retry(context) },
+                onDismiss = { MaodouAgentService.dismissError() }
+            )
         }
 
         if (pending != null) {

@@ -1900,6 +1900,9 @@
     <string name="agent_error_server">The model service is temporarily unavailable. Try again later.</string>
     <string name="agent_error_upstream">The model service returned an error. Check the model configuration or retry later.</string>
     <string name="agent_error_unknown">The model request failed. Try again later.</string>
+    <string name="agent_error_retry">Retry</string>
+    <string name="agent_error_retry_hint">%1$s. You can retry; actions that already ran will not run twice.</string>
+    <string name="agent_error_no_retry_hint">%1$s. Retrying will not help; check your settings first.</string>
     <string name="agent_open">Open assistant</string>
     <string name="agent_provider_title">On-device model</string>
     <string name="agent_provider_hint">Model settings stay in encrypted storage on this device and are never sent to Maodou. Supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Chat ciphertext is never sent through Maodou to a model.</string>
