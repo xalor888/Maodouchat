@@ -5,23 +5,14 @@ import com.maodouchat.server.model.PinnedMessageResponse
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
 // 置顶消息查询。
 
-fun PinnedMessageRepository.list(chatId: String): List<PinnedMessageResponse> {
-    return transaction {
-        PinnedMessages.selectAll()
-            .where { PinnedMessages.chatId eq chatId }
-            .orderBy(PinnedMessages.pinnedAt to SortOrder.DESC)
-            .map { row ->
-                PinnedMessageResponse(
-                    chatId = row[PinnedMessages.chatId],
-                    messageId = row[PinnedMessages.messageId],
-                    pinnedBy = row[PinnedMessages.pinnedBy],
-                    pinnedAt = row[PinnedMessages.pinnedAt]
-                )
-            }
+suspend fun PinnedMessageRepository.list(chatId: String): List<PinnedMessageResponse> {
+    return newSuspendedTransaction(Dispatchers.IO) {
+        listInTx(chatId)
     }
 }
 
