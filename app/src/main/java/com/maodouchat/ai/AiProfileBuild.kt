@@ -7,7 +7,8 @@ import com.maodouchat.domain.messaging.LocalStats
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.local.entity.toDomain
 import com.maodouchat.data.repository.AiProfileRepository
-import com.maodouchat.ai.agent.AgentReadableScopes
+import com.maodouchat.domain.messaging.AiConversationScopePolicy
+import com.maodouchat.security.ChatLockSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -57,7 +58,13 @@ internal object AiProfileBuild {
     }
 
     internal suspend fun isOutOfScope(database: AppDatabase, chatId: String): Boolean =
-        AgentReadableScopes.forDatabase(database).blocksChat(chatId)
+        withContext(Dispatchers.IO) {
+            AiConversationScopePolicy.blockReason(
+                isSecret = database.chatDao().isSecretChat(chatId),
+                isLocked = database.chatLockDao().get(chatId) != null,
+                unlocked = ChatLockSession.isUnlocked(chatId),
+            ) != null
+        }
 
     private val json = Json { ignoreUnknownKeys = true }
 }
