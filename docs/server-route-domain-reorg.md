@@ -23,6 +23,8 @@
 | account | `plugins/account/` | 20 | `Account*Routes.kt` + `AccountRouting.kt` + `AccountRequestParamsParse.kt` |
 | social | `plugins/social/` | 16 | `SocialPost*Routes.kt` + `SocialPostRoutesAssembly.kt` + `SocialQueryParse.kt` |
 | signal | `plugins/signal/` | 11 | `Signal*Routes.kt` + `SignalCallRoutesAssembly.kt` + `SignalEnvelopeValidation.kt` + `SignalKeyQueryParse.kt` |
+| call | `plugins/call/` | 5 | `CallSignaling*Routes.kt` + `CallSignalingRouting.kt` + `CallSignalingQueryParse.kt`（`CallPrincipal.kt` 是通用 `call.requireUserId()`，留在扁平层） |
+| attachment | `plugins/attachment/` | 11 | `Attachment*Routes.kt` + `AttachmentRoutesAssembly.kt` + `AttachmentShared.kt` + `AttachmentUploadSessionSupport.kt` |
 
 各域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
 对应行为测试不变。
@@ -39,17 +41,16 @@
 | Developer | 24 | — |
 | Public | 15 | — |
 | Poll | 14 | — |
-| Attachment | 11 | — |
-| 其余 | … | Secret/Call/Messaging/Moderation 等 |
+| 其余 | … | Secret/Messaging/Moderation 等 |
 
 **前置阻塞已解除**：`RouteRegistrySplitTest.source(name)` 与
 `ConversationRouteServiceBoundaryTest.locate(relative)` 都已改成「先扁平、再递归」查找，
 搬 Bot/Admin（353 个文件）不再需要同步改测试。回退证明：把 `BotCoreRouting.kt` 临时移进子目录后，
 递归版绿、扁平版红（cannot locate）。
 
-**建议顺序**：按「文件数从少到多」搬：Signal/Attachment → Poll → Public → Developer → Group
-→ Admin → Bot。每个域一条 `git mv` commit，跑 `ApiRouteSetInvarianceTest` +
-`ServerArchitectureTest` + 该域行为测试。
+**建议顺序**：按「文件数从少到多」搬：Poll → Public → Developer → Group
+→ Admin → Bot（Signal/Call/Attachment 已完成）。每个域一条 `git mv` commit，跑
+`ApiRouteSetInvarianceTest` + `ServerArchitectureTest` + 该域行为测试。
 
 ## 与 service 边界的关系
 
