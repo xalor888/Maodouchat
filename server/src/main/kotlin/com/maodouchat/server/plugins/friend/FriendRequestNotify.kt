@@ -4,7 +4,7 @@ import com.maodouchat.server.model.FriendRequestEventPayload
 import com.maodouchat.server.model.FriendRequestResponse
 import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.blockedEitherWayIdsInTx
+import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.enqueueFriendRequest
 import kotlinx.coroutines.CancellationException
@@ -17,7 +17,7 @@ internal suspend fun blockedEitherWay(
     userId: String,
     peerUserId: String,
 ): Set<String> = try {
-    userRepository.blockedEitherWayIdsInTx(userId, listOf(peerUserId))
+    userRepository.blockedEitherWayIds(userId, listOf(peerUserId))
 } catch (cancelled: CancellationException) {
     throw cancelled
 } catch (_: Exception) {

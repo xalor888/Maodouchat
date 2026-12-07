@@ -6,7 +6,7 @@ import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.PinnedMessageRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.blockedEitherWayIdsInTx
+import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.logCommand
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -52,7 +52,7 @@ post("/api/bot/sendChatAction") {
     try {
         // 9.124 补：typing 侧信道同样过滤拉黑 bot 的接收方（与用户 WS TYPING 双向拉黑过滤一致）
         val typingPids = conversationParticipantRepo.participantIds(chatId).filter { it != bot.id }
-        val botBlockedIds = try { userRepo.blockedEitherWayIdsInTx(bot.id, typingPids) } catch (_: Exception) { emptySet() }
+        val botBlockedIds = try { userRepo.blockedEitherWayIds(bot.id, typingPids) } catch (_: Exception) { emptySet() }
         typingPids.forEach { pid ->
             if (pid in botBlockedIds) return@forEach
             LocalRealtimeBus.publish(pid, payload)

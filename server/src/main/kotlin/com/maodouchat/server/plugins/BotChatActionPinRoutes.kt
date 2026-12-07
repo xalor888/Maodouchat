@@ -7,7 +7,7 @@ import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.PinResult
 import com.maodouchat.server.repository.PinnedMessageRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.blockedEitherWayIdsInTx
+import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.isBotDeliverable
 import com.maodouchat.server.repository.logCommand
@@ -84,7 +84,7 @@ post("/api/bot/pinChatMessage") {
                 )
             )
             val fanoutPids = conversationParticipantRepo.participantIds(chatId)
-    val botBlockedIds = try { userRepo.blockedEitherWayIdsInTx(bot.id, fanoutPids) } catch (_: Exception) { emptySet() }
+    val botBlockedIds = try { userRepo.blockedEitherWayIds(bot.id, fanoutPids) } catch (_: Exception) { emptySet() }
     fanoutPids.forEach { pid ->
         if (pid in botBlockedIds) return@forEach
         LocalRealtimeBus.publish(pid, pinJson)

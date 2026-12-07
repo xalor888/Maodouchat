@@ -37,7 +37,7 @@ internal suspend fun fanoutBotMessage(
 ) {
     val fanoutPids = participantRepository.participantIds(chatId)
     val botBlockedIds = try {
-        userRepo.blockedEitherWayIdsInTx(botId, fanoutPids)
+        userRepo.blockedEitherWayIds(botId, fanoutPids)
     } catch (_: Exception) {
         emptySet()
     }
@@ -65,7 +65,7 @@ internal suspend fun fanoutBotEvent(
 ) {
     val participantIds = participantRepository.participantIds(chatId)
     val blockedIds = try {
-        userRepo.blockedEitherWayIdsInTx(botId, participantIds)
+        userRepo.blockedEitherWayIds(botId, participantIds)
     } catch (_: Exception) {
         emptySet()
     }

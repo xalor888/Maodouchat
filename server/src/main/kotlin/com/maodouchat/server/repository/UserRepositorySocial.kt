@@ -4,17 +4,17 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.UserResponse
 import com.maodouchat.server.service.blockUser
-import com.maodouchat.server.service.blockedEitherWayIdsInTx
+import com.maodouchat.server.service.blockedEitherWayIds
 import com.maodouchat.server.service.getBlockedUsers
 import com.maodouchat.server.service.hasBlocked
-import com.maodouchat.server.service.hasBlockedPairInTx
+import com.maodouchat.server.service.hasBlockedPair
 import com.maodouchat.server.service.isBlockedEitherWay
+import com.maodouchat.server.service.isBlockedEitherWayInTx
 import com.maodouchat.server.service.toPublicUser
 import com.maodouchat.server.service.unblockUser
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 fun UserRepository.updateProfile(userId: String, name: String? = null, status: String? = null) =
     profileService.updateProfile(userId, name, status)
@@ -34,22 +34,26 @@ fun UserRepository.setUsername(userId: String, username: String): String? =
 fun UserRepository.clearUsername(userId: String): Boolean =
     profileService.clearUsername(userId)
 
-fun UserRepository.blockUser(blockerId: String, blockedId: String): Boolean = blockService.blockUser(blockerId, blockedId)
+suspend fun UserRepository.blockUser(blockerId: String, blockedId: String): Boolean = blockService.blockUser(blockerId, blockedId)
 
-fun UserRepository.unblockUser(blockerId: String, blockedId: String) = blockService.unblockUser(blockerId, blockedId)
+suspend fun UserRepository.unblockUser(blockerId: String, blockedId: String) = blockService.unblockUser(blockerId, blockedId)
 
-fun UserRepository.getBlockedUsers(userId: String): List<String> = blockService.getBlockedUsers(userId)
+suspend fun UserRepository.getBlockedUsers(userId: String): List<String> = blockService.getBlockedUsers(userId)
 
-fun UserRepository.hasBlocked(blockerId: String, blockedId: String): Boolean = blockService.hasBlocked(blockerId, blockedId)
+suspend fun UserRepository.hasBlocked(blockerId: String, blockedId: String): Boolean = blockService.hasBlocked(blockerId, blockedId)
 
-fun UserRepository.isBlockedEitherWay(a: String, b: String): Boolean = blockService.isBlockedEitherWay(a, b)
+suspend fun UserRepository.isBlockedEitherWay(a: String, b: String): Boolean = blockService.isBlockedEitherWay(a, b)
 
-fun UserRepository.blockedEitherWayIdsInTx(viewerId: String, targetIds: List<String>): Set<String> = blockService.blockedEitherWayIdsInTx(viewerId, targetIds)
+/** 已在事务内时复用（好友请求发起/受理等已持锁路径）。 */
+internal fun UserRepository.isBlockedEitherWayInTx(a: String, b: String): Boolean = blockService.isBlockedEitherWayInTx(a, b)
 
-fun UserRepository.hasBlockedPairInTx(userIds: List<String>): Boolean = blockService.hasBlockedPairInTx(userIds)
+suspend fun UserRepository.blockedEitherWayIds(viewerId: String, targetIds: List<String>): Set<String> =
+    blockService.blockedEitherWayIds(viewerId, targetIds)
 
-fun UserRepository.getBlockedUserDetails(userId: String): List<UserResponse> {
-    return transaction {
+suspend fun UserRepository.hasBlockedPair(userIds: List<String>): Boolean = blockService.hasBlockedPair(userIds)
+
+suspend fun UserRepository.getBlockedUserDetails(userId: String): List<UserResponse> {
+    return serverTransaction {
         val blockedIds = BlockedUsers.selectAll()
             .where { BlockedUsers.blockerId eq userId }
             .map { it[BlockedUsers.blockedId] }

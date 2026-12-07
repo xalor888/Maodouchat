@@ -6,7 +6,7 @@ import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.Published
 import com.maodouchat.server.repository.ServiceMessageRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.blockedEitherWayIdsInTx
+import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.publish
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
@@ -28,7 +28,7 @@ internal suspend fun publishBotServiceMessage(
 ): MessageResponse? {
     val participantIds = participantRepository.participantIds(chatId)
     val blockedIds = try {
-        userRepository.blockedEitherWayIdsInTx(botId, participantIds)
+        userRepository.blockedEitherWayIds(botId, participantIds)
     } catch (cancel: CancellationException) {
         throw cancel
     } catch (_: Exception) {

@@ -4,7 +4,7 @@ import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.ServiceMessageRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.blockedEitherWayIdsInTx
+import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.insert
 import com.maodouchat.server.repository.logCommand
@@ -72,7 +72,7 @@ post("/api/bot/copyMessage") {
     )
     val copyParticipants = conversationParticipantRepo.participantIds(toChatId)
     val sourceBlockedIds = try {
-        userRepo.blockedEitherWayIdsInTx(src.senderId, copyParticipants)
+        userRepo.blockedEitherWayIds(src.senderId, copyParticipants)
     } catch (_: Exception) { emptySet() }
     fanoutBotMessage(
         userRepo,
