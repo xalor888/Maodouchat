@@ -21,6 +21,7 @@ import com.maodouchat.ui.component.MessageBubble
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineCallbacks
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineItem
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineRowInputs
+import com.maodouchat.ui.screen.chatdetail.NoMessageSelection
 import com.maodouchat.ui.screen.chatdetail.ChatMessageRow
 import com.maodouchat.ui.theme.MotionSettings
 import org.junit.AfterClass
@@ -204,7 +205,7 @@ class ChatDetailRowCompositionBudgetTest {
         val enters = freshCompositionScopes("row_layer_timeline_item") {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 itemsIndexed(items.take(1), key = { _, item -> item.listKey }) { index, item ->
-                    ChatDetailTimelineItem(index = index, item = item, inputs = inputs, callbacks = callbacks)
+                    ChatDetailTimelineItem(index = index, item = item, inputs = inputs, selection = NoMessageSelection, callbacks = callbacks)
                 }
             }
         }

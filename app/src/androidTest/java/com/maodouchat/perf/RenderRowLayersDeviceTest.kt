@@ -25,6 +25,7 @@ import com.maodouchat.ui.component.MessageBubble
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineCallbacks
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineItem
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineRowInputs
+import com.maodouchat.ui.screen.chatdetail.NoMessageSelection
 import com.maodouchat.ui.theme.MotionSettings
 import org.junit.FixMethodOrder
 import org.junit.Rule
@@ -131,7 +132,7 @@ class RenderRowLayersDeviceTest {
         val items = data.map { ChatItem.Msg(message = it, showAvatar = true) }
         LazyColumn(modifier = Modifier.fillMaxSize().testTag(TAG)) {
             itemsIndexed(items, key = { _, item -> item.listKey }) { index, item ->
-                ChatDetailTimelineItem(index = index, item = item, inputs = inputs, callbacks = callbacks)
+                ChatDetailTimelineItem(index = index, item = item, inputs = inputs, selection = NoMessageSelection, callbacks = callbacks)
             }
         }
     }
@@ -164,7 +165,7 @@ class RenderRowLayersDeviceTest {
             MaterialTheme {
                 LazyColumn(modifier = Modifier.fillMaxSize().testTag(TAG)) {
                     itemsIndexed(items, key = { _, item -> item.listKey }) { index, item ->
-                        ChatDetailTimelineItem(index = index, item = item, inputs = inputs, callbacks = callbacks)
+                        ChatDetailTimelineItem(index = index, item = item, inputs = inputs, selection = NoMessageSelection, callbacks = callbacks)
                     }
                 }
             }

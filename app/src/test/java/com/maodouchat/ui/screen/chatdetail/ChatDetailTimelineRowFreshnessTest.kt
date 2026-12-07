@@ -62,7 +62,6 @@ class ChatDetailTimelineRowFreshnessTest {
 
     private fun rowInputsFor(state: ChatDetailUiState) = ChatDetailTimelineRowInputs.from(
         state = state,
-        selectedMessageIds = emptySet(),
         messageSelectionMode = false,
         animatingMessageId = null,
         searchHitMessageId = null,

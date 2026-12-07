@@ -205,57 +205,58 @@ class ChatDetailRowSelectionRecompositionTest {
         )
     }
 
+    private val timelineCallbacks = ChatDetailTimelineCallbacks(
+        jumpToMessage = {},
+        onBubblePlaced = { _, _ -> },
+        onBubbleRemoved = {},
+        onShowFullscreenImage = {},
+        onShowFullscreenVideo = {},
+        onCopyTranscript = {},
+        onReplyWithMention = {},
+        onDismissSafetyForMessage = {},
+        onToggleSelection = {},
+        onRetryMessage = {},
+        onMessageActions = {},
+        onOpenProfile = {},
+        onShowReadReceipts = {},
+        onRequestOpenFile = {},
+        onPauseFileTransfer = {},
+        onResumeFileTransfer = {},
+        onCancelFileTransfer = {},
+        onRequestMediaAttachment = {},
+        onRequestVoiceTranscript = {},
+        onSetMessageReaction = { _, _ -> },
+        onVotePoll = { _, _ -> },
+        onRevealSpoilerMedia = {},
+        onMarkViewOnceOpened = {},
+        onSendBotCallback = { _, _, _ -> },
+        onLoadReadReceipts = {},
+        resolveSenderName = { _, _ -> null },
+    )
+
+    private fun timelineInputs(messages: List<Message>) = ChatDetailTimelineRowInputs(
+        currentUserId = "u1",
+        chatId = "chat-0",
+        chatIsGroup = true,
+        isGroupChat = true,
+        messages = messages,
+        messagesById = messages.associateBy { it.id },
+        motion = MotionSettings(animationsEnabled = false, durationScale = 1f),
+    )
+
     /**
-     * 真接入口径：`LazyColumn` 里 3 行，只切其中第 2 行的选中态。
+     * 真接入口径：`LazyColumn` 里 `rows` 行，命中集从 [from] 换成 [to]。
      *
-     * 这里排除「LazyColumn 自己因 inputs 变化重组」的噪声：`ChatDetailTimelineItem` 的
-     * `inputs` 每次都会换成新实例，但行内容不变时它只做一次廉价重组，不会碰气泡。
+     * 选择集走 `State` 句柄（生产里是 `ChatDetailDraftState.selection`），行内按 id 建
+     * `derivedStateOf`——只有选中值真的翻转的行才会失效。
      */
-    @Test
-    fun timelineSelectionToggleDoesNotRerunBubbleSubtree() {
-        val messages = List(3) { index ->
+    private fun timelineSelectionEnters(rows: Int, from: Set<String>, to: Set<String>): Int {
+        val messages = List(rows) { index ->
             message("第 $index 条消息，长度用来撑开气泡，模拟真实会话内容。").copy(id = "msg-$index")
         }
         val items = messages.reversed().map { ChatItem.Msg(message = it, showAvatar = true) }
-        val callbacks = ChatDetailTimelineCallbacks(
-            jumpToMessage = {},
-            onBubblePlaced = { _, _ -> },
-            onBubbleRemoved = {},
-            onShowFullscreenImage = {},
-            onShowFullscreenVideo = {},
-            onCopyTranscript = {},
-            onReplyWithMention = {},
-            onDismissSafetyForMessage = {},
-            onToggleSelection = {},
-            onRetryMessage = {},
-            onMessageActions = {},
-            onOpenProfile = {},
-            onShowReadReceipts = {},
-            onRequestOpenFile = {},
-            onPauseFileTransfer = {},
-            onResumeFileTransfer = {},
-            onCancelFileTransfer = {},
-            onRequestMediaAttachment = {},
-            onRequestVoiceTranscript = {},
-            onSetMessageReaction = { _, _ -> },
-            onVotePoll = { _, _ -> },
-            onRevealSpoilerMedia = {},
-            onMarkViewOnceOpened = {},
-            onSendBotCallback = { _, _, _ -> },
-            onLoadReadReceipts = {},
-            resolveSenderName = { _, _ -> null },
-        )
-        fun inputs(selected: Set<String>) = ChatDetailTimelineRowInputs(
-            currentUserId = "u1",
-            chatId = "chat-0",
-            chatIsGroup = true,
-            isGroupChat = true,
-            messages = messages,
-            messagesById = messages.associateBy { it.id },
-            motion = MotionSettings(animationsEnabled = false, durationScale = 1f),
-            selectedMessageIds = selected,
-        )
-        val holder = mutableStateOf(inputs(emptySet()))
+        val selection = mutableStateOf(from)
+        val inputs = timelineInputs(messages)
         compose.setContent {
             MaterialTheme {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -263,8 +264,9 @@ class ChatDetailRowSelectionRecompositionTest {
                         ChatDetailTimelineItem(
                             index = index,
                             item = item,
-                            inputs = holder.value,
-                            callbacks = callbacks,
+                            inputs = inputs,
+                            selection = selection,
+                            callbacks = timelineCallbacks,
                         )
                     }
                 }
@@ -274,19 +276,69 @@ class ChatDetailRowSelectionRecompositionTest {
         val counter = RecompositionCounter()
         counter.attach(compose)
         counter.reset()
-        holder.value = inputs(setOf("msg-1"))
+        selection.value = to
         compose.waitForIdle()
         val enters = counter.scopeEnters
         counter.close()
+        return enters
+    }
+
+    /**
+     * 换代口径：3 行里把选中从 msg-0 移到 msg-1 —— 只有新旧两行该重组。
+     *
+     * 改前 39（= 3 行各 7 + 列表开销）：选择集是 `ChatDetailTimelineRowInputs` 的字段，
+     * 在 item lambda 里被读，选中任何一行都会让**所有可见行**的 item scope 失效。
+     */
+    @Test
+    fun timelineSelectionMoveRecomposesOnlyOldAndNewRow() {
+        val enters = timelineSelectionEnters(rows = 3, from = setOf("msg-0"), to = setOf("msg-1"))
         RenderReport.record(
             "timeline_select_toggle",
             enters,
             "scope_enters",
             "jvm-robolectric",
-            "3-row LazyColumn, select the middle row",
+            "3-row LazyColumn, move selection msg-0 -> msg-1",
         )
         assertTrue(
-            "时间线里切一行选中态进入 $enters 个 scope，超过装饰层预算 $TIMELINE_DECORATION_CAP",
+            "时间线里把选中移到另一行进入 $enters 个 scope，超过两行装饰预算 $TIMELINE_DECORATION_CAP",
+            enters <= TIMELINE_DECORATION_CAP,
+        )
+    }
+
+    /** 空 → 选中一行：只有这一行该重组。 */
+    @Test
+    fun timelineFirstSelectionRecomposesOnlyTheSelectedRow() {
+        val enters = timelineSelectionEnters(rows = 3, from = emptySet(), to = setOf("msg-1"))
+        RenderReport.record(
+            "timeline_first_selection",
+            enters,
+            "scope_enters",
+            "jvm-robolectric",
+            "3-row LazyColumn, select one row from empty",
+        )
+        assertTrue(
+            "单选一行进入 $enters 个 scope，超过单行装饰预算 $TIMELINE_SINGLE_ROW_CAP",
+            enters <= TIMELINE_SINGLE_ROW_CAP,
+        )
+    }
+
+    /**
+     * 缩放门禁：可见行数从 3 涨到 8，选中一行的成本不能跟着涨。
+     * 这是「一行操作、多行买单」的直接反例——上限与 3 行版本**相同**。
+     */
+    @Test
+    fun timelineSelectionCostDoesNotScaleWithVisibleRows() {
+        val enters = timelineSelectionEnters(rows = 8, from = setOf("msg-0"), to = setOf("msg-1"))
+        RenderReport.record(
+            "timeline_select_row8",
+            enters,
+            "scope_enters",
+            "jvm-robolectric",
+            "8-row LazyColumn, same selection move",
+        )
+        assertTrue(
+            "可见 8 行时选一行进入 $enters 个 scope，超过与 3 行相同的上限 $TIMELINE_DECORATION_CAP：" +
+                "成本随行数增长，行没有真正按 id 订阅选择集",
             enters <= TIMELINE_DECORATION_CAP,
         )
     }
@@ -302,11 +354,16 @@ class ChatDetailRowSelectionRecompositionTest {
         const val DECORATION_CAP = 7
 
         /**
-         * 3 行 LazyColumn：选中一行会让 3 行都重组（`inputs` 实例变了，行无法按 equals 跳过）。
+         * 3 行 LazyColumn：把选中从一行移到另一行 —— 只有新旧两行重组。
          *
-         * 实测 39（改前 105）＝ 3 × 7 + LazyColumn 自身开销。
+         * 第 9 轮实测 39（3 × 7 + 列表开销）；第 10 轮把选择集从 `inputs` 拆出、
+         * 行内按 id 建 derivedStateOf 后：3 行 13、8 行 16（都是「新旧两行 + 少量列表开销」，
+         * 不随可见行数增长），上限取 18。详见 `docs/render-performance.md` §11。
          */
-        const val TIMELINE_DECORATION_CAP = 39
+        const val TIMELINE_DECORATION_CAP = 18
+
+        /** 3 行 LazyColumn：空选择集 → 选中一行，只有这一行重组。 */
+        const val TIMELINE_SINGLE_ROW_CAP = 8
 
         @JvmStatic
         @AfterClass

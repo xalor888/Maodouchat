@@ -47,7 +47,9 @@ internal data class ChatDetailTimelineRowInputs(
     val fileTransferProgress: Map<String, Float> = emptyMap(),
     val fileTransferStates: Map<String, String> = emptyMap(),
     val fileTransferErrors: Map<String, String> = emptyMap(),
-    val selectedMessageIds: Set<String> = emptySet(),
+    // 选中集**不在**这里：它在 item lambda 里被读会让「选中一行」失效所有可见行。
+    // 行内改为按 `ChatDetailDraftState.selection`（State 句柄）建按 id 的 derivedStateOf，
+    // 见 docs/render-performance.md §11。
     val messageSelectionMode: Boolean = false,
     val animatingMessageId: String? = null,
     /** 已按当前搜索命中算好的消息 id，行内不再持有整个搜索结果列表。 */
@@ -65,7 +67,6 @@ internal data class ChatDetailTimelineRowInputs(
          */
         fun from(
             state: ChatDetailUiState,
-            selectedMessageIds: Set<String>,
             messageSelectionMode: Boolean,
             animatingMessageId: String?,
             searchHitMessageId: String?,
@@ -95,7 +96,6 @@ internal data class ChatDetailTimelineRowInputs(
             fileTransferProgress = state.fileTransferProgress,
             fileTransferStates = state.fileTransferStates,
             fileTransferErrors = state.fileTransferErrors,
-            selectedMessageIds = selectedMessageIds,
             messageSelectionMode = messageSelectionMode,
             animatingMessageId = animatingMessageId,
             searchHitMessageId = searchHitMessageId,

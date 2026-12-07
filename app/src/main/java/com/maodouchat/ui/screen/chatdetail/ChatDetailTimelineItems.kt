@@ -14,6 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +46,12 @@ import com.maodouchat.domain.conversation.toggleMessageSelection
 import com.maodouchat.core.model.ChatDetailUiState
 
 /**
+ * 静态空选择集：给**不渲染选中态**的调用方（设备基准、冷组合预算测试、单行预览）用。
+ * 身份恒定，不会让行参数每次重组都换实例。真实时间线必须传 `ChatDetailDraftState.selection`。
+ */
+internal val NoMessageSelection: State<Set<String>> = androidx.compose.runtime.mutableStateOf(emptySet())
+
+/**
  * 主时间线的**单条 item** 渲染（G85 从 `ChatDetailRoute.kt` 拆出，原 231 行）。
  *
  * 刻意做成 `LazyItemScope` 的扩展函数：`Modifier.animateItem` 是 `LazyItemScope` 的成员，
@@ -70,6 +79,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     index: Int,
     item: ChatItem,
     inputs: ChatDetailTimelineRowInputs,
+    selection: State<Set<String>>,
     callbacks: ChatDetailTimelineCallbacks,
 ) {
     // 这是**单条 item** 的渲染：Route 仍在 LazyColumn 里调 itemsIndexed，
@@ -128,6 +138,12 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     is ChatItem.Msg -> {
         val message = item.message
         val row = liveInputs.value
+        // 选中集按行订阅：derivedStateOf 只在**本行**的选中值翻转时失效，
+        // 所以「选中第 2 行」只重组新旧两行，其余可见行 0 次。
+        // 直接读整个选择集（或在 item lambda 里读）会让所有可见行一起重组。
+        val isSelected by remember(message.id, selection) {
+            derivedStateOf { message.id in selection.value }
+        }
         DisposableEffect(message.id) {
             onDispose { callbacks.onBubbleRemoved(message.id) }
         }
@@ -194,7 +210,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 isSearchHit = isSearchHit,
                 animateEntry = index == 0,
                 isAnimatingRemoval = message.id == inputs.animatingMessageId,
-                isSelected = message.id in row.selectedMessageIds,
+                isSelected = isSelected,
                 selectionMode = row.messageSelectionMode,
                 currentUserId = row.currentUserId,
                 isVoiceTranscribing = message.id in row.transcribingVoiceMessageIds,
@@ -251,7 +267,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 if (!botId.isNullOrBlank()) callbacks.onSendBotCallback(msgId, botId, data)
             },
             onToggleSelection = {
-                callbacks.onToggleSelection(toggleMessageSelection(liveInputs.value.selectedMessageIds, it.id))
+                callbacks.onToggleSelection(toggleMessageSelection(selection.value, it.id))
             },
             onLongPress = {
                 when {

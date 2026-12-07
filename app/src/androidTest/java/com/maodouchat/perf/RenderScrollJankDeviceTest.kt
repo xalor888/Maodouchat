@@ -25,6 +25,7 @@ import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineCallbacks
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineItem
 import com.maodouchat.ui.screen.chatdetail.ChatDetailTimelineRowInputs
+import com.maodouchat.ui.screen.chatdetail.NoMessageSelection
 import com.maodouchat.ui.screen.chatlist.ChatListItem
 import com.maodouchat.ui.theme.MotionSettings
 import org.junit.Rule
@@ -145,7 +146,7 @@ class RenderScrollJankDeviceTest {
             MaterialTheme {
                 LazyColumn(modifier = Modifier.fillMaxSize().testTag(TAG)) {
                     itemsIndexed(items, key = { _, item -> item.listKey }) { index, item ->
-                        ChatDetailTimelineItem(index = index, item = item, inputs = inputs, callbacks = callbacks)
+                        ChatDetailTimelineItem(index = index, item = item, inputs = inputs, selection = NoMessageSelection, callbacks = callbacks)
                     }
                 }
             }

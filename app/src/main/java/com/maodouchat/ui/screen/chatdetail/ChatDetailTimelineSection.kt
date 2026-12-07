@@ -181,7 +181,6 @@ internal fun BoxScope.ChatDetailTimelineSection(
             item = item,
             inputs = ChatDetailTimelineRowInputs.from(
                 state = state,
-                selectedMessageIds = drafts.selectedMessageIds,
                 messageSelectionMode = messageSelectionMode,
                 animatingMessageId = particles.animatingMessageId,
                 searchHitMessageId = searchResults.getOrNull(search.searchIndex)?.id,
@@ -192,6 +191,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 allItems = reversedChatItems,
                 motion = motion,
             ),
+            selection = drafts.selection,
             callbacks = rowCallbacks,
         )
     }
