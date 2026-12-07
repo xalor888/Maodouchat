@@ -25,7 +25,11 @@ fun initDatabase() {
     var last: ExposedSQLException? = null
     repeat(3) {
         try {
-            transaction { createSchemaTables() }
+            // 显式绑定「最近一次 connect 的库」：Exposed 0.46 会把每个线程的 TransactionManager
+            // 钉在它第一次开事务时的库上（newSuspendedTransaction 结束后也不会清）。同一 JVM 内
+            // 多测试方法各 connect 新库时，无参事务可能仍落到上一个方法的库，于是新库一张表都没有、
+            // 后续业务 SQL 报 "table not found"。建表必须无条件打到默认库。
+            transaction(TransactionManager.defaultDatabase) { createSchemaTables() }
             return
         } catch (e: ExposedSQLException) {
             last = e
