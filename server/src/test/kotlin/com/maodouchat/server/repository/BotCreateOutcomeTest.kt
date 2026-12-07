@@ -24,6 +24,7 @@ import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.update
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
@@ -69,7 +70,7 @@ class BotCreateOutcomeTest {
         setupDb()
         val first = BotRepository.create("u1", "Test Bot", "test_bot", "description")
         assertIs<BotCreateResult.Success>(first)
-        val seeded = BotRepository.getMyCommands(first.bot.id).map { it.command }.toSet()
+        val seeded = runBlocking { BotRepository.getMyCommands(first.bot.id) }.map { it.command }.toSet()
         assertEquals(setOf("start", "help"), seeded)
 
         val duplicate = BotRepository.create("u1", "Test Bot", "TEST_BOT", "description")
@@ -196,15 +197,17 @@ class BotCreateOutcomeTest {
         }
 
         assertTrue(BotRepository.setWebhookByToken(botId, "https://example.com/hook") == null)
-        assertTrue(BotRepository.setMyName(botId, "blocked-name") == null)
-        assertTrue(BotRepository.setMyDescription(botId, "blocked-description") == null)
+        assertTrue(runBlocking { BotRepository.setMyName(botId, "blocked-name") } == null)
+        assertTrue(runBlocking { BotRepository.setMyDescription(botId, "blocked-description") } == null)
         assertTrue(
-            BotRepository.setMyCommands(
-                botId,
-                listOf(BotCommandDef(command = "help", description = "help"))
-            ) == null
+            runBlocking {
+                BotRepository.setMyCommands(
+                    botId,
+                    listOf(BotCommandDef(command = "help", description = "help"))
+                )
+            } == null
         )
-        assertTrue(!BotRepository.clearMyCommands(botId))
+        assertTrue(!runBlocking { BotRepository.clearMyCommands(botId) })
 
         transaction {
             Users.update({ Users.id eq "u1" }) {
@@ -216,7 +219,7 @@ class BotCreateOutcomeTest {
         }
 
         assertTrue(BotRepository.setWebhookByToken(botId, "https://example.com/hook") == null)
-        assertTrue(BotRepository.setMyName(botId, "disabled-name") == null)
+        assertTrue(runBlocking { BotRepository.setMyName(botId, "disabled-name") } == null)
     }
 
     @Test
@@ -227,8 +230,8 @@ class BotCreateOutcomeTest {
         val botId = created.bot.id
         val commands = listOf(BotCommandDef(command = "help", description = "show help"))
 
-        assertTrue(BotRepository.setMyCommands(botId, commands) != null)
-        assertTrue(BotRepository.getMyCommands(botId).isNotEmpty())
+        assertTrue(runBlocking { BotRepository.setMyCommands(botId, commands) } != null)
+        assertTrue(runBlocking { BotRepository.getMyCommands(botId) }.isNotEmpty())
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
         transaction {
@@ -236,7 +239,7 @@ class BotCreateOutcomeTest {
                 it[Users.suspendedUntil] = suspendedUntil
             }
         }
-        assertTrue(BotRepository.getMyCommands(botId).isEmpty())
+        assertTrue(runBlocking { BotRepository.getMyCommands(botId) }.isEmpty())
 
         transaction {
             Users.update({ Users.id eq "u1" }) {
@@ -246,7 +249,7 @@ class BotCreateOutcomeTest {
                 it[BotApps.enabled] = false
             }
         }
-        assertTrue(BotRepository.getMyCommands(botId).isEmpty())
+        assertTrue(runBlocking { BotRepository.getMyCommands(botId) }.isEmpty())
     }
 
     @Test
