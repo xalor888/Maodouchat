@@ -8,6 +8,23 @@ import com.auth0.jwt.interfaces.JWTVerifier
 import com.maodouchat.server.config.ServerConfig
 import java.util.Date
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * 进程内 HMAC 验签次数（access + admin 合计）。
+ *
+ * 用于两条真实用途：`/health/metrics` 的运行时 gauge，以及
+ * 「一个请求只验一次签」的回归守卫（限流器 + authenticate 双验签是实测过的 12% 开销）。
+ */
+internal object JwtSignatureVerifications {
+    private val total = AtomicLong()
+
+    internal fun record() {
+        total.incrementAndGet()
+    }
+
+    fun count(): Long = total.get()
+}
 
 object JwtConfig {
     private const val ISSUER = "maodouchat"
@@ -20,9 +37,22 @@ object JwtConfig {
 
     private val algorithm = Algorithm.HMAC256(ServerConfig.jwtSecret)
 
-    val verifier: JWTVerifier = JWT.require(algorithm)
+    private val delegateVerifier: JWTVerifier = JWT.require(algorithm)
         .withIssuer(ISSUER)
         .build()
+
+    /** 验签入口：所有调用方（限流器、原生 provider、管理员 provider）都经过这里计数。 */
+    val verifier: JWTVerifier = object : JWTVerifier {
+        override fun verify(token: String): DecodedJWT {
+            JwtSignatureVerifications.record()
+            return delegateVerifier.verify(token)
+        }
+
+        override fun verify(jwt: DecodedJWT): DecodedJWT {
+            JwtSignatureVerifications.record()
+            return delegateVerifier.verify(jwt)
+        }
+    }
 
     fun generateToken(userId: String, tokenVersion: Long = 0): String =
         generateAccessToken(userId, tokenVersion).token

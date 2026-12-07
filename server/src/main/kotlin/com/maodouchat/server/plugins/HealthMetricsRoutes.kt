@@ -85,6 +85,7 @@ internal fun Route.configureHealthMetricsRoutes() {
         }
         val gauges = buildJsonObject {
             put("ConnectionRegistry.onlineUsers", ConnectionRegistry.onlineUserIds().size)
+            put("jwtSignatureVerifications", com.maodouchat.server.auth.JwtSignatureVerifications.count())
         }
         val body = buildJsonObject {
             put("timestamp", System.currentTimeMillis())
