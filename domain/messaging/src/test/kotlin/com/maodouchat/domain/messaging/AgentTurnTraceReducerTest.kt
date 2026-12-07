@@ -101,6 +101,13 @@ class AgentTurnTraceReducerTest {
     }
 
     @Test
+    fun `elapsed freezes once the turn is closed`() {
+        val started = reducer.beginRound(empty, 20_000, "m", 1, 5, "{}").state
+        val finished = reducer.finishRound(started, 23_000, 1, "text", "hi", 3_000)
+        assertEquals(3_000, finished.elapsedMs(120_000))
+    }
+
+    @Test
     fun `elapsed is measured from the turn start`() {
         val started = reducer.beginRound(empty, 20_000, "m", 1, 5, "{}").state
         assertEquals(1_500, started.elapsedMs(21_500))

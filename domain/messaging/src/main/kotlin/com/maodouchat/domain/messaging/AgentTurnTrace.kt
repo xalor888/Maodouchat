@@ -33,8 +33,15 @@ data class AgentTurnTraceState(
     val rounds: List<AgentTraceRound> = emptyList(),
     val tools: List<AgentTraceTool> = emptyList(),
 ) {
-    fun elapsedMs(now: Long): Long =
-        if (startedAt == 0L) 0 else (now - startedAt).coerceAtLeast(0)
+    /**
+     * 结束后的轮次按最后一个事件时间定格：否则「本轮耗时」会跟着墙钟一直涨
+     * （实测能显示到 370s）。进行中的轮次仍然实时走。
+     */
+    fun elapsedMs(now: Long): Long {
+        if (startedAt == 0L) return 0
+        val end = if (active) now else lastEventAt
+        return (end - startedAt).coerceAtLeast(0)
+    }
 }
 
 /**
