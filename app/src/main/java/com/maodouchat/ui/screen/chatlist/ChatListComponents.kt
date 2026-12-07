@@ -184,7 +184,7 @@ internal fun ChatListItem(
                         imageVector = Icons.Filled.PushPin,
                         contentDescription = stringResource(R.string.chat_pin),
                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                        modifier = Modifier.size(MaodouDesign.Size.chatPinIcon).rotate(40f)
+                        modifier = Modifier.size(MaodouDesign.Size.chatListPinIcon).rotate(40f)
                     )
                 }
                 Spacer(Modifier.width(MaodouDesign.Spacing.tight))

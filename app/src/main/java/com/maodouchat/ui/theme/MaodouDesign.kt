@@ -195,6 +195,12 @@ object MaodouDesign {
         val emptyIcon: Dp = 64.dp
         /** 13dp 会话行内指示图标：置顶钉、身份变更与草稿提示。来源：chatlist 2 处。 */
         val chatPinIcon: Dp = 13.dp
+        /**
+         * 14dp 会话行置顶钉：TG 内联置顶钉用 `msg_pin_mini`，mdpi 内在尺寸 14×14，
+         * 其余密度等比（hdpi 21 / xhdpi 28 / xxhdpi 42），即 14dp。
+         * 单独成 token，避免把气泡/输入栏共用的 [chatPinIcon] 一起改大。
+         */
+        val chatListPinIcon: Dp = 14.dp
         /** 14dp 会话行内状态图标：身份变更警告与草稿入口。来源：chatlist 2 处。 */
         val chatInlineIndicator: Dp = 14.dp
         /** 12dp 气泡元信息图标：免打扰与收藏。来源：文本气泡 2 处 + 统一气泡脚注 2 处。 */
