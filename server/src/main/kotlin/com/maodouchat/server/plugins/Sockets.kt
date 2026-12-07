@@ -172,7 +172,7 @@ fun Application.configureSockets(
 
                 // access token 过期/吊销后不能无限使用长连接；含 JWT exp + 空闲周期复检
                 val accessExpiresAtMs = decodedJwt.expiresAt?.time ?: 0L
-                fun sessionStillAllowed(): Boolean {
+                suspend fun sessionStillAllowed(): Boolean {
                     val now = System.currentTimeMillis()
                     if (accessExpiresAtMs > 0L && accessExpiresAtMs <= now) return false
                     if (!authTokenRepo.isAccessTokenAllowed(

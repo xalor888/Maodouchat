@@ -76,7 +76,7 @@ class AuthTokenAndProfileFixTest {
         setupDb()
         val repo = AuthTokenRepository()
         val issued = repo.issueRefreshToken("u1")
-        val revoked = repo.revokeAndGetSession(issued.token)
+        val revoked = runBlocking { repo.revokeAndGetSession(issued.token) }
         assertNotNull(revoked)
         assertEquals("u1", revoked.userId)
         assertEquals(issued.sessionId, revoked.sessionId)

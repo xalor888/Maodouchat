@@ -82,7 +82,7 @@ internal fun mintDevSessionToken(userId: String, tokenVersion: Long): String {
  * version rotation revoke it.
  */
 
-internal fun devSessionUserId(call: ApplicationCall, authTokenRepo: AuthTokenRepository): String? {
+internal suspend fun devSessionUserId(call: ApplicationCall, authTokenRepo: AuthTokenRepository): String? {
     val bearer = call.request.headers["Authorization"].bearerTokenOrNull() ?: return null
     val decoded = runCatching { devSessionVerifier().verify(bearer) }.getOrNull() ?: return null
     if (decoded.getClaim("token_use").asString() != TOKEN_USE_DEV_SESSION) return null
