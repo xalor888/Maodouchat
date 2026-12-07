@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.filled.Schedule
@@ -46,7 +45,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -66,7 +65,6 @@ import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.listItemEnter
 import com.maodouchat.ui.theme.Primary
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -348,7 +346,7 @@ private fun SwipeReplyIndicator(
             .size(MaodouDesign.Size.actionButton)
             // 静止时 alpha=0 也常驻在组合里；别让读屏念一个看不见的回复按钮
             // （气泡本身已有「回复」自定义无障碍动作）。
-            .semantics { invisibleToUser() }
+            .semantics { hideFromAccessibility() }
             .graphicsLayer {
                 val offset = offsetPx()
                 alpha = MessageSwipeReplyPolicy.replyProgress(offset, thresholdPx)
