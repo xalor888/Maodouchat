@@ -847,3 +847,189 @@ NATIVE 图形模式，把 ComposeView 画进 Bitmap——`captureToImage()` 在 
 2. **每行冷组合 58（滚动 20 行 650）**：行内真实子组件（头像、发送者名、时间/状态/已读/响应）
    是主要成本，属结构性重排，风险高于收益，需要单独一轮。
 3. pager 首帧 364、会话列表滚动 524 均未变化，维持第 8 轮基线。
+
+## 11. 第 10 轮：选中一行不再让所有可见行重组（§10.7-1 落地）
+
+### 11.1 结论先写
+
+| 指标（JVM，GPU 无关） | 第 9 轮 | 本轮 | 说明 |
+|---|---|---|---|
+| 时间线 3 行，选中从 msg-0 移到 msg-1 | **39** | **11** | 只有新旧两行重组 |
+| 时间线 3 行，空选 → 选中一行 | 18 | **7** | 只有这一行重组 |
+| 时间线 8 行，同一次选中切换 | 48 | **16** | **不随可见行数增长** |
+| 单行切选中态（装饰层） | 7 | 6 | 附带收益：已读脚注不再无条件组合 |
+| 单行切搜索高亮 | 7 | 6 | 同上 |
+
+### 11.2 根因：选择集在 **item lambda** 里被读
+
+`ChatDetailTimelineRowInputs.from(...)` 在 `itemsIndexed` 的 item lambda 里构造，其中
+`selectedMessageIds = drafts.selectedMessageIds` 是一次组合期状态读取。选中集一变：
+
+1. 每个**可见** item 的 lambda 都被标脏；
+2. 每个 item 重建一份 `inputs`（值不相等：选中集字段变了）；
+3. `ChatDetailTimelineItem` → `ChatMessageRow` → 装饰层整条链重跑。
+
+所以「选中一行」= 可见行数 × 7。
+
+### 11.3 改法（一项 = 一个 commit）
+
+1. `ChatDetailDraftState` 新增只读句柄 `val selection: State<Set<String>>`（`selectedMessageIds`
+   保留为读写属性，内部走同一个 `mutableStateOf`）——句柄**身份跨重组不变**。
+2. 选中集从 `ChatDetailTimelineRowInputs` 删除（字段 + `from(...)` 参数一并删）。
+   item lambda 只传句柄，**不读值**。
+3. 行内按 id 建派生状态：
+   `val isSelected by remember(message.id, selection) { derivedStateOf { message.id in selection.value } }`。
+   `derivedStateOf` 只在**本行**结果为真/假翻转时让读者失效，因此只有新旧两行进入重组。
+4. 点击回调读 `selection.value`（点击时机，不在组合期，不产生订阅）。
+
+### 11.4 门禁（3 条）
+
+| 用例 | 断言 |
+|---|---|
+| `timelineSelectionMoveRecomposesOnlyOldAndNewRow` | 3 行、移动选中 ≤ 18（实测 11；改前 39） |
+| `timelineFirstSelectionRecomposesOnlyTheSelectedRow` | 3 行、空选→选中 1 行 ≤ 8（实测 7；改前 18） |
+| `timelineSelectionCostDoesNotScaleWithVisibleRows` | 8 行、同一次移动 ≤ 18（实测 16；改前 48） |
+
+RED 证据（把行内改回「组合期读整个选择集」，即第 9 轮行为）：3 行空选→选中 1 行 **18**、
+8 行移动 **48**，两条断言都失败；恢复 `derivedStateOf` 后 7 / 16 通过。
+
+## 12. 每行冷组合 58 → 55：逐 scope 拆解
+
+### 12.1 口径先说清
+
+- **58** 是「一行**首次进入动画**时」的整行冷组合（测试用 `key(n)` 强制全新组合，第 0 行
+  `animateEntry = true`）。
+- **650** 是「逐行滚动 20 行」的累计：每滑进一行约 **32.5** 个 scope，不是 58 × 20。
+  两者差在：入场动画（`AnimatedVisibility` 6 + `Transition.animateTo` 3）只在第一行付，
+  滚动进来的行 `animateEntry = false`。
+
+### 12.2 57 个 scope 的构成（`CompositionObserver.onScopeEnter` 抓调用栈归属）
+
+| 归属 | 个数 | 说明 |
+|---|---|---|
+| `ChatMessageRow`（含其内联 Box/Column/Row 的 restart 组 + content lambda） | 11 | 行结构本身 |
+| `AnimatedVisibility` 内部（`AnimatedEnterExitImpl` 等） | 6 | 只有入场动画那一行付 |
+| `Transition.animateTo` | 3 | 同上，入场动画驱动 |
+| `LazySaveableStateHolder.SaveableStateProvider` | 4 | LazyColumn 每项包装，框架固定成本 |
+| `LazySaveableStateHolderProvider` | 3 | 同上（列表级，一次） |
+| `LazyLayoutPinnableItem` | 3 | 框架固定成本 |
+| `MessageBubble` / `Avatar` / `RichTextContent` | 3 / 3 / 3 | 气泡三层 |
+| `LazyLayoutMeasureScopeImpl.compose` + `SkippableItem` | 2 + 2 | 框架固定成本 |
+| `LazyColumn` / `LazyList` / `LazyLayout` | 1 × 3 | 容器 |
+| `LazyListItemProviderImpl.Item` / `Item$lambda` | 1 + 1 | 框架固定成本 |
+| `ChatDetailTimelineItem` / `TextBubble` / `LinkPreviewSlot` | 各 1 | 行入口 + 正文 |
+
+**结论**：一行 ≈ 24 个「我们自己的」scope + ≈ 30 个 LazyColumn 框架 scope。框架部分
+（SaveableState/ PinnableItem / Item / SkippableItem）无法从业务代码里省。
+
+### 12.3 本轮能省的三处：条件调用
+
+`DisappearCountdownLabel`、`ReactionSummaryRow`、`MessageActionRow` 都在函数体第一行
+early-return，但**调用本身就是一个冷组合 scope**——普通消息行也照付。
+
+| 调用点 | 改法 | 收益 |
+|---|---|---|
+| `TextMessageBubble` 阅后即焚倒计时 | `if (hasDisappearCountdown(message.expiresAt))` | −1 / 行 |
+| `TextMessageBubble` 表情回应 | `if (message.reactions.isNotEmpty())` | −1 / 行 |
+| `ChatMessageRow` 已读/状态脚注 | `if (shouldShowMessageActionRow(isOwn, groupReadCount))` | −1 / 行 |
+
+判定抽成 `hasDisappearCountdown()` / `shouldShowMessageActionRow()`，函数体内仍用同一判定，
+避免两处漂移。实测：
+
+| 指标 | 改前 | 改后 |
+|---|---|---|
+| 滚动 20 行重组 | 650 | **600** |
+| 整行冷组合（含 LazyColumn） | 58 | **55** |
+| `MessageBubble` 冷组合 | 17 | **15** |
+| `ChatMessageRow` 冷组合 | 24 | **21** |
+
+### 12.4 没做的（以及原因）
+
+- `AnimatedVisibility` 的 9 个 scope（6 + 3）只影响首行入场动画。要拆掉得把入场动画改成
+  `graphicsLayer` + `Animatable`，并把气泡内容提出成子 composable——按第 9 轮实测，
+  单次调用子 composable 会给冷组合 **+1**，收益 9 − 1 但需要重做动画与删除动画
+  （`shrinkVertically` 是布局阶段），风险高于本轮收益，留待单独一轮。
+- 框架固定成本（SaveableStateProvider 4 + PinnableItem 3 + Item/lambda 2 + SkippableItem 1
+  + MeasureScope 1 ≈ 11/行）无法在业务侧消除。
+
+## 13. pager 首帧 364 / 会话列表 524 的口径
+
+### 13.1 524 不是首屏
+
+`chatlist_scroll_20_rows = 524`：**20 次逐行 `scrollToItem`** 的累计 scope 进入，
+每次滑进一行 ≈ 26 个。首屏（Robolectric 320×470dp，6 行可见）是 **167**。
+
+### 13.2 364 是「两页会话列表首帧」
+
+同一 harness（4 页 × 20 会话）实测：
+
+| beyondViewportPageCount | scope | 构成 |
+|---|---|---|
+| 3 | 718 | 4 页 × 167 + pager 开销 |
+| 1 | 364 | 2 页 × 167 + pager 开销 |
+| 0 | 187 | 1 页 × 167 + pager 开销 |
+
+即 364 ≈ 当前页 + 相邻页两份「会话列表首帧」。每页 167 里框架占 100 左右
+（SaveableStateProvider/PinnableItem/Item/SkippableItem），业务行 6 ×（ChatListItem 7 +
+Avatar 3 + UnreadBadge 4）。
+
+### 13.3 改法：相邻页延到下一帧（§10.7-3 落地）
+
+`MainTabPagerPolicy.BEYOND_VIEWPORT_PAGES` 保持 1（策略门禁不变），新增
+`rememberDeferredBeyondViewportPages()`：首帧返回 0，`withFrameNanos` 之后的下一帧返回 1。
+
+- 首帧组合：**364 → 187**（−49%）；
+- 首帧已组合的相邻页数：**0**；
+- 用 `withFrameNanos` 而不是普通 `LaunchedEffect`：后者可能在首帧绘制前就被
+  Recomposer 应用，等于没延后。
+- 相邻页在首帧没有可见像素，用户不可能在一帧内滑过去；第 2 帧就位。
+
+门禁：
+
+| 用例 | 断言 |
+|---|---|
+| `deferredWindowComposesNeighbourOnlyAfterFirstFrame` | 第 1 帧 `page-1` 不存在、`page-0` 存在；第 2 帧 `page-1` 存在 |
+| `pagerInitialBeyondZero` | 首帧成本 ≤ 187（实测 187） |
+| `productionPolicyOnlyPrecomposesOneNeighbour` | 策略常量仍为 1 |
+
+### 13.4 没有可再延后的项
+
+`ChatListUnreadBadge`（4 scope）已按 `hasUnread` 条件调用；`ContactItem`/`ChatListItem` 的
+3 个 scope 是 `Avatar` 本体；`rememberFormattedChatTime` 早已是 `remember` 缓存的计算，
+不是组合。把 `asState`/`produceState` 套到首帧会多一层 scope 且没有可延后的真实副作用。
+
+## 14. 第 10 轮完整基线（`measure-render.sh`，宿主 0.20–0.26 load/核 → 可信）
+
+| 指标 | 第 9 轮 | 第 10 轮 | 说明 |
+|---|---|---|---|
+| 会话列表滚动 20 行重组 | 524 | 524 | 未动 |
+| 聊天详情滚动 20 行重组 | 650 | **600** | §12.3 三处条件调用 |
+| 输入框每字符重组 | 14.2 | 14.2 | 未动 |
+| 切底栏（含整页） | 157 | 157 | 未动 |
+| 切底栏：仅底栏 | 21 | 21 | 未动 |
+| 首帧 pager（预组合 3 页） | 718 | 718 | 策略常量对照 |
+| 首帧 pager（预组合 1 页） | 364 | 364 | 改前口径 |
+| **首帧 pager（相邻页延后一帧）** | — | **187** | 本轮新增，生产实际路径 |
+| 首帧已组合的相邻页数 | — | **0** | 本轮新增 |
+| 行层：裸 Text | 4 | 4 | 未动 |
+| 行层：MessageBubble | 17 | **15** | §12.3 |
+| 行层：ChatMessageRow | 24 | **21** | §12.3 |
+| 行层：整行（含 LazyColumn） | 58 | **55** | §12.3 |
+| 滑动回复回弹 30 帧 | 0 | 0 | 未回退 |
+| 宽屏导航切 tab | 18 | 18 | 未动 |
+| 胶囊 tab 切换 | 12 | 12 | 未动 |
+| 切一行选中态 | 7 | **6** | §11 + §12.3 |
+| 切一行搜索高亮 | 7 | **6** | 同上 |
+| 对照：行正文变化 | 19 | 16 | 随气泡冷组合下降 |
+| 时间线 3 行切一行选中 | 39 | **11** | §11 |
+| **时间线 3 行空选→选中一行** | — | **7** | 本轮新增 |
+| **时间线 8 行切一行选中** | — | **16** | 本轮新增（不随行数增长） |
+| **联系人：单行冷组合** | — | **31** | 本轮新增页面 |
+| **联系人：滚动 20 行** | — | **401** | 本轮新增页面 |
+
+### 14.1 联系人页为什么用行级指标
+
+`ContactsMainListArea` 需要整块 `ContactsUiState` + 20 多个回调，直接组合整个页面会把
+「首帧」和「测试脚手架」混在一起。行级口径与聊天详情一致（`ContactItem` 就是真实行组件），
+`31` 里 ≈ 11 是 LazyColumn 框架、20 是行本体（`Row` + `Avatar` + 两行 `Text` +
+按压动画 2 个 scope）。

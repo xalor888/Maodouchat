@@ -71,6 +71,7 @@ MAODOU_RENDER_REPORT="$PWD/$jvm_tsv" ./gradlew :app:testDebugUnitTest \
   --tests 'com.maodouchat.perf.ChatDetailRowSelectionRecompositionTest' \
   --tests 'com.maodouchat.perf.SwipeReplyRecompositionTest' \
   --tests 'com.maodouchat.perf.RailAndCapsuleTabSwitchTest' \
+  --tests 'com.maodouchat.perf.ContactsBaselineTest' \
   --rerun --max-workers=2 --console=plain >/dev/null
 
 if [[ -z "$device" ]]; then
@@ -153,6 +154,8 @@ labels = {
     "settings_first_frame_gpu": ("打开设置页首帧（GPU）", "ms"),
     "pager_initial_beyond3": ("首帧 pager 组合（预组合 3 页窗口）", "scope"),
     "pager_initial_beyond1": ("首帧 pager 组合（预组合 1 页窗口）", "scope"),
+    "pager_initial_beyond0": ("首帧 pager 组合（只当前页，相邻页延后一帧）", "scope"),
+    "pager_deferred_first_frame_neighbours": ("首帧已组合的相邻页数", "页"),
     "row_layer_bare_text": ("行层：裸 Text 冷组合", "scope"),
     "row_layer_bubble": ("行层：MessageBubble 冷组合", "scope"),
     "row_layer_message_row": ("行层：ChatMessageRow 冷组合", "scope"),
@@ -164,6 +167,10 @@ labels = {
     "row_search_highlight_toggle": ("切一行搜索高亮重组（装饰层）", "scope"),
     "row_content_change_control": ("对照：行正文变化重组（应该很高）", "scope"),
     "timeline_select_toggle": ("时间线（3 行）切一行选中态重组", "scope"),
+    "timeline_first_selection": ("时间线（3 行）空选 -> 选中一行", "scope"),
+    "timeline_select_row8": ("时间线（8 行）切一行选中态重组", "scope"),
+    "contacts_row_cold": ("联系人：单行冷组合（含 LazyColumn）", "scope"),
+    "contacts_scroll_20_rows": ("联系人列表滚动 20 行重组", "scope"),
     "rowlayer_bare_text_p90": ("设备：纯 Text 行滚动 P90", "ms"),
     "rowlayer_bubble_p90": ("设备：MessageBubble 行滚动 P90", "ms"),
     "rowlayer_timeline_p90": ("设备：整行滚动 P90", "ms"),
