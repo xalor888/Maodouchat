@@ -3,9 +3,12 @@ package com.maodouchat.server.db
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -42,6 +45,18 @@ class InitDatabaseBindingTest {
             } ?: 0
         }
         assertTrue(tableCount > 0, "initDatabase() 必须把表建在最近 connect 的库上，实际表数=$tableCount")
+
+        // 同样关键：建表后的种子写入（createDefaultUsers / seedGroup 这类）也必须在**新库**里，
+        // 否则登录查不到用户 → 路由断言红（CI 上表现为 NewFeaturesRouteTest/ServerAuthzMatrix
+        // 这类多方法类的随机 AssertionFailedError）。
+        transaction {
+            Users.insert {
+                it[Users.id] = "u-bind"; it[Users.name] = "u-bind"
+                it[Users.email] = "u-bind@x"; it[Users.passwordHash] = "x"
+            }
+        }
+        val usersInNext = transaction(next) { Users.selectAll().count() }
+        assertEquals(1L, usersInNext, "initDatabase() 之后的无参写入必须落在最近 connect 的库上")
     }
 
     private fun connectAndInit() {

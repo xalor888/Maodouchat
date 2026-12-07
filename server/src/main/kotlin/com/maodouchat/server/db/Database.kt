@@ -30,6 +30,8 @@ fun initDatabase() {
             // 多测试方法各 connect 新库时，无参事务可能仍落到上一个方法的库，于是新库一张表都没有、
             // 后续业务 SQL 报 "table not found"。建表必须无条件打到默认库。
             transaction(TransactionManager.defaultDatabase) { createSchemaTables() }
+            // 建表完成后清掉本线程钉住的旧 manager：否则紧随其后的 createDefaultUsers()/种子
+            // 写入会被写到上一个测试方法的库里（数据串台→登录 401 之类的断言红，而不是建表报错）。
             return
         } catch (e: ExposedSQLException) {
             last = e

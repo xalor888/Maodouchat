@@ -67,6 +67,17 @@ jobs:
         run: ../gradlew compileKotlin test --no-daemon --console=plain
         working-directory: server
 
+      # 失败时把 JUnit XML 拿上来：`BUILD FAILED` 只给出「类名 > 用例名 + 行号」，
+      # 拿不到断言消息；偶发红的归因（哪个 expect、实际状态码/响应体）必须看 XML。
+      # 绿的时候也保留（体积很小），便于逐用例核对数量，与 postgres 结果同样的口径。
+      - name: Upload server test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-test-results
+          path: server/build/test-results/test
+          if-no-files-found: warn
+
       - name: Run PostgreSQL concurrency integration tests
         env:
           POSTGRES_TEST_DATABASE_URL: "jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=maodouchat_test&password=maodouchat_test_password"
