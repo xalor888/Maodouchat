@@ -244,3 +244,110 @@
 下沉到 `drawBehind`/`graphicsLayer` 的 lambda 里，并把「是否展开」的分支收成
 `derivedStateOf` 布尔。这需要改 `liquidGlass` 的参数传递，且会动到已通过
 `BackdropNestingTest` 的玻璃链路，风险高于本轮其它项——**留待下一轮单独做**。
+
+## 6. 第 5 轮：`derivedStateOf` 在 Compose 1.11 失效，顶栏下沉到 draw
+
+### 6.1 先纠正第 4 轮的一条结论
+
+第 4 轮 §5.5 写「`derivedStateOf` 读派生量，只有结果变化时读者才重组」。**这条在本仓
+的 compose-runtime 1.11.1 上不成立。** 用 `RecompositionCounter` 做了最小对照
+（Robolectric，一个 `ScrollState` 从 30 跳到 31，写 1 次状态）：
+
+| 读法（都在组合体里读） | scope 进入 | 说明 |
+|---|---|---|
+| `val v by remember { derivedStateOf { scrollState.value > 10 } }` | **1** | 布尔值没变，仍然重组 |
+| `val v by remember { derivedStateOf(structuralEqualityPolicy()) { … } }` | **1** | 显式相等策略也无效 |
+| `val v by remember { derivedStateOf { scrollState.value / 56 } }` | **1** | 结果没变，仍然重组 |
+| `snapshotFlow { … }.distinctUntilChanged()` 写普通 `mutableStateOf` | **0** | ✅ |
+| `derivedStateOf` 只在 `drawBehind` 的 lambda 里读 | **0** | ✅ |
+| `graphicsLayer { alpha = derived.value }`（layer 块里读） | **0** | ✅ |
+
+根因在运行时实现：1.11 的 `derivedStateOf(calculation)` 默认 `policy = null`，
+文档原文「Derived states without mutation policy trigger updates on each dependency
+change」；而 `SnapshotStateObserver.recordInvalidation` 拿到依赖变更后，还会对
+「读这个派生量」的 scope 直接 `invalidated.add(scope)`。实测表明显式传
+`structuralEqualityPolicy()` 也挡不住（同一路径）。
+
+**所以本仓在组合体里读 `derivedStateOf` 的地方都是逐次失效的**。目前全仓只有 5 处
+（`rg derivedStateOf`）：`GlassTopBar`（本轮改掉）、`CareDetailScrollState` 2 处、
+`MaodouAgentScreen`（本轮改掉）、`LiquidNavigation`（读点都在 `graphicsLayer` /
+gesture 回调里，不在组合体，无问题）、`AgentMessageKeys`（`remember(messages)` 键控，
+只在消息列表变化时重建，语义正确）。
+
+### 6.2 GlassTopBar：塌陷进度下沉到 draw（commit `9b4dff1d8`）
+
+改法：
+
+1. `collapseFraction` 只作为 `State<Float>` 存在，**任何组合体读点都删掉**：
+   背景色 `lerp(idle, scrolled, f)`、模糊半径 `10dp * scale * f`、大标题 alpha、
+   分隔线 alpha，全部在 `drawBehind` / `drawBackdrop(effects/onDrawSurface)` /
+   `graphicsLayer` 的 lambda 里读；
+2. 四个结构分支（收起标题 / 大标题 / 分隔线 / 玻璃态）由
+   `snapshotFlow { topBarChrome(f, …) }.distinctUntilChanged()` 折算成一个
+   `TopBarChrome` 数据类，写进普通 `mutableStateOf`——值不变不写、不重组；
+3. 展开块底部 padding 从「12dp × 展开度」改成固定 `Spacing.sm`。收起时块 alpha≈0.02
+   才被移除，肉眼看不到这 12dp 的差别；换来的好处是顶栏高度不再逐像素变化，
+   `GlassScaffold` 的 `onSizeChanged` 也就不再每次塌陷都引发一串重组。
+
+`GlassTopBar` 整块搬进 `ui/theme/GlassTopBar.kt`（306 行，未进前 20 不纳管），
+`GlassPrimitives.kt` 452 → 226（棘轮两处同步收紧）；窗口后移后
+`SignalProtocol.kt`（419）滑进前 20，按判据纳管。
+
+回归测试 `GlassTopBarRecompositionTest`（4 例）：
+
+| 用例 | 改前 | 改后 |
+|---|---|---|
+| 滚动 30px→40px（同一塌陷区间）scope 进入 | **8** | **0** |
+| 同上，无 backdrop 的降级路径 | **8** | **0** |
+| 完整塌陷（8 档 × 7px）的组合次数 | **8** | **2**（只在 0.05/0.98 两个阈值处） |
+| 收起后只剩一个 "Chats" 文本节点 | 通过 | 通过 |
+
+### 6.3 三条可量化基线（commit `fe3d117d2`）
+
+`app/src/test/java/com/maodouchat/perf/RecompositionBaselineTest.kt`，Robolectric
+mdpi 320×470dp，真实 composable：
+
+| 路径 | 操作 | scope 进入 | compositions |
+|---|---|---|---|
+| 会话列表（50 条 `ChatListItem`） | `scrollToItem` 跳 10 行 | **158** | 6 |
+| 聊天详情（50 条 `ChatDetailTimelineItem`） | `scrollToItem` 跳 10 行 | **227** | 7 |
+| 输入框（`ChatDetailComposerInput`） | 输入 5 个字符 | **76** | 5 |
+
+两次跳 10 行读数完全相同（158/158、227/227），说明这个指标可重复。输入成本在
+「空列表」与「50 行列表」下都是 76——**与可见气泡数无关**，这是第 1 轮「5→0」
+的持续回归口径。76 次里约 15 次/字符，绝大部分是 `BasicTextField` 自身的内部 scope
+（非本仓代码）；本仓自己的输入框外壳 + 行只有个位数。
+
+上限直接取实测值（158/227/76），只允许变小。
+
+### 6.4 Agent 流式 token 不再整屏重组（commit `3f8203e53`）
+
+第 4 轮把「是否在流式」写成 `derivedStateOf { streamingText.isNotBlank() }`，以为
+只订阅布尔；按 §6.1 它每个 token 都会失效一次。改成 `snapshotFlow` + 普通 state 后：
+
+| 指标（10 个 token） | 改前 | 改后 |
+|---|---|---|
+| compositions | **20**（整屏 + 气泡各一次） | **11**（只剩气泡自己） |
+| scope 进入 | 127 | 118 |
+
+剩下的 118（≈11.8/token）是流式气泡自己的文本重建与重排，降不下去。
+
+### 6.5 任务书第 3 项逐条审计（含未改动项）
+
+| 目标 | 审计结论 | 处理 |
+|---|---|---|
+| `Modifier.animateItem`（会话列表/详情/搜索/联系人 6 处） | 只在**数据增删/重排**时触发 placement 动画；滚动本身不启动动画，无每帧成本 | 不改 |
+| `Modifier.animateContentSize`（`AiTaskRowCluster:121`、`ExploreNearbyScreen:169`） | 两处都是单行开关/任务行，不在 `LazyColumn` 的滚动路径上，且只在内容尺寸变化时跑布局动画 | 不改 |
+| `rememberAsyncImagePainter` 每帧重建 | 全仓**没有**直接调用；图片走 Coil `AsyncImage`（内部按 model remember painter）与 1 处 `SubcomposeAsyncImage`（`MediaImageVideoBubbles:180`，需要 loading/success 子组合，换掉会改行为） | 不改，记录 |
+| `LocalConfiguration` / `LocalDensity` 热点读取 | 5 处 `LocalConfiguration` 只读 `locales[0]`（配置变化才变）；`LocalDensity` 读点在组合体但 density 不随滚动变化；`LiquidNavigation` 的 `panelOffset` 只在 `graphicsLayer`/gesture 回调里读 | 不改 |
+| `Modifier.clickable` lambda 每次重组新建 | 行内 `clickable/combinedClickable` 的 lambda 随行重组重建，但行本身可跳过；没有「每帧新建」的路径 | 不改 |
+| `ChatDetailScrollState.isNearBottom`（组合体读派生布尔） | 按 §6.1 每跨一个 item 都会让读它的 `ChatDetailTimelineSection` / `ChatDetailScrollEffects` 失效一次。改成 flow 需要给 FAB 初值补一帧（打开会话会看到一次淡入），风险大于收益 | **保留，标记为需单独一轮** |
+| 流式光标闪烁（`AgentStreamingBubble` 的 `animateFloat` 在组合体里读 alpha） | 静态审计：600ms 无限动画，每帧都会重建 `AnnotatedString` 并重排文本。但 Robolectric 的测试策略会关掉无限动画（实测推进 320ms 时钟 scope 进入 = 0），JVM 无法量化；改法（`TextLayoutResult.getCursorRect` + `drawBehind` 画光标）需要设备目检 | **未改，需单独一轮 + 设备验证** |
+
+### 6.6 本轮没做的事（如实记录）
+
+- **没有做设备 A/B**：本轮结论全部来自 GPU 无关的重组计数，与第 4 轮「帧统计只引用
+  P50」的口径一致；未起 `emulator-5556`，也没有新的 `dumpsys gfxinfo` 数字。
+- **没装 baseline profile**（同上轮：需要 `debuggable=false` 的 profileable 变体）。
+- 顶栏视觉等价性只有静态推导（同样的 `drawBackdrop` 参数 + 同样的 lerp 颜色），
+  **没有截图对比**。
