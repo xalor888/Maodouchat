@@ -18,9 +18,10 @@
 |---|---|---|---|
 | announcement | `plugins/announcement/` | 9 | `Announcement*Routes.kt` + `AnnouncementShared.kt` |
 | friend | `plugins/friend/` | 7 | `Friend*Routes.kt` + `FriendRequestNotify.kt` + `FriendRouting.kt` |
+| conversation | `plugins/conversation/` | 9 | `Conversation*Routes.kt` + `ConversationRoutesAssembly.kt` |
 
-两域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
-`AnnouncementAckVisibilityRouteTest` / `FriendRequestRouteTest` 行为不变。
+各域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
+对应行为测试不变。
 
 ## 剩余与风险
 
@@ -42,13 +43,12 @@
 | Conversation | 9 | 已抽 `ConversationQueryService` 边界（见下） |
 | 其余 | … | Secret/Call/Messaging/Moderation 等 |
 
-**主要阻塞**：`RouteRegistrySplitTest.source(name)` 用
-`File(".../plugins/$name")` 按扁平路径读取 Bot/Admin 模块做端点计数。把这 353 个文件搬进子目录前，
-必须先把该 helper 改成递归查找（例如先查 `plugins/$name`，再 `walkTopDown` 找同名文件），否则
-`assertEquals(940/326, …)` 会因读不到文件而红。这是搬 Bot/Admin 的前置条件，未在本轮处理。
+**前置阻塞已解除**：`RouteRegistrySplitTest.source(name)` 与
+`ConversationRouteServiceBoundaryTest.locate(relative)` 都已改成「先扁平、再递归」查找，
+搬 Bot/Admin（353 个文件）不再需要同步改测试。回退证明：把 `BotCoreRouting.kt` 临时移进子目录后，
+递归版绿、扁平版红（cannot locate）。
 
-**建议顺序**：先把 `RouteRegistrySplitTest.source` 改成递归查找（零行为改动、单独一条 commit 验证），
-再按「文件数从少到多」搬：Conversation → Signal/Attachment → Poll → Public/Auth → Social → Account
+**建议顺序**：按「文件数从少到多」搬：Signal/Attachment → Poll → Public/Auth → Social → Account
 → Developer → Group → Admin → Bot。每个域一条 `git mv` commit，跑 `ApiRouteSetInvarianceTest` +
 `ServerArchitectureTest` + 该域行为测试。
 

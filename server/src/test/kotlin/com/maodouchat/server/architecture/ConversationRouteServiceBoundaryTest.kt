@@ -59,6 +59,17 @@ class ConversationRouteServiceBoundaryTest {
             File(dir, "server/$relative").takeIf { it.isFile }?.let { return it }
             dir = dir.parentFile
         }
+        // 路由文件已按域收进 plugins/<domain>/：在同一父目录下递归查同名文件。
+        val parent = File(relative).parent
+        val name = File(relative).name
+        var root: File? = File(System.getProperty("user.dir")).absoluteFile
+        while (root != null) {
+            val parentDir = File(root, parent)
+            if (parentDir.isDirectory) {
+                parentDir.walkTopDown().firstOrNull { it.isFile && it.name == name }?.let { return it }
+            }
+            root = root.parentFile
+        }
         fail("找不到源码文件 $relative（从 user.dir=${System.getProperty("user.dir")} 向上查找均失败）")
     }
 
