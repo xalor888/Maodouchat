@@ -42,12 +42,33 @@ jvm_tsv="$report_dir/jvm-baseline.tsv"
 device_tsv="$report_dir/device-baseline.tsv"
 rm -f "$jvm_tsv" "$device_tsv"
 
+# 宿主机负载：设备毫秒（尤其 FrameMetrics 的 P90/P99）在共享宿主上会被调度延迟支配，
+# 高负载时的读数没有分辨力（见 docs/render-performance.md §9.1 的 UNKNOWN_DELAY 拆解）。
+# 这里把测量窗口开始/结束的 1 分钟 load 记下来，按「每核 load」判定可信度并写进报告。
+host_cpu_count() {
+  if command -v nproc >/dev/null 2>&1; then nproc
+  elif command -v sysctl >/dev/null 2>&1; then sysctl -n hw.ncpu
+  else getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1
+  fi
+}
+host_load_1m() {
+  if command -v sysctl >/dev/null 2>&1; then
+    sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}'
+  else
+    awk '{print $1}' /proc/loadavg 2>/dev/null || echo ""
+  fi
+}
+cpus="$(host_cpu_count)"
+load_start="$(host_load_1m)"
+echo "宿主负载（测量开始）：load1=${load_start:-?} / ${cpus} 核"
+
 echo "== JVM 重组基线（Robolectric，GPU 无关） =="
 MAODOU_RENDER_REPORT="$PWD/$jvm_tsv" ./gradlew :app:testDebugUnitTest \
   --tests 'com.maodouchat.perf.RenderBaselineReportTest' \
   --tests 'com.maodouchat.perf.BottomNavSwitchRecompositionTest' \
   --tests 'com.maodouchat.perf.TabPagerPrecomposeTest' \
   --tests 'com.maodouchat.perf.ChatDetailRowCompositionBudgetTest' \
+  --tests 'com.maodouchat.perf.ChatDetailRowSelectionRecompositionTest' \
   --tests 'com.maodouchat.perf.SwipeReplyRecompositionTest' \
   --tests 'com.maodouchat.perf.RailAndCapsuleTabSwitchTest' \
   --rerun --max-workers=2 --console=plain >/dev/null
@@ -100,7 +121,11 @@ else
   fi
 fi
 
-python3 - "$jvm_tsv" "$device_tsv" <<'PY'
+load_end="$(host_load_1m)"
+printf '%s\n%s\n%s\n' "${load_start:-}" "${load_end:-}" "$cpus" > "$report_dir/load.txt"
+echo "宿主负载（测量结束）：load1=${load_end:-?} / ${cpus} 核"
+
+python3 - "$jvm_tsv" "$device_tsv" "$report_dir/load.txt" <<'PY'
 import sys, os
 
 labels = {
@@ -135,6 +160,10 @@ labels = {
     "swipe_reply_springback_30_frames": ("滑动回复回弹 30 帧重组", "scope"),
     "rail_tab_switch": ("宽屏导航切 tab 重组", "scope"),
     "capsule_tab_switch": ("胶囊 tab 切换重组", "scope"),
+    "row_select_toggle": ("切一行选中态重组（装饰层）", "scope"),
+    "row_search_highlight_toggle": ("切一行搜索高亮重组（装饰层）", "scope"),
+    "row_content_change_control": ("对照：行正文变化重组（应该很高）", "scope"),
+    "timeline_select_toggle": ("时间线（3 行）切一行选中态重组", "scope"),
     "rowlayer_bare_text_p90": ("设备：纯 Text 行滚动 P90", "ms"),
     "rowlayer_bubble_p90": ("设备：MessageBubble 行滚动 P90", "ms"),
     "rowlayer_timeline_p90": ("设备：整行滚动 P90", "ms"),
@@ -164,9 +193,47 @@ for metric, value, unit, method, note in rows:
     label = labels.get(metric, (metric, unit))[0]
     out.append(f"| {label} | {value} | {unit} | {method} | {note} |")
 
+# ── 测量可信度 ──
+# 设备毫秒在共享宿主上会被调度延迟支配：本机实测长帧里 85–90% 是
+# FrameMetrics.UNKNOWN_DELAY（主线程没被调度到），layout/draw 全是 0。
+# 每核 load ≥ 1 时设备数字只作参考，回归门禁用 JVM 的 scope 计数。
+trust_lines = []
+try:
+    with open(sys.argv[3], encoding="utf-8") as fh:
+        load_start, load_end, cpus = (fh.read().splitlines() + ["", "", ""])[:3]
+    cpus_n = max(int(cpus or 1), 1)
+    def per_core(v):
+        try:
+            return float(v) / cpus_n
+        except (TypeError, ValueError):
+            return None
+    start_pc = per_core(load_start)
+    end_pc = per_core(load_end)
+    worst = max([v for v in (start_pc, end_pc) if v is not None], default=None)
+    if worst is None:
+        verdict = "未知（拿不到 load average）"
+    elif worst < 0.7:
+        verdict = "可信"
+    elif worst < 1.0:
+        verdict = "边缘（设备毫秒只作参考）"
+    else:
+        verdict = "不可信（设备毫秒只作参考，不看 P90/P99）"
+    trust_lines = [
+        "## 测量可信度",
+        "",
+        f"- 宿主：{cpus_n} 核；测量开始 load1={load_start or '?'}（{start_pc if start_pc is not None else '?'} /核），"
+        f"结束 load1={load_end or '?'}（{end_pc if end_pc is not None else '?'} /核）",
+        f"- 判定：**{verdict}**",
+        "- 判定口径：每核 1 分钟 load < 0.7 才算可信；≥ 1.0 时设备毫秒被宿主调度支配，"
+        "长帧的 85–90% 会是 FrameMetrics.UNKNOWN_DELAY，回归只看 JVM scope 计数。",
+        "",
+    ]
+except OSError:
+    trust_lines = ["## 测量可信度", "", "- 未知（没有 load.txt）", ""]
+
 text = "\n".join(out) + "\n"
 os.makedirs("build/reports/render", exist_ok=True)
 with open("build/reports/render/report.md", "w", encoding="utf-8") as fh:
-    fh.write(text)
-print(text)
+    fh.write("\n".join(trust_lines) + "\n" + text)
+print("\n".join(trust_lines) + text)
 PY
