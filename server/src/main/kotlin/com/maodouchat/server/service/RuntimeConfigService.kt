@@ -143,9 +143,18 @@ object RuntimeConfigService {
     const val KEY_SECRET_DEVICE_VERIFY_ENABLED = "secret_device_verify_enabled"
     const val KEY_SECRET_SESSION_NOTICE_ENABLED = "secret_session_notice_enabled"
 
-    /** B13：默认值由 typed registry 派生，单一事实源消除 knownKeys/defaults 三处重复。 */
-    fun defaults(): Map<String, String> =
+    /**
+     * B13：默认值由 typed registry 派生，单一事实源消除 knownKeys/defaults 三处重复。
+     *
+     * 注册表是编译期常量，但 [get] 的未命中分支每请求都会回落到这里：此前每次调用都
+     * `associate` 重建一遍全量 map（JFR 里 `HashMap.putVal` 占 9%，`defaults` 自身占 8.7%）。
+     * 现在只构建一次；运行时覆盖仍走 `cache`，`all()` 依旧在自己那份可变副本上合并。
+     */
+    private val defaultValues: Map<String, String> by lazy {
         RuntimeSettingsRegistry.specs.associate { it.key to it.default }
+    }
+
+    fun defaults(): Map<String, String> = defaultValues
 
     fun all(): Map<String, String> {
         refreshIfStale()
