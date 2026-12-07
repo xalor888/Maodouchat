@@ -139,3 +139,108 @@
 因此本轮 3 项的收益证据只用**可断言的行为**（实例同一性 / key 唯一性），
 不引用帧数。要在本机拿到可信帧统计，需要：宿主负载降下来、模拟器换硬件加速
 （`-gpu host`），或改在真机 `68d27120` 上量——这三条本轮都不具备。
+
+## 5. 第 4 轮：把度量修可信，再修重组与分配
+
+### 5.1 度量一：换到硬件 GPU 的模拟器实例
+
+第 3 轮结论「帧统计没有分辨力」的前提是 `emulator-5558` 用 `-gpu swiftshader_indirect`
+启动的。本轮实测确认：
+
+- AVD `test` 的 `config.ini` 里本来就是 `hw.gpu.mode=host`，但运行中的进程命令行是
+  `-gpu swiftshader_indirect`，**命令行覆盖了 AVD 配置**；
+- 于是启动了一个**只读副本**实例（`emulator -avd test -read-only -port 5556 -gpu host`，
+  AVD 目录拷到 `/tmp/avdhost`，不碰共享的 `emulator-5558`）。
+
+验证（不是推断，是 `dumpsys SurfaceFlinger` 原文）：
+
+| 实例 | GLES 后端 |
+|---|---|
+| `emulator-5558`（第 3 轮） | `Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device…)))` |
+| `emulator-5556`（本轮） | `Google (Apple), Android Emulator OpenGL ES Translator (Apple M5), OpenGL ES 3.0 (4.1 Metal - 91.7)` |
+
+### 5.2 度量二：GPU 无关的重组计数器
+
+`dumpsys gfxinfo` 即使换了硬件 GL，仍然受宿主机负载支配（本轮负载 4~9）。
+所以本轮把「重组少了多少」的结论建立在 Compose 自己的计数上：
+
+`app/src/test/java/com/maodouchat/perf/RecompositionCounter.kt` 通过
+`Recomposer.observe(CompositionRegistrationObserver)` → `CompositionObserver`
+统计三个量：
+
+| 量 | 含义 |
+|---|---|
+| `scopeEnters` | `onScopeEnter` 次数 = 实际重新进入的 `RecomposeScope`（真的重跑了的 composable 数） |
+| `invalidations` | `onScopeInvalidated` 次数（含被跳过、没重跑的） |
+| `compositions` | `onBeginComposition` 次数 |
+
+这个指标不经过 RenderThread，宿主机负载再高也不影响读数。`RecompositionCounterTest`
+先证明计数器本身可信：
+
+- 空闲（无状态变化）**必须为 0**（实测 0，说明没有动画/时钟噪声混入）；
+- 写 1 次状态必须进入 ≥1 个 scope；
+- 写 5 次的读数必须大于写 1 次（单调、有分辨力）。
+
+### 5.3 设备级 A/B（`emulator-5556`，硬件 GL，debug APK，12 个会话）
+
+同一台设备交替安装 `0db63572d`（BASE）与本轮 HEAD（FIX），每轮冷启动后做同样的
+6 组上下快滑，`dumpsys gfxinfo` 读数：
+
+| run | 构建 | Total frames | Janky | P50 | P90 |
+|---|---|---|---|---|---|
+| 1 | BASE | 141 | 2.13% | 29 ms | 38 ms |
+| 1 | FIX | 148 | 4.73% | 24 ms | 42 ms |
+| 2 | BASE | 148 | 2.03% | 29 ms | 38 ms |
+| 2 | FIX | 142 | 1.41% | 19 ms | 32 ms |
+| 3 | BASE | 126 | 1.59% | 29 ms | 32 ms |
+| 3 | FIX | 143 | 0.70% | 19 ms | 32 ms |
+
+读数怎么解读（不夸大）：
+
+- **P50 一致地下降**：BASE 三轮都是 29 ms，FIX 是 24 / 19 / 19 ms。中位帧耗时
+  下降约 10 ms（−34%），这是三轮里唯一稳定一致的信号。
+- **P90 只有后两轮更好**（38→32 ms），第一轮反而是 42 ms；janky 百分比在三轮里
+  互有胜负（2.13→4.73、2.03→1.41、1.59→0.70）。这两项**不能**用来声称改善，
+  宿主机负载波动仍是主导。
+- 因此本轮的**主证据是重组/分配的行为断言**（下面各项的 RED→GREEN），
+  帧统计只作为「方向一致」的旁证，且只引用 P50。
+
+### 5.4 第 4 轮修的项目（一项一个 commit）
+
+| commit | 问题 | 修复 | 回归测试（改前 RED） |
+|---|---|---|---|
+| `cb56fbdd5` | 帧统计在软件 GL 下无分辨力 | 硬件 GPU 实例 + `RecompositionCounter`（GPU 无关） | `RecompositionCounterTest` |
+| `8de7294af` | `rememberFormattedChatTime` 名不副实：每次重组新建 2~4 个 `Calendar` + `SimpleDateFormat` | 按 `(ts, locale, label)` remember | `ChatListTimeFormatCostTest` |
+| `5d8ae0fa9` | `resolveBubbleShape` 每次调用新建 `RoundedCornerShape`+`CornerSize`，同一气泡一次组合调 1~3 次 | 按 `(shapes, isOwnMessage, isGroupEdge)` remember | `BubbleShapeReuseTest` |
+| `74faccfa9` | 语音气泡 Modifier 链里现建 `Brush.linearGradient`（含颜色 List + HSV 换算） | `rememberBubbleBackgroundBrush`；表面 Modifier 抽出（474→459 行） | `VoiceBubbleBrushReuseTest` |
+| `76089fc51` | 普通文本正文每次重组重建 `AnnotatedString` 与 span 列表 | `rememberInlineTimestampedText` | `RichTextAnnotatedStringReuseTest` |
+| `95b3ae8ff` | 会话行标题/预览每次重组新建 `AnnotatedString`；`highlightedText` 的 `buildAnnotatedString` 每次都重跑 | `rememberChatListRowText` + 高亮结果 remember | `ChatListRowTextReuseTest` |
+| `9297b81a6` | `state.chats.count { it.archived }` 写在 `LazyColumn` 内容 lambda 里，每次列表重组全量扫一遍 | 缓存为 `ChatListUiState.archivedChatCount` | `ChatListArchivedCountCostTest` |
+| `f4c6051d1` | 首字母头像每行每次重组新建渐变 `Brush` | `AvatarGradientBrushes` 预建常量 | `AvatarGradientBrushTest` |
+| `8672fe0ae` | 上一项把 `240.dp` 搬进棘轮计数范围、Modifier 工厂不是扩展 | 收进 `MaodouDesign.Size.voiceBubbleWidth`；改成 `Modifier` 扩展 | 两个 token 棘轮 + 活跃 lint 守卫 |
+
+「一项一个 commit」的代价如实记录：`74faccfa9` 那次把 `MediaVoiceBubble` 从 473 涨到
+474 行，`ClientArchitectureTest` 的热点上限当场变红（`hotspot caps have zero slack`），
+于是把表面 Modifier 抽成 `rememberVoiceBubbleSurface`，降到 459 行并把上限 473 → 459。
+`95b3ae8ff` 同理让 `ChatListComponents` 少 1 行，上限 250 → 249 收紧。
+
+### 5.5 `derivedStateOf` / `snapshotFlow` 审计结论（未改动）
+
+按任务书第 3 项逐处核对，结论是**当前用法都正确，本轮不改**：
+
+| 位置 | 写法 | 判定 |
+|---|---|---|
+| `GlassPrimitives.kt:174` `collapseFraction` | `derivedStateOf { listState.firstVisibleItemIndex / firstVisibleItemScrollOffset … }` | 正确：读的是派生量，只有塌陷进度变化时才重组顶栏 |
+| `ChatDetailScrollState.kt:14` `isNearBottom` | `derivedStateOf { firstVisibleItemIndex <= 1 }` | 正确 |
+| `ChatDetailScrollState.kt:24` `shouldLoadOlderMessages` | `derivedStateOf { layoutInfo… }` | 正确 |
+| `ExploreFeedScreen.kt:134/166` | `snapshotFlow { layoutInfo… }.distinctUntilChanged()`、`snapshotFlow { firstVisibleItemIndex }.distinctUntilChanged()` | 正确：在协程里读，不进组合；`distinctUntilChanged` 防重复派发 |
+| `ExploreMomentsScreen.kt:128` | 同上 | 正确 |
+| `MainTabPager.kt:70` | `snapshotFlow { pagerState.settledPage }` | 正确 |
+| `ChatListContent.kt:315` | `LaunchedEffect(listState.isScrollInProgress)` | 正确：单一布尔，不是每像素变化的量 |
+
+**仍然存在、但本轮没动的**：`GlassTopBar` 在**组合体里**读 `collapseFraction`
+（`lerp(idleColor, scrolledColor, collapseFraction)` 与 `blurRadius * collapseFraction`），
+滚动塌陷时每一像素都会重组整个顶栏（含标题与 actions）。正确做法是把颜色/模糊读
+下沉到 `drawBehind`/`graphicsLayer` 的 lambda 里，并把「是否展开」的分支收成
+`derivedStateOf` 布尔。这需要改 `liquidGlass` 的参数传递，且会动到已通过
+`BackdropNestingTest` 的玻璃链路，风险高于本轮其它项——**留待下一轮单独做**。
