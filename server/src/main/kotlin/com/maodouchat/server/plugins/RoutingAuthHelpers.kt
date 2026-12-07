@@ -22,7 +22,9 @@ internal fun ApplicationCall.remoteHost(): String {
         trustProxyHeaders = ServerConfig.trustProxyHeaders,
         xRealIp = request.headers["X-Real-IP"],
         xForwardedFor = request.headers[HttpHeaders.XForwardedFor],
-        directAddress = request.local.remoteHost
+        // remoteAddress 是 IP 字面量；remoteHost 会走 InetAddress.getHostName() 反向 DNS，
+        // 在 Netty 事件循环线程上同步阻塞（thread dump 实测停在 getHostByAddr）。
+        directAddress = request.local.remoteAddress
     )
 }
 
