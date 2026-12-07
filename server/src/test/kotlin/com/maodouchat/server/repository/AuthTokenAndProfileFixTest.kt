@@ -85,7 +85,7 @@ class AuthTokenAndProfileFixTest {
     }
 
     @Test
-    fun `push token accepts 32 to 512 chars bound to active session only`() {
+    fun `push token accepts 32 to 512 chars bound to active session only`() = runBlocking {
         setupDb()
         val authRepo = AuthTokenRepository()
         val pushRepo = PushTokenRepository()

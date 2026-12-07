@@ -19,13 +19,13 @@ class SessionService(
      * 废掉该用户全部会话状态：access token 版本号 + 全量推送 token。
      * 调用方随后断开 WS（否则已签发 token 在 TTL 内仍可用、旧设备仍收推送）。
      */
-    fun revokeAllUserSessions(userId: String) {
+    suspend fun revokeAllUserSessions(userId: String) {
         authTokenRepo.rotateAccessTokenVersion(userId)
         pushTokenRepo.removeAllForUser(userId)
     }
 
     /** 结束单个 auth session（登出）：吊销会话 + 清该会话推送 token。 */
-    fun endSession(userId: String, sessionId: String) {
+    suspend fun endSession(userId: String, sessionId: String) {
         authTokenRepo.revokeSession(userId, sessionId)
         pushTokenRepo.removeForAuthSession(userId, sessionId)
     }
