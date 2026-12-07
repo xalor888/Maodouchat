@@ -6,6 +6,7 @@
 package com.maodouchat.ui.theme.liquidglass
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,6 +55,7 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
+import com.maodouchat.ui.theme.shouldSkipBackdropSampling
 import com.maodouchat.ui.theme.liquidGlassContentColor
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -94,6 +97,9 @@ fun LiquidBottomTabs(
         backgroundColor = MaterialTheme.colorScheme.background,
     )
     val tabsBackdrop = rememberLayerBackdrop()
+    // 底栏自己在建 tabsBackdrop 采样层；如果传入的 backdrop 恰是祖先层，
+    // 对祖先采样会让绘制链自引用（嵌套 Backdrop 栈溢出）。这种情况下只采样 tabsBackdrop。
+    val skipOuterSampling = shouldSkipBackdropSampling(backdrop)
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
         val density = LocalDensity.current
@@ -155,24 +161,31 @@ fun LiquidBottomTabs(
         Row(
             Modifier
                 .graphicsLayer { translationX = panelOffset }
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { Capsule() },
-                    effects = {
-                        vibrancy()
-                        blur(1.dp.toPx() * blurScale)
-                        lens(24.dp.toPx(), 32.dp.toPx())
-                    },
-                    layerBlock = {
-                        val scale = lerp(
-                            1f,
-                            1f + 16.dp.toPx() / size.width,
-                            dragAnimation.pressProgress,
+                .then(
+                    if (skipOuterSampling) {
+                        // 祖先层不可采样：退成同色不透明胶囊（tint 一致，只差模糊）。
+                        Modifier.clip(Capsule()).background(containerColor)
+                    } else {
+                        Modifier.drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { Capsule() },
+                            effects = {
+                                vibrancy()
+                                blur(1.dp.toPx() * blurScale)
+                                lens(24.dp.toPx(), 32.dp.toPx())
+                            },
+                            layerBlock = {
+                                val scale = lerp(
+                                    1f,
+                                    1f + 16.dp.toPx() / size.width,
+                                    dragAnimation.pressProgress,
+                                )
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                            onDrawSurface = { drawRect(containerColor) },
                         )
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                    onDrawSurface = { drawRect(containerColor) },
+                    }
                 )
                 .then(interactiveHighlight.modifier)
                 .height(64.dp)
@@ -227,17 +240,25 @@ fun LiquidBottomTabs(
                     .alpha(0f)
                     .layerBackdrop(tabsBackdrop)
                     .graphicsLayer { translationX = panelOffset }
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { Capsule() },
-                        effects = {
-                            val progress = dragAnimation.pressProgress
-                            vibrancy()
-                            blur(5.dp.toPx() * blurScale)
-                            lens(24.dp.toPx() * progress, 24.dp.toPx() * progress)
-                        },
-                        highlight = { Highlight.Default.copy(alpha = dragAnimation.pressProgress) },
-                        onDrawSurface = { drawRect(containerColor) },
+                    .then(
+                        if (skipOuterSampling) {
+                            // 外层是祖先层、自己又是 tabsBackdrop 层内，两层都不能采。
+                            Modifier.clip(Capsule()).background(containerColor)
+                        } else {
+                            Modifier.drawBackdrop(
+                                // 这个 Row 自己就在 tabsBackdrop 层里，只能采样外层 backdrop。
+                                backdrop = backdrop,
+                                shape = { Capsule() },
+                                effects = {
+                                    val progress = dragAnimation.pressProgress
+                                    vibrancy()
+                                    blur(5.dp.toPx() * blurScale)
+                                    lens(24.dp.toPx() * progress, 24.dp.toPx() * progress)
+                                },
+                                highlight = { Highlight.Default.copy(alpha = dragAnimation.pressProgress) },
+                                onDrawSurface = { drawRect(containerColor) },
+                            )
+                        }
                     )
                     .then(interactiveHighlight.modifier)
                     .height(56.dp)
@@ -271,7 +292,12 @@ fun LiquidBottomTabs(
                 .then(interactiveHighlight.gestureModifier)
                 .then(dragAnimation.modifier)
                 .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                    backdrop = if (skipOuterSampling) {
+                        // 外层是祖先层：只采样 tabsBackdrop（它是兄弟层，安全）。
+                        tabsBackdrop
+                    } else {
+                        rememberCombinedBackdrop(backdrop, tabsBackdrop)
+                    },
                     shape = { Capsule() },
                     effects = {
                         val progress = dragAnimation.pressProgress

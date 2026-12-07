@@ -462,7 +462,7 @@ fun GlassScaffold(
                     )
                     .background(containerColor),
             ) {
-                content(contentPadding)
+                ProvideSampledBackdropScope(contentBackdrop.takeIf { glassEnabled }) { content(contentPadding) }
             }
 
             CompositionLocalProvider(
