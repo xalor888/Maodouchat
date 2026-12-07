@@ -54,7 +54,7 @@ internal suspend fun ApplicationCall.rejectIfMutedForPolls(chatId: String, userI
 internal suspend inline fun <reified T> broadcastGroupPlayUpdate(
     chatId: String,
     event: String,
-    crossinline payloadForViewer: (String) -> T?
+    crossinline payloadForViewer: suspend (String) -> T?
 ) {
     val members = PollRepository.memberIds(chatId)
     if (members.isEmpty()) return

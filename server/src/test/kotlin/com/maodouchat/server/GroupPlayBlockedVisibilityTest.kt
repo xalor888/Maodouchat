@@ -280,15 +280,17 @@ class GroupPlayBlockedVisibilityTest {
             assertEquals(1, snapshots.single().totalVoters)
         }
 
-        val ranking = GroupCheckinRepository.checkinRanking("g1", 100, viewerId = "u1")
-        assertEquals(listOf("u3", "u1"), ranking.map { it.userId })
+        runBlocking {
+            val ranking = GroupCheckinRepository.checkinRanking("g1", 100, viewerId = "u1")
+            assertEquals(listOf("u3", "u1"), ranking.map { it.userId })
 
-        val mine = GroupCheckinRepository.myCheckin("g1", "u1")!!
-        assertEquals(2, mine.todayCount)
-        assertEquals(1, mine.todayRank)
-        val u2ForU3 = GroupCheckinRepository.checkinForViewer("g1", "u2", "u3")!!
-        assertEquals(3, u2ForU3.todayCount)
-        assertNull(GroupCheckinRepository.checkinForViewer("g1", "u2", "u1"))
+            val mine = GroupCheckinRepository.myCheckin("g1", "u1")!!
+            assertEquals(2, mine.todayCount)
+            assertEquals(1, mine.todayRank)
+            val u2ForU3 = GroupCheckinRepository.checkinForViewer("g1", "u2", "u3")!!
+            assertEquals(3, u2ForU3.todayCount)
+            assertNull(GroupCheckinRepository.checkinForViewer("g1", "u2", "u1"))
+        }
 
         val members = runBlocking { ConversationParticipantRepository().groupMembers("g1", viewerId = "u1") }
         assertEquals(setOf("u1", "u3"), members.map { it.userId }.toSet())

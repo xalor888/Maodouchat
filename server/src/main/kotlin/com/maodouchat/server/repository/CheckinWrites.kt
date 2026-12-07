@@ -4,18 +4,18 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.GroupCheckins
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.service.isUniqueViolation
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.LocalDate
 
 // ── 群签到 ──────────────────────────────────────────
 
-fun GroupCheckinRepository.checkIn(chatId: String, userId: String): CheckinDto? {
+suspend fun GroupCheckinRepository.checkIn(chatId: String, userId: String): CheckinDto? {
     if (!isValidId(chatId) || !isValidId(userId)) return null
     val today = LocalDate.now().toString()
     return try {
@@ -25,25 +25,25 @@ fun GroupCheckinRepository.checkIn(chatId: String, userId: String): CheckinDto? 
         // 后到者 INSERT 撞 (chatId,userId,checkinDate) 唯一约束。捕获必须在事务外
         //（PG 唯一冲突会 abort 整事务），回滚后新事务幂等回读当日已存在行。
         if (!isUniqueViolation(error)) throw error
-        transaction {
+        serverTransaction {
             val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-                ?: return@transaction null
-            if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@transaction null
+                ?: return@serverTransaction null
+            if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@serverTransaction null
             val existing = GroupCheckins.selectAll().where {
                 (GroupCheckins.chatId eq chatId) and
                     (GroupCheckins.userId eq userId) and
                     (GroupCheckins.checkinDate eq today)
-            }.firstOrNull() ?: return@transaction null
+            }.firstOrNull() ?: return@serverTransaction null
             toCheckinDto(chatId, userId, existing, System.currentTimeMillis())
         }
     }
 }
 
 
-private fun GroupCheckinRepository.checkInInTransaction(chatId: String, userId: String, today: String): CheckinDto? = transaction {
+private suspend fun GroupCheckinRepository.checkInInTransaction(chatId: String, userId: String, today: String): CheckinDto? = serverTransaction {
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction null
-    if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@transaction null
+        ?: return@serverTransaction null
+    if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@serverTransaction null
 
     val now = System.currentTimeMillis()
     val existing = GroupCheckins.selectAll().where {
@@ -60,7 +60,7 @@ private fun GroupCheckinRepository.checkInInTransaction(chatId: String, userId: 
         .firstOrNull()
 
     if (existing != null) {
-        return@transaction toCheckinDto(chatId, userId, existing, now)
+        return@serverTransaction toCheckinDto(chatId, userId, existing, now)
     }
 
     val yesterday = LocalDate.now().minusDays(1).toString()
