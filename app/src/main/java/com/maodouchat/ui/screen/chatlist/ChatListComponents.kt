@@ -36,7 +36,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
@@ -164,7 +163,7 @@ internal fun ChatListItem(
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (searchQuery.isNotBlank()) accentHighlightedText(displayName, searchQuery) else AnnotatedString(displayName),
+                    text = rememberChatListRowText(displayName, searchQuery),
                     style = ChatListTitleStyle,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -215,7 +214,7 @@ internal fun ChatListItem(
                     Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                 }
                 Text(
-                    text = if (searchQuery.isNotBlank()) accentHighlightedText(finalPreview, searchQuery) else AnnotatedString(finalPreview),
+                    text = rememberChatListRowText(finalPreview, searchQuery),
                     style = ChatListSubtitleStyle,
                     color = if (typingPreview != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
