@@ -22,5 +22,5 @@ object AgentToolHostPolicy {
         "$name ${argumentsJson.take(PREVIEW_ARGS_CHARS)}"
 
     fun truncateResult(text: String): String =
-        text.take(AgentToolPolicy.MAX_TOOL_RESULT_CHARS)
+        AgentToolResultClip.apply(text, AgentToolPolicy.MAX_TOOL_RESULT_CHARS)
 }
