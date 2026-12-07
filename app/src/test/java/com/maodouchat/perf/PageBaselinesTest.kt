@@ -378,14 +378,14 @@ class PageBaselinesTest {
          * | 页面 | 单行冷组合 | 滚动 20 行 |
          * |---|---|---|
          * | 设置页（`SettingsItem`） | 36 | 540 |
-         * | 发现页（`PostCard`） | 79 | 1400 |
+         * | 发现页（`PostCard`） | 76 | 1340 |
          * | 群详情（`MemberRow`） | 32 | 421 |
          * | 通话记录（`CallHistoryRow`） | 35 | 475 |
          */
         const val SETTINGS_ROW_COLD_CAP = 36
         const val SETTINGS_SCROLL_20_CAP = 540
-        const val EXPLORE_ROW_COLD_CAP = 79
-        const val EXPLORE_SCROLL_20_CAP = 1400
+        const val EXPLORE_ROW_COLD_CAP = 76
+        const val EXPLORE_SCROLL_20_CAP = 1340
         const val GROUPDETAIL_ROW_COLD_CAP = 32
         const val GROUPDETAIL_SCROLL_20_CAP = 421
         const val CALLLOG_ROW_COLD_CAP = 35

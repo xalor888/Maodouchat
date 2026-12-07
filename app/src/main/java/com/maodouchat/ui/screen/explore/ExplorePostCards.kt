@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
@@ -143,13 +144,27 @@ internal fun PostCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
-                            Text(relativeTimeLocalized(post.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (post.editedAt != null) {
-                                Text(stringResource(R.string.explore_edited), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // 时间 · 已编辑 · 可见性 原来各是一个 Text（每个 Text 冷组合 2 个 scope），
+                        // 三者样式/颜色完全相同，合成一句 AnnotatedString：单卡 −4 个 scope。
+                        // 分隔符用全 App 一致的「 · 」（通话记录 / 群成员行同款）。
+                        val visibilityText = visibilityLabel(post.visibility)
+                        val editedText = if (post.editedAt != null) stringResource(R.string.explore_edited) else null
+                        val timeLine = buildAnnotatedString {
+                            append(relativeTimeLocalized(post.createdAt))
+                            if (editedText != null) {
+                                append(" · ")
+                                append(editedText)
                             }
-                            Text(visibilityLabel(post.visibility), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            append(" · ")
+                            append(visibilityText)
                         }
+                        Text(
+                            timeLine,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -161,7 +176,9 @@ internal fun PostCard(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    // 收起状态不必组合菜单（`DropdownMenu` 自己的第一段就是 expanded=false 早退，
+                    // 但整个调用仍占一个冷组合 scope）。展开时再组合，行为不变。
+                    if (menuExpanded) DropdownMenu(expanded = true, onDismissRequest = { menuExpanded = false }) {
                         if (post.isMine) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.explore_edit_post)) },
