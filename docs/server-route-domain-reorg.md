@@ -25,6 +25,7 @@
 | signal | `plugins/signal/` | 11 | `Signal*Routes.kt` + `SignalCallRoutesAssembly.kt` + `SignalEnvelopeValidation.kt` + `SignalKeyQueryParse.kt` |
 | call | `plugins/call/` | 5 | `CallSignaling*Routes.kt` + `CallSignalingRouting.kt` + `CallSignalingQueryParse.kt`（`CallPrincipal.kt` 是通用 `call.requireUserId()`，留在扁平层） |
 | attachment | `plugins/attachment/` | 11 | `Attachment*Routes.kt` + `AttachmentRoutesAssembly.kt` + `AttachmentShared.kt` + `AttachmentUploadSessionSupport.kt` |
+| public | `plugins/public/` | 15 | `Public*Routes.kt` + `PublicSite*` + `PublicProfile*` + `PublicUpdateRouting.kt` |
 
 各域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
 对应行为测试不变。
@@ -39,7 +40,6 @@
 | Admin | 92 | 同上，`ADMIN_ROUTE_MODULES` 按扁平名读取并计数（当前 326） |
 | Group | 27 | — |
 | Developer | 24 | — |
-| Public | 15 | — |
 | Poll | 14 | — |
 | 其余 | … | Secret/Messaging/Moderation 等 |
 
@@ -48,8 +48,8 @@
 搬 Bot/Admin（353 个文件）不再需要同步改测试。回退证明：把 `BotCoreRouting.kt` 临时移进子目录后，
 递归版绿、扁平版红（cannot locate）。
 
-**建议顺序**：按「文件数从少到多」搬：Poll → Public → Developer → Group
-→ Admin → Bot（Signal/Call/Attachment 已完成）。每个域一条 `git mv` commit，跑
+**建议顺序**：按「文件数从少到多」搬：Poll → Developer → Group
+→ Admin → Bot（Signal/Call/Attachment/Public 已完成）。每个域一条 `git mv` commit，跑
 `ApiRouteSetInvarianceTest` + `ServerArchitectureTest` + 该域行为测试。
 
 ## 与 service 边界的关系
