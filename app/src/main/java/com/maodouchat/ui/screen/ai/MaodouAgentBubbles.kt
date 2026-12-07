@@ -70,6 +70,12 @@ internal fun AgentAssistantAvatar() {
 
 @Composable
 internal fun AgentToolStatusCard(message: AgentChatMessage) {
+    val labelRes = AgentToolLabelRes.of(message.toolName)
+    val toolLabel = if (labelRes != 0) {
+        stringResource(labelRes)
+    } else {
+        message.toolName ?: stringResource(R.string.ai_tool_internal)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center
@@ -80,11 +86,7 @@ internal fun AgentToolStatusCard(message: AgentChatMessage) {
             modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
         ) {
             Text(
-                text = stringResource(
-                    R.string.ai_tool_running,
-                    message.toolName ?: stringResource(R.string.ai_tool_internal),
-                    message.content.take(80)
-                ),
+                text = stringResource(R.string.ai_tool_running, toolLabel, message.content.take(80)),
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalChatPalette.current.textSecondary,
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.xs)
