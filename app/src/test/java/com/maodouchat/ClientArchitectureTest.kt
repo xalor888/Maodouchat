@@ -555,7 +555,9 @@ class ClientArchitectureTest {
         // （1050 → 749，纯搬移；死 import 同步清理），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 672,
+        // 2026-12-07：群玩文案解析链（170 行 × 156 次 parse）→ MessagePlayLabel（672 → 501，
+        // 纯搬移 + 首字符闸门），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 501,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 303,
@@ -870,7 +872,9 @@ class ClientArchitectureTest {
         // （1050 → 749，纯搬移；死 import 同步清理），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 672,
+        // 2026-12-07：群玩文案解析链（170 行 × 156 次 parse）→ MessagePlayLabel（672 → 501，
+        // 纯搬移 + 首字符闸门），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 501,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 303,
