@@ -5,6 +5,7 @@ import com.maodouchat.BuildConfig
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.maodouchat.data.local.dao.AgentSessionDao
+import com.maodouchat.data.local.dao.AgentToolAuditDao
 import com.maodouchat.data.local.dao.AiSummaryCacheDao
 import com.maodouchat.data.local.dao.AiTaskDao
 import com.maodouchat.data.local.dao.AiOperationDao
@@ -28,6 +29,7 @@ import com.maodouchat.data.local.dao.SignalKeyDao
 import com.maodouchat.data.local.dao.UserDao
 import com.maodouchat.data.local.dao.VoicePlayedDao
 import com.maodouchat.data.local.entity.AgentSessionEntity
+import com.maodouchat.data.local.entity.AgentToolAuditEntity
 import com.maodouchat.data.local.entity.AiSummaryCacheEntity
 import com.maodouchat.data.local.entity.ArchiveSuggestionDismissalEntity
 import com.maodouchat.data.local.entity.AiTaskEntity
@@ -84,8 +86,9 @@ import com.maodouchat.data.local.entity.VoicePlayedEntity
         NotificationCenterItemEntity::class,
         LocalAiProviderEntity::class,
         AgentSessionEntity::class,
+        AgentToolAuditEntity::class,
     ],
-    version = 42,
+    version = 43,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -113,6 +116,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun notificationCenterDao(): NotificationCenterDao
     abstract fun localAiProviderDao(): LocalAiProviderDao
     abstract fun agentSessionDao(): AgentSessionDao
+    abstract fun agentToolAuditDao(): AgentToolAuditDao
 
 
     companion object {
