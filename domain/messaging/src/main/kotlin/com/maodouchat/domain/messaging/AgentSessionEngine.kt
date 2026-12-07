@@ -32,10 +32,29 @@ class AgentSessionEngine(
         history: List<AgentChatMessage>,
         userText: String,
         styleHint: String?,
-        approvedCall: AgentToolCall? = null
+        approvedCall: AgentToolCall? = null,
+        approvalToken: AgentApprovalToken? = null
     ): Flow<AgentTurnEvent> = flow {
         val working = AgentTurnMessages.base(provider, history, userText, styleHint)
         if (approvedCall != null) {
+            val approval = AgentToolPolicy.approvalFor(
+                approvedCall.name,
+                AgentToolArgs.parseArgs(approvedCall.argumentsJson)
+            )
+            // 只读工具本来就不需要审批；写/发送必须有引擎签发、绑定本次调用且未用过的凭证；
+            // 目录里不存在的工具始终拒绝（凭证也救不回来）。
+            val allowed = when (approval) {
+                Approval.ALLOW -> true
+                Approval.NEED_USER -> AgentApprovalRegistry.consume(approvalToken, approvedCall)
+                Approval.DENY -> {
+                    AgentApprovalRegistry.revoke(approvalToken)
+                    false
+                }
+            }
+            if (!allowed) {
+                emit(AgentTurnEvent.Failed(AgentTurnMessagePolicy.APPROVAL_REQUIRED))
+                return@flow
+            }
             emit(AgentTurnMessages.prefillApprovedCall(working, approvedCall, executeTool))
         }
         var rounds = 0
@@ -89,9 +108,15 @@ class AgentSessionEngine(
                                 )
                             }
                             Approval.NEED_USER -> {
+                                val token = AgentApprovalRegistry.issue(call)
                                 emit(
                                     AgentTurnEvent.NeedsApproval(
-                                        PendingAgentApproval(call, AgentToolPreview.preview(call.name, AgentToolArgs.parseArgs(call.argumentsJson)) ?: AgentToolHostPolicy.previewFallback(call.name, call.argumentsJson))
+                                        PendingAgentApproval(
+                                            call,
+                                            AgentToolPreview.preview(call.name, AgentToolArgs.parseArgs(call.argumentsJson))
+                                                ?: AgentToolHostPolicy.previewFallback(call.name, call.argumentsJson),
+                                            token
+                                        )
                                     )
                                 )
                                 return@flow

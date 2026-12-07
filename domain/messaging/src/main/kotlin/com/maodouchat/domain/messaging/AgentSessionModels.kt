@@ -4,7 +4,8 @@ import com.maodouchat.domain.messaging.AgentToolCall
 
 data class PendingAgentApproval(
     val call: AgentToolCall,
-    val preview: String
+    val preview: String,
+    val token: AgentApprovalToken? = null
 )
 
 sealed interface AgentTurnEvent {
