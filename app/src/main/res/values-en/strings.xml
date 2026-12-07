@@ -1868,6 +1868,7 @@
     <string name="agent_reject">Reject</string>
     <string name="agent_approve">Approve</string>
     <string name="agent_input_hint">Ask the on-device assistant…</string>
+    <string name="agent_retry_in_progress">Retrying (attempt %1$d)</string>
     <string name="ai_status_thinking">Thinking…</string>
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>

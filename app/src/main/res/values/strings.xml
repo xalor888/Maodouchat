@@ -1846,6 +1846,7 @@
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>
     <string name="agent_input_hint">问本机助手…</string>
+    <string name="agent_retry_in_progress">正在重试（第 %1$d 次）</string>
     <string name="ai_status_thinking">正在思考…</string>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
