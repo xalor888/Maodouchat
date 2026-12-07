@@ -19,6 +19,9 @@
 | announcement | `plugins/announcement/` | 9 | `Announcement*Routes.kt` + `AnnouncementShared.kt` |
 | friend | `plugins/friend/` | 7 | `Friend*Routes.kt` + `FriendRequestNotify.kt` + `FriendRouting.kt` |
 | conversation | `plugins/conversation/` | 9 | `Conversation*Routes.kt` + `ConversationRoutesAssembly.kt` |
+| auth | `plugins/auth/` | 16 | `Auth*Routes.kt` + `AuthRoutesAssembly.kt` + `AuthTotpCodeParse.kt` |
+| account | `plugins/account/` | 20 | `Account*Routes.kt` + `AccountRouting.kt` + `AccountRequestParamsParse.kt` |
+| social | `plugins/social/` | 16 | `SocialPost*Routes.kt` + `SocialPostRoutesAssembly.kt` + `SocialQueryParse.kt` |
 
 各域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
 对应行为测试不变。
@@ -33,14 +36,10 @@
 | Admin | 92 | 同上，`ADMIN_ROUTE_MODULES` 按扁平名读取并计数（当前 326） |
 | Group | 27 | — |
 | Developer | 24 | — |
-| Account | 20 | — |
-| Social | 16 | — |
-| Auth | 16 | — |
 | Public | 15 | — |
 | Poll | 14 | — |
 | Signal | 11 | — |
 | Attachment | 11 | — |
-| Conversation | 9 | 已抽 `ConversationQueryService` 边界（见下） |
 | 其余 | … | Secret/Call/Messaging/Moderation 等 |
 
 **前置阻塞已解除**：`RouteRegistrySplitTest.source(name)` 与
@@ -48,8 +47,8 @@
 搬 Bot/Admin（353 个文件）不再需要同步改测试。回退证明：把 `BotCoreRouting.kt` 临时移进子目录后，
 递归版绿、扁平版红（cannot locate）。
 
-**建议顺序**：按「文件数从少到多」搬：Signal/Attachment → Poll → Public/Auth → Social → Account
-→ Developer → Group → Admin → Bot。每个域一条 `git mv` commit，跑 `ApiRouteSetInvarianceTest` +
+**建议顺序**：按「文件数从少到多」搬：Signal/Attachment → Poll → Public → Developer → Group
+→ Admin → Bot。每个域一条 `git mv` commit，跑 `ApiRouteSetInvarianceTest` +
 `ServerArchitectureTest` + 该域行为测试。
 
 ## 与 service 边界的关系
