@@ -40,6 +40,20 @@ class AiTokenBudgetPolicyTest {
     }
 
     @Test
+    fun `trimming never leaves an orphan tool result`() {
+        val messages = listOf(
+            AgentChatMessage(role = "system", content = "系统"),
+            AgentChatMessage(role = "assistant", content = "", toolCalls = listOf(AgentToolCall("c1", "list_chats", "{}"))),
+            AgentChatMessage(role = "tool", content = "x".repeat(4_000), toolCallId = "c1", toolName = "list_chats"),
+            user("最新一句", 2),
+        )
+        val trimmed = AiTokenBudgetPolicy.trim(messages, maxPromptTokens = 260)
+        assertTrue(trimmed.messages.none { it.role == "tool" })
+        assertEquals("system", trimmed.messages.first().role)
+        assertTrue(trimmed.messages.last().content.startsWith("2:"))
+    }
+
+    @Test
     fun `tokens are shown compactly`() {
         assertEquals("987", AiTokenBudgetPolicy.compactTokens(987))
         assertEquals("999", AiTokenBudgetPolicy.compactTokens(999))

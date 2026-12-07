@@ -51,6 +51,11 @@ object AiTokenBudgetPolicy {
             used += cost
         }
         kept.reverse()
+        // 裁掉最旧的历史时可能把 assistant(tool_calls) 丢了却留下 tool 回执，
+        // 上游会直接 400（#2457 同源问题）——孤儿 tool 消息一并去掉。
+        while (kept.isNotEmpty() && kept.first().role == "tool") {
+            kept.removeAt(0)
+        }
         val trimmed = systems + kept
         val omitted = messages.size - trimmed.size
         if (used > budget) {
