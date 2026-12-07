@@ -34,10 +34,40 @@ object OpenAiCompatChatClient {
             LocalAiProtocol.ANTHROPIC_MESSAGES ->
                 provider.resolvedAnthropicUrl() to LocalAiProtocolCodec.anthropicBody(provider, messages, tools, stream)
         }
+        val bodyText = body.toString()
+        // 只有带工具目录的 agent 轮次进入轨迹；聊天页的改写/摘要等纯文本任务不污染本轮统计。
+        if (tools == null) {
+            return@withContext execute(provider, url, bodyText, stream, onDelta, httpClient)
+        }
+        val roundIndex = AgentTurnTrace.beginRound(
+            model = provider.model,
+            messageCount = messages.size,
+            toolCount = tools?.size ?: 0,
+            requestBody = bodyText,
+        )
+        val startedAt = System.nanoTime()
+        val result = execute(provider, url, bodyText, stream, onDelta, httpClient)
+        AgentTurnTrace.finishRound(
+            roundIndex = roundIndex,
+            outcome = traceOutcome(result),
+            response = traceResponse(result),
+            durationMs = (System.nanoTime() - startedAt) / 1_000_000,
+        )
+        result
+    }
+
+    private suspend fun execute(
+        provider: LocalAiProvider,
+        url: String,
+        bodyText: String,
+        stream: Boolean,
+        onDelta: ((String) -> Unit)?,
+        httpClient: OkHttpClient,
+    ): LocalAiCompletion = withContext(Dispatchers.IO) {
         val requestBuilder = Request.Builder()
             .url(url)
             .addHeader("Content-Type", "application/json")
-            .post(body.toString().toRequestBody(OpenAiCompatHttp.jsonMedia))
+            .post(bodyText.toRequestBody(OpenAiCompatHttp.jsonMedia))
         OpenAiCompatHttp.applyAuth(requestBuilder, provider)
         try {
             OpenAiCompatHttp.clientFor(provider, httpClient).newCall(requestBuilder.build()).execute().use { response ->
@@ -63,6 +93,21 @@ object OpenAiCompatChatClient {
         } catch (error: Exception) {
             LocalAiCompletion.Error(error.message ?: error.javaClass.simpleName)
         }
+    }
+
+    private fun traceOutcome(result: LocalAiCompletion): String = when (result) {
+        is LocalAiCompletion.Text -> AgentTurnTraceReducer.OUTCOME_TEXT
+        is LocalAiCompletion.Tools -> AgentTurnTraceReducer.OUTCOME_TOOLS
+        is LocalAiCompletion.Error -> AgentTurnTraceReducer.OUTCOME_ERROR
+    }
+
+    private fun traceResponse(result: LocalAiCompletion): String = when (result) {
+        is LocalAiCompletion.Text -> result.content
+        is LocalAiCompletion.Tools -> buildString {
+            if (result.content.isNotBlank()) appendLine(result.content)
+            result.calls.forEach { appendLine("${it.name}(${it.argumentsJson})") }
+        }
+        is LocalAiCompletion.Error -> result.message
     }
 
     internal fun parseByProtocol(protocol: LocalAiProtocol, payload: String): LocalAiCompletion = when (protocol) {

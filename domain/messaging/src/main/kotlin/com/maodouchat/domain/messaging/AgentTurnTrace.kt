@@ -1,0 +1,182 @@
+package com.maodouchat.domain.messaging
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** 一次工具调用的可观测记录（只在本进程内存里，供调试面板展示）。 */
+data class AgentTraceTool(
+    val name: String,
+    val args: String,
+    val durationMs: Long,
+    val resultChars: Int,
+    val resultPreview: String,
+)
+
+/** 一轮模型请求；工具轮次会继续留在同一个 turn 里。 */
+data class AgentTraceRound(
+    val index: Int,
+    val model: String,
+    val messageCount: Int,
+    val toolCount: Int,
+    val requestBody: String,
+    val outcome: String,
+    val response: String,
+    val durationMs: Long,
+)
+
+data class AgentTurnTraceState(
+    val turnId: Long = 0,
+    val startedAt: Long = 0,
+    val lastEventAt: Long = 0,
+    val active: Boolean = false,
+    val rounds: List<AgentTraceRound> = emptyList(),
+    val tools: List<AgentTraceTool> = emptyList(),
+) {
+    fun elapsedMs(now: Long): Long =
+        if (startedAt == 0L) 0 else (now - startedAt).coerceAtLeast(0)
+}
+
+/**
+ * turn 边界纯规则：请求开始建 turn / 追加轮次，工具轮次不结束 turn，
+ * 文本或错误结束；超时未关闭的 turn 在新请求到来时自动作废重开。
+ */
+class AgentTurnTraceReducer(
+    private val newTurnGapMs: Long = 180_000,
+) {
+    data class RoundStart(val state: AgentTurnTraceState, val roundIndex: Int)
+
+    fun beginRound(
+        state: AgentTurnTraceState,
+        now: Long,
+        model: String,
+        messageCount: Int,
+        toolCount: Int,
+        requestBody: String,
+    ): RoundStart {
+        val continues = state.active && now - state.lastEventAt <= newTurnGapMs
+        val base = if (continues) {
+            state
+        } else {
+            AgentTurnTraceState(
+                turnId = state.turnId + 1,
+                startedAt = now,
+                lastEventAt = now,
+                active = true,
+            )
+        }
+        val index = base.rounds.size + 1
+        val round = AgentTraceRound(
+            index = index,
+            model = model,
+            messageCount = messageCount,
+            toolCount = toolCount,
+            requestBody = requestBody.take(MAX_REQUEST_CHARS),
+            outcome = "pending",
+            response = "",
+            durationMs = 0,
+        )
+        return RoundStart(
+            state = base.copy(rounds = base.rounds + round, lastEventAt = now, active = true),
+            roundIndex = index,
+        )
+    }
+
+    fun finishRound(
+        state: AgentTurnTraceState,
+        now: Long,
+        roundIndex: Int,
+        outcome: String,
+        response: String,
+        durationMs: Long,
+    ): AgentTurnTraceState {
+        val capped = response.take(MAX_RESPONSE_CHARS)
+        return state.copy(
+            lastEventAt = now,
+            active = outcome == OUTCOME_TOOLS,
+            rounds = state.rounds.map { round ->
+                if (round.index == roundIndex) {
+                    round.copy(
+                        outcome = outcome,
+                        response = capped,
+                        durationMs = durationMs.coerceAtLeast(0),
+                    )
+                } else {
+                    round
+                }
+            },
+        )
+    }
+
+    fun addTool(state: AgentTurnTraceState, now: Long, tool: AgentTraceTool): AgentTurnTraceState =
+        state.copy(
+            lastEventAt = now,
+            tools = state.tools + tool.copy(
+                resultPreview = tool.resultPreview.take(MAX_TOOL_PREVIEW_CHARS),
+                durationMs = tool.durationMs.coerceAtLeast(0),
+            ),
+        )
+
+    companion object {
+        const val OUTCOME_TEXT = "text"
+        const val OUTCOME_TOOLS = "tools"
+        const val OUTCOME_ERROR = "error"
+        const val OUTCOME_PENDING = "pending"
+        const val MAX_REQUEST_CHARS = 60_000
+        const val MAX_RESPONSE_CHARS = 20_000
+        const val MAX_TOOL_PREVIEW_CHARS = 2_000
+    }
+}
+
+/** 进程内唯一 trace：完整请求体/响应只在调试模式可见，不落盘、不上传。 */
+object AgentTurnTrace {
+    private val reducer = AgentTurnTraceReducer()
+    private val _state = MutableStateFlow(AgentTurnTraceState())
+    val state: StateFlow<AgentTurnTraceState> = _state.asStateFlow()
+
+    @Synchronized
+    fun beginRound(
+        model: String,
+        messageCount: Int,
+        toolCount: Int,
+        requestBody: String,
+    ): Int {
+        val result = reducer.beginRound(
+            _state.value,
+            System.currentTimeMillis(),
+            model,
+            messageCount,
+            toolCount,
+            requestBody,
+        )
+        _state.value = result.state
+        return result.roundIndex
+    }
+
+    @Synchronized
+    fun finishRound(
+        roundIndex: Int,
+        outcome: String,
+        response: String,
+        durationMs: Long,
+    ) {
+        _state.value = reducer.finishRound(
+            _state.value,
+            System.currentTimeMillis(),
+            roundIndex,
+            outcome,
+            response,
+            durationMs,
+        )
+    }
+
+    @Synchronized
+    fun addTool(tool: AgentTraceTool) {
+        _state.value = reducer.addTool(_state.value, System.currentTimeMillis(), tool)
+    }
+
+    @Synchronized
+    fun reset() {
+        _state.value = AgentTurnTraceState()
+    }
+}
