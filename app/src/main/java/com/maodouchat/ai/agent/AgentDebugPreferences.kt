@@ -9,6 +9,10 @@ object AgentDebugPreferences {
     private const val PREFS = "agent_debug"
     private const val KEY_PREFIX = "enabled_"
 
+    /** 当前账号 id（轨迹归属判定用）；UI 不直接碰 TokenManager。 */
+    fun ownerId(context: Context): String =
+        TokenManager.getInstance(context).getUserId().orEmpty()
+
     fun enabled(context: Context): Boolean =
         prefs(context).getBoolean(key(context), false)
 
