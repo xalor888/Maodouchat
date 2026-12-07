@@ -1216,3 +1216,180 @@ RED：两处改动退回后，`explore_row_cold` / `explore_scroll_20_rows` 两�
 | 通话记录：单行 / 滚动 20 行 | 35 / 475 |
 
 设备侧（`gfxinfo` / 冷启动）本轮**没有测**，原因见 §15.7 最后一条。
+
+## 16. 第 12 轮：设计系统层的 MaodouButton、发现页图标按钮、链接预览整卡测试
+
+### 16.1 结论先写
+
+| 指标（JVM，GPU 无关） | 第 11 轮 | 本轮 | 变化 |
+|---|---|---|---|
+| `MaodouButton` 自己的额外 scope（减裸 `Text`） | 10 | **4** | −6（−60%） |
+| 发现页：单卡冷组合 | 76 | **62** | −14（−18%） |
+| 发现页：滚动 20 行 | 1340 | **1060** | −280（−21%） |
+| 发现页：每行 | 67 | **53** | −14 |
+| 其余 7 页 | 见 §15.6 | 未变 | — |
+
+发现页仍是全仓最差的一页，但「一个卡片 ≈ 3 条消息」的比例从 3.4 降到 2.6。
+
+### 16.2 `MaodouButton` 的 10 个 scope 到底花在哪（实测逐 scope 归属）
+
+用 `CompositionObserver.onScopeEnter` 抓调用栈，`MaodouButton(Text) { Text("评论 12") }`
+冷组合一共 13 个 scope（含测试根 scope 1 个），其中按钮子树 12 个、裸 `Text` 子树 4 个，
+所以「按钮自己的额外成本」= **10**，与 §15.6 的记账一致：
+
+| scope（调用栈归属） | 个数 | 说明 |
+|---|---|---|
+| `MaodouMochiControlsKt:57` | 1 | `MaodouButton` 函数体 |
+| `ButtonKt:430` | 1 | `TextButton`（只是转发给 `Button`） |
+| `ButtonKt:122` | 1 | `Button` 本体（再转给 `Surface`） |
+| `CompositionLocalKt:406` + `:408` | 2 | `Surface` 里的 `CompositionLocalProvider` 两层重载 |
+| `SurfaceKt$Surface$2:236` | 1 | `Surface` 的 content lambda |
+| `ProvideContentColorTextStyleKt:39` | 1 | `ProvideContentColorTextStyle` |
+| `CompositionLocalKt:406` + `:408` | 2 | 它内部的 provider 两层重载 |
+| `ButtonKt$Button$2$1:1121` | 1 | `Row` 的 content lambda |
+
+也就是说：**10 个里只有 2 个是「我们的包装」，另外 8 个是 M3 三层按钮的内部结构**。
+上一轮猜的「每层包了一个 Box/Row」只对了一半——真正的重复是
+`TextButton → Button` 的一跳和两次 `CompositionLocalProvider` 的两层重载。
+
+### 16.3 改法：自绘 `Box`，与 M3 的 `Surface + ProvideContentColorTextStyle` 等价
+
+`MaodouMochiControls.kt` 里改成一条 `Box`：
+
+```
+Box(modifier.defaultMinSize(38dp).semantics{role}.minimumInteractiveComponentSize()
+      .border?(outline).background(container).clip(capsule)
+      .clickable(interactionSource, ripple(), enabled),
+    propagateMinConstraints = true) {
+    CompositionLocalProvider(LocalContentColor, LocalAbsoluteTonalElevation, LocalTextStyle) {
+        Row(defaultMinSize(58,40).padding(contentPadding), Center, CenterVertically, content)
+    }
+}
+```
+
+逐项对齐（都能在 `material3-1.4.0-sources.jar` 里对上）：
+
+| M3 原行为 | 本实现 |
+|---|---|
+| `ButtonColors.containerColor(enabled)`（1.4 已 internal）| `if (enabled) containerColor else disabledContainerColor`（其实现就是这一行）|
+| `ProvideContentColorTextStyle` 的 `LocalTextStyle.current.merge(labelLarge)` | 同一句 `merge`（**不是**直接 provide `labelLarge`）|
+| `Surface` 的 `LocalContentColor` / `LocalAbsoluteTonalElevation` | 同上，一次 provider |
+| `Surface` 的 `border → background → clip` 顺序 | 同序 |
+| `Row(defaultMinSize(58,40).padding(contentPadding))` | 同 |
+| `Surface` 的 `childSemantics()` / `isContainer` | 未保留（内部 API；无语义属性，只影响遍历分组）|
+| `ButtonElevation` 的 hover 阴影（1dp） | **未保留**（1.4 已 internal；触屏没有 hover，Focus/Pressed/Disabled 都是 0dp）|
+
+### 16.4 像素证据：7 种样式逐像素一致
+
+`MaodouButtonRenderTest` 把旧的 M3 调用链原样留在测试里当参考实现，同一个 `Box` 原点、
+同一份内容、逐帧切换「旧 / 新」各画一次再比对（这样抗锯齿不会有 1 LSB 的差异）：
+
+| 用例 | 结果 |
+|---|---|
+| Filled / Tonal / Outlined / Text / Destructive（enabled） | 0 像素差异 |
+| Filled / Text（disabled） | 0 像素差异 |
+| `ProvideTextStyle(红色 bodyLarge)` 下的 Text 样式 | 0 像素差异（证明是 merge 不是覆盖）|
+
+守卫有牙：把 Outlined 的 `1.dp` 边框临时改成 `2.dp`，同一用例立刻报 **1422 个像素不一致**
+（`首个差异 (22,12) ref=#ffffffff new=#fffefefe`），改回后归零。
+
+### 16.5 设置页的三层包装：实测只有 1 个 scope，其余在 Mochi 库里
+
+用同一套计数器量了「一层层剥」：
+
+| 组合 | 冷组合 scope（含 LazyColumn item 脚手架） |
+|---|---|
+| `MochiListRow(title, onClick)`（库里的行，无内容） | 27 |
+| `MaodouListRow(title, onClick)` | 32（**+5**）|
+| `MaodouListRow(title, leadingIcon)` | 37（+5 是图标底 `MaodouLeadingIconTile`）|
+| `SettingsItem(...)` | 38（**+1**）|
+
+抓栈后 `MaodouListRow` 自己只占 1 个 scope（`MaodouMochiListKt:141`），另外 4 个来自它
+调用的 `MaodouListDefaults.colors()` / 图标底等 composable。试过两条路都不成立：
+
+- `inline fun MaodouListRow`：被编译器拒绝（4 个可空 `@Composable` lambda 形参必须 `noinline`）；
+  加 `noinline` 后能编过，但只省 **1** 个 scope（32 → 31），换来全仓调用点内联膨胀，不值得。
+- 把 `colors: MochiListColors = MaodouListDefaults.colors()` 改成可空默认值：**0 收益**（仍 32）。
+
+所以「设置页三层 Mochi 包装」真正能动的只有 `SettingsItem` 那 1 个（36 → 35，滚动 540 → 520），
+其余 27 是 `io.github.feice11:mochi-compose:0.3.0` 的二进制行内部成本——不是本仓能改的，
+也不是「每层一个 Box」那种结构。本轮不动，留作设计系统升级（换 Mochi 版本）时的核对项。
+
+### 16.6 发现页：`IconButton` 是第二个大头（每行 −8）
+
+`§15.6` 记的「两个 `IconButton` ≈9」其实偏小：单个 M3 `IconButton` 实测 **9 个 scope**
+（`IconButton` → private `IconButtonImpl` 两层 + content lambda），自绘 `Box` 版是 **5**。
+
+新增 `Modifier.maodouIconButton(onClick)`：`minimumInteractiveComponentSize()` + `size(40dp)`
++ `clip(circle)` + `clickable(ripple, role=Button)`，内容由调用方写进
+`Box(contentAlignment = Center)`。做成 `Modifier` 而不是 composable，是因为多一层
+composable 就多一个 scope，等于把省下的还回去。
+
+| 项 | 改前 | 改后 |
+|---|---|---|
+| 单个图标按钮 | 9 | 5 |
+| 发现页单卡 | 70 | 62 |
+| 发现页滚动 20 行 | 1220 | 1060 |
+
+证据：
+- 整卡 PNG 前后逐像素对比 **0 / 921600** 差异（720×1280，同一 post、同一字宽，文件大小也相同）；
+- `ExplorePostCardBehaviorTest` 新增「分享回调 / 复制写入剪贴板」两条，证明换成 `Modifier` 后
+  点击仍然到得了回调（`更多` 菜单原有的懒组合用例继续通过）。
+
+### 16.7 链接预览的整卡测试（补第 11 轮欠的）
+
+`LinkPreviewSlotRenderTest`（Robolectric NATIVE）用三件假东西把整张卡画出来：
+
+| 假件 | 做法 |
+|---|---|
+| 登录态 | `CurrentSession.override = { SessionSnapshot("test-token", "test-user-1") }` |
+| 预览数据 | `LinkPreviewRepository.seedForTest(url, preview)`（走同一个 `sanitizeUrl`，不发网络）|
+| 图片 | `Coil.setImageLoader(...)`，`Interceptor` 返回红色 drawable 并记录请求 URL |
+
+一条实现改动是必需的：`LinkPreviewPreferences` 原来直接读
+`TokenManager.getInstance(ctx).getUserId()`，而沙箱里 `EncryptedSharedPreferences` 读不出来
+（`getUserId()` 恒为 null，`isEnabled` 恒 false，卡片永远不渲染）。改成读
+`CurrentSession.ownerUserId()`——这正是仓里注释写的「进程内唯一身份读取点」，生产行为不变
+（`CurrentSession` 无 override 时仍然回落到 `TokenManager`）。
+
+断言：有 URL 时站点/标题/描述/图片四个节点都在、且假加载器真的收到了图片 URL；无 URL 时不出卡；
+账号级开关关掉后即使有 URL 也不出卡。守卫有牙：把 `enabled = userEnabled && …` 改成忽略用户开关，
+第 3 条立刻变红。
+
+### 16.8 通话记录（35 / 475）：量到的是地板，没有再压
+
+逐 scope 抓栈（`CallHistoryRow` 一行 + LazyColumn item）：
+
+| 部分 | scope |
+|---|---|
+| LazyColumn item / 测试脚手架 | 9 |
+| `CallHistoryRow` 函数体 | 1 |
+| 三个 `Icon`（呼入呼出 / 视频 / 回拨） | 3 × 3 = 9 |
+| 两个 `Text`（名字 / 状态行） | 2 × 2 = 4 |
+| `Column` + `Row` 结构 | 其余 |
+
+每个 `Icon` 固定 3 个 scope（`Icon` → `rememberVectorPainter` → `Icon(painter)` + `Box`），
+这就是 9 个。试着把「图标圆底 `Box { Icon }`」收成一个
+`Icon(modifier.size(40).background(...).padding((40-20)/2))`：**scope 数 35 → 35，一个没少**
+（`Box` 与它的内容 lambda 本来就不单独成 scope），像素 0 差异。既然数量没变，这个改动没有
+留在代码里——本轮不给「看起来更扁平」但不能被指标证明的改动记账。
+
+要再往下压只能绕过 M3 `Icon`（自己把 vector 画进 Canvas），代价是 tint / `contentDescription`
+/ RTL 全部重写，属于「换一个语义实现」而不是渲染优化，不做。
+
+### 16.9 本轮最终实跑
+
+`./run-tests.sh --jvm` + `./gradlew checkArchitecture` + `:app:testDebugUnitTest` + `:app:lintDebug`
+四项在 3 个提交上分别通过（`:app:testDebugUnitTest` 全量约 11 分钟）。行级数字全部来自
+`PageBaselinesTest` / `MaodouButtonRenderTest` 的同一次 JVM 运行，没有引用宿主负载下的设备毫秒。
+
+| 指标 | 值 |
+|---|---|
+| `MaodouButton` 额外 scope | 4 |
+| 发现页：单卡 / 滚动 20 行 | 62 / 1060 |
+| 设置页：单行 / 滚动 20 行 | 36 / 540（未变，见 §16.5）|
+| 通话记录：单行 / 滚动 20 行 | 35 / 475（未变，见 §16.8）|
+| 群详情：单行 / 滚动 20 行 | 32 / 421（未变）|
+| 联系人：单行 / 滚动 20 行 | 31 / 401（未变）|
+| 聊天详情：单行 / 滚动 20 行 | 33 / 480（未变）|
+| 会话列表滚动 20 行 | 524（未变）|
