@@ -29,6 +29,6 @@ object AiMessageClassifier {
         AiChatClassificationStats.classifyChat(context, database, chatId)
 
     /** 读取上次分类统计（仅本地）。 */
-    suspend fun cached(context: Context, chatId: String): List<CategoryCount> =
-        AiChatClassificationStats.cached(context, chatId)
+    suspend fun cached(context: Context, database: AppDatabase, chatId: String): List<CategoryCount> =
+        AiChatClassificationStats.cached(context, database, chatId)
 }

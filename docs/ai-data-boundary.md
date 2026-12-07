@@ -117,3 +117,39 @@ AgentMessagingChatReads、AgentMessagingReadGates、AgentTaskDraftReads、
 AgentMessagingMessageReads），第 2 条报 6 个文件（AiWeeklyReportGeneration、
 AiChatClassificationStats、AiArchiveScoring、AiProfileBuild、AiProfileNarrative、
 AiEmotionReply）；接线后两条全绿。
+
+## 8. 第 12 轮：门禁之外的缓存与派生读
+
+第 11 轮门禁只盯「按会话查消息」，漏掉了**缓存/派生数据**这条旁路：会话后来被
+加锁或转密聊，缓存里仍有旧画像、旧周报、旧分类统计；归档建议列表也会继续展示
+锁住会话的理由。本轮把这些读路径也并进总闸，并扩了第三条源码门禁。
+
+| 读路径 | 数据 | 修复 |
+| --- | --- | --- |
+| 画像缓存 `AiProfileCached.cached` | 本地画像统计/叙事 | 读库前先 `blocksChat`，密聊/PIN 未解锁返回 null |
+| 周报缓存 `AiWeeklyReportCache.readCached/history` | 历史周报正文 | 同上，`AiWeeklyReport.history` 增加 database 参数 |
+| 分类缓存 `AiChatClassificationStats.cached` | 会话类别统计 | 同上，`AiMessageClassifier.cached` 透传 database |
+| 归档建议 `AiArchiveSuggestion.cached` | 跨会话归档建议 | 读出后按当前 scope 过滤；degraded 返回空 |
+
+第三条源码门禁（`AiReadScopeGateTest.per-chat cache reads must pass through the
+scope entry`）覆盖 `getProfile(` / `getChatClasses(` / `getWeeklyReport(` /
+`listWeeklyReports(` / `listArchiveSuggestions(` / `getStarredMessages(` /
+`getImageMessages(`：出现这些调用的 AI 文件必须引用 `AgentReadableScopes.`。
+
+红→绿证据：只回退 `AiProfileCached.kt` 时门禁报 `AiProfileCached.kt`，行为测试
+`AiCacheScopeTest` 的「锁住/密聊画像返回 null」「事实取不到全拒」两例同时红；
+恢复后 8 例全绿。
+
+### 服务端
+
+服务端没有 AI 会话读取接口，也没有 MCP 端点：
+
+- `/v1/mcp`、`/api/ai/settings|chat|read|history|audit|semantic-search|
+  global-semantic-search|summary-sync|group-assistant` 全部 404；
+- 聊天推理已下放到客户端自配模型，服务端 `AiGateway.classifyContent` 只被
+  `ModerationEngine` 调用，`ModerationEngine.combine(` 的调用点只有三个动态/评论路由；
+  聊天密文/明文不会进入服务端 AI。
+
+回归门禁 `server/.../AiServerReadSurfaceGateTest`：路由 404 + 源码扫描
+（服务端不得出现 `"/v1/mcp` / `"/api/ai/` 路由字面量；`ModerationEngine.combine(`
+只允许三个动态/评论路由文件）。

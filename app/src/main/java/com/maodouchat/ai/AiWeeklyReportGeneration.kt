@@ -21,7 +21,7 @@ internal object AiWeeklyReportGeneration {
         if (AgentReadableScopes.forDatabase(database).blocksChat(chatId)) return null
         val (weekStart, weekEnd) = AiWeeklyReportWeekRange.currentWeekRange()
         val repository = AiProfileRepository.getInstance(context)
-        AiWeeklyReportCache.readCached(repository, chatId, weekStart, weekEnd)?.let { return it }
+        AiWeeklyReportCache.readCached(repository, database, chatId, weekStart, weekEnd)?.let { return it }
         if (!AiWeeklyReport.isAllowed(context)) return null
 
         val messages = withContext(Dispatchers.IO) {
