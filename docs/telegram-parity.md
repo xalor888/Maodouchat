@@ -124,8 +124,8 @@
 
 | 能力 | Telegram 事实 | Telegram 源文件:行号 | Maodouchat 现状 |
 | --- | --- | --- | --- |
-| 滑动动作全局配置 | 设置里可从 6 个动作中选 1 个作为左滑动作 | TG:`ui/Components/SwipeGestureSettingsView.java:28`–TG:`ui/Components/SwipeGestureSettingsView.java:33` | 无此设置入口，滑动动作固定为 5 个 |
-| 聊天列表三行模式 | 可切到三行布局（行高 76dp） | TG:`ui/Cells/DialogCell.java:173` | 无 |
+| 滑动动作全局配置 | 设置里可从 6 个动作中选 1 个作为左滑动作 | TG:`ui/Components/SwipeGestureSettingsView.java:28`–TG:`ui/Components/SwipeGestureSettingsView.java:33` | 已对齐（第 15 轮，见 15.3）：设置 → 通用 → 左滑动作，6 选 1；另保留 MD 的「默认三项」 |
+| 聊天列表三行模式 | 可切到三行布局（行高 76dp，全局设置） | TG:`ui/Cells/DialogCell.java:1058`、TG:`ui/ThemeActivity.java:2388` | 不适用（第 15 轮，见 15.2）：MD 副标题本就最多 2 行、行高自然 74dp，已是三行密度 |
 | 长按会话的「文件夹」动作 | 长按菜单可把会话移入自定义文件夹 | TG:`ui/DialogsActivity.java:8517` | 长按菜单有「文件夹管理」，但不是 TG 的文件夹（chat folder）体系 |
 | 消息「在主题中查看」 | 长按消息可跳到该消息所属话题 | TG:`ui/ChatActivity.java:46015`（同分支 `ViewInTopic`） | 无 |
 | 消息「查看回复 / 查看讨论串」 | 群聊内可进入话题串 | TG:`ui/ChatActivity.java:46005` | 无 |
@@ -286,3 +286,74 @@
 
 输入框这项目前**没有视觉差异**——自然高由 24dp 行高 + 上下各 10dp 得到，改的是失效下限，
 防止字号/内边距被收紧时塌回 42dp。像素对照与尺寸证据见 `docs/screenshots/render-r14/`。
+
+## 第 15 轮（2026-12-08）：表 2/3 的结构与交互差异
+
+### 15.1 截图证据改为真实设备渲染（登录问题已解决）
+
+- 设备 `emulator-5558`，1080×2424 / 420dpi（`px ÷ 2.625 = dp`），debug APK。
+- 服务器：从模拟器访问 `10.0.0.145:8080` **不可达**（`Connection failed`），
+  改用 AVD 的宿主别名 `http://10.0.2.2:8080` 后 `Test connection` 返回 `Connected. Server applied.`。
+  账号 `alex@example.com` / `password123` 登录成功，进入会话列表。
+- 设备实测（本轮新采）：会话行高 194px = **73.9dp**、头像 147px = **56.0dp**、
+  头像左边缘 29px = **11.0dp** —— 与 14.2 的 74 / 56 / 11 一致。
+- **限制**：全新设备没有已确认设备，E2EE 未就绪（提示 `Encryption isn't ready yet`），
+  发出的消息停在失败态，长按失败气泡只弹 `Send failed` 对话框，打不开操作面板。
+  因此长按面板仍用 Robolectric 固定宽渲染取证，设备截图只覆盖会话列表 / 聊天详情 / 设置页。
+
+### 15.2 三行布局：TG 是全局用户设置，不是设备自适应；MD 不新增开关
+
+- 开关：`SharedConfig.useThreeLinesLayout`，`ui/messenger/SharedConfig.java:343` 声明，
+  `:639` 从 `mainconfig` 读取且**默认 `false`**，`:1197` 由 `setUseThreeLinesLayout` 写入并广播 `dialogsNeedReload`。
+- 入口：设置 → 聊天设置 → 「Two lines / Three lines」选择器
+  （`ui/ThemeActivity.java:2388-2393` 的 `ChatListCell.didSelectChatType`；文案 `res/values/strings.xml:2272-2273`）。
+  **与平板、大屏、无障碍设置无关**，所有设备都有，默认两行。
+- 三行布局的实际差异：`DialogCell.java:1058` 行高 76dp（`heightThreeLines`）、
+  头像 56dp + `avatarTop=11`（`:2495`、`:2513`）、消息正文 `StaticLayout` 最多 2 行（`:2852-2856`）。
+- MD 现状：头像 56dp、副标题 `maxLines = 2`（`ChatListComponents.kt:222`）、行高随内容自然增长到 74dp。
+  也就是说 **TG「三行」的信息密度（标题 + 2 行预览）MD 一直都有**，差别只是 TG 固定 76dp 行高。
+- 结论：**不新增开关**。加一个默认关闭的设置只换来 2dp 固定行高，
+  却要引入「行高可切换」这条新的测试/布局维度（表 2 已把「副标题最多两行」记为有意差异）。
+
+### 15.3 左滑动作可配置（已实现最小版：6 选 1）
+
+- TG：`ui/Components/SwipeGestureSettingsView.java:28-33` 六个动作
+  （置顶 / 标记已读 / 归档 / 免打扰 / 删除 / 文件夹），单动作、可在聊天设置里选一个；
+  未设置且没有文件夹时默认「归档」（`SharedConfig.java:1567-1578`）。
+- MD 新增：`util/ChatListSwipePreferences.kt`（按账号隔离的本地偏好，`ChatListLeftSwipeAction` 7 个值）。
+- 设置入口：设置 → 通用 → 聊天外观组，`ChatListSwipeActionRow`。
+  第一项 **默认三项** 是 MD 自己的既有行为（静音 / 归档 / 删除），其余 6 项与 TG 一一对应；
+  保留默认项的 reason：直接改成单动作会让升级用户的高频动作从滑动上消失（表 2「双向滑动」仍成立）。
+- 几何：单动作模式只露 **1 块 76dp**；开合阈值取 `min(整行 45%, 动作块 50%)`。
+  TG 是「过 0.45 行宽即执行」，MD 是「露出后点击」，若沿用整行 45% 会出现阈值 > 露出宽度、
+  永远打不开的死区，所以单动作模式把阈值收进块宽内；默认三动作模式口径不变。
+  「删除」在单动作模式下保留滑到底直接执行（92% 块宽）。
+- 「文件夹」动作接 MD 已有的 `chat_folder_manage` 对话框（移动会话到文件夹），不是新造概念。
+
+### 15.4 面板项副标题（已实现）
+
+- TG 能力：`ui/ActionBar/ActionBarMenuSubItem.java:365` 的 `subtextView` 固定 13sp；
+  消息菜单里的真实用处是「自动删除倒计时」（`ui/ChatActivity.java:1097`）与欢迎语回退说明（`:33462`）。
+- MD 原来的差异：面板项只有一行 `Text`，「撤回」把剩余分钟拼进标题
+  （`chat_revoke_with_limit`，`ChatDetailMessageManageActions.kt:138`）。
+- 本轮：新增 `MessageActionSheetItem`（主标题 + 可选副标题，副标题 = `typography.bodySmall` = 13sp），
+  「撤回」改为标题 `撤回` + 副标题 `剩余 N 分钟`（`chat_revoke` / `chat_revoke_remaining`）。
+  另一个撤回确认对话框仍用 `chat_revoke_with_limit`，字符串保留。
+
+### 15.5 本轮改动与守卫
+
+| 项 | 改前 | 改后 | 守卫 |
+| --- | --- | --- | --- |
+| 左滑动作 | 固定三动作 | 设置里 6 选 1（保留「默认三项」） | `SwipeableChatItemLeftSwipePolicyTest`（露出宽 76dp vs 228dp、阈值封顶）；`SwipeableChatItemSingleActionTest`（只露配置块、点击执行、静音块不存在） |
+| 动作 id 持久化 | — | `default/pin/read/archive/mute/delete/folder` | `ChatListLeftSwipeActionTest`（6 项顺序、id 往返、未知值回落 default） |
+| 面板副标题 | 标题内联「（剩余 N 分钟）」 | 13sp 独立副标题 | `MessageActionSheetItemTest`（副标题可见，带副标题行高比无副标题行高 ≥ 14dp） |
+
+本轮不动 `server/`、`ai/agent/`、`domain/messaging/Agent*`；未新增数据库字段。
+
+设备复验（同一台 5558，装本轮 debug APK）：
+
+- 设置 → 通用 → 左滑动作：默认选中「Default three」，选「Archive」后立即变深色选中态，
+  回列表左滑只露一个 200px ≈ 76dp 的 Archive 块（`04-swipe-left-single-archive.png`）。
+- 切回「Default three」后左滑仍露出 Mute / Archive / Delete 三块，各 200px
+  （`05-swipe-left-default-three.png`）；默认模式下整条滑到底会直接删除，与改前一致。
+- 截图目录：`docs/screenshots/render-r15/`（01 会话列表、02/03 设置项、04/05 两种滑动模式）。
