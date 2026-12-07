@@ -70,4 +70,50 @@
 - 跨设备 AI 设置同步：共享 `10.0.0.145:8080` 为旧构建，`/api/ai/settings` 404，只验了本机持久化；服务端路由有 `AiSettingsRouteTest`。
 - 通知中心里「无 chatId、只有密聊对端昵称」的条目无法按 id 识别，仍依赖 mergeKey/deeplink 中带 chatId；未构造到这种数据。
 - 工具层的密聊拒绝文案是英文常量（模型可读），未做本地化。
-- 自动 OCR 读 `chat_locks` 失败时会回落到空集合继续扫描（fail-open）；与读工具门闩的 fail-closed 标准不一致，未构造到可复现的 DAO 异常。
+- 自动 OCR 读 `chat_locks` 失败时的 fail-open 已在第 11 轮改为 fail-closed（见下节）。
+
+## 7. 第 11 轮：可取会话总闸
+
+连续两轮各补一个漏洞（画像/周报、归档建议），说明问题在结构而不在单点。本轮把
+「AI 能读哪些会话」收敛成一个对象：`AgentReadableScope`（:domain:messaging 纯判定）
+由 `AgentReadableScopes.forUser()/forDatabase()`（app 侧唯一查库入口）装配。
+
+判定规则：
+
+- `SECRET` 会话一律不可读；
+- `chat_locks` 里有行且当前会话未解锁 → 不可读；本次会话已解锁则放行；
+- 事实查询抛异常（DAO 失败等）→ `degraded`，**全部不可读**（fail-closed）；
+- 密聊对端 id 集合用于通知/未接来电这类「只有 callerId 没有 chatId」的条目。
+
+全量对照表（本轮逐项核对，不是抽样）：
+
+| AI 功能 | 读了什么 | 密聊门 | PIN 门 | 测试 |
+| --- | --- | --- | --- | --- |
+| `list_chats` | 会话表、最后一条预览 | 总闸 | 总闸 | `AgentReadableScopesTest` |
+| `get_chat` / `get_chat_history` | 单会话元数据 / 最近消息 | 控制器+库 ∪ 总闸 | 同左 | `AgentMessagingReadGatesTest` |
+| `search_messages` | 本机搜索命中 | 总闸 | 总闸 | `AgentReadableScopesTest` |
+| `list_starred_messages` | 星标消息正文 | 总闸 | 总闸 | `AgentReadableScopesTest` |
+| `list_pinned_messages` | 服务端置顶 | 单会话门闩 | 单会话门闩 | `AgentMessagingReadGatesTest` |
+| `list_drafts` / `get_draft` | 未发送草稿 | 总闸 | 总闸 | `AgentReadableScopesTest` |
+| `list_local_tasks` | 本地待办 | 总闸 | 总闸 | 总闸接线 |
+| `list_notifications` | 通知中心条目 | 总闸 | 总闸（degraded 直接空） | 总闸接线 |
+| `list_missed_calls` | 未接来电 | 对端 id 总闸 | 不适用（无 chatId） | 总闸接线 |
+| 会话画像 | 单会话最近 800 条 | 总闸 | 总闸 | `AiConversationScopeTest` |
+| 画像叙事摘要 | 单会话最近 200 条 | 总闸（兜底） | 总闸 | `AiConversationScopeTest` |
+| 群周报 | 单会话本周消息 | 总闸（取数与缓存前） | 总闸 | `AiConversationScopeTest` |
+| 智能归档建议 | **全部会话** × 4000 条 | 总闸 | 总闸 | `AiArchiveScopeTest` |
+| 分类统计 | 单会话最近 2000 条 | 总闸 | 总闸 | 本轮补门 |
+| 情绪回复 | 单会话最近 16 条 | 总闸 | 总闸 | 本轮补门 |
+| 图片自动 OCR | 全库最新图片 | 独立取数（下一项转总闸） | 同左 | 下一项补 |
+
+源码门禁（`AiReadScopeGateTest`）两条：
+
+1. `app/.../ai` 下只有 `AgentReadableScopes.kt` 允许出现 `listSecretChatIds(` /
+   `listLockedChatIds(` / `getAllChatsDirect(`；
+2. 任何出现 `getSearchableMessagesForChat(` 的 AI 文件必须同时引用 `AgentReadableScopes.`。
+
+红→绿证据：接线前第 1 条报 6 个文件（ImageOcrScan、AiArchiveScoring、
+AgentMessagingChatReads、AgentMessagingReadGates、AgentTaskDraftReads、
+AgentMessagingMessageReads），第 2 条报 6 个文件（AiWeeklyReportGeneration、
+AiChatClassificationStats、AiArchiveScoring、AiProfileBuild、AiProfileNarrative、
+AiEmotionReply）；接线后两条全绿。

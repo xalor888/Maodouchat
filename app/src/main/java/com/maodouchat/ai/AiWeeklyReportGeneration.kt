@@ -11,13 +11,14 @@ import com.maodouchat.domain.messaging.AiContextMessage
 import com.maodouchat.domain.messaging.AiWeeklyReportPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.maodouchat.ai.agent.AgentReadableScopes
 
 // 周报生成流水线：本周群消息加载 → 消毒 → 本机模型生成结构化周报 → 缓存；有本周缓存直接复用，不重复消耗 AI 预算。原逻辑逐字搬入。
 internal object AiWeeklyReportGeneration {
 
     suspend fun generate(context: Context, database: AppDatabase, chatId: String): WeeklyReport? {
         // 密聊 / 未解锁 PIN 会话直接不生成：摘要既会落缓存，也会发到模型接口。
-        if (AiProfileBuild.isOutOfScope(database, chatId)) return null
+        if (AgentReadableScopes.forDatabase(database).blocksChat(chatId)) return null
         val (weekStart, weekEnd) = AiWeeklyReportWeekRange.currentWeekRange()
         val repository = AiProfileRepository.getInstance(context)
         AiWeeklyReportCache.readCached(repository, chatId, weekStart, weekEnd)?.let { return it }
