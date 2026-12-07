@@ -1,6 +1,7 @@
 package com.maodouchat.server.repository
 
 // 会话列表簇（用户会话列表 + 最新消息时间聚合）：原 ConversationQueryRepository 成员按域拆出的顶层扩展函数（同包调用，零行为改动）。
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.ChatUserSettings
 import com.maodouchat.server.db.Chats
@@ -26,12 +27,12 @@ import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransacti
  * 这里把事务体切到 [Dispatchers.IO]，事件循环线程在等待期间可继续处理其它请求。
  */
 suspend fun ConversationQueryRepository.listForUser(userId: String): List<ChatResponse> =
-    newSuspendedTransaction(Dispatchers.IO) {
+    serverTransaction {
     val chatIds = ChatParticipants.select(ChatParticipants.chatId)
         .where { ChatParticipants.userId eq userId }
         .map { it[ChatParticipants.chatId] }
         .distinct()
-    if (chatIds.isEmpty()) return@newSuspendedTransaction emptyList()
+    if (chatIds.isEmpty()) return@serverTransaction emptyList()
 
     val chats = Chats.selectAll()
         .where { Chats.id inList chatIds }

@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 // 动态评论单查簇：按 id 查询与评论 DTO 组装（原 FeedCommentQueries 扩展按域拆出，零行为改动）。
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.CommentLikes
 import com.maodouchat.server.db.PostComments
 import com.maodouchat.server.db.Users
@@ -16,15 +17,14 @@ import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.selectAll
 import kotlinx.coroutines.Dispatchers
-import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
 suspend fun FeedQueryService.getCommentAuthorId(commentId: String): String? =
-    newSuspendedTransaction(Dispatchers.IO) {
+    serverTransaction {
         PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.authorId)
     }
 
 suspend fun FeedQueryService.getCommentPostId(commentId: String): String? =
-    newSuspendedTransaction(Dispatchers.IO) {
+    serverTransaction {
         PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.postId)
     }
 
@@ -36,7 +36,7 @@ internal suspend fun FeedQueryService.getCommentById(
     commentId: String,
     currentUserId: String,
     blockedUserIds: Set<String> = emptySet()
-): PostCommentResponse? = newSuspendedTransaction(Dispatchers.IO) {
+): PostCommentResponse? = serverTransaction {
     getCommentByIdInTx(commentId, currentUserId, blockedUserIds)
 }
 
@@ -61,7 +61,7 @@ internal fun FeedQueryService.getCommentByIdInTx(
 
 
 suspend fun FeedQueryService.getComment(commentId: String, currentUserId: String): PostCommentResponse? =
-    newSuspendedTransaction(Dispatchers.IO) {
+    serverTransaction {
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
         getCommentByIdInTx(commentId, currentUserId, blockedUserIds)
     }

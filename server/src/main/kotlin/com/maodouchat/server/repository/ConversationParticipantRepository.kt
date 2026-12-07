@@ -1,5 +1,6 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.Users
@@ -23,7 +24,7 @@ import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransacti
  */
 class ConversationParticipantRepository {
     suspend fun participantIds(chatId: String): List<String> =
-        newSuspendedTransaction(Dispatchers.IO) { participantIdsInTx(chatId) }
+        serverTransaction { participantIdsInTx(chatId) }
 
     /** 供已持有事务的调用方复用（如 `GroupMembershipReads` / `GroupMembershipService`）。 */
     internal fun participantIdsInTx(chatId: String): List<String> =
@@ -33,7 +34,7 @@ class ConversationParticipantRepository {
 
     /** 某用户参与的会话 ID 列表（B12：Bot 路由获取 bot 所在群，替代 route 内事务）。 */
     suspend fun chatIdsForUser(userId: String): List<String> =
-        newSuspendedTransaction(Dispatchers.IO) { chatIdsForUserInTx(userId) }
+        serverTransaction { chatIdsForUserInTx(userId) }
 
     private fun chatIdsForUserInTx(userId: String): List<String> =
         ChatParticipants.select(ChatParticipants.chatId)
@@ -42,7 +43,7 @@ class ConversationParticipantRepository {
             .distinct()
 
     suspend fun groupRevisionAndParticipantIds(chatIds: List<String>): Map<String, Pair<Long, List<String>>> =
-        newSuspendedTransaction(Dispatchers.IO) { groupRevisionAndParticipantIdsInTx(chatIds) }
+        serverTransaction { groupRevisionAndParticipantIdsInTx(chatIds) }
 
     private fun groupRevisionAndParticipantIdsInTx(
         chatIds: List<String>,
@@ -60,7 +61,7 @@ class ConversationParticipantRepository {
     }
 
     suspend fun isParticipant(chatId: String, userId: String): Boolean =
-        newSuspendedTransaction(Dispatchers.IO) { isParticipantInTx(chatId, userId) }
+        serverTransaction { isParticipantInTx(chatId, userId) }
 
     private fun isParticipantInTx(chatId: String, userId: String): Boolean =
         ChatParticipants.select(ChatParticipants.userId)
@@ -72,7 +73,7 @@ class ConversationParticipantRepository {
             .any()
 
     suspend fun chatType(chatId: String): String? =
-        newSuspendedTransaction(Dispatchers.IO) { chatTypeInTx(chatId) }
+        serverTransaction { chatTypeInTx(chatId) }
 
     private fun chatTypeInTx(chatId: String): String? =
         Chats.select(Chats.chatType)
@@ -81,14 +82,14 @@ class ConversationParticipantRepository {
             ?.get(Chats.chatType)
 
     suspend fun isChannelOwner(chatId: String, userId: String): Boolean =
-        newSuspendedTransaction(Dispatchers.IO) { isChannelOwnerInTx(chatId, userId) }
+        serverTransaction { isChannelOwnerInTx(chatId, userId) }
 
     private fun isChannelOwnerInTx(chatId: String, userId: String): Boolean {
         return chatTypeInTx(chatId) == ChatType.CHANNEL && memberRoleInTx(chatId, userId) == ROLE_OWNER
     }
 
     suspend fun groupMembershipSnapshotForDeletion(userId: String): List<Pair<String, List<String>>> =
-        newSuspendedTransaction(Dispatchers.IO) { groupMembershipSnapshotForDeletionInTx(userId) }
+        serverTransaction { groupMembershipSnapshotForDeletionInTx(userId) }
 
     private fun groupMembershipSnapshotForDeletionInTx(userId: String): List<Pair<String, List<String>>> {
         val memberChatIds = ChatParticipants.select(ChatParticipants.chatId)
@@ -107,16 +108,16 @@ class ConversationParticipantRepository {
     }
 
     suspend fun memberRole(chatId: String, userId: String): String? =
-        newSuspendedTransaction(Dispatchers.IO) { memberRoleInTx(chatId, userId) }
+        serverTransaction { memberRoleInTx(chatId, userId) }
 
     suspend fun isOwnerOrAdmin(chatId: String, userId: String): Boolean =
-        newSuspendedTransaction(Dispatchers.IO) { isOwnerOrAdminInTx(chatId, userId) }
+        serverTransaction { isOwnerOrAdminInTx(chatId, userId) }
 
     private fun isOwnerOrAdminInTx(chatId: String, userId: String): Boolean =
         memberRoleInTx(chatId, userId) in ADMIN_ROLES
 
     suspend fun groupMembers(chatId: String, viewerId: String? = null): List<GroupMemberResponse> =
-        newSuspendedTransaction(Dispatchers.IO) { groupMembersInTx(chatId, viewerId) }
+        serverTransaction { groupMembersInTx(chatId, viewerId) }
 
     private fun groupMembersInTx(chatId: String, viewerId: String? = null): List<GroupMemberResponse> {
         val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
@@ -142,7 +143,7 @@ class ConversationParticipantRepository {
     }
 
     suspend fun mutedUntil(chatId: String, userId: String): Long =
-        newSuspendedTransaction(Dispatchers.IO) { mutedUntilInTx(chatId, userId) }
+        serverTransaction { mutedUntilInTx(chatId, userId) }
 
     private fun mutedUntilInTx(chatId: String, userId: String): Long =
         ChatParticipants.select(ChatParticipants.mutedUntil)
@@ -155,7 +156,7 @@ class ConversationParticipantRepository {
             ?: 0L
 
     suspend fun isMuted(chatId: String, userId: String, now: Long = System.currentTimeMillis()): Boolean =
-        newSuspendedTransaction(Dispatchers.IO) { isMutedInTx(chatId, userId, now) }
+        serverTransaction { isMutedInTx(chatId, userId, now) }
 
     private fun isMutedInTx(
         chatId: String,

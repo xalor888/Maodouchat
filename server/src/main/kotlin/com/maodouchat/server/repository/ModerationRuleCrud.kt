@@ -1,6 +1,7 @@
 package com.maodouchat.server.repository
 
 // 规则 CRUD 簇：规则增删改查，原 ModerationRuleRepository 成员按域拆出的顶层扩展函数。
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.ModerationRules
 import com.maodouchat.server.model.CreateModerationRuleRequest
 import com.maodouchat.server.model.ModerationRuleResponse
@@ -16,36 +17,36 @@ import kotlinx.coroutines.Dispatchers
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.update
 
-suspend fun ModerationRuleRepository.getRules(): List<ModerationRuleResponse> = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun ModerationRuleRepository.getRules(): List<ModerationRuleResponse> = serverTransaction {
     ModerationRules.selectAll()
         .orderBy(ModerationRules.priority to SortOrder.ASC)
         .map { it.toRuleResponse() }
 }
 
 /** 规则是否存在（8.32 一致性：端点区分 404 与 400）。 */
-suspend fun ModerationRuleRepository.ruleExists(ruleId: String): Boolean = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun ModerationRuleRepository.ruleExists(ruleId: String): Boolean = serverTransaction {
     ModerationRules.selectAll().where { ModerationRules.id eq ruleId }.firstOrNull() != null
 }
 
-suspend fun ModerationRuleRepository.updateRule(ruleId: String, request: UpdateModerationRuleRequest): ModerationRuleResponse? = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun ModerationRuleRepository.updateRule(ruleId: String, request: UpdateModerationRuleRequest): ModerationRuleResponse? = serverTransaction {
     val existing = ModerationRules.selectAll().where { ModerationRules.id eq ruleId }.firstOrNull()
-        ?: return@newSuspendedTransaction null
+        ?: return@serverTransaction null
     val name = request.name?.trim()?.take(100)
-    if (name != null && name.isBlank()) return@newSuspendedTransaction null
+    if (name != null && name.isBlank()) return@serverTransaction null
     val scope = request.scope?.trim()?.uppercase()
-    if (scope != null && scope !in ModerationRuleRepository.ALLOWED_SCOPES) return@newSuspendedTransaction null
+    if (scope != null && scope !in ModerationRuleRepository.ALLOWED_SCOPES) return@serverTransaction null
     val matchType = request.matchType?.trim()?.uppercase()
-    if (matchType != null && matchType !in ModerationRuleRepository.ALLOWED_MATCH_TYPES) return@newSuspendedTransaction null
+    if (matchType != null && matchType !in ModerationRuleRepository.ALLOWED_MATCH_TYPES) return@serverTransaction null
     val pattern = request.pattern?.trim()?.take(2_000)
-    if (pattern != null && pattern.isBlank()) return@newSuspendedTransaction null
+    if (pattern != null && pattern.isBlank()) return@serverTransaction null
     val action = request.action?.trim()?.uppercase()
-    if (action != null && action !in ModerationRuleRepository.ALLOWED_ACTIONS) return@newSuspendedTransaction null
+    if (action != null && action !in ModerationRuleRepository.ALLOWED_ACTIONS) return@serverTransaction null
     val escalationAction = request.escalationAction?.trim()?.uppercase()
-    if (escalationAction != null && escalationAction !in ModerationRuleRepository.ALLOWED_ACTIONS) return@newSuspendedTransaction null
+    if (escalationAction != null && escalationAction !in ModerationRuleRepository.ALLOWED_ACTIONS) return@serverTransaction null
     val effectiveMatchType = matchType ?: existing[ModerationRules.matchType]
     val effectivePattern = pattern ?: existing[ModerationRules.pattern]
     if (effectiveMatchType == "REGEX" && runCatching { ModerationRuleRepository.compileModerationRegex(effectivePattern) }.isFailure) {
-        return@newSuspendedTransaction null
+        return@serverTransaction null
     }
     ModerationRules.update({ ModerationRules.id eq ruleId }) {
         name?.let { value -> it[ModerationRules.name] = value }
@@ -66,7 +67,7 @@ suspend fun ModerationRuleRepository.updateRule(ruleId: String, request: UpdateM
     ModerationRules.selectAll().where { ModerationRules.id eq existing[ModerationRules.id] }.first().toRuleResponse()
 }
 
-suspend fun ModerationRuleRepository.createRule(request: CreateModerationRuleRequest): String = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun ModerationRuleRepository.createRule(request: CreateModerationRuleRequest): String = serverTransaction {
     val name = request.name.trim().take(100)
     val scope = request.scope.trim().uppercase()
     val matchType = request.matchType.trim().uppercase()
@@ -101,7 +102,7 @@ suspend fun ModerationRuleRepository.createRule(request: CreateModerationRuleReq
     id
 }
 
-suspend fun ModerationRuleRepository.deleteRule(ruleId: String): Boolean = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun ModerationRuleRepository.deleteRule(ruleId: String): Boolean = serverTransaction {
     ModerationRules.deleteWhere { ModerationRules.id eq ruleId } > 0
 }
 

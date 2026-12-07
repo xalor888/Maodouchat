@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫好友请求过期清理的事务模式：`FriendRepository.expireStalePending` 必须是
- * `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `suspend` + `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 该入口由 `MaintenanceRunner` 的周期清理循环调用，阻塞式事务会占住执行它的线程。
  *
@@ -26,8 +26,8 @@ class FriendRequestExpiryTransactionModeTest {
             "expireStalePending 必须是 suspend 函数。",
         )
         assertTrue(
-            code.contains("newSuspendedTransaction(Dispatchers.IO)"),
-            "expireStalePending 必须用 newSuspendedTransaction(Dispatchers.IO)。",
+            code.contains("serverTransaction {"),
+            "expireStalePending 必须用 serverTransaction {（显式绑定 Database，不依赖线程默认库）。",
         )
         assertEquals(0, BLOCKING_TRANSACTION.findAll(code).count(), "FriendRequestExpiry 不得再有阻塞事务")
     }

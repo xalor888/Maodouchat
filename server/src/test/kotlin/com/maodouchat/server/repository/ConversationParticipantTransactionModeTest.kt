@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫会话参与者只读边界的事务模式：`ConversationParticipantRepository` 的 12 个公开入口
- * 必须全部是 `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * 必须全部是 `suspend` + `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 这些入口是服务端最热的鉴权前置：`isParticipant` 单方法就有 116 个调用点，几乎每个
  * bot/群管理路由在落库前都要先问一次「这个主体在不在会话里」。阻塞式 `transaction {}`
@@ -53,7 +53,7 @@ class ConversationParticipantTransactionModeTest {
         assertEquals(
             entries.size,
             SUSPENDED_IO_TRANSACTION.findAll(code).count(),
-            "12 个入口应各自使用 newSuspendedTransaction(Dispatchers.IO)",
+            "12 个入口应各自使用 serverTransaction {",
         )
     }
 
@@ -69,6 +69,6 @@ class ConversationParticipantTransactionModeTest {
 
     private companion object {
         val BLOCKING_TRANSACTION = Regex("""\btransaction[ \t]*[({]""")
-        val SUSPENDED_IO_TRANSACTION = Regex("""newSuspendedTransaction\(Dispatchers\.IO\)""")
+        val SUSPENDED_IO_TRANSACTION = Regex("""\bserverTransaction\s*\{""")
     }
 }

@@ -1,14 +1,31 @@
 package com.maodouchat.server.db
 
 import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.sql.Transaction
 import org.jetbrains.exposed.sql.transactions.TransactionManager
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.exceptions.ExposedSQLException
+import kotlinx.coroutines.Dispatchers
 import java.util.concurrent.locks.ReentrantLock
 
 /** 当前连接的数据库是否为 H2（测试常用）。H2 2.x 不支持 Exposed 单键 upsert 生成的 MERGE ... USING (VALUES)。 */
 internal fun isH2Db(): Boolean =
     TransactionManager.current().db.vendor.contains("h2", ignoreCase = true)
+
+/**
+ * 服务端挂起事务的统一入口：**显式绑定当前 Database**（最近一次 connect 的库）。
+ *
+ * 为什么不能直接写 `newSuspendedTransaction(Dispatchers.IO) { }`：Exposed 0.46 会把每个
+ * 线程的 `TransactionManager` 钉在它第一次开事务时的库上，而 `Dispatchers.IO` 是 JVM 全局
+ * 线程池。同一个 JVM 里先后连过两个库（测试里每个 `testApplication` 一个库）时，复用到的
+ * IO 线程仍指向旧库，于是刚写入的登录会话/用户读不到——表现为随机的
+ * `401 Token 无效或已过期`、空列表之类的断言红，而建表一切正常。
+ *
+ * 显式传 db 后，事务不再依赖线程状态；生产只连一个库，行为不变。
+ */
+suspend fun <T> serverTransaction(block: suspend Transaction.() -> T): T =
+    newSuspendedTransaction(Dispatchers.IO, db = TransactionManager.defaultDatabase, statement = block)
 
 
 /**

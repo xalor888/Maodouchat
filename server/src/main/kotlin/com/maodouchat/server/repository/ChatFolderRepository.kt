@@ -1,5 +1,6 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.ChatFolders
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Users
@@ -25,7 +26,7 @@ class ChatFolderRepository {
     // 文件夹名空白折叠：每次同步都在重新编译，提到类级复用。
     private val whitespaceCollapseRegex = Regex("\\s+")
 
-    suspend fun getFolders(userId: String): ChatFoldersSyncResponse = newSuspendedTransaction(Dispatchers.IO) {
+    suspend fun getFolders(userId: String): ChatFoldersSyncResponse = serverTransaction {
         loadFoldersInTransaction(userId)
     }
 
@@ -54,10 +55,10 @@ class ChatFolderRepository {
     /**
      * 全量替换当前用户的云端文件夹（客户端本地为权威合并后推送）。
      */
-    suspend fun replaceFolders(userId: String, request: ChatFoldersSyncRequest): ChatFoldersSyncResponse = newSuspendedTransaction(Dispatchers.IO) {
+    suspend fun replaceFolders(userId: String, request: ChatFoldersSyncRequest): ChatFoldersSyncResponse = serverTransaction {
         val owner = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-            ?: return@newSuspendedTransaction ChatFoldersSyncResponse(emptyList(), 0L)
-        if (owner[Users.deletedAt] != null) return@newSuspendedTransaction ChatFoldersSyncResponse(emptyList(), 0L)
+            ?: return@serverTransaction ChatFoldersSyncResponse(emptyList(), 0L)
+        if (owner[Users.deletedAt] != null) return@serverTransaction ChatFoldersSyncResponse(emptyList(), 0L)
         val now = System.currentTimeMillis()
         val normalizedInput = request.folders
             .asSequence()

@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 // 撤销簇：原 AuthTokenRevoke 扩展按域拆出（同包调用，零行为改动）。
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.Users
@@ -23,11 +24,11 @@ suspend fun AuthTokenRepository.revoke(refreshToken: String): Boolean {
 suspend fun AuthTokenRepository.revokeAndGetSession(refreshToken: String): RevokedSession? {
     val hash = hashToken(refreshToken)
     val now = System.currentTimeMillis()
-    return newSuspendedTransaction(Dispatchers.IO) {
+    return serverTransaction {
         val initialRow = RefreshTokens.selectAll()
             .where { RefreshTokens.tokenHash eq hash }
             .firstOrNull()
-            ?: return@newSuspendedTransaction null
+            ?: return@serverTransaction null
         val userId = initialRow[RefreshTokens.userId]
         val sessionId = initialRow[RefreshTokens.sessionId].takeIf { it.isNotBlank() }
         Users.selectAll()
@@ -44,7 +45,7 @@ suspend fun AuthTokenRepository.revokeAndGetSession(refreshToken: String): Revok
             .where { RefreshTokens.tokenHash eq hash }
             .forUpdate()
             .firstOrNull()
-            ?: return@newSuspendedTransaction null
+            ?: return@serverTransaction null
         if (sessionId == null) {
             RefreshTokens.update({ RefreshTokens.tokenHash eq hash }) {
                 it[revokedAt] = now

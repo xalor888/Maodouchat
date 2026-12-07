@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 // 动态评论/点赞分页簇：评论流与点赞者列表（原 FeedCommentQueries 扩展按域拆出，零行为改动）。
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.PostComments
 import com.maodouchat.server.db.PostLikes
 import com.maodouchat.server.db.Users
@@ -26,8 +27,8 @@ suspend fun FeedQueryService.getComments(
     beforeId: String? = null
 ): List<PostCommentResponse>? {
     val boundedLimit = limit.coerceIn(1, 100)
-    return newSuspendedTransaction(Dispatchers.IO) {
-        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@newSuspendedTransaction null
+    return serverTransaction {
+        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@serverTransaction null
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
         val result = mutableListOf<PostCommentResponse>()
         var cursorTime = before
@@ -85,8 +86,8 @@ suspend fun FeedQueryService.getComments(
 
 suspend fun FeedQueryService.listPostLikers(postId: String, currentUserId: String, limit: Int = 50): List<UserResponse>? {
     val boundedLimit = limit.coerceIn(1, 100)
-    return newSuspendedTransaction(Dispatchers.IO) {
-        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@newSuspendedTransaction null
+    return serverTransaction {
+        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@serverTransaction null
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
         val result = mutableListOf<UserResponse>()
         var cursorTime: Long? = null

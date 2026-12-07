@@ -7,7 +7,7 @@ import kotlin.test.fail
 
 /**
  * 守卫动态/评论只读边界的事务模式：`FeedQueryService` 的 13 个读入口必须全部是
- * `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `suspend` + `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 这些入口是 Explore 动态流的读路径（feed / 单条 / 作者聚合 / 评论线程 / 可见性判定），
  * 共约 64 个路由调用点。阻塞式 `transaction {}` 会把 SQL 跑在 Ktor handler 所在的
@@ -57,7 +57,7 @@ class FeedQueryTransactionModeTest {
         assertEquals(
             entries.size,
             SUSPENDED_IO_TRANSACTION.findAll(code).count(),
-            "13 个读入口应各自使用 newSuspendedTransaction(Dispatchers.IO)",
+            "13 个读入口应各自使用 serverTransaction {",
         )
     }
 
@@ -73,6 +73,6 @@ class FeedQueryTransactionModeTest {
 
     private companion object {
         val BLOCKING_TRANSACTION = Regex("""\btransaction[ \t]*[({]""")
-        val SUSPENDED_IO_TRANSACTION = Regex("""newSuspendedTransaction\(Dispatchers\.IO\)""")
+        val SUSPENDED_IO_TRANSACTION = Regex("""\bserverTransaction\s*\{""")
     }
 }

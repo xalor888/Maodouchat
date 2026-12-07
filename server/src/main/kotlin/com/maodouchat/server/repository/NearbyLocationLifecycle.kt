@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 // 位置分享生命周期：更新/停止/状态查询。
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.UserLocations
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.model.NearbyLocationStatusResponse
@@ -30,9 +31,9 @@ suspend fun NearbyRepository.updateLocation(userId: String, latitude: Double, lo
     // 嵌套事务（useNestedTransactions=false）复用同一连接，同样无法执行任何语句。
     // 正确姿势：catch 必须在事务外——Exposed 已回滚并归还连接，在全新事务重试（B8 并发加固）。
     return try {
-        newSuspendedTransaction(Dispatchers.IO) {
-            val user = Users.selectAll().where { Users.id eq userId }.firstOrNull() ?: return@newSuspendedTransaction null
-            if (user[Users.deletedAt] != null) return@newSuspendedTransaction null
+        serverTransaction {
+            val user = Users.selectAll().where { Users.id eq userId }.firstOrNull() ?: return@serverTransaction null
+            if (user[Users.deletedAt] != null) return@serverTransaction null
             val exists = UserLocations.selectAll().where { UserLocations.userId eq userId }.firstOrNull() != null
             if (exists) {
                 UserLocations.update({ UserLocations.userId eq userId }) {
@@ -58,7 +59,7 @@ suspend fun NearbyRepository.updateLocation(userId: String, latitude: Double, lo
         // 只对「唯一冲突」（并发首插撞 PK）转重试——死锁/连接中断/其他约束失败
         // 不得静默转 UPDATE 假装成功（用户以为已开启分享实际未落库）
         if (!isUniqueViolation(conflict)) throw conflict
-        newSuspendedTransaction(Dispatchers.IO) {
+        serverTransaction {
             val exists = UserLocations.selectAll().where { UserLocations.userId eq userId }.firstOrNull() != null
             if (exists) {
                 UserLocations.update({ UserLocations.userId eq userId }) {
@@ -84,14 +85,14 @@ suspend fun NearbyRepository.updateLocation(userId: String, latitude: Double, lo
     }
 }
 
-suspend fun NearbyRepository.stopSharing(userId: String): Boolean = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun NearbyRepository.stopSharing(userId: String): Boolean = serverTransaction {
     // > 0 ensures a real row was deleted. Idempotent success: after this call the
     // user is guaranteed to no longer share location, so callers treat both outcomes
     // (row existed or not) as "no longer sharing"; the boolean reflects an actual delete.
     UserLocations.deleteWhere { UserLocations.userId eq userId } > 0
 }
 
-suspend fun NearbyRepository.getStatus(userId: String): NearbyLocationStatusResponse = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun NearbyRepository.getStatus(userId: String): NearbyLocationStatusResponse = serverTransaction {
     val now = System.currentTimeMillis()
     val row = UserLocations.selectAll().where { UserLocations.userId eq userId }.firstOrNull()
     val expiresAt = row

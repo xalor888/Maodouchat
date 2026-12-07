@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 // 动态帖子读取簇：feed 流、单条与作者聚合查询（原 FeedPostQueries 扩展按域拆出，零行为改动）。
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.PostComments
 import com.maodouchat.server.db.PostLikes
 import com.maodouchat.server.db.Posts
@@ -31,7 +32,7 @@ suspend fun FeedQueryService.getFeed(
     beforeId: String? = null
 ): List<PostResponse> {
     val boundedLimit = limit.coerceIn(1, 50) // BUG 3.2 fix: 仓库层也限制上限
-    return newSuspendedTransaction(Dispatchers.IO) {
+    return serverTransaction {
         val contactIds = SocialGraphService.contactIds(currentUserId)
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
         // 分批拉取：每次拉 boundedLimit*3 条候选，过滤可见后取 boundedLimit 条；
@@ -96,7 +97,7 @@ suspend fun FeedQueryService.getFeed(
 
 
 suspend fun FeedQueryService.getPostById(postId: String, currentUserId: String): PostResponse? =
-    newSuspendedTransaction(Dispatchers.IO) { getPostByIdInTx(postId, currentUserId) }
+    serverTransaction { getPostByIdInTx(postId, currentUserId) }
 
 /** 已在事务内时复用（PostCommandWrite 写完后回读），避免嵌套开事务。 */
 internal fun FeedQueryService.getPostByIdInTx(postId: String, currentUserId: String): PostResponse? {
@@ -120,10 +121,10 @@ suspend fun FeedQueryService.getPostsByAuthor(
     before: Long? = null,
     beforeId: String? = null
 ): List<PostResponse> {
-    return newSuspendedTransaction(Dispatchers.IO) {
+    return serverTransaction {
         val contactIds = SocialGraphService.contactIds(currentUserId)
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
-        if (currentUserId != authorId && authorId in blockedUserIds) return@newSuspendedTransaction emptyList()
+        if (currentUserId != authorId && authorId in blockedUserIds) return@serverTransaction emptyList()
         val baseQuery = (Posts innerJoin Users)
             .selectAll()
             .where { Posts.authorId eq authorId }
@@ -148,7 +149,7 @@ suspend fun FeedQueryService.getPostsByAuthor(
             .orderBy(Posts.createdAt to SortOrder.DESC, Posts.id to SortOrder.DESC)
             .limit(limit.coerceIn(1, 120))
             .toList()
-        if (posts.isEmpty()) return@newSuspendedTransaction emptyList()
+        if (posts.isEmpty()) return@serverTransaction emptyList()
         val visibleIds = posts.map { it[Posts.id] }
         val meta = batchAggregatePostMeta(visibleIds, currentUserId, blockedUserIds)
         posts.map { it.toPostResponse(currentUserId, meta) }

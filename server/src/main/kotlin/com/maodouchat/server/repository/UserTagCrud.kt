@@ -1,5 +1,6 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.UserTagAssignments
 import com.maodouchat.server.db.UserTags
 import org.jetbrains.exposed.sql.SortOrder
@@ -24,7 +25,7 @@ suspend fun UserTagRepository.createTag(
     riskLevel: String,
     isSystem: Boolean,
     createdBy: String?
-): TagRow = newSuspendedTransaction(Dispatchers.IO) {
+): TagRow = serverTransaction {
     val now = System.currentTimeMillis()
     val id = UUID.randomUUID().toString()
     UserTags.insert {
@@ -41,7 +42,7 @@ suspend fun UserTagRepository.createTag(
     getTagInTx(id) ?: error("user tag insert failed")
 }
 
-suspend fun UserTagRepository.getTag(id: String): TagRow? = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun UserTagRepository.getTag(id: String): TagRow? = serverTransaction {
     getTagInTx(id)
 }
 
@@ -49,7 +50,7 @@ private fun UserTagRepository.getTagInTx(id: String): TagRow? =
     UserTags.selectAll().where { UserTags.id eq id }.firstOrNull()?.let { it.toTagRow(0) }
 
 
-suspend fun UserTagRepository.listTags(query: String? = null): List<TagRow> = newSuspendedTransaction(Dispatchers.IO) {
+suspend fun UserTagRepository.listTags(query: String? = null): List<TagRow> = serverTransaction {
     val base = if (query?.isNotBlank() == true) {
         val escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         UserTags.selectAll().where {
@@ -74,8 +75,8 @@ suspend fun UserTagRepository.updateTag(
     color: String?,
     description: String?,
     riskLevel: String?
-): TagRow? = newSuspendedTransaction(Dispatchers.IO) {
-    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@newSuspendedTransaction null
+): TagRow? = serverTransaction {
+    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@serverTransaction null
     val now = System.currentTimeMillis()
     UserTags.update({ UserTags.id eq id }) {
         name?.let { n -> it[UserTags.name] = n.trim().take(60) }
@@ -88,9 +89,9 @@ suspend fun UserTagRepository.updateTag(
 }
 
 /** 删除标签（级联移除所有赋值）。系统内置标签不可删除。 */
-suspend fun UserTagRepository.deleteTag(id: String): Boolean = newSuspendedTransaction(Dispatchers.IO) {
-    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@newSuspendedTransaction false
-    if (row[UserTags.isSystem]) return@newSuspendedTransaction false
+suspend fun UserTagRepository.deleteTag(id: String): Boolean = serverTransaction {
+    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@serverTransaction false
+    if (row[UserTags.isSystem]) return@serverTransaction false
     UserTagAssignments.deleteWhere { UserTagAssignments.tagId eq id }
     UserTags.deleteWhere { UserTags.id eq id }
     true
