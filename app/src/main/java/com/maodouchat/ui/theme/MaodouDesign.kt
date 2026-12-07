@@ -186,6 +186,12 @@ object MaodouDesign {
         val stickerPanelHeight: Dp = 280.dp
         /** 聊天输入栏圆形按钮边长：TG ChatActivityEnterView.java:2755（44×44dp）。 */
         val composerButton: Dp = 44.dp
+        /**
+         * 44dp 输入框最小高：TG `ui/Components/ChatActivityEnterView.java` 的 `DEFAULT_HEIGHT = 44`。
+         * 当前正文行高 24dp + 上下各 10dp 内边距自然就是 44dp，这个下限是防止字号/内边距
+         * 再被调小时塌回 42dp（旧值 `capsuleHeight`）。
+         */
+        val composerInputMinHeight: Dp = 44.dp
         /** 聊天输入栏按钮图标：TG ChatActivityEnterView.java:2718、:2721（44dp 按钮内约 26dp 图标）。 */
         val composerIcon: Dp = 26.dp
         /** 48dp 表情/贴纸格：表情与贴纸面板每行 6 格的固定格子边长，同时就是该格的触摸目标。来源：chatdetail 3 个文件各 1 处。 */
