@@ -211,10 +211,15 @@ class RenderRowLayersDeviceTest {
             return
         }
         val slow = ms.count { it > 33.34 }
+        val p50 = ms[ms.size / 2]
+        val p90 = ms[((ms.size - 1) * 0.9).toInt()]
         println(
             "DEVICE_SCROLL $metric frames=${ms.size} slow=$slow (%.2f%%) p50=%.1fms p90=%.1fms max=%.1fms"
-                .format(100.0 * slow / ms.size, ms[ms.size / 2], ms[((ms.size - 1) * 0.9).toInt()], ms.last())
+                .format(100.0 * slow / ms.size, p50, p90, ms.last())
         )
+        DeviceRenderReport.record(metric, "%.2f".format(100.0 * slow / ms.size), "percent>33ms", "device-framemetrics", "frames=${ms.size}")
+        DeviceRenderReport.record("${metric}_p50", "%.1f".format(p50), "ms", "device-framemetrics", "frames=${ms.size}")
+        DeviceRenderReport.record("${metric}_p90", "%.1f".format(p90), "ms", "device-framemetrics", "frames=${ms.size}")
     }
 
     private companion object {

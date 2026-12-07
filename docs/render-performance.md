@@ -602,3 +602,143 @@ JVM 组合计数，不用冷启动毫秒**；冷启动只记录，不设阈值�
   Robolectric 的手势注入把整段拖动压进一帧（实测只有 1 次组合），**无法在 JVM 得到可信 RED**；
   本轮不改，记为「需设备侧计数器才能验收」。
 - 底栏同款问题还在 `NavigationRailBar`（宽屏）与 `CapsuleTabBar`：不在本轮测的路径上，未动。
+
+## 9. 第 8 轮：逐行成本归因 + 滑动回复下沉 + Rail/Capsule 瞬切
+
+### 9.1 聊天详情「逐行成本」拆解：结论是**每行太重**，不是窗口化，也不是状态读点
+
+先按任务书的三条假设逐条证伪，再动手。
+
+**① 不是「行数太多没做窗口化」。**
+`ChatDetailTimelineSection` 的 `LazyColumn` 已经是默认窗口（`beyondBoundsItemCount = 0`），
+一次 400ms 全屏上滑只组合 2–3 个新行；调大 `beyondBoundsItemCount` 只会让**同一帧**
+组合更多行，把长帧做得更长。`contentPadding` 也无关（列表用 `Modifier.padding` 收窄，
+不参与 item 组合）。
+
+**② 不是「滚动时 state 读取位置不对」。**
+行内没有任何 `LazyListState` 读点；`listState` 只在 section 顶层与滚动按钮里用。
+唯一在布局期写的是 `onGloballyPositioned` → `ChatDetailBubbleBoundsState`，那是一个
+**非快照**的普通 `MutableMap`（文件里已有注释说明），写入不触发重组。
+
+**③ 是「每行太重」。** 两层证据：
+
+(a) **GPU 无关的冷组合 scope**（`ChatDetailRowCompositionBudgetTest`，新增）：
+
+| 层 | 冷组合 scope |
+|---|---|
+| 裸 `Text` | 4 |
+| `MessageBubble` | 17 |
+| `ChatMessageRow` | 24 |
+| `ChatDetailTimelineItem`（含 LazyColumn 容器） | 58 |
+
+滚动 20 行 = 650 scope / 20 行 ≈ **32.5/行**，与「整行 58 − 容器 ~25」对得上：
+新行落进视口时，确实是整行从零组合出来的。
+
+(b) **设备侧分层**（新增 `RenderRowLayersDeviceTest`，同机 3 次重复）：
+
+| 行内容 | 帧数 | P50 | P90 | Max |
+|---|---|---|---|---|
+| 纯 `Text` | 48 | 17–19 ms | 17–21 ms | 34–45 ms |
+| 只 `MessageBubble` | 27 | 17–20 ms | 34–44 ms | 117 ms |
+| 完整 `ChatDetailTimelineItem` | 23–25 | 17–21 ms | 67–85 ms | 150–185 ms |
+
+**但这台宿主的 P90 不能直接当「每行 CPU」用。** 把长帧按 FrameMetrics 拆开：
+
+| 帧 | TOTAL | UNKNOWN_DELAY | input | anim | layout | draw | gpu |
+|---|---|---|---|---|---|---|---|
+| 长帧 1 | 183 ms | **158** | 0 | 0 | 0 | 4 | 19 |
+| 长帧 2 | 150 ms | **138** | 0 | 0 | 0 | 3 | 7 |
+| 长帧 3 | 101 ms | **84** | 0 | 0 | 0 | 3 | 13 |
+
+长帧里 85–90% 是 `UNKNOWN_DELAY_DURATION`（主线程根本没被调度到这一帧），
+layout/measure/input/draw 全是 0。这台机器同时在跑其它工作区，模拟器被宿主争抢，
+所以设备 P90 只能同机同口径看趋势，不能跨时段对比，更不适合做回归门禁。
+
+**④ 单行内部最贵的是什么（计时探针，28 次组合）。**
+
+`TextBubble` 组合体里有一段 170 行的群玩文案解析（`run { … }`，约 156 次
+`GroupPlayPolicy.parseXxx`），每条**普通文本消息**都要跑完：28 次组合合计 **8.3 ms**
+（≈296 µs/行），而它对普通消息恒为 `null`。这是行内唯一一处「纯浪费」的 CPU。
+
+修法（commit `09c43af8`）：
+
+- 整段链原样搬进 `MessagePlayLabel`，入口加**首字符闸门**：所有玩法前缀都以大写
+  ASCII 或 `~` 开头（`MessagePlayLabelTest` 用反射断言 100+ 个 `*_PREFIX` 全部能过闸门），
+  普通中文/小写文本直接短路。实测闸门后 **71 ns/次**（≈4000×）。
+- `TextMessageBubble` 672 → 501 行，热点上限同步收紧（两份 map）。
+
+**为什么没有「拆成更细的 composable」**：冷组合本来就是 32.5 scope/行，拆细只会把
+scope 数做大；「拆细让 Compose 跳过」只对**重组**有效，且前提是参数稳定。而这一行的
+气泡参数里带着每次重组新构造的 `Modifier` 链（`graphicsLayer`/`clickable` 的 lambda
+捕获行内状态，`Modifier` 按引用比较），所以行内状态一变，整颗气泡（17 scope）必然重跑
+——实测「只切选中态」一次就进 18 个 scope。这是真正的结构性问题，方案见 9.4，本轮
+没有盲改。
+
+### 9.2 滑动回复：回弹 30 帧 78 → 0 次重组
+
+第 7 轮拿不到 RED 的原因确认了：`swipeLeft()` 把整段拖动压进一帧。换手动时钟
+（`mainClock.autoAdvance = false`，注入一次未过阈值的短拖，再逐帧推进 30 × 16 ms），
+弹簧回弹期间的重组次数是稳定可测的。
+
+| 写法 | 30 帧回弹 scope 进入 |
+|---|---|
+| 旧：组合期读 `displayedSwipeOffset`（算 replyProgress / 喂 scale 目标 / 读图标底色） | **78** |
+| 新：所有读点下沉到 `graphicsLayer` / `drawBehind` | **0** |
+
+具体改动：`displayedSwipeOffset` 只保留 `State`；位移从 `Modifier.offset`（布局阶段）
+改为同一个 `graphicsLayer` 的 `translationX`；回复图标收进 `SwipeReplyIndicator`，
+alpha/scale 在 `graphicsLayer`、圆形底在 `drawBehind` 现算，删掉第二个 animatable；
+指示器只在「这一行真的被拖过」之后才组合，没拖过的行不为它付冷组合预算
+（单行预算仍是 24 scope / 滚动 20 行仍是 650，棘轮不松动）。
+
+手势语义有回归测试守着：未过阈值 0 次回复、过 96px 恰好 1 次回复。
+
+### 9.3 宽屏导航 / 胶囊 tab：同款颜色动画，294 → 18、92 → 12
+
+| 组件 | 改前 | 改后 |
+|---|---|---|
+| `NavigationRailBar` 切 tab | **294** scope / 21 组合 | **18** / 1 |
+| `CapsuleTabBar` 切 tab | **92** scope / 12 组合 | **12** / 2 |
+
+两者都是 `animateColorAsState` 的返回值在组合期被读（图标 tint / 标签色）。与第 7 轮
+底栏同款修法：选中色瞬切。`CapsuleTabBar` 的滑块位移补间保留——`indicatorOffset` 只在
+`offset {}` 的布局 lambda 里读，不进组合。
+
+### 9.4 下一轮的结构方案（本轮只写方案，不盲改）
+
+**目标**：让「行内状态变化（选中/搜索高亮/滑动）不重跑气泡」。
+
+**做法**：把气泡的三层“行级装饰”从 `MessageBubble` 的 modifier 链里拆出去：
+1. 滑动位移 → 外层 `Box` 的 `graphicsLayer`（已在本轮完成）；
+2. 选中/搜索高亮的底色与缩放 → 气泡**下面**的同尺寸 `Box`（`matchParentSize` + `drawBehind`）；
+3. 气泡拿到的 modifier 变成常量（`Modifier`），参数只剩 `message` 与稳定回调。
+
+**预期收益**：行内状态变化时气泡子树（17 scope）可跳过，单次选中/高亮切换从 18 → 3–4。
+**风险**：`matchParentSize` 的描边/圆角必须与气泡 shape 完全对齐，否则选中态会露出 1px
+错位；`captureBubbleBounds` 的落点也会随包裹层级变化，需要重新校验粒子动效坐标。
+因此需要单独一轮 + 设备截图对比，不并入本轮。
+
+### 9.5 第 8 轮完整基线（`measure-render.sh --device emulator-5556 --device-tests`）
+
+| 指标 | 第 7 轮 | 第 8 轮 | 说明 |
+|---|---|---|---|
+| 冷启动（5 次中位） | 956 ms | 1523 ms | 同机不同时段，宿主争抢；**不作门禁** |
+| 会话列表首帧（墙钟/GPU） | 114 / 88.9 | 180 / 150.5 | 同上 |
+| 聊天详情首帧（墙钟/GPU） | 217 / 117.0 | 294 / 200.5 | 同上 |
+| 会话列表滚动 P50/P90/P99 | 17.4 / 23.1 / 117.0 | 17.0 / 19.7 / 123.5 | 同口径趋势 |
+| 聊天详情滚动 P50/P90/P99 | 17.3 / 69.2 / 100.3 | 17.3 / 68.3 / 106.3 | 长帧仍是 UNKNOWN_DELAY |
+| 会话列表滚动 20 行重组 | 524 | 524 | GPU 无关，未变 |
+| 聊天详情滚动 20 行重组 | 650 | 650 | 同上 |
+| 输入每字符重组 | 14.2 | 14.2 | 同上 |
+| 切底栏（含整页） | 157 | 157 | 同上 |
+| pager 首帧（预组合 1 页） | 364 | 364 | 同上 |
+| 流式光标两帧像素差 | 348 px | 348 px | 同上 |
+| 行层冷组合（Text/Bubble/Row/整行） | — | 4 / 17 / 24 / 58 | 本轮新增 |
+| 滑动回复回弹 30 帧 | — | **0**（改前 78） | 本轮新增 |
+| 宽屏导航切 tab | — | **18**（改前 294） | 本轮新增 |
+| 胶囊 tab 切换 | — | **12**（改前 92） | 本轮新增 |
+| 设备分层 P90（Text/Bubble/整行） | — | 22.5 / 37.1 / 84.4 ms | 本轮新增，仅同机趋势 |
+
+**怎么读**：GPU 无关的组合计数全部持平或下降（新指标见上三行），设备毫秒数整体比
+第 7 轮差，但同一天的 FrameMetrics 显示长帧是宿主调度造成的 `UNKNOWN_DELAY`，
+不是 layout/draw 变慢——这一轮不把设备毫秒当归因证据。

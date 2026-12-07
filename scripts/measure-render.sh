@@ -47,6 +47,9 @@ MAODOU_RENDER_REPORT="$PWD/$jvm_tsv" ./gradlew :app:testDebugUnitTest \
   --tests 'com.maodouchat.perf.RenderBaselineReportTest' \
   --tests 'com.maodouchat.perf.BottomNavSwitchRecompositionTest' \
   --tests 'com.maodouchat.perf.TabPagerPrecomposeTest' \
+  --tests 'com.maodouchat.perf.ChatDetailRowCompositionBudgetTest' \
+  --tests 'com.maodouchat.perf.SwipeReplyRecompositionTest' \
+  --tests 'com.maodouchat.perf.RailAndCapsuleTabSwitchTest' \
   --rerun --max-workers=2 --console=plain >/dev/null
 
 if [[ -z "$device" ]]; then
@@ -84,6 +87,7 @@ else
     for cls in \
       com.maodouchat.perf.RenderFirstFrameDeviceTest \
       com.maodouchat.perf.RenderScrollJankDeviceTest \
+      com.maodouchat.perf.RenderRowLayersDeviceTest \
       com.maodouchat.perf.StreamingCursorDeviceTest; do
       adb -s "$device" shell am instrument -w -e class "$cls" \
         com.maodouchat.test/androidx.test.runner.AndroidJUnitRunner >/dev/null
@@ -124,6 +128,16 @@ labels = {
     "settings_first_frame_gpu": ("打开设置页首帧（GPU）", "ms"),
     "pager_initial_beyond3": ("首帧 pager 组合（预组合 3 页窗口）", "scope"),
     "pager_initial_beyond1": ("首帧 pager 组合（预组合 1 页窗口）", "scope"),
+    "row_layer_bare_text": ("行层：裸 Text 冷组合", "scope"),
+    "row_layer_bubble": ("行层：MessageBubble 冷组合", "scope"),
+    "row_layer_message_row": ("行层：ChatMessageRow 冷组合", "scope"),
+    "row_layer_timeline_item": ("行层：整行冷组合（含 LazyColumn）", "scope"),
+    "swipe_reply_springback_30_frames": ("滑动回复回弹 30 帧重组", "scope"),
+    "rail_tab_switch": ("宽屏导航切 tab 重组", "scope"),
+    "capsule_tab_switch": ("胶囊 tab 切换重组", "scope"),
+    "rowlayer_bare_text_p90": ("设备：纯 Text 行滚动 P90", "ms"),
+    "rowlayer_bubble_p90": ("设备：MessageBubble 行滚动 P90", "ms"),
+    "rowlayer_timeline_p90": ("设备：整行滚动 P90", "ms"),
     "streaming_cursor_diff_px": ("流式光标两帧像素差", "px"),
     "streaming_cursor_diff_width": ("流式光标像素差宽度", "px"),
 }
