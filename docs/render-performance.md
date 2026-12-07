@@ -352,3 +352,123 @@ mdpi 320×470dp，真实 composable：
 - **没装 baseline profile**（同上轮：需要 `debuggable=false` 的 profileable 变体）。
 - 顶栏视觉等价性只有静态推导（同样的 `drawBackdrop` 参数 + 同样的 lerp 颜色），
   **没有截图对比**。
+
+## 7. 第 6 轮：设备 A/B 补齐 + 两个滚动信号下沉 + 流式光标下沉
+
+### 7.1 设备与数据条件（`emulator-5556`，Metal）
+
+- 共享 `emulator-5558` 是同一 AVD 的非只读实例，无法再起第二个同名 AVD；按第 4 轮做法
+  用 AVD 副本（`ANDROID_AVD_HOME=/tmp/avdhost`，APFS clone）加 `-read-only -port 5556 -gpu host`。
+- 后端确认不是推断——`dumpsys SurfaceFlinger`：`Google (Apple), Android Emulator OpenGL ES
+  Translator (Apple M5), OpenGL ES 3.0 (4.1 Metal - 91.7)`。`emulator-5558` 未触碰。
+- 共享服务 `10.0.0.145:8080` 上的会话已过期，且本机没有可用账号密码；为了拿到真实会话，
+  在 18081 起了一个**本机临时服务**（H2 临时库 + `DEV_LOG_CODES=true`），注册
+  `perf@example.com` 后从日志取验证码、在 App 内登录，然后把模拟器网络关掉（`svc wifi/data
+  disable`），保证同步不会覆盖本地播种数据。
+- 数据：临时 androidTest 播种器写 12 个群聊 + 第一个群 60 条消息（**播种器已删除，未提交**）。
+  12 条会话、每条约两行预览、无附件，与第 4 轮的 12 会话口径一致。
+
+### 7.2 冷启动（`am start -W`，`force-stop` 后 5 次，单位 ms）
+
+| 构建 | 5 次 | 中位 |
+|---|---|---|
+| BASE `25fab9000`（origin/main） | 1749 / 1958 / 1750 / 2368 / 2874 | **1958** |
+| FIX `6beea349d` + 本轮 | 1485 / 1410 / 1390 / 1584 / 1855 | **1485** |
+
+**这组数字不作为回归证据**：两组不是同一时段测的（先 FIX 后 BASE，中间有 6 次 APK 安装），
+debug 包冷启动受 ART profile/宿主负载支配；它只回答任务书要求的「5 次取中位数」，
+不回答「本轮改快了多少」。
+
+### 7.3 滚动帧统计（每轮 `dumpsys gfxinfo reset` → 6 次上下快滑，3 轮交替）
+
+会话列表：
+
+| 轮 | 构建 | Total frames | Janky | P50 | P90 |
+|---|---|---|---|---|---|
+| 1 | BASE | 203 | 1.48% | 19 ms | 32 ms |
+| 2 | BASE | 204 | 1.96% | 20 ms | 32 ms |
+| 3 | BASE | 209 | 1.91% | 21 ms | 36 ms |
+| 1 | FIX | 203 | 2.46% | 19 ms | 32 ms |
+| 2 | FIX | 208 | 0.96% | 21 ms | 38 ms |
+| 3 | FIX | 208 | 1.44% | 21 ms | 32 ms |
+
+聊天详情：
+
+| 轮 | 构建 | Total frames | Janky | P50 | P90 |
+|---|---|---|---|---|---|
+| 1 | BASE | 257 | 1.17% | 21 ms | 23 ms |
+| 2 | BASE | 256 | 1.17% | 17 ms | 23 ms |
+| 3 | BASE | 259 | 0.77% | 17 ms | 18 ms |
+| 1 | FIX | 253 | 1.98% | 17 ms | 19 ms |
+| 2 | FIX | 260 | 1.15% | 21 ms | 24 ms |
+| 3 | FIX | 255 | 1.18% | 17 ms | 18 ms |
+
+**结论：没有可分辨的差异。** 两边 P50 在 17–21 ms 交错，janky% 与 P90 由当轮宿主负载
+支配（同一构建三轮之间就能差出一倍）。这符合预期：本轮两处改的是**重组次数**，
+滚动帧耗时在这条路径上已经由第 4/5 轮的 draw 下沉吃掉了。主证据仍是 §7.5/§7.6 的
+`RecompositionCounter`。
+
+### 7.4 截图（`docs/screenshots/render-r6/`）
+
+| 页面 | BASE | FIX | 逐像素差（阈值 8/255） |
+|---|---|---|---|
+| 设置 | `settings-base.png` | `settings-fix.png` | 0.026%（只有状态栏时钟） |
+| 会话列表 | `chatlist-base.png` | `chatlist-fix.png` | 10.1% |
+| 聊天详情 | `chatdetail-base.png` | `chatdetail-fix.png` | 19.3% |
+
+会话列表/聊天详情的差异**不是 UI 变更**：FIX 那两张是在打开 Perf Group 1 之前截的
+（未读徽标 1/2/…），BASE 那两张是在打开之后截的（该行已读、角标消失）。设置页两张
+状态完全一致，这才是「本轮没有视觉改动」的对照。
+
+### 7.5 `isNearBottom` / `shouldLoadOlderMessages` 下沉（commit 见 PR）
+
+改法：`derivedStateOf` → `snapshotFlow { … }.distinctUntilChanged()` + 普通 `mutableStateOf`，
+在 `ChatDetailScrollEffects` 里用一个 `LaunchedEffect` 同时驱动两个流；初值在构造时同步算好
+（打开会话不会少一帧）；`onLatestMessage` / `clearPendingOnNearBottom` 的**决策**改成
+`listState` 现算，避免 flow 收集比这一帧晚一步造成「刚上滑就收到新消息」误判贴底。
+
+`ChatDetailScrollSignalRecompositionTest`（Robolectric，只统计两个探针 scope，排除
+LazyColumn 新行组合的噪声）——从 index 5 连滚到 6/7/8，两个信号都不翻转：
+
+| 读法 | scope 进入 |
+|---|---|
+| 改前（组合体里读 `derivedStateOf`） | **2** |
+| 改后（snapshotFlow + 普通 state） | **0** |
+| 对照组（测试内等价副本，组合体里读 `derivedStateOf`） | invalidations **> 0** |
+
+对照组是为了证明「0 不是计数器失灵」；另一条用例断言真的越过 index 1 边界时探针必须重组，
+保证信号不是死的。
+
+### 7.6 流式光标下沉到 draw（commit 见 PR）
+
+改法：气泡文本从 `AnnotatedString`（末尾 span 一个 `▍`、alpha 走无限动画）改成纯 `String`；
+光标在 `Modifier.drawWithContent` 里按 `TextLayoutResult.getCursorRect(text.length)` 画一个
+`2dp × caret.height` 的竖条，动画值只在 draw lambda 里读——每帧只重画，不重建文本、不重排。
+
+`AgentStreamingCursorDrawTest`（无限动画在 ComposeTestRule 下会被取消，所以用「手动写
+alpha 30 次」复刻帧写入）：
+
+| 写法 | 30 次 alpha 写入的 scope 进入 |
+|---|---|
+| 旧：alpha 在组合体里拼进 `AnnotatedString` | **≥ 30**（实测 87） |
+| 新：alpha 只在 `drawWithContent` 里读 | **0** |
+
+另加生产结构守卫：`AgentStreamingBubble("streaming answer")` 的语义文本节点必须**恰好**
+等于传入文本（旧写法会带 `▍`，`onNodeWithText` 精确匹配会失败）。
+
+**设备目检未做**：本机临时服务没有 AI 后端，拿不到真实的流式响应；光标位置由 caret 矩形
+推导（文本末尾），不涉及布局语义变化。这一项如实标「未目检」。
+
+### 7.7 全仓 `derivedStateOf` 复审（本轮后）
+
+`rg 'derivedStateOf' app/src/main/java` 只剩 4 处，逐处确认读点：
+
+| 位置 | 读点 | 判定 |
+|---|---|---|
+| `GlassTopBar.kt:101` | `drawBackdrop` / `drawBehind` / `graphicsLayer` 的 lambda | ✅ 不进组合 |
+| `LiquidNavigation.kt:111` | `graphicsLayer`、`drawBackdrop`、手势回调 | ✅ 不进组合 |
+| `AgentMessageKeys.kt:38` | `remember(messages)` 键控；依赖是 transcript 列表，流式 token 写的是 `streamingText`，不会触发 | ✅ 语义正确 |
+| ~~`ChatDetailScrollState`~~ | 本轮改为 `snapshotFlow` | ✅ 已消除 |
+
+结论：**组合体里读 `derivedStateOf` 的路径已经清零**；`ChatDetailScrollState` 是最后一处
+（第 4/5 轮记为「需单独一轮」的那处）。
