@@ -9,13 +9,13 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
 /** 群投票查询簇：列表 / 快照 / 单条。 */
 
-fun PollRepository.listChatPollSnapshots(chatId: String, limit: Int = 30, viewerId: String? = null): List<PollSnapshot> {
+suspend fun PollRepository.listChatPollSnapshots(chatId: String, limit: Int = 30, viewerId: String? = null): List<PollSnapshot> {
     if (chatId.isBlank()) return emptyList()
-    return transaction {
+    return serverTransaction {
         val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
         val pollBase = GroupPolls.selectAll().where { GroupPolls.chatId eq chatId }
         val pollQuery = if (blocked.isEmpty()) pollBase
@@ -63,14 +63,14 @@ fun PollRepository.listChatPollSnapshots(chatId: String, limit: Int = 30, viewer
     }
 }
 
-fun PollRepository.listChatPolls(chatId: String, userId: String, limit: Int = 30): List<PollDto> {
+suspend fun PollRepository.listChatPolls(chatId: String, userId: String, limit: Int = 30): List<PollDto> {
     if (!isValidId(chatId) || !isValidId(userId)) return emptyList()
-    return transaction {
+    return serverTransaction {
         // 8.39：只读路径不加 FOR UPDATE（此前拿写锁，同一群投票列表/详情读取互相串行，
         // 并阻塞该群所有签到/接龙/PK 写事务）；写路径（createPoll/vote/closePoll）保留
         val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-            ?: return@transaction emptyList()
-        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@transaction emptyList()
+            ?: return@serverTransaction emptyList()
+        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@serverTransaction emptyList()
         val blocked = ConversationVisibility.blockedUserIdsInTx(userId)
         val pollBase = GroupPolls.selectAll().where { GroupPolls.chatId eq chatId }
         val pollQuery = if (blocked.isEmpty()) pollBase
@@ -92,13 +92,13 @@ fun PollRepository.listChatPolls(chatId: String, userId: String, limit: Int = 30
     }
 }
 
-fun PollRepository.getPoll(pollId: String, viewerId: String): PollDto? = transaction {
-    if (!isValidId(pollId) || !isValidId(viewerId)) return@transaction null
-    val row = GroupPolls.selectAll().where { GroupPolls.id eq pollId }.firstOrNull() ?: return@transaction null
+suspend fun PollRepository.getPoll(pollId: String, viewerId: String): PollDto? = serverTransaction {
+    if (!isValidId(pollId) || !isValidId(viewerId)) return@serverTransaction null
+    val row = GroupPolls.selectAll().where { GroupPolls.id eq pollId }.firstOrNull() ?: return@serverTransaction null
     val chatId = row[GroupPolls.chatId]
     val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-        ?: return@transaction null
-    if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, viewerId)) return@transaction null
-    if (row[GroupPolls.creatorId] in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@transaction null
+        ?: return@serverTransaction null
+    if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, viewerId)) return@serverTransaction null
+    if (row[GroupPolls.creatorId] in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@serverTransaction null
     toPollDto(row, viewerId)
 }

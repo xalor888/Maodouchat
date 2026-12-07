@@ -345,60 +345,62 @@ class BotCreateOutcomeTest {
             }
         }
 
-        val poll = PollRepository.createPoll(
-            chatId = "g1",
-            creatorId = botId,
-            question = "Release scope?",
-            options = listOf("Android only", "Desktop later"),
-            multi = false,
-            anonymous = false,
-            closesAt = null,
-            requireBotDeliverable = true
-        )!!
-        assertTrue(
-            PollRepository.vote(
-                pollId = poll.id,
-                userId = botId,
-                optionIndexes = listOf(0),
-                requireBotDeliverable = true
-            ) != null
-        )
-
-        val suspendedUntil = System.currentTimeMillis() + 60_000
-        transaction {
-            Users.update({ Users.id eq "u1" }) {
-                it[Users.suspendedUntil] = suspendedUntil
-            }
-        }
-
-        assertFalse(BotRepository.isBotDeliverable(botId))
-        assertNull(
-            PollRepository.createPoll(
+        runBlocking {
+            val poll = PollRepository.createPoll(
                 chatId = "g1",
                 creatorId = botId,
-                question = "Blocked?",
-                options = listOf("Yes", "No"),
+                question = "Release scope?",
+                options = listOf("Android only", "Desktop later"),
                 multi = false,
                 anonymous = false,
                 closesAt = null,
                 requireBotDeliverable = true
+            )!!
+            assertTrue(
+                PollRepository.vote(
+                    pollId = poll.id,
+                    userId = botId,
+                    optionIndexes = listOf(0),
+                    requireBotDeliverable = true
+                ) != null
             )
-        )
-        assertNull(
-            PollRepository.vote(
-                pollId = poll.id,
-                userId = botId,
-                optionIndexes = listOf(1),
-                requireBotDeliverable = true
+
+            val suspendedUntil = System.currentTimeMillis() + 60_000
+            transaction {
+                Users.update({ Users.id eq "u1" }) {
+                    it[Users.suspendedUntil] = suspendedUntil
+                }
+            }
+
+            assertFalse(BotRepository.isBotDeliverable(botId))
+            assertNull(
+                PollRepository.createPoll(
+                    chatId = "g1",
+                    creatorId = botId,
+                    question = "Blocked?",
+                    options = listOf("Yes", "No"),
+                    multi = false,
+                    anonymous = false,
+                    closesAt = null,
+                    requireBotDeliverable = true
+                )
             )
-        )
-        assertNull(
-            PollRepository.closePoll(
-                pollId = poll.id,
-                userId = botId,
-                requireBotDeliverable = true
+            assertNull(
+                PollRepository.vote(
+                    pollId = poll.id,
+                    userId = botId,
+                    optionIndexes = listOf(1),
+                    requireBotDeliverable = true
+                )
             )
-        )
+            assertNull(
+                PollRepository.closePoll(
+                    pollId = poll.id,
+                    userId = botId,
+                    requireBotDeliverable = true
+                )
+            )
+        }
     }
 
     @Test
