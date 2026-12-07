@@ -45,6 +45,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -203,6 +204,19 @@ internal fun AgentStreamingBubble(text: String) {
             }
         }
     }
+}
+
+/**
+ * 流式气泡自己读文本，父级只订阅「是否在流式」。
+ *
+ * 改前 `MaodouAgentScreen` 直接读 `streamingText.value` 并把它当参数传进来：
+ * 每个 token 都让整屏重组（LazyColumn 内容 lambda、所有可见项、key 计算）。
+ * 现在读取点下沉到这一个节点，其余部分只在流式开始/结束时重组一次。
+ */
+@Composable
+internal fun AgentStreamingBubbleLive() {
+    val text = MaodouAgentService.streamingText.value
+    AgentStreamingBubble(text)
 }
 
 @Composable
