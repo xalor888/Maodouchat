@@ -57,7 +57,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
                 .weight(1f)
                 .fillMaxWidth()
         ) {
-            val visibleMessages = messages.filter { it.role != "system" }
+            val visibleMessages = agentVisibleMessages(messages)
 
             if (visibleMessages.isEmpty() && streamingText.isBlank()) {
                 AgentWelcomePane { query -> MaodouAgentService.send(context, query) }

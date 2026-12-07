@@ -19,6 +19,7 @@ import com.maodouchat.domain.messaging.AgentToolCall
 import com.maodouchat.domain.messaging.AgentTranscript
 import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.AgentTurnMessagePolicy
+import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.OpenAiCompatClient
 import com.maodouchat.domain.messaging.PendingAgentApproval
@@ -43,6 +44,22 @@ object MaodouAgentService {
 
     private var turnJob: Job? = null
     private var lastUserText: String = ""
+
+    /**
+     * 仅测试用：替换模型调用。生产路径恒为 null，走 [OpenAiCompatClient]。
+     * 用于在真机/模拟器上跑「一句话 → 多步工具 → 审批 → 结果」闭环，
+     * 不需要真实 API Key 与外网。
+     */
+    internal var completeOverride: (suspend (
+        LocalAiProvider,
+        List<AgentChatMessage>,
+        List<Map<String, Any?>>?
+    ) -> LocalAiCompletion)? = null
+
+    /** 仅测试用：等待当前轮次结束（成功、失败或等待审批）。 */
+    internal suspend fun awaitIdleForTest() {
+        turnJob?.join()
+    }
 
     fun init(context: Context) {
         overlayMode.value = LocalAiProviderStore.overlayMode(context)
@@ -135,7 +152,8 @@ object MaodouAgentService {
         turnJob = app.applicationScope.launch {
             AgentSessionEngine(
                 complete = { p, messages, tools, onDelta ->
-                    OpenAiCompatClient.complete(p, messages, tools, onDelta, HttpClients.chatModel(p.clampedTimeoutSeconds().toLong()))
+                    completeOverride?.invoke(p, messages, tools)
+                        ?: OpenAiCompatClient.complete(p, messages, tools, onDelta, HttpClients.chatModel(p.clampedTimeoutSeconds().toLong()))
                 },
                 executeTool = { name, args -> AgentToolHost.execute(name, args) }
             ).runTurn(
