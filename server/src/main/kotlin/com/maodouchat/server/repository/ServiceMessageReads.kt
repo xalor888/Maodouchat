@@ -11,18 +11,19 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
-fun ServiceMessageRepository.getById(messageId: String): MessageResponse? = transaction {
+suspend fun ServiceMessageRepository.getById(messageId: String): MessageResponse? = newSuspendedTransaction(Dispatchers.IO) {
     ServiceMessages.selectAll().where {
         (ServiceMessages.id eq messageId) and ServiceMessages.deletedAt.isNull()
     }.firstOrNull()?.let { toMessageResponse(it) }
 }
-fun ServiceMessageRepository.list(chatId: String, limit: Int, viewerBotId: String): List<MessageResponse> = transaction {
+suspend fun ServiceMessageRepository.list(chatId: String, limit: Int, viewerBotId: String): List<MessageResponse> = newSuspendedTransaction(Dispatchers.IO) {
     val isMember = ChatParticipants.selectAll().where {
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq viewerBotId)
     }.firstOrNull() != null
-    if (!isMember) return@transaction emptyList()
+    if (!isMember) return@newSuspendedTransaction emptyList()
     ServiceMessages.selectAll().where {
         (ServiceMessages.chatId eq chatId) and ServiceMessages.deletedAt.isNull()
     }.orderBy(ServiceMessages.timestamp to SortOrder.DESC)
@@ -30,11 +31,11 @@ fun ServiceMessageRepository.list(chatId: String, limit: Int, viewerBotId: Strin
         .map { toMessageResponse(it) }
         .reversed()
 }
-fun ServiceMessageRepository.metadata(messageId: String): ServiceMessageMetadata? = transaction {
+suspend fun ServiceMessageRepository.metadata(messageId: String): ServiceMessageMetadata? = newSuspendedTransaction(Dispatchers.IO) {
     val transport = MessagingV2Messages.selectAll().where {
         (MessagingV2Messages.id eq messageId) and
             (MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE)
-    }.firstOrNull() ?: return@transaction null
+    }.firstOrNull() ?: return@newSuspendedTransaction null
     val service = ServiceMessages.selectAll().where {
         (ServiceMessages.id eq messageId) and ServiceMessages.deletedAt.isNull()
     }.firstOrNull()
@@ -45,6 +46,6 @@ fun ServiceMessageRepository.metadata(messageId: String): ServiceMessageMetadata
         serviceMessage = service?.let { toMessageResponse(it) },
     )
 }
-fun ServiceMessageRepository.reactions(messageId: String): List<MessageReactionResponse> = transaction {
+suspend fun ServiceMessageRepository.reactions(messageId: String): List<MessageReactionResponse> = newSuspendedTransaction(Dispatchers.IO) {
     reactionsInTx(messageId)
 }
