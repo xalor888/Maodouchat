@@ -11,6 +11,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.update
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -130,12 +131,12 @@ class AuthTokenAndProfileFixTest {
         assertEquals("忙", updated.status)
 
         val prefs = ClientPrefsRepository()
-        val saved = prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "dark"))
+        val saved = runBlocking { prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "dark")) }
         assertEquals("dark", saved.themeMode)
-        assertEquals("dark", prefs.get("u1").themeMode)
+        assertEquals("dark", runBlocking { prefs.get("u1") }.themeMode)
 
         assertFailsWith<IllegalArgumentException> {
-            prefs.update("missing-user", ClientPrefsUpdateRequest(themeMode = "light"))
+            runBlocking { prefs.update("missing-user", ClientPrefsUpdateRequest(themeMode = "light")) }
         }
 
         transaction {
@@ -146,7 +147,7 @@ class AuthTokenAndProfileFixTest {
         userRepo.updateProfile("u1", name = "幽灵")
         assertNull(userRepo.getById("u1"))
         assertFailsWith<IllegalArgumentException> {
-            prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "light"))
+            runBlocking { prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "light")) }
         }
     }
 }
