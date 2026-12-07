@@ -10,6 +10,7 @@ import com.maodouchat.ai.AiWritingStylePreferences
 import com.maodouchat.core.model.BallState
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.domain.messaging.AgentFailureRetryPolicy
+import com.maodouchat.domain.messaging.AgentRetryState
 import com.maodouchat.domain.messaging.AgentOverlayMode
 import com.maodouchat.domain.messaging.AgentServiceMessagePolicy
 import com.maodouchat.domain.messaging.AgentSession
@@ -45,7 +46,7 @@ object MaodouAgentService {
 
     private var turnJob: Job? = null
     private var lastUserText: String = ""
-    private var lastApprovedCall: AgentToolCall? = null
+    private val retryState = AgentRetryState()
 
     fun init(context: Context) {
         overlayMode.value = LocalAiProviderStore.overlayMode(context)
@@ -65,11 +66,13 @@ object MaodouAgentService {
             messages = emptyList()
         )
         sessions.add(session)
+        retryState.onNewSession(session.id)
         switchSession(session.id)
         persist(context)
     }
 
     fun switchSession(id: String) {
+        retryState.onSessionSwitched(id)
         currentSessionId.value = id
         messages.clear()
         messages.addAll(sessions.firstOrNull { it.id == id }?.messages.orEmpty())
@@ -91,7 +94,7 @@ object MaodouAgentService {
             return
         }
         lastUserText = trimmed
-        lastApprovedCall = null
+        retryState.beginTurn(currentSessionId.value.orEmpty(), trimmed)
         messages.add(AgentChatMessage(role = "user", content = trimmed))
         persist(context)
         runEngine(context, provider, approvedCall = null)
@@ -106,7 +109,7 @@ object MaodouAgentService {
             failWith(LocalAiGateway.missingProviderMessage())
             return
         }
-        lastApprovedCall = pending.call
+        retryState.recordApprovedCall(pending.call)
         runEngine(context, provider, approvedCall = pending.call)
     }
 
@@ -135,11 +138,13 @@ object MaodouAgentService {
             failWith(LocalAiGateway.missingProviderMessage())
             return
         }
-        val pending = lastApprovedCall
-        if (pending == null && lastUserText.isBlank()) return
+        // 目标绑定会话：切过会话就没有可重试的一轮，避免把上一轮塞进当前会话。
+        val target = retryState.current(currentSessionId.value) ?: return
         errorMessage.value = null
         errorRetryable.value = false
-        runEngine(context, provider, approvedCall = pending)
+        retryState.beginTurn(target.sessionId, target.userText)
+        target.approvedCall?.let(retryState::recordApprovedCall)
+        runEngine(context, provider, approvedCall = target.approvedCall)
     }
 
     fun dismissError() {
