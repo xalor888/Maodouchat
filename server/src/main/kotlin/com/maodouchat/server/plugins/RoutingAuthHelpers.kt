@@ -18,10 +18,13 @@ import io.ktor.server.application.ApplicationCall
 // ── 地址解析 ──────────────────────────
 
 internal fun ApplicationCall.remoteHost(): String {
+    val trustProxyHeaders = ServerConfig.trustProxyHeaders
     return resolveClientAddress(
-        trustProxyHeaders = ServerConfig.trustProxyHeaders,
-        xRealIp = request.headers["X-Real-IP"],
-        xForwardedFor = request.headers[HttpHeaders.XForwardedFor],
+        trustProxyHeaders = trustProxyHeaders,
+        // 不信任代理时不要读这两个头：Netty 的 header 查找是按名字做 ASCII 哈希的，
+        // 每请求白付两次查找（JFR 里 remoteHost 1.2%）。入参语义不变。
+        xRealIp = if (trustProxyHeaders) request.headers["X-Real-IP"] else null,
+        xForwardedFor = if (trustProxyHeaders) request.headers[HttpHeaders.XForwardedFor] else null,
         // remoteAddress 是 IP 字面量；remoteHost 会走 InetAddress.getHostName() 反向 DNS，
         // 在 Netty 事件循环线程上同步阻塞（thread dump 实测停在 getHostByAddr）。
         directAddress = request.local.remoteAddress

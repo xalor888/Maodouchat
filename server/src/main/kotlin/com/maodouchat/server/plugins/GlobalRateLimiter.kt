@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.LongAdder
 
 /**
  * Global per-IP rate limiter using sliding-window counters.
@@ -29,8 +30,10 @@ class GlobalRateLimiter(
     private val logger = LoggerFactory.getLogger("GlobalRateLimiter")
     private val buckets = ConcurrentHashMap<String, ArrayDeque<Long>>()
 
-    private val allowedCount = AtomicLong(0)
-    private val rejectedCount = AtomicLong(0)
+    // 计数器在 64 并发下就是 64 个线程 CAS 同一条缓存行：AtomicLong 的失败重试会被
+    // JFR 采到；LongAdder 把增量摊到线程本地单元，只在快照时求和（累计值语义不变）。
+    private val allowedCount = LongAdder()
+    private val rejectedCount = LongAdder()
     private val bucketCount = AtomicInteger(0)
     private val capacityRejections = AtomicLong(0)
     private val lastCapacitySweepAt = AtomicLong(Long.MIN_VALUE)
@@ -119,7 +122,7 @@ class GlobalRateLimiter(
             timestamps
         }
         if (mapped == null) {
-            rejectedCount.incrementAndGet()
+            rejectedCount.increment()
             if (capacityRejected) {
                 val rejectedAtCapacity = capacityRejections.incrementAndGet()
                 if (rejectedAtCapacity == 1L || rejectedAtCapacity % 1_000L == 0L) {
@@ -134,14 +137,14 @@ class GlobalRateLimiter(
         }
 
         return if (allowed) {
-            allowedCount.incrementAndGet()
+            allowedCount.increment()
             RateLimitDecision(
                 allowed = true,
                 retryAfterSeconds = null,
                 remaining = (maxPerMinute - count).coerceAtLeast(0)
             )
         } else {
-            rejectedCount.incrementAndGet()
+            rejectedCount.increment()
             RateLimitDecision(
                 allowed = false,
                 retryAfterSeconds = retryAfterSeconds(oldest, now),
@@ -183,8 +186,8 @@ class GlobalRateLimiter(
     fun stats(): RateLimitStats = RateLimitPools.combinedStatsFor(this) ?: snapshot()
 
     internal fun snapshot(): RateLimitStats = RateLimitStats(
-        allowed = allowedCount.get(),
-        rejected = rejectedCount.get(),
+        allowed = allowedCount.sum(),
+        rejected = rejectedCount.sum(),
         totalBuckets = buckets.size,
         maxBuckets = maxBuckets,
         maxPerMinute = maxPerMinute
