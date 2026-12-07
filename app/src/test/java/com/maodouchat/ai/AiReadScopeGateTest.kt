@@ -66,8 +66,7 @@ class AiReadScopeGateTest {
 
     @Test
     fun `only the scope entry may query secret and lock facts`() {
-        // ImageOcrScan 还在用自己的 fail-open 取数，转入总闸排在下一项；名单只许缩短。
-        val allowed = setOf("agent/AgentReadableScopes.kt", "ImageOcrScan.kt")
+        val allowed = setOf("agent/AgentReadableScopes.kt")
         val forbidden = listOf("listSecretChatIds(", "listLockedChatIds(", "getAllChatsDirect(")
         val offenders = ktFiles()
             .filter { relative(it) !in allowed }
