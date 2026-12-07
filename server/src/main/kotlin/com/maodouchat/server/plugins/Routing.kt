@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.put
 
@@ -63,7 +64,7 @@ fun Application.configureRouting(
     )
     val aiSummaryCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     // B01：周期维护循环本体在 MaintenanceRunner，路由只做装配与启停。
-    com.maodouchat.server.service.MaintenanceRunner(
+    val maintenanceRunner = com.maodouchat.server.service.MaintenanceRunner(
         orphanGcJob = services.orphanGcJob,
         aiRepo = services.aiRepo,
         friendRepo = services.friendRepo,
@@ -72,11 +73,15 @@ fun Application.configureRouting(
         postRepo = postRepo,
         reportRepo = services.reportRepo,
         authTokenRepo = services.authTokenRepo,
-    ).start(aiSummaryCleanupScope)
+    )
+    val maintenanceJobs = maintenanceRunner.start(aiSummaryCleanupScope)
     val (cacheService, cacheLifecycleId) =
         com.maodouchat.server.service.CacheService.acquireLifecycle()
     val webhookLifecycleId = BotWebhookService.start()
     environment.monitor.subscribe(ApplicationStopped) {
+        // 维护循环必须先同步收敛：cancel() 只是请求取消，遗留协程会把清理 SQL
+        // 打到下一个测试方法刚 connect 的库上（CI 偶发 1632/1633）。
+        runBlocking { maintenanceRunner.stop(maintenanceJobs) }
         aiSummaryCleanupScope.cancel()
         BotWebhookService.shutdown(webhookLifecycleId)
         cacheService.shutdown(cacheLifecycleId)

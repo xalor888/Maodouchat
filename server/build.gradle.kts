@@ -130,6 +130,11 @@ tasks.withType<Test> {
     // 同进程下互相串台；强制每个测试方法跑在独立 JVM 进程 → 消除 flake。
     forkEvery = 1
     maxParallelForks = 1
+    // 测试不需要后台维护循环：MaintenanceRunner 两个循环启动即跑（`delay()` 之前没有
+    // 挂起点），而同一 JVM 内各测试方法共用 Exposed 的进程级默认库，「取消」与「下一个
+    // 方法 connect 新库」存在时间窗——遗留清理 SQL 会打到新库上报 `Table ... not found`
+    // （CI 偶发 1632/1633）。这里统一关闭；生产默认开启，行为不变。
+    systemProperty("MAINTENANCE_RUNNER_ENABLED", "false")
     // 9.218：测试环境隔离——开发者 shell 中导出的服务器 env（如 E2E 起服务时 export 的
     // JWT_SECRET/MASTER_ADMINS/DATABASE_URL）会泄漏进测试 JVM：ServerConfig.env() 优先取真实
     // 环境变量，压过测试的 System.setProperty 覆盖，导致 secret 切换/角色断言等用例失败。
@@ -140,7 +145,9 @@ tasks.withType<Test> {
         "ADMIN_E2E_BASE_URL", "SERVER_NAME", "PUBLIC_SITE", "ALLOW_REGISTRATION",
         // STORAGE_DIR 同样会被 ServerConfig.env() 优先读到，压过测试的 System.setProperty
         // 覆盖——贴纸路由的软链/普通路径用例需要精确控制存储根。
-        "STORAGE_DIR"
+        "STORAGE_DIR",
+        // 同上：真实环境变量优先于系统属性，不能让外部导出的开关意外把维护循环放回测试里。
+        "MAINTENANCE_RUNNER_ENABLED",
     ).forEach { environment.remove(it) }
 }
 

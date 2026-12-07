@@ -24,7 +24,7 @@ rerun 即过。早前被记成「`initDatabase()` 的 H2 DDL 问题」——**�
 
 1. **并发建表竞态（已修）**：`SchemaUtils.createMissingTablesAndColumns` 是「先查存在、再建」的
    非原子序列，并发调用会撞 `Index … already exists`。用 JVM 级锁串行化。
-2. **同一 JVM 内多个测试方法的 Exposed 全局事务串台（未根治）**：`server/build.gradle.kts` 的
+2. **同一 JVM 内多个测试方法的 Exposed 全局事务串台（已根治，见下）**：`server/build.gradle.kts` 的
    `forkEvery = 1` 是**每个测试类**一个 JVM，不是每个测试方法。一个类里多个 `@Test` 各自
    `Database.connect(新 URL)` 并启动 Ktor app；`TransactionManager` 是进程级全局，`transaction {}`
    用的是**最近一次 connect 的库**。上一个方法遗留的 `MaintenanceRunner` 协程（`ApplicationStopped`
@@ -41,12 +41,40 @@ rerun 即过。早前被记成「`initDatabase()` 的 H2 DDL 问题」——**�
   生产启动走 `runDatabaseMigrations()`，不经过这条重试路径。
 - 守卫测试：`InitDatabaseConcurrencyTest` 两例——干净库重复 3 次不抛、4 线程 8 并发不抛。
 
-## 仍未解决 / 注意事项
+## 第 2 条的根治（本轮）
 
-- **第 2 条仍未根治**：CI 最新一轮把同样的异常打到 `DeviceIdentityResetRouteTest.kt:74`
-  （`configureRouting`），说明是跨「测试方法」的串台，不是某个具体类的 DDL。本地 200 次全新库
-  建表 + 4 次整类重跑均无法复现，属 CI 时序敏感的瞬时问题。
-- 根治方向（下轮）：让维护协程绑定 app 启动时的 `Database`（`transaction(db) {}` 而非全局默认），
-  或在测试里显式 `Database.connect` 后立即把该库设为当前事务的绑定库并确保 app 停止时协程已收敛。
-  这两种都要动生产代码/大量测试脚手架，风险大于「顺手修」，本轮不做。
+先把它变成可复现的红：`MaintenanceDatabaseIsolationTest` 在同一个 JVM 里连续跑 3 轮
+「启动一个真实 app（真实 `configureRouting` → 真实 `MaintenanceRunner`）→ 等它停 →
+立刻 `Database.connect` 下一个空库」，用线程默认未捕获处理器抓遗留协程的异常。
+修复前连跑 5 次全部红，异常栈正是 CI 的那条：
+
+```
+ExposedSQLException: org.h2.jdbc.JdbcSQLSyntaxErrorException:
+Table "JOB_LEASES" not found (this database is empty)
+  at JobLease.release(JobLease.kt:60)
+  at MaintenanceRunner.runLeased(MaintenanceRunner.kt:85)
+  at MaintenanceRunner$start$1.invokeSuspend(MaintenanceRunner.kt:51)
+```
+
+即上一个 app 的维护协程把 `DELETE FROM JOB_LEASES` 打到了下一个测试方法刚 connect 的空库上。
+
+两处修复：
+
+1. `MaintenanceRunner` 增加总开关 `MAINTENANCE_RUNNER_ENABLED`（默认 **true**，生产行为不变）。
+   `server/build.gradle.kts` 的 `Test` 任务统一置 false 并从环境变量剥离同名键，
+   CI 与本地测试都不再启动后台维护循环——测试本就不需要它。
+2. `ApplicationStopped` 改成**同步收敛**：`MaintenanceRunner.stop(jobs)` 先 `cancel()` 再
+   `join()`，`runBlocking` 等到两条循环真正退出才继续关停。旧实现只 `cancel()`，而循环在
+   `delay()` 之前没有任何挂起点，返回时这一轮清理仍在跑。
+
+守卫测试：
+
+- `MaintenanceDatabaseIsolationTest`（修前 5/5 红 → 修后连跑 20 次全绿）；
+- `MaintenanceRunnerShutdownTest`：开关默认开启 / false 不启动循环 / 强制开启时 `stop()`
+  返回后两条循环 `isCompleted`，证明关停路径真的会等，不是只靠测试里关开关。
+
+## 注意事项
+
+- 维护循环在测试里不再运行；当前没有测试依赖它跑（`FriendRequestExpiryTransactionModeTest`
+  是源码门禁，不启动循环）。
 - 未修改任何表/列定义，也未调 H2/Exposed 版本。

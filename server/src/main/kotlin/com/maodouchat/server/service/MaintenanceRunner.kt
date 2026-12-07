@@ -42,34 +42,53 @@ class MaintenanceRunner(
 ) {
     private val log = LoggerFactory.getLogger(MaintenanceRunner::class.java)
 
-    fun start(scope: CoroutineScope): List<Job> = listOf(
-        scope.launch {
-            while (isActive) {
-                // B14：周期任务经 BackgroundTaskHealth 追踪成功/连续失败，供 readiness 覆盖。
-                runLeased("orphanGc", SIX_HOURS_PLUS, "Orphan blob/media GC failed") { orphanGcJob.run() }
-                runLeased("aiAuditPurge", SIX_HOURS_PLUS, "AI audit log purge failed") { aiRepo.purgeOldAuditLogs() }
-                runLeased("adminOpsPurge", SIX_HOURS_PLUS, "Admin operational data purge failed") { purgeAdminOperationalData() }
-                runLeased("friendExpiry", SIX_HOURS_PLUS, "Stale friend request expiry failed") { friendRepo.expireStalePending() }
-                runLeased("groupPlayPurge", SIX_HOURS_PLUS, "Group play data purge failed") { GroupCheckinRepository.purgeOldData() }
-                runLeased("groupAuditPurge", SIX_HOURS_PLUS, "Group audit log purge failed") { groupAuditRepo.purgeOlderThan() }
-                runLeased("botCommandLogPurge", SIX_HOURS_PLUS, "Bot command log purge failed") { BotRepository.purgeOldCommandLogs() }
-                runLeased("botInboxPurge", SIX_HOURS_PLUS, "Bot inbox purge failed") { BotRepository.purgeOldInbox() }
-                runLeased("prekeyPurge", SIX_HOURS_PLUS, "Consumed prekey purge failed") { signalKeyRepo.purgeConsumedPreKeys() }
-                // 1.81：清理已删除评论的残留点赞
-                runLeased("orphanCommentLikePurge", SIX_HOURS_PLUS, "Orphaned comment like purge failed") { postRepo.purgeOrphanedCommentLikes() }
-                runLeased("reportPurge", SIX_HOURS_PLUS, "Resolved report purge failed") { reportRepo.purgeResolvedOlderThan() }
-                delay(SIX_HOURS_MS)
-            }
-        },
-        scope.launch {
-            while (isActive) {
-                runLeased("authSessionExpiry", 30L * 60L * 1_000L, "Expired authentication session cleanup failed") {
-                    authTokenRepo.deleteExpired()
+    fun start(scope: CoroutineScope): List<Job> {
+        if (!isEnabled()) {
+            log.info("Maintenance runner disabled ({}={})", ENABLED_PROPERTY, "false")
+            return emptyList()
+        }
+        return listOf(
+            scope.launch {
+                while (isActive) {
+                    // B14：周期任务经 BackgroundTaskHealth 追踪成功/连续失败，供 readiness 覆盖。
+                    runLeased("orphanGc", SIX_HOURS_PLUS, "Orphan blob/media GC failed") { orphanGcJob.run() }
+                    runLeased("aiAuditPurge", SIX_HOURS_PLUS, "AI audit log purge failed") { aiRepo.purgeOldAuditLogs() }
+                    runLeased("adminOpsPurge", SIX_HOURS_PLUS, "Admin operational data purge failed") { purgeAdminOperationalData() }
+                    runLeased("friendExpiry", SIX_HOURS_PLUS, "Stale friend request expiry failed") { friendRepo.expireStalePending() }
+                    runLeased("groupPlayPurge", SIX_HOURS_PLUS, "Group play data purge failed") { GroupCheckinRepository.purgeOldData() }
+                    runLeased("groupAuditPurge", SIX_HOURS_PLUS, "Group audit log purge failed") { groupAuditRepo.purgeOlderThan() }
+                    runLeased("botCommandLogPurge", SIX_HOURS_PLUS, "Bot command log purge failed") { BotRepository.purgeOldCommandLogs() }
+                    runLeased("botInboxPurge", SIX_HOURS_PLUS, "Bot inbox purge failed") { BotRepository.purgeOldInbox() }
+                    runLeased("prekeyPurge", SIX_HOURS_PLUS, "Consumed prekey purge failed") { signalKeyRepo.purgeConsumedPreKeys() }
+                    // 1.81：清理已删除评论的残留点赞
+                    runLeased("orphanCommentLikePurge", SIX_HOURS_PLUS, "Orphaned comment like purge failed") { postRepo.purgeOrphanedCommentLikes() }
+                    runLeased("reportPurge", SIX_HOURS_PLUS, "Resolved report purge failed") { reportRepo.purgeResolvedOlderThan() }
+                    delay(SIX_HOURS_MS)
                 }
-                delay(15L * 60L * 1_000L)
-            }
-        },
-    )
+            },
+            scope.launch {
+                while (isActive) {
+                    runLeased("authSessionExpiry", 30L * 60L * 1_000L, "Expired authentication session cleanup failed") {
+                        authTokenRepo.deleteExpired()
+                    }
+                    delay(15L * 60L * 1_000L)
+                }
+            },
+        )
+    }
+
+    /**
+     * 停止并**等待**循环真正收敛。
+     *
+     * `cancel()` 只是请求取消，返回不代表协程已退出：[start] 的两个循环在 `delay()` 之前
+     * 没有任何挂起点，因此取消后它仍会跑完当前这一轮清理。若此时另一个测试方法已经
+     * `Database.connect` 了新库（Exposed 的 `transaction {}` 取进程级「最近一次 connect 的库」），
+     * 遗留 SQL 就会打到别人的库上，报 `Table ... not found`——即 CI 里那条随机红。
+     */
+    suspend fun stop(jobs: List<Job>) {
+        jobs.forEach { it.cancel() }
+        jobs.forEach { it.join() }
+    }
 
     // B01：双实例下同一任务同时只跑一份。抢不到租约直接跳过本轮
     //（幂等清理任务漏一轮无害）；跑完即释放，崩溃残留由 TTL 兜底。
@@ -86,8 +105,28 @@ class MaintenanceRunner(
         }
     }
 
-    private companion object {
-        const val SIX_HOURS_MS = 6L * 60L * 60L * 1_000L
-        const val SIX_HOURS_PLUS = 7L * 60L * 60L * 1_000L
+    companion object {
+        private const val SIX_HOURS_MS = 6L * 60L * 60L * 1_000L
+        private const val SIX_HOURS_PLUS = 7L * 60L * 60L * 1_000L
+
+        /**
+         * 后台维护总开关，默认开启（生产行为不变）。
+         *
+         * 为什么需要：同一 JVM 内多个测试方法共用 Exposed 的进程级默认库，而维护循环
+         * 启动即跑、`ApplicationStopped` 的取消在旧实现里是异步的，会跨方法串台。
+         * 测试不需要后台维护，`server/build.gradle.kts` 的 Test 任务统一置 false，
+         * 从根上不再启动循环（同时保留 [stop] 的同步收敛，生产关停语义也一致）。
+         */
+        const val ENABLED_PROPERTY = "MAINTENANCE_RUNNER_ENABLED"
+
+        fun isEnabled(
+            readEnv: (String) -> String? = System::getenv,
+            readProperty: (String) -> String? = System::getProperty,
+        ): Boolean {
+            val raw = readEnv(ENABLED_PROPERTY)?.takeIf { it.isNotBlank() }
+                ?: readProperty(ENABLED_PROPERTY)?.takeIf { it.isNotBlank() }
+                ?: return true
+            return raw.trim().toBooleanStrictOrNull() ?: true
+        }
     }
 }
