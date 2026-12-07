@@ -1393,3 +1393,157 @@ composable 就多一个 scope，等于把省下的还回去。
 | 联系人：单行 / 滚动 20 行 | 31 / 401（未变）|
 | 聊天详情：单行 / 滚动 20 行 | 33 / 480（未变）|
 | 会话列表滚动 20 行 | 524（未变）|
+
+## 17. 第 13 轮：8 页排序、前 3 名的地板证据、对象分配维度
+
+本轮做三件事：把 8 页基线排成一张表找出前 3 名；对前 3 名做逐 scope 抓栈判断还有没有空间；
+新增「滚动 20 行分配多少字节」这个维度，并把业务侧能省的对象逐一实测。
+
+### 17.1 8 页基线，按「每行 scope」排序
+
+单行口径见 §15.6（真实行组件 + LazyColumn 容器）；「每行」= 滚动 20 行 ÷ 20。
+
+| # | 页面 | 行组件 | 单行冷组合 | 滚动 20 行 | 每行 |
+|---|---|---|---|---|---|
+| 1 | 发现页 | `PostCard` | 62 | 1060 | **53.0** |
+| 2 | 设置页 | `SettingsItem` | 36 | 540 | **27.0** |
+| 3 | 会话列表 | `ChatListItem` | — | 524 | **26.2** |
+| 4 | 聊天详情 | `ChatDetailTimelineItem` | 33 | 480 | 24.0 |
+| 5 | 通话记录 | `CallHistoryRow` | 35 | 475 | 23.8 |
+| 6 | 群详情 | `MemberRow` | 32 | 421 | 21.1 |
+| 7 | 联系人 | `ContactItem` | 31 | 401 | 20.1 |
+
+（第 13 轮实跑与 §16.9 一致：`PageBaselinesTest` + `RenderBaselineReportTest` 同一次 JVM 运行。）
+
+### 17.2 第 1 名：发现页 52 个 scope 的逐条归属（本轮实跑抓栈）
+
+`CompositionObserver.onScopeEnter` 里取 `Throwable().stackTrace`，归因到「第一个
+App / M3 / Foundation / Mochi 帧」。冷组合一张卡（含 LazyColumn item 脚手架）共 52 个 scope：
+
+| scope | 个数 | 归属 |
+|---|---|---|
+| `TextKt.Text` + `BasicTextKt.BasicText`（6 个 Text × 2） | 12 | 名字 / 在线 / 状态·时间 / 正文 / 点赞数 / 评论数 |
+| `IconKt.Icon` 两个重载（5 个图标 × 2） | 10 | 更多 / 点赞 / 评论 / 分享 / 复制 |
+| `Box` | 5 | 菜单锚点、两个图标按钮的居中 Box、头像 Box 等 |
+| LazyColumn item 脚手架（`LazyListItemProviderImpl` / `PinnableItem` / `SaveableStateProvider` 等） | 9 | 不属于卡片 |
+| `MaodouButton`（外层 + 内容 lambda） | 4 | 评论按钮（第 12 轮 10→4） |
+| `Surface`（外层 + 内容） | 3 | 卡片 / 按钮 |
+| `IconButtonImpl`（外层 + 内容） | 3 | 更多（第 12 轮 9→5，另一个是 `IconButton` 包装） |
+| `Avatar` / `AnimatedLikeButton` / `PostCard` 本体 | 3 | 各 1 |
+
+### 17.3 前 3 名还有没有空间：逐项判据
+
+- **发现页（53.0/行）**：卡片本体 43 个 scope 里，**12 个是 Text、10 个是 Icon**——这两类
+  已是「一个 `Text` 2 个 scope、一个 M3 `Icon` 2 个 scope」的硬底（§15.5 / §16.8）。
+  剩下能动的只有结构节点：`Box` 5 个是 `DropdownMenu` 锚点与 `contentAlignment` 必需，
+  `Surface` / `IconButton` / `MaodouButton` 都在 M3/Mochi 内部。**判地板。**
+- **设置页（27.0/行）**：第 12 轮已实测三层包装（`SettingsItem` → `MaodouListRow` →
+  Mochi `ListRow`）里自己只占 1 个 scope，其余在 Mochi 库内（§16.5）。**判地板。**
+- **会话列表（26.2/行）**：一行 = 头像 3 + 标题/预览/时间/未读 4×2 + 状态图标 2 + 容器。
+  `rememberFormattedChatTime` 早已缓存（§14），没有可合并的同样式相邻 Text。**判地板。**
+
+结论：前三名都到了「零件本身」的下限，继续压只能改 M3/Mochi 实现或减少信息密度，
+不属于渲染轮的范围。
+
+### 17.4 新维度：滚动 20 行的对象分配
+
+#### 17.4.1 方法：为什么不是 `dumpHprofData` / Studio tracker / JFR
+
+- `Debug.dumpHprofData` 给的是**存活对象快照**，不是「这段时间一共分配了多少」；滚动刚结束
+  时大量临时对象已被 GC，数字只反映「刚好还没死」的那一小撮。
+- Android Studio 的 allocation tracker 不可脚本化，没法进 CI/回归表。
+- JFR 的 `jdk.ObjectAllocationInNewTLAB` 在本仓库的 JDK 21 上**栈深度只有 5 帧**
+  （`stackdepth=128` 也不生效），拿不到 App 帧，只能看到 Robolectric 引导期的分配。
+
+因此改用 HotSpot 的线程级精确计数：`com.sun.management.ThreadMXBean.getCurrentThreadAllocatedBytes()`。
+Robolectric 的组合/布局都在测试线程上跑，两次读数之差就是**这段窗口里真实分配的堆字节数**
+（精确值，不是采样）。单测编译在 android.jar 上，`java.lang.management` 不可见，按名字反射取。
+
+口径：先滚 20 行预热（把字体、图片加载器、懒加载的一次性成本摊掉），再连测 3 个 20 行窗口
+取中位数。同机重复跑：同一版本两次运行的差 <0.05%，窗口间差 <1%（第一个窗口偏高，含残余一次性成本）。
+
+#### 17.4.2 三页基线（本轮实测，改前）
+
+| 页面 | 单行 | 滚动 20 行 | 3 个窗口样本（B/行） |
+|---|---|---|---|
+| 发现页 | 318.6 KB | **3.97 MB** | 253011 / 208288 / 206526 |
+| 会话列表 | — | **6.11 MB** | 320316 / 320532 / 319781 |
+| 聊天详情 | — | **3.21 MB** | 168534 / 168489 / 167812 |
+| 发现页「纯重组 20 卡」（内容不变，只换 `testTag` 让 body 重跑） | 88.7 KB | 1.69 MB | 88721 / 88718 / 88718 |
+
+#### 17.4.3 单卡 318 KB 花在哪：组件预算
+
+同一次 JVM 运行，20 个实例冷组合取平均：
+
+| 组件 | 分配 |
+|---|---|
+| `Text`（bodyLarge，一行正文） | 16.3 KB |
+| `Text`（labelSmall，时间行） | 15.4 KB |
+| M3 `Icon`（16dp） | 12.8 KB |
+| `Avatar`（MD，首字母渐变） | 49.3 KB |
+| `AnimatedLikeButton` | 67.0 KB（其中 3 个 `animateFloatAsState` ≈ 12 KB，`noMotion` 下 48.7 KB） |
+| `DateUtils.getRelativeTimeSpanString(...).toString()` | 945 B |
+| `buildAnnotatedString`（5 段） | 360 B |
+| `ExploreFeedPolicy.formatCount(1234)`（内部 `String.format`） | 824 B |
+| `"赞" + " " + count` 拼接 | 880 B |
+| `BorderStroke(...)` | 56 B |
+
+一张卡 7 个 Text、5 个 Icon、1 个头像、1 个点赞按钮——**业务自己 new 的对象只有
+≈3.9 KB/卡（1.2%）**，其余是 Compose 运行时、文本排版（每段一次 `Paragraph`）与节点构建。
+
+#### 17.4.4 试过的省法：A/B 结果（不采纳）
+
+按「把每次重组都要 new 的 4 类对象缓存起来」改了一版（`remember` 键 = 内容快照，
+相对时间按分钟粒度刷新），实测：
+
+| 指标 | 改前 | 改后 | 结论 |
+|---|---|---|---|
+| 发现页滚动 20 行 | 208,288 B/行 | 220,736 B/行 | +6.0%，方向相反 |
+| 发现页单卡冷组合 | 318,646 B | 339,835 B | +6.7% |
+| 发现页纯重组 20 卡 | 88,718 B/卡 | 91,095 B/卡 | +2.7% |
+
+`remember` 自身很便宜（隔离探针：`Text` + 5 键 `remember` 只比内联多 224 B），但整体是**净负**，
+机制未查清（怀疑与 content lambda 的捕获集合变化打断了 `Surface` 的跳过有关，未验证）。
+按「实测没收益就不合」的纪律，这版**没有进仓库**。
+
+#### 17.4.5 结论与下一步的唯一杠杆
+
+分配这个维度上，**业务侧已经到地板**：可省的 4 类对象合计 3.9 KB/卡，把它全删掉也只占
+滚动路径的 1.2%、重组路径的 4.4%，而实测连这个都测不出来（改动方向还是反的）。
+要再往下压只有一个杠杆：**减少 Text / 图标节点数量**（= 同时减 scope），而不是缓存对象——
+那属于「减信息密度」或「绕开 M3 组件」，本仓库不做。
+
+#### 17.4.6 平台差异声明
+
+以上字节数是**宿主 JVM（Robolectric + Skia + JDK 21）**的分配量，不是 ART 设备堆。
+对象种类与组合逻辑一一对应，所以**同一台机上的前后对比可信**；绝对值不要当设备
+`dumpsys meminfo` 的增量读（ART 的 `Paragraph`、字体缓存实现与宿主不同，量级通常更小）。
+本轮没有在真机/模拟器上做 ART side 的分配测量（`Debug` 的全局分配计数在 ART 上是空实现，
+Studio tracker 不可脚本化，perfetto heapprofd 需要 `trace_processor` 才能出表，本机没有装）。
+
+### 17.5 新守卫：`AllocationBaselineTest`
+
+`app/src/test/java/com/maodouchat/perf/AllocationBaselineTest.kt` 记录 5 个指标：
+
+| 指标 | 单独跑本类（中位数） | 全量 `:app:testDebugUnitTest` 里 | 上限 |
+|---|---|---|---|
+| `explore_cold_20_cards_alloc` | 318,646 B/卡 | — | 1,200,000 |
+| `explore_scroll_20_rows_alloc` | 208,288 B/行 | **353,119 B/行** | 1,000,000 |
+| `explore_recompose_20_cards_alloc` | 88,718 B/卡 | — | 500,000 |
+| `chatlist_scroll_20_rows_alloc` | 320,316 B/行 | — | 1,200,000 |
+| `chatdetail_scroll_20_rows_alloc` | 168,489 B/行 | — | 900,000 |
+
+上限只抓「数量级」回归（≈观测值 ×3），不是逐项棘轮。原因是实测发现**同一份代码的分配字节数
+会随测试套件上下文变化**：发现页滚动单独跑本类是 208,288 B/行，放进全量
+`:app:testDebugUnitTest`（前面已跑过几十个测试类）同一指标变成 353,119 B/行，+70%；
+全部 5 个指标都被抬高 1.1–1.7 倍（会话列表 320→401 KB，聊天详情 168→275 KB，单卡 319→491 KB）。
+字节数对宿主 JVM、字体/排版缓存状态、TLAB 划分都敏感，跨机器更不可比。需要精确前后对比时
+单独跑本类（`--tests com.maodouchat.perf.AllocationBaselineTest`）；逐项收紧的棘轮仍是 scope 表。
+
+### 17.6 本轮最终实跑
+
+| 项 | 结果 |
+|---|---|
+| `:app:testDebugUnitTest --tests AllocationBaselineTest` | 5/5 通过（capped） |
+| `PageBaselinesTest` / `RenderBaselineReportTest` 8 页 scope 表 | 与 §16.9 一致，无变化 |
+| 生产代码 | **零改动**（唯一尝试的缓存版实测净负，已回退）|
