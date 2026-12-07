@@ -12,39 +12,40 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.update
 
-fun ModerationRuleRepository.getRules(): List<ModerationRuleResponse> = transaction {
+suspend fun ModerationRuleRepository.getRules(): List<ModerationRuleResponse> = newSuspendedTransaction(Dispatchers.IO) {
     ModerationRules.selectAll()
         .orderBy(ModerationRules.priority to SortOrder.ASC)
         .map { it.toRuleResponse() }
 }
 
 /** 规则是否存在（8.32 一致性：端点区分 404 与 400）。 */
-fun ModerationRuleRepository.ruleExists(ruleId: String): Boolean = transaction {
+suspend fun ModerationRuleRepository.ruleExists(ruleId: String): Boolean = newSuspendedTransaction(Dispatchers.IO) {
     ModerationRules.selectAll().where { ModerationRules.id eq ruleId }.firstOrNull() != null
 }
 
-fun ModerationRuleRepository.updateRule(ruleId: String, request: UpdateModerationRuleRequest): ModerationRuleResponse? = transaction {
+suspend fun ModerationRuleRepository.updateRule(ruleId: String, request: UpdateModerationRuleRequest): ModerationRuleResponse? = newSuspendedTransaction(Dispatchers.IO) {
     val existing = ModerationRules.selectAll().where { ModerationRules.id eq ruleId }.firstOrNull()
-        ?: return@transaction null
+        ?: return@newSuspendedTransaction null
     val name = request.name?.trim()?.take(100)
-    if (name != null && name.isBlank()) return@transaction null
+    if (name != null && name.isBlank()) return@newSuspendedTransaction null
     val scope = request.scope?.trim()?.uppercase()
-    if (scope != null && scope !in ModerationRuleRepository.ALLOWED_SCOPES) return@transaction null
+    if (scope != null && scope !in ModerationRuleRepository.ALLOWED_SCOPES) return@newSuspendedTransaction null
     val matchType = request.matchType?.trim()?.uppercase()
-    if (matchType != null && matchType !in ModerationRuleRepository.ALLOWED_MATCH_TYPES) return@transaction null
+    if (matchType != null && matchType !in ModerationRuleRepository.ALLOWED_MATCH_TYPES) return@newSuspendedTransaction null
     val pattern = request.pattern?.trim()?.take(2_000)
-    if (pattern != null && pattern.isBlank()) return@transaction null
+    if (pattern != null && pattern.isBlank()) return@newSuspendedTransaction null
     val action = request.action?.trim()?.uppercase()
-    if (action != null && action !in ModerationRuleRepository.ALLOWED_ACTIONS) return@transaction null
+    if (action != null && action !in ModerationRuleRepository.ALLOWED_ACTIONS) return@newSuspendedTransaction null
     val escalationAction = request.escalationAction?.trim()?.uppercase()
-    if (escalationAction != null && escalationAction !in ModerationRuleRepository.ALLOWED_ACTIONS) return@transaction null
+    if (escalationAction != null && escalationAction !in ModerationRuleRepository.ALLOWED_ACTIONS) return@newSuspendedTransaction null
     val effectiveMatchType = matchType ?: existing[ModerationRules.matchType]
     val effectivePattern = pattern ?: existing[ModerationRules.pattern]
     if (effectiveMatchType == "REGEX" && runCatching { ModerationRuleRepository.compileModerationRegex(effectivePattern) }.isFailure) {
-        return@transaction null
+        return@newSuspendedTransaction null
     }
     ModerationRules.update({ ModerationRules.id eq ruleId }) {
         name?.let { value -> it[ModerationRules.name] = value }
@@ -65,7 +66,7 @@ fun ModerationRuleRepository.updateRule(ruleId: String, request: UpdateModeratio
     ModerationRules.selectAll().where { ModerationRules.id eq existing[ModerationRules.id] }.first().toRuleResponse()
 }
 
-fun ModerationRuleRepository.createRule(request: CreateModerationRuleRequest): String = transaction {
+suspend fun ModerationRuleRepository.createRule(request: CreateModerationRuleRequest): String = newSuspendedTransaction(Dispatchers.IO) {
     val name = request.name.trim().take(100)
     val scope = request.scope.trim().uppercase()
     val matchType = request.matchType.trim().uppercase()
@@ -100,7 +101,7 @@ fun ModerationRuleRepository.createRule(request: CreateModerationRuleRequest): S
     id
 }
 
-fun ModerationRuleRepository.deleteRule(ruleId: String): Boolean = transaction {
+suspend fun ModerationRuleRepository.deleteRule(ruleId: String): Boolean = newSuspendedTransaction(Dispatchers.IO) {
     ModerationRules.deleteWhere { ModerationRules.id eq ruleId } > 0
 }
 
