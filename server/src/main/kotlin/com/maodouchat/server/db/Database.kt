@@ -2,6 +2,7 @@ package com.maodouchat.server.db
 
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.TransactionManager
+import java.util.concurrent.locks.ReentrantLock
 
 /** 当前连接的数据库是否为 H2（测试常用）。H2 2.x 不支持 Exposed 单键 upsert 生成的 MERGE ... USING (VALUES)。 */
 internal fun isH2Db(): Boolean =
@@ -21,10 +22,29 @@ fun initDatabase() {
 }
 
 /**
+ * `SchemaUtils.createMissingTablesAndColumns` 是「先查存在、再建」的非原子序列：两个并发调用
+ * 会同时判定某索引缺失、然后同时 `CREATE INDEX`，后者直接抛
+ * `JdbcSQLSyntaxErrorException: Index "…" already exists`（实测 8 并发 7 次失败）。
+ * 测试夹具（`initDatabase`）与 migration v1（`applyBaselineSchemaMigration`）可能在不同线程
+ * 同时触发建表，CI 因此偶发红在 `initDatabase()`。这里用 JVM 级锁把整段 DDL 串行化；
+ * 生产启动只跑一次迁移，锁是零成本的。
+ */
+private val schemaInitLock = ReentrantLock()
+
+/**
  * Expand-phase schema materialization shared by migration v1 and test fixtures.
  * Versioned data changes belong in [com.maodouchat.server.db.migration.runDatabaseMigrations].
  */
 internal fun createSchemaTables() {
+    schemaInitLock.lock()
+    try {
+        createSchemaTablesUnlocked()
+    } finally {
+        schemaInitLock.unlock()
+    }
+}
+
+private fun createSchemaTablesUnlocked() {
     SchemaUtils.createMissingTablesAndColumns(
             Users, Chats, ChatParticipants, ChatUserSettings, GroupAuditLogs,
             EncryptedAttachments, SignalKeys, SignalDevices, SignalingMessages, SignalingWatermarks,
