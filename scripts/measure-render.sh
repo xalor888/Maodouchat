@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# 渲染性能回归基线：一条命令跑完 JVM 重组计数 + 设备首帧/滚动帧统计，输出一张表。
+#
+# 用法：
+#   ./scripts/measure-render.sh                 # 只跑 JVM（无设备也能跑）
+#   ./scripts/measure-render.sh --device emulator-5556
+#   ./scripts/measure-render.sh --device emulator-5556 --device-tests
+#
+# --device-tests 会安装 debug/androidTest APK 并跑 RenderFirstFrameDeviceTest /
+# RenderScrollJankDeviceTest / StreamingCursorDeviceTest（约 2–3 分钟）。
+# 默认拒绝 68d27120（真机）与 emulator-5558（共享实例），必须显式 --device 指定。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+device=""
+run_device_tests=0
+cold_start_runs=5
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --device) device="${2:?--device 需要 serial}"; shift 2 ;;
+    --device-tests) run_device_tests=1; shift ;;
+    --cold-start-runs) cold_start_runs="${2:?}"; shift 2 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    *) echo "未知参数：$1" >&2; exit 1 ;;
+  esac
+done
+
+jdk=""
+for c in \
+  "${JAVA_HOME_21:-}" \
+  "/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home" \
+  "/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+  "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home"; do
+  if [[ -n "$c" && -x "$c/bin/java" ]]; then jdk="$c"; break; fi
+done
+[[ -n "$jdk" ]] || { echo "错误：找不到 JDK 21" >&2; exit 1; }
+export JAVA_HOME="$jdk"
+
+report_dir="build/reports/render"
+mkdir -p "$report_dir"
+jvm_tsv="$report_dir/jvm-baseline.tsv"
+device_tsv="$report_dir/device-baseline.tsv"
+rm -f "$jvm_tsv" "$device_tsv"
+
+echo "== JVM 重组基线（Robolectric，GPU 无关） =="
+MAODOU_RENDER_REPORT="$PWD/$jvm_tsv" ./gradlew :app:testDebugUnitTest \
+  --tests 'com.maodouchat.perf.RenderBaselineReportTest' \
+  --tests 'com.maodouchat.perf.BottomNavSwitchRecompositionTest' \
+  --tests 'com.maodouchat.perf.TabPagerPrecomposeTest' \
+  --rerun --max-workers=2 --console=plain >/dev/null
+
+if [[ -z "$device" ]]; then
+  echo "（未指定 --device，跳过设备侧）"
+else
+  case "$device" in
+    68d27120|emulator-5558)
+      echo "错误：$device 是保留设备（真机 / 共享实例），请换一台" >&2; exit 1 ;;
+  esac
+  if ! adb -s "$device" get-state >/dev/null 2>&1; then
+    echo "错误：设备 $device 不在线" >&2; exit 1
+  fi
+
+  echo "== 冷启动（$cold_start_runs 次，force-stop 后 am start -W） =="
+  times=()
+  for ((i = 1; i <= cold_start_runs; i++)); do
+    adb -s "$device" shell am force-stop com.maodouchat
+    ms=$(adb -s "$device" shell am start -W -n com.maodouchat/.MainActivity 2>/dev/null \
+      | awk '/TotalTime/{print $2}')
+    times+=("$ms")
+    echo "  run$i: ${ms}ms"
+    sleep 1
+  done
+  sorted=($(printf '%s\n' "${times[@]}" | sort -n))
+  median="${sorted[$(( ${#sorted[@]} / 2 ))]}"
+  printf 'metric\tvalue\tunit\tmethod\tnote\n' > "$device_tsv"
+  printf 'cold_start_median\t%s\tms\tdevice-am-start\tmedian of %s\n' "$median" "$cold_start_runs" >> "$device_tsv"
+
+  if [[ "$run_device_tests" = 1 ]]; then
+    echo "== 设备测试（安装 APK + am instrument） =="
+    ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --max-workers=2 --console=plain >/dev/null
+    adb -s "$device" install -r -d app/build/outputs/apk/debug/app-debug.apk >/dev/null
+    adb -s "$device" install -r -d app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >/dev/null
+    adb -s "$device" shell rm -f /sdcard/Android/data/com.maodouchat/files/device-baseline.tsv
+    for cls in \
+      com.maodouchat.perf.RenderFirstFrameDeviceTest \
+      com.maodouchat.perf.RenderScrollJankDeviceTest \
+      com.maodouchat.perf.StreamingCursorDeviceTest; do
+      adb -s "$device" shell am instrument -w -e class "$cls" \
+        com.maodouchat.test/androidx.test.runner.AndroidJUnitRunner >/dev/null
+    done
+    adb -s "$device" pull /sdcard/Android/data/com.maodouchat/files/device-baseline.tsv "$device_tsv.tmp" >/dev/null
+    tail -n +2 "$device_tsv.tmp" >> "$device_tsv"
+    rm -f "$device_tsv.tmp"
+    mkdir -p docs/screenshots/render-r7
+    adb -s "$device" pull /sdcard/Android/data/com.maodouchat/files/render-r7/. docs/screenshots/render-r7/ >/dev/null 2>&1 || true
+  fi
+fi
+
+python3 - "$jvm_tsv" "$device_tsv" <<'PY'
+import sys, os
+
+labels = {
+    "cold_start_median": ("冷启动（5 次中位）", "ms"),
+    "chatlist_first_frame": ("会话列表首帧（墙钟）", "ms"),
+    "chatlist_first_frame_gpu": ("会话列表首帧（GPU TOTAL_DURATION）", "ms"),
+    "chatlist_scroll_jank": ("会话列表滚动 20 行：>33ms 帧占比", "%"),
+    "chatlist_scroll_jank_p50": ("会话列表滚动 20 行 P50", "ms"),
+    "chatlist_scroll_jank_p90": ("会话列表滚动 20 行 P90", "ms"),
+    "chatlist_scroll_jank_p99": ("会话列表滚动 20 行 P99", "ms"),
+    "chatlist_scroll_20_rows": ("会话列表滚动 20 行重组", "scope"),
+    "chatdetail_first_frame": ("聊天详情打开 50 条首帧（墙钟）", "ms"),
+    "chatdetail_first_frame_gpu": ("聊天详情打开 50 条首帧（GPU）", "ms"),
+    "chatdetail_scroll_jank": ("聊天详情滚动：>33ms 帧占比", "%"),
+    "chatdetail_scroll_jank_p50": ("聊天详情滚动 P50", "ms"),
+    "chatdetail_scroll_jank_p90": ("聊天详情滚动 P90", "ms"),
+    "chatdetail_scroll_jank_p99": ("聊天详情滚动 P99", "ms"),
+    "chatdetail_scroll_20_rows": ("聊天详情滚动 20 行重组", "scope"),
+    "composer_per_char": ("输入框每字符重组", "scope"),
+    "composer_bare_textfield": ("对照：裸 BasicTextField 5 字符", "scope"),
+    "composer_compositions_5chars": ("输入 5 字符的组合次数", "次"),
+    "tab_switch": ("切换底部 tab 重组（底栏+整页）", "scope"),
+    "tab_switch_nav_only": ("切换底部 tab：仅底栏", "scope"),
+    "settings_first_frame": ("打开设置页首帧（墙钟）", "ms"),
+    "settings_first_frame_gpu": ("打开设置页首帧（GPU）", "ms"),
+    "pager_initial_beyond3": ("首帧 pager 组合（预组合 3 页窗口）", "scope"),
+    "pager_initial_beyond1": ("首帧 pager 组合（预组合 1 页窗口）", "scope"),
+    "streaming_cursor_diff_px": ("流式光标两帧像素差", "px"),
+    "streaming_cursor_diff_width": ("流式光标像素差宽度", "px"),
+}
+
+rows = []
+for path in sys.argv[1:]:
+    if not os.path.exists(path):
+        continue
+    with open(path, encoding="utf-8") as fh:
+        header = fh.readline().strip().split("\t")
+        for line in fh:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 4:
+                continue
+            metric, value, unit, method = parts[:4]
+            note = parts[4] if len(parts) > 4 else ""
+            rows.append((metric, value, unit, method, note))
+
+order = list(labels.keys())
+rows.sort(key=lambda r: (order.index(r[0]) if r[0] in order else 999, r[0]))
+
+out = ["# 渲染基线（measure-render.sh）", "", "| 指标 | 值 | 单位 | 方式 | 备注 |", "|---|---|---|---|---|"]
+for metric, value, unit, method, note in rows:
+    label = labels.get(metric, (metric, unit))[0]
+    out.append(f"| {label} | {value} | {unit} | {method} | {note} |")
+
+text = "\n".join(out) + "\n"
+os.makedirs("build/reports/render", exist_ok=True)
+with open("build/reports/render/report.md", "w", encoding="utf-8") as fh:
+    fh.write(text)
+print(text)
+PY
