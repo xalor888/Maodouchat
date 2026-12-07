@@ -1873,8 +1873,11 @@
     <string name="ai_session_started">New session started</string>
     <string name="ai_copied">Copied to clipboard</string>
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
-    <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>
     <string name="ai_tool_internal">internal command</string>
+    <string name="ai_tool_status_success">Done</string>
+    <string name="ai_tool_status_failure">Failed</string>
+    <string name="ai_tool_status_rejected">Declined</string>
+    <string name="ai_tool_retry_hint">Ask me to retry a different way</string>
     <string name="ai_welcome_title">Maodou Assistant</string>
     <string name="ai_welcome_desc">A private AI assistant that runs on your device. Summarize chats, rewrite replies, search local files and read images — your data never leaves the device.</string>
     <string name="ai_welcome_suggestion_summary">Summarize today\'s unread group messages</string>
