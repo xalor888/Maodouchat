@@ -22,6 +22,7 @@
 | auth | `plugins/auth/` | 16 | `Auth*Routes.kt` + `AuthRoutesAssembly.kt` + `AuthTotpCodeParse.kt` |
 | account | `plugins/account/` | 20 | `Account*Routes.kt` + `AccountRouting.kt` + `AccountRequestParamsParse.kt` |
 | social | `plugins/social/` | 16 | `SocialPost*Routes.kt` + `SocialPostRoutesAssembly.kt` + `SocialQueryParse.kt` |
+| signal | `plugins/signal/` | 11 | `Signal*Routes.kt` + `SignalCallRoutesAssembly.kt` + `SignalEnvelopeValidation.kt` + `SignalKeyQueryParse.kt` |
 
 各域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
 对应行为测试不变。
@@ -38,7 +39,6 @@
 | Developer | 24 | — |
 | Public | 15 | — |
 | Poll | 14 | — |
-| Signal | 11 | — |
 | Attachment | 11 | — |
 | 其余 | … | Secret/Call/Messaging/Moderation 等 |
 
