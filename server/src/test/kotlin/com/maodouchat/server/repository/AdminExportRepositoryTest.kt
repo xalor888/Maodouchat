@@ -20,7 +20,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlinx.coroutines.runBlocking
 import kotlin.test.assertTrue
 
 /**
@@ -83,12 +83,12 @@ class AdminExportRepositoryTest {
     // ---- 空库与基本查询 ----
 
     @Test
-    fun `empty database yields empty rows for the user export`() {
+    fun `empty database yields empty rows for the user export`() = runBlocking {
         assertTrue(repo.users(10).isEmpty(), "空库必须返回空列表而不是抛异常")
     }
 
     @Test
-    fun `users export returns one row per seeded user with the id first`() {
+    fun `users export returns one row per seeded user with the id first`() = runBlocking {
         seedUser("u1", 1_000L)
         seedUser("u2", 2_000L)
         val rows = repo.users(10)
@@ -98,7 +98,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `users export row has a stable column count`() {
+    fun `users export row has a stable column count`() = runBlocking {
         seedUser("u1", 1_000L)
         val rows = repo.users(10)
         assertEquals(1, rows.size)
@@ -109,7 +109,7 @@ class AdminExportRepositoryTest {
     // ---- 排序方向 ----
 
     @Test
-    fun `users export is ordered by last seen descending`() {
+    fun `users export is ordered by last seen descending`() = runBlocking {
         seedUser("old", 1_000L)
         seedUser("mid", 2_000L)
         seedUser("new", 3_000L)
@@ -120,13 +120,13 @@ class AdminExportRepositoryTest {
     // ---- limit 语义（URL 参数直接到这里）----
 
     @Test
-    fun `a limit larger than the row count returns everything`() {
+    fun `a limit larger than the row count returns everything`() = runBlocking {
         repeat(3) { seedUser("u$it", 1_000L * it) }
         assertEquals(3, repo.users(10_000).size, "limit 大于行数应返回全部")
     }
 
     @Test
-    fun `a zero limit returns no rows`() {
+    fun `a zero limit returns no rows`() = runBlocking {
         seedUser("u1", 1_000L)
         // Exposed 的 limit(0) 语义：记录实际行为。若是返回 0 行，这是正确的（管理员看不到任何行）。
         val rows = repo.users(0)
@@ -134,7 +134,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `a negative limit throws and that is why the route clamps it`() {
+    fun `a negative limit throws and that is why the route clamps it`() = runBlocking {
         // G186c 实测：Repository 层对负 limit **不设防**——Exposed 直接生成
         // `FETCH -5`，H2 抛 ExposedSQLException("Invalid value -5 for parameter result FETCH")。
         //
@@ -145,23 +145,22 @@ class AdminExportRepositoryTest {
         // 这条用例的价值是**把这个契约钉住**：将来谁给 Repository 加一个不经路由的
         // 调用方，或谁把 coerceIn 去掉，这里会提醒他「下界曾经由路由层保证」。
         seedUser("u1", 1_000L)
-        val e = assertFailsWith<org.jetbrains.exposed.exceptions.ExposedSQLException> {
-            repo.users(-5)
-        }
+        val e = runCatching { repo.users(-5) }.exceptionOrNull()
+        assertTrue(e is org.jetbrains.exposed.exceptions.ExposedSQLException, "负 limit 必须抛 ExposedSQLException，实际 $e")
         assertTrue(
-            e.message?.contains("Invalid value") == true,
+            e?.message?.contains("Invalid value") == true,
             "应因负 FETCH 被 H2 拒，实际 ${e.message?.take(80)}",
         )
     }
 
     @Test
-    fun `limit one returns exactly one row`() {
+    fun `limit one returns exactly one row`() = runBlocking {
         repeat(3) { seedUser("u$it", 1_000L + it) }
         assertEquals(1, repo.users(1).size, "limit=1 必须只返回 1 行")
     }
 
     @Test
-    fun `a limit truncates to the requested count`() {
+    fun `a limit truncates to the requested count`() = runBlocking {
         repeat(5) { seedUser("u$it", 1_000L + it) }
         assertEquals(2, repo.users(2).size, "limit=2 必须只返回 2 行")
     }
@@ -169,7 +168,7 @@ class AdminExportRepositoryTest {
     // ---- 无参查询 ----
 
     @Test
-    fun `message stats on an empty database is queryable`() {
+    fun `message stats on an empty database is queryable`() = runBlocking {
         // messageStats() 无参，返回 MessageStats；空库不应抛
         val stats = repo.messageStats()
         assertTrue(stats.total >= 0L, "空库的总数应为 0 或非负，实际 ${stats.total}")
@@ -191,12 +190,12 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `moderation audit export is empty on a fresh database`() {
+    fun `moderation audit export is empty on a fresh database`() = runBlocking {
         assertTrue(repo.moderationAudit(10).isEmpty(), "空库必须返回空列表")
     }
 
     @Test
-    fun `moderation audit export returns one row per log entry with a stable column count`() {
+    fun `moderation audit export returns one row per log entry with a stable column count`() = runBlocking {
         seedAuditRow("a1", "ban", "spam", 1_000L)
         seedAuditRow("a2", "unban", "appeal accepted", 2_000L)
         val rows = repo.moderationAudit(10)
@@ -207,7 +206,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `moderation audit export is ordered newest first`() {
+    fun `moderation audit export is ordered newest first`() = runBlocking {
         seedAuditRow("old", "ban", "x", 1_000L)
         seedAuditRow("new", "ban", "x", 9_000L)
         val ids = repo.moderationAudit(10).map { it.first() }
@@ -215,13 +214,13 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `moderation audit export honours the limit`() {
+    fun `moderation audit export honours the limit`() = runBlocking {
         repeat(4) { seedAuditRow("a$it", "ban", "x", 1_000L + it) }
         assertEquals(2, repo.moderationAudit(2).size, "limit=2 必须只返回 2 行")
     }
 
     @Test
-    fun `blocked users export lists blocker and blocked pairs`() {
+    fun `blocked users export lists blocker and blocked pairs`() = runBlocking {
         // BlockedUsers 只有两列（blocker_id, blocked_id），且外键指向 users
         seedUser("u_blocker", 1_000L)
         seedUser("u_blocked", 1_000L)
@@ -237,7 +236,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `blocked users export is empty when nobody is blocked`() {
+    fun `blocked users export is empty when nobody is blocked`() = runBlocking {
         assertTrue(repo.blockedUsers(10).isEmpty(), "没有拉黑记录时必须返回空列表")
     }
 
@@ -270,7 +269,7 @@ class AdminExportRepositoryTest {
     // ---- Users 系的四个导出 ----
 
     @Test
-    fun `online presence export shows the presence flags per user`() {
+    fun `online presence export shows the presence flags per user`() = runBlocking {
         seedUser("u_online", 1_000L, showOnline = true)
         seedUser("u_hidden", 2_000L, showOnline = false)
         val rows = repo.onlinePresence(10)
@@ -285,7 +284,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `privacy flags export shows the three privacy switches`() {
+    fun `privacy flags export shows the three privacy switches`() = runBlocking {
         seedUser("u_open", 1_000L, showStatus = true, searchable = true)
         seedUser("u_closed", 1_000L, showOnline = false, showStatus = false, searchable = false)
         val rows = repo.privacyFlags(10)
@@ -298,7 +297,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `identity users export mixes identity flags with a masked email`() {
+    fun `identity users export mixes identity flags with a masked email`() = runBlocking {
         seedUser("u1", 1_000L, searchable = true, showOnline = true, totpEnabled = false, email = "user@example.com")
         val rows = repo.identityUsers(10)
         assertEquals(1, rows.size)
@@ -307,7 +306,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `totp users export only includes users who enabled two factor`() {
+    fun `totp users export only includes users who enabled two factor`() = runBlocking {
         // 本目标最重要的一条：2FA 过滤漏一个就是数据越权
         seedUser("u_2fa_on", 1_000L, totpEnabled = true)
         seedUser("u_2fa_off", 2_000L, totpEnabled = false)
@@ -316,13 +315,13 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `totp users export is empty when nobody enabled two factor`() {
+    fun `totp users export is empty when nobody enabled two factor`() = runBlocking {
         repeat(3) { seedUser("u$it", 1_000L + it, totpEnabled = false) }
         assertTrue(repo.totpUsers(10).isEmpty(), "无人启用 2FA 时必须导出空列表")
     }
 
     @Test
-    fun `totp users export masks short emails without crashing`() {
+    fun `totp users export masks short emails without crashing`() = runBlocking {
         seedUser("u_short", 1_000L, totpEnabled = true, email = "a@b.c")
         val rows = repo.totpUsers(10)
         assertEquals(1, rows.size)
@@ -331,7 +330,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `identity users export also masks short emails`() {
+    fun `identity users export also masks short emails`() = runBlocking {
         seedUser("u_s", 1_000L, email = "ab@c.d")
         assertEquals("ab@***", repo.identityUsers(10).single()[4], "2 字符邮箱脱敏形状")
     }
@@ -339,7 +338,7 @@ class AdminExportRepositoryTest {
     // ---- 非 Users 系的单表查询 ----
 
     @Test
-    fun `poll votes export lists each vote with its option index`() {
+    fun `poll votes export lists each vote with its option index`() = runBlocking {
         transaction {
             GroupPollVotes.insert {
                 it[GroupPollVotes.pollId] = "p1"
@@ -355,12 +354,12 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `poll votes export is empty without votes`() {
+    fun `poll votes export is empty without votes`() = runBlocking {
         assertTrue(repo.pollVotes(10).isEmpty())
     }
 
     @Test
-    fun `group invites export only includes chats that have an invite token`() {
+    fun `group invites export only includes chats that have an invite token`() = runBlocking {
         // 有 token 的群
         transaction {
             Chats.insert {
@@ -424,7 +423,7 @@ class AdminExportRepositoryTest {
     // ---- restrictedUsers：三重时间窗 OR 过滤 ----
 
     @Test
-    fun `restricted users export catches each of the three time windows independently`() {
+    fun `restricted users export catches each of the three time windows independently`() = runBlocking {
         // 三个字段各自单独触发都应被导出——只测一个会漏掉另两个的过滤写错
         seedUser("u_msg_restricted", 1_000L)
         seedUser("u_post_restricted", 1_000L)
@@ -444,14 +443,14 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `restricted users export is empty when every restriction has expired`() {
+    fun `restricted users export is empty when every restriction has expired`() = runBlocking {
         seedUser("u_past", 1_000L)
         transaction { exec("UPDATE users SET message_restricted_until = 1 WHERE id = 'u_past'") }
         assertTrue(repo.restrictedUsers(10).isEmpty(), "限制已过期的用户不应被导出")
     }
 
     @Test
-    fun `restricted users export shows the three expiry columns`() {
+    fun `restricted users export shows the three expiry columns`() = runBlocking {
         seedUser("u1", 1_000L)
         val far = System.currentTimeMillis() + 7_200_000
         transaction { exec("UPDATE users SET suspended_until = $far WHERE id = 'u1'") }
@@ -463,7 +462,7 @@ class AdminExportRepositoryTest {
     // ---- mutedChats：notificationsMuted 过滤 + limit*2 ----
 
     @Test
-    fun `muted chats export only includes chats whose notifications are muted`() {
+    fun `muted chats export only includes chats whose notifications are muted`() = runBlocking {
         seedUser("u1", 1_000L)
         seedChat("c_muted", chatType = "DIRECT")
         seedChat("c_loud", chatType = "DIRECT")
@@ -476,7 +475,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `muted chats export limit applies after the mute filter`() {
+    fun `muted chats export limit applies after the mute filter`() = runBlocking {
         // G186e 实测：实现的 `.limit(limit * 2)` 在「全部记录都静音」时
         // 以 SQL limit 为瓶颈，所以 limit=1 只返回 1 行（*2 的余量不会漏出来）。
         // 这条钉子这个行为，防将来有人「修正」limit*2 时悄悄改变条数。
@@ -489,7 +488,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `muted chats export limit is a sql row limit not a post filter quota`() {
+    fun `muted chats export limit is a sql row limit not a post filter quota`() = runBlocking {
         // G186e 实测纠正：`limit(limit * 2)` 的 *2 **不是**为混合场景准备的余量。
         // SQL 先按 updatedAt DESC 取前 2 行，再 mapNotNull 剔静音——
         // 所以 limit=1 在「第 2 新的记录恰好未静音」时，过滤后只剩 1 条静音记录。
@@ -512,7 +511,7 @@ class AdminExportRepositoryTest {
     // ---- disappearingChats：chatType + seconds 双重过滤 ----
 
     @Test
-    fun `disappearing chats export excludes secret chats and zero second chats`() {
+    fun `disappearing chats export excludes secret chats and zero second chats`() = runBlocking {
         seedChat("c_secret", chatType = "SECRET", disappearingSeconds = 60)
         seedChat("c_off", chatType = "DIRECT", disappearingSeconds = 0)
         seedChat("c_on", chatType = "DIRECT", disappearingSeconds = 300)
@@ -521,7 +520,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `disappearing chats export shows group flag and seconds`() {
+    fun `disappearing chats export shows group flag and seconds`() = runBlocking {
         seedChat("c_grp", chatType = "GROUP", disappearingSeconds = 120)
         val rows = repo.disappearingChats(10)
         assertEquals(1, rows.size)
@@ -531,7 +530,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `disappearing chats export is ordered by member revision descending`() {
+    fun `disappearing chats export is ordered by member revision descending`() = runBlocking {
         seedChat("c_old", chatType = "DIRECT", disappearingSeconds = 60, memberRevision = 1)
         seedChat("c_new", chatType = "DIRECT", disappearingSeconds = 60, memberRevision = 9)
         val ids = repo.disappearingChats(10).map { it.first().toString() }
@@ -563,7 +562,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `pinned messages export excludes pins belonging to secret chats`() {
+    fun `pinned messages export excludes pins belonging to secret chats`() = runBlocking {
         // 与 mutedChats / chatSettings 同一套 SECRET 过滤，但那两个已测、这个没有
         seedUser("u1", 1_000L)
         seedChat("c_plain", chatType = "DIRECT")
@@ -577,7 +576,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `pinned messages export is ordered newest pin first`() {
+    fun `pinned messages export is ordered newest pin first`() = runBlocking {
         seedUser("u1", 1_000L)
         seedChat("c1", chatType = "DIRECT")
         seedChat("c2", chatType = "DIRECT")
@@ -588,7 +587,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `pinned messages export is empty with no pins`() {
+    fun `pinned messages export is empty with no pins`() = runBlocking {
         assertTrue(repo.pinnedMessages(10).isEmpty())
     }
 
@@ -606,7 +605,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `polls export counts votes per poll and zero votes are not null`() {
+    fun `polls export counts votes per poll and zero votes are not null`() = runBlocking {
         // 8.48 的批量 count 优化最容易错的地方：0 票 poll 不能漏出也不能变 null
         seedUser("u1", 1_000L)
         seedPoll("p_voted", "c1", "u1", 2_000L)
@@ -629,12 +628,12 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `polls export is empty with no polls and does not query votes`() {
+    fun `polls export is empty with no polls and does not query votes`() = runBlocking {
         assertTrue(repo.polls(10).isEmpty(), "空库必须返回空列表（且不能因 inList 空集合报错）")
     }
 
     @Test
-    fun `polls export is ordered newest poll first`() {
+    fun `polls export is ordered newest poll first`() = runBlocking {
         seedUser("u1", 1_000L)
         seedPoll("p_old", "c1", "u1", 1_000L)
         seedPoll("p_new", "c1", "u1", 9_000L)
@@ -642,7 +641,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `risk events export lists each event with its columns`() {
+    fun `risk events export lists each event with its columns`() = runBlocking {
         seedUser("u1", 1_000L)
         transaction {
             RiskEvents.insert {
@@ -660,7 +659,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `risk events export is empty without events`() {
+    fun `risk events export is empty without events`() = runBlocking {
         assertTrue(repo.riskEvents(10).isEmpty())
     }
 
@@ -700,12 +699,12 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `batch active session count ignores empty input without querying`() {
+    fun `batch active session count ignores empty input without querying`() = runBlocking {
         assertEquals(emptyMap(), authTokenRepo.countActiveRefreshSessionsBatch(emptyList()))
     }
 
     @Test
-    fun `batch active session count counts only live refresh tokens on live sessions`() {
+    fun `batch active session count counts only live refresh tokens on live sessions`() = runBlocking {
         val now = System.currentTimeMillis()
         val far = now + 7_200_000
         seedUser("u1", 1_000L)
@@ -724,7 +723,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `batch active session count reports zero for a user with no live tokens`() {
+    fun `batch active session count reports zero for a user with no live tokens`() = runBlocking {
         val now = System.currentTimeMillis()
         seedUser("u1", 1_000L)
         seedUser("u2", 1_000L)
@@ -736,7 +735,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `sessions summary export lists each user with a stable column count`() {
+    fun `sessions summary export lists each user with a stable column count`() = runBlocking {
         seedUser("u1", 1_000L)
         val rows = repo.sessionsSummary(10)
         assertEquals(1, rows.size, "每个用户一行")
@@ -746,7 +745,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `sessions summary export reports the batched active session count`() {
+    fun `sessions summary export reports the batched active session count`() = runBlocking {
         val now = System.currentTimeMillis()
         seedUser("u1", 1_000L)
         seedSession("s1", "u1")
@@ -757,7 +756,7 @@ class AdminExportRepositoryTest {
     }
 
     @Test
-    fun `sessions summary export honours the limit and orders by last seen`() {
+    fun `sessions summary export honours the limit and orders by last seen`() = runBlocking {
         seedUser("u_old", 1_000L)
         seedUser("u_new", 9_000L)
         val rows = repo.sessionsSummary(10)

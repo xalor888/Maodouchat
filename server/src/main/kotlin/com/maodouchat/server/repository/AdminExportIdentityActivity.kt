@@ -8,10 +8,10 @@ import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
 /** 只导出元数据：token 只含前缀，绝不导出 tokenHash。 */
-fun AdminExportRepository.pushTokens(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.pushTokens(limit: Int): List<List<Any?>> = serverTransaction {
     PushTokens.selectAll()
         .orderBy(PushTokens.updatedAt to SortOrder.DESC)
         .limit(limit)
@@ -30,7 +30,7 @@ fun AdminExportRepository.pushTokens(limit: Int): List<List<Any?>> = transaction
 }
 
 /** 隐私安全：每用户的活跃会话数，不含 token 秘密。 */
-fun AdminExportRepository.sessionsSummary(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.sessionsSummary(limit: Int): List<List<Any?>> = serverTransaction {
     // Aggregate active refresh sessions by userId if table exposes userId
     try {
         // Fall back to listing users with online flag only when refresh table schema is private
@@ -55,7 +55,7 @@ fun AdminExportRepository.sessionsSummary(limit: Int): List<List<Any?>> = transa
     }
 }
 
-fun AdminExportRepository.onlinePresence(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.onlinePresence(limit: Int): List<List<Any?>> = serverTransaction {
     Users.selectAll()
         .limit(limit)
         .map { row ->
@@ -68,7 +68,7 @@ fun AdminExportRepository.onlinePresence(limit: Int): List<List<Any?>> = transac
         }
 }
 
-fun AdminExportRepository.privacyFlags(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.privacyFlags(limit: Int): List<List<Any?>> = serverTransaction {
     Users.selectAll()
         .limit(limit)
         .map { row ->
@@ -81,9 +81,9 @@ fun AdminExportRepository.privacyFlags(limit: Int): List<List<Any?>> = transacti
         }
 }
 
-fun AdminExportRepository.restrictedUsers(limit: Int): List<List<Any?>> {
+suspend fun AdminExportRepository.restrictedUsers(limit: Int): List<List<Any?>> {
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         Users.selectAll()
             .where {
                 (Users.messageRestrictedUntil greater now) or

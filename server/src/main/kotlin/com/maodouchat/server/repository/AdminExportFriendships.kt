@@ -6,10 +6,10 @@ import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.Friendships
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
 /** 好友关系图元数据 only — no message bodies。 */
-fun AdminExportRepository.friendships(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.friendships(limit: Int): List<List<Any?>> = serverTransaction {
     Friendships.selectAll()
         .orderBy(
             Friendships.createdAt to SortOrder.DESC,
@@ -27,7 +27,7 @@ fun AdminExportRepository.friendships(limit: Int): List<List<Any?>> = transactio
 }
 
 /** 只有拉黑边 — no message bodies。 */
-fun AdminExportRepository.blockedUsers(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.blockedUsers(limit: Int): List<List<Any?>> = serverTransaction {
     BlockedUsers.selectAll()
         .limit(limit)
         .map { row ->
