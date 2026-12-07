@@ -16,22 +16,22 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.selectAll
 
-fun UserRepository.updateProfile(userId: String, name: String? = null, status: String? = null) =
+suspend fun UserRepository.updateProfile(userId: String, name: String? = null, status: String? = null) =
     profileService.updateProfile(userId, name, status)
 
-fun UserRepository.replaceAvatar(userId: String, avatarUrl: String?): AvatarReplacementResult? =
+suspend fun UserRepository.replaceAvatar(userId: String, avatarUrl: String?): AvatarReplacementResult? =
     profileService.replaceAvatar(userId, avatarUrl)
 
-fun UserRepository.isCurrentAvatarUrl(avatarUrl: String): Boolean =
+suspend fun UserRepository.isCurrentAvatarUrl(avatarUrl: String): Boolean =
     profileService.isCurrentAvatarUrl(avatarUrl)
 
-fun UserRepository.findByUsername(username: String): UserResponse? =
+suspend fun UserRepository.findByUsername(username: String): UserResponse? =
     profileService.findByUsername(username)
 
-fun UserRepository.setUsername(userId: String, username: String): String? =
+suspend fun UserRepository.setUsername(userId: String, username: String): String? =
     profileService.setUsername(userId, username)
 
-fun UserRepository.clearUsername(userId: String): Boolean =
+suspend fun UserRepository.clearUsername(userId: String): Boolean =
     profileService.clearUsername(userId)
 
 suspend fun UserRepository.blockUser(blockerId: String, blockedId: String): Boolean = blockService.blockUser(blockerId, blockedId)

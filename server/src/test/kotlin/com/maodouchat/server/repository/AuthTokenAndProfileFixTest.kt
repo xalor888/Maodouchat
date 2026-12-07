@@ -124,7 +124,7 @@ class AuthTokenAndProfileFixTest {
     fun `updateProfile skips deleted users and client prefs reject missing user`() {
         setupDb()
         val userRepo = UserRepository()
-        userRepo.updateProfile("u1", name = "新名字", status = "忙")
+        runBlocking { userRepo.updateProfile("u1", name = "新名字", status = "忙") }
         val updated = userRepo.getById("u1")
         assertNotNull(updated)
         assertEquals("新名字", updated.name)
@@ -144,7 +144,7 @@ class AuthTokenAndProfileFixTest {
                 it[deletedAt] = System.currentTimeMillis()
             }
         }
-        userRepo.updateProfile("u1", name = "幽灵")
+        runBlocking { userRepo.updateProfile("u1", name = "幽灵") }
         assertNull(userRepo.getById("u1"))
         assertFailsWith<IllegalArgumentException> {
             runBlocking { prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "light")) }

@@ -1,6 +1,7 @@
 package com.maodouchat.server.service
 
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.UserResponse
 import com.maodouchat.server.repository.AvatarReplacementResult
 import com.maodouchat.server.service.MAX_NAME_LENGTH
@@ -10,21 +11,24 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /**
  * 资料服务：昵称/状态/头像/用户名。
  * 自 `UserRepository` 拆出（B02「拆 ProfileService」），与
  * `CredentialService` / `BlockService` 同构。
+ *
+ * 事务统一走 [serverTransaction]（`Dispatchers.IO` + 显式绑定 Database）：资料/头像/用户名
+ * 在每个客户端的设置页、换头像、抢注用户名时命中，阻塞事务会把 SQL 跑在 Netty 事件循环
+ * 线程上，卡住该循环上的全部连接。
  */
 class ProfileService {
 
-    fun updateProfile(userId: String, name: String? = null, status: String? = null) {
-        transaction {
+    suspend fun updateProfile(userId: String, name: String? = null, status: String? = null) {
+        serverTransaction {
             val row = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-                ?: return@transaction
-            if (row[Users.deletedAt] != null) return@transaction
+                ?: return@serverTransaction
+            if (row[Users.deletedAt] != null) return@serverTransaction
             Users.update({ Users.id eq userId }) {
                 name?.trim()?.takeIf { it.isNotBlank() }?.let { value -> it[Users.name] = value.take(MAX_NAME_LENGTH) }
                 status?.trim()?.let { value -> it[Users.status] = value.take(MAX_STATUS_LENGTH) }
@@ -32,13 +36,13 @@ class ProfileService {
         }
     }
 
-    fun replaceAvatar(userId: String, avatarUrl: String?): AvatarReplacementResult? = transaction {
+    suspend fun replaceAvatar(userId: String, avatarUrl: String?): AvatarReplacementResult? = serverTransaction {
         val normalized = avatarUrl?.trim()
         // 8.37：非法头像地址返回 null（由路由层 400），不得 require 抛 IllegalArgumentException 变 500
-        if (!(normalized == null || isValidAvatarUrl(normalized))) return@transaction null
+        if (!(normalized == null || isValidAvatarUrl(normalized))) return@serverTransaction null
         val row = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (row[Users.deletedAt] != null) return@transaction null
+            ?: return@serverTransaction null
+        if (row[Users.deletedAt] != null) return@serverTransaction null
         val previousUrl = row[Users.avatar]
         if (previousUrl != normalized) {
             Users.update({ Users.id eq userId }) { it[Users.avatar] = normalized }
@@ -46,28 +50,28 @@ class ProfileService {
         AvatarReplacementResult(previousUrl = previousUrl, currentUrl = normalized)
     }
 
-    fun isCurrentAvatarUrl(avatarUrl: String): Boolean = transaction {
+    suspend fun isCurrentAvatarUrl(avatarUrl: String): Boolean = serverTransaction {
         !Users.selectAll().where { (Users.avatar eq avatarUrl) and Users.deletedAt.isNull() }.empty()
     }
 
-    fun findByUsername(username: String): UserResponse? {
+    suspend fun findByUsername(username: String): UserResponse? {
         val clean = username.trim().lowercase().removePrefix("@")
         if (clean.isBlank()) return null
-        return transaction {
+        return serverTransaction {
             Users.selectAll().where { Users.username eq clean }.firstOrNull()
                 ?.toPublicUser(anonymous = true)
         }
     }
 
     /** 设置/更新当前用户的用户名（唯一、小写、去 @ 前缀） */
-    fun setUsername(userId: String, username: String): String? {
+    suspend fun setUsername(userId: String, username: String): String? {
         val clean = username.trim().lowercase().removePrefix("@")
         if (clean.isBlank() || clean.length < 3 || clean.length > 50) return null
         if (!clean.all { it.isLetterOrDigit() || it == '_' || it == '-' }) return null
         return try {
-            transaction {
+            serverTransaction {
                 val existing = Users.selectAll().where { Users.username eq clean }.firstOrNull()
-                if (existing != null && existing[Users.id] != userId) return@transaction null
+                if (existing != null && existing[Users.id] != userId) return@serverTransaction null
                 Users.update({ Users.id eq userId }) {
                     it[Users.username] = clean
                 }
@@ -80,7 +84,7 @@ class ProfileService {
     }
 
     /** 清除用户名（设为 null） */
-    fun clearUsername(userId: String): Boolean = transaction {
+    suspend fun clearUsername(userId: String): Boolean = serverTransaction {
         Users.update({ Users.id eq userId }) { it[Users.username] = null }
         true
     }
