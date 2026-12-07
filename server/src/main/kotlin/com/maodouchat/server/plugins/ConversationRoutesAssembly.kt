@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.ConversationCommandService
+import com.maodouchat.server.service.ConversationQueryService
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.server.routing.Route
@@ -12,7 +13,7 @@ internal fun Route.configureConversationRoutes(
     userRepo: UserRepository,
     commandService: ConversationCommandService,
     participantRepository: ConversationParticipantRepository,
-    queryRepository: ConversationQueryRepository,
+    queryService: ConversationQueryService,
     invitationService: GroupInvitationService,
     pushService: FcmPushService,
     createRateLimiter: BoundedRateLimiter,
@@ -28,13 +29,13 @@ internal fun Route.configureConversationRoutes(
     configureConversationLifecycleRoutes(
         userRepo = userRepo,
         commandService = commandService,
-        queryRepository = queryRepository,
+        queryService = queryService,
         invitationService = invitationService,
         pushService = pushService,
         createRateLimiter = createRateLimiter,
         json = json,
     )
     configureConversationQueryRoutes(
-        queryRepository = queryRepository,
+        queryService = queryService,
     )
 }

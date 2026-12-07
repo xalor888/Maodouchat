@@ -133,7 +133,7 @@ fun Application.configureRouting(
             userRepo = userRepo,
             commandService = services.conversationCommandService,
             participantRepository = services.conversationParticipantRepo,
-            queryRepository = services.conversationQueryRepo,
+            queryService = services.conversationQueryService,
             invitationService = services.groupInvitationService,
             pushService = pushService,
             createRateLimiter = limiters.createChatRateLimiter,

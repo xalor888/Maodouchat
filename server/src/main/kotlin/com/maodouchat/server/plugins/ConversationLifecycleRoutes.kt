@@ -1,8 +1,8 @@
 package com.maodouchat.server.plugins
 
-import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.ConversationCommandService
+import com.maodouchat.server.service.ConversationQueryService
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.server.routing.Route
@@ -12,7 +12,7 @@ import kotlinx.serialization.json.Json
 internal fun Route.configureConversationLifecycleRoutes(
     userRepo: UserRepository,
     commandService: ConversationCommandService,
-    queryRepository: ConversationQueryRepository,
+    queryService: ConversationQueryService,
     invitationService: GroupInvitationService,
     pushService: FcmPushService,
     createRateLimiter: BoundedRateLimiter,
@@ -21,7 +21,7 @@ internal fun Route.configureConversationLifecycleRoutes(
     configureConversationCreateRoutes(
         userRepo = userRepo,
         commandService = commandService,
-        queryRepository = queryRepository,
+        queryService = queryService,
         invitationService = invitationService,
         pushService = pushService,
         createRateLimiter = createRateLimiter,
@@ -29,7 +29,7 @@ internal fun Route.configureConversationLifecycleRoutes(
     )
     configureConversationJoinRoutes(
         userRepo = userRepo,
-        queryRepository = queryRepository,
+        queryService = queryService,
         invitationService = invitationService,
         json = json,
     )

@@ -3,10 +3,9 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.CreateChatRequest
 import com.maodouchat.server.model.ErrorResponse
-import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.getById
 import com.maodouchat.server.service.ConversationCommandService
+import com.maodouchat.server.service.ConversationQueryService
 import com.maodouchat.server.service.CreateConversationCommand
 import com.maodouchat.server.service.CreateConversationOutcome
 import com.maodouchat.server.service.CreateConversationResult
@@ -27,7 +26,7 @@ import kotlinx.serialization.json.Json
 internal fun Route.configureConversationCreateRoutes(
     userRepo: UserRepository,
     commandService: ConversationCommandService,
-    queryRepository: ConversationQueryRepository,
+    queryService: ConversationQueryService,
     invitationService: GroupInvitationService,
     pushService: FcmPushService,
     createRateLimiter: BoundedRateLimiter,
@@ -79,7 +78,7 @@ internal fun Route.configureConversationCreateRoutes(
                         notifyGroupInvite(json, invitation, "CREATED", pushService)
                     }
             }
-            val response = queryRepository.getById(conversationId, userId) ?: run {
+            val response = queryService.getById(conversationId, userId) ?: run {
                 call.respond(HttpStatusCode.InternalServerError, ErrorResponse("会话创建成功但读取失败，请刷新"))
                 return@post
             }

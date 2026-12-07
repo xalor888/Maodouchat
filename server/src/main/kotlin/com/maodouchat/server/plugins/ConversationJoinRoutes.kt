@@ -2,9 +2,8 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.model.JoinGroupInviteRequest
-import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.getForParticipant
+import com.maodouchat.server.service.ConversationQueryService
 import com.maodouchat.server.service.GroupInvitationService
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isGroupInvitesEnabled
@@ -21,7 +20,7 @@ private val INVITE_TOKEN_REGEX = Regex("^[A-Za-z0-9_-]{32,80}$")
 /** 会话邀请加入：消费邀请 token。 */
 internal fun Route.configureConversationJoinRoutes(
     userRepo: UserRepository,
-    queryRepository: ConversationQueryRepository,
+    queryService: ConversationQueryService,
     invitationService: GroupInvitationService,
     json: Json,
 ) {
@@ -77,7 +76,7 @@ internal fun Route.configureConversationJoinRoutes(
                     recipientIds = consumed.recipientsAfter,
                 )
             }
-            val chat = queryRepository.getForParticipant(consumed.chatId, userId) ?: run {
+            val chat = queryService.getForParticipant(consumed.chatId, userId) ?: run {
                 call.respond(HttpStatusCode.InternalServerError, ErrorResponse("群聊状态异常，请刷新"))
                 return@post
             }
