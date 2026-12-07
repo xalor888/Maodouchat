@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,11 +29,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -45,7 +44,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -64,7 +62,6 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.listItemEnter
 import com.maodouchat.ui.theme.Primary
-import kotlin.math.abs
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -103,12 +100,14 @@ internal fun ChatMessageRow(
 ) {
     val message = state.message
     val motion = LocalMotionSettings.current
-    val highlightProgress by animateFloatAsState(
+    // 只持有 State，组合期一次都不读 `.value`：搜索高亮是弹簧动画，读一次就等于
+    // 「高亮期间整行逐帧重组」（第 8 轮实测 248 次 scope）。读点全在 draw 阶段。
+    val highlightProgress = animateFloatAsState(
         targetValue = if (state.isSearchHit) 1f else 0f,
         animationSpec = motion.springSpec(dampingRatio = 0.62f, stiffness = 360f),
         label = "messageSearchHighlight"
     )
-    val highlightScale by animateFloatAsState(
+    val highlightScale = animateFloatAsState(
         targetValue = if (state.isSearchHit) 1.015f else 1f,
         animationSpec = motion.springSpec(dampingRatio = 0.58f, stiffness = 420f),
         label = "messageSearchHighlightScale"
@@ -117,254 +116,274 @@ internal fun ChatMessageRow(
     var visible by remember(message.id) { mutableStateOf(!shouldAnimateEntry) }
     LaunchedEffect(message.id, shouldAnimateEntry) { visible = true }
 
+    // enter/exit 每次重组都新建（`slideInVertically` 的 offset lambda 每次都换身份），
+    // `AnimatedVisibility` 因此永远不能跳过：行内状态一变（选中/高亮）就把整棵子树
+    // 重新 invoke，气泡的跳过判定根本没机会生效。过渡只依赖动效设置，remember 住。
+    val enterTransition = remember(motion) {
+        motion.listItemEnter() +
+            scaleIn(tween(motion.duration(MotionTokens.Emphasized)), initialScale = 0.97f)
+    }
+    val exitTransition = remember(motion) {
+        fadeOut(tween(motion.duration(MotionTokens.Fast))) +
+            shrinkVertically(tween(motion.duration(MotionTokens.Fast)))
+    }
+    // 行内“装饰态”（选中 / 搜索高亮）之外的所有字段，先在这里取成局部量。
+    // 原因：`AnimatedVisibility` 的 content lambda 只要有一个捕获值的身份变了，
+    // 整棵子树就会被重新 invoke——实测切一行选中态会让气泡（冷组合 17 scope）重跑。
+    // 提到局部量后，选中/高亮切换不改变任何捕获值，子树就能按参数跳过。
+    val isOwn = state.isOwn
+    val senderName = state.senderName
+    val memberRole = state.memberRole
+    val isGroupChat = state.isGroupChat
+    val showAvatar = state.showAvatar && !isOwn
+    val showSenderName = state.showSenderName && !isOwn
+    val isGroupEdge = state.isGroupEdge
+    val replyToPreview = state.replyToPreview
+    val isVoiceTranscribing = state.isVoiceTranscribing
+    val isTranslating = state.isTranslating
+    val currentUserId = state.currentUserId
+    val fileTransferProgress = state.fileTransferProgress
+    val fileTransferState = state.fileTransferState
+    val fileTransferError = state.fileTransferError
+    val mediaDownloadFailed = state.mediaDownloadFailed
+    val safetyWarning = state.safetyWarning
+    val secretChatId = state.secretChatId
+    val waitingForDevice = state.waitingForDevice
+    val groupReadCount = state.groupReadCount
+    val selectionMode = state.selectionMode
+    // 选中态以 `State` 形式传给装饰层：身份跨重组不变（content lambda 因此不被重建），
+    // 值变化只让 drawBehind 重画，不重组气泡。直接捕获 `state` 这个新实例会让
+    // `AnimatedVisibility` 每次选中都重新 invoke 整棵子树。
+    val selectedDecoration = rememberUpdatedState(state.isSelected)
+
     AnimatedVisibility(
         visible = visible && !state.isAnimatingRemoval,
-        enter = motion.listItemEnter() +
-            scaleIn(tween(motion.duration(MotionTokens.Emphasized)), initialScale = 0.97f),
-        exit = fadeOut(tween(motion.duration(MotionTokens.Fast))) +
-            shrinkVertically(tween(motion.duration(MotionTokens.Fast))),
+        enter = enterTransition,
+        exit = exitTransition,
         modifier = modifier
     ) {
         if (message.type == MessageType.NUDGE) {
             MessageBubble(
                 message = message,
-                isOwnMessage = state.isOwn,
-                senderName = state.senderName,
-                memberRole = state.memberRole,
-                isGroupChat = state.isGroupChat,
+                isOwnMessage = isOwn,
+                senderName = senderName,
+                memberRole = memberRole,
+                isGroupChat = isGroupChat,
                 modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs)
             )
-            return@AnimatedVisibility
-        }
+        } else {
+            val gestureEligible = isMessageGestureEligible(message.type)
+            val swipeOffsetPx = remember(message.id) { mutableFloatStateOf(0f) }
+            // 回复指示器只在「这一行真的被拖过」之后才组合：没拖过的行（滚动时的绝大多数）
+            // 不为它付 4 个 scope 的冷组合预算。拖过一次后常驻，保证回弹/再次拖动时动画连续。
+            val swipeFeedbackUsed = remember(message.id) { mutableStateOf(false) }
+            var crossedReplyThreshold by remember(message.id) { mutableStateOf(false) }
+            val replyThresholdPx = with(LocalDensity.current) { 52.dp.toPx() }
+            val maxSwipePx = with(LocalDensity.current) { 76.dp.toPx() }
+            // 只拿 State，不在组合期读 `.value`：弹簧每推进一帧都会写这个状态，
+            // 组合期读一次就等于「回弹期间整行逐帧重组」（实测 30 帧 78 次 scope）。
+            // 所有读点都在 graphicsLayer / drawBehind 的 lambda 里（绘制阶段）。
+            val displayedSwipeOffset = animateFloatAsState(
+                targetValue = swipeOffsetPx.floatValue,
+                animationSpec = motion.springSpec(dampingRatio = 0.82f, stiffness = 620f),
+                label = "messageSwipeReply"
+            )
+            val haptic = LocalHapticFeedback.current
+            val hapticContext = LocalContext.current
+            val replyActionLabel = stringResource(R.string.message_reply)
+            val reactActionLabel = stringResource(R.string.chat_quick_react)
+            val selectActionLabel = stringResource(R.string.chat_select_message)
 
-        val gestureEligible = isMessageGestureEligible(message.type)
-        val swipeOffsetPx = remember(message.id) { mutableFloatStateOf(0f) }
-        // 回复指示器只在「这一行真的被拖过」之后才组合：没拖过的行（滚动时的绝大多数）
-        // 不为它付 4 个 scope 的冷组合预算。拖过一次后常驻，保证回弹/再次拖动时动画连续。
-        val swipeFeedbackUsed = remember(message.id) { mutableStateOf(false) }
-        var crossedReplyThreshold by remember(message.id) { mutableStateOf(false) }
-        val replyThresholdPx = with(LocalDensity.current) { 52.dp.toPx() }
-        val maxSwipePx = with(LocalDensity.current) { 76.dp.toPx() }
-        // 只拿 State，不在组合期读 `.value`：弹簧每推进一帧都会写这个状态，
-        // 组合期读一次就等于「回弹期间整行逐帧重组」（实测 30 帧 78 次 scope）。
-        // 所有读点都在 graphicsLayer / drawBehind 的 lambda 里（绘制阶段）。
-        val displayedSwipeOffset = animateFloatAsState(
-            targetValue = swipeOffsetPx.floatValue,
-            animationSpec = motion.springSpec(dampingRatio = 0.82f, stiffness = 620f),
-            label = "messageSwipeReply"
-        )
-        val haptic = LocalHapticFeedback.current
-        val hapticContext = LocalContext.current
-        val replyActionLabel = stringResource(R.string.message_reply)
-        val reactActionLabel = stringResource(R.string.chat_quick_react)
-        val selectActionLabel = stringResource(R.string.chat_select_message)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // 左滑露出的回复图标（对标 Telegram 手势反馈）
+                if (gestureEligible && swipeFeedbackUsed.value) {
+                    SwipeReplyIndicator(
+                        offsetPx = { displayedSwipeOffset.value },
+                        thresholdPx = replyThresholdPx,
+                        label = replyActionLabel,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = MaodouDesign.Spacing.compact)
+                    )
+                }
 
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // 左滑露出的回复图标（对标 Telegram 手势反馈）
-            if (gestureEligible && swipeFeedbackUsed.value) {
-                SwipeReplyIndicator(
-                    offsetPx = { displayedSwipeOffset.value },
-                    thresholdPx = replyThresholdPx,
-                    label = replyActionLabel,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = MaodouDesign.Spacing.compact)
-                )
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = if (state.isOwn) Alignment.End else Alignment.Start
-            ) {
-            MessageBubble(
-                message = message,
-                isOwnMessage = state.isOwn,
-                showAvatar = state.showAvatar && !state.isOwn,
-                showSenderName = state.showSenderName && !state.isOwn,
-                isGroupEdge = state.isGroupEdge,
-                senderName = state.senderName,
-                memberRole = state.memberRole,
-                isGroupChat = state.isGroupChat,
-                mentionedUserIds = message.meta.mentions,
-                replyToPreview = state.replyToPreview,
-                onImageClick = onImageClick,
-                onVideoClick = onVideoClick,
-                onReply = null,
-                onReplyPreviewClick = onReplyPreviewClick,
-                onBoundsMeasured = onBoundsMeasured,
-                onFileClick = onFileClick,
-                voiceTranscript = message.meta.voiceTranscript,
-                isVoiceTranscribing = state.isVoiceTranscribing,
-                onRequestVoiceTranscript = onRequestVoiceTranscript,
-                onCopyVoiceTranscript = onCopyVoiceTranscript,
-                translationText = message.meta.displayedTranslation(),
-                isTranslating = state.isTranslating,
-                isAiAssisted = message.meta.aiAssisted,
-                currentUserId = state.currentUserId,
-                fileTransferProgress = state.fileTransferProgress,
-                fileTransferState = state.fileTransferState,
-                fileTransferError = state.fileTransferError,
-                onPauseFileTransfer = onPauseFileTransfer,
-                onResumeFileTransfer = onResumeFileTransfer,
-                onCancelFileTransfer = onCancelFileTransfer,
-                onRequestMediaAttachment = onRequestMediaAttachment,
-                mediaDownloadFailed = state.mediaDownloadFailed,
-                safetyWarning = state.safetyWarning,
-                onDismissSafety = onDismissSafety,
-                onReactionClick = { emoji -> onReactionClick(message, emoji) },
-                onPollVote = onPollVote,
-                onRevealSpoiler = onRevealSpoiler,
-                onViewOnceOpened = onViewOnceOpened,
-                onInlineKeyboardClick = { msgId, data ->
-                    onInlineKeyboardClick(msgId, data)
-                },
-                onContactCardClick = onContactCardClick,
-                onSenderClick = onSenderClick,
-                showStatusIcon = false,
-                onStatusClick = onStatusClick,
-                secretChatId = state.secretChatId,
-                modifier = Modifier
-                    // 绘制阶段读：滑动位移 + 搜索高亮缩放（都不进组合）
-                    .graphicsLayer {
-                        translationX = displayedSwipeOffset.value
-                        scaleX = highlightScale
-                        scaleY = highlightScale
-                    }
-                    .pointerInput(message.id, state.selectionMode, gestureEligible) {
-                        if (gestureEligible && !state.selectionMode) {
-                            detectHorizontalDragGestures(
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    swipeFeedbackUsed.value = true
-                                    swipeOffsetPx.floatValue = MessageSwipeReplyPolicy.clampSwipeOffset(
-                                        swipeOffsetPx.floatValue + dragAmount,
-                                        maxSwipePx,
-                                    )
-                                    val crossed = shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)
-                                    if (crossed && !crossedReplyThreshold) {
-                                        com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.TextHandleMove)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = if (isOwn) Alignment.End else Alignment.Start
+                ) {
+                // 气泡拿到的 modifier 必须是**常量**（同一实例）：选中/搜索高亮是行内状态，
+                // 它们一变就重建 modifier 链，`MessageBubble`（冷组合 17 scope）必然重跑。
+                // 交互属性与这些视觉状态无关，用 remember 钉住身份；选中底色挪到下面的
+                // 装饰层（drawBehind）里按绘制阶段读。
+                val bubbleModifier = remember(
+                    message.id,
+                    selectionMode,
+                    gestureEligible,
+                    replyThresholdPx,
+                    maxSwipePx,
+                ) {
+                    Modifier
+                        .pointerInput(message.id, selectionMode, gestureEligible) {
+                            if (gestureEligible && !selectionMode) {
+                                detectHorizontalDragGestures(
+                                    onHorizontalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        swipeFeedbackUsed.value = true
+                                        swipeOffsetPx.floatValue = MessageSwipeReplyPolicy.clampSwipeOffset(
+                                            swipeOffsetPx.floatValue + dragAmount,
+                                            maxSwipePx,
+                                        )
+                                        val crossed = shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)
+                                        if (crossed && !crossedReplyThreshold) {
+                                            com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.TextHandleMove)
+                                        }
+                                        crossedReplyThreshold = crossed
+                                    },
+                                    onDragCancel = {
+                                        swipeOffsetPx.floatValue = 0f
+                                        crossedReplyThreshold = false
+                                    },
+                                    onDragEnd = {
+                                        if (shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)) {
+                                            com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.LongPress)
+                                            onReply(message)
+                                        }
+                                        swipeOffsetPx.floatValue = 0f
+                                        crossedReplyThreshold = false
                                     }
-                                    crossedReplyThreshold = crossed
-                                },
-                                onDragCancel = {
-                                    swipeOffsetPx.floatValue = 0f
-                                    crossedReplyThreshold = false
-                                },
-                                onDragEnd = {
-                                    if (shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)) {
-                                        com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.LongPress)
-                                        onReply(message)
-                                    }
-                                    swipeOffsetPx.floatValue = 0f
-                                    crossedReplyThreshold = false
+                                )
+                            }
+                        }
+                        .padding(vertical = MaodouDesign.Elevation.subtle)
+                        .semantics {
+                            customActions = buildList {
+                                if (gestureEligible) {
+                                    add(CustomAccessibilityAction(replyActionLabel) { onReply(message); true })
+                                    add(CustomAccessibilityAction(reactActionLabel) { onQuickReaction(message); true })
                                 }
+                                add(CustomAccessibilityAction(selectActionLabel) { onToggleSelection(message); true })
+                            }
+                        }
+                        .combinedClickable(
+                            onClick = { if (selectionMode) onToggleSelection(message) },
+                            onDoubleClick = if (gestureEligible && !selectionMode) {
+                                { onQuickReaction(message) }
+                            } else null,
+                            onLongClick = {
+                                if (selectionMode) onToggleSelection(message) else onLongPress(message)
+                            }
+                        )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // 绘制阶段读：滑动位移 + 搜索高亮缩放（都不进组合）
+                        .graphicsLayer {
+                            translationX = displayedSwipeOffset.value
+                            val scale = highlightScale.value
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                        .drawBehind {
+                            // 行级装饰层：选中 / 搜索高亮的底色。旧写法是 background(color)，
+                            // 颜色在组合期算出来，切一次选中态就要重建气泡 modifier 并重跑正文。
+                            val highlightAlpha = if (selectedDecoration.value) 0.20f else 0.16f * highlightProgress.value
+                            if (highlightAlpha > 0f) {
+                                drawRoundRect(
+                                    color = Primary.copy(alpha = highlightAlpha),
+                                // 与旧 `background(…, DesignShapes.pill)` 的 18dp 圆角逐像素对齐
+                                cornerRadius = CornerRadius(MaodouDesign.Radius.pill.toPx()),
+                                )
+                            }
+                        }
+                ) {
+                MessageBubble(
+                    message = message,
+                    isOwnMessage = isOwn,
+                    showAvatar = showAvatar && !isOwn,
+                    showSenderName = showSenderName && !isOwn,
+                    isGroupEdge = isGroupEdge,
+                    senderName = senderName,
+                    memberRole = memberRole,
+                    isGroupChat = isGroupChat,
+                    mentionedUserIds = message.meta.mentions,
+                    replyToPreview = replyToPreview,
+                    onImageClick = onImageClick,
+                    onVideoClick = onVideoClick,
+                    onReply = null,
+                    onReplyPreviewClick = onReplyPreviewClick,
+                    onBoundsMeasured = onBoundsMeasured,
+                    onFileClick = onFileClick,
+                    voiceTranscript = message.meta.voiceTranscript,
+                    isVoiceTranscribing = isVoiceTranscribing,
+                    onRequestVoiceTranscript = onRequestVoiceTranscript,
+                    onCopyVoiceTranscript = onCopyVoiceTranscript,
+                    translationText = message.meta.displayedTranslation(),
+                    isTranslating = isTranslating,
+                    isAiAssisted = message.meta.aiAssisted,
+                    currentUserId = currentUserId,
+                    fileTransferProgress = fileTransferProgress,
+                    fileTransferState = fileTransferState,
+                    fileTransferError = fileTransferError,
+                    onPauseFileTransfer = onPauseFileTransfer,
+                    onResumeFileTransfer = onResumeFileTransfer,
+                    onCancelFileTransfer = onCancelFileTransfer,
+                    onRequestMediaAttachment = onRequestMediaAttachment,
+                    mediaDownloadFailed = mediaDownloadFailed,
+                    safetyWarning = safetyWarning,
+                    onDismissSafety = onDismissSafety,
+                    onReactionClick = { emoji -> onReactionClick(message, emoji) },
+                    onPollVote = onPollVote,
+                    onRevealSpoiler = onRevealSpoiler,
+                    onViewOnceOpened = onViewOnceOpened,
+                    onInlineKeyboardClick = { msgId, data ->
+                        onInlineKeyboardClick(msgId, data)
+                    },
+                    onContactCardClick = onContactCardClick,
+                    onSenderClick = onSenderClick,
+                    showStatusIcon = false,
+                    onStatusClick = onStatusClick,
+                    secretChatId = secretChatId,
+                    modifier = bubbleModifier
+                )
+                }
+                    if (waitingForDevice && isOwn) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
+                            modifier = Modifier.padding(
+                                top = MaodouDesign.Spacing.xxs,
+                                end = MaodouDesign.Spacing.rowGutter,
+                            ).then(
+                                if (onWaitingDeviceClick != null) {
+                                    Modifier.clickable { onWaitingDeviceClick(message) }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
+                            )
+                            Text(
+                                text = stringResource(R.string.chat_send_waiting_device),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    .background(
-                        if (state.isSelected) Primary.copy(alpha = 0.20f)
-                        else Primary.copy(alpha = 0.16f * highlightProgress),
-                        MaodouDesign.DesignShapes.pill
+                    MessageActionRow(
+                        message = message,
+                        isOwnMessage = isOwn,
+                        isGroupChat = isGroupChat,
+                        groupReadCount = groupReadCount,
+                        onStatusClick = onStatusClick
                     )
-                    .padding(vertical = MaodouDesign.Elevation.subtle)
-                    .semantics {
-                        customActions = buildList {
-                            if (gestureEligible) {
-                                add(CustomAccessibilityAction(replyActionLabel) { onReply(message); true })
-                                add(CustomAccessibilityAction(reactActionLabel) { onQuickReaction(message); true })
-                            }
-                            add(CustomAccessibilityAction(selectActionLabel) { onToggleSelection(message); true })
-                        }
-                    }
-                    .combinedClickable(
-                        onClick = { if (state.selectionMode) onToggleSelection(message) },
-                        onDoubleClick = if (gestureEligible && !state.selectionMode) {
-                            { onQuickReaction(message) }
-                        } else null,
-                        onLongClick = {
-                            if (state.selectionMode) onToggleSelection(message) else onLongPress(message)
-                        }
-                    )
-            )
-                if (state.waitingForDevice && state.isOwn) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
-                        modifier = Modifier.padding(
-                            top = MaodouDesign.Spacing.xxs,
-                            end = MaodouDesign.Spacing.rowGutter,
-                        ).then(
-                            if (onWaitingDeviceClick != null) {
-                                Modifier.clickable { onWaitingDeviceClick(message) }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
-                        )
-                        Text(
-                            text = stringResource(R.string.chat_send_waiting_device),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
-                MessageActionRow(
-                    message = message,
-                    isOwnMessage = state.isOwn,
-                    isGroupChat = state.isGroupChat,
-                    groupReadCount = state.groupReadCount,
-                    onStatusClick = onStatusClick
-                )
             }
         }
-    }
-}
-
-/**
- * 左滑露出的回复图标。
- *
- * 进度（位移 → 0..1）和缩放都在 `graphicsLayer` / `drawBehind` 里从 `offsetPx` 现算：
- * 组合期一次都不读动画值，弹簧回弹的每一帧只重画这一小块，不重组整行。
- * 旧写法在组合期算 `replyProgress`、把 scale 目标喂给第二个 `animateFloatAsState`、
- * 还要读位移决定图标底色——30 帧回弹实测重组 78 次。
- */
-@Composable
-private fun SwipeReplyIndicator(
-    offsetPx: () -> Float,
-    thresholdPx: Float,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .size(MaodouDesign.Size.actionButton)
-            // 静止时 alpha=0 也常驻在组合里；别让读屏念一个看不见的回复按钮
-            // （气泡本身已有「回复」自定义无障碍动作）。
-            .semantics { hideFromAccessibility() }
-            .graphicsLayer {
-                val offset = offsetPx()
-                alpha = MessageSwipeReplyPolicy.replyProgress(offset, thresholdPx)
-                val scale = MessageSwipeReplyPolicy.replyIconScale(offset, thresholdPx)
-                scaleX = scale
-                scaleY = scale
-            }
-            .drawBehind {
-                val reached = abs(offsetPx()) >= thresholdPx
-                drawCircle(if (reached) Primary else Primary.copy(alpha = 0.55f))
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            Icons.AutoMirrored.Outlined.Reply,
-            contentDescription = label,
-            tint = Color.White,
-            modifier = Modifier.size(MaodouDesign.Size.iconSmall),
-        )
     }
 }
