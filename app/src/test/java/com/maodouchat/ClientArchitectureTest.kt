@@ -559,7 +559,9 @@ class ClientArchitectureTest {
         // 纯搬移 + 首字符闸门），上限同步收紧（两份 map 一起改）。
         // 2026-12-07：第 10 轮渲染——阅后即焚倒计时/表情回应改条件调用（501 → 498，
         // 少两个冷组合 scope），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 498,
+        // 2026-12-08：第 11 轮渲染——安全提示条 → BubbleSafetyBanner（纯搬移，条件调用，
+        // 普通消息成本不变；498 → 473），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 473,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 303,
@@ -878,7 +880,9 @@ class ClientArchitectureTest {
         // 纯搬移 + 首字符闸门），上限同步收紧（两份 map 一起改）。
         // 2026-12-07：第 10 轮渲染——阅后即焚倒计时/表情回应改条件调用（501 → 498，
         // 少两个冷组合 scope），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 498,
+        // 2026-12-08：第 11 轮渲染——安全提示条 → BubbleSafetyBanner（纯搬移，条件调用，
+        // 普通消息成本不变；498 → 473），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 473,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 303,

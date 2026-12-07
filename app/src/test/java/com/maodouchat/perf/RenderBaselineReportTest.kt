@@ -315,9 +315,10 @@ class RenderBaselineReportTest {
          * 聊天详情逐行滚动 20 行的实测 scope 进入上限。
          *
          * 2026-12-07 首次量定 650，第 10 轮条件调用后 600，第 11 轮拆掉行内
-         * `AnimatedVisibility`（每行 9 个内部 scope）后 500。
+         * `AnimatedVisibility`（每行 9 个内部 scope）后 500，无 URL 正文不再组合
+         * `LinkPreviewSlot` 后 480。
          */
-        const val CHAT_DETAIL_SCROLL_20_CAP = 500
+        const val CHAT_DETAIL_SCROLL_20_CAP = 480
 
         /** 输入每字符的实测重组上限（含 BasicTextField 内部 scope）。 */
         const val TYPING_PER_CHAR_CAP = 14.2

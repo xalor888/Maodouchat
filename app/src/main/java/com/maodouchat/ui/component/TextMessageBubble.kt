@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
+import com.maodouchat.domain.messaging.LinkPreviewPolicy
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatBubbleColor
@@ -320,14 +321,19 @@ internal fun TextBubble(
                 }
             }
 
-            LinkPreviewSlot(
-                messageContent = displayBody,
-                isOwnMessage = isOwnMessage,
-                secretChat = !secretChatId.isNullOrBlank(),
-                modifier = Modifier
-                    .padding(top = MaodouDesign.Spacing.xs)
-                    .widthIn(max = bubbleMaxWidth)
-            )
+            // 没有 URL 的消息不必为 LinkPreviewSlot 付一个冷组合 scope（它函数体第一段就是
+            // `url == null` 早退）。这里只做「一定没有候选 URL」的快速判定；真正的解析仍在
+            // 槽内按用户偏好 / 密聊开关重算，行为不变。
+            if (remember(displayBody) { hasLinkPreviewCandidate(displayBody) }) {
+                LinkPreviewSlot(
+                    messageContent = displayBody,
+                    isOwnMessage = isOwnMessage,
+                    secretChat = !secretChatId.isNullOrBlank(),
+                    modifier = Modifier
+                        .padding(top = MaodouDesign.Spacing.xs)
+                        .widthIn(max = bubbleMaxWidth)
+                )
+            }
 
             if (isTranslating || !translationText.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
@@ -352,52 +358,12 @@ internal fun TextBubble(
             }
 
             if (!safetyWarning.isNullOrBlank()) {
-                val dismissInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                val dismissPressed by dismissInteractionSource.collectIsPressedAsState()
-                val dismissScale by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (dismissPressed) 0.9f else 1f,
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 480f),
-                    label = "safetyDismissScale"
+                BubbleSafetyBanner(
+                    safetyWarning = safetyWarning,
+                    isOwnMessage = isOwnMessage,
+                    onDismissSafety = onDismissSafety,
+                    maxWidth = bubbleMaxWidth,
                 )
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .widthIn(max = bubbleMaxWidth)
-                        .clip(RoundedCornerShape(MaodouDesign.Radius.bubbleCard))
-                        .background(Error.copy(alpha = if (isOwnMessage) 0.18f else 0.10f))
-                        .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
-                    )
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        Text(
-                            text = safetyWarning,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
-                        )
-                        if (onDismissSafety != null) {
-                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
-                            Text(
-                                text = stringResource(R.string.chat_safety_dismiss),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .graphicsLayer { scaleX = dismissScale; scaleY = dismissScale }
-                                    .clickable(
-                                        interactionSource = dismissInteractionSource,
-                                        indication = androidx.compose.material3.ripple(),
-                                        onClick = onDismissSafety
-                                    )
-                            )
-                        }
-                    }
-                }
             }
 
             // @ 提示（"@我"）
@@ -496,3 +462,12 @@ internal fun TextBubble(
         if (message.reactions.isNotEmpty()) ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)
     }
 }
+
+/**
+ * 正文里是否可能存在链接预览。
+ *
+ * 与 [LinkPreviewSlot] 函数体里的 `url == null` 早退同一口径（同一份 [LinkPreviewPolicy.firstHttpUrl]），
+ * 用来把整个槽的调用变成条件调用——没有 URL 的消息不必为它付一个冷组合 scope。
+ */
+internal fun hasLinkPreviewCandidate(body: String): Boolean =
+    LinkPreviewPolicy.firstHttpUrl(body) != null

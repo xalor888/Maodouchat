@@ -25,6 +25,7 @@ import com.maodouchat.ui.screen.chatdetail.NoMessageSelection
 import com.maodouchat.ui.screen.chatdetail.ChatMessageRow
 import com.maodouchat.ui.theme.MotionSettings
 import org.junit.AfterClass
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,12 +41,13 @@ import org.robolectric.annotation.Config
  * | 层 | scope |
  * |---|---|
  * | 裸 Text | 4 |
- * | MessageBubble | 15 |
- * | ChatMessageRow | 16 |
- * | ChatDetailTimelineItem（含 LazyColumn 容器） | 34 |
+ * | MessageBubble | 14 |
+ * | ChatMessageRow | 15 |
+ * | ChatDetailTimelineItem（含 LazyColumn 容器） | 33 |
  *
  * 第 11 轮把行内 `AnimatedVisibility`（6 个内部 scope + 3 个 `Transition.animateTo`）
- * 换成两条 `Animatable`（值只在绘制/测量阶段读）后：46 → 34（行本体）、55 → 34（整行）。
+ * 换成两条 `Animatable`（值只在绘制/测量阶段读）后：21 → 16（行本体）、55 → 34（整行）；
+ * 再把无 URL 正文的 `LinkPreviewSlot` 改成条件调用：16 → 15、34 → 33。
  *
  * 只允许往下走。加一层包装/加一个动画都要在这里显式买单。
  */
@@ -215,11 +217,41 @@ class ChatDetailRowCompositionBudgetTest {
         assertTrue("ChatDetailTimelineItem 冷组合 $enters 超出上限 $TIMELINE_ITEM_CAP", enters <= TIMELINE_ITEM_CAP)
     }
 
+    /**
+     * 第 11 轮：`LinkPreviewSlot` 改成条件调用后，判定口径必须与槽内的 `url == null` 早退一致。
+     *
+     * 槽的第一段逻辑就是 `firstHttpUrl(body) == null → return`，所以「没有候选 URL」时
+     * 跳过调用不改变任何可见行为；有 URL 时仍然照常组合（预览功能不丢）。
+     */
+    @Test
+    fun linkPreviewCandidatePredicateMatchesSlotBehaviour() {
+        assertTrue(
+            "有 URL 的正文必须判定为「可能有预览」",
+            com.maodouchat.ui.component.hasLinkPreviewCandidate("看这个 https://example.com/page 页面"),
+        )
+        assertTrue(
+            "www. 开头的正文也必须判定为「可能有预览」",
+            com.maodouchat.ui.component.hasLinkPreviewCandidate("看这个 www.example.com/page"),
+        )
+        assertFalse(
+            "没有 URL 的正文不该组合预览槽",
+            com.maodouchat.ui.component.hasLinkPreviewCandidate("这条消息里没有任何链接，只是一段普通正文。"),
+        )
+        assertFalse(
+            "URL 只出现在加密 meta 里时不该组合预览槽（槽内 firstHttpUrl 同样会剥掉 meta）",
+            com.maodouchat.ui.component.hasLinkPreviewCandidate(
+                "看这个页面<meta>{\"u\":\"https://example.com/page\"}</meta>"
+            ),
+        )
+    }
+
     companion object {
         const val BARE_TEXT_CAP = 4
-        const val BUBBLE_CAP = 15
-        const val MESSAGE_ROW_CAP = 16
-        const val TIMELINE_ITEM_CAP = 34
+
+        /** 第 11 轮：正文无 URL 时不再组合 `LinkPreviewSlot`，15 → 14。 */
+        const val BUBBLE_CAP = 14
+        const val MESSAGE_ROW_CAP = 15
+        const val TIMELINE_ITEM_CAP = 33
 
         @JvmStatic
         @AfterClass
