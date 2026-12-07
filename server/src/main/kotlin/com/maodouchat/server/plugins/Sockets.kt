@@ -78,7 +78,8 @@ fun Application.configureSockets(
     routing {
         webSocket("/ws") {
             // JWT 只从 Authorization header 读取 — 绝不接受 query parameter（会泄漏到 access log / Referer）
-            val token = call.request.headers[HttpHeaders.Authorization]
+            val rawAuthorization = call.request.headers[HttpHeaders.Authorization]
+            val token = rawAuthorization
                 ?.trim()
                 ?.takeIf { it.startsWith("Bearer ", ignoreCase = true) }
                 ?.substringAfter(' ')
@@ -89,7 +90,11 @@ fun Application.configureSockets(
                 return@webSocket
             }
 
-            val decodedJwt = JwtConfig.verifyToken(token)
+            // 限流插件（Plugins 阶段）为了按用户分桶已经验过这个 header：命中缓存时只做一次
+            // HMAC，未命中（限流跳过的装配、畸形头）才真正验签。失败/篡改不进缓存。
+            // 限流插件（Plugins 阶段）为了按用户分桶已经验过这个 header：命中缓存时只做一次
+            // HMAC，未命中（限流跳过的装配、畸形头）才真正验签。失败/篡改不进缓存。
+            val decodedJwt = call.verifyAccessTokenOnce(rawAuthorization, token)
             if (decodedJwt == null) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "未认证"))
                 return@webSocket
