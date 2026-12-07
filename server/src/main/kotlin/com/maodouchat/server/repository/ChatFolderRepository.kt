@@ -15,7 +15,8 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
 class ChatFolderRepository {
 
@@ -24,7 +25,7 @@ class ChatFolderRepository {
     // 文件夹名空白折叠：每次同步都在重新编译，提到类级复用。
     private val whitespaceCollapseRegex = Regex("\\s+")
 
-    fun getFolders(userId: String): ChatFoldersSyncResponse = transaction {
+    suspend fun getFolders(userId: String): ChatFoldersSyncResponse = newSuspendedTransaction(Dispatchers.IO) {
         loadFoldersInTransaction(userId)
     }
 
@@ -53,10 +54,10 @@ class ChatFolderRepository {
     /**
      * 全量替换当前用户的云端文件夹（客户端本地为权威合并后推送）。
      */
-    fun replaceFolders(userId: String, request: ChatFoldersSyncRequest): ChatFoldersSyncResponse = transaction {
+    suspend fun replaceFolders(userId: String, request: ChatFoldersSyncRequest): ChatFoldersSyncResponse = newSuspendedTransaction(Dispatchers.IO) {
         val owner = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-            ?: return@transaction ChatFoldersSyncResponse(emptyList(), 0L)
-        if (owner[Users.deletedAt] != null) return@transaction ChatFoldersSyncResponse(emptyList(), 0L)
+            ?: return@newSuspendedTransaction ChatFoldersSyncResponse(emptyList(), 0L)
+        if (owner[Users.deletedAt] != null) return@newSuspendedTransaction ChatFoldersSyncResponse(emptyList(), 0L)
         val now = System.currentTimeMillis()
         val normalizedInput = request.folders
             .asSequence()
