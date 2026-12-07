@@ -623,6 +623,7 @@
     <string name="chat_edit">Edit</string>
     <string name="chat_revoke">Unsend</string>
     <string name="chat_revoke_with_limit" tools:ignore="PluralsCandidate">Unsend (%1$d min left)</string>
+    <string name="chat_revoke_remaining" tools:ignore="PluralsCandidate">%1$d min left</string>
     <string name="chat_report">Report</string>
     <string name="chat_loading">Loading</string>
     <string name="chat_no_read_receipts">No read receipts yet</string>

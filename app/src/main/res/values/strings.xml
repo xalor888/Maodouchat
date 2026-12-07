@@ -608,6 +608,7 @@
     <string name="chat_edit">编辑</string>
     <string name="chat_revoke">撤回</string>
     <string name="chat_revoke_with_limit">撤回（剩余 %1$d 分钟）</string>
+    <string name="chat_revoke_remaining">剩余 %1$d 分钟</string>
     <string name="chat_report">举报</string>
     <string name="chat_loading">正在加载</string>
     <string name="chat_no_read_receipts">暂无已读记录</string>

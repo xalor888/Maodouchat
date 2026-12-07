@@ -127,15 +127,18 @@ internal fun ChatDetailMessageManageActions(
         ) { Text(stringResource(R.string.chat_edit), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     if (MessageActionAvailabilityPolicy.canRevoke(isOwn, withinEditWindow, message.type)) {
-        // 1.152：撤回倒计时（5 分钟窗口，向上取整分钟）
+        // 1.152：撤回倒计时（5 分钟窗口，向上取整分钟）。
+        // 第 15 轮：剩余分钟从主标题移到 13sp 副标题，对齐 TG ActionBarMenuSubItem 的 subtext。
         val revokeRemainingMin = MessageEditWindowPolicy.remainingMinutes(System.currentTimeMillis(), message.timestamp)
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.chat_revoke),
+            subtitle = stringResource(R.string.chat_revoke_remaining, revokeRemainingMin),
+            color = LocalChatPalette.current.unreadRed,
             onClick = {
                 onMessageToRevoke(message)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(stringResource(R.string.chat_revoke_with_limit, revokeRemainingMin), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
+        )
     }
     if (MessageActionAvailabilityPolicy.canReport(isOwn, message.type)) {
         TextButton(
