@@ -49,6 +49,12 @@ internal class RecompositionCounter : AutoCloseable {
     private var registrationHandle: CompositionObserverHandle? = null
     private val compositionHandles = mutableListOf<CompositionObserverHandle>()
 
+    /**
+     * 只统计这些 scope（默认全部）。用于「场景里还有别的会重组的节点（LazyColumn 新行）
+     * 时，单独量某个探针节点的重组」——例如把探针 scope 用 `currentRecomposeScope` 捕获。
+     */
+    var scopeFilter: ((RecomposeScope) -> Boolean)? = null
+
     /** 重新进入的 `RecomposeScope` 次数（= 实际重跑的 composable 数量）。 */
     val scopeEnters: Int get() = enterCount.get()
 
@@ -64,6 +70,7 @@ internal class RecompositionCounter : AutoCloseable {
         }
 
         override fun onScopeEnter(scope: RecomposeScope) {
+            if (scopeFilter?.invoke(scope) == false) return
             enterCount.incrementAndGet()
         }
 
@@ -74,6 +81,7 @@ internal class RecompositionCounter : AutoCloseable {
         override fun onEndComposition(composition: ObservableComposition) = Unit
 
         override fun onScopeInvalidated(scope: RecomposeScope, value: Any?) {
+            if (scopeFilter?.invoke(scope) == false) return
             invalidateCount.incrementAndGet()
         }
 
