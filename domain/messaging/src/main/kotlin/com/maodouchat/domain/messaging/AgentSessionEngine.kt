@@ -16,6 +16,10 @@ import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 // 轮次执行器：消息装配走 AgentTurnMessages，文本直连走 AgentTextCompletion。
 class AgentSessionEngine(
@@ -40,6 +44,8 @@ class AgentSessionEngine(
         }
         var rounds = 0
         while (rounds < AgentToolPolicy.MAX_TOOL_ROUNDS) {
+            // 停止后不要再发起新一轮模型调用。
+            currentCoroutineContext().ensureActive()
             rounds++
             when (
                 val result = complete(
@@ -97,6 +103,8 @@ class AgentSessionEngine(
                                 return@flow
                             }
                             Approval.ALLOW -> {
+                                // 停止后不再启动新的副作用工具。
+                                currentCoroutineContext().ensureActive()
                                 if (call.name == AgentToolHostPolicy.REWRITE_TOOL_NAME) {
                                     val rewritten = AgentTextCompletion.rewriteViaModel(provider, args, complete)
                                     working += AgentChatMessage(
@@ -108,7 +116,10 @@ class AgentSessionEngine(
                                     emit(AgentTurnEvent.ToolFinished(call.name, rewritten))
                                 } else {
                                     emit(AgentTurnEvent.ToolStarted(call.name))
-                                    val toolResult = executeTool(call.name, call.argumentsJson)
+                                    // 已经开始执行的工具必须跑完：半途中断会让“消息发没发出去”变成未知状态。
+                                    val toolResult = withContext(NonCancellable) {
+                                        executeTool(call.name, call.argumentsJson)
+                                    }
                                     working += AgentChatMessage(
                                         role = "tool",
                                         content = toolResult,
