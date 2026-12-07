@@ -156,6 +156,8 @@ object MaodouDesign {
         val settingsLeadingIconSize: Dp = 24.dp
 
         val iconSmall: Dp = 16.dp
+        /** 2dp 流式光标竖条宽：AI 流式气泡末尾的闪烁光标（draw 阶段按 caret 矩形画）。 */
+        val streamingCursorWidth: Dp = 2.dp
         /** 18dp 图标：搜索框内前导图标、区块标题图标。来源：chatlist 6 个文件。 */
         val iconDense: Dp = 18.dp
         val iconCompact: Dp = 20.dp

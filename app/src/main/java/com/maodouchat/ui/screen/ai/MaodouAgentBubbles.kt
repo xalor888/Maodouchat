@@ -32,16 +32,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
@@ -179,7 +182,10 @@ internal fun AgentStreamingBubble(text: String) {
             modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
         ) {
             // 流式光标：末尾跟一个闪烁的竖条，明确「还在写」而不是「卡住了」。
-            val cursorAlpha by rememberInfiniteTransition(label = "streamCursor").animateFloat(
+            // 改前把 alpha 拼进 AnnotatedString 的 SpanStyle：每帧（600ms 往复，60fps）都会
+            // 重建整段文本并重新排版。现在文本是纯 String，光标在 draw 阶段按 caret 矩形画，
+            // 动画值只在 draw lambda 里读——每帧只重画，不重组、不重排。
+            val cursorAlpha = rememberInfiniteTransition(label = "streamCursor").animateFloat(
                 initialValue = 0.15f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -189,17 +195,24 @@ internal fun AgentStreamingBubble(text: String) {
                 label = "streamCursorAlpha"
             )
             val body = MaterialTheme.colorScheme.onSurface
+            var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
                 Text(
-                    text = buildAnnotatedString {
-                        append(text)
-                        withStyle(SpanStyle(color = body.copy(alpha = cursorAlpha))) {
-                            append(StreamingCursor)
-                        }
-                    },
+                    text = text,
                     style = MaterialTheme.typography.bodyMedium,
                     color = body,
-                    lineHeight = 22.sp
+                    lineHeight = 22.sp,
+                    onTextLayout = { textLayout = it },
+                    modifier = Modifier.drawWithContent {
+                        drawContent()
+                        val layout = textLayout ?: return@drawWithContent
+                        val caret = layout.getCursorRect(text.length)
+                        drawRect(
+                            color = body.copy(alpha = cursorAlpha.value),
+                            topLeft = caret.topLeft,
+                            size = Size(MaodouDesign.Size.streamingCursorWidth.toPx(), caret.height)
+                        )
+                    }
                 )
             }
         }
@@ -252,12 +265,3 @@ internal fun AgentThinkingIndicator() {
         }
     }
 }
-
-/**
- * 流式输出的尾巴光标。
- *
- * 之前流式气泡只是纯文本，网络卡顿时与「已完成但内容很短」不可区分。这里用一个静态
- * `▍` 字符做视觉锚点：不额外起动画（每帧重组的成本在长回答上很明显），靠文本本身
- * 表达「后面还会继续」。
- */
-private const val StreamingCursor = "▍"
