@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.ai
 
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,9 @@ import com.maodouchat.R
 import com.maodouchat.ai.agent.LocalAiProviderStore
 import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.domain.messaging.AgentSession
+import com.maodouchat.domain.messaging.AgentSessionRecency
 import com.maodouchat.domain.messaging.AgentSessionSearch
+import com.maodouchat.domain.messaging.AgentSessionTitlePolicy
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +63,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun AgentSessionSheet(
     onDismiss: () -> Unit,
-    onSelect: (String) -> Unit,
+    onSelect: (String) -> Boolean,
     onNewSession: () -> Unit,
     onRename: (String, String) -> Boolean,
     onDelete: (String) -> Boolean
@@ -72,6 +75,9 @@ internal fun AgentSessionSheet(
     var renaming by remember { mutableStateOf<AgentSession?>(null) }
     var deleting by remember { mutableStateOf<AgentSession?>(null) }
     val currentId = MaodouAgentService.currentSessionId.value
+    val defaultTitle = stringResource(R.string.agent_new_session)
+    val justNowLabel = stringResource(R.string.ai_session_time_just_now)
+    val busyMessage = stringResource(R.string.ai_session_busy)
 
     LaunchedEffect(revision) {
         rows = withContext(Dispatchers.IO) { LocalAiProviderStore.loadSessions(context) }
@@ -130,10 +136,19 @@ internal fun AgentSessionSheet(
                     items(filtered, key = { it.id }) { session ->
                         AgentSessionRow(
                             session = session,
+                            title = if (AgentSessionTitlePolicy.isDefaultTitle(session.title)) {
+                                defaultTitle
+                            } else {
+                                session.title
+                            },
+                            timeLabel = relativeTime(session.updatedAt, justNowLabel),
                             current = session.id == currentId,
                             onSelect = {
-                                onSelect(session.id)
-                                onDismiss()
+                                if (onSelect(session.id)) {
+                                    onDismiss()
+                                } else {
+                                    Toast.makeText(context, busyMessage, Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onRename = { renaming = session },
                             onDelete = { deleting = session }
@@ -169,6 +184,8 @@ internal fun AgentSessionSheet(
                         if (onDelete(session.id)) {
                             deleting = null
                             revision++
+                        } else {
+                            Toast.makeText(context, busyMessage, Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) {
@@ -206,6 +223,8 @@ private fun EmptyHint(text: String) {
 @Composable
 private fun AgentSessionRow(
     session: AgentSession,
+    title: String,
+    timeLabel: String,
     current: Boolean,
     onSelect: () -> Unit,
     onRename: () -> Unit,
@@ -222,7 +241,7 @@ private fun AgentSessionRow(
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = session.title,
+                    text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (current) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
@@ -248,7 +267,7 @@ private fun AgentSessionRow(
             )
         }
         Text(
-            text = relativeTime(session.updatedAt),
+            text = timeLabel,
             style = MaterialTheme.typography.labelSmall,
             color = LocalChatPalette.current.textHint,
             modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.xs)
@@ -298,8 +317,9 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (Str
     )
 }
 
-private fun relativeTime(timestamp: Long): String {
+private fun relativeTime(timestamp: Long, justNowLabel: String): String {
     if (timestamp <= 0L) return ""
+    if (AgentSessionRecency.isJustNow(timestamp, System.currentTimeMillis())) return justNowLabel
     return DateUtils.getRelativeTimeSpanString(
         timestamp,
         System.currentTimeMillis(),

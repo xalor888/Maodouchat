@@ -1871,6 +1871,8 @@
     <string name="ai_session_list_empty">No chat history yet</string>
     <string name="ai_session_no_messages">No messages yet</string>
     <string name="ai_session_current">Current</string>
+    <string name="ai_session_time_just_now">Just now</string>
+    <string name="ai_session_busy">Wait for the current reply before switching or deleting chats</string>
     <string name="ai_session_rename">Rename</string>
     <string name="ai_session_rename_title">Rename chat</string>
     <string name="ai_session_rename_hint">Chat name</string>

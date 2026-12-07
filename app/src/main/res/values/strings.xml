@@ -1849,6 +1849,8 @@
     <string name="ai_session_list_empty">还没有历史会话</string>
     <string name="ai_session_no_messages">暂无消息</string>
     <string name="ai_session_current">当前</string>
+    <string name="ai_session_time_just_now">刚刚</string>
+    <string name="ai_session_busy">正在生成回复，稍后再切换或删除会话</string>
     <string name="ai_session_rename">重命名</string>
     <string name="ai_session_rename_title">重命名会话</string>
     <string name="ai_session_rename_hint">会话名称</string>
