@@ -10,7 +10,6 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import kotlinx.serialization.SerializationException
 import org.slf4j.LoggerFactory
-import java.util.UUID
 
 /** Header names never written to logs in plaintext (compared case-insensitively). */
 private val SENSITIVE_HEADERS = setOf(
@@ -30,9 +29,6 @@ private fun ApplicationCall.redactedHeaders(): Map<String, String> =
         val safe = if (name.lowercase() in SENSITIVE_HEADERS) "<redacted>" else values.joinToString(",")
         name to safe
     }
-
-/** Short correlation id included in 500 responses so ops can match a client report to a log line. */
-private fun newRequestId(): String = UUID.randomUUID().toString().take(8)
 
 fun Application.configureStatusPages() {
     val logger = LoggerFactory.getLogger("StatusPages")
@@ -55,7 +51,7 @@ fun Application.configureStatusPages() {
                 logger.warn("Database constraint violation: {}", cause.message)
                 call.respond(HttpStatusCode.Conflict, ErrorResponse("数据冲突"))
             } else {
-                val requestId = newRequestId()
+                val requestId = call.correlationId()
                 logger.error("Database error [reqId={}] {} {} headers={}", requestId, call.request.httpMethod.value, call.request.path(), call.redactedHeaders(), cause)
                 val error = if (isProduction) "服务器内部错误" else "服务器内部错误: ${cause.message?.take(200)}"
                 call.respond(
@@ -70,7 +66,7 @@ fun Application.configureStatusPages() {
             call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
         }
         exception<Throwable> { call, cause ->
-            val requestId = newRequestId()
+            val requestId = call.correlationId()
             logger.error(
                 "Unhandled server error [reqId={}] {} {} headers={}",
                 requestId,

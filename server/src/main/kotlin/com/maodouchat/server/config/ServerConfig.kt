@@ -109,6 +109,10 @@ object ServerConfig {
     val authRateLimitPerMinute: Int get() = env("AUTH_RATE_LIMIT_PER_MINUTE", "10").toIntOrNull()?.coerceIn(3, 100) ?: 10
     /** AI endpoint rate limit: requests per minute per user. */
     val aiRateLimitPerMinute: Int get() = env("AI_RATE_LIMIT_PER_MINUTE", "20").toIntOrNull()?.coerceIn(5, 200) ?: 20
+    /** 请求级观测：慢请求告警阈值（毫秒，默认 1000；<=0 关闭慢请求告警）。 */
+    val requestSlowMs: Int get() = env("REQUEST_SLOW_MS", "1000").toIntOrNull() ?: 1000
+    /** 请求级观测：是否记录逐请求结构化日志（默认开启；健康检查与静态资源默认不记）。 */
+    val requestLogEnabled: Boolean get() = env("REQUEST_LOG_ENABLED", "true").toBooleanStrictOrNull() ?: true
 
     /** CORS allowed origins (comma-separated). Empty means same-origin only. */
     val corsOrigins: List<String> get() = env("CORS_ORIGINS", "")

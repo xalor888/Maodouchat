@@ -57,6 +57,8 @@ fun Application.configureRouting(
     }
     attributes.put(RoutingInstalledKey, Unit)
     attributes.put(RoutingPushServiceKey, pushService)
+    // 请求级可观测性：trace id + 结构化访问日志 + 慢请求告警。
+    configureRequestObservability()
     val services = buildRoutingServiceAssembly(
         postRepo = postRepo,
         messagingV2Repository = messagingV2Repository,
