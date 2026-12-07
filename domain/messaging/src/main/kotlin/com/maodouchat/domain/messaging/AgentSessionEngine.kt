@@ -16,6 +16,11 @@ import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeout
 
 // 轮次执行器：消息装配走 AgentTurnMessages，文本直连走 AgentTextCompletion。
 class AgentSessionEngine(
@@ -67,7 +72,9 @@ class AgentSessionEngine(
                         content = result.content,
                         toolCalls = result.calls
                     )
-                    for (call in result.calls) {
+                    var index = 0
+                    while (index < result.calls.size) {
+                        val call = result.calls[index]
                         val spec = AgentToolPolicy.toolByName(call.name)
                         if (spec == null) {
                             working += AgentChatMessage(
@@ -76,6 +83,7 @@ class AgentSessionEngine(
                                 toolCallId = call.id,
                                 toolName = call.name
                             )
+                            index++
                             continue
                         }
                         val args = AgentToolArgs.parseArgs(call.argumentsJson)
@@ -87,6 +95,7 @@ class AgentSessionEngine(
                                     toolCallId = call.id,
                                     toolName = call.name
                                 )
+                                index++
                             }
                             Approval.NEED_USER -> {
                                 emit(
@@ -106,16 +115,37 @@ class AgentSessionEngine(
                                         toolName = call.name
                                     )
                                     emit(AgentTurnEvent.ToolFinished(call.name, rewritten))
+                                    index++
                                 } else {
-                                    emit(AgentTurnEvent.ToolStarted(call.name))
-                                    val toolResult = executeTool(call.name, call.argumentsJson)
-                                    working += AgentChatMessage(
-                                        role = "tool",
-                                        content = toolResult,
-                                        toolCallId = call.id,
-                                        toolName = call.name
-                                    )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult))
+                                    // 连续的一段只读工具并发执行：它们互不依赖，串行只是白白等。
+                                    // 结果仍按模型给的顺序写回历史，事件也按原序发出，不串位。
+                                    val batch = mutableListOf<AgentToolCall>()
+                                    var next = index
+                                    while (next < result.calls.size) {
+                                        val candidate = result.calls[next]
+                                        if (candidate.name == AgentToolHostPolicy.REWRITE_TOOL_NAME) break
+                                        if (AgentToolPolicy.toolByName(candidate.name) == null) break
+                                        val candidateArgs = AgentToolArgs.parseArgs(candidate.argumentsJson)
+                                        if (AgentToolPolicy.approvalFor(candidate.name, candidateArgs) != Approval.ALLOW) break
+                                        batch += candidate
+                                        next++
+                                    }
+                                    batch.forEach { emit(AgentTurnEvent.ToolStarted(it.name)) }
+                                    val results = coroutineScope {
+                                        batch.map { batched ->
+                                            async { batched to runToolWithTimeout(batched) }
+                                        }.awaitAll()
+                                    }
+                                    results.forEach { (batched, toolResult) ->
+                                        working += AgentChatMessage(
+                                            role = "tool",
+                                            content = toolResult,
+                                            toolCallId = batched.id,
+                                            toolName = batched.name
+                                        )
+                                        emit(AgentTurnEvent.ToolFinished(batched.name, toolResult))
+                                    }
+                                    index = next
                                 }
                             }
                         }
@@ -124,5 +154,15 @@ class AgentSessionEngine(
             }
         }
         emit(AgentTurnEvent.Failed(AgentTurnMessagePolicy.TOO_MANY_ROUNDS))
+    }
+
+    /** 单个工具带超时执行：超时按普通工具结果回填，挂在原 call id 上，历史链不断。 */
+    private suspend fun runToolWithTimeout(call: AgentToolCall): String {
+        val millis = AgentToolTimeoutPolicy.timeoutMillis(call.name)
+        return try {
+            withTimeout(millis) { executeTool(call.name, call.argumentsJson) }
+        } catch (timeout: TimeoutCancellationException) {
+            AgentToolTimeoutPolicy.timeoutResult(call.name, millis)
+        }
     }
 }
