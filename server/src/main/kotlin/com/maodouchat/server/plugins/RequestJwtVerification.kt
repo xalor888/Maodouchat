@@ -5,6 +5,7 @@ import com.maodouchat.server.auth.JwtConfig
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
 import io.ktor.util.AttributeKey
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 每请求验签结果复用。
@@ -25,6 +26,22 @@ internal class VerifiedAccessToken(
     val decoded: DecodedJWT,
 )
 
+/**
+ * `parseAuthorizationHeader` 的调用次数（只统计 access provider 的兜底路径）。
+ *
+ * 与 [com.maodouchat.server.auth.JwtSignatureVerifications] 同样的用途：把「同一请求不重复
+ * 解析 Authorization」变成可断言的计数，而不是只靠 JFR 采样。
+ */
+internal object AuthorizationHeaderParses {
+    private val total = AtomicLong()
+
+    internal fun record() {
+        total.incrementAndGet()
+    }
+
+    fun count(): Long = total.get()
+}
+
 /** 限流器入口：验一次签名并记在 call 上，同请求内后续调用直接命中。 */
 internal fun ApplicationCall.verifyAccessTokenOnce(rawHeader: String, token: String): DecodedJWT? {
     attributes.getOrNull(verifiedAccessTokenKey)?.let { cached ->
@@ -36,10 +53,9 @@ internal fun ApplicationCall.verifyAccessTokenOnce(rawHeader: String, token: Str
 }
 
 /** 认证插件入口：只读复用，不在这里验签（未命中时由调用方走原生 JWT provider）。 */
-internal fun ApplicationCall.cachedVerifiedAccessToken(rawHeader: String): DecodedJWT? =
+internal fun ApplicationCall.cachedVerifiedAccessToken(rawHeader: String): VerifiedAccessToken? =
     attributes.getOrNull(verifiedAccessTokenKey)
         ?.takeIf { it.rawHeader == rawHeader }
-        ?.decoded
 
 /** 当前请求的原始 Authorization 头（与 Ktor 解析用的是同一个取值口径）。 */
 internal fun ApplicationCall.authorizationHeaderOrNull(): String? =

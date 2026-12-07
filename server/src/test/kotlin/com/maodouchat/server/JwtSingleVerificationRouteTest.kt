@@ -9,6 +9,7 @@ import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.db.serverTransaction
+import com.maodouchat.server.plugins.AuthorizationHeaderParses
 import com.maodouchat.server.plugins.configureAuthentication
 import com.maodouchat.server.plugins.configureRateLimit
 import com.maodouchat.server.plugins.configureSerialization
@@ -70,6 +71,42 @@ class JwtSingleVerificationRouteTest {
             1L,
             JwtSignatureVerifications.count() - before,
             "限流器验过的签必须被 authenticate 复用：同一请求只允许一次 HMAC",
+        )
+    }
+
+    @Test
+    fun `authenticated api request parses the Authorization header only once`() = testApplication {
+        lateinit var tokens: Tokens
+        application { tokens = moduleUnderTest() }
+        startApplication()
+
+        val before = AuthorizationHeaderParses.count()
+        val response = client.get("/api/ping") {
+            header(HttpHeaders.Authorization, "Bearer ${tokens.user}")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(
+            0L,
+            AuthorizationHeaderParses.count() - before,
+            "限流器已按 Bearer+token68 口径解析过头，authenticate 不得再跑 parseAuthorizationHeader",
+        )
+    }
+
+    @Test
+    fun `routes outside the rate-limit intercept still parse the header exactly once`() = testApplication {
+        lateinit var tokens: Tokens
+        application { tokens = moduleUnderTest() }
+        startApplication()
+
+        val before = AuthorizationHeaderParses.count()
+        val response = client.get("/ping") {
+            header(HttpHeaders.Authorization, "Bearer ${tokens.user}")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(
+            1L,
+            AuthorizationHeaderParses.count() - before,
+            "没有限流缓存兜底时必须自己解析一次（且只有一次）",
         )
     }
 
@@ -175,6 +212,10 @@ class JwtSingleVerificationRouteTest {
         routing {
             authenticate("auth-jwt") {
                 get("/api/ping") { call.respondText("ok") }
+            }
+            // 非 /api 前缀：限流拦截会跳过，用来钉住 provider 的兜底解析路径。
+            authenticate("auth-jwt") {
+                get("/ping") { call.respondText("ok") }
             }
             authenticate("auth-jwt", "admin-jwt") {
                 get("/api/ping-multi") { call.respondText("ok") }

@@ -36,6 +36,22 @@ class RoutingAuthHelpersFuzzTest {
     }
 
     @Test
+    fun `bearer token accepts exactly the token68 charset`() {
+        // 与 Ktor parseAuthorizationHeader 的 Single 判定对齐：JWT 用到的 base64url 字符、
+        // 以及 token68 允许的 + / ~ . 和尾部 '=' 都要放行。
+        assertEquals("a-b_c.d~e+f/g", "Bearer a-b_c.d~e+f/g".bearerTokenOrNull())
+        assertEquals("abc=", "Bearer abc=".bearerTokenOrNull())
+        // '=' 只能做尾部填充。
+        assertNull("Bearer ab=c".bearerTokenOrNull())
+        // 非 token68 字符（Ktor 会解析成 Parameterized，最终 401）在这里就判无效，
+        // 这样「跳过第二次解析」不会把畸形头放进来。
+        assertNull("Bearer a@b".bearerTokenOrNull())
+        assertNull("Bearer a,b".bearerTokenOrNull())
+        assertNull("Bearer a\\b".bearerTokenOrNull())
+        assertNull("Bearer 中文".bearerTokenOrNull())
+    }
+
+    @Test
     fun `email domain blocklist matches normalized domain`() {
         val blocklist = setOf("example.com", "spam.test")
         assertTrue(isRegistrationEmailDomainBlocked("A@Example.COM", blocklist))

@@ -2,7 +2,6 @@ package com.maodouchat.server.plugins
 
 import com.auth0.jwt.exceptions.JWTVerificationException
 import com.maodouchat.server.auth.JwtConfig
-import io.ktor.http.HttpHeaders
 import io.ktor.http.auth.HttpAuthHeader
 import io.ktor.http.auth.parseAuthorizationHeader
 import io.ktor.server.application.ApplicationCall
@@ -34,18 +33,20 @@ internal class ReusingJwtAuthenticationProvider(
 
     override suspend fun onAuthenticate(context: AuthenticationContext) {
         val call = context.call
-        val header = parseAuthHeaderOrNull(call)
-        if (header == null) {
+        // 只取一次头：下面的复用判定与兜底解析都用同一个原文。
+        val rawHeader = call.authorizationHeaderOrNull()
+        if (rawHeader == null) {
             challenge(context, AuthenticationFailedCause.NoCredentials)
             return
         }
         val principal = try {
-            val cached = call.authorizationHeaderOrNull()
-                ?.let { call.cachedVerifiedAccessToken(it) }
+            // 限流器已按 Bearer + token68 口径解析并验签：这里不再走 parseAuthorizationHeader
+            // （它的 token68 正则逐字符回调，在 JFR 里占 7%）。
+            val cached = call.cachedVerifiedAccessToken(rawHeader)
             if (cached != null) {
-                validateCredential(call, JWTCredential(cached))
+                validateCredential(call, JWTCredential(cached.decoded))
             } else {
-                verifyAndValidate(call, header)
+                verifyAndValidate(call, rawHeader)
             }
         } catch (cancel: CancellationException) {
             throw cancel
@@ -61,8 +62,9 @@ internal class ReusingJwtAuthenticationProvider(
     }
 
     /** 与 Ktor 2.3.7 `JWTUtilsKt.verifyAndValidate` 同口径：Single + Bearer 才取 blob。 */
-    private suspend fun verifyAndValidate(call: ApplicationCall, header: HttpAuthHeader): Principal? {
-        val token = (header as? HttpAuthHeader.Single)
+    private suspend fun verifyAndValidate(call: ApplicationCall, rawHeader: String): Principal? {
+        val token = parseAuthHeaderOrNull(rawHeader)
+            ?.let { it as? HttpAuthHeader.Single }
             ?.takeIf { it.authScheme.equals("Bearer", ignoreCase = true) }
             ?.blob
             ?: return null
@@ -75,13 +77,14 @@ internal class ReusingJwtAuthenticationProvider(
     }
 
     /** 与 Ktor 2.3.7 `JWTUtilsKt.parseAuthorizationHeaderOrNull` 同口径：畸形头按无效处理。 */
-    private fun parseAuthHeaderOrNull(call: ApplicationCall): HttpAuthHeader? =
-        try {
-            call.request.headers[HttpHeaders.Authorization]
-                ?.let(::parseAuthorizationHeader)
+    private fun parseAuthHeaderOrNull(rawHeader: String): HttpAuthHeader? {
+        AuthorizationHeaderParses.record()
+        return try {
+            parseAuthorizationHeader(rawHeader)
         } catch (_: Exception) {
             null
         }
+    }
 
     private fun challenge(context: AuthenticationContext, cause: AuthenticationFailedCause) {
         context.challenge(ChallengeKey, cause) { challenge, call ->
