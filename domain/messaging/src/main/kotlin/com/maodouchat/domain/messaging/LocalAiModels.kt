@@ -18,7 +18,9 @@ data class AgentSession(
     val id: String,
     val title: String,
     val createdAt: Long,
-    val messages: List<AgentChatMessage>
+    val messages: List<AgentChatMessage>,
+    /** 最近一次消息变化的时间；会话列表按它倒序。旧数据没有该字段时回落到 createdAt。 */
+    val updatedAt: Long = createdAt
 )
 
 enum class AgentOverlayMode {

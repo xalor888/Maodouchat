@@ -9,6 +9,9 @@ object AgentSessionTitlePolicy {
 
     const val MAX_SESSION_TITLE_CHARS: Int = 24
 
+    /** 用户手动重命名的长度上限；比自动标题宽松，但仍是本地存储的硬上限。 */
+    const val MAX_CUSTOM_TITLE_CHARS: Int = 40
+
     fun deriveTitle(messages: List<AgentChatMessage>, currentTitle: String): String =
         messages.firstOrNull { it.role == "user" }?.content?.take(MAX_SESSION_TITLE_CHARS) ?: currentTitle
 }

@@ -85,7 +85,7 @@ import com.maodouchat.data.local.entity.VoicePlayedEntity
         LocalAiProviderEntity::class,
         AgentSessionEntity::class,
     ],
-    version = 42,
+    version = 43,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
