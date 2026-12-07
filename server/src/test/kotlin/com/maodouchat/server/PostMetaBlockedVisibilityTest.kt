@@ -118,10 +118,12 @@ class PostMetaBlockedVisibilityTest {
             assertEquals(1, PostRepository().getComment("comment_2", "u1")?.likeCount)
         }
 
-        val mismatchedLike = PostRepository().likeComment("post_2", "comment_2", "u1")
-        assertEquals(-1, mismatchedLike.first)
-        assertEquals(false, mismatchedLike.second)
-        assertEquals(-1, PostRepository().unlikeComment("post_2", "comment_2", "u1"))
+        runBlocking {
+            val mismatchedLike = PostRepository().likeComment("post_2", "comment_2", "u1")
+            assertEquals(-1, mismatchedLike.first)
+            assertEquals(false, mismatchedLike.second)
+            assertEquals(-1, PostRepository().unlikeComment("post_2", "comment_2", "u1"))
+        }
         assertFalse(PostRepository().deleteCommentForUser("post_2", "comment_3", "u3"))
         assertNotNull(runBlocking { PostRepository().getComment("comment_3", "u1") })
 

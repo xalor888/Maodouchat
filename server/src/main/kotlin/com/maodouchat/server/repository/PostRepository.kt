@@ -127,13 +127,13 @@ class PostRepository {
     internal fun getCommentPostIdInTx(commentId: String): String? = feedQueryService.getCommentPostIdInTx(commentId)
 
     // ── 点赞交互 ────────────────────────────────────────
-    fun likePost(postId: String, userId: String): Boolean = postInteractionService.likePost(postId, userId)
-    fun hasLiked(postId: String, userId: String): Boolean = postInteractionService.hasLiked(postId, userId)
-    fun unlikePost(postId: String, userId: String): Boolean = postInteractionService.unlikePost(postId, userId)
-    fun likeComment(postId: String, commentId: String, userId: String): Pair<Int, Boolean> = postInteractionService.likeComment(postId, commentId, userId)
-    fun unlikeComment(postId: String, commentId: String, userId: String): Int = postInteractionService.unlikeComment(postId, commentId, userId)
+    suspend fun likePost(postId: String, userId: String): Boolean = postInteractionService.likePost(postId, userId)
+    suspend fun hasLiked(postId: String, userId: String): Boolean = postInteractionService.hasLiked(postId, userId)
+    suspend fun unlikePost(postId: String, userId: String): Boolean = postInteractionService.unlikePost(postId, userId)
+    suspend fun likeComment(postId: String, commentId: String, userId: String): Pair<Int, Boolean> = postInteractionService.likeComment(postId, commentId, userId)
+    suspend fun unlikeComment(postId: String, commentId: String, userId: String): Int = postInteractionService.unlikeComment(postId, commentId, userId)
     fun commentLikeCount(commentId: String): Int = postInteractionService.commentLikeCount(commentId)
-    fun purgeOrphanedCommentLikes(): Int = postInteractionService.purgeOrphanedCommentLikes()
+    suspend fun purgeOrphanedCommentLikes(): Int = postInteractionService.purgeOrphanedCommentLikes()
 
     // ── 评论创建（跨读/写）──────────────────────────────
     fun addComment(postId: String, authorId: String, content: String, replyToId: String? = null): PostCommentResponse? {
