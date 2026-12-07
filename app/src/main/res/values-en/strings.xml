@@ -1869,6 +1869,8 @@
     <string name="agent_approve">Approve</string>
     <string name="agent_input_hint">Ask the on-device assistant…</string>
     <string name="ai_status_thinking">Thinking…</string>
+    <string name="agent_usage_tokens">This run ≈%1$s tokens</string>
+    <string name="agent_usage_omitted">%1$d earlier messages omitted</string>
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>
     <string name="ai_copied">Copied to clipboard</string>
