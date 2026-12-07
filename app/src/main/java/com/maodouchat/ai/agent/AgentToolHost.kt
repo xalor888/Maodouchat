@@ -19,7 +19,14 @@ object AgentToolHost {
             ?: AgentSocialToolHost.execute(name, ports, ports.userId, args)
             ?: AgentTaskToolHost.execute(name, ports, ports.userId, args)
             ?: AgentToolHostPolicy.unknownTool(name)).let { AgentToolHostPolicy.truncateResult(it) }
-        AgentToolAuditLog.record(ports.database, ports.userId, name, args, result)
+        AgentToolAuditLog.record(
+            database = ports.database,
+            ownerUserId = ports.userId,
+            toolName = name,
+            arguments = args,
+            result = result,
+            sessionId = MaodouAgentService.currentSessionId.value,
+        )
         return result
     }
 

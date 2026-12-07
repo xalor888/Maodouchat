@@ -8,6 +8,7 @@ import com.maodouchat.network.TokenManager
 data class AiToolAuditEntry(
     val toolName: String,
     val chatId: String?,
+    val sessionId: String?,
     val resultCount: Int,
     val createdAt: Long,
 )
@@ -61,6 +62,7 @@ object AiToolAudit {
         AiToolAuditEntry(
             toolName = row.toolName,
             chatId = row.chatId,
+            sessionId = row.sessionId,
             resultCount = row.resultCount,
             createdAt = row.createdAt,
         )

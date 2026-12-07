@@ -44,6 +44,7 @@ class AgentToolAuditEndToEndTest {
 
     @Before
     fun setUp() {
+        MaodouAgentService.currentSessionId.value = "s-e2e"
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
@@ -76,6 +77,7 @@ class AgentToolAuditEndToEndTest {
 
     @After
     fun tearDown() {
+        MaodouAgentService.currentSessionId.value = null
         database.close()
     }
 
@@ -98,6 +100,7 @@ class AgentToolAuditEndToEndTest {
         assertEquals(1, rows.size)
         assertEquals("get_chat_history", rows[0].toolName)
         assertEquals(chatId, rows[0].chatId)
+        assertEquals("s-e2e", rows[0].sessionId)
         assertEquals(2, rows[0].resultCount)
 
         assertTrue(AiToolAudit.forChat(database, "u1", chatId).isNotEmpty())
@@ -121,7 +124,7 @@ class AgentToolAuditEndToEndTest {
                 while (cursor.moveToNext()) columns += cursor.getString(nameIndex)
             }
         assertEquals(
-            setOf("id", "ownerUserId", "toolName", "chatId", "resultCount", "createdAt"),
+            setOf("id", "ownerUserId", "toolName", "chatId", "sessionId", "resultCount", "createdAt"),
             columns.toSet(),
         )
 

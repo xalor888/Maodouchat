@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.ai.agent.MaodouAgentSessionDeletion
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -51,8 +52,11 @@ import com.maodouchat.ui.theme.MaodouDesign
 internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
+    val sessionDeletedMessage = stringResource(R.string.ai_session_deleted)
+    val sessionDeleteBusyMessage = stringResource(R.string.ai_session_delete_busy)
     var menuOpen by remember { mutableStateOf(false) }
     var showAudit by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,6 +142,13 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                             showAudit = true
                         }
                     )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_session_delete)) },
+                        onClick = {
+                            menuOpen = false
+                            showDelete = true
+                        }
+                    )
                 }
             }
         },
@@ -150,5 +161,20 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
 
     if (showAudit) {
         AgentToolAuditDialog(onDismiss = { showAudit = false })
+    }
+    if (showDelete) {
+        AgentDeleteSessionDialog(
+            onDismiss = { showDelete = false },
+            onConfirm = {
+                showDelete = false
+                val id = MaodouAgentService.currentSessionId.value
+                val deleted = id != null && MaodouAgentSessionDeletion.deleteSession(context, id)
+                Toast.makeText(
+                    context,
+                    if (deleted) sessionDeletedMessage else sessionDeleteBusyMessage,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
     }
 }

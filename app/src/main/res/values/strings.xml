@@ -1855,6 +1855,12 @@
     <string name="ai_status_thinking">正在思考…</string>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
+    <string name="ai_session_delete">删除当前会话</string>
+    <string name="ai_session_delete_title">删除这个 AI 会话？</string>
+    <string name="ai_session_delete_body">本机保存的消息、工具回执和读取审计会一起删除，无法恢复。</string>
+    <string name="ai_session_delete_confirm">删除</string>
+    <string name="ai_session_deleted">会话已删除</string>
+    <string name="ai_session_delete_busy">正在生成或等待审批，暂时不能删除</string>
     <string name="ai_copied">已复制到剪贴板</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
     <string name="ai_tool_running">工具执行：%1$s（%2$s）</string>

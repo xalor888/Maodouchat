@@ -24,6 +24,7 @@ internal object AgentToolAuditLog {
         toolName: String,
         arguments: Map<String, String>,
         result: String,
+        sessionId: String? = null,
     ) {
         if (ownerUserId.isBlank()) return
         if (toolName == AgentToolHostPolicy.REWRITE_TOOL_NAME) return
@@ -37,6 +38,7 @@ internal object AgentToolAuditLog {
                     ownerUserId = ownerUserId,
                     toolName = toolName,
                     chatId = chatId,
+                    sessionId = sessionId?.takeIf(String::isNotBlank),
                     resultCount = AgentToolAuditPolicy.resultCount(result),
                 )
             )

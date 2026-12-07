@@ -1877,6 +1877,12 @@
     <string name="ai_status_thinking">Thinking…</string>
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>
+    <string name="ai_session_delete">Delete this chat</string>
+    <string name="ai_session_delete_title">Delete this AI chat?</string>
+    <string name="ai_session_delete_body">Messages, tool receipts, and read records stored on this device will be deleted. This cannot be undone.</string>
+    <string name="ai_session_delete_confirm">Delete</string>
+    <string name="ai_session_deleted">Chat deleted</string>
+    <string name="ai_session_delete_busy">Generating or waiting for approval — try again later</string>
     <string name="ai_copied">Copied to clipboard</string>
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>

@@ -25,4 +25,12 @@ internal object DatabaseMigrationsV43 {
             db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tool_audit_createdAt ON agent_tool_audit(createdAt)")
         }
     }
+
+    /** v43 → v44：审计行补 AI 会话归属，删除会话时可级联清理。 */
+    val MIGRATION_43_44 = object : Migration(43, 44) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE agent_tool_audit ADD COLUMN sessionId TEXT")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tool_audit_sessionId ON agent_tool_audit(sessionId)")
+        }
+    }
 }
