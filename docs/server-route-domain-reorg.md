@@ -1,0 +1,58 @@
+# 服务端路由文件按域重组
+
+`server/src/main/kotlin/com/maodouchat/server/plugins/` 有 609 个 `.kt` 文件平铺在一个目录里。
+本文件记录把它们按域收进子目录的约定、已完成的部分，以及剩余工作量与注意事项。
+
+## 约定
+
+- **纯搬移**：只用 `git mv`，不改文件内容、不改包名。Kotlin 不要求目录名等于包名，所以文件搬进
+  `plugins/<domain>/` 后 `package com.maodouchat.server.plugins` 保持不变，同包内的可见性
+  （`internal`/包私有 helper）与调用方全部不受影响。
+- **可执行证据**：`ApiRouteSetInvarianceTest` 冻结了全部 330 条 `/api` 路由（`VERB path` 文本集合）。
+  任何一次搬移后该集合必须精确相等——丢一条、多一条、动词/路径改一个字都会红。
+- **域内命名**：`plugins/<domain>/` 下的文件保留原名（`<Domain>...Routes.kt`），便于按名字搜索。
+
+## 已完成
+
+| 域 | 目录 | 文件数 | 说明 |
+|---|---|---|---|
+| announcement | `plugins/announcement/` | 9 | `Announcement*Routes.kt` + `AnnouncementShared.kt` |
+| friend | `plugins/friend/` | 7 | `Friend*Routes.kt` + `FriendRequestNotify.kt` + `FriendRouting.kt` |
+
+两域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
+`AnnouncementAckVisibilityRouteTest` / `FriendRequestRouteTest` 行为不变。
+
+## 剩余与风险
+
+按前缀统计的剩余大域（`ls plugins/*.kt | sed -E 's/^([A-Z][a-z]+).*/\1/' | sort | uniq -c`）：
+
+| 域 | 文件数 | 备注 |
+|---|---|---|
+| Bot | 261 | 端点由 `RouteRegistrySplitTest` 的 `BOT_ROUTE_MODULES` 按**扁平文件名**逐条读取并计数（当前 940） |
+| Admin | 92 | 同上，`ADMIN_ROUTE_MODULES` 按扁平名读取并计数（当前 326） |
+| Group | 27 | — |
+| Developer | 24 | — |
+| Account | 20 | — |
+| Social | 16 | — |
+| Auth | 16 | — |
+| Public | 15 | — |
+| Poll | 14 | — |
+| Signal | 11 | — |
+| Attachment | 11 | — |
+| Conversation | 9 | 已抽 `ConversationQueryService` 边界（见下） |
+| 其余 | … | Secret/Call/Messaging/Moderation 等 |
+
+**主要阻塞**：`RouteRegistrySplitTest.source(name)` 用
+`File(".../plugins/$name")` 按扁平路径读取 Bot/Admin 模块做端点计数。把这 353 个文件搬进子目录前，
+必须先把该 helper 改成递归查找（例如先查 `plugins/$name`，再 `walkTopDown` 找同名文件），否则
+`assertEquals(940/326, …)` 会因读不到文件而红。这是搬 Bot/Admin 的前置条件，未在本轮处理。
+
+**建议顺序**：先把 `RouteRegistrySplitTest.source` 改成递归查找（零行为改动、单独一条 commit 验证），
+再按「文件数从少到多」搬：Conversation → Signal/Attachment → Poll → Public/Auth → Social → Account
+→ Developer → Group → Admin → Bot。每个域一条 `git mv` commit，跑 `ApiRouteSetInvarianceTest` +
+`ServerArchitectureTest` + 该域行为测试。
+
+## 与 service 边界的关系
+
+路由重组的目的是物理可读性，不改变分层。分层边界由 `ServerArchitectureTest`（route 层零裸事务、
+零 Exposed import）与 `ConversationRouteServiceBoundaryTest`（`/api/chats` 路由族不直连仓储）看守。
