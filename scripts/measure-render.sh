@@ -72,6 +72,7 @@ MAODOU_RENDER_REPORT="$PWD/$jvm_tsv" ./gradlew :app:testDebugUnitTest \
   --tests 'com.maodouchat.perf.SwipeReplyRecompositionTest' \
   --tests 'com.maodouchat.perf.RailAndCapsuleTabSwitchTest' \
   --tests 'com.maodouchat.perf.ContactsBaselineTest' \
+  --tests 'com.maodouchat.perf.PageBaselinesTest' \
   --rerun --max-workers=2 --console=plain >/dev/null
 
 if [[ -z "$device" ]]; then
@@ -171,6 +172,14 @@ labels = {
     "timeline_select_row8": ("时间线（8 行）切一行选中态重组", "scope"),
     "contacts_row_cold": ("联系人：单行冷组合（含 LazyColumn）", "scope"),
     "contacts_scroll_20_rows": ("联系人列表滚动 20 行重组", "scope"),
+    "settings_row_cold": ("设置页：单行冷组合（含 LazyColumn）", "scope"),
+    "settings_scroll_20_rows": ("设置页列表滚动 20 行重组", "scope"),
+    "explore_row_cold": ("发现页：单行冷组合（PostCard，含 LazyColumn）", "scope"),
+    "explore_scroll_20_rows": ("发现页列表滚动 20 行重组", "scope"),
+    "groupdetail_row_cold": ("群详情：单行冷组合（MemberRow，含 LazyColumn）", "scope"),
+    "groupdetail_scroll_20_rows": ("群详情列表滚动 20 行重组", "scope"),
+    "calllog_row_cold": ("通话记录：单行冷组合（CallHistoryRow，含 LazyColumn）", "scope"),
+    "calllog_scroll_20_rows": ("通话记录列表滚动 20 行重组", "scope"),
     "rowlayer_bare_text_p90": ("设备：纯 Text 行滚动 P90", "ms"),
     "rowlayer_bubble_p90": ("设备：MessageBubble 行滚动 P90", "ms"),
     "rowlayer_timeline_p90": ("设备：整行滚动 P90", "ms"),
