@@ -692,7 +692,9 @@ class ClientArchitectureTest {
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
         // 2026-12-07：流式 token 不再让整屏重组（过滤下沉 + contentType + 稳定 key），
         // transcript 列表抽到 AgentTranscriptList（121 → 111，纯搬移），上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 111,
+        // 2026-12-07（第 5 轮渲染）：流式订阅抽到 AgentStreamingState（111 → 104，纯搬移），
+        // 上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 104,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -990,7 +992,8 @@ class ClientArchitectureTest {
         // 滑入前 20 的 GroupPlayClassicDelegates（605）早已纳管），上限同步收紧。
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
         // 2026-12-07：transcript 列表抽到 AgentTranscriptList（121 → 111，纯搬移），上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 111,
+        // 2026-12-07（第 5 轮渲染）：流式订阅抽到 AgentStreamingState（111 → 104），上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 104,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,

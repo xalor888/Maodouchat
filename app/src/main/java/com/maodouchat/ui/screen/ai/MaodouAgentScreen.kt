@@ -17,8 +17,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,12 +33,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
     val pending = MaodouAgentService.pendingApproval.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
-    // 流式 token 每帧都在变：这里只订阅「是否在流式」这个布尔派生量。
-    // 改前直接读 `streamingText.value`，于是每个 token 都让整屏（含 LazyColumn 的
-    // 内容 lambda 与全部 key 计算）重组一次；流式气泡自己再去读文本。
-    val streamingActive by remember {
-        derivedStateOf { MaodouAgentService.streamingText.value.isNotBlank() }
-    }
+    val streamingActive = rememberStreamingActive()
     val visibleMessages = rememberAgentVisibleMessages(messages)
     val listState = rememberLazyListState()
     // 只在「新增了一条消息 / 流式气泡刚出现」时滚到底；逐 token 重启
