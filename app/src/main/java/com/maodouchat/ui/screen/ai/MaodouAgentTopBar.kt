@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -98,8 +99,9 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                                 if (usage.omittedMessages > 0) {
                                     append(" · ")
                                     append(
-                                        stringResource(
-                                            R.string.agent_usage_omitted,
+                                        pluralStringResource(
+                                            R.plurals.agent_usage_omitted,
+                                            usage.omittedMessages,
                                             usage.omittedMessages
                                         )
                                     )
