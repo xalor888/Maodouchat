@@ -468,7 +468,12 @@ class ClientArchitectureTest {
         // 2026-11-30：MD3 换血新增 GlassPrimitives（玻璃 primitive 簇）进入前 20——按实测值纳管。
         // 2026-12-07：删掉零调用点的 GlassCapsule（58 行，含 indication=null 死点击分支）→ 456，
         // 上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/theme/GlassPrimitives.kt" to 452,
+        // 2026-12-07（第 5 轮渲染）：GlassTopBar 下沉到 draw 阶段时整块搬进同包 GlassTopBar.kt
+        // （226 行母文件；新文件 306 行未进前 20 不纳管），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/theme/GlassPrimitives.kt" to 226,
+        // 2026-12-07（第 5 轮渲染）：GlassPrimitives 452 → 226 后窗口后移，SignalProtocol（419）
+        // 滑进前 20——按判据纳管，上限=实测行数（两份 map 一起加；新条目 G165 自动跳过）。
+        "com/maodouchat/crypto/SignalProtocol.kt" to 419,
         // G358：SettingsViewModel 拆分后窗口前移——SettingsGeneral 进入前 20，按实测值纳管。
         // 2026-10-08：行组件簇搬出同包 GeneralSettingsRows.kt（873 → 342 纯搬移；
         // 修 CI 时补 setValue import 并清掉 18 个闲置 import → 324；
@@ -795,7 +800,10 @@ class ClientArchitectureTest {
                 "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 58,
             // 2026-11-30：MD3 换血新增 GlassPrimitives 进入前 20——按实测值纳管（两份 map 一起加）。
             // 2026-12-07：GlassCapsule 死代码删除后收紧（两份 map 一起改）。
-            "com/maodouchat/ui/theme/GlassPrimitives.kt" to 452,
+            // 2026-12-07（第 5 轮渲染）：GlassTopBar 搬进 GlassTopBar.kt 后收紧（两份 map 一起改）。
+            "com/maodouchat/ui/theme/GlassPrimitives.kt" to 226,
+            // 2026-12-07（第 5 轮渲染）：窗口后移后 SignalProtocol 进入前 20，按实测值纳管（两份 map 一起加）。
+            "com/maodouchat/crypto/SignalProtocol.kt" to 419,
             // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
             "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 278,
             // 2026-10-17：群编辑/邀请二维码两个纯委托抽出 GroupDetailScreenDelegates（671 → 655 纯搬移），上限同步收紧（两份 map 一起改）。
