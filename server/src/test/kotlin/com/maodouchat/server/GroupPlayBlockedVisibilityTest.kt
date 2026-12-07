@@ -288,7 +288,7 @@ class GroupPlayBlockedVisibilityTest {
         assertEquals(3, u2ForU3.todayCount)
         assertNull(GroupCheckinRepository.checkinForViewer("g1", "u2", "u1"))
 
-        val members = ConversationParticipantRepository().groupMembers("g1", viewerId = "u1")
+        val members = runBlocking { ConversationParticipantRepository().groupMembers("g1", viewerId = "u1") }
         assertEquals(setOf("u1", "u3"), members.map { it.userId }.toSet())
 
         val audit = GroupAuditRepository().list("g1", 100, 0, viewerId = "u1")
