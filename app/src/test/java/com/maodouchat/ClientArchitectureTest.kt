@@ -479,7 +479,8 @@ class ClientArchitectureTest {
         // 修 CI 时补 setValue import 并清掉 18 个闲置 import → 324；
         // 新文件 583 行未进前 20，不纳管），两处同步收紧。
         // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 278,
+        // 2026-12-08（第 15 轮）：聊天外观组（壁纸/气泡/字号/左滑动作）抽到 SettingsGeneralChatAppearance（278 → 256 纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 256,
         // 2026-10-08：SettingsGeneral 拆小（873→342）后挤进前 20——按实测值纳入监管
         // （先纳管，后续再拆；新条目无历史基线，G165 自动跳过）。
         // 2026-10-17：群编辑/邀请二维码两个纯委托抽出 GroupDetailScreenDelegates（671 → 655 纯搬移），上限同步收紧（两份 map 一起改）。
@@ -813,7 +814,8 @@ class ClientArchitectureTest {
             // 2026-12-07（第 5 轮渲染）：窗口后移后 SignalProtocol 进入前 20，按实测值纳管（两份 map 一起加）。
             "com/maodouchat/crypto/SignalProtocol.kt" to 419,
             // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
-            "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 278,
+            // 2026-12-08（第 15 轮）：聊天外观组抽到 SettingsGeneralChatAppearance（278 → 256 纯搬移）。
+            "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 256,
             // 2026-10-17：群编辑/邀请二维码两个纯委托抽出 GroupDetailScreenDelegates（671 → 655 纯搬移），上限同步收紧（两份 map 一起改）。
             // 2026-10-18：成员/审计/候选三条搜索过滤派生链抽出 GroupDetailSearchDerived（655 → 597 纯搬移+单使用点内联），上限同步收紧（两份 map 一起改）。
         // 2026-10-18：对话框/搜索/展开 16 交互状态抽出 GroupDetailInteractionState（含 LaunchedEffect 清理块）+ 总览区/页签区两个内联 lambda 抽出 GroupDetailOverview/GroupDetailTabs（597 → 499 纯搬移），上限同步收紧（两份 map 一起改）。

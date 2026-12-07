@@ -2162,6 +2162,9 @@
     <string name="general_chat_font_large">大</string>
     <string name="general_chat_font_xlarge">更大</string>
     <string name="general_chat_font_xxlarge">最大</string>
+    <string name="general_swipe_action_title">左滑动作</string>
+    <string name="general_swipe_action_subtitle">会话左滑时露出的动作；默认保留静音、归档、删除三个动作</string>
+    <string name="general_swipe_action_default">默认三项</string>
     <string name="message_link_preview_open">打开链接</string>
 
     <string name="notification_channel_messages">新消息</string>
@@ -2350,6 +2353,7 @@
     <string name="swipe_archive">归档</string>
     <string name="swipe_unarchive">取消归档</string>
     <string name="swipe_delete">删除</string>
+    <string name="swipe_folders">文件夹</string>
     <string name="chat_empty_archived_title">暂无归档会话</string>
     <string name="chat_empty_archived_subtitle">左滑会话点归档，或长按批量管理</string>
     <string name="chat_folder_all">全部</string>

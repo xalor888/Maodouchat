@@ -65,14 +65,7 @@ fun GeneralSettingsScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     var showClearConfirm by remember { mutableStateOf(false) }
-    val appearanceVersion by com.maodouchat.util.ChatAppearancePreferences.appearanceVersion.collectAsState()
     var enterToSend by remember { mutableStateOf(com.maodouchat.util.ComposerPreferences.enterToSend(context)) }
-    val bubbleColor = remember(appearanceVersion) {
-        com.maodouchat.util.ChatAppearancePreferences.getBubbleColor(context)
-    }
-    val bubbleShape = remember(appearanceVersion) {
-        com.maodouchat.util.ChatAppearancePreferences.getBubbleShape(context)
-    }
     var customWallpaperUri by remember {
         mutableStateOf(com.maodouchat.util.ChatAppearancePreferences.getCustomWallpaperUri(context))
     }
@@ -149,37 +142,22 @@ fun GeneralSettingsScreen(
             }
 
             // 分组标题与卡内首行标题重复（Chat wallpaper / Chat wallpaper）→ 去掉分组标题。
-            MaodouListSection(
-                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
-            ) {
-                ChatWallpaperRow(
-                    current = state.chatWallpaper,
-                    onChange = viewModel::setChatWallpaper,
-                    customWallpaperUri = customWallpaperUri,
-                    onPickCustomWallpaper = {
-                        customWallpaperPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    onClearCustomWallpaper = {
-                        com.maodouchat.util.ChatAppearancePreferences.clearCustomWallpaperUri(context)
-                        customWallpaperUri = null
-                        Toast.makeText(context, context.getString(R.string.general_custom_wallpaper_cleared), Toast.LENGTH_SHORT).show()
-                    },
-                )
-                ChatBubbleColorRow(
-                    current = bubbleColor,
-                    onChange = { id -> com.maodouchat.util.ChatAppearancePreferences.setBubbleColor(context, id) },
-                )
-                ChatBubbleShapeRow(
-                    current = bubbleShape,
-                    onChange = { id -> com.maodouchat.util.ChatAppearancePreferences.setBubbleShape(context, id) },
-                )
-                ChatFontScaleRow(
-                    current = state.chatFontScale,
-                    onChange = viewModel::setChatFontScale,
-                )
-            }
+            ChatAppearanceSection(
+                state = state,
+                viewModel = viewModel,
+                context = context,
+                customWallpaperUri = customWallpaperUri,
+                onPickCustomWallpaper = {
+                    customWallpaperPicker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                onClearCustomWallpaper = {
+                    com.maodouchat.util.ChatAppearancePreferences.clearCustomWallpaperUri(context)
+                    customWallpaperUri = null
+                    Toast.makeText(context, context.getString(R.string.general_custom_wallpaper_cleared), Toast.LENGTH_SHORT).show()
+                },
+            )
 
             // 分组标题与卡内首行标题重复（Language / Language）→ 同上。
             MaodouListSection(
