@@ -15,14 +15,23 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.max
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
-fun ConversationQueryRepository.listForUser(userId: String): List<ChatResponse> = transaction {
+/**
+ * `/api/chats` 的列表查询。
+ *
+ * 用 [newSuspendedTransaction] 而不是阻塞的 `transaction {}`：后者把整段 SQL 跑在调用它的
+ * 线程上，而 Ktor 的 handler 跑在 Netty 事件循环线程里，阻塞它就等于阻塞该循环上的所有连接。
+ * 这里把事务体切到 [Dispatchers.IO]，事件循环线程在等待期间可继续处理其它请求。
+ */
+suspend fun ConversationQueryRepository.listForUser(userId: String): List<ChatResponse> =
+    newSuspendedTransaction(Dispatchers.IO) {
     val chatIds = ChatParticipants.select(ChatParticipants.chatId)
         .where { ChatParticipants.userId eq userId }
         .map { it[ChatParticipants.chatId] }
         .distinct()
-    if (chatIds.isEmpty()) return@transaction emptyList()
+    if (chatIds.isEmpty()) return@newSuspendedTransaction emptyList()
 
     val chats = Chats.selectAll()
         .where { Chats.id inList chatIds }

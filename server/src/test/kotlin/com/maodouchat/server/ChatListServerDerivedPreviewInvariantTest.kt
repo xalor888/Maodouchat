@@ -8,6 +8,7 @@ import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.create
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.listForUser
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.TransactionManager
@@ -90,7 +91,7 @@ class ChatListServerDerivedPreviewInvariantTest {
             )
         }
 
-        val listed = ConversationQueryRepository().listForUser("u1").single()
+        val listed = runBlocking { ConversationQueryRepository().listForUser("u1") }.single()
         // 非空洞：查询确实看到了人类消息行（否则下面两条断言毫无意义）。
         assertEquals(newest, listed.lastMessageTime, "会话尾部时间必须反映最新人类消息")
         assertEquals("", listed.lastMessage, "服务端解不开人类密文，不得为人类消息填任何预览")

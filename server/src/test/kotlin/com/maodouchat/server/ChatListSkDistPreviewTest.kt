@@ -8,6 +8,7 @@ import com.maodouchat.server.repository.ConversationCreationRepository
 import com.maodouchat.server.repository.create
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.listForUser
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.TransactionManager
@@ -66,7 +67,7 @@ class ChatListSkDistPreviewTest {
             )
         }
 
-        val listed = ConversationQueryRepository().listForUser("u1").single()
+        val listed = runBlocking { ConversationQueryRepository().listForUser("u1") }.single()
         assertEquals("", listed.lastMessage)
         assertEquals("TEXT", listed.lastMessageType)
         assertEquals(0L, listed.lastMessageTime)
@@ -97,7 +98,7 @@ class ChatListSkDistPreviewTest {
             )
         }
 
-        val listed = ConversationQueryRepository().listForUser("u1").single()
+        val listed = runBlocking { ConversationQueryRepository().listForUser("u1") }.single()
         assertEquals("", listed.lastMessage)
         assertEquals("TEXT", listed.lastMessageType)
         assertEquals(textTs, listed.lastMessageTime)

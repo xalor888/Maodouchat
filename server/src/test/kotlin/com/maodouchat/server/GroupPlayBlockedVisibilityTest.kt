@@ -40,6 +40,7 @@ import com.maodouchat.server.repository.listChatPks
 import com.maodouchat.server.repository.listChatPollSnapshots
 import com.maodouchat.server.repository.listChatPolls
 import com.maodouchat.server.repository.listForUser
+import kotlinx.coroutines.runBlocking
 import com.maodouchat.server.repository.myCheckin
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -297,7 +298,7 @@ class GroupPlayBlockedVisibilityTest {
 
         val chat = ConversationQueryRepository().getById("g1", viewerId = "u1")!!
         assertEquals(setOf("u1", "u3"), chat.participants.map { it.id }.toSet())
-        val chatList = ConversationQueryRepository().listForUser("u1")
+        val chatList = runBlocking { ConversationQueryRepository().listForUser("u1") }
         assertEquals(setOf("u1", "u3"), chatList.single().participants.map { it.id }.toSet())
 
         assertFailsWith<IllegalArgumentException> {
