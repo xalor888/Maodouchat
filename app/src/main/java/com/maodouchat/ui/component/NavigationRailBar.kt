@@ -1,9 +1,5 @@
 package com.maodouchat.ui.component
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,7 +38,6 @@ import com.maodouchat.R
 import com.maodouchat.domain.conversation.ExploreBadgeStore
 import com.maodouchat.domain.conversation.UnreadBadgeStore
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.ui.res.stringResource
 
@@ -124,7 +119,6 @@ fun NavigationRailBar(
     modifier: Modifier = Modifier,
 ) {
     if (tabs.isEmpty()) return
-    val motion = LocalMotionSettings.current
     val selectedTint = MaterialTheme.colorScheme.primary
     val unselectedTint = LocalChatPalette.current.textHint
     val railWidth = if (expanded) NavigationRailMetrics.ExpandedWidth else NavigationRailMetrics.CompactWidth
@@ -143,18 +137,9 @@ fun NavigationRailBar(
     ) {
         tabs.forEachIndexed { index, item ->
             val isSelected = index == selectedIndex
-            val iconTint by animateColorAsState(
-                targetValue = if (isSelected) selectedTint else unselectedTint,
-                animationSpec = if (motion.animationsEnabled) {
-                    spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessLow,
-                    )
-                } else {
-                    snap()
-                },
-                label = "railTint$index",
-            )
+            // 选中色瞬切（与底栏一致）：animateColorAsState 在组合期被读，
+            // 补间每推进一帧就重组一次导航项——实测一次切 tab 294 次 scope 进入。
+            val iconTint = if (isSelected) selectedTint else unselectedTint
             // 按压反馈：原来 indication = null 且无任何按压态，按下去界面毫无变化。
             val tabInteraction = remember { MutableInteractionSource() }
             Column(
