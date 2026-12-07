@@ -4,35 +4,29 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.db.Posts
 import com.maodouchat.server.repository.PostVisibility
+import kotlinx.coroutines.Dispatchers
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
-fun FeedQueryService.canView(postId: String, userId: String): Boolean {
-    return transaction {
+suspend fun FeedQueryService.canView(postId: String, userId: String): Boolean =
+    newSuspendedTransaction(Dispatchers.IO) {
         PostVisibility.canViewInTransaction(postId, userId, lockPost = false)
     }
-}
 
-
-fun FeedQueryService.isAuthor(postId: String, userId: String): Boolean {
-    return transaction {
+suspend fun FeedQueryService.isAuthor(postId: String, userId: String): Boolean =
+    newSuspendedTransaction(Dispatchers.IO) {
         Posts.selectAll().where { Posts.id eq postId }
             .firstOrNull()
             ?.get(Posts.authorId) == userId
     }
-}
 
-
-fun FeedQueryService.getPostAuthorId(postId: String): String? {
-    return transaction {
+suspend fun FeedQueryService.getPostAuthorId(postId: String): String? =
+    newSuspendedTransaction(Dispatchers.IO) {
         Posts.selectAll().where { Posts.id eq postId }.firstOrNull()?.get(Posts.authorId)
     }
-}
 
-
-fun FeedQueryService.exists(postId: String): Boolean {
-    return transaction {
+suspend fun FeedQueryService.exists(postId: String): Boolean =
+    newSuspendedTransaction(Dispatchers.IO) {
         !Posts.selectAll().where { Posts.id eq postId }.empty()
     }
-}

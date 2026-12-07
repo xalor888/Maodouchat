@@ -15,9 +15,10 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
-fun FeedQueryService.getComments(
+suspend fun FeedQueryService.getComments(
     postId: String,
     currentUserId: String,
     limit: Int = 50,
@@ -25,8 +26,8 @@ fun FeedQueryService.getComments(
     beforeId: String? = null
 ): List<PostCommentResponse>? {
     val boundedLimit = limit.coerceIn(1, 100)
-    return transaction {
-        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@transaction null
+    return newSuspendedTransaction(Dispatchers.IO) {
+        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@newSuspendedTransaction null
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
         val result = mutableListOf<PostCommentResponse>()
         var cursorTime = before
@@ -82,10 +83,10 @@ fun FeedQueryService.getComments(
 }
 
 
-fun FeedQueryService.listPostLikers(postId: String, currentUserId: String, limit: Int = 50): List<UserResponse>? {
+suspend fun FeedQueryService.listPostLikers(postId: String, currentUserId: String, limit: Int = 50): List<UserResponse>? {
     val boundedLimit = limit.coerceIn(1, 100)
-    return transaction {
-        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@transaction null
+    return newSuspendedTransaction(Dispatchers.IO) {
+        if (!PostVisibility.canViewInTransaction(postId, currentUserId, lockPost = false)) return@newSuspendedTransaction null
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
         val result = mutableListOf<UserResponse>()
         var cursorTime: Long? = null

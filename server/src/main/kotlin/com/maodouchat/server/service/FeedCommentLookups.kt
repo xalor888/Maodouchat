@@ -15,22 +15,33 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
-fun FeedQueryService.getCommentAuthorId(commentId: String): String? {
-    return transaction {
+suspend fun FeedQueryService.getCommentAuthorId(commentId: String): String? =
+    newSuspendedTransaction(Dispatchers.IO) {
         PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.authorId)
     }
-}
 
-fun FeedQueryService.getCommentPostId(commentId: String): String? {
-    return transaction {
+suspend fun FeedQueryService.getCommentPostId(commentId: String): String? =
+    newSuspendedTransaction(Dispatchers.IO) {
         PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.postId)
     }
+
+/** 已在事务内时复用（举报处置回调的业务动作在事务里跑），避免嵌套开事务。 */
+internal fun FeedQueryService.getCommentPostIdInTx(commentId: String): String? =
+    PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.postId)
+
+internal suspend fun FeedQueryService.getCommentById(
+    commentId: String,
+    currentUserId: String,
+    blockedUserIds: Set<String> = emptySet()
+): PostCommentResponse? = newSuspendedTransaction(Dispatchers.IO) {
+    getCommentByIdInTx(commentId, currentUserId, blockedUserIds)
 }
 
-
-internal fun FeedQueryService.getCommentById(
+/** 已在事务内时复用（加评论/改评论后回读），避免嵌套开事务。 */
+internal fun FeedQueryService.getCommentByIdInTx(
     commentId: String,
     currentUserId: String,
     blockedUserIds: Set<String> = emptySet()
@@ -49,12 +60,11 @@ internal fun FeedQueryService.getCommentById(
 }
 
 
-fun FeedQueryService.getComment(commentId: String, currentUserId: String): PostCommentResponse? {
-    return transaction {
+suspend fun FeedQueryService.getComment(commentId: String, currentUserId: String): PostCommentResponse? =
+    newSuspendedTransaction(Dispatchers.IO) {
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
-        getCommentById(commentId, currentUserId, blockedUserIds)
+        getCommentByIdInTx(commentId, currentUserId, blockedUserIds)
     }
-}
 
 
 internal fun ResultRow.toCommentResponse(currentUserId: String): PostCommentResponse {

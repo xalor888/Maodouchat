@@ -24,7 +24,8 @@ import com.maodouchat.server.service.updatePost
 import com.maodouchat.server.service.exists
 import com.maodouchat.server.service.getComment
 import com.maodouchat.server.service.getCommentAuthorId
-import com.maodouchat.server.service.getCommentById
+import com.maodouchat.server.service.getCommentByIdInTx
+import com.maodouchat.server.service.getCommentPostIdInTx
 import com.maodouchat.server.service.getCommentPostId
 import com.maodouchat.server.service.getComments
 import com.maodouchat.server.service.getFeed
@@ -97,30 +98,33 @@ class PostRepository {
         postCommandService.deleteAllPostsForAuthor(authorId)
 
     // ── 读查询 ──────────────────────────────────────────
-    fun getFeed(currentUserId: String, limit: Int = 20, before: Long? = null, beforeId: String? = null): List<PostResponse> =
+    suspend fun getFeed(currentUserId: String, limit: Int = 20, before: Long? = null, beforeId: String? = null): List<PostResponse> =
         feedQueryService.getFeed(currentUserId, limit, before, beforeId)
 
-    fun getPostById(postId: String, currentUserId: String): PostResponse? =
+    suspend fun getPostById(postId: String, currentUserId: String): PostResponse? =
         feedQueryService.getPostById(postId, currentUserId)
 
-    fun getPostsByAuthor(currentUserId: String, authorId: String, limit: Int = 30, before: Long? = null, beforeId: String? = null): List<PostResponse> =
+    suspend fun getPostsByAuthor(currentUserId: String, authorId: String, limit: Int = 30, before: Long? = null, beforeId: String? = null): List<PostResponse> =
         feedQueryService.getPostsByAuthor(currentUserId, authorId, limit, before, beforeId)
 
-    fun getComments(postId: String, currentUserId: String, limit: Int = 50, before: Long? = null, beforeId: String? = null): List<PostCommentResponse>? =
+    suspend fun getComments(postId: String, currentUserId: String, limit: Int = 50, before: Long? = null, beforeId: String? = null): List<PostCommentResponse>? =
         feedQueryService.getComments(postId, currentUserId, limit, before, beforeId)
 
-    fun listPostLikers(postId: String, currentUserId: String, limit: Int = 50): List<UserResponse>? =
+    suspend fun listPostLikers(postId: String, currentUserId: String, limit: Int = 50): List<UserResponse>? =
         feedQueryService.listPostLikers(postId, currentUserId, limit)
 
-    fun getComment(commentId: String, currentUserId: String): PostCommentResponse? =
+    suspend fun getComment(commentId: String, currentUserId: String): PostCommentResponse? =
         feedQueryService.getComment(commentId, currentUserId)
 
-    fun canView(postId: String, userId: String): Boolean = feedQueryService.canView(postId, userId)
-    fun isAuthor(postId: String, userId: String): Boolean = feedQueryService.isAuthor(postId, userId)
-    fun getPostAuthorId(postId: String): String? = feedQueryService.getPostAuthorId(postId)
-    fun getCommentAuthorId(commentId: String): String? = feedQueryService.getCommentAuthorId(commentId)
-    fun getCommentPostId(commentId: String): String? = feedQueryService.getCommentPostId(commentId)
-    fun exists(postId: String): Boolean = feedQueryService.exists(postId)
+    suspend fun canView(postId: String, userId: String): Boolean = feedQueryService.canView(postId, userId)
+    suspend fun isAuthor(postId: String, userId: String): Boolean = feedQueryService.isAuthor(postId, userId)
+    suspend fun getPostAuthorId(postId: String): String? = feedQueryService.getPostAuthorId(postId)
+    suspend fun getCommentAuthorId(commentId: String): String? = feedQueryService.getCommentAuthorId(commentId)
+    suspend fun getCommentPostId(commentId: String): String? = feedQueryService.getCommentPostId(commentId)
+    suspend fun exists(postId: String): Boolean = feedQueryService.exists(postId)
+
+    /** 已在事务内时复用（举报处置回调）——不得改回阻塞 transaction。 */
+    internal fun getCommentPostIdInTx(commentId: String): String? = feedQueryService.getCommentPostIdInTx(commentId)
 
     // ── 点赞交互 ────────────────────────────────────────
     fun likePost(postId: String, userId: String): Boolean = postInteractionService.likePost(postId, userId)
@@ -150,7 +154,7 @@ class PostRepository {
                 it[createdAt] = now
                 it[parentId] = replyToId?.takeIf(String::isNotBlank)
             }
-            feedQueryService.getCommentById(commentId, authorId)
+            feedQueryService.getCommentByIdInTx(commentId, authorId)
         }
     }
 }

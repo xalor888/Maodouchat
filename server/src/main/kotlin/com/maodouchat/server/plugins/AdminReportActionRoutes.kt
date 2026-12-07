@@ -81,7 +81,7 @@ post("/reports/{reportId}/action") {
                     "DELETE_CONTENT" -> when (pending.targetType) {
                         "POST" -> postRepo.deletePostForModeration(pending.targetId)
                         "COMMENT" -> {
-                            val commentPostId = postRepo.getCommentPostId(pending.targetId)
+                            val commentPostId = postRepo.getCommentPostIdInTx(pending.targetId)
                             val deleted = postRepo.deleteCommentForModeration(pending.targetId)
                             if (deleted) broadcastCommentsChangedFor = commentPostId
                             deleted

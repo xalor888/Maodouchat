@@ -10,6 +10,7 @@ import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.PostRepository
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -101,28 +102,30 @@ class PostMetaBlockedVisibilityTest {
             }
         }
 
-        val post = PostRepository().getPostById("post_1", "u1")!!
-        assertEquals(1, post.likeCount)
-        assertEquals(2, post.commentCount)
+        runBlocking {
+            val post = PostRepository().getPostById("post_1", "u1")!!
+            assertEquals(1, post.likeCount)
+            assertEquals(2, post.commentCount)
 
-        val feed = PostRepository().getFeed("u1", limit = 50)
-        assertEquals(listOf("post_1"), feed.map { it.id })
-        assertEquals(1, feed.single().likeCount)
-        assertEquals(2, feed.single().commentCount)
+            val feed = PostRepository().getFeed("u1", limit = 50)
+            assertEquals(listOf("post_1"), feed.map { it.id })
+            assertEquals(1, feed.single().likeCount)
+            assertEquals(2, feed.single().commentCount)
 
-        val comments = PostRepository().getComments("post_1", "u1", limit = 50)!!
-        assertEquals(setOf("comment_2", "comment_3"), comments.map { it.id }.toSet())
-        assertEquals(1, comments.first { it.id == "comment_2" }.likeCount)
-        assertEquals(1, PostRepository().getComment("comment_2", "u1")?.likeCount)
+            val comments = PostRepository().getComments("post_1", "u1", limit = 50)!!
+            assertEquals(setOf("comment_2", "comment_3"), comments.map { it.id }.toSet())
+            assertEquals(1, comments.first { it.id == "comment_2" }.likeCount)
+            assertEquals(1, PostRepository().getComment("comment_2", "u1")?.likeCount)
+        }
 
         val mismatchedLike = PostRepository().likeComment("post_2", "comment_2", "u1")
         assertEquals(-1, mismatchedLike.first)
         assertEquals(false, mismatchedLike.second)
         assertEquals(-1, PostRepository().unlikeComment("post_2", "comment_2", "u1"))
         assertFalse(PostRepository().deleteCommentForUser("post_2", "comment_3", "u3"))
-        assertNotNull(PostRepository().getComment("comment_3", "u1"))
+        assertNotNull(runBlocking { PostRepository().getComment("comment_3", "u1") })
 
         assertTrue(PostRepository().deleteCommentForModeration("comment_2"))
-        assertEquals(null, PostRepository().getComment("comment_3", "u1")?.parentId)
+        assertEquals(null, runBlocking { PostRepository().getComment("comment_3", "u1")?.parentId })
     }
 }

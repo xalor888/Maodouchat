@@ -48,6 +48,6 @@ internal fun PostCommandService.updateCommentForUser(
         PostComments.update({ PostComments.id eq commentId }) {
             it[PostComments.content] = content
         }
-        feedQueryService.getCommentById(commentId, userId)
+        feedQueryService.getCommentByIdInTx(commentId, userId)
     }
 }
