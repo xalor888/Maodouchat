@@ -78,6 +78,29 @@ class AgentTurnTraceReducerTest {
     }
 
     @Test
+    fun `an automatic retry stays in the same turn`() {
+        val first = reducer.beginRound(empty, 1_000, "m", 3, 5, "{}")
+        val failed = reducer.finishRound(first.state, 1_300, 1, "error", "上游 500", 300)
+        assertFalse(failed.active)
+
+        // 800ms 退避后的重试请求：应与失败请求同属一轮。
+        val second = reducer.beginRound(failed, 2_100, "m", 3, 5, "{}")
+        assertEquals(1, second.state.turnId)
+        assertEquals(2, second.state.rounds.size)
+        assertEquals(2, second.roundIndex)
+        assertEquals("error", second.state.rounds.first().outcome)
+    }
+
+    @Test
+    fun `a manual retry later than the retry window starts a new turn`() {
+        val first = reducer.beginRound(empty, 1_000, "m", 3, 5, "{}")
+        val failed = reducer.finishRound(first.state, 1_300, 1, "error", "上游 500", 300)
+        val manual = reducer.beginRound(failed, 1_300 + 3_001, "m", 3, 5, "{}")
+        assertEquals(2, manual.state.turnId)
+        assertEquals(1, manual.state.rounds.size)
+    }
+
+    @Test
     fun `elapsed is measured from the turn start`() {
         val started = reducer.beginRound(empty, 20_000, "m", 1, 5, "{}").state
         assertEquals(1_500, started.elapsedMs(21_500))

@@ -40,9 +40,14 @@ data class AgentTurnTraceState(
 /**
  * turn 边界纯规则：请求开始建 turn / 追加轮次，工具轮次不结束 turn，
  * 文本或错误结束；超时未关闭的 turn 在新请求到来时自动作废重开。
+ *
+ * 唯一的例外是自动重试：错误轮次后 3s 内又来的请求属于同一轮（发送方策略是
+ * 800ms 退避单次重试，用户手动重发远慢于这个窗口），否则第一次失败的请求会被
+ * 挤进上一轮，轨迹条的「N 次请求」会少算。
  */
 class AgentTurnTraceReducer(
     private val newTurnGapMs: Long = 180_000,
+    private val retryWindowMs: Long = 3_000,
 ) {
     data class RoundStart(val state: AgentTurnTraceState, val roundIndex: Int)
 
@@ -54,7 +59,8 @@ class AgentTurnTraceReducer(
         toolCount: Int,
         requestBody: String,
     ): RoundStart {
-        val continues = state.active && now - state.lastEventAt <= newTurnGapMs
+        val continues = (state.active && now - state.lastEventAt <= newTurnGapMs) ||
+            isRetryContinuation(state, now)
         val base = if (continues) {
             state
         } else {
@@ -116,6 +122,11 @@ class AgentTurnTraceReducer(
                 durationMs = tool.durationMs.coerceAtLeast(0),
             ),
         )
+
+    private fun isRetryContinuation(state: AgentTurnTraceState, now: Long): Boolean =
+        !state.active &&
+            state.rounds.lastOrNull()?.outcome == OUTCOME_ERROR &&
+            now - state.lastEventAt in 0..retryWindowMs
 
     companion object {
         const val OUTCOME_TEXT = "text"
