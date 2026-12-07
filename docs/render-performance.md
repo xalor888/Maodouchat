@@ -1033,3 +1033,186 @@ Avatar 3 + UnreadBadge 4）。
 「首帧」和「测试脚手架」混在一起。行级口径与聊天详情一致（`ContactItem` 就是真实行组件），
 `31` 里 ≈ 11 是 LazyColumn 框架、20 是行本体（`Row` + `Avatar` + 两行 `Text` +
 按压动画 2 个 scope）。
+
+## 15. 第 11 轮：入场/删除动画不再用 `AnimatedVisibility`、四页基线补齐
+
+### 15.1 结论先写
+
+| 指标（JVM，GPU 无关） | 第 10 轮 | 本轮 | 说明 |
+|---|---|---|---|
+| 整行冷组合（含 LazyColumn） | 55 | **33** | §15.2 + §15.4 |
+| `ChatMessageRow` 冷组合 | 21 | **15** | 同上 |
+| `MessageBubble` 冷组合 | 15 | **14** | §15.4 无 URL 正文不组合预览槽 |
+| 逐行滚动 20 行（聊天详情） | 600 | **480** | 每行 −6 |
+| 切一行选中态（装饰层） | 7 | **4** | 顺带：行外壳少 2 个 scope |
+| 时间线 3 行移动选中 | 11 | **7** | 同上 |
+| 时间线 8 行同一次移动 | 16 | **12** | 仍不随行数增长 |
+| 时间线 3 行空选→选中 | 7 | **5** | 同上 |
+| 设置页：单行 / 滚动 20 行 | — | **36 / 540** | §15.5 新增 |
+| 发现页：单行 / 滚动 20 行 | — | **76 / 1340** | 初量 79 / 1400，§15.6 优化后 |
+| 群详情：单行 / 滚动 20 行 | — | **32 / 421** | §15.5 新增 |
+| 通话记录：单行 / 滚动 20 行 | — | **35 / 475** | §15.5 新增 |
+
+### 15.2 入场动画那 9 个 scope 到底是什么（实测是 17 个）
+
+第 10 轮记账写着「`AnimatedVisibility` 6 + `Transition.animateTo` 3」——那只是
+两项能直接归属的部分，没有写清它们**每个可见行都要付**。本轮用
+`CompositionObserver.onScopeEnter` 抓调用栈逐条归属，冷组合一行（`animateEntry = true`）
+里属于动画包装的共 **17** 个：
+
+| scope（调用栈归属） | 个数 | 说明 |
+|---|---|---|
+| `AnimatedEnterExitImpl:717` | 5 | 每个可见行都进：`Layout` + `AnimatedVisibilityScope` 提供者 |
+| `AnimatedEnterExitImpl:762` | 4 | content lambda 包装层 |
+| `AnimatedVisibilityImpl:679` | 2 | `updateTransition` 宿主 |
+| `AnimatedVisibility:132/133/134` | 3 | 入口 + 过渡规格（另一个实例在 content lambda 里） |
+| `Transition.animateTo$animation_core` | 3 | 过渡动画（enter 的 fade/slide 共用一条 + exit） |
+
+冷组合一行 55 → 34（−21）= 上面的 17 + 4 个「content lambda 被重新 invoke 导致的
+行体二次进入」（旧栈里能看到 `ChatMessageRow:100 < ChatMessageRow$lambda$12`）。
+
+关键实测：**`animateEntry = false` 的行同样是 55 个 scope**（与动画行相同）。
+也就是说，那 17 个里除 `Transition.animateTo` 的 3 个以外，其余是「行内有个
+`AnimatedVisibility` 就付」的固定成本——滚动进来的行一行不落地在付。
+
+### 15.3 改法：两条 `Animatable`，读数全在绘制/测量阶段
+
+`ChatMessageRow` 里把 `AnimatedVisibility` 换成：
+
+- 入场：`Animatable(0f → 1f)`，`graphicsLayer { alpha = p; translationY = (1−p)·h/8; scale = 0.97 + 0.03p }`
+  （等价于原来的 `fadeIn` + `slideInVertically(h/8)` + `scaleIn(0.97)`）；
+- 删除：`Animatable(0f → 1f)`，`alpha = 1−p` 且在 `Modifier.layout` 的**测量阶段**
+  按 `p` 收高度（等价于 `fadeOut` + `shrinkVertically`），粒子动效照旧接棒。
+
+两处读数都在绘制/测量阶段，组合期一次不读 `.value`，所以动画推进不产生任何重组。
+**没有引入子 composable**——第 10 轮预算的「单行冷组合 +1」并没有发生（内容不再
+放在会被重新 invoke 的 content lambda 里，也就不需要往外提）。
+
+删除动画不丢，用 `MessageRowAnimationTest` 证明（Robolectric NATIVE，真实绘制）：
+
+| 用例 | 断言 | RED（把 `animateTo` 换成 `snapTo`） |
+|---|---|---|
+| `entryAnimationStillFadesTheRowIn` | 入场中途整层更浅（最深像素 62 → 中途更浅） | 「入场没有淡入」失败 |
+| `removalAnimationShrinksTheRowBeforeItDisappears` | 高度逐帧 196→142→5→0，中途更浅 | 「没有逐帧收缩，高度序列 [196,0,0,…]」失败 |
+| `removalFlagResetRestoresTheRow` | 删除标记回落高度恢复 | 仍通过（复位路径） |
+
+### 15.4 为什么用「总账」而不是「单行」
+
+判据是**逐行滚动 20 行的累计**，理由是那 17 个里 14 个是行内固定成本：
+
+| 口径 | 第 10 轮 | 本轮 | 差额 |
+|---|---|---|---|
+| 单行冷组合（含容器） | 55 | 33 | −22 |
+| 逐行滚动 20 行 | 600 | 480 | −120 |
+
+两者不是同一个比例（−22 vs −6/行）：单行冷组合还包含只付一次的容器 scope，而滚动
+才是用户真正会看到的成本。按「总账」记账，等价于承认「一行不播入场动画也照样付
+包装成本」这个事实——这正是本轮收益的来源；如果只看单行，会低估 20 行里的重复项。
+
+反驳「单行更小就够了」的另一个证据：**入场动画行的 17 个 scope 与不播动画的行同价**，
+所以任何「只在播动画时付」的设计都必须先把包装从每个行里拿掉——也就是本轮做的事。
+第 10 轮预估的「+1 冷组合」是为了把内容提出 content lambda；改用 `Animatable` 后
+内容仍在行体内联，**连那 +1 都没付**。
+
+### 15.5 气泡 15 / 行 21 的逐 scope 拆解（本轮之后 14 / 15）
+
+`MessageBubble`（冷组合 14，含 2 个测试壳 scope，即生产 12）：
+
+| scope | 个数 | 归属 |
+|---|---|---|
+| `MessageBubble` 函数体 | 1 | 分发壳 |
+| `MessageBubble` when 分支组 | 2 | 类型分发 |
+| `TextBubble` 函数体 | 1 | 文本气泡 |
+| 发送者名 `Text` | 2 | 仅群聊且 `showSenderName` |
+| `Avatar` | 1 | 仅对方消息且 `showAvatar` |
+| `Avatar` 首字母 `Text` | 2 | 头像本体 |
+| `RichTextContent` 函数体 | 1 | 正文 |
+| 正文 `Text` | 2 | 正文本体（M3 `Text` + `BasicText`） |
+| `LinkPreviewSlot` | 0（原 1） | 第 11 轮改条件调用 |
+
+`ChatMessageRow`（冷组合 15）= 行体 1 + 气泡 12 + 测试壳 2。
+第 10 轮的 21 里，另外 5 个是 `AnimatedVisibility` 包装（见 §15.2），本轮已去掉。
+
+**还能不能合并**：能合并的只有「同一个调用点里的多个 `Text`」，每次合并省 2 个
+scope。本轮找到并做掉的唯一一处是链接预览槽（条件调用，省 1）。其余候选都不可取：
+
+- 把 `TextBubble` / `RichTextContent` 的第二次 `Text`（内嵌时间戳）并进正文：两者
+  字号不同（12sp vs 正文），需要 AnnotatedString span——**这正是现在的实现**，
+  已经是 1 个 `Text` 了，没有第二个可省；
+- 合并 `TextBubble` 与 `RichTextContent`（内联掉它的 restart scope）：会让
+  「翻译文案变化」也重跑整段正文，牺牲跳过粒度，等于用一个 scope 换真实重组量；
+- `Avatar` 的在线点、`MessageActionRow`、`DisappearCountdownLabel` 早已是条件调用。
+
+### 15.6 四页新基线，以及发现页为什么最差
+
+`measure-render.sh` 现在跑 8 页，行级口径与联系人页一致（真实行组件 + LazyColumn 容器）：
+
+| 页面 | 行组件 | 单行冷组合 | 滚动 20 行 | 每行 |
+|---|---|---|---|---|
+| 会话列表 | `ChatListItem` | — | 524 | 26 |
+| 聊天详情 | `ChatDetailTimelineItem` | 33 | 480 | 24 |
+| 联系人 | `ContactItem` | 31 | 401 | 20 |
+| 设置页 | `SettingsItem` | 36 | 540 | 27 |
+| 发现页 | `PostCard` | 76 | 1340 | 67 |
+| 群详情 | `MemberRow` | 32 | 421 | 21 |
+| 通话记录 | `CallHistoryRow` | 35 | 475 | 24 |
+
+发现页是唯一「一个卡片 ≈ 3 条消息」的页面。逐 scope 归属（冷组合 59，不含 LazyColumn
+容器 20，已去掉测试壳 3）：
+
+| scope | 个数 | 归属 |
+|---|---|---|
+| `MaodouButton`（`Text` 样式 → M3 `TextButton`） | 10 | 评论按钮 |
+| 两个 `IconButton`（分享 / 复制） | ≈9 | 底部操作行 |
+| `AnimatedLikeButton` | 7 | 点赞（3 条 `animateFloatAsState` + 行体） |
+| 时间行 `Text` | 2（原 6） | 本轮合并 |
+| 作者块（`Avatar` 3 + 名字/状态/时间 5） | 8 | 头部 |
+| 正文 `Text` | 2 | 卡片正文 |
+| 其余（`Surface` / `Column` / 图片网格空分支 / 菜单） | ≈21 | 结构 |
+
+本轮只做两处低风险改动（省 3/行）：
+
+1. 「相对时间 · 已编辑 · 可见性」3 个 `Text`（样式颜色完全相同）→ 1 句
+   `AnnotatedString`，分隔符用全 App 一致的「 · 」；
+2. 收起的 `DropdownMenu` 也占一个冷组合 scope（它内部第一段才是 `expanded=false`
+   早退）→ `if (menuExpanded)` 懒组合。
+
+行为门禁 `ExplorePostCardBehaviorTest`：合并后仍是**一个**带「·」的节点且含可见性
+文案、没有独立可见性节点；菜单未展开时不组合菜单项、点「更多」后照常弹出。
+RED：两处改动退回后，`explore_row_cold` / `explore_scroll_20_rows` 两条上限与
+「时间行合并」断言同时变红。
+
+### 15.7 没做的、以及为什么
+
+- **`MaodouButton` 的 10 个 scope（占卡片 17%）**：它是 M3 `TextButton` 的
+  Mochi 包装，换成裸 `Row` + `clickable` 会丢 M3 的 ripple / 文本样式 / 最小触控
+  语义，属于「为了 17% 换一个视觉与可达性回归」，本轮不动。
+- **设置页的三层包装**（`SettingsItem` → `MaodouListRow` → `MochiListRow`，36 冷
+  组合里 ≈3 是包装层）：要收只能改 Mochi 设计系统本身，超出渲染轮的范围。
+- **链接预览的整卡渲染测试**：Robolectric 里没有登录态（`LinkPreviewPreferences`
+  需要 `TokenManager` 的 userId）且预览需要网络缓存，本轮只做了谓词单测
+  （`hasLinkPreviewCandidate`）+ 冷组合上限，没有做「卡片真的画出来」的语义断言。
+- **设备毫秒**：本轮所有结论都来自 JVM scope 计数，没有跑 `gfxinfo`（宿主
+  load 全程 5–12，设备毫秒在这个负载下没有分辨力，见 §4/§9.1）。
+
+### 15.8 本轮最终实跑（`measure-render.sh`，宿主 0.59 /核 → 判定「可信」）
+
+8 页回归表全部出自同一次运行（2026-12-08，10 核，load1 5.91 → 5.71）：
+
+| 指标 | 值 |
+|---|---|
+| 会话列表滚动 20 行重组 | 524 |
+| 聊天详情滚动 20 行重组 | 480 |
+| 输入框每字符重组 | 14.2 |
+| 切底栏（含整页）/ 仅底栏 | 157 / 21 |
+| 首帧 pager（3 页 / 1 页 / 相邻页延后） | 718 / 364 / 187 |
+| 行层：裸 Text / `MessageBubble` / `ChatMessageRow` / 整行 | 4 / 14 / 15 / 33 |
+| 切一行选中态 / 搜索高亮 / 正文变化对照 | 4 / 4 / 13 |
+| 时间线 3 行移动 / 3 行空选→选中 / 8 行移动 | 7 / 5 / 12 |
+| 联系人：单行 / 滚动 20 行 | 31 / 401 |
+| 设置页：单行 / 滚动 20 行 | 36 / 540 |
+| 发现页：单行 / 滚动 20 行 | 76 / 1340 |
+| 群详情：单行 / 滚动 20 行 | 32 / 421 |
+| 通话记录：单行 / 滚动 20 行 | 35 / 475 |
+
+设备侧（`gfxinfo` / 冷启动）本轮**没有测**，原因见 §15.7 最后一条。
