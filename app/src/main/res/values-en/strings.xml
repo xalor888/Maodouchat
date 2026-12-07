@@ -1871,6 +1871,9 @@
     <string name="ai_status_thinking">Thinking…</string>
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>
+    <string name="ai_setup_needed_title">No model configured yet</string>
+    <string name="ai_setup_needed_body">Add an endpoint, model name, and key first. Chat content only travels between this device and your model endpoint, never through the Maodou server.</string>
+    <string name="ai_setup_needed_action">Set up</string>
     <string name="ai_copied">Copied to clipboard</string>
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>

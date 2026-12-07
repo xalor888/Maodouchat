@@ -1849,6 +1849,9 @@
     <string name="ai_status_thinking">正在思考…</string>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
+    <string name="ai_setup_needed_title">还没有可用的模型</string>
+    <string name="ai_setup_needed_body">先配置接口地址、模型名和 Key。聊天内容只在本机与模型端点之间传输，不经毛豆服务器。</string>
+    <string name="ai_setup_needed_action">去配置</string>
     <string name="ai_copied">已复制到剪贴板</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
     <string name="ai_tool_running">工具执行：%1$s（%2$s）</string>

@@ -45,6 +45,15 @@ object AgentErrorPresentationPolicy {
         }
     }
 
+    /**
+     * 这些错误都能在「设置 → AI 与隐私」里修好，横幅应给一个直达入口；
+     * 网络/限流/超时等重试类错误不引导改配置，避免把用户带偏。
+     */
+    fun offersSettingsAction(kind: Kind): Boolean = when (kind) {
+        Kind.DISABLED, Kind.PROVIDER_MISSING, Kind.AUTH -> true
+        else -> false
+    }
+
     /** Status must be at the start (or after a known prefix), never inside an echoed JSON body. */
     private fun hasStatus(text: String, vararg codes: String): Boolean =
         codes.any { text.startsWith("$it ") || text.contains(" $it: ") }
