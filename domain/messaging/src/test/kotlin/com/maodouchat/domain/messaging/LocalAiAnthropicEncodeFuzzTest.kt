@@ -16,12 +16,43 @@ import kotlin.test.assertEquals
 internal fun encodeAnthropicMessagesOracle150(messages: List<AgentChatMessage>): List<Any?> {
     val array = ArrayList<Any?>()
     var pendingToolResults = ArrayList<Any?>()
+
+    fun blockType(block: Any?): String? = (block as? Map<*, *>)?.get("type") as? String
+
+    fun encodeBlocks(blocks: List<Any?>): Any {
+        val allText = blocks.all { blockType(it) == "text" }
+        if (blocks.size == 1 && allText) {
+            val text = (blocks[0] as Map<*, *>)["text"] as String
+            if (text.isNotEmpty()) return text
+        }
+        if (allText && blocks.any { ((it as Map<*, *>)["text"] as String).isEmpty() }) return blocks
+        if (allText) return blocks.joinToString("\n") { ((it as Map<*, *>)["text"] as String) }
+        return blocks
+    }
+
+    fun appendTurn(role: String, blocks: List<Any?>) {
+        val last = array.lastOrNull() as? LinkedHashMap<String, Any?>
+        if (last != null && last["role"] == role) {
+            val existing: List<Any?> = when (val c = last["content"]) {
+                is String -> listOf(LinkedHashMap<String, Any?>().apply {
+                    this["type"] = "text"
+                    this["text"] = c
+                })
+                is List<*> -> c
+                else -> emptyList()
+            }
+            last["content"] = encodeBlocks(existing + blocks)
+            return
+        }
+        val o = LinkedHashMap<String, Any?>()
+        o["role"] = role
+        o["content"] = encodeBlocks(blocks)
+        array.add(o)
+    }
+
     fun flushTools() {
         if (pendingToolResults.isEmpty()) return
-        val o = LinkedHashMap<String, Any?>()
-        o["role"] = "user"
-        o["content"] = pendingToolResults
-        array.add(o)
+        appendTurn("user", pendingToolResults)
         pendingToolResults = ArrayList()
     }
     messages.filter { it.role != "system" }.forEach { m ->
@@ -58,17 +89,14 @@ internal fun encodeAnthropicMessagesOracle150(messages: List<AgentChatMessage>):
                     t["text"] = ""
                     content.add(t)
                 }
-                val o = LinkedHashMap<String, Any?>()
-                o["role"] = "assistant"
-                o["content"] = content
-                array.add(o)
+                appendTurn("assistant", content)
             }
             else -> {
                 flushTools()
-                val o = LinkedHashMap<String, Any?>()
-                o["role"] = "user"
-                o["content"] = m.content
-                array.add(o)
+                appendTurn("user", listOf(LinkedHashMap<String, Any?>().apply {
+                    this["type"] = "text"
+                    this["text"] = m.content
+                }))
             }
         }
     }
@@ -179,7 +207,9 @@ class LocalAiAnthropicEncodeFuzzTest {
             prod(empty, listOf(AgentChatMessage(role = "system", content = "   ")), null, true),
         )
         // Tool results batch into one user message, flushed before the
-        // next non-tool message and at the end.
+        // next non-tool message and at the end. 2026-12-07: Anthropic requires
+        // strict user/assistant alternation, so a user text right after a
+        // tool-result turn merges into that turn instead of opening a new one.
         val batch = listOf(
             AgentChatMessage(role = "tool", content = "r1", toolCallId = "c1"),
             AgentChatMessage(role = "tool", content = "r2", toolCallId = "c2"),
@@ -187,7 +217,7 @@ class LocalAiAnthropicEncodeFuzzTest {
             AgentChatMessage(role = "tool", content = "r3", toolCallId = "c3"),
         )
         assertEquals(
-            "{\"max_tokens\":4096,\"messages\":[{\"content\":[{\"content\":\"r1\",\"tool_use_id\":\"c1\",\"type\":\"tool_result\"},{\"content\":\"r2\",\"tool_use_id\":\"c2\",\"type\":\"tool_result\"}],\"role\":\"user\"},{\"content\":\"next\",\"role\":\"user\"},{\"content\":[{\"content\":\"r3\",\"tool_use_id\":\"c3\",\"type\":\"tool_result\"}],\"role\":\"user\"}],\"model\":\"m\",\"stream\":true}",
+            "{\"max_tokens\":4096,\"messages\":[{\"content\":[{\"content\":\"r1\",\"tool_use_id\":\"c1\",\"type\":\"tool_result\"},{\"content\":\"r2\",\"tool_use_id\":\"c2\",\"type\":\"tool_result\"},{\"text\":\"next\",\"type\":\"text\"},{\"content\":\"r3\",\"tool_use_id\":\"c3\",\"type\":\"tool_result\"}],\"role\":\"user\"}],\"model\":\"m\",\"stream\":true}",
             prod(empty, batch, null, true),
         )
         // Assistant with text and tool_use blocks; blank argumentsJson
