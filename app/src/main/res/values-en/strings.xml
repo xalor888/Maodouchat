@@ -1868,6 +1868,11 @@
     <string name="agent_reject">Reject</string>
     <string name="agent_approve">Approve</string>
     <string name="agent_input_hint">Ask the on-device assistant…</string>
+    <string name="agent_onboarding_title">First time with AI Assistant</string>
+    <string name="agent_onboarding_step1">1. Add your model endpoint and API key in AI &amp; Privacy</string>
+    <string name="agent_onboarding_step2">2. Turn on AI Assistant and accept the consent</string>
+    <string name="agent_onboarding_step3">3. Ask here; write actions always ask for your approval first</string>
+    <string name="agent_onboarding_open_settings">Open settings</string>
     <string name="ai_status_thinking">Thinking…</string>
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>
