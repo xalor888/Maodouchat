@@ -5,6 +5,7 @@ import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.initDatabase
 import org.jetbrains.exposed.sql.Database
 import java.util.UUID
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +30,12 @@ class RuntimeConfigCachingTest {
         Database.connect(ServerConfig.databaseUrl, driver = ServerConfig.databaseDriver)
         initDatabase()
         AdminAccess.grantAdmin("u1")
+    }
+
+    @AfterTest
+    fun tearDown() {
+        // AdminAccess.dynamicAdmins 是进程级集合：不撤销会污染同 JVM 里其他判权用例。
+        AdminAccess.revokeAdmin("u1")
     }
 
     @Test
