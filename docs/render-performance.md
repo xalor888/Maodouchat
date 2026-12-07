@@ -742,3 +742,108 @@ alpha/scale 在 `graphicsLayer`、圆形底在 `drawBehind` 现算，删掉第�
 **怎么读**：GPU 无关的组合计数全部持平或下降（新指标见上三行），设备毫秒数整体比
 第 7 轮差，但同一天的 FrameMetrics 显示长帧是宿主调度造成的 `UNKNOWN_DELAY`，
 不是 layout/draw 变慢——这一轮不把设备毫秒当归因证据。
+
+## 10. 第 9 轮：行级装饰从气泡 modifier 拆出（§9.4 落地）
+
+### 10.1 结论先写
+
+| 指标（JVM，GPU 无关） | 第 8 轮 | 本轮 | 说明 |
+|---|---|---|---|
+| 切一行**选中态**（单行 harness） | 20（正文 17 全跑） | **7** | 正文深层（TextBubble 及以下 16 scope）**0 次** |
+| 切一行**搜索高亮** | 248 | **7** | 旧写法在组合期读动画值，每帧重组一次 |
+| 时间线 3 行切一行选中 | 105 | **39** | 3 行各 7 + LazyColumn 开销 |
+| 单行冷组合 | 24 | 24 | 没有加 scope（装饰层内联、无新 composable） |
+| 滑动回复 30 帧回弹 | 0 | 0 | 未回退 |
+| 选中行旧/新截图逐像素差 | — | **0 px**（720×1280） | 见 10.4 |
+
+剩下的 7 个 scope（生产口径 6，测试 harness 多一个 setContent lambda）：
+`ChatMessageRow` / `AnimatedVisibility` / content lambda / `MessageBubble`（只重跑分发）/
+`MessageActionRow` + harness。**没有到 §9.4 预估的 3–4**，原因见 10.5，是编译器行为，
+不是没做完。
+
+### 10.2 改法（一项 = 一个 commit）
+
+1. **装饰层从气泡 modifier 里拆出去**（`app/src/main/java/.../ChatMessageRow.kt`）：
+   选中 / 搜索高亮的底色不再写成 `MessageBubble(modifier = …background(color, pill)…)`，
+   而是行内一层 `Box(Modifier.fillMaxWidth().graphicsLayer{…}.drawBehind{…})` 包住气泡；
+   气泡自己拿到的 modifier 用 `remember(message.id, selectionMode, gestureEligible, …)`
+   钉成常量（pointerInput / semantics / combinedClickable / padding），与选中态无关。
+2. **搜索高亮动画读点下沉到 draw**：`animateFloatAsState` 每次重组都返回**新的** `State`
+   包装对象，捕获它的 lambda 因此永远重建；改成 `Animatable` + `LaunchedEffect(state.isSearchHit)`
+   ，`.value` 只在 `drawBehind` / `graphicsLayer` 里读。
+3. **行入场过渡 remember**：`motion.listItemEnter() + scaleIn(...)` 每次重组都新建
+   （`slideInVertically` 的 offset lambda 每次换身份），`AnimatedVisibility` 永远不能跳过、
+   还会重启 transition；`remember(motion)` 之后不再重启。
+4. **删掉 content lambda 里的 `return@AnimatedVisibility`**：实测 early return 会让
+   `AnimatedVisibility` 的整棵内容子树不可跳过（NUDGE 分支改成 if/else）。
+5. `SwipeReplyIndicator` 抽到同包 `SwipeReplyIndicator.kt`（纯搬移），
+   `ChatMessageRow.kt` 436 → 389 行，不挤进「前 20 大文件」的纳管阈值（419）。
+
+### 10.3 对齐：`DesignShapes.pill` 是 18dp，不是半圆
+
+第一版把半径写成 `size.height / 2f`（想当然「pill = 半圆」），像素对比立刻炸出
+**2935 px 差异**（包围盒 (0,0,720,132)，最差通道 51/255）：改成
+`CornerRadius(MaodouDesign.Radius.pill.toPx())` 之后旧/新**逐像素完全相同**。
+
+`MaodouDesign.DesignShapes.pill = RoundedCornerShape(Radius.pill)`，`Radius.pill = 18.dp`。
+
+### 10.4 截图对比（不是推断）
+
+旧实现（HEAD 的 `background(color, pill)`）与新实现各渲染一次同样的行
+（720×1280，选中态，含「等待对方设备」状态行），逐像素比对：
+
+| 项 | 结果 |
+|---|---|
+| 差异像素 | **0 / 921600** |
+| 差异包围盒 | **无**（`ImageChops.difference().getbbox() == None`） |
+
+同一份比对留在仓库里作回归门禁：`ChatDetailRowDecorationPixelTest`（Robolectric
+NATIVE 图形模式，把 ComposeView 画进 Bitmap——`captureToImage()` 在 Robolectric 下
+走 `WindowCapture.forceRedraw` 会超时）：
+
+| 用例 | 断言 |
+|---|---|
+| `unselectedRowDrawsNoDecorationInLeftMargin` | 未选中时气泡行区间左侧留白逐像素纯白 |
+| `selectedRowUsesPrimaryAtTwentyPercentAcrossFullWidth` | 底色 = `Primary @ 20%` 叠白（±2/255），横向铺满左侧留白 |
+| `decorationKeepsPillCorners` | 首/末行左缘在 18dp 圆角外（不是满色） |
+| `decorationStopsAtBubbleBottom` | 装饰层不越过气泡下边界，状态行区域保持纯白 |
+
+### 10.5 为什么停在 7：`AnimatedVisibility` 的 content lambda 不能记忆化
+
+本轮用 `CompositionObserver.onScopeEnter` 抓调用栈逐条定位，实测（都是最小复现）：
+
+| content lambda 的形态 | 能否整棵跳过 |
+|---|---|
+| 捕获值身份不变、体内无分支 | ✅ |
+| 捕获一个**会变**的实例（如重建后的 `ChatMessageRowState`） | ❌ 整棵子树重跑 |
+| 体内有 `return@AnimatedVisibility`（early return） | ❌ |
+| 体内有 `if/else`、`if` 条件分组（哪怕条件恒假） | ❌ |
+| 28 个稳定捕获（`String`） | ✅ |
+| 捕获 `remember { @Composable { … } }` 的单个 lambda | ✅（但该 lambda 自己多占 1 个冷组合 scope） |
+
+所以要把气泡分发壳也降到 0，只能把内容挪进「单次调用的子 composable」——那会给单行
+冷组合预算 +1（24 → 25），而**预算是只许收紧的棘轮**，本轮主动放弃并把这一层记在这里。
+`MessageRowBody` 的非重启版本（`@NonRestartableComposable`）试过，冷组合确实不涨，
+但只把「正在被重跑的 content lambda」里的 first-level 调用从 2 个降到 0 需要它同时被记忆化，
+两者不可兼得（实测数据：加子 composable = 冷组合 25 / 选中 6；不加 = 24 / 7）。
+
+### 10.6 `measure-render.sh` 现在记录宿主负载
+
+设备毫秒在共享宿主上没有分辨力（§9.1：长帧 85–90% 是 `UNKNOWN_DELAY`）。脚本现在：
+
+- 测量开始/结束各记一次 1 分钟 load average 与核数，写 `build/reports/render/load.txt`；
+- 报告顶部输出「测量可信度」：每核 load < 0.7 = 可信，< 1.0 = 边缘，≥ 1.0 = **不可信**
+  （设备毫秒只作参考，回归只看 JVM scope 计数）；
+- JVM 部分新增 `ChatDetailRowSelectionRecompositionTest` 的四行指标。
+
+本轮实跑（同时有三个 worker 在跑构建）：10 核、load1 7.63 → 0.763/核 → 判定「边缘」，
+再次印证了设备毫秒不能当门禁。
+
+### 10.7 下一轮候选（按实测大小排）
+
+1. **`ChatDetailTimelineRowInputs` 变更让所有可见行重组**：选中一行 = 3 行各 7 个 scope
+   （39）。如果 `inputs` 能按 equals 跳过（或把 `selectedMessageIds` 用 `State` 传给行），
+   这个数字会掉到 7 左右。这是本轮表格里最明显的「一行操作、多行买单」。
+2. **每行冷组合 58（滚动 20 行 650）**：行内真实子组件（头像、发送者名、时间/状态/已读/响应）
+   是主要成本，属结构性重排，风险高于收益，需要单独一轮。
+3. pager 首帧 364、会话列表滚动 524 均未变化，维持第 8 轮基线。
