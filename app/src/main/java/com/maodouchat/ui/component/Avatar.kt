@@ -36,6 +36,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.maodouchat.domain.contacts.AvatarDisplayPolicy
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.ui.theme.AvatarGradientBrushes
 import com.maodouchat.ui.theme.AvatarGradients
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
@@ -93,14 +94,15 @@ fun Avatar(
             // 无头像，显示首字母渐变背景
             val initial = AvatarDisplayPolicy.initial(name)
             val gradientIndex = AvatarDisplayPolicy.gradientIndex(name, AvatarGradients.size)
-            val gradient = AvatarGradients[gradientIndex]
+            // 渐变画笔是常量（见 AvatarGradientBrushes），不再每次重组新建。
+            val gradientBrush = AvatarGradientBrushes[gradientIndex]
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(size.dp)
                     .background(
-                        brush = Brush.linearGradient(gradient),
+                        brush = gradientBrush,
                         shape = CircleShape
                     )
             ) {

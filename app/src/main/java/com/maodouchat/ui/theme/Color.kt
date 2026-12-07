@@ -1,5 +1,6 @@
 package com.maodouchat.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.maodouchat.theme.ChatBubbleColorPalette
 
@@ -82,6 +83,16 @@ val AvatarGradients = listOf(
     listOf(Color(0xFFFBBF24), Color(0xFFF59E0B)), // 黄 (Tailwind amber-400 to amber-600)
     listOf(Color(0xFFFB923C), Color(0xFFF97316))  // 橙 (Tailwind orange-400 to orange-600)
 )
+
+/**
+ * 与 [AvatarGradients] 一一对应的画笔。
+ *
+ * 首字母头像在会话列表里每一行都有一个；改前每次重组都 `Brush.linearGradient(gradient)`
+ * 现建（含一个颜色 List 的拷贝），滚动时每帧每行一次。渐变本身是常量，预先建好即可。
+ */
+val AvatarGradientBrushes: List<Brush> by lazy(LazyThreadSafetyMode.NONE) {
+    AvatarGradients.map { Brush.linearGradient(it) }
+}
 
 // Dark 调优使聊天背景在弱光下稳定、发送气泡仍然保持品牌色调但降饱和。
 val ChatBackgroundDark = Color(0xFF0F1419)
