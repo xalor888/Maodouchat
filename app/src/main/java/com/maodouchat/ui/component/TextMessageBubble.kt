@@ -456,7 +456,8 @@ internal fun TextBubble(
                         color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
                     )
                 }
-                DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
+                // 条件调用：普通消息不该为倒计时的冷组合 scope 买单（§12）。
+                if (hasDisappearCountdown(message.expiresAt)) DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
                 if (message.editedAt != null) {
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                     Text(
@@ -491,11 +492,7 @@ internal fun TextBubble(
                 )
             }
         }
-        ReactionSummaryRow(
-            message = message,
-            currentUserId = currentUserId,
-            isOwnMessage = isOwnMessage,
-            onReactionClick = onReactionClick
-        )
+        // 条件调用：没有表情回应时不组合（每次调用都是一个冷组合 scope，§12）。
+        if (message.reactions.isNotEmpty()) ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)
     }
 }

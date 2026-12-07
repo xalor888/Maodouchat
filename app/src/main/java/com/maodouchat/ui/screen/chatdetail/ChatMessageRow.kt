@@ -375,13 +375,17 @@ internal fun ChatMessageRow(
                             )
                         }
                     }
-                    MessageActionRow(
-                        message = message,
-                        isOwnMessage = isOwn,
-                        isGroupChat = isGroupChat,
-                        groupReadCount = groupReadCount,
-                        onStatusClick = onStatusClick
-                    )
+                    // 条件调用：rows that never render the footnote shouldn't pay its cold
+                    // composition scope (第 10 轮 §12)。
+                    if (shouldShowMessageActionRow(isOwn, groupReadCount)) {
+                        MessageActionRow(
+                            message = message,
+                            isOwnMessage = isOwn,
+                            isGroupChat = isGroupChat,
+                            groupReadCount = groupReadCount,
+                            onStatusClick = onStatusClick
+                        )
+                    }
                 }
             }
         }

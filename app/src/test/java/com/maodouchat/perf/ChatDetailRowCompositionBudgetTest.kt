@@ -40,9 +40,9 @@ import org.robolectric.annotation.Config
  * | 层 | scope |
  * |---|---|
  * | 裸 Text | 4 |
- * | MessageBubble | 17 |
- * | ChatMessageRow | 24 |
- * | ChatDetailTimelineItem（含 LazyColumn 容器） | 58 |
+ * | MessageBubble | 15 |
+ * | ChatMessageRow | 21 |
+ * | ChatDetailTimelineItem（含 LazyColumn 容器） | 55 |
  *
  * 只允许往下走。加一层包装/加一个动画都要在这里显式买单。
  */
@@ -214,9 +214,9 @@ class ChatDetailRowCompositionBudgetTest {
 
     companion object {
         const val BARE_TEXT_CAP = 4
-        const val BUBBLE_CAP = 17
-        const val MESSAGE_ROW_CAP = 24
-        const val TIMELINE_ITEM_CAP = 58
+        const val BUBBLE_CAP = 15
+        const val MESSAGE_ROW_CAP = 21
+        const val TIMELINE_ITEM_CAP = 55
 
         @JvmStatic
         @AfterClass

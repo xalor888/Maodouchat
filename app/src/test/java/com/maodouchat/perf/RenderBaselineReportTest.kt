@@ -312,7 +312,7 @@ class RenderBaselineReportTest {
         const val CHAT_LIST_SCROLL_20_CAP = 524
 
         /** 聊天详情逐行滚动 20 行的实测 scope 进入上限（2026-12-07 首次量定）。 */
-        const val CHAT_DETAIL_SCROLL_20_CAP = 650
+        const val CHAT_DETAIL_SCROLL_20_CAP = 600
 
         /** 输入每字符的实测重组上限（含 BasicTextField 内部 scope）。 */
         const val TYPING_PER_CHAR_CAP = 14.2
