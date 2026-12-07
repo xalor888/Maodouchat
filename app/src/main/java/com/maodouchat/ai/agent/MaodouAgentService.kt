@@ -199,4 +199,15 @@ object MaodouAgentService {
         sessions[idx] = sessions[idx].copy(title = title, messages = messages.toList())
         LocalAiProviderStore.saveSessions(context, sessions.toList())
     }
+
+    /**
+     * 工具卡片的参数：结果行本身不存参数，从同一 callId 的 assistant 行取。
+     * 找不到时返回空串，卡片只展示工具名与结果。
+     */
+    fun argumentsFor(toolCallId: String?): String {
+        if (toolCallId.isNullOrBlank()) return ""
+        return messages.lastOrNull { row ->
+            row.role == "assistant" && row.toolCalls.any { it.id == toolCallId }
+        }?.toolCalls?.firstOrNull { it.id == toolCallId }?.argumentsJson.orEmpty()
+    }
 }
