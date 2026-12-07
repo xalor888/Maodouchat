@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫群解散的事务模式：`GroupProfileRepository.dissolveGroup` 必须是 `suspend` +
- * `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 该入口被 `/api/chats/{id}` DELETE（群主解散）直接调用，事务体含整会话级联删除，
  * 阻塞式事务会长时间占住 Netty 事件循环线程。
@@ -27,8 +27,8 @@ class GroupDissolveTransactionModeTest {
             "dissolveGroup 必须是 suspend 函数。",
         )
         assertTrue(
-            code.contains("newSuspendedTransaction(Dispatchers.IO)"),
-            "dissolveGroup 必须用 newSuspendedTransaction(Dispatchers.IO)。",
+            code.contains("serverTransaction {"),
+            "dissolveGroup 必须用 serverTransaction {。",
         )
         assertEquals(0, BLOCKING_TRANSACTION.findAll(code).count(), "GroupDissolve 不得再有阻塞事务")
     }

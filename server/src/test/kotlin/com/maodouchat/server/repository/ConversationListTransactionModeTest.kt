@@ -28,8 +28,8 @@ class ConversationListTransactionModeTest {
             "listForUser 必须是 suspend 函数；否则无法把事务切到 IO 调度器。",
         )
         assertTrue(
-            code.contains("newSuspendedTransaction(Dispatchers.IO)"),
-            "listForUser 必须用 newSuspendedTransaction(Dispatchers.IO) 承载事务。",
+            code.contains("serverTransaction {"),
+            "listForUser 必须用 serverTransaction { 承载事务。",
         )
         assertTrue(
             !BLOCKING_TRANSACTION.containsMatchIn(code),

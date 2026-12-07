@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫认证令牌准入 / 吊销的事务模式：`isAccessTokenAllowed`、`revoke`、
- * `revokeAndGetSession` 必须是 `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，
+ * `revokeAndGetSession` 必须是 `suspend` + `serverTransaction {`，
  * 不得退回阻塞的同步事务。
  *
  * `isAccessTokenAllowed` 在**每个已认证请求**上都会被调用（Ktor JWT `validate` 块 +
@@ -29,7 +29,7 @@ class AuthTokenTransactionModeTest {
             access.contains("suspend fun AuthTokenRepository.isAccessTokenAllowed("),
             "isAccessTokenAllowed 必须是 suspend 函数。",
         )
-        assertTrue(access.contains("newSuspendedTransaction(Dispatchers.IO)"))
+        assertTrue(access.contains("serverTransaction {"))
         assertEquals(0, BLOCKING_TRANSACTION.findAll(access).count(), "AuthTokenAccessCheck 不得再有阻塞事务")
 
         assertTrue(
@@ -40,7 +40,7 @@ class AuthTokenTransactionModeTest {
             revoke.contains("suspend fun AuthTokenRepository.revokeAndGetSession("),
             "revokeAndGetSession 必须是 suspend 函数。",
         )
-        assertTrue(revoke.contains("newSuspendedTransaction(Dispatchers.IO)"))
+        assertTrue(revoke.contains("serverTransaction {"))
         assertEquals(0, BLOCKING_TRANSACTION.findAll(revoke).count(), "AuthTokenRevocation 不得再有阻塞事务")
     }
 

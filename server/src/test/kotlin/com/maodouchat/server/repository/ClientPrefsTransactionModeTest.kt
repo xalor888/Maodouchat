@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫客户端偏好云同步的事务模式：`ClientPrefsRead.kt` / `ClientPrefsWrite.kt` 的
- * `get` / `update` 必须是 `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，
+ * `get` / `update` 必须是 `suspend` + `serverTransaction {`，
  * 不得退回阻塞的同步事务。
  *
  * 两个入口被 `/api/client-prefs` 的 GET/PUT 直接调用，阻塞式事务会把 SQL 压在
@@ -25,12 +25,12 @@ class ClientPrefsTransactionModeTest {
         val write = locate("src/main/kotlin/com/maodouchat/server/repository/ClientPrefsWrite.kt").readText()
 
         assertTrue(
-            read.contains("suspend fun ClientPrefsRepository.get(userId: String): ClientPrefsDto = newSuspendedTransaction(Dispatchers.IO)"),
-            "get 必须是 suspend + newSuspendedTransaction(Dispatchers.IO)。",
+            read.contains("suspend fun ClientPrefsRepository.get(userId: String): ClientPrefsDto = serverTransaction {"),
+            "get 必须是 suspend + serverTransaction {。",
         )
         assertTrue(
-            write.contains("suspend fun ClientPrefsRepository.update(userId: String, request: ClientPrefsUpdateRequest): ClientPrefsDto = newSuspendedTransaction(Dispatchers.IO)"),
-            "update 必须是 suspend + newSuspendedTransaction(Dispatchers.IO)。",
+            write.contains("suspend fun ClientPrefsRepository.update(userId: String, request: ClientPrefsUpdateRequest): ClientPrefsDto = serverTransaction {"),
+            "update 必须是 suspend + serverTransaction {。",
         )
         assertEquals(0, BLOCKING_TRANSACTION.findAll(read).count(), "ClientPrefsRead 不得再有阻塞事务")
         assertEquals(0, BLOCKING_TRANSACTION.findAll(write).count(), "ClientPrefsWrite 不得再有阻塞事务")

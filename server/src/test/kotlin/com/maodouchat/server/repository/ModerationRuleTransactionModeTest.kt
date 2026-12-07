@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫风控规则 CRUD 的事务模式：`ModerationRuleCrud.kt` 里的 5 个入口必须是
- * `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `suspend` + `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 这 5 个入口被 `/api/admin/moderation-rules*` 管理端路由直接调用，阻塞式事务会把
  * 管理端请求的 SQL 压在 Netty 事件循环线程上。
@@ -34,8 +34,8 @@ class ModerationRuleTransactionModeTest {
             "ModerationRuleCrud 不得再有阻塞的同步事务",
         )
         assertTrue(
-            Regex("newSuspendedTransaction\\(Dispatchers\\.IO\\)").findAll(code).count() >= 5,
-            "5 个入口都应使用 newSuspendedTransaction(Dispatchers.IO)",
+            Regex("""\bserverTransaction\s*\{""").findAll(code).count() >= 5,
+            "5 个入口都应使用 serverTransaction {",
         )
     }
 

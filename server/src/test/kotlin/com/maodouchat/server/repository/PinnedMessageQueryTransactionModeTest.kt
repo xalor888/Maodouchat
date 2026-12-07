@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫置顶消息查询的事务模式：`PinnedMessageRepository.list` 必须是 `suspend` +
- * `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 该入口被 Bot / 动态置顶等路由直接调用，阻塞式事务会把 SQL 压在 Netty 事件循环线程上。
  *
@@ -26,8 +26,8 @@ class PinnedMessageQueryTransactionModeTest {
             "list 必须是 suspend 函数。",
         )
         assertTrue(
-            code.contains("newSuspendedTransaction(Dispatchers.IO)"),
-            "list 必须用 newSuspendedTransaction(Dispatchers.IO)。",
+            code.contains("serverTransaction {"),
+            "list 必须用 serverTransaction {。",
         )
         assertEquals(0, BLOCKING_TRANSACTION.findAll(code).count(), "PinnedMessageQuery 不得再有阻塞事务")
     }

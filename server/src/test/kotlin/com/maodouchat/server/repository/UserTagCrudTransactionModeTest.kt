@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫用户标签 CRUD 的事务模式：`UserTagCrud.kt` 的 5 个入口必须是
- * `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `suspend` + `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 这些入口被 `/api/admin/user-tags*` 管理端路由直接调用，阻塞式事务会把 SQL 压在
  * Netty 事件循环线程上。
@@ -34,8 +34,8 @@ class UserTagCrudTransactionModeTest {
             "UserTagCrud 不得再有阻塞的同步事务",
         )
         assertTrue(
-            Regex("newSuspendedTransaction\\(Dispatchers\\.IO\\)").findAll(code).count() >= 5,
-            "5 个入口都应使用 newSuspendedTransaction(Dispatchers.IO)",
+            Regex("""\bserverTransaction\s*\{""").findAll(code).count() >= 5,
+            "5 个入口都应使用 serverTransaction {",
         )
     }
 

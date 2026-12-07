@@ -9,7 +9,7 @@ import kotlin.test.fail
 /**
  * 守卫位置分享生命周期的事务模式：`NearbyLocationLifecycle.kt` 的
  * `updateLocation` / `stopSharing` / `getStatus` 必须是 `suspend` +
- * `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 三个入口被 `/api/nearby*` 路由直接调用，阻塞式事务会把 SQL 压在 Netty 事件循环线程上。
  * `updateLocation` 的「唯一冲突后在新事务重试」也依赖每个事务都在 IO 调度器上独立执行。
@@ -35,8 +35,8 @@ class NearbyLocationTransactionModeTest {
             "NearbyLocationLifecycle 不得再有阻塞的同步事务",
         )
         assertTrue(
-            Regex("newSuspendedTransaction\\(Dispatchers\\.IO\\)").findAll(code).count() >= 4,
-            "三个入口 + updateLocation 的唯一冲突重试都应使用 newSuspendedTransaction(Dispatchers.IO)",
+            Regex("""\bserverTransaction\s*\{""").findAll(code).count() >= 4,
+            "三个入口 + updateLocation 的唯一冲突重试都应使用 serverTransaction {",
         )
     }
 

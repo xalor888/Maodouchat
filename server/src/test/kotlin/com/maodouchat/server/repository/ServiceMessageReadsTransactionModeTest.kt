@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫服务消息只读簇的事务模式：`ServiceMessageReads.kt` 的 4 个入口必须是
- * `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * `suspend` + `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 这些入口被 Bot 路由直接调用（转发/删除/复制/投票编辑/地理位置历史/表情），
  * 阻塞式事务会把 SQL 压在 Netty 事件循环线程上。
@@ -34,8 +34,8 @@ class ServiceMessageReadsTransactionModeTest {
             "ServiceMessageReads 不得再有阻塞的同步事务",
         )
         assertTrue(
-            Regex("newSuspendedTransaction\\(Dispatchers\\.IO\\)").findAll(code).count() >= 4,
-            "4 个入口都应使用 newSuspendedTransaction(Dispatchers.IO)",
+            Regex("""\bserverTransaction\s*\{""").findAll(code).count() >= 4,
+            "4 个入口都应使用 serverTransaction {",
         )
     }
 

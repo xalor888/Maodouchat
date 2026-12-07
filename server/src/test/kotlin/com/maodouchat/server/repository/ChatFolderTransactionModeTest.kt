@@ -8,7 +8,7 @@ import kotlin.test.fail
 
 /**
  * 守卫云同步文件夹的事务模式：`ChatFolderRepository` 的 `getFolders` / `replaceFolders`
- * 必须是 `suspend` + `newSuspendedTransaction(Dispatchers.IO)`，不得退回阻塞的同步事务。
+ * 必须是 `suspend` + `serverTransaction {`，不得退回阻塞的同步事务。
  *
  * 两个入口被 `/api/chat-folders` 的 GET/PUT 直接调用，阻塞式事务会把 SQL 压在
  * Netty 事件循环线程上。
@@ -34,8 +34,8 @@ class ChatFolderTransactionModeTest {
             "ChatFolderRepository 不得再有阻塞的同步事务",
         )
         assertTrue(
-            Regex("newSuspendedTransaction\\(Dispatchers\\.IO\\)").findAll(code).count() >= 2,
-            "两个入口都应使用 newSuspendedTransaction(Dispatchers.IO)",
+            Regex("""\bserverTransaction\s*\{""").findAll(code).count() >= 2,
+            "两个入口都应使用 serverTransaction {",
         )
     }
 
