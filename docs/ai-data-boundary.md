@@ -117,3 +117,29 @@ AgentMessagingChatReads、AgentMessagingReadGates、AgentTaskDraftReads、
 AgentMessagingMessageReads），第 2 条报 6 个文件（AiWeeklyReportGeneration、
 AiChatClassificationStats、AiArchiveScoring、AiProfileBuild、AiProfileNarrative、
 AiEmotionReply）；接线后两条全绿。
+
+## 8. 第 12 轮：工具读审计与审批预览
+
+### 工具读审计
+
+每次**只读**工具执行后写一条 `agent_tool_audit`（主库 SQLCipher）：
+`ownerUserId` / `toolName` / `chatId`（列表级工具可空）/ `resultCount` / `createdAt`。
+不存消息正文；写工具与 `rewrite_text` 不记（审批卡已覆盖写入路径）。
+
+查询入口 `AiToolAudit.recent(context)` / `AiToolAudit.forChat(context, chatId)`，
+按当前登录账号隔离，最多保留每账号 500 条。审计只在本机，不上传服务端——
+所以“管理员远程查用户读过什么”在架构上不存在，用户本人可随时在设备上查。
+
+条数规则在 `AgentToolAuditPolicy`：逐行计数，`Error:` 行与既有「无结果」文案计 0。
+
+### 写工具执行前预览
+
+审批卡的 “要执行的操作” 来自 `AgentToolPreview`。本轮补齐三个此前缺预览、
+只能退化成原始参数 JSON 的写工具：`update_group_announcement` /
+`cancel_friend_request` / `remove_friend`。
+
+`AgentToolPreviewCoverageTest` 遍历工具目录里所有 `WRITE` / `SEND` 工具，
+缺可读预览即红——以后新增写工具不会静默绕过审批卡的可读说明。
+
+执行后仍由工具状态条展示结果摘要（`AgentServiceMessagePolicy.toolResultStored`
+截断到 500 字符，状态条展示前 80 字符）；本轮不做写操作撤销。

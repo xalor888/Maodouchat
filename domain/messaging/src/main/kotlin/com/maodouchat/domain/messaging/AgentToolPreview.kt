@@ -25,6 +25,8 @@ object AgentToolPreview {
         AgentToolNamePolicy.CREATE_DIRECT_CHAT -> "开聊 ${args["userId"].orEmpty().take(24)}"
         AgentToolNamePolicy.CREATE_GROUP -> "建群 ${args["name"].orEmpty().take(40)}"
         AgentToolNamePolicy.RENAME_GROUP -> "改群名 ${args["name"].orEmpty().take(40)}"
+        AgentToolNamePolicy.UPDATE_GROUP_ANNOUNCEMENT ->
+            "改群公告 ${args["chatId"].orEmpty().take(24)}：${args["announcement"].orEmpty().take(120).ifBlank { "(清空)" }}"
         AgentToolNamePolicy.ADD_GROUP_MEMBERS -> "拉人进群 ${args["memberIds"].orEmpty().take(80)}"
         AgentToolNamePolicy.REMOVE_GROUP_MEMBER -> "移出群 ${args["memberId"].orEmpty().take(24)}"
         AgentToolNamePolicy.MUTE_GROUP_MEMBER -> "禁言 ${args["memberId"].orEmpty().take(24)}"
@@ -32,6 +34,8 @@ object AgentToolPreview {
         AgentToolNamePolicy.SEND_FRIEND_REQUEST -> "好友申请 ${args["userId"].orEmpty().take(24)}"
         AgentToolNamePolicy.ACCEPT_FRIEND_REQUEST -> "同意好友 ${args["requestId"].orEmpty().take(24)}"
         AgentToolNamePolicy.REJECT_FRIEND_REQUEST -> "拒绝好友 ${args["requestId"].orEmpty().take(24)}"
+        AgentToolNamePolicy.CANCEL_FRIEND_REQUEST -> "撤回好友申请 ${args["requestId"].orEmpty().take(24)}"
+        AgentToolNamePolicy.REMOVE_FRIEND -> "删好友 ${args["userId"].orEmpty().take(24)}"
         AgentToolNamePolicy.CREATE_TEXT_POST -> "发动态：${args["text"].orEmpty().take(80)}"
         AgentToolNamePolicy.LIKE_POST -> "赞动态 ${args["postId"].orEmpty().take(24)} liked=${args["liked"]}"
         AgentToolNamePolicy.COMMENT_ON_POST -> "评论动态 ${args["postId"].orEmpty().take(24)}"
