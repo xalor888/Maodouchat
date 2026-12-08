@@ -47,8 +47,8 @@
 | 左滑速度阈值 | `Float.MAX_VALUE`（禁用 ItemTouchHelper 默认速度判定） | TG:`ui/DialogsActivity.java:2691` | 无对应实现 | MD:`ui/component/SwipeableChatItem.kt:88` | — | 与「补速度阈值」同批处理 | 未对齐 |
 | 左滑操作集 | 单动作、6 选 1：置顶 / 标记已读 / 归档 / 免打扰 / 删除 / 文件夹 | TG:`ui/Components/SwipeGestureSettingsView.java:28`–TG:`ui/Components/SwipeGestureSettingsView.java:33` | 右滑露出「置顶 + 已读」，左滑露出「免打扰 + 归档 + 删除」，共 5 动作、双向 | MD:`ui/component/SwipeableChatItem.kt:193`–MD:`ui/component/SwipeableChatItem.kt:228`（左滑三动作）、MD:`ui/component/SwipeableChatItem.kt:231`–MD:`ui/component/SwipeableChatItem.kt:258`（右滑两动作） | 集合与方向都不同 | 见表 3「滑动动作可配置」 | 结构差异 |
 | 滑动动作块宽度 | 未定位（TG 动作块宽度随 `SwipeGestureSettingsView` 绘制，无单一常量） | — | 76dp | MD:`ui/component/SwipeableChatItem.kt:83` | 未定位 | 先固定 76dp，TG 侧待补 | 未定位 |
-| 长按菜单项清单 | 置顶/取消置顶 → 免打扰/取消免打扰 → 删除（共 3 项；另有文件夹列表） | TG:`ui/DialogsActivity.java:8711`、TG:`ui/DialogsActivity.java:8772`、TG:`ui/DialogsActivity.java:8793` | 多选 → 全部已读 → 置顶 → 免打扰 → 密聊 → 静音至 → 归档 → 标记已读 → 清草稿 → 清本地记录 → 共享媒体 → 复制名称 → 复制 ID → 查看资料 → 查看收藏 → 文件夹 → 删除（共 17 项） | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:65`–MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:168` | MD 多 14 项 | 见表 3；MD 项保留为超集 | 结构差异 |
-| 长按菜单项最小宽度 | 160dp（`setMinimumWidth(160)`） | TG:`ui/DialogsActivity.java:8717`、TG:`ui/DialogsActivity.java:8778`、TG:`ui/DialogsActivity.java:8798` | M3 `DropdownMenuItem` 默认（仓库内未声明） | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:65` | 未定位 | 对齐 160dp 最小宽 | 未定位 |
+| 长按菜单项清单 | 文件夹 → 标记已读/未读 → 置顶/取消置顶 → 免打扰/取消免打扰 → 删除（共 5 项，第 16 轮回读的 addView 顺序） | TG:`ui/DialogsActivity.java:8660`、TG:`ui/DialogsActivity.java:8689`、TG:`ui/DialogsActivity.java:8809`、TG:`ui/DialogsActivity.java:8830`、TG:`ui/DialogsActivity.java:8844` | 文件夹 → 标记已读/未读 → 置顶 → 免打扰 → 静音至 → 多选 → 全部已读 → 密聊 → 归档 → 清草稿 → 清本地记录 → 共享媒体 → 复制名称 → 复制 ID → 查看资料 → 查看收藏 → 删除（共 17 项，第 16 轮重排） | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:81`–MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:187` | MD 多 12 项 | 保持超集；TG 的 4 个非破坏性项排最前，删除留末位（TG 也最后） | 结构差异 |
+| 长按菜单项最小宽度 | 160dp（`setMinimumWidth(160)`，五个项都设） | TG:`ui/DialogsActivity.java:8656`、TG:`ui/DialogsActivity.java:8680`、TG:`ui/DialogsActivity.java:8758`、TG:`ui/DialogsActivity.java:8819`、TG:`ui/DialogsActivity.java:8839` | 160dp（`Modifier.widthIn(min = MaodouDesign.Size.chatListMenuMinWidth)`） | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:77`、MD:`ui/theme/MaodouDesign.kt:179` | 一致 | 保持 | 一致 |
 | 底部浮动按钮尺寸 | 48×48dp | TG:`ui/Components/FragmentFloatingButton.java:181` | M3 `FloatingActionButton` 规范 56dp（仓库内未显式声明） | MD:`ui/screen/chatlist/ChatListFab.kt:50` | +8dp | 显式设 48dp | 需调整 |
 | 浮动按钮右边距 / 下边距 | 右 20dp、下 14dp | TG:`ui/Components/FragmentFloatingButton.java:184` | 外层仅 `navigationBarsPadding()` + `PinnedBottomNavMetrics.BarHeight`，未固定 20/14 | MD:`ui/screen/chatlist/ChatListFab.kt:47`、MD:`ui/screen/chatlist/ChatListFab.kt:48` | 未定位确切值 | 显式设右 20dp / 下 14dp | 未定位 |
 | 列表末项与底部留白 | 列表底部内边距由 `RecyclerListView` 计算，仓库内无单一常量 | — | 84dp（常态）/ 112dp（多选态）/ `FloatingBottomBarContentPadding`（悬浮底栏态） | MD:`ui/screen/chatlist/ChatListContent.kt:307`–MD:`ui/screen/chatlist/ChatListContent.kt:312` | 未定位 TG 对照值 | 以「FAB 不遮挡末项」为准实测 | 未定位 |
@@ -59,9 +59,9 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 气泡最大宽度 | `min(父宽, 屏高) − 80dp`（即左右各留 40dp）；平板分档：`getMinTabletSide() − 80dp` | TG:`ui/Cells/ChatMessageCell.java:7401`、TG:`ui/Cells/ChatMessageCell.java:7399` | `屏宽 × 0.78`，上限 480dp | MD:`ui/component/TextMessageBubble.kt:113` | 口径不同（TG 取宽高较小值再减 80dp） | 改为 `min(w, h) − 80dp`，平板分档同 TG | 需调整 |
 | 气泡圆角（默认主题） | `bubbleRadius` 默认 17dp，实际 `rad = dp(17 − 2) = 15dp` | TG:`messenger/SharedConfig.java:320`、TG:`ui/Cells/ChatMessageCell.java:11002`、TG:`ui/Cells/ChatMessageCell.java:11003` | 默认 18dp；TG 主题 14dp；圆角主题 22dp | MD:`ui/theme/ThemeStyle.kt:32`、MD:`ui/theme/ThemeStyle.kt:36`、MD:`ui/theme/ThemeStyle.kt:40` | 默认 +3dp | 默认改为 15dp | 需调整 |
-| 气泡贴近角 | `nearRad = min(dp(3), rad)` | TG:`ui/Cells/ChatMessageCell.java:11007` | 尾角 4.5dp | MD:`ui/component/TextBubbleHelpers.kt:27` | +1.5dp | 收到 3dp | 轻微 |
-| 气泡尾巴 / 尖角 | 无三角尾：改为「非组尾角切平 + 贴近角 3dp」，收件侧再切 `dp(6)` 斜边 | TG:`ui/Cells/ChatMessageCell.java:13418`、TG:`ui/Cells/ChatMessageCell.java:13419` | 组边缘收紧为 4.5dp 小圆角，无斜切边 | MD:`ui/component/TextBubbleHelpers.kt:27`、MD:`ui/component/TextBubbleHelpers.kt:29`–MD:`ui/component/TextBubbleHelpers.kt:40` | 语义相近，实现不同 | 见表 2「角尾替代三角尾」 | 结构差异 |
-| 气泡内文字边距 | 无单一常量，随 `bubbleRadius` 派生：`≥15` 时 `+2dp`，`≥11` 时 `+1dp` | TG:`ui/Cells/ChatMessageCell.java:13736`–TG:`ui/Cells/ChatMessageCell.java:13740` | 水平 8dp、垂直 8dp | MD:`ui/component/TextMessageBubble.kt:188` | 口径不同 | 见表 2 | 未定位 |
+| 气泡贴近角 | `nearRad = min(dp(3), rad)` | TG:`ui/Cells/ChatMessageCell.java:10275` | 3dp（`bubbleShapeFor` 的 `tight`） | MD:`ui/component/TextBubbleHelpers.kt:111` | 一致 | 保持 | 一致 |
+| 气泡尾巴 / 尖角 | 无三角尾：无组尾侧 `minRad = dp(4)`，贴近角 `nearRad = min(dp(3), rad)`；**v13.0.2 没有「收件侧 dp(6) 斜边」**（旧引用的 `:13418-13419` 已漂到 `onceFire` 绘制） | TG:`ui/Cells/ChatMessageCell.java:10275`、TG:`ui/Cells/ChatMessageCell.java:10286`、TG:`ui/Cells/ChatMessageCell.java:10308`–TG:`ui/Cells/ChatMessageCell.java:10324` | 贴近角 3dp；组内相接角也收紧到 3dp（TG 是 4dp） | MD:`ui/component/TextBubbleHelpers.kt:102`–MD:`ui/component/TextBubbleHelpers.kt:126` | 组内角 −1dp | 见表 2「角尾替代三角尾」；不按旧表的 6dp 改 | 结构差异 |
+| 气泡内文字边距 | 水平随 `bubbleRadius` 派生：基础 11dp（本人 / 对方组中）、17dp（对方组尾），`≥15` 时 `+2dp`、`≥11` 时 `+1dp`；垂直固定 `dp(8)` | TG:`ui/Cells/ChatMessageCell.java:13856`–TG:`ui/Cells/ChatMessageCell.java:13860`、TG:`ui/Cells/ChatMessageCell.java:12313`–TG:`ui/Cells/ChatMessageCell.java:12324`、TG:`ui/Cells/ChatMessageCell.java:13881` | 水平 13dp（本人 / 对方组中，11+2）、19dp（对方组尾，17+2）；垂直 8dp | MD:`ui/component/TextBubbleHelpers.kt:55`、MD:`ui/component/TextMessageBubble.kt:195` | 一致 | 保持 | 一致 |
 | 气泡正文 | 16dp（`dp(SharedConfig.fontSize)`，`fontSize` 默认 16） | TG:`ui/ActionBar/Theme.java:8035`、TG:`messenger/SharedConfig.java:318` | 16sp（`bodyLarge`，行高 22sp） | MD:`ui/component/RichTextBubble.kt:65`、MD:`ui/theme/MaodouDesign.kt:121` | 一致 | 保持 | 一致 |
 | 气泡内时间戳字号 | 12dp | TG:`ui/ActionBar/Theme.java:8408` | 11sp 行内 span | MD:`ui/component/RichTextBubble.kt:33` | −1sp | 提到 12sp | 轻微 |
 | 气泡内时间戳位置 | 收件方 `timeX = 背景宽 − 9dp − 时间宽`；发件方 `= 布局宽 − 时间宽 − 38.5dp` | TG:`ui/Cells/ChatMessageCell.java:13806`、TG:`ui/Cells/ChatMessageCell.java:13804` | 正文末尾行内 span，前置两个空格 | MD:`ui/component/RichTextBubble.kt:31`–MD:`ui/component/RichTextBubble.kt:38` | 结构不同 | 见表 2「时间戳内联」 | 结构差异 |
@@ -76,8 +76,8 @@
 | 日期分隔条最大宽 | `min(宽 − 30dp, 272dp)` | TG:`ui/Cells/ChatActionCell.java:1811`、TG:`ui/Cells/ChatActionCell.java:1817` | 无限（仅 `padding(horizontal = 12.dp)`） | MD:`ui/screen/chatdetail/ChatDetailTimelineItems.kt:135` | 未限宽 | 加 272dp 上限 | 未对齐 |
 | 日期分隔条内边距 | 文本顶偏移 `dp(7)` | TG:`ui/Cells/ChatActionCell.java:1900` | 水平 12dp、垂直 5dp | MD:`ui/screen/chatdetail/ChatDetailTimelineItems.kt:135` | 未定位 | 实机比对 | 未定位 |
 | 长按消息操作面板项与顺序 | 回复 → 查看回复/主题 → 在主题中查看 → 置顶/取消置顶 → 翻译 → 编辑 → 举报 → 删除 | TG:`ui/ChatActivity.java:46000`、TG:`ui/ChatActivity.java:46005`、TG:`ui/ChatActivity.java:46015`、TG:`ui/ChatActivity.java:46019`、TG:`ui/ChatActivity.java:46024`、TG:`ui/ChatActivity.java:46029`、TG:`ui/ChatActivity.java:46044`、TG:`ui/ChatActivity.java:46069` | 表情条 → 选择 → 回复 → 复制类（复制/带发送者/带时间/纯文本/名片/分享/译文/转写/消息 ID）→ AI 类 → 管理类（前移/收藏/置顶/提醒/重试/已读详情/信息/编辑/撤回/举报/删除） | MD:`ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt:84`–MD:`ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt:148`、MD:`ui/screen/chatdetail/ChatDetailMessageAiActions.kt:64`、MD:`ui/screen/chatdetail/ChatDetailMessageCopyActions.kt:60`、MD:`ui/screen/chatdetail/ChatDetailMessageManageActions.kt:48` | 顺序不同、项集为超集 | 见表 3 | 结构差异 |
-| 面板项高度 | 48dp（`itemHeight` 默认） | TG:`ui/ActionBar/ActionBarMenuSubItem.java:51`、TG:`ui/ActionBar/ActionBarMenuSubItem.java:127` | M3 `TextButton` 默认高度（仓库内未声明） | MD:`ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt:88` | 未定位 | 显式设 48dp | 未定位 |
-| 面板项文字字号 | 16sp | TG:`ui/ActionBar/ActionBarMenuSubItem.java:97` | M3 `TextButton` 默认 bodyLarge 16sp | MD:`ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt:88`、MD:`ui/theme/MaodouDesign.kt:121` | 一致 | 保持 | 一致 |
+| 面板项高度 | 48dp（`itemHeight = 48`，`onMeasure` 用 `EXACTLY dp(48)`；单行文字折行时才放 56dp） | TG:`ui/ActionBar/ActionBarMenuSubItem.java:61`、TG:`ui/ActionBar/ActionBarMenuSubItem.java:140`–TG:`ui/ActionBar/ActionBarMenuSubItem.java:143` | 48dp 下限（`MessageActionSheetRowModifier`）；Robolectric 实测自然高 52dp | MD:`ui/screen/chatdetail/ChatDetailMessageActionSheetItem.kt:22` | 下限一致；自然值 +4dp | 保持 48dp 下限（字号缩放留余量） | 轻微 |
+| 面板项文字字号 | 16sp | TG:`ui/ActionBar/ActionBarMenuSubItem.java:110` | 16sp（`bodyLarge`） | MD:`ui/screen/chatdetail/ChatDetailMessageActionSheetItem.kt:44`、MD:`ui/theme/MaodouDesign.kt:121` | 一致 | 保持 | 一致 |
 | 面板项副标题字号 | 13sp | TG:`ui/ActionBar/ActionBarMenuSubItem.java:365` | 无副标题 | — | 缺 | 见表 3 | 未对齐 |
 | 发送中状态图标 | 未定位（`ChatMessageCell` 内未找到单一尺寸常量） | — | 容器 14dp、进度圈 12dp、描边 1.5dp | MD:`ui/component/MessageStatusIcon.kt:56`、MD:`ui/component/MessageStatusIcon.kt:67`、MD:`ui/component/MessageStatusIcon.kt:68` | 未定位 TG 对照值 | 补 TG 侧取值后对齐 | 未定位 |
 | 已读 / 失败状态图标 | 未定位 | — | 14dp 图标 | MD:`ui/component/MessageStatusIcon.kt:77` | 未定位 TG 对照值 | 同上 | 未定位 |
@@ -110,9 +110,9 @@
 | 密聊强调色 | 密聊用统一的绿色系强调 | 密聊用品牌主色 + 密聊标识文字 | 品牌识别；密聊在列表中必须一眼可辨 | MD:`ui/screen/chatlist/ChatListComponents.kt:176` |
 | 品牌色体系 | Telegram 蓝 / 自定义主题 | 毛豆（Maodou）自有配色 + 三套主题族 | 品牌资产不可替换；本文档只记几何，不把 TG 色值当目标 | MD:`ui/theme/ThemeStyle.kt:29` |
 | 无障碍加高 | TG 无障碍主要落在字号缩放（`SharedConfig.fontSize`） | Maodouchat 额外保证气泡前景对比度 ≥ WCAG AA | TG 的气泡前景对比在深色气泡下不达标；这是能力增强，不是几何回退 | MD:`ui/component/BubbleThemeTokens.kt:120` |
-| 气泡内文字边距 | 无单一常量，随 `bubbleRadius` 派生 | 固定水平 8dp / 垂直 8dp | 固定值更好做行高预测与点击热区；派生式在小圆角主题下会塌陷 | MD:`ui/component/TextMessageBubble.kt:188`、TG:`ui/Cells/ChatMessageCell.java:13736` |
-| 角尾替代三角尾 | 收件侧斜切边 + 贴近角 3dp | 组边缘收紧为 4.5dp 小圆角 | 三角尾在 Compose 圆角裁剪下需要自定义 Path，成本高于收益 | MD:`ui/component/TextBubbleHelpers.kt:27` |
-| 气泡内时间戳 | 气泡内右下角独立绘制 | 正文末尾行内 span（11sp，两空格分隔） | 行内 span 随正文自然折行，避免长文本把时间挤出气泡 | MD:`ui/component/RichTextBubble.kt:31` |
+| 气泡内文字边距 | 水平随 `bubbleRadius` 派生（11/17 + 1/2），垂直固定 8dp | 水平按 TG 派生 13/19dp，垂直固定 8dp | 垂直固定值保证行高可预测；水平已按 TG 派生（第 16 轮落地） | MD:`ui/component/TextBubbleHelpers.kt:55`、MD:`ui/component/TextMessageBubble.kt:195`、TG:`ui/Cells/ChatMessageCell.java:13856`–TG:`ui/Cells/ChatMessageCell.java:13860` |
+| 角尾替代三角尾 | 无组尾侧 `minRad = dp(4)` + 贴近角 3dp | 贴近角 3dp；组内相接角也收到 3dp | 三角尾在 Compose 圆角裁剪下需要自定义 Path，成本高于收益；组内角 1dp 差留作已知差异 | MD:`ui/component/TextBubbleHelpers.kt:111`、TG:`ui/Cells/ChatMessageCell.java:10275`、TG:`ui/Cells/ChatMessageCell.java:10286` |
+| 气泡内时间戳 | 气泡内右下角独立绘制（`timeX` 由背景宽反推） | 正文末尾行内 span（12sp，两空格分隔） | 行内 span 随正文自然折行，避免长文本把时间挤出气泡；第 16 轮核实后仍保留 | MD:`ui/component/RichTextBubble.kt:31` |
 | 消息状态图标位置 | 气泡内右下 | 气泡外、消息行底部独立行 | 状态图标外置后不会被长消息遮挡，也更易做无障碍朗读 | MD:`ui/component/UnifiedBubbleChrome.kt:196` |
 | 副标题允许两行 | 副标题恒 1 行 | 副标题最多 2 行 | 群聊预览信息密度高；代价是行高不固定（表 1 已记） | MD:`ui/screen/chatlist/ChatListComponents.kt:222` |
 | 卡片式设置页 | 整行列表 + 分隔线 | 分组卡片（`MaodouListCard`） | 毛豆设计语言的既定形态；Telegram 的分隔线列表在毛豆主题下层级感弱 | MD:`ui/screen/settings/SettingsScreen.kt:227` |
@@ -126,11 +126,11 @@
 | --- | --- | --- | --- |
 | 滑动动作全局配置 | 设置里可从 6 个动作中选 1 个作为左滑动作 | TG:`ui/Components/SwipeGestureSettingsView.java:28`–TG:`ui/Components/SwipeGestureSettingsView.java:33` | 已对齐（第 15 轮，见 15.3）：设置 → 通用 → 左滑动作，6 选 1；另保留 MD 的「默认三项」 |
 | 聊天列表三行模式 | 可切到三行布局（行高 76dp，全局设置） | TG:`ui/Cells/DialogCell.java:1058`、TG:`ui/ThemeActivity.java:2388` | 不适用（第 15 轮，见 15.2）：MD 副标题本就最多 2 行、行高自然 74dp，已是三行密度 |
-| 长按会话的「文件夹」动作 | 长按菜单可把会话移入自定义文件夹 | TG:`ui/DialogsActivity.java:8517` | 长按菜单有「文件夹管理」，但不是 TG 的文件夹（chat folder）体系 |
+| 长按会话的「文件夹」动作 | 长按菜单第一项是「加入文件夹」（`FilterAddTo`） | TG:`ui/DialogsActivity.java:8652`–TG:`ui/DialogsActivity.java:8660` | 位次已对齐（第 16 轮：文件夹排第一项）；仍是 MD 的「移动到文件夹」对话框，TG 的多文件夹体系未建 |
 | 消息「在主题中查看」 | 长按消息可跳到该消息所属话题 | TG:`ui/ChatActivity.java:46015`（同分支 `ViewInTopic`） | 无 |
 | 消息「查看回复 / 查看讨论串」 | 群聊内可进入话题串 | TG:`ui/ChatActivity.java:46005` | 无 |
 | 消息「翻译」内置 | 长按消息可翻译 | TG:`ui/ChatActivity.java:46024` | 有 AI 翻译入口，但不在长按菜单的固定位次上（MD:`ui/screen/chatdetail/ChatDetailMessageAiActions.kt:64`） |
-| 消息「举报」 | 长按消息可举报 | TG:`ui/ChatActivity.java:46044` | 有（MD:`ui/screen/chatdetail/ChatDetailMessageManageActions.kt:147`），但不在 TG 的固定位次 |
+| 消息「举报」 | 长按消息可举报（删除前一项） | TG:`ui/ChatActivity.java:46044` | 有且位次一致（MD:`ui/screen/chatdetail/ChatDetailMessageManageActions.kt:150`，紧接「删除」`MD:...:157`）；TG 的引用行号已漂移，见第 16 轮说明 |
 | 面板项副标题 | 操作项支持 13sp 副标题 | TG:`ui/ActionBar/ActionBarMenuSubItem.java:365` | 无 |
 | 消息已读详情（谁看过） | 长按消息可看已读成员列表 | TG:`ui/ChatActivity.java:31641` | 有（MD:`ui/screen/chatdetail/ChatDetailMessageManageActions.kt:110`） |
 | 表情回应（消息级 reaction） | 消息可加表情回应并显示汇总 | TG:`ui/ChatActivity.java:31872` | 有（MD:`ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt:83`） |
@@ -357,3 +357,94 @@
 - 切回「Default three」后左滑仍露出 Mute / Archive / Delete 三块，各 200px
   （`05-swipe-left-default-three.png`）；默认模式下整条滑到底会直接删除，与改前一致。
 - 截图目录：`docs/screenshots/render-r15/`（01 会话列表、02/03 设置项、04/05 两种滑动模式）。
+
+## 第 16 轮（2026-12-08）：面板项高度、会话菜单顺序、气泡内边距
+
+### 16.1 复核方法
+
+- **TG 侧**：继续按 v13.0.2 逐条回读。上一轮已提示行号 ±4 漂移，本轮发现旧表有 6 处引用已完全失效
+  （指向别的代码块），一律以回读结果为准，清单见 16.4。
+- **MD 侧**：代码 + Robolectric 固定宽渲染（`@Config(qualifiers = "w411dp-h1600dp")`，density 1）
+  + 设备 `emulator-5556`（AVD `test` 只读副本、Metal、1080×2424 / 420dpi），`px ÷ 2.625 = dp`。
+
+### 16.2 已落地（三项）
+
+| 项 | 改前 | 改后 | 守卫 |
+| --- | --- | --- | --- |
+| 长按面板项高度 | 只有「选择 / 回复 / 取消」显式 48dp，复制组、AI 组、管理组用 M3 `TextButton` 默认 | 全部走 `MessageActionSheetRowModifier`（`fillMaxWidth().heightIn(min = 48dp)`） | `MessageActionSheetGeometryTest`：空内容行 = 48dp；三组共 15 个可点击项实测 52dp（Robolectric），落在 TG 单行 48 与多行 56 之间 |
+| 会话长按菜单顺序 | 多选 → 全部已读 → 置顶 → 免打扰 → 密聊 → 静音至 → 归档 → 标记已读 → … → 文件夹 → 删除 | 文件夹 → 标记已读 → 置顶 → 免打扰 → 静音至 → 多选 → … → 收藏 → 删除 | `ChatListMenuOrderTest`：TG 四动作（文件夹/已读/置顶/免打扰）严格递增且全部排在 MD 独有项之前；删除仍是最后一项 |
+| 会话长按菜单最小宽 | `DropdownMenu` 无宽度约束 | `Modifier.widthIn(min = 160dp)`（`Size.chatListMenuMinWidth`） | 同上测试断言源码带该 modifier + token = 160dp |
+| 气泡正文水平内边距 | 固定 8dp（左右） | 11dp + 圆角档位（本人 / 对方组中）、17dp + 档位（对方组尾）；默认主题 13dp / 19dp | `BubbleGeometryParityTest` 纯函数 7 组断言；`BubbleTextInsetRenderTest` 同一正文的对方组尾气泡比本人气泡宽 12dp（每侧 +6dp） |
+
+说明：面板项在设备上的自然高就是 M3 的 48dp 交互下限（16.6 实测每行 126px = 48.0dp），
+`heightIn(min = 48dp)` 是把这条行为写成显式地板，不是改变视觉。Robolectric 的字形度量偏大
+（16sp 正文量到 36dp），所以离线渲染是 52dp；两种口径都记下来，不把 52 当作目标值。
+
+气泡内边距的档位输入用「实际绘制圆角」：默认 15dp → +2dp，TG 主题 14dp → +1dp，大圆角 22dp → +2dp。
+TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2）；MD 没有独立标称值，只能取绘制值。
+
+### 16.3 核实但未改（附原因）
+
+- **气泡内时间戳：仍用行内 span，不改独立绘制。** TG 是 `timeX = 背景宽 − 9dp − 时间宽`
+  （`ui/Cells/ChatMessageCell.java:13806` 附近的 `layoutTime`），MD 是正文末尾 12sp span（两个空格分隔）。
+  这是表 2 已登记的结构差异：行内 span 随正文自然折行，长文本不会把时间挤出气泡；改成独立绘制要重写
+  `RichTextBubble` 的最后一行排版，收益只有位置一致。**保留**。
+- **「收件侧 dp(6) 斜边」不存在。** 旧表引用的 `ChatMessageCell.java:13418-13419` 现在是 `onceFire`
+  一次性动画绘制；全文件没有给气泡画 6dp 斜边。v13.0.2 的实际做法是：
+  - 贴近角 `nearRad = Math.min(dp(3), rad)`（`:10275`），用于组首/组尾；
+  - 组内相接角 `minRad = dp(4)`（`:10286`、`:10308-10324`）；
+  - 收件文本气泡左下角恒为 `nearRad`（`:10327-10334` 的 `!mediaBackground && !isOutOwner` 分支）。
+  MD 只有「组边缘」一个布尔，无法区分组首/组中/组尾，统一收到 3dp（TG 组内是 4dp）。差 1dp，
+  且改动要重做分组模型，本轮**不改**，登记为已知差异。
+- **消息面板顺序：不改。** 旧表引用的 `ChatActivity.java:46000-46069` 现在全部落在
+  「链接/文本选择」的 `options.add(...)` 里（`menu_instant_view`、`msg_copy` 等），不是消息长按菜单。
+  回读 v13.0.2 的 `createMenu`（`:32314` 起）可以看到：回复恒为第一项（`:47311` / `:47361` / `:47743`），
+  删除恒为最后一项（`:47380` / `:47737` / `:47827`），置顶→翻译→编辑→举报的相对顺序见
+  `:47326-47355` 与 `:47683-47731`。MD 的管理组（转发→星标→置顶→提醒→重试→已读详情→信息→编辑→
+  撤回→举报→删除）与这个相对顺序一致；唯一倒置是「翻译」在 AI 分区、排在置顶之前。把翻译拆出 AI 分区
+  会破坏「AI 场景入口」的分组，收益不抵成本，**保留**并记录。
+
+### 16.4 旧引用失效清单（本轮重记）
+
+| 旧表引用 | 现在指向 | 正确引用 |
+| --- | --- | --- |
+| `ChatMessageCell.java:11007`（nearRad） | 无关的 `setInvalidateSpoilersParent` | `:10275` |
+| `ChatMessageCell.java:13736-13740`（extraTextX） | 一次性动画 `onceFire` | `:12313-12324` |
+| `ChatMessageCell.java:13418-13419`（6dp 斜边） | `onceFire` 绘制 | 不存在；组内角在 `:10286` |
+| `DialogsActivity.java:8711/8772/8793`（菜单项） | 置顶项的内部逻辑 | 顺序 `:8660/8689/8809/8830/8844` |
+| `DialogsActivity.java:8717/8778/8798`（160dp） | 同上 | `:8656/8680/8758/8819/8839` |
+| `ActionBarMenuSubItem.java:51/127`（48dp） | `selectorRad` / `setAnimatedIcon` | `:61`（`itemHeight`）、`:140`（`onMeasure`） |
+| `ChatActivity.java:46000-46069`（消息菜单顺序） | 链接/文本选择菜单 | 长按菜单在 `:32314` 起的 `createMenu` |
+
+### 16.5 表 3 剩余项评估
+
+本轮把表 3 里「位次」类的两行改判为已对齐：长按会话的「文件夹」现在是菜单第一项
+（对应 TG `FilterAddTo`），消息「举报」紧接「删除」之前（与 TG 一致）。
+剩下的表 3 项都需要新服务端/产品能力，**没有工作量最小的可落地项**：
+
+- 付费/Stars、频道/广播、贴纸商店、故事：服务端或完整新模块；
+- 「在主题中查看」「查看回复/讨论串」：MD 没有话题/线程模型，不是前端改动；
+- 「翻译」固定位次：能力已有，只是分组位置不同（见 16.3），拆组会破坏 AI 入口。
+
+### 16.6 设备证据（emulator-5556，1080×2424 / 420dpi，`px ÷ 2.625 = dp`）
+
+- 服务器 `http://10.0.2.2:8080` → `Test connection` 返回 `Connected. Server applied.`；
+  `alex@example.com` 登录成功（截图见目录）。截图：`docs/screenshots/render-r16/`。
+- **会话长按菜单顺序**（`01-chatlist-longpress-menu.png`，实测文案顺序）：
+  Manage folders → Mark as unread → Pin → Mute notifications → Mute until → Select multiple →
+  Start secret chat → Archive → Delete cache on this device → View shared media → Copy chat name →
+  Copy chat ID → View profile → View starred → Delete。
+  弹层宽 **502px = 191.2dp**（内容驱动，≥ 160dp 下限；最长项是 "Delete cache on this device"），
+  每行 **126px = 48.0dp**。
+- **消息长按面板**（`02-message-actions-top.png`、`03-message-actions-bottom.png`）：
+  每个可点击行 **126px = 48.0dp**，行距 4dp（节距 137px = 52.2dp）。
+  带副标题的「Unsend / 5 min left」行同样 **48.0dp**：正文 43px = 16.4dp + 副标题 40px = 15.2dp，
+  正好挤进 32dp 内容区——与 TG 把副标题压进同一条 48dp 行的做法一致，比 Robolectric 的 88dp 更可信。
+- **气泡正文内边距**（`04-own-bubble-13dp-inset.png`）：自发气泡左缘 791px、正文左缘 825px →
+  **34px = 12.95dp ≈ 13dp**（11 + 2）；右缘 1047 − 1014 = **33px = 12.6dp**。改前是 8dp（21px）。
+  行内时间戳仍是 `hello  08:44`（12sp），未改独立绘制。
+- **第 15 轮记录的修正**：上一轮写「长按失败气泡只弹 `Send failed` 对话框，打不开操作面板」。
+  本轮同一台设备、同样的 E2EE 未就绪状态（`Encryption isn't ready yet`）下，长按失败气泡**可以**
+  打开完整面板（`02/03` 两张截图就是设备渲染，不是 Robolectric）。上一轮的结论只在那次会话里成立，
+  已在 15.1 之外按本轮实测修正。
+
