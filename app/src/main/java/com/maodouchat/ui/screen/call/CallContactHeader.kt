@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +32,9 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
+
+/** 全屏通话对端头像探针：几何测试用（`CallScreenGeometryTest`）。 */
+internal const val CallPeerAvatarTestTag = "callPeerAvatar"
 
 /**
  * 顶部联系人区：头像（呼叫中脉冲）+ 姓名 + 状态行。
@@ -57,16 +61,21 @@ internal fun CallContactHeader(
         if (!isGroupCall) {
             Box(
                 modifier = Modifier
-                    .size(112.dp)
+                    .size(MaodouDesign.Size.callPeerAvatar)
                     .graphicsLayer {
                         val active = callState == CallState.CALLING || callState == CallState.RINGING
                         scaleX = if (active) pulseScale else 1f
                         scaleY = if (active) pulseScale else 1f
                     }
             ) {
-                Avatar(name = contactName, avatarUrl = contactAvatar, size = AvatarSize.LG)
+                Avatar(
+                    name = contactName,
+                    avatarUrl = contactAvatar,
+                    size = AvatarSize.CALL_PEER,
+                    modifier = Modifier.testTag(CallPeerAvatarTestTag)
+                )
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.lg))
         }
         Text(
             contactName,

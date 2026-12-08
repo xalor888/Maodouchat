@@ -211,6 +211,21 @@ object MaodouDesign {
          * 行高 56 见 `ui/Cells/UserCell.java:501` 的 `callCellStyle ? 56 : 58`。
          */
         val contactRowAvatar: Dp = 44.dp
+        /**
+         * 135dp 全屏通话对端头像：TG `ui/VoIPFragment.java:1053` 的 `callingUserPhotoViewMini`
+         * 容器 204×204、内层 `ui/Components/voip/ImageWithWavesView.java:31` 的头像 135×135，
+         * 圆角 `dp(135) / 2`（`ui/VoIPFragment.java:1020`）。
+         */
+        val callPeerAvatar: Dp = 135.dp
+        /**
+         * 53.5dp 通话中控制键：TG `ui/Components/voip/VoIpSwitchLayout.java:256` 的
+         * `ITEM_SIZE = 52`，帧按 `ITEM_SIZE + 1.5f` 建（`:57`、`:151`）。
+         */
+        val callControlButton: Dp = 53.5.dp
+        /** 52dp 挂断键：TG `ui/VoIPFragment.java:1065` 的 `new VoIPToggleButton(context, 52f)`。 */
+        val callEndButton: Dp = 52.dp
+        /** 60dp 来电接听 / 拒接键：TG `ui/Components/voip/AcceptDeclineView.java:106` 的 `buttonWidth = dp(60)`。 */
+        val callAcceptDeclineButton: Dp = 60.dp
         val listRowIcon: Dp = 34.dp
         val taskIcon: Dp = 80.dp
         val lockAvatar: Dp = 72.dp

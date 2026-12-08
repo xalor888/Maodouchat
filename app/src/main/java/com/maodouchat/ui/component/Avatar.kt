@@ -56,6 +56,12 @@ enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
      * 头像换成 44×44（`ui/Cells/UserCell.java:490`），行高 56（`:501`）。
      */
     CONTACT_ROW(MaodouDesign.Size.contactRowAvatar, 17.sp),
+    /**
+     * 全屏通话对端头像 135.dp：TG `ui/VoIPFragment.java:1053` 的 `callingUserPhotoViewMini`
+     * 内层头像 135×135（`ui/Components/voip/ImageWithWavesView.java:31`）。
+     * 首字母沿用 TG `AvatarDrawable` 的 18dp 基准按 50dp 等比放大后的观感。
+     */
+    CALL_PEER(MaodouDesign.Size.callPeerAvatar, 40.sp),
     LG(MaodouDesign.Size.avatarLarge, 24.sp)
 }
 
