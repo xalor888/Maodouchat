@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -15,7 +16,7 @@ import kotlin.test.assertTrue
 class FriendRepositoryTest {
 
     @Test
-    fun `send and accept request creates friendship without 1-1 chat`() {
+    fun `send and accept request creates friendship without 1-1 chat`() = runBlocking {
         setupDb("friend-accept")
         val repo = FriendRepository()
 
@@ -30,7 +31,7 @@ class FriendRepositoryTest {
     }
 
     @Test
-    fun `reject after sender is deleted does not throw`() {
+    fun `reject after sender is deleted does not throw`() = runBlocking {
         setupDb("friend-reject-deleted")
         val repo = FriendRepository()
         val created = assertIs<FriendRequestResult.Success>(
@@ -50,7 +51,7 @@ class FriendRepositoryTest {
     }
 
     @Test
-    fun `cancel after recipient is deleted does not throw`() {
+    fun `cancel after recipient is deleted does not throw`() = runBlocking {
         setupDb("friend-cancel-deleted")
         val repo = FriendRepository()
         val created = assertIs<FriendRequestResult.Success>(
@@ -70,7 +71,7 @@ class FriendRepositoryTest {
     }
 
     @Test
-    fun `accept deleted sender returns not found instead of crashing`() {
+    fun `accept deleted sender returns not found instead of crashing`() = runBlocking {
         setupDb("friend-accept-deleted")
         val repo = FriendRepository()
         val created = assertIs<FriendRequestResult.Success>(
@@ -89,7 +90,7 @@ class FriendRepositoryTest {
     }
 
     @Test
-    fun `duplicate pending request is rejected without 500`() {
+    fun `duplicate pending request is rejected without 500`() = runBlocking {
         setupDb("friend-dup")
         val repo = FriendRepository()
         assertIs<FriendRequestResult.Success>(repo.sendRequest("u1", "u2"))
@@ -100,7 +101,7 @@ class FriendRepositoryTest {
     }
 
     @Test
-    fun `incoming list hides requests from deleted users`() {
+    fun `incoming list hides requests from deleted users`() = runBlocking {
         setupDb("friend-list-deleted")
         val repo = FriendRepository()
         assertIs<FriendRequestResult.Success>(repo.sendRequest("u1", "u2"))
