@@ -5,6 +5,7 @@ import com.maodouchat.ai.AiWritingStylePreferences
 import com.maodouchat.domain.messaging.AiContextMessage
 import com.maodouchat.domain.messaging.AgentTextTaskPolicy
 import com.maodouchat.domain.messaging.AgentUnreadDigestPolicy
+import com.maodouchat.domain.messaging.AgentInboxExtractPolicy
 import com.maodouchat.domain.messaging.AiSuggestionCleanupPolicy
 import com.maodouchat.domain.messaging.AgentTextCompletion
 import com.maodouchat.network.HttpClients
@@ -82,6 +83,22 @@ internal object LocalAiTextTasks {
             provider,
             AgentUnreadDigestPolicy.instruction(truncated),
             AgentTextTaskPolicy.transcript(messages),
+            maxContentChars = AgentUnreadDigestPolicy.MAX_INPUT_CHARS,
+            httpClient = HttpClients.chatModel(provider.clampedTimeoutSeconds().toLong())
+        )
+    }
+
+    suspend fun extractInboxItems(
+        context: Context,
+        transcript: String,
+        truncated: Boolean
+    ): Result<String> {
+        val provider = LocalAiProviderStore.activeProvider(context)
+            ?: return Result.failure(IllegalStateException(LocalAiGateway.missingProviderMessage()))
+        return AgentTextCompletion.completeText(
+            provider,
+            AgentInboxExtractPolicy.instruction(truncated),
+            transcript,
             maxContentChars = AgentUnreadDigestPolicy.MAX_INPUT_CHARS,
             httpClient = HttpClients.chatModel(provider.clampedTimeoutSeconds().toLong())
         )

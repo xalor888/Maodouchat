@@ -42,6 +42,12 @@ object LocalAiGateway {
         truncated: Boolean
     ): Result<String> = LocalAiTextTasks.summarizeUnread(context, messages, truncated)
 
+    suspend fun extractInboxItems(
+        context: Context,
+        transcript: String,
+        truncated: Boolean
+    ): Result<String> = LocalAiTextTasks.extractInboxItems(context, transcript, truncated)
+
     suspend fun groupAssistant(
         context: Context,
         query: String,
