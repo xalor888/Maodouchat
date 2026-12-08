@@ -95,6 +95,27 @@ object MaodouDesign {
         val bubbleTail: Dp = 4.dp
     }
 
+    /**
+     * 气泡正文左右内边距：TG `ui/Cells/ChatMessageCell.java:13856-13860` 的 `layoutTextXY`。
+     *
+     * TG 基础值：本人 11dp；对方组尾 17dp、对方组中 11dp。再叠加 `getExtraTextX()`
+     * （`ChatMessageCell.java:12313-12324`）：`bubbleRadius >= 15` 时 +2dp，`>= 11` 时 +1dp。
+     * 垂直方向 TG 固定 `textY = dp(8)`，与 MD 的 8dp 一致，不动。
+     */
+    object BubbleText {
+        /** 11dp：TG 本人气泡 / 对方组中气泡的正文左右内边距。 */
+        val inset: Dp = 11.dp
+        /** 17dp：TG 对方组尾气泡（贴近角侧）的正文内边距。 */
+        val insetTail: Dp = 17.dp
+        /** `bubbleRadius >= 15` 时的额外内边距。 */
+        val radiusExtraHigh: Dp = 2.dp
+        /** `bubbleRadius >= 11` 时的额外内边距。 */
+        val radiusExtraMid: Dp = 1.dp
+        /** 判定阈值的下限：`bubbleRadius >= 15` / `>= 11`。 */
+        val radiusHighThreshold: Dp = 15.dp
+        val radiusMidThreshold: Dp = 11.dp
+    }
+
     object Stroke {
         /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
         val hairline: Dp = 0.5.dp

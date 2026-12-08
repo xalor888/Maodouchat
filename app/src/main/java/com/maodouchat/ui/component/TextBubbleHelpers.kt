@@ -41,6 +41,44 @@ internal val LocalBubbleGroupEdge = compositionLocalOf { true }
 internal fun bubbleMaxWidthFor(parentWidth: Dp, screenHeight: Dp): Dp =
     minOf(parentWidth, screenHeight) - BubbleHorizontalGutter
 
+// ─── bubbleTextHorizontalPadding ───
+/**
+ * 气泡正文左右内边距：TG `ui/Cells/ChatMessageCell.java:13856-13860`。
+ *
+ * - 本人：`dp(11)`；
+ * - 对方组尾（带贴近角）：`dp(17)`；对方组中（上/下都贴）：`dp(11)`；
+ * - 再叠加 `getExtraTextX()`（`ChatMessageCell.java:12313-12324`）：
+ *   `bubbleRadius >= 15` 加 2dp，`>= 11` 加 1dp。
+ *
+ * 垂直方向 TG 是固定 `dp(8)`（`:13881` `textY = dp(8)`），与 MD 现有 8dp 一致，不参与派生。
+ */
+internal fun bubbleTextHorizontalPadding(
+    isOwnMessage: Boolean,
+    isGroupEdge: Boolean,
+    bubbleRadius: Dp,
+): Dp {
+    val base = if (!isOwnMessage && isGroupEdge) {
+        MaodouDesign.BubbleText.insetTail
+    } else {
+        MaodouDesign.BubbleText.inset
+    }
+    val extra = when {
+        bubbleRadius >= MaodouDesign.BubbleText.radiusHighThreshold -> MaodouDesign.BubbleText.radiusExtraHigh
+        bubbleRadius >= MaodouDesign.BubbleText.radiusMidThreshold -> MaodouDesign.BubbleText.radiusExtraMid
+        else -> Dp.Hairline
+    }
+    return base + extra
+}
+
+/** 组合作用域内取当前主题圆角档位，缓存派生结果。 */
+@Composable
+internal fun rememberBubbleTextHorizontalPadding(isOwnMessage: Boolean, isGroupEdge: Boolean): Dp {
+    val radius = com.maodouchat.ui.theme.LocalBubbleShapes.current.radius
+    return remember(radius, isOwnMessage, isGroupEdge) {
+        bubbleTextHorizontalPadding(isOwnMessage, isGroupEdge, radius)
+    }
+}
+
 // ─── resolveBubbleMaxWidth ───
 /**
  * 气泡最大宽度：TG `ui/Cells/ChatMessageCell.java:7401`（手机）与 `:7399`（平板）。

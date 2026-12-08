@@ -186,7 +186,7 @@ internal fun TextBubble(
                         if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.9f)
                         else palette.chatBubbleReceived
                     )
-                    .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.sm)
+                    .padding(horizontal = rememberBubbleTextHorizontalPadding(isOwnMessage, isGroupEdge), vertical = MaodouDesign.Spacing.sm)
             ) {
                 if (isAiAssisted) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

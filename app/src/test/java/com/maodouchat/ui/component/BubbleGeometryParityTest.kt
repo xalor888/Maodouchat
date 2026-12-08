@@ -108,4 +108,26 @@ class BubbleGeometryParityTest {
     fun `inline bubble timestamp is 12sp`() {
         assertEquals(12.sp, bubbleInlineTimeFontSize)
     }
+
+    @Test
+    fun `bubble text inset follows telegram radius and group position`() {
+        // TG ChatMessageCell.java:13856-13860：本人 11、对方组中 11、对方组尾 17；
+        // :12313-12324 按圆角再 +2（>=15）/ +1（>=11）。
+        assertEquals(13.dp, bubbleTextHorizontalPadding(isOwnMessage = true, isGroupEdge = true, bubbleRadius = 15.dp))
+        assertEquals(13.dp, bubbleTextHorizontalPadding(isOwnMessage = true, isGroupEdge = false, bubbleRadius = 15.dp))
+        assertEquals(13.dp, bubbleTextHorizontalPadding(isOwnMessage = false, isGroupEdge = false, bubbleRadius = 15.dp))
+        assertEquals(19.dp, bubbleTextHorizontalPadding(isOwnMessage = false, isGroupEdge = true, bubbleRadius = 15.dp))
+
+        // TG 主题档：绘制圆角 14 → 只加 1dp
+        assertEquals(12.dp, bubbleTextHorizontalPadding(isOwnMessage = true, isGroupEdge = true, bubbleRadius = 14.dp))
+        assertEquals(18.dp, bubbleTextHorizontalPadding(isOwnMessage = false, isGroupEdge = true, bubbleRadius = 14.dp))
+
+        // 低于 11 的圆角不加内边距
+        assertEquals(11.dp, bubbleTextHorizontalPadding(isOwnMessage = true, isGroupEdge = true, bubbleRadius = 10.dp))
+
+        // 三档主题的派生输入
+        assertEquals(15.dp, BUBBLE_SHAPE_DEFAULT.radius)
+        assertEquals(14.dp, BUBBLE_SHAPE_TG.radius)
+        assertEquals(22.dp, BUBBLE_SHAPE_ROUND.radius)
+    }
 }
