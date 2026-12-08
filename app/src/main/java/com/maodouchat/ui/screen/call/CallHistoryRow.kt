@@ -109,7 +109,7 @@ internal fun CallHistoryRow(
                         bg
                     )
                 },
-                style = MaterialTheme.typography.bodyLarge,
+                style = CallHistoryTitleStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -142,7 +142,7 @@ internal fun CallHistoryRow(
                             append(CallHistoryTime.formatDuration(entry.durationMs))
                         }
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = CallHistorySubtitleStyle,
                     color = if (isMissed) UnreadRed else LocalChatPalette.current.textSecondary
                 )
             }

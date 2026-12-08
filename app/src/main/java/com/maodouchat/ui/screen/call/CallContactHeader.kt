@@ -19,12 +19,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.CallState
@@ -79,7 +77,7 @@ internal fun CallContactHeader(
         }
         Text(
             contactName,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+            style = CallPeerNameStyle,
             color = Color.White,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() }
@@ -98,11 +96,7 @@ internal fun CallContactHeader(
                     append(full)
                     if (duration.isNotEmpty() && full.endsWith(duration)) {
                         addStyle(
-                            SpanStyle(
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color.White
-                            ),
+                            CallDurationEmphasisSpanStyle,
                             start = full.length - duration.length,
                             end = full.length
                         )
@@ -111,7 +105,7 @@ internal fun CallContactHeader(
             }
             Text(
                 annotated,
-                style = MaterialTheme.typography.bodyLarge,
+                style = CallStatusStyle,
                 color = Color.White.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center
             )
@@ -129,7 +123,7 @@ internal fun CallContactHeader(
                     callState == CallState.DISCONNECTED -> stringResource(R.string.call_ended)
                     else -> ""
                 },
-                style = MaterialTheme.typography.bodyLarge,
+                style = CallStatusStyle,
                 color = if (errorMessage != null) UnreadRed else Color.White.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center
             )
