@@ -148,6 +148,32 @@
 | 联系人行容器 | 整行列表 + 分隔线（`setSections()` 的 12dp 内缩圆角） | TG:`ui/ContactsActivity.java:414`、TG:`ui/Components/RecyclerListView.java:3505` | 分组卡片（`Surface` + `Radius.card` + 16dp 外边距），卡片内行左缘因此整体右移 16dp | MD:`ui/screen/contacts/ContactsMainContent.kt:278`–MD:`ui/screen/contacts/ContactsMainContent.kt:293` | 行内几何一致，绝对左缘 +16dp | 见表 2「卡片式联系人列表」 | 结构差异 |
 | 分组字母栏 | `LetterSectionCell`：22dp 粗体，段高 64dp（`setSections` 的 12dp 内缩） | TG:`ui/Cells/LetterSectionCell.java:34`、TG:`ui/Cells/LetterSectionCell.java:31` | 13sp SemiBold 字母条，`Spacing.md` 上内边距 + `tinyGap` 下内边距 | MD:`ui/screen/contacts/ContactsMainContent.kt:254`–MD:`ui/screen/contacts/ContactsMainContent.kt:266` | 字号 −9sp，高度无固定值 | 未在铁律允许的「低成本且高把握」内，记表 3 | 明显 |
 
+### F. 设置二级页（`ui/screen/settings/**` 的通知 / 账号安全 / AI 隐私）
+
+> 本组为第 19 轮新增。MD 侧数值全部来自 `SettingsSecondaryRowGeometryTest`
+> （Robolectric，`@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")`，density 3.0，
+> `px ÷ 3 = dp`），2026-12-08 实测。TG 侧行高/开关/分组标题按 `reference/Telegram` 当前 HEAD
+> 逐行回读；三个二级页的行清单用 `NotificationsSettingsActivity.java`、
+> `PrivacySettingsActivity.java`、`ProfileNotificationsActivity.java` 的 RecyclerListView
+> 适配器确认（不抄颜色/字符串）。
+
+| 界面元素 | Telegram 值 | Telegram 源文件:行号 | Maodouchat 当前值 | Maodouchat 源文件:行号 | 差多少 | 建议 | 判定 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 单行设置项行高（账号安全 `InfoRow`） | 50dp（`setMeasuredDimension(..., dp(50) + needDivider)`） | TG:`ui/Cells/TextSettingsCell.java:124` | 50dp（本轮由 Mochi 默认 52dp 收口） | MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:234`–MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:241` | 一致 | 保持；几何守卫 `SettingsSecondaryRowGeometryTest` | 一致 |
+| 单行设置项行高（直接调用 `MaodouListRow`、无副标题） | 50dp | TG:`ui/Cells/TextSettingsCell.java:124` | 52dp（Mochi `RowMinHeight`） | MD:`ui/component/mochi/MaodouMochiList.kt:157`、MD:`app/build.gradle.kts:334` | +2dp | 不全局改：带 32dp 图标的单行自然高 62dp，强制 50dp 会裁切；只在账号安全 `InfoRow` 收口 | 轻微 |
+| 带副标题行高（TG 用 `TextCheckCell` 的 value 第二行承载） | 64dp（`valueTextView` VISIBLE） | TG:`ui/Cells/TextCheckCell.java:153` | 57.33dp（title + subtitle 两行） | MD:`ui/screen/settings/SettingsNotification.kt:168`–MD:`ui/screen/settings/SettingsNotification.kt:176`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186`–MD:`ui/screen/settings/SettingsAiPrivacy.kt:196` | −6.67dp（低于 64dp 上限） | 保持自适应；无 1:1 对应 | 结构差异 |
+| 带右侧开关行高 | 50dp（无 value）/ 64dp（有 value） | TG:`ui/Cells/TextCheckCell.java:57`、TG:`ui/Cells/TextCheckCell.java:153` | 57.33dp | MD:`ui/screen/settings/SettingsSwitchRow.kt:19`–MD:`ui/screen/settings/SettingsSwitchRow.kt:44`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186` | 在 50–64dp 之间 | 保持；无 1:1 对应 | 结构差异 |
+| 行首图标块 | 未定位：三个二级页的 cell 类型只有 Header / TextSettings / TextCheck / TextDetail / NotificationsCheck，均无行首 `iconLayout` | TG:`ui/NotificationsSettingsActivity.java:965`–TG:`ui/NotificationsSettingsActivity.java:980`、TG:`ui/PrivacySettingsActivity.java:1069`–TG:`ui/PrivacySettingsActivity.java:1085` | 32dp（`MaodouLeadingIconTile` 默认块） | MD:`ui/component/mochi/MaodouMochiList.kt:96`、MD:`ui/component/mochi/MaodouMochiList.kt:171` | TG 无对应值 | 保留毛豆图标语言；没有 TG 目标值不改 | 未定位 |
+| 行首图标 | 未定位（同上，二级页无行首图标） | — | 18dp（`MaodouLeadingIconTile` 默认图标） | MD:`ui/component/mochi/MaodouMochiList.kt:97` | TG 无对应值 | 同上 | 未定位 |
+| 开关尺寸 | 37×20dp（`createFrame(37, 20, ..., 22, 0, 22, 0)`） | TG:`ui/Cells/TextCheckCell.java:127` | 64×28dp（Mochi 开关实测） | MD:`ui/component/mochi/MaodouMochiList.kt:191`、MD:`ui/component/mochi/MaodouMochiControls.kt:213` | +27×+8dp | 不缩：统一 M3/Mochi 开关形态；缩到 37×20 会破坏触摸与视觉一致性 | 结构差异 |
+| 分组标题容器高 | 40dp（`height = 40`，`topMargin = 7`，文字最小高 33dp） | TG:`ui/Cells/HeaderCell.java:45`、TG:`ui/Cells/HeaderCell.java:49`、TG:`ui/Cells/HeaderCell.java:99` | 标题文字 22dp + 到首行 10dp = 32dp | MD:`ui/component/mochi/MaodouMochiList.kt:52`–MD:`ui/component/mochi/MaodouMochiList.kt:68`（`MaodouListSection` 包装）、MD:`ui/screen/settings/SettingsAccountSecurityScreen.kt:141`–MD:`ui/screen/settings/SettingsAccountSecurityScreen.kt:144` | −8dp | 外部库 header 未暴露高度参数，记表 2 | 轻微 |
+| 分组标题左边距 | 20dp（`padding = 20`） | TG:`ui/Cells/HeaderCell.java:49`、TG:`ui/Cells/HeaderCell.java:102` | 32dp（卡片外 16dp + section 标题内 16dp） | MD:`ui/screen/settings/SettingsAccountSecurityScreen.kt:143`、MD:`ui/theme/MaodouDesign.kt:50`、MD:`ui/component/mochi/MaodouMochiList.kt:52` | +12dp | 卡片式分组的必然偏移，记表 2 | 结构差异 |
+| 页面左右外边距（行文字左缘） | 21dp（`TextSettingsCell` 默认 padding = 21） | TG:`ui/Cells/TextSettingsCell.java:70`、TG:`ui/Cells/TextSettingsCell.java:90` | 32dp（卡片 16dp + 行内 16dp）；行内单独实测 16dp | MD:`ui/screen/settings/SettingsNotification.kt:160`–MD:`ui/screen/settings/SettingsNotification.kt:162`、MD:`ui/theme/MaodouDesign.kt:50`、MD:`ui/component/mochi/MaodouMochiList.kt:157` | +11dp | 卡片式保留，记表 2 | 结构差异 |
+
+本轮落地只有一条：账号安全页的 `InfoRow` 从 Mochi 默认 52dp 收到 50dp（TG `TextSettingsCell`），
+并在 `SettingsSecondaryRowGeometryTest` 里加了几何守卫；其余差异要么是外部库的卡片/分组样式，
+要么 TG 侧根本没有对应值，按上表保留。
+
 ## 表 2：有意保留的差异（不改，但写清理由）
 
 | 差异项 | Telegram 做法 | Maodouchat 做法 | 保留理由 | 依据 |
@@ -161,6 +187,9 @@
 | 消息状态图标位置 | 气泡内右下 | 气泡外、消息行底部独立行 | 状态图标外置后不会被长消息遮挡，也更易做无障碍朗读 | MD:`ui/component/UnifiedBubbleChrome.kt:196` |
 | 副标题允许两行 | 副标题恒 1 行 | 副标题最多 2 行 | 群聊预览信息密度高；代价是行高不固定（表 1 已记） | MD:`ui/screen/chatlist/ChatListComponents.kt:222` |
 | 卡片式设置页 | 整行列表 + 分隔线 | 分组卡片（`MaodouListCard`） | 毛豆设计语言的既定形态；Telegram 的分隔线列表在毛豆主题下层级感弱 | MD:`ui/screen/settings/SettingsScreen.kt:227` |
+| 设置二级页的副标题行 | TG 用 `TextCheckCell` 的 value 第二行（64dp）承载第二行文本 | Maodou 行用 title + subtitle 两行自然高（实测 57.33dp） | 没有 TG 的「value 第二行」组件；57.33dp 仍低于 64dp，保持自适应可容纳字体缩放 | MD:`ui/screen/settings/SettingsNotification.kt:168`–MD:`ui/screen/settings/SettingsNotification.kt:176`、TG:`ui/Cells/TextCheckCell.java:153` |
+| 设置二级页的开关 | TG 设置行专用 `Switch` 37×20dp | 统一 Mochi 开关（实测 64×28dp） | 全 App 一套开关形态；缩小会损失触摸区与跨平台一致性 | MD:`ui/component/mochi/MaodouMochiControls.kt:213`、TG:`ui/Cells/TextCheckCell.java:127` |
+| 设置二级页的行首图标块 | 三个二级页均无行首图标 | 部分行用 32dp 图标块 + 18dp 图标 | 毛豆设置页的视觉层级；TG 侧没有可对照的图标块值 | MD:`ui/component/mochi/MaodouMochiList.kt:96`、TG:`ui/NotificationsSettingsActivity.java:965`–TG:`ui/NotificationsSettingsActivity.java:980` |
 | 长按会话菜单 | 3 项（置顶 / 免打扰 / 删除） | 17 项超集（多选、归档、收藏、共享媒体、复制 ID…） | 我们的服务端能力比 TG 多（收藏、共享媒体、复制 ID 便于排障）；TG 的 3 项我们全覆盖 | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:65` |
 | 双向滑动 | 左滑单动作（6 选 1） | 右滑=置顶+已读，左滑=免打扰+归档+删除 | 我们没有 TG 的「滑动动作全局配置」入口，双向直接暴露高频动作；用户更少设置步骤 | MD:`ui/component/SwipeableChatItem.kt:193`、MD:`ui/component/SwipeableChatItem.kt:231` |
 | 通话记录的三档过滤 | 没有「全部 / 未接 / 已拨」chip，只有主 tab 的 Calls 入口 + 顶栏菜单隐藏该 tab | 列表顶部三档 `FilterChip` | MD 的未接来电是本地记录（`CallLogStore`），三档过滤是最省的筛选方式；TG 的未接依赖服务端 `phoneCallDiscardReasonMissed`，MD 没有可比字段 | MD:`ui/screen/call/CallHistoryScreen.kt:151`–MD:`ui/screen/call/CallHistoryScreen.kt:173`、TG:`ui/CallLogActivity.java:733` |
@@ -635,3 +664,53 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 
 第 18 轮的值由 Robolectric JVM + 守卫测试锚定；`emulator-5556` 没有第二台对端，
 通话页无法进入，因此不为这几项声称「设备已验证」。设备复验留给下一轮。
+
+## 第 19 轮设备复验（2026-12-08）
+
+### 19.1 环境与口径
+
+- **模拟器**：本机 Pixel 9 AVD 的只读副本（API 36 / Android 16，arm64），Metal gfxstream；
+  `emulator-5556` 自己起、自己停，共享的 `emulator-5558` 未触碰。
+- **尺寸**：`wm size` = `1080x2424`，`wm density` = `420`（density 2.625）。
+  因此 **`px ÷ 2.625 = dp`**；本文所有 px 都是 uiautomator 原始像素。
+- **APK**：当前分支 `xalor888/md-render-loop` 的 debug APK（`assembleDebug` 后安装），
+  包名 `com.maodouchat`；server 从模拟器内走 `http://10.0.2.2:8080`，
+  登录 `alex@example.com` / `password123`。
+- **证据**：`docs/screenshots/render-r19/session-row.png`、`call-history.png`、
+  `call-page.png`、`contacts-screen.png`。
+
+### 19.2 逐项对照
+
+| 项 | 代码值 | 设备实测 px | 换算 dp | 是否一致 |
+| --- | --- | --- | --- | --- |
+| 会话行高（第 14 轮） | 74dp | 195（`[0,709][1080,904]`） | 74.29 | 一致（+0.29dp 取整） |
+| 会话头像（第 14 轮） | 56dp | 147（`[29,733][176,880]`） | 56.00 | 一致 |
+| 会话头像左缘（第 14 轮） | 11dp | 29 | 11.05 | 一致 |
+| 通话记录行高（第 17 轮） | 56dp | 148（`[0,469][1080,617]`） | 56.38 | 一致（+0.38dp 取整） |
+| 通话记录头像（第 17 轮） | 44dp | 116（`[37,485][153,601]`） | 44.19 | 一致 |
+| 通话记录头像左缘（第 17 轮） | 14dp | 37 | 14.10 | 一致 |
+| 通话记录文本列起点（第 17 轮） | 72dp | 190 | 72.38 | 一致 |
+| 通话记录回拨位（第 17 轮） | 48dp 触摸位 / 24dp 图标 | 63（可见图标 `[965,512][1028,575]`） | 24.00 | 图标一致；触摸位 uiautomator 不暴露，存疑 |
+| 联系人行高（第 17/18 轮） | 56dp | — | — | 环境阻塞：`alex` 没有联系人，列表是空态 |
+| 联系人头像（第 17/18 轮） | 44dp | — | — | 同上；搜索结果是 48dp 头像 / 67.8dp 行，**不是** `ContactItem`，不能拿来充数 |
+| 字母条 22sp / 段高 56dp（第 18 轮） | 22sp / 56dp | — | — | 环境阻塞：无联系人分组，字母条不出现 |
+| 通话记录标题 15sp Bold（第 18 轮） | 15sp / 20sp | 文本盒 47px 高 | — | 存疑：uiautomator 只给文本盒（17.9dp），不暴露 font size，无法反推 15sp |
+| 联系人姓名 15sp（第 18 轮） | 15sp / 20sp | — | — | 环境阻塞（同联系人空态） |
+
+**结论**：第 14 轮与第 17 轮的会话/通话记录行、头像、文本列在设备上全部对上；
+联系人相关项因为账号没有联系人而无法进入分组列表，按「环境阻塞」记录，不伪造通过。
+通话记录标题的字体只能由代码值与 Robolectric 字体守卫证明，设备侧无法从 uiautomator
+文本盒反推字号。
+
+### 19.3 通话页：设备只到「呼叫中」，控制键用整页 Compose 布局
+
+设备截图 `call-page.png` 是单端「Calling…」态（另一端没有在线设备）：
+
+- 对端头像节点 `[358,300][722,664]` = 364px = **138.7dp**；比代码 135dp 大 3.7dp，
+  该节点包含头像外的光晕/描边层，不是干净的 135dp 内圆，**不作为 135dp 的设备反证**。
+- 挂断键节点 `[472,2182][609,2319]` = 137px = **52.19dp**，与代码 52dp 一致。
+
+连接态/来电态的 135dp 头像、53.5dp 控制键、52dp 挂断、60dp 接听/拒接，由
+`CallScreenGeometryTest` 的**整页 Compose 布局**（`createComposeRule` + `setContent` 整个
+`CallScreen`，`w411dp-h891dp-xxhdpi`）给出：135 / 53.5 / 52 / 60 全部通过。
+这一组是**非设备证据、整页 Compose 布局**，不声称设备已验。
