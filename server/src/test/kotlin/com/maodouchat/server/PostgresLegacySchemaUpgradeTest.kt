@@ -335,4 +335,128 @@ class PostgresLegacySchemaUpgradeTest {
         assertEquals(2L, count("friend_requests WHERE status = 'PENDING'"), "旧库必须真的带重复申请")
         assertTrue(true)
     }
+
+    /**
+     * 「每条迁移配一条测试」：在一个真实旧库形状上逐版本断言**可观察效果**，
+     * 而不是只看 `runDatabaseMigrations()` 返回了版本号。
+     */
+    @Test
+    fun `each versioned migration has an observable effect on a legacy database`() {
+        newScopedDatabase()
+        initDatabase()
+
+        val now = System.currentTimeMillis()
+        transaction {
+            listOf("u_a", "u_b", "bot_legacy").forEach { id ->
+                Users.insert {
+                    it[Users.id] = id
+                    it[Users.name] = id
+                    it[Users.email] = "$id@legacy.test"
+                    it[passwordHash] = "hash-$id"
+                    it[Users.status] = "在线"
+                }
+            }
+            // v3 的输入：一个 2 人 1:1 会话，旧库里还没有 direct_chat_pairs 映射。
+            Chats.insert {
+                it[Chats.id] = "c_direct"
+                it[isGroup] = false
+                it[chatType] = "DIRECT"
+            }
+            listOf("u_a", "u_b").forEach { id ->
+                ChatParticipants.insert {
+                    it[chatId] = "c_direct"
+                    it[userId] = id
+                    it[role] = "MEMBER"
+                }
+            }
+            // v5 的输入：只有密钥、没有 signal_devices 行。
+            com.maodouchat.server.db.SignalKeys.insert {
+                it[id] = "k_legacy_b3"
+                it[userId] = "u_a"
+                it[deviceId] = 3
+                it[keyType] = "identity_key"
+                it[keyData] = "base64"
+                it[createdAt] = now
+            }
+            // v7 的输入：一个已有会话（旧库没有 identity_mismatch_count 列）。
+            AuthSessions.insert {
+                it[AuthSessions.id] = "sess_v7"
+                it[userId] = "u_a"
+                it[signalDeviceId] = 1
+                it[createdAt] = now
+                it[updatedAt] = now
+            }
+            SignalingMessages.insert {
+                it[id] = "sig_v4"
+                it[fromUserId] = "u_a"
+                it[toUserId] = "u_b"
+                it[type] = "offer"
+                it[payload] = "sdp"
+                it[timestamp] = now
+            }
+        }
+        // v2 的输入：旧明文消息表里只有 bot 行（人类行按契约会阻断迁移，不在这里造）。
+        exec(
+            """
+            CREATE TABLE messages (
+                id VARCHAR(100) PRIMARY KEY,
+                chat_id VARCHAR(50) NOT NULL,
+                sender_id VARCHAR(50) NOT NULL,
+                content TEXT NOT NULL,
+                "type" VARCHAR(20) NOT NULL,
+                "timestamp" BIGINT NOT NULL,
+                edited_at BIGINT
+            )
+            """.trimIndent(),
+        )
+        exec(
+            """
+            INSERT INTO messages (id, chat_id, sender_id, content, "type", "timestamp")
+            VALUES ('legacy_bot_msg', 'c_direct', 'bot_legacy', 'bot says hi', 'TEXT', $now)
+            """.trimIndent(),
+        )
+
+        rewindToLegacySchema()
+        assertEquals((1..expectedMigrationVersion()).toList(), runDatabaseMigrations())
+
+        // v1：窄列加宽 + 唯一索引（另一条用例已细测，这里只钉「确实发生了」）。
+        assertEquals(
+            "320",
+            scalar("SELECT character_maximum_length::text FROM information_schema.columns WHERE table_schema = CURRENT_SCHEMA AND table_name = 'client_prefs' AND column_name = 'writing_style_custom'"),
+        )
+        // v2：旧消息表退役，bot 行迁入 service_messages。
+        assertEquals(
+            0L,
+            count("information_schema.tables WHERE table_schema = CURRENT_SCHEMA AND table_name = 'messages'"),
+            "v2 必须删除旧明文 messages 表",
+        )
+        assertEquals(1L, count("service_messages WHERE id = 'legacy_bot_msg'"), "v2 必须把 bot 行迁入 service_messages")
+        // v3：1:1 会话补出 direct_chat_pairs 映射。
+        assertEquals(
+            "c_direct",
+            scalar("SELECT chat_id FROM direct_chat_pairs WHERE pair_key = 'u_a:u_b'"),
+            "v3 必须按排序后的 pair_key 回填 direct_chat_pairs",
+        )
+        // v4：信令新列落默认值。
+        assertEquals("0", scalar("SELECT epoch FROM signaling_messages WHERE id = 'sig_v4'"))
+        assertEquals("0", scalar("SELECT seq_no FROM signaling_messages WHERE id = 'sig_v4'"))
+        assertEquals("", scalar("SELECT idempotency_key FROM signaling_messages WHERE id = 'sig_v4'"))
+        // v5：缺设备行的密钥补出 CONFIRMED 设备行。
+        assertEquals(
+            "CONFIRMED",
+            scalar("SELECT status FROM signal_devices WHERE user_id = 'u_a' AND device_id = 3"),
+            "v5 必须为只有密钥的设备补出 CONFIRMED 行",
+        )
+        // v6：watermarks 表存在且可写（主键 + 外键）。
+        exec("INSERT INTO signaling_watermarks (from_user_id, call_id, max_epoch, max_sequence, updated_at) VALUES ('u_a', 'call_v6', 2, 9, $now)")
+        assertEquals("9", scalar("SELECT max_sequence FROM signaling_watermarks WHERE from_user_id = 'u_a' AND call_id = 'call_v6'"))
+        // v7：老会话补列并回默认 0。
+        assertEquals("0", scalar("SELECT identity_mismatch_count FROM auth_sessions WHERE id = 'sess_v7'"))
+        // v8：member_limit 可空列存在。
+        assertEquals(
+            1L,
+            count("information_schema.columns WHERE table_schema = CURRENT_SCHEMA AND table_name = 'chats' AND column_name = 'member_limit'"),
+            "v8 必须给 chats 补 member_limit 列",
+        )
+    }
 }
