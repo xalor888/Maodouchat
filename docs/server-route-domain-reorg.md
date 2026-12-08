@@ -29,6 +29,7 @@
 | poll | `plugins/poll/` | 14 | `Poll*Routes.kt` + `PollPlayShared.kt` + `PollPlayParse.kt` + `PollLegacy*Parse` |
 | developer | `plugins/developer/` | 24 | `Developer*Routes.kt` + `Developer*Parse.kt` + `DeveloperRouting.kt` + `DeveloperApiModels.kt` |
 | group | `plugins/group/` | 27 | `GroupAdmin*Routes.kt` + `GroupInvitation*Routes.kt` + `Group*Routing.kt` + `GroupMutationHttpPolicy.kt` |
+| admin | `plugins/admin/` | 92 | 全部 `Admin*`：`Admin*Routes.kt` + `Admin*Parse.kt` + `AdminRouting.kt` + `AdminManagementRouting.kt` + `AdminSupport.kt` |
 
 各域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
 对应行为测试不变。
@@ -40,7 +41,6 @@
 | 域 | 文件数 | 备注 |
 |---|---|---|
 | Bot | 261 | 端点由 `RouteRegistrySplitTest` 的 `BOT_ROUTE_MODULES` 按**扁平文件名**逐条读取并计数（当前 940） |
-| Admin | 92 | 同上，`ADMIN_ROUTE_MODULES` 按扁平名读取并计数（当前 326） |
 | 其余 | … | Secret/Messaging/Moderation 等 |
 
 **前置阻塞已解除**：`RouteRegistrySplitTest.source(name)` 与
@@ -48,9 +48,8 @@
 搬 Bot/Admin（353 个文件）不再需要同步改测试。回退证明：把 `BotCoreRouting.kt` 临时移进子目录后，
 递归版绿、扁平版红（cannot locate）。
 
-**建议顺序**：按「文件数从少到多」搬：Admin 92 → Bot 261
-（Developer/Group 已于第 14 轮搬完；Signal/Call/Attachment/Public/Poll 更早完成）。
-按当前每轮约 25–50 个文件的节奏，Admin 约 2–4 轮、Bot 约 6–10 轮。
+**建议顺序**：Admin 92 已于第 15 轮搬完；下一步只剩 Bot 261（Developer/Group 于第 14 轮搬完，
+Signal/Call/Attachment/Public/Poll 更早完成）。按当前每轮约 25–50 个文件的节奏，Bot 约 6–10 轮。
 每个域一条 `git mv` commit，跑 `ApiRouteSetInvarianceTest` + `ServerArchitectureTest` +
 该域行为测试。
 
@@ -66,3 +65,10 @@
 - 搬前搬后路由集合不变：`ApiRouteSetInvarianceTest` 源码字面量口径 **330 → 330**、
   `ServerAuthzSurfaceRouteTest` 运行时口径 **567 → 567**，两处均绿；`ServerArchitectureTest`
   8 例全绿（棘轮未动）；`RouteRegistrySplitTest` 6 例全绿（Bot 940 / Admin 326 计数不变）。
+
+## 第 15 轮：Admin 落地
+
+- `plugins/Admin*.kt`（92 个）→ `plugins/admin/`，全部 `git mv`，包名与文件内容零改动。
+- 守卫：`ApiRouteSetInvarianceTest`（330 条 `/api` 文本集合不变）、`RouteRegistrySplitTest`
+  （`ADMIN_ROUTE_MODULES` 递归查找，326 端点计数不变）、`ServerArchitectureTest`、Admin 域行为测试全绿。
+- 剩余仅 Bot 261 个文件。

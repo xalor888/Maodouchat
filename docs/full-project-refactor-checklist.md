@@ -10,7 +10,7 @@
 
 ## 0. 权威口径（2026-09-29 复核·四版；上一版 2026-09-24）
 
-**这一节是本文所有数字的唯一权威来源。** 正文里的内联数字（尤其是 §G32–G58、§Q0x 那些
+**这一节是本文所有数字的唯一权威来源。** 正文里的内联数字（尤其是 §G32–G59、§Q0x 那些
 长段落里带日期的数字）是**当时那一轮的日志**，多数已过期，甚至与本文其它段落互相矛盾——
 审计实测确实如此。要引用任何计数，先跑下面一条命令重新测，或引用本节。
 
@@ -92,6 +92,7 @@
   - **G56**：先建批量管理端点安全网（4 条用例 + 两次负控制，并纠正了「force-logout 也跳自己」的错误预设），再把 3 处裸事务下沉（`recordAuditBatch` / `recordAudit` / `AiRepository.auditExportRows`，顺带删掉参数化裸 SQL 回填），裸事务降至 4 处 / 1 文件；全量 server test 454 绿。
   - **G57**：先建开发者门户安全网（5 条用例 + 两次负控制），新建 `model/DeveloperModels.kt` + `repository/DeveloperAnalyticsRepository.kt` 收掉 `DeveloperRouting` 最后 4 处裸事务，**实测 plugins/ 裸事务 0 处 / 0 文件、Exposed 导入 18 个文件**；全量 server test 459 绿。**M2「route 层裸事务」判据正式清零。**
   - **G58（2026-12-08，第 14 轮）**：repository 层再切三块——`AnnouncementAcks.kt`（4 处）、`UserTagAssignment.kt`（6 处）、`ModerationRiskEvents.kt`（4 处）全部函数改 `suspend` + `serverTransaction`（Dispatchers.IO + 显式绑定 `TransactionManager.defaultDatabase`）。这三族都被 Ktor suspend handler 直接调用（公告已读确认、管理端用户标签、管理端风险事件、动态发布的风控引用挂接），此前把 SQL 压在 Netty 事件循环线程上。`UserTagAssignment.assignTags` 结尾的回读原先靠「阻塞事务套阻塞事务、Exposed 复用当前事务」；切挂起事务后嵌套调用会换到 IO 线程的新事务，而外层还握着用户行 `FOR UPDATE`，故抽 `userAssignmentsInTx` 让两条路径共用同一段事务内 SQL。**裸事务 325 → 311**（repository 240 → 226；service 71、messaging 11、db 3 不变），`serverTransaction` 289 → 309。新增 `TagAnnouncementRiskTransactionModeTest`（源码棘轮：三文件 14 个入口必须 suspend、阻塞事务 0、serverTransaction ≥14）与 `TagAnnouncementRiskRepositoryTest`（7 例行为安全网：ack 幂等与可见性窗口、打标去重/摘标/风险级别筛选、分页搜索、风险事件记录/确认/引用挂接/limit 钳制）。回退证明：把 `ackedCount` 退回 `fun` + 阻塞 `transaction {`，`TagAnnouncementRiskTransactionModeTest` 红在「这些入口必须改成 suspend fun：[ackedCount]」；恢复后绿。
+  - **G59（2026-12-08，第 15 轮）**：三项落地。**(1) `bot_webhook_outbox` 终态清理**：新增 `BotRepository.purgeOldWebhookOutbox(deliveredRetentionDays = 7, deadRetentionDays = 30)`，只删 `DELIVERED`/`DEAD` 且 `createdAt` 超期的行，`PENDING` 永不删（仍在等重放）；挂 `MaintenanceRunner` 6h 组 `botWebhookOutboxPurge`（与 `botInboxPurge` 同组）。新增 `BotWebhookOutboxRetentionTest` 2 例（真实 H2 + `initDatabase`；RED 为未实现前 `compileTestKotlin` 的 `Unresolved reference 'purgeOldWebhookOutbox'`）；`docs/bot-webhook-outbox-retention.md` 记录 PENDING 不删、DELIVERED 7 天足够、DEAD 仅作 30 天诊断数据（无重放入口/无审计读取）。**(2) outbox 事务切挂起**：`BotWebhookOutbox.kt` 的 `insertOutbox`/`claimLease`/`finalizeOutbox`/`replayStalePending` 全部改 `suspend` + `serverTransaction`，`notifyChatEvent`/`notifyBotDirect` 同步改 `suspend`；`BotWebhookLifecycle.start()` 因 `Application.configureRouting` 非协程上下文保留同步签名，内部 `runBlocking` 执行启动重放。切换前补行为安全网（insertOutbox 全字段、replayStalePending 只入队无活跃租约 PENDING），切换前后 `BotWebhookOutboxTest` 6 例全绿、`claimLease` WHERE 条件逐字未改。**裸事务 311 → 307**（repository 226 / service 71 → 67 / messaging 11 / db 3）。**(3) Admin 路由搬移**：92 个 `Admin*.kt` 纯 `git mv` 进 `plugins/admin/`；`ApiRouteSetInvarianceTest` 330 条 `/api` 文本集合不变、`RouteRegistrySplitTest` Admin 326 计数不变、`ServerArchitectureTest` 8 例与 Admin 域行为测试全绿；`docs/server-route-domain-reorg.md` 已更新，剩余 Bot 261。
   - 核心里程碑完成判据「反向依赖 0 + 事务数单调下降」已全部达成。
 - [ ] 文档、监控、错误码、隐私边界和发布回滚方案同步更新。
 
