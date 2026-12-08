@@ -128,7 +128,7 @@
 | 通话页姓名 | 28dp（`callingUserTitle.setTextSize(28)`） | TG:`ui/VoIPFragment.java:1023` | 17sp（`headlineSmall`） | MD:`ui/screen/call/CallContactHeader.kt:82` | −11sp | 未在铁律允许的「有明确 TG 依据」外改动，记表 3 待评估 | 明显 |
 | 通话中状态行字号 | 15dp（状态文字与计时器都是 15dp） | TG:`ui/Components/voip/VoIPStatusTextView.java:54`、TG:`ui/Components/voip/VoIPTimerView.java:41` | 状态 16sp（`bodyLarge`），时长末段 30sp span | MD:`ui/screen/call/CallContactHeader.kt:114`、MD:`ui/screen/call/CallContactHeader.kt:102` | 状态 +1sp；时长 +15sp | 见表 2「时长放大」 | 结构差异 |
 | 通话结束时长字号 | 未定位（结束态时长仍在 `VoIPTimerView`，同为 15dp，无独立放大分支） | TG:`ui/Components/voip/VoIPTimerView.java:41` | 18sp（`headlineMedium`） | MD:`ui/screen/call/CallContactHeader.kt:141` | 未定位 TG 对应值 | 保留（MD 自有的结束态强调） | 未定位 |
-| 通话页结构 | 单对端全屏 + 视频画中画；群通话走 `GroupCallActivity` | TG:`ui/VoIPFragment.java:1147`、TG:`ui/GroupCallActivity.java:4250` | 同一 `CallScreen` 覆盖单聊与群网格 | MD:`ui/screen/call/CallScreen.kt:132`–MD:`ui/screen/call/CallScreen.kt:148` | 结构不同 | 见表 2 | 结构差异 |
+| 通话页结构 | 单对端全屏 + 视频画中画；群通话走 `GroupCallActivity` | TG:`ui/VoIPFragment.java:1147`、TG:`ui/GroupCallActivity.java:4250` | 同一 `CallScreen` 覆盖单聊与群网格 | MD:`ui/screen/call/CallScreen.kt:60`–MD:`ui/screen/call/CallScreen.kt:134` | 结构不同 | 见表 2 | 结构差异 |
 
 ### E. 联系人页（`ui/screen/contacts/**` 的 `ContactItem`）
 
@@ -138,13 +138,13 @@
 
 | 界面元素 | Telegram 值 | Telegram 源文件:行号 | Maodouchat 当前值 | Maodouchat 源文件:行号 | 差多少 | 建议 | 判定 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 联系人行高 | 56dp（`callCellStyle ? 56 : 58` + `needDivider`） | TG:`ui/Cells/UserCell.java:501` | 56dp（44dp 头像 + 上下各 6dp） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:65`、MD:`ui/theme/MaodouDesign.kt:213` | 一致 | 保持 | 一致 |
-| 联系人头像 | 44×44dp，圆角 `dp(22)` | TG:`ui/Cells/UserCell.java:490` | 44dp，圆形 | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:70`、MD:`ui/theme/MaodouDesign.kt:213` | 一致 | 保持 | 一致 |
-| 头像左边距 | 14dp（`7 + padding`，padding = 7） | TG:`ui/Cells/UserCell.java:490`、TG:`ui/Adapters/ContactsAdapter.java:562` | 14dp（`Spacing.rowGutter`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:65` | 一致（行内） | 保持 | 一致 |
-| 头像上边距 | 6dp | TG:`ui/Cells/UserCell.java:490` | 6dp（`Spacing.tight`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:63` | 一致 | 保持 | 一致 |
-| 文本列起点 | 72dp（`64 + padding + paddingText` = 64 + 7 + 1） | TG:`ui/Cells/UserCell.java:250` | 72dp（左 14 + 头像 44 + 间距 14） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:75` | 一致（行内） | 保持 | 一致 |
-| 联系人姓名字号 | 15dp（`setCallCellStyle` 里 `nameTextView.setTextSize(15)`） | TG:`ui/Cells/UserCell.java:485` | 16sp Medium（`bodyLarge`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:79` | +1sp | 未定位字重目标，暂不动 | 轻微 |
-| 联系人副标题字号 | 13dp（同一分支的 `statusTextView.setTextSize(13)`） | TG:`ui/Cells/UserCell.java:487` | 12sp Medium（`labelMedium`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:92` | −1sp | 未定位字重目标，暂不动 | 轻微 |
+| 联系人行高 | 56dp（`callCellStyle ? 56 : 58` + `needDivider`） | TG:`ui/Cells/UserCell.java:501` | 56dp（44dp 头像 + 上下各 6dp） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:56`、MD:`ui/theme/MaodouDesign.kt:213` | 一致 | 保持 | 一致 |
+| 联系人头像 | 44×44dp，圆角 `dp(22)` | TG:`ui/Cells/UserCell.java:490` | 44dp，圆形 | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:58`、MD:`ui/theme/MaodouDesign.kt:213` | 一致 | 保持 | 一致 |
+| 头像左边距 | 14dp（`7 + padding`，padding = 7） | TG:`ui/Cells/UserCell.java:490`、TG:`ui/Adapters/ContactsAdapter.java:562` | 14dp（`Spacing.rowGutter`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:56` | 一致（行内） | 保持 | 一致 |
+| 头像上边距 | 6dp | TG:`ui/Cells/UserCell.java:490` | 6dp（`Spacing.tight`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:56` | 一致 | 保持 | 一致 |
+| 文本列起点 | 72dp（`64 + padding + paddingText` = 64 + 7 + 1） | TG:`ui/Cells/UserCell.java:250` | 72dp（左 14 + 头像 44 + 间距 14） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:59` | 一致（行内） | 保持 | 一致 |
+| 联系人姓名字号 | 15dp（`setCallCellStyle` 里 `nameTextView.setTextSize(15)`） | TG:`ui/Cells/UserCell.java:485` | 16sp Medium（`bodyLarge`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:63` | +1sp | 未定位字重目标，暂不动 | 轻微 |
+| 联系人副标题字号 | 13dp（同一分支的 `statusTextView.setTextSize(13)`） | TG:`ui/Cells/UserCell.java:487` | 12sp Medium（`labelMedium`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:76` | −1sp | 未定位字重目标，暂不动 | 轻微 |
 | 联系人行容器 | 整行列表 + 分隔线（`setSections()` 的 12dp 内缩圆角） | TG:`ui/ContactsActivity.java:414`、TG:`ui/Components/RecyclerListView.java:3505` | 分组卡片（`Surface` + `Radius.card` + 16dp 外边距），卡片内行左缘因此整体右移 16dp | MD:`ui/screen/contacts/ContactsMainContent.kt:278`–MD:`ui/screen/contacts/ContactsMainContent.kt:293` | 行内几何一致，绝对左缘 +16dp | 见表 2「卡片式联系人列表」 | 结构差异 |
 | 分组字母栏 | `LetterSectionCell`：22dp 粗体，段高 64dp（`setSections` 的 12dp 内缩） | TG:`ui/Cells/LetterSectionCell.java:34`、TG:`ui/Cells/LetterSectionCell.java:31` | 13sp SemiBold 字母条，`Spacing.md` 上内边距 + `tinyGap` 下内边距 | MD:`ui/screen/contacts/ContactsMainContent.kt:254`–MD:`ui/screen/contacts/ContactsMainContent.kt:266` | 字号 −9sp，高度无固定值 | 未在铁律允许的「低成本且高把握」内，记表 3 | 明显 |
 
@@ -165,7 +165,7 @@
 | 双向滑动 | 左滑单动作（6 选 1） | 右滑=置顶+已读，左滑=免打扰+归档+删除 | 我们没有 TG 的「滑动动作全局配置」入口，双向直接暴露高频动作；用户更少设置步骤 | MD:`ui/component/SwipeableChatItem.kt:193`、MD:`ui/component/SwipeableChatItem.kt:231` |
 | 通话记录的三档过滤 | 没有「全部 / 未接 / 已拨」chip，只有主 tab 的 Calls 入口 + 顶栏菜单隐藏该 tab | 列表顶部三档 `FilterChip` | MD 的未接来电是本地记录（`CallLogStore`），三档过滤是最省的筛选方式；TG 的未接依赖服务端 `phoneCallDiscardReasonMissed`，MD 没有可比字段 | MD:`ui/screen/call/CallHistoryScreen.kt:151`–MD:`ui/screen/call/CallHistoryScreen.kt:173`、TG:`ui/CallLogActivity.java:733` |
 | 通话页时长放大 | 计时器与状态文字同为 15dp，结束态也不放大 | 通话中把时长套 30sp span，结束态用 `headlineMedium` 18sp | 通话页主信息就是时长，深色全屏下 15dp 太弱；这是 MD 的有意强调，不是几何抄错 | MD:`ui/screen/call/CallContactHeader.kt:93`–MD:`ui/screen/call/CallContactHeader.kt:100`、MD:`ui/screen/call/CallContactHeader.kt:141`、TG:`ui/Components/voip/VoIPTimerView.java:41` |
-| 通话页单页覆盖单聊 + 群通话 | 1:1 走 `VoIPFragment`，群通话走 `GroupCallActivity`（按钮 50dp） | 同一个 `CallScreen`，群通话用网格 + 同一套控制键 | MD 的群通话是「多人音频」，不需要 TG 的群视频网格手势/固定 50dp 群按钮；两套页面会让状态机翻倍 | MD:`ui/screen/call/CallScreen.kt:132`–MD:`ui/screen/call/CallScreen.kt:148`、TG:`ui/GroupCallActivity.java:4250` |
+| 通话页单页覆盖单聊 + 群通话 | 1:1 走 `VoIPFragment`，群通话走 `GroupCallActivity`（按钮 50dp） | 同一个 `CallScreen`，群通话用网格 + 同一套控制键 | MD 的群通话是「多人音频」，不需要 TG 的群视频网格手势/固定 50dp 群按钮；两套页面会让状态机翻倍 | MD:`ui/screen/call/CallScreen.kt:60`–MD:`ui/screen/call/CallScreen.kt:134`、TG:`ui/GroupCallActivity.java:4250` |
 | 卡片式联系人列表 | 整行列表 + 分隔线，段内 12dp 内缩圆角 | 分组卡片（`Surface` + `Radius.card`），卡片 16dp 外边距 | 与「卡片式设置页」同一套毛豆语言；代价是行内几何对齐后绝对左缘仍 +16dp | MD:`ui/screen/contacts/ContactsMainContent.kt:278`–MD:`ui/screen/contacts/ContactsMainContent.kt:293`、TG:`ui/ContactsActivity.java:414` |
 | Telegram 独有功能（付费 / 频道 / 贴纸商店 / Passport） | 有完整入口与设置项 | 不做 | 自建服务端，无 Stars 结算、无 Passport KYC 体系、无官方贴纸商店 | 见表 3 |
 
