@@ -23,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * 通话记录行的几何守卫（表 1 D 组）。
@@ -37,7 +38,8 @@ import org.robolectric.annotation.Config
  * - 回拨图标 24dp：`drawable/menu_call_create_2_24.xml` / `menu_videocall.xml`。
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
 class CallHistoryRowGeometryTest {
 
     @get:Rule

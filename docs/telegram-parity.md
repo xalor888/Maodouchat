@@ -154,19 +154,21 @@
 
 ### F. 设置二级页（`ui/screen/settings/**` 的通知 / 账号安全 / AI 隐私）
 
-> 本组为第 19 轮新增。MD 侧数值全部来自 `SettingsSecondaryRowGeometryTest`
-> （Robolectric，`@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")`，density 3.0，
-> `px ÷ 3 = dp`），2026-12-08 实测。TG 侧行高/开关/分组标题按 `reference/Telegram` 当前 HEAD
-> 逐行回读；三个二级页的行清单用 `NotificationsSettingsActivity.java`、
-> `PrivacySettingsActivity.java`、`ProfileNotificationsActivity.java` 的 RecyclerListView
-> 适配器确认（不抄颜色/字符串）。
+> 本组为第 19 轮新增，**第 22 轮重锚**。第 19–20 轮那批 50 / 57.33 / 62dp 数字来自
+> `w411dp-h891dp-xxhdpi` + Robolectric 默认 LEGACY 图形模式，而 LEGACY 模式不做字体度量
+> （`fontMetrics` 全 0、`measureText` 与字号无关），文本节点恒定退化成 35px 高。
+> 从第 22 轮起，本组数值改用 `@GraphicsMode(NATIVE)` + 设备同密度 `420dpi`（density 2.625），
+> 英文文案逐项复现设备 uiautomator 值；下表的「MD 当前值」已按此口径更新。
+> TG 侧行高/开关/分组标题按 `reference/Telegram` 当前 HEAD 逐行回读；三个二级页的行清单用
+> `NotificationsSettingsActivity.java`、`PrivacySettingsActivity.java`、
+> `ProfileNotificationsActivity.java` 的 RecyclerListView 适配器确认（不抄颜色/字符串）。
 
 | 界面元素 | Telegram 值 | Telegram 源文件:行号 | Maodouchat 当前值 | Maodouchat 源文件:行号 | 差多少 | 建议 | 判定 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 单行设置项行高（账号安全 `InfoRow`） | 50dp（`setMeasuredDimension(..., dp(50) + needDivider)`） | TG:`ui/Cells/TextSettingsCell.java:124` | 50dp（本轮由 Mochi 默认 52dp 收口） | MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:234`–MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:241` | 一致 | 保持；几何守卫 `SettingsSecondaryRowGeometryTest` | 一致 |
-| 单行设置项行高（直接调用 `MaodouListRow`、无副标题） | 50dp | TG:`ui/Cells/TextSettingsCell.java:124` | 52dp（Mochi `RowMinHeight`） | MD:`ui/component/mochi/MaodouMochiList.kt:157`、MD:`app/build.gradle.kts:334` | +2dp | 不全局改：带 32dp 图标的单行自然高 62dp，强制 50dp 会裁切；只在账号安全 `InfoRow` 收口 | 轻微 |
-| 带副标题行高（TG 用 `TextCheckCell` 的 value 第二行承载） | 64dp（`valueTextView` VISIBLE） | TG:`ui/Cells/TextCheckCell.java:153` | 57.33dp（title + subtitle 两行） | MD:`ui/screen/settings/SettingsNotification.kt:168`–MD:`ui/screen/settings/SettingsNotification.kt:176`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186`–MD:`ui/screen/settings/SettingsAiPrivacy.kt:196` | −6.67dp（低于 64dp 上限） | 保持自适应；无 1:1 对应 | 结构差异 |
-| 带右侧开关行高 | 50dp（无 value）/ 64dp（有 value） | TG:`ui/Cells/TextCheckCell.java:57`、TG:`ui/Cells/TextCheckCell.java:153` | 57.33dp | MD:`ui/screen/settings/SettingsSwitchRow.kt:19`–MD:`ui/screen/settings/SettingsSwitchRow.kt:44`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186` | 在 50–64dp 之间 | 保持；无 1:1 对应 | 结构差异 |
+| 单行设置项行高（账号安全 `InfoRow`） | 50dp（`setMeasuredDimension(..., dp(50) + needDivider)`） | TG:`ui/Cells/TextSettingsCell.java:124` | 50dp（第 19 轮由 Mochi 默认 52dp 显式收口）；NATIVE/420dpi 实测 49.90dp | MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:234`–MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:241` | 一致（−0.10dp） | `jvm-anchor`：设备复核未完成（见 22.4） | 一致（JVM 锚，待设备复核） |
+| 单行设置项行高（直接调用 `MaodouListRow`、无副标题） | 50dp | TG:`ui/Cells/TextSettingsCell.java:124` | 52.19dp（Mochi `RowMinHeight` 52dp；NATIVE/420dpi 实测 52.19） | MD:`ui/component/mochi/MaodouMochiList.kt:157`、MD:`app/build.gradle.kts:334` | +2.19dp | 不全局改：带 32dp 图标的行自然高 71.62dp，强制 50dp 会裁切；只在账号安全 `InfoRow` 收口 | 轻微 |
+| 带副标题行高（TG 用 `TextCheckCell` 的 value 第二行承载） | 64dp（`valueTextView` VISIBLE，`MEASURE_SPEC.EXACTLY`） | TG:`ui/Cells/TextCheckCell.java:153` | 71.62dp（单行副标题）/ 91.81dp（双行副标题），title + subtitle 自然高 | MD:`ui/screen/settings/SettingsNotification.kt:168`–MD:`ui/screen/settings/SettingsNotification.kt:176`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186`–MD:`ui/screen/settings/SettingsAiPrivacy.kt:196` | +7.62 / +27.81dp | 保持自适应；TG 的 64dp 是硬压，强压会裁掉内容（第 22 轮修正「−6.67」旧结论） | 结构差异 |
+| 带右侧开关行高 | 50dp（无 value）/ 64dp（有 value） | TG:`ui/Cells/TextCheckCell.java:57`、TG:`ui/Cells/TextCheckCell.java:153` | 71.62dp（单行副标题）/ 91.81dp（双行副标题） | MD:`ui/screen/settings/SettingsSwitchRow.kt:19`–MD:`ui/screen/settings/SettingsSwitchRow.kt:44`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186` | 高于 50–64dp 区间 | 保持；无 1:1 对应（旧值 57.33 是 LEGACY 退化值） | 结构差异 |
 | 行首图标块 | 未定位：三个二级页的 cell 类型只有 Header / TextSettings / TextCheck / TextDetail / NotificationsCheck，均无行首 `iconLayout` | TG:`ui/NotificationsSettingsActivity.java:965`–TG:`ui/NotificationsSettingsActivity.java:980`、TG:`ui/PrivacySettingsActivity.java:1069`–TG:`ui/PrivacySettingsActivity.java:1085` | 32dp（`MaodouLeadingIconTile` 默认块） | MD:`ui/component/mochi/MaodouMochiList.kt:96`、MD:`ui/component/mochi/MaodouMochiList.kt:171` | TG 无对应值 | 保留毛豆图标语言；没有 TG 目标值不改 | 未定位 |
 | 行首图标 | 未定位（同上，二级页无行首图标） | — | 18dp（`MaodouLeadingIconTile` 默认图标） | MD:`ui/component/mochi/MaodouMochiList.kt:97` | TG 无对应值 | 同上 | 未定位 |
 | 开关尺寸 | 37×20dp（`createFrame(37, 20, ..., 22, 0, 22, 0)`） | TG:`ui/Cells/TextCheckCell.java:127` | 64×28dp（Mochi 开关实测） | MD:`ui/component/mochi/MaodouMochiList.kt:191`、MD:`ui/component/mochi/MaodouMochiControls.kt:213` | +27×+8dp | 不缩：统一 M3/Mochi 开关形态；缩到 37×20 会破坏触摸与视觉一致性 | 结构差异 |
@@ -191,7 +193,7 @@
 | 消息状态图标位置 | 气泡内右下 | 气泡外、消息行底部独立行 | 状态图标外置后不会被长消息遮挡，也更易做无障碍朗读 | MD:`ui/component/UnifiedBubbleChrome.kt:196` |
 | 副标题允许两行 | 副标题恒 1 行 | 副标题最多 2 行 | 群聊预览信息密度高；代价是行高不固定（表 1 已记） | MD:`ui/screen/chatlist/ChatListComponents.kt:222` |
 | 卡片式设置页 | 整行列表 + 分隔线 | 分组卡片（`MaodouListCard`） | 毛豆设计语言的既定形态；Telegram 的分隔线列表在毛豆主题下层级感弱 | MD:`ui/screen/settings/SettingsScreen.kt:227` |
-| 设置二级页的副标题行 | TG 用 `TextCheckCell` 的 value 第二行（64dp）承载第二行文本 | Maodou 行用 title + subtitle 两行自然高（实测 57.33dp） | 没有 TG 的「value 第二行」组件；57.33dp 仍低于 64dp，保持自适应可容纳字体缩放 | MD:`ui/screen/settings/SettingsNotification.kt:168`–MD:`ui/screen/settings/SettingsNotification.kt:176`、TG:`ui/Cells/TextCheckCell.java:153` |
+| 设置二级页的副标题行 | TG 用 `TextCheckCell` 的 value 第二行（64dp，`EXACTLY` 硬压） | Maodou 行用 title + subtitle 两行自然高（设备 71.62dp 单行副标题 / 91.81dp 双行副标题） | 没有 TG 的「value 第二行」组件；Maodou 的自然高高于 64dp，强压到 64 会裁掉内容，所以保持自适应（第 22 轮撤回「57.33 仍低于 64」的旧结论） | MD:`ui/screen/settings/SettingsNotification.kt:168`–MD:`ui/screen/settings/SettingsNotification.kt:176`、TG:`ui/Cells/TextCheckCell.java:153` |
 | 设置二级页的开关 | TG 设置行专用 `Switch` 37×20dp | 统一 Mochi 开关（实测 64×28dp） | 全 App 一套开关形态；缩小会损失触摸区与跨平台一致性 | MD:`ui/component/mochi/MaodouMochiControls.kt:213`、TG:`ui/Cells/TextCheckCell.java:127` |
 | 设置二级页的行首图标块 | 三个二级页均无行首图标 | 部分行用 32dp 图标块 + 18dp 图标 | 毛豆设置页的视觉层级；TG 侧没有可对照的图标块值 | MD:`ui/component/mochi/MaodouMochiList.kt:96`、TG:`ui/NotificationsSettingsActivity.java:965`–TG:`ui/NotificationsSettingsActivity.java:980` |
 | 长按会话菜单 | 3 项（置顶 / 免打扰 / 删除） | 17 项超集（多选、归档、收藏、共享媒体、复制 ID…） | 我们的服务端能力比 TG 多（收藏、共享媒体、复制 ID 便于排障）；TG 的 3 项我们全覆盖 | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:65` |
@@ -873,3 +875,148 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
   从 262.67dp 变成 265.33dp；本轮按「有依据但收益低于风险」保留 3dp，记 `轻微`。
 - **页码 / 左右滑动 / 底栏结构**：MD 是「一条消息一个 Dialog」，没有 pager 与 `CounterView`，
   属结构差异，已在 20.4 表内标注，不做。
+
+## 第 22 轮（2026-12-09）：Robolectric 与设备 14dp 行高差的根因
+
+### 22.1 结论（选项 A：Robolectric 可信，但必须用对模式）
+
+第 20 轮记录的「同一通知行设备 71.62dp vs Robolectric 57.33dp」**不是取整误差，也不是
+测试写法少加了 modifier**。根因只有一条：
+
+> **Robolectric 默认的 LEGACY 图形模式不做真实字体度量。**
+> `Paint.fontMetrics` 全为 0，`Paint.measureText()` 与 `textSize` 完全无关
+> （14sp、16sp、20sp、42sp、52sp 全部返回同一宽度），Compose 因此把任意文本节点
+> 排成**恒定 35px 高、约 5px 宽**的退化盒。
+
+所以 57.33dp 的构成是：`2 × 35px ÷ 3.0(=xxhdpi) ≈ 23.33dp` 文本 + `4dp` 副标题间距 +
+`30dp` Mochi 上下内边距（15dp×2）= 57.33dp。文本盒本身的像素高度恒为 35px，
+**与字号、字体缩放无关**；换算成 dp 只随 density 变（420dpi 下同一行是 60.57dp）。
+
+`@GraphicsMode(NATIVE)` + 设备同密度 `420dpi`（2.625）走真实 Skia 字体度量，英文文案
+逐层复现设备 uiautomator 值：
+
+| 层 | 设备 px（÷2.625） | 设备 dp | NATIVE/420dpi JVM | 差 |
+| --- | --- | --- | --- | --- |
+| 外层行（16dp padding + Mochi 行） | 188（`[42,1016][1038,1204]`） | 71.62 | **71.61905** | −0.001 |
+| 标题 `Text` | 52（`[84,1055][423,1107]`） | 19.81 | **19.809525** | −0.001 |
+| 副标题 `Text` | 47（`[84,1118][786,1165]`） | 17.90 | **17.904762** | +0.005 |
+
+同一 NATIVE/420dpi 口径下，其余设置行形态也逐项对上设备：
+
+| 形态 | 设备 px | 设备 dp | NATIVE/420dpi JVM |
+| --- | --- | --- | --- |
+| 单行无副标题（`MaodouListRow`，未加 `height`） | 137（`[42,1934][1038,2071]`，账号安全页；旧构建，该路径第 19 轮未改） | 52.19 | 52.190475 |
+| 单行 + value（`chevron=false`） | 137 | 52.19 | 52.190460 |
+| 带开关 + 单行副标题 | 188 | 71.62 | 71.61905 |
+| 带开关 + 双行副标题 | 241（`[42,733][1038,974]`） | 91.81 | 91.809525 |
+| 32dp 图标 + 单行副标题 | 188 | 71.62 | 71.61905 |
+| 32dp 图标 + 双行副标题 | 241 | 91.81 | 91.809525 |
+| 账号安全 `InfoRow`（`Modifier.height(50dp)`） | 未复核，见 22.4 | — | 49.904755 |
+
+### 22.2 逐条排除（每条都有配置证据）
+
+**(1) 密度 / 字体：不是「xxhdpi 3.0 vs 420dpi 2.625」本身。**
+LEGACY 模式换密度也不对：`420dpi` 下同一行是 60.57143dp，`xxhdpi` 下是 57.333dp，
+差值只是 35px 文本盒按不同 density 换算的结果，**文本盒的像素高度始终是 35px**。
+NATIVE 模式换到 xxhdpi（3.0）同样能出正确答案：在 `MaterialTheme` 下直接量
+`16sp/22sp` 的 `Text` 是 19.0dp、`14sp/20sp` 是 16.33dp，与 16sp+22sp lineHeight
+在 3.0 密度下的应有值一致。所以 3.0 不是问题，LEGACY 才是。第 22 轮把守卫统一到
+`420dpi`，只是为了与设备口径一致。
+
+**(2) `TextUnit` → `Paragraph` 换算退化：已证实，是根因。**
+Robolectric LEGACY 下 `Paint` 的实测值：
+
+| `Paint.textSize` | `fontMetrics.ascent/descent` | `measureText("Message sounds")` | `measureText("消息提示音")` |
+| --- | --- | --- | --- |
+| 14sp | 0 / 0 | 14 | 5 |
+| 16sp | 0 / 0 | 14 | 5 |
+| 20sp | 0 / 0 | 14 | 5 |
+| 42sp | 0 / 0 | 14 | 5 |
+| 52sp | 0 / 0 | 14 | 5 |
+
+NATIVE 下同一组尺寸给出 16.4 / 18.75 / 60.9 的字体盒高和 105 / 120 / 396 的宽度。
+`SettingsRowTextMetricsDiagnosticTest` 把这两组行为都钉成了回归守卫。
+
+**(3) 字体缩放：设备是 1.0，Robolectric 默认也是 1.0，两边一致。**
+`emulator-5558` 的 `settings get system font_scale` = `1.0`，`am get-config` 的 `fontScale=1.0`；
+Robolectric 的 `LocalDensity.fontScale` 实测也是 `1.0`。在 LEGACY 下把
+`@Config(fontScale=1.3f)` 传进去，行高仍是 57.33dp（文本盒不变），进一步证明缩放根本不参与；
+NATIVE 下 1.3 则线性放大到 93.71dp，行为正常。**字体缩放不是 14dp 的来源。**
+
+**(4) 行高约束：不是「设备撑到最小高、JVM 是自然高」。**
+Mochi 的 `RowMinHeight` 是 52dp。NATIVE 下英文单行副标题内容是 71.62dp，
+本来就高于 52dp，`RowMinHeight` 不参与；设备 188px = 71.62dp 也高于 52dp 最小高。
+真正的差异是**文本盒高 35px vs 真实字体盒**，不是最小高触发与否。
+
+**(5) 密度无关的 padding：不是来源。**
+Mochi `RowVerticalPadding = 15dp`（`MochiListDefaults` 字节码实测，`bipush 15`），
+上下合计 30dp，设备与 JVM 都是 30dp；副标题间距 `SupportingTextGap = 4dp` 两边一致。
+57.33 与 71.62 的差 = `(71.62 − 30 − 4) − 35/3.0 = 37.62 − 11.67 = 25.95`，
+也就是「两行真实文本盒」与「两行 35px 退化盒」的差，**全部来自文本**。
+
+### 22.3 结论落地：测试配置修正（零生产代码改动）
+
+- `SettingsSecondaryRowGeometryTest` 改为 `@GraphicsMode(NATIVE)` + `420dpi`，
+  并把通知页三类行的锚点从 57.33 / 62 改成设备值 **71.619 / 91.810 / 71.619**；
+  原来 `≤64dp` 的上限与设备 71.62 / 91.81dp 直接冲突，已改成
+  钉死设备值 71.619（单行副标题行）/ 91.810（双行副标题行），±0.2dp，
+  比旧的「≤64dp」上限**更窄**，并在注释里写明了撤回原因。
+- `SettingsRowTextMetricsDiagnosticTest` 新增 5 条守卫：NATIVE `Paint` 随字号放大、
+  LEGACY `Paint` 与字号无关且 `fontMetrics` 全 0、英文通知行 71.61905dp、
+  LEGACY 行随密度退化（420dpi 60.571dp / xxhdpi 57.333dp）、Mochi 行内常量（52 / 15 / 4dp）。
+- 联系人 / 通话记录 / 会话列表三条已有设备实测的守卫，在 NATIVE/420dpi 下**原断言全部不变通过**
+  （56 / 44 / 14、56 / 44 / 72 / 48、74 / 56 / 11），说明它们不是 LEGACY 的假一致。
+
+**生产代码零改动**：没有改任何 padding / 字号 / 行高去「凑」57.33 或 71.62。
+
+### 22.4 第 17–20 轮「一致」结论分级
+
+**A 级：有设备实测（uiautomator，`emulator-5556`，1080×2424 / 420dpi，px ÷ 2.625）**
+
+| 项 | 值 | 设备证据 | 本轮 NATIVE/420dpi 复核 |
+| --- | --- | --- | --- |
+| 会话行高 | 74dp | 195px = 74.29dp（第 14 轮） | 74dp 断言通过 |
+| 会话头像 | 56dp | 147px = 56.00dp | 56dp 断言通过 |
+| 会话头像左缘 | 11dp | 29px = 11.05dp | 11dp 断言通过 |
+| 通话记录行高 | 56dp | 148px = 56.38dp（第 17 轮） | 56dp 断言通过 |
+| 通话记录头像 / 左缘 / 文本列 | 44 / 14 / 72dp | 116px / 37px / 190px | 44 / 14 / 72dp 断言通过 |
+| 通话记录回拨键 | 48dp 触摸位 / 24dp 图标 | 可见图标 63px = 24dp；48dp 触摸位 uiautomator 不暴露 | 48 / 24dp 断言通过，触摸位仍**存疑** |
+| 联系人行高 / 头像 / 头像左缘 | 56 / 44 / 14dp | 148px / 116px / 37px（第 20 轮复验） | 56 / 44 / 14dp 断言通过 |
+| 联系人字母分组条字号 | 22sp | 文本盒 68px，与姓名盒比值 1.447 ≈ 22/15 | 间接一致，uiautomator 不读字号 |
+| 联系人字母分组条段高 | 56dp | 相邻标题 B 1076 → C 1371 = 295px = 112.38dp = 56 + 56.38 | NATIVE/420dpi 实测 56.0dp（第 22 轮补测） |
+| 联系人姓名字号 | 15sp | 文本盒 47px，比值 1.175 ≈ 15/13 | 间接一致 |
+| 通知页行高 | 71.62 / 91.81dp | 188 / 241px（第 20 轮 `emulator-5556`，本轮 `emulator-5558` 复测同值） | **71.619 / 91.810dp 断言通过（新锚）** |
+
+**B 级：只有 JVM 锚点（`jvm-anchor`，不得声称与设备一致）**
+
+| 项 | JVM 值 | 状态 |
+| --- | --- | --- |
+| 账号安全 `InfoRow` | 50dp | `jvm-anchor`，**待设备复核**。设备复核未完成：`emulator-5558` 上安装的 APK 是 2026-12-08 08:17 的构建，早于第 19 轮 50dp 提交（14:28），该机实测 137px = 52.19dp 是**旧构建**的 Mochi 默认值，不能当第 19 轮结果；`emulator-5556` 因 AVD 单实例锁无法启动（见 22.5） |
+| 通知页 71.62 / 91.81dp | 71.619 / 91.810 | 第 20 轮已有 `emulator-5556` uiautomator 实测（188 / 241px），属 A 级；本轮 NATIVE 锚点逐项复现，并用 `5558` 同一屏复测到相同 188 / 241px |
+
+**读法**：A 级才能写「与设备一致」；B 级只能写「JVM 锚点」，并且必须在
+测试名/注释里带 `jvm-anchor`。从第 22 轮起，任何依赖文本行高的几何断言如果不加
+`@GraphicsMode(NATIVE)` + 设备 dpi，就视为**无效测量**，不得作为 parity 证据。
+
+**第 20 轮「通知页 57.33 / 62dp」的最终判定**：
+
+- 57.33dp 是 LEGACY 退化值（`2×35px÷3.0 + 34dp`），**不是设备值**，旧文档已全部替换为 71.62 / 91.81dp；
+- 62dp 对应 `MaodouListRow`（32dp 图标、无副标题的旧量法）。NATIVE/420dpi 下同一条
+  `withIcon` 行（含 32dp 图标块、无副标题）实测 **61.71dp**，与其自然值 61.71dp 一致，
+  但**设备侧没有单独量过这一形态**，所以它只能算 `jvm-anchor`，不写成设备一致。
+
+### 22.5 第 3 项：设备复核（未完成，如实记录）
+
+- `emulator-5556` **未能启动**：本机只有 `test` 这一个 AVD，而共享的 `emulator-5558`
+  已以非只读方式占用该 AVD；按 `-read-only` 启动 5556 仍被拒绝
+  （`Another emulator instance is running...`）。不能碰 5558，所以 5556 自起失败。
+- 退而用只读的 `emulator-5558`（同一 AVD、同一 420dpi、`font_scale=1.0`）复核了
+  通知页同屏：Message sounds / Vibration 仍是 188px = 71.62dp，与第 20 轮一致；
+  账号安全页的行是 137px = 52.19dp，但该 APK 早于 50dp 提交，**不能作为 50dp 的复核证据**。
+- 因此第 19 轮的账号安全 `InfoRow` 50dp **仍记为「未复核 / jvm-anchor」**，不写成设备一致。
+
+**与参考源码的一处冲突（已按源码为准）**：TG `TextCheckCell.onMeasure`
+（`ui/Cells/TextCheckCell.java:150`–`:156`）在非多行模式下用
+`MeasureSpec.EXACTLY` 硬压 `dp(64)`，而 Maodou 的 title+subtitle 自然高是 71.62 / 91.81dp。
+旧表把 57.33dp 写成「低于 64dp 上限」，是拿 LEGACY 退化值去比 TG 的硬压值；
+第 22 轮已改成「MD 自然高 +7.62 / +27.81dp，保持自适应，不硬压」。

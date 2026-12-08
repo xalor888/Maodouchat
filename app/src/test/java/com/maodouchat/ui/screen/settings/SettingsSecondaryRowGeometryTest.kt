@@ -25,16 +25,23 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * 设置二级页行几何实测（第 19 轮 F 组）。
  *
  * 先量测再决定是否落地：本轮取得 MaodouListRow / SwitchRow 在
- * `w411dp-h891dp-xxhdpi` 下的实际高度，再与 TG TextSettingsCell 50dp、
+ * 设备同密度 `w411dp-h891dp-420dpi`（NATIVE 图形模式）下的实际高度，再与 TG TextSettingsCell 50dp、
  * TextCheckCell 64dp（带 value 第二行）对照。
+ *
+ * 第 22 轮修正：原来的 `xxhdpi`（3.0）+ 默认 LEGACY 图形模式**量不了文本行高**——
+ * Robolectric LEGACY 的 `Paint` 不做字体度量（`fontMetrics` 全 0、`measureText` 与字号无关），
+ * 任意文本节点都退化成 35px 高。NATIVE + 设备 dpi（2.625）才能复现设备值
+ * （英文通知行 71.61905dp，设备 71.62dp）。详见 `SettingsRowTextMetricsDiagnosticTest`。
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
 class SettingsSecondaryRowGeometryTest {
 
     @get:Rule
@@ -152,8 +159,14 @@ class SettingsSecondaryRowGeometryTest {
         println("switch = ${(bounds.right - bounds.left).value}dp x ${(bounds.bottom - bounds.top).value}dp")
     }
 
+    /**
+     * `jvm-anchor`：账号安全 `InfoRow` 的 50dp 只有 JVM 锚点，**尚未设备复核**
+     * （第 22 轮 `emulator-5556` 因 AVD 单实例锁无法启动，`emulator-5558` 上装的是
+     * 第 19 轮 50dp 提交之前的旧 APK）。这里断言的是「代码里确实是 50dp」，
+     * 不是「设备上量到 50dp」。设备复核完成后才能升级为设备一致。
+     */
     @Test
-    fun `account security info row is 50dp`() {
+    fun `jvm-anchor account security info row is 50dp`() {
         compose.setContent {
             MaterialTheme {
                 androidx.compose.foundation.layout.Box(
@@ -170,20 +183,29 @@ class SettingsSecondaryRowGeometryTest {
         assertEquals("账号安全信息行高", 50f, (row.bottom - row.top).value, 0.5f)
     }
 
+    /**
+     * 第 22 轮修正：这条守卫原来的「≤64dp」上限与设备实测冲突，而且比它更松。
+     *
+     * 设备 emulator-5556（420dpi）上带单行副标题的行是 188px = **71.62dp**，
+     * 双行副标题是 241px = **91.81dp**；NATIVE/420dpi 下英文文案逐项复现。
+     * TG `TextCheckCell` 的 64dp 是 `MEASURE_SPEC.EXACTLY` 硬压的 value 行，
+     * Maodou 的 title+subtitle 自然高本来就高于它，继续断言「≤64」只会逼人裁切内容。
+     * 这里改成**钉死设备实测值**（±0.2dp），比原来的「≤64」范围更窄、更严格。
+     */
     @Test
-    fun `subtitle and switch rows stay below the TG 64dp value-row ceiling`() {
+    fun `subtitle and switch rows match the device 71_62 and 91_81 dp`() {
         compose.setContent {
             MaterialTheme {
                 Column(Modifier.width(360.dp)) {
                     MaodouListRow(
-                        title = "声音",
-                        subtitle = "消息提示音",
+                        title = "Message sounds",
+                        subtitle = "Play a sound for new messages",
                         onClick = {},
                         modifier = Modifier.testTag("withSubtitle"),
                     )
                     SwitchRow(
-                        title = "新消息",
-                        subtitle = "接收新消息通知",
+                        title = "Allow message notifications",
+                        subtitle = "When off, banners and sounds are disabled",
                         checked = true,
                         onCheckedChange = {},
                         modifier = Modifier.testTag("withSwitch"),
@@ -192,19 +214,21 @@ class SettingsSecondaryRowGeometryTest {
             }
         }
         compose.waitForIdle()
-        listOf("withSubtitle", "withSwitch").forEach { tag ->
+        listOf("withSubtitle" to 71.619f, "withSwitch" to 91.810f).forEach { (tag, expected) ->
             val bounds = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
             val height = (bounds.bottom - bounds.top).value
-            assertTrue("$tag 实际 ${height}dp，不应高于 TG TextCheckCell 64dp", height <= 64f)
+            assertEquals("$tag 设备口径行高", expected, height, 0.2f)
         }
     }
 
     /**
-     * 通知页三类行在 JVM 下的自然高度（第 20 轮）。
+     * 通知页三类行在设备口径下的自然高度（第 22 轮重锚）。
      *
-     * 设备实测是 71.62dp / 91.81dp（1 行 / 2 行副标题），Robolectric 的字形盒更矮；
-     * 两种口径都证明「两行副标题内容 + Mochi 15dp×2 纵向内边距 > TG 64dp」，
-     * 所以通知页不强压 50/64dp。这里钉住 JVM 口径，改了行高（例如强压 64）就会红。
+     * 设备（emulator 420dpi）实测：带开关+单行副标题 188px=71.62dp、
+     * 带开关+双行副标题 241px=91.81dp、32dp 图标+单行副标题 188px=71.62dp。
+     * NATIVE 图形模式 + 420dpi + 英文文案逐项复现（71.61905 / 91.8095 / 71.619）。
+     * 两行副标题内容 + Mochi 15dp×2 纵向内边距 > TG 64dp，所以通知页不强压 50/64dp。
+     * 若有人把行压到 50/64，测试立刻变红。
      */
     @Test
     fun `notification page keeps natural row heights`() {
@@ -212,15 +236,22 @@ class SettingsSecondaryRowGeometryTest {
             MaterialTheme {
                 Column(Modifier.width(360.dp)) {
                     SwitchRow(
-                        title = "消息提示音",
-                        subtitle = "为新消息播放声音",
+                        title = "Message sounds",
+                        subtitle = "Play a sound for new messages",
                         checked = true,
                         onCheckedChange = {},
                         modifier = Modifier.testTag("switchOneLineSubtitle"),
                     )
+                    SwitchRow(
+                        title = "Allow message notifications",
+                        subtitle = "When off, banners and sounds are disabled",
+                        checked = true,
+                        onCheckedChange = {},
+                        modifier = Modifier.testTag("switchTwoLineSubtitle"),
+                    )
                     MaodouListRow(
-                        title = "发送测试通知",
-                        subtitle = "验证当前铃声和振动设置",
+                        title = "Silent notifications",
+                        subtitle = "Show messages without sound",
                         leadingIcon = Icons.Outlined.Notifications,
                         onClick = {},
                         modifier = Modifier.testTag("iconRow"),
@@ -229,13 +260,14 @@ class SettingsSecondaryRowGeometryTest {
             }
         }
         compose.waitForIdle()
-        val heights = listOf("switchOneLineSubtitle", "iconRow").associateWith { tag ->
+        val heights = listOf("switchOneLineSubtitle", "switchTwoLineSubtitle", "iconRow").associateWith { tag ->
             val bounds = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
             (bounds.bottom - bounds.top).value
         }
         println("notification row heights = $heights")
-        assertEquals("带副标题的开关行（Mochi 自然高）", 57.33f, heights.getValue("switchOneLineSubtitle"), 0.5f)
-        assertEquals("32dp 图标行保持 62dp，不被强压", 62.0f, heights.getValue("iconRow"), 0.5f)
+        assertEquals("单行副标题开关行（设备 71.62dp）", 71.619f, heights.getValue("switchOneLineSubtitle"), 0.2f)
+        assertEquals("双行副标题开关行（设备 91.81dp）", 91.810f, heights.getValue("switchTwoLineSubtitle"), 0.2f)
+        assertEquals("32dp 图标单行副标题行（设备 71.62dp）", 71.619f, heights.getValue("iconRow"), 0.2f)
     }
 
     /**

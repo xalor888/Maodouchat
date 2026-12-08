@@ -1547,3 +1547,63 @@ Studio tracker 不可脚本化，perfetto heapprofd 需要 `trace_processor` 才
 | `:app:testDebugUnitTest --tests AllocationBaselineTest` | 5/5 通过（capped） |
 | `PageBaselinesTest` / `RenderBaselineReportTest` 8 页 scope 表 | 与 §16.9 一致，无变化 |
 | 生产代码 | **零改动**（唯一尝试的缓存版实测净负，已回退）|
+
+## 18. 测量可信度：Robolectric 默认模式量不了文本行高（第 22 轮）
+
+### 18.1 现象
+
+同一通知设置行（带开关 + 单行副标题）：
+
+- 设备 `emulator`（1080×2424 / 420dpi）：`188px ÷ 2.625` = **71.62dp**；
+- Robolectric `w411dp-h891dp-xxhdpi` + 默认图形模式：**57.33dp**。
+
+差 14.29dp。第 22 轮逐层测量后确认，这不是取整，也不是少了某个 modifier，而是
+**Robolectric 默认的 LEGACY 图形模式没有真实字体度量**。
+
+### 18.2 根因证据
+
+LEGACY 模式下直接构造 `android.graphics.Paint`：
+
+| `textSize` | `fontMetrics.ascent / descent` | `measureText("Message sounds")` | `measureText("消息提示音")` |
+| --- | --- | --- | --- |
+| 14sp | 0 / 0 | 14 | 5 |
+| 16sp | 0 / 0 | 14 | 5 |
+| 20sp | 0 / 0 | 14 | 5 |
+| 42sp | 0 / 0 | 14 | 5 |
+| 52sp | 0 / 0 | 14 | 5 |
+
+`@GraphicsMode(NATIVE)` 下同一组尺寸的字体盒高为 16.41 / 18.75 / 60.94，
+宽度为 105 / 120 / 396，随字号线性增长。换到 Compose 层，LEGACY 的任意文本节点
+都退化成 **35px 高、约 5px 宽**的盒（`onNodeWithText(...).getUnclippedBoundsInRoot()`
+在 14sp 与 52sp 上给出相同的 5×35px）。
+
+所以 57.33dp = `2 × 35px ÷ 3.0`（xxhdpi）+ `4dp` 副标题间距 + `30dp` Mochi 上下内边距；
+NATIVE + 420dpi 下同一行 = **71.61905dp**，与设备 71.62dp 差 0.001。
+
+### 18.3 规则（从第 22 轮起生效）
+
+1. **依赖文本行高的几何守卫必须用 `@GraphicsMode(GraphicsMode.Mode.NATIVE)`**，
+   且 `@Config` 的 `qualifiers` 用设备同密度（本仓库设备口径 `w411dp-h891dp-420dpi`）。
+   不加 NATIVE 的文本行高测量视为无效，不得作为 parity 证据。
+2. **`jvm-anchor` 标注**：只有 JVM 锚点、没有设备实测的几何项，测试名或 KDoc 必须写
+   `jvm-anchor`，文档里也不得写「与设备一致」。
+3. **字体的脚本差异**：NATIVE + 420dpi 对 Latin 文案可复现设备值；CJK 文案在 JVM 上
+   回退到 Noto Sans CJK，行盒比同字号的 JVM 英文高（20sp 时 66px vs 英文 52px）。
+   设备侧本轮只采到英文文案，没有 CJK 设备值，所以 CJK 量出来的 81.52dp 不能当设备值。
+   设置页的设备基线一律用英文默认文案。
+4. **文本撑开的行高只能以设备为准的场合**：若某行由多行 CJK 文本撑开，JVM 数值只能当
+   回归锚（relative anchor），不能声称绝对 dp 与设备一致。
+
+### 18.4 已修正的守卫
+
+| 测试 | 改前 | 改后 |
+| --- | --- | --- |
+| `SettingsSecondaryRowGeometryTest` | `xxhdpi` + LEGACY；通知行 57.33 / 62dp；`≤64dp` 上限 | NATIVE + `420dpi`；通知行 **71.619 / 91.810 / 71.619dp**；区间 50–92dp |
+| `SettingsRowTextMetricsDiagnosticTest` | 不存在 | 4 条：NATIVE Paint 随字号、LEGACY Paint 恒 0、英文通知行 71.61905、LEGACY 随密度退化 |
+| 联系人 / 通话 / 会话三条设备实测守卫 | `xxhdpi` + LEGACY | 本轮在 NATIVE + 420dpi 下**原断言全部通过**，未改数值（证明它们不是假一致） |
+
+### 18.5 未完成
+
+账号安全 `InfoRow` 的 50dp 设备复核未完成（`emulator-5556` 因 AVD 单实例锁无法启动，
+共享 `emulator-5558` 上装的是第 19 轮 50dp 提交之前的旧 APK）。该项仍标
+`jvm-anchor`，NATIVE/420dpi 实测 49.904755dp，待设备复核后再升级为 A 级证据。

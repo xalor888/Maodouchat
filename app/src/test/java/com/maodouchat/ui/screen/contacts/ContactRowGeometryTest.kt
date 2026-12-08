@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * 联系人行几何守卫（表 1 E 组）。
@@ -32,7 +33,8 @@ import org.robolectric.annotation.Config
  * - 行高 `ui/Cells/UserCell.java:501` 的 `callCellStyle ? 56 : 58`。
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
 class ContactRowGeometryTest {
 
     @get:Rule

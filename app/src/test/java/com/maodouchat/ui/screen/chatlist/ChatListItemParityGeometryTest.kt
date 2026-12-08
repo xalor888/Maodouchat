@@ -29,13 +29,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * 表 1 A 组几何：头像 56dp、行左 11 + 头像 56 + 间距 16、行高容得下头像、FAB 48dp 且右 20 / 下 14、
  * 置顶钉 14dp，以及标题/副标题/时间戳/未读徽章四组字号。
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
 class ChatListItemParityGeometryTest {
 
     @get:Rule
