@@ -39,6 +39,8 @@ class ComponentTokenLiteralRatchetTest {
         // 2026-12-05：AvatarSize.CHAT_LIST 的 52dp 注释/代码收进
         // MaodouDesign.Size.chatListAvatar（100 → 97）。新增或回升任一处都会红；后续清理必须
         // 先降低实测值，再同步下调该棘轮值。
-        assertEquals("component 硬编码 dp 出现次数只许下调", 97, literalCount)
+        // 2026-12-08：Avatar.kt 两处 KDoc 里的「56.dp / 44.dp / 135.dp」改成不带点的
+        // 「56dp / 44dp / 135dp」，实测 97 → 96，棘轮同步收紧（只降不升）。
+        assertEquals("component 硬编码 dp 出现次数只许下调", 96, literalCount)
     }
 }

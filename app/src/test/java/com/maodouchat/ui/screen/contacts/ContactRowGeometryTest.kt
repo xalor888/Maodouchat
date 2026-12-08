@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,7 +55,9 @@ class ContactRowGeometryTest {
         val row = compose.onNodeWithTag(ROW_TAG).getUnclippedBoundsInRoot()
         assertEquals("行高", 56f, (row.bottom - row.top).value, 0.5f)
 
-        val avatar = compose.onNodeWithTag(CONTACT_AVATAR_TAG, useUnmergedTree = true)
+        // 头像没有 contentDescription（首字母分支），用首字母文本的父节点取头像容器。
+        val avatar = compose.onNodeWithText("A", useUnmergedTree = true)
+            .onParent()
             .getUnclippedBoundsInRoot()
         assertEquals("头像左边距", 14f, avatar.left.value, 0.5f)
         assertEquals("头像上边距", 6f, avatar.top.value, 0.5f)
@@ -75,6 +78,5 @@ class ContactRowGeometryTest {
 
     private companion object {
         const val ROW_TAG = "contactRow"
-        const val CONTACT_AVATAR_TAG = "contactRowAvatar"
     }
 }
