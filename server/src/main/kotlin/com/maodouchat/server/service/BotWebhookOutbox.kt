@@ -36,6 +36,39 @@ internal suspend fun BotWebhookService.insertOutbox(
     }
 }
 
+/**
+ * 批量落 PENDING outbox：同一事件的 N 个 webhook 目标只开一个事务。
+ * 每行字段与 [insertOutbox] 完全一致；调用方持 [OutboxEntry] 供异步投递。
+ */
+internal suspend fun BotWebhookService.insertOutboxBatch(entries: List<OutboxEntry>): List<OutboxEntry> {
+    if (entries.isEmpty()) return emptyList()
+    val now = System.currentTimeMillis()
+    serverTransaction {
+        insertOutboxInTransaction(entries, now)
+    }
+    return entries
+}
+
+/** 事务内批量落 outbox；调用方已持有事务时复用（与 inbox 批量写合并成同一事务）。 */
+internal fun BotWebhookService.insertOutboxInTransaction(entries: List<OutboxEntry>, now: Long) {
+    entries.forEach { entry ->
+        BotWebhookOutbox.insert {
+            it[BotWebhookOutbox.id] = entry.id
+            it[BotWebhookOutbox.botId] = entry.botId
+            it[BotWebhookOutbox.url] = entry.url
+            it[BotWebhookOutbox.tokenHash] = entry.tokenHash
+            it[BotWebhookOutbox.body] = entry.body
+            it[BotWebhookOutbox.ts] = entry.ts
+            it[BotWebhookOutbox.attempts] = 0
+            it[BotWebhookOutbox.status] = "PENDING"
+            it[BotWebhookOutbox.leaseOwner] = null
+            it[BotWebhookOutbox.leaseUntil] = 0L
+            it[BotWebhookOutbox.createdAt] = now
+            it[BotWebhookOutbox.updatedAt] = now
+        }
+    }
+}
+
 /** 原子抢占租约；false 表示已终态或已被其他活跃 worker 认领。 */
 internal suspend fun BotWebhookService.claimLease(id: String, now: Long = System.currentTimeMillis()): Boolean =
     serverTransaction {

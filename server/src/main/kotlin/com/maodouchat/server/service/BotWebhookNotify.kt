@@ -5,18 +5,18 @@ package com.maodouchat.server.service
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Users
-import com.maodouchat.server.repository.enqueueUpdate
+import com.maodouchat.server.db.serverTransaction
+import com.maodouchat.server.repository.enqueueUpdates
+import com.maodouchat.server.repository.enqueueUpdatesInTransaction
 import com.maodouchat.server.repository.logCommand
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 suspend fun BotWebhookService.notifyChatEvent(
     chatId: String,
@@ -30,7 +30,7 @@ suspend fun BotWebhookService.notifyChatEvent(
     if (chatId.isBlank()) return
     data class Target(val botId: String, val url: String?, val tokenHash: String)
     // B12：同步解析目标 + 落 outbox/inbox，再异步投递——进程在 enqueue 与投递之间退出也不丢事件。
-    val targets = transaction {
+    val targets = serverTransaction {
         val now = System.currentTimeMillis()
         val botIds = ChatParticipants.selectAll()
             .where { ChatParticipants.chatId eq chatId }
@@ -39,14 +39,14 @@ suspend fun BotWebhookService.notifyChatEvent(
             // 8.33 修复：事件发送者（bot 自己）不得收到自身事件的 webhook 回声，否则
             // bot 发消息 → 收到 bot_message → 自动回复 → 无限回声循环
             .filter { it != senderId }
-        if (botIds.isEmpty()) return@transaction emptyList()
+        if (botIds.isEmpty()) return@serverTransaction emptyList()
         val rows = BotApps.selectAll()
             .where { (BotApps.id inList botIds) and (BotApps.enabled eq true) }
             .toList()
         val activeOwnerIds = rows.map { it[BotApps.ownerUserId] }.distinct()
             .filter { isBotOwnerDeliverable(it, now) }
             .toSet()
-        if (activeOwnerIds.isEmpty()) return@transaction emptyList()
+        if (activeOwnerIds.isEmpty()) return@serverTransaction emptyList()
         rows.filter { it[BotApps.ownerUserId] in activeOwnerIds }
             .map { row ->
                 val url = row[BotApps.webhookUrl]?.trim().orEmpty().ifBlank { null }
@@ -78,25 +78,23 @@ suspend fun BotWebhookService.notifyChatEvent(
         put("ts", ts)
     }.toString()
     // 同步路由：无 webhook 的 bot 直接入长轮询收件箱；有 webhook 的先落 outbox，再异步投递。
-    val pending = ArrayList<OutboxEntry>()
+    // 第 20 轮：同一事件的 N 个 bot 合并成一次写事务（inbox + outbox 同事务、同一组 BotApps 行锁），
+    // 不再在事件循环线程上做 N 次串行阻塞事务。
+    val inboxItems = ArrayList<Pair<String, String>>(targets.size)
+    val outboxEntries = ArrayList<OutboxEntry>()
+    val cmdName = runCatching {
+        val slash = textPreview?.trim().orEmpty()
+        if (!slash.startsWith("/")) null
+        else slash.removePrefix("/").substringBefore(" ").substringBefore("@").lowercase().take(64)
+    }.getOrNull()
     targets.forEach { t ->
         if (t.url.isNullOrBlank()) {
-            try {
-                com.maodouchat.server.repository.BotRepository.enqueueUpdate(t.botId, body)
-            } catch (e: Exception) {
-                logger.warn("Bot inbox enqueue failed for bot {}", t.botId, e)
-            }
+            inboxItems += t.botId to body
         } else {
             val id = "wh_${UUID.randomUUID()}"
-            insertOutbox(id, t.botId, t.url, t.tokenHash, body, ts)
-            pending += OutboxEntry(id, t.botId, t.url, t.tokenHash, body, ts)
+            outboxEntries += OutboxEntry(id, t.botId, t.url, t.tokenHash, body, ts)
         }
         // Audit slash commands for developer console.
-        val cmdName = runCatching {
-            val slash = textPreview?.trim().orEmpty()
-            if (!slash.startsWith("/")) null
-            else slash.removePrefix("/").substringBefore(" ").substringBefore("@").lowercase().take(64)
-        }.getOrNull()
         if (!cmdName.isNullOrBlank()) {
             try {
                 com.maodouchat.server.repository.BotRepository.logCommand(
@@ -107,13 +105,50 @@ suspend fun BotWebhookService.notifyChatEvent(
             }
         }
     }
+    //
+    // 路由：只有 inbox 时失败只告警（与逐 bot enqueueUpdate 的 try/catch 一致）；
+    // 有 outbox 时失败向上抛（与逐 bot insertOutbox 一致，事件不能静默丢）。
+    val pending = try {
+        when {
+            outboxEntries.isEmpty() -> {
+                try {
+                    com.maodouchat.server.repository.BotRepository.enqueueUpdates(inboxItems)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (e: Exception) {
+                    logger.warn("Bot inbox batch enqueue failed for {} bots", inboxItems.size, e)
+                }
+                emptyList()
+            }
+            inboxItems.isEmpty() -> insertOutboxBatch(outboxEntries)
+            else -> {
+                serverTransaction {
+                    com.maodouchat.server.repository.BotRepository.enqueueUpdatesInTransaction(inboxItems, ts)
+                    insertOutboxInTransaction(outboxEntries, ts)
+                }
+                outboxEntries
+            }
+        }
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (e: Exception) {
+        // 混合目标：inbox 写失败原本只告警、outbox 写失败原本向上抛。同一事务无法拆分，
+        // 取更严格的一侧：整批回滚并向上抛，调用方（send 路由）会得到 5xx，事件不静默丢。
+        logger.warn(
+            "Bot fanout batch write failed ({} inbox / {} outbox)",
+            inboxItems.size,
+            outboxEntries.size,
+            e
+        )
+        throw e
+    }
     // 异步投递（worker 池并行）；本 worker 投成 DEAD 时回退收件箱兜底。
     pending.forEach { entry ->
         enqueue {
             val outcome = deliverWebhook(entry.id, entry.url, entry.body, entry.ts, entry.tokenHash, entry.botId)
             if (outcome == DeliveryOutcome.DEAD) {
                 try {
-                    com.maodouchat.server.repository.BotRepository.enqueueUpdate(entry.botId, entry.body)
+                    com.maodouchat.server.repository.BotRepository.enqueueUpdates(listOf(entry.botId to entry.body))
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (e: Exception) {
@@ -127,7 +162,7 @@ suspend fun BotWebhookService.notifyChatEvent(
 /** Deliver a pre-built update JSON to one bot (inbox + optional webhook). Does not re-enqueue duplicates across chat bots. */
 suspend fun BotWebhookService.notifyBotDirect(botId: String, bodyJson: String) {
     if (botId.isBlank() || bodyJson.isBlank()) return
-    val target = transaction {
+    val target = serverTransaction {
         val now = System.currentTimeMillis()
         val row = BotApps.selectAll()
             .where { (BotApps.id eq botId) and (BotApps.enabled eq true) }
