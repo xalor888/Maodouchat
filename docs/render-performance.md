@@ -1626,3 +1626,8 @@ NATIVE + 420dpi 下同一行 = **71.61905dp**，与设备 71.62dp 差 0.001。
 前两条与 `Android Instrumented`（45 分钟）之间的差异只是预算，不是代码。按「最慢 Compile
 22m16s + Release 冷构建 8m + 其余 4m ≈ 34m」估算，45 分钟留约 3m 余量；第 22 轮已把
 `android` job 提到 45 分钟，并在 workflow 注释里写明上述实测构成与余量来源。
+
+**改后验证**（`c9fd578aa`，run 48144091944）：Android job 实际跑了 **37m32s** 并 success。
+即使按最慢的那一档，35 分钟也一定会在 Release 步骤被掐；45 分钟余量约 7m28s。
+逐步骤：Compile 21m46s、Architecture 11s、Client architecture gate 1m29s、Lint 4m36s、
+Assemble debug 1m05s、Verify release 8m02s。
