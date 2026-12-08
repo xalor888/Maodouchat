@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory
 /**
  * 后台周期维护运行时（B01：循环本体彻底出 `Routing.kt`）。
  *
- * 两个循环：6h 清理组（11 个幂等清理任务）+ 15min 会话过期组。
+ * 两个循环：6h 清理组（12 个幂等清理任务）+ 15min 会话过期组。
  * 每个任务按名抢 `JobLease`（双实例互斥），执行经 `runTracked`
  * 接入 `BackgroundTaskHealth`（readiness 可见）。
  */
@@ -59,6 +59,7 @@ class MaintenanceRunner(
                     runLeased("groupAuditPurge", SIX_HOURS_PLUS, "Group audit log purge failed") { groupAuditRepo.purgeOlderThan() }
                     runLeased("botCommandLogPurge", SIX_HOURS_PLUS, "Bot command log purge failed") { BotRepository.purgeOldCommandLogs() }
                     runLeased("botInboxPurge", SIX_HOURS_PLUS, "Bot inbox purge failed") { BotRepository.purgeOldInbox() }
+                    runLeased("botWebhookOutboxPurge", SIX_HOURS_PLUS, "Bot webhook outbox purge failed") { BotRepository.purgeOldWebhookOutbox() }
                     runLeased("prekeyPurge", SIX_HOURS_PLUS, "Consumed prekey purge failed") { signalKeyRepo.purgeConsumedPreKeys() }
                     // 1.81：清理已删除评论的残留点赞
                     runLeased("orphanCommentLikePurge", SIX_HOURS_PLUS, "Orphaned comment like purge failed") { postRepo.purgeOrphanedCommentLikes() }
