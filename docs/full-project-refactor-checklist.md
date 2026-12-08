@@ -91,6 +91,7 @@
   - **G55**：先建公告 ack 可见性安全网（3 条路由级用例 + 两次负控制证明承重），再把 4 处裸事务下沉至 `AnnouncementRepository`，裸事务降至 7 处 / 2 文件；全量 server test 450 绿。
   - **G56**：先建批量管理端点安全网（4 条用例 + 两次负控制，并纠正了「force-logout 也跳自己」的错误预设），再把 3 处裸事务下沉（`recordAuditBatch` / `recordAudit` / `AiRepository.auditExportRows`，顺带删掉参数化裸 SQL 回填），裸事务降至 4 处 / 1 文件；全量 server test 454 绿。
   - **G57**：先建开发者门户安全网（5 条用例 + 两次负控制），新建 `model/DeveloperModels.kt` + `repository/DeveloperAnalyticsRepository.kt` 收掉 `DeveloperRouting` 最后 4 处裸事务，**实测 plugins/ 裸事务 0 处 / 0 文件、Exposed 导入 18 个文件**；全量 server test 459 绿。**M2「route 层裸事务」判据正式清零。**
+  - **G58（2026-12-08，第 14 轮）**：repository 层再切三块——`AnnouncementAcks.kt`（4 处）、`UserTagAssignment.kt`（6 处）、`ModerationRiskEvents.kt`（4 处）全部函数改 `suspend` + `serverTransaction`（Dispatchers.IO + 显式绑定 `TransactionManager.defaultDatabase`）。这三族都被 Ktor suspend handler 直接调用（公告已读确认、管理端用户标签、管理端风险事件、动态发布的风控引用挂接），此前把 SQL 压在 Netty 事件循环线程上。`UserTagAssignment.assignTags` 结尾的回读原先靠「阻塞事务套阻塞事务、Exposed 复用当前事务」；切挂起事务后嵌套调用会换到 IO 线程的新事务，而外层还握着用户行 `FOR UPDATE`，故抽 `userAssignmentsInTx` 让两条路径共用同一段事务内 SQL。**裸事务 325 → 311**（repository 240 → 226；service 71、messaging 11、db 3 不变），`serverTransaction` 289 → 309。新增 `TagAnnouncementRiskTransactionModeTest`（源码棘轮：三文件 14 个入口必须 suspend、阻塞事务 0、serverTransaction ≥14）与 `TagAnnouncementRiskRepositoryTest`（7 例行为安全网：ack 幂等与可见性窗口、打标去重/摘标/风险级别筛选、分页搜索、风险事件记录/确认/引用挂接/limit 钳制）。回退证明：把 `ackedCount` 退回 `fun` + 阻塞 `transaction {`，`TagAnnouncementRiskTransactionModeTest` 红在「这些入口必须改成 suspend fun：[ackedCount]」；恢复后绿。
   - 核心里程碑完成判据「反向依赖 0 + 事务数单调下降」已全部达成。
 - [ ] 文档、监控、错误码、隐私边界和发布回滚方案同步更新。
 

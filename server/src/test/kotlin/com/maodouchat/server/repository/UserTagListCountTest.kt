@@ -33,8 +33,8 @@ class UserTagListCountTest {
         val repo = UserTagRepository()
         val tag = runBlocking { repo.createTag("risk", "#ff0000", "high risk", "HIGH", isSystem = false, createdBy = "admin") }
         val unused = runBlocking { repo.createTag("idle", "#00ff00", null, "LOW", isSystem = false, createdBy = "admin") }
-        assertNotNull(repo.assignTags("u1", listOf(tag.id), "MANUAL", "admin"))
-        assertNotNull(repo.assignTags("u2", listOf(tag.id), "MANUAL", "admin"))
+        assertNotNull(runBlocking { repo.assignTags("u1", listOf(tag.id), "MANUAL", "admin") })
+        assertNotNull(runBlocking { repo.assignTags("u2", listOf(tag.id), "MANUAL", "admin") })
 
         val listed = runBlocking { repo.listTags() }
         assertEquals(2L, listed.first { it.id == tag.id }.userCount)
