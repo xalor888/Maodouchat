@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.ai.AiPrivacyPreferences
+import com.maodouchat.core.model.AiGroupTask
+import com.maodouchat.data.local.entity.AiTaskEntity
+import com.maodouchat.data.repository.AiTaskRepository
 import com.maodouchat.domain.messaging.AgentErrorPresentationPolicy
 import com.maodouchat.domain.messaging.AgentInboxExtractPolicy
 import com.maodouchat.domain.messaging.InboxExtractItem
@@ -13,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.ZoneId
+import java.util.UUID
 
 /**
  * 「@我 / 问题 / 时间约定」提取的一次性状态机。
@@ -51,6 +56,12 @@ object MaodouInboxExtract {
     /** 已勾掉的事项 key；进程重建后由 [restoreHandled] 从本地偏好恢复。 */
     val handled = mutableStateOf<Set<String>>(emptySet())
 
+    /** 已建成待办的事项 key；建完即显示「已建待办」，不再重复落库。 */
+    val built = mutableStateOf<Set<String>>(emptySet())
+
+    /** 正在落库的事项 key，防连点重复建任务。 */
+    val building = mutableStateOf<Set<String>>(emptySet())
+
     private var job: Job? = null
     private var generation = 0
 
@@ -84,6 +95,59 @@ object MaodouInboxExtract {
     /** 进程内状态复位（测试与收件箱关闭时用），不碰磁盘。 */
     fun clearHandled() {
         handled.value = emptySet()
+    }
+
+    /** 进程内状态复位（测试与收件箱关闭时用），不碰数据库。 */
+    fun clearBuilt() {
+        built.value = emptySet()
+        building.value = emptySet()
+    }
+
+    /**
+     * 把一条提取项建成真正的 AI 待办：正文当标题（300 字上限），
+     * 时间原文与已解析的 dueAt 原样落库，不再解析第二次。
+     */
+    fun buildTask(context: Context, item: InboxExtractItem) {
+        if (item.key.isBlank() || item.key in built.value || item.key in building.value) return
+        val appContext = context.applicationContext
+        val app = appContext as? MaodouchatApp ?: MaodouchatApp.instance
+        building.value = building.value + item.key
+        app.applicationScope.launch {
+            try {
+                persistTask(appContext, AgentToolPorts.fromApp(app), item)
+            } finally {
+                building.value = building.value - item.key
+            }
+        }
+    }
+
+    /**
+     * 落库本体：写前再过一次密聊/PIN 门禁（提取期间会话可能被锁），
+     * 落库与调度全部经 [AiTaskRepository.saveTasks]，与工具路径同一条。
+     */
+    internal suspend fun persistTask(
+        context: Context,
+        ports: AgentToolPorts,
+        item: InboxExtractItem,
+    ): Boolean {
+        if (item.key in built.value) return true
+        if (AgentMessagingReadGates.denySecretOrLockedChat(ports, item.chatId) != null) return false
+        val now = System.currentTimeMillis()
+        val task = AiTaskEntity(
+            id = "ai_task_${UUID.randomUUID()}",
+            chatId = item.chatId,
+            sourceQuery = "inbox:${item.kind.name.lowercase()}",
+            title = item.text.trim().take(AiGroupTask.MAX_TITLE_CHARS),
+            dueText = item.dueRaw?.trim()?.take(AiGroupTask.MAX_DUE_TEXT_CHARS)?.takeIf { it.isNotBlank() },
+            dueAt = item.due?.let { resolved ->
+                resolved.dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            },
+            createdAt = now,
+            updatedAt = now,
+        )
+        AiTaskRepository(ports.database.aiTaskDao(), context.applicationContext).saveTasks(listOf(task))
+        built.value = built.value + item.key
+        return true
     }
 
     private fun generate(context: Context) {

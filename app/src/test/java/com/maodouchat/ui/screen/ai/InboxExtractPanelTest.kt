@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * 提取清单页签：四态、分组、勾选、可解析时间点与解析不出时的原文。
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+@Config(sdk = [34], qualifiers = "w411dp-h1200dp")
 class InboxExtractPanelTest {
 
     @get:Rule
@@ -57,10 +57,13 @@ class InboxExtractPanelTest {
     private fun panel(
         extract: MaodouInboxExtract.State,
         handled: Set<String> = emptySet(),
+        built: Set<String> = emptySet(),
+        building: Set<String> = emptySet(),
         onClose: () -> Unit = {},
         onRetry: () -> Unit = {},
         onToggle: (String) -> Unit = {},
         onOpenChat: (String) -> Unit = {},
+        onBuildTask: (InboxExtractItem) -> Unit = {},
     ) {
         compose.setContent {
             AiInboxPanel(
@@ -68,12 +71,15 @@ class InboxExtractPanelTest {
                 digest = MaodouUnreadDigest.State.Idle,
                 extract = extract,
                 handled = handled,
+                built = built,
+                building = building,
                 onSelectTab = {},
                 onClose = onClose,
                 onRetryDigest = {},
                 onRetryExtract = onRetry,
                 onToggleItem = onToggle,
                 onOpenChat = onOpenChat,
+                onBuildTask = onBuildTask,
             )
         }
     }
@@ -207,5 +213,69 @@ class InboxExtractPanelTest {
         compose.onAllNodesWithContentDescription(str(R.string.ai_unread_digest_open_chat))[0]
             .performClick()
         compose.runOnIdle { assertEquals("c-q1", opened) }
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rUS-w411dp-h891dp")
+    fun commitmentItemOffersCreateTaskAction() {
+        val resolved = AgentResolvedTime(
+            dateTime = LocalDateTime.of(2026, 12, 9, 15, 0),
+            hasTime = true,
+            deadlineOnly = false,
+        )
+        val items = listOf(
+            item("c1", InboxExtractKind.COMMITMENT, "明天下午3点前发我", "明天下午3点", resolved),
+        )
+        panel(
+            MaodouInboxExtract.State.Ready(
+                items = items,
+                totalUnread = 3,
+                includedMessages = 1,
+                truncated = false,
+            )
+        )
+
+        compose.onNodeWithText("Create task").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rUS-w411dp-h1200dp")
+    fun tappingCreateTaskCarriesTheItem() {
+        var builtItem: InboxExtractItem? = null
+        val items = listOf(
+            item("c1", InboxExtractKind.COMMITMENT, "明天下午3点前发我", "明天下午3点"),
+        )
+        panel(
+            MaodouInboxExtract.State.Ready(
+                items = items,
+                totalUnread = 1,
+                includedMessages = 1,
+                truncated = false,
+            ),
+            onBuildTask = { builtItem = it },
+        )
+
+        compose.onNodeWithText("Create task").performClick()
+        compose.runOnIdle { assertEquals("c1", builtItem?.key) }
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rUS-w411dp-h1200dp")
+    fun builtItemShowsCreatedCopyAndHidesTheAction() {
+        val items = listOf(
+            item("c1", InboxExtractKind.COMMITMENT, "明天下午3点前发我", "明天下午3点"),
+        )
+        panel(
+            MaodouInboxExtract.State.Ready(
+                items = items,
+                totalUnread = 1,
+                includedMessages = 1,
+                truncated = false,
+            ),
+            built = setOf("c1"),
+        )
+
+        compose.onNodeWithText("Task created").assertIsDisplayed()
+        compose.onNodeWithText("Create task").assertDoesNotExist()
     }
 }

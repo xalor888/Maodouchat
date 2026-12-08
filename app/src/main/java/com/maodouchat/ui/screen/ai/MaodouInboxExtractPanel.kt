@@ -53,6 +53,9 @@ internal fun InboxExtractSection(
     onCancel: () -> Unit,
     onToggle: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    built: Set<String> = emptySet(),
+    building: Set<String> = emptySet(),
+    onBuildTask: (InboxExtractItem) -> Unit = {},
 ) {
     when (state) {
         MaodouInboxExtract.State.Idle -> Unit
@@ -119,6 +122,9 @@ internal fun InboxExtractSection(
             onRetry = onRetry,
             onToggle = onToggle,
             onOpenChat = onOpenChat,
+            built = built,
+            building = building,
+            onBuildTask = onBuildTask,
         )
     }
 }
@@ -146,6 +152,9 @@ private fun ReadyExtract(
     onRetry: () -> Unit,
     onToggle: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    built: Set<String>,
+    building: Set<String>,
+    onBuildTask: (InboxExtractItem) -> Unit,
 ) {
     val groups = InboxExtractKind.values()
         .map { kind -> kind to state.items.filter { it.kind == kind } }
@@ -191,8 +200,11 @@ private fun ReadyExtract(
                 ExtractItemRow(
                     item = item,
                     handled = item.key in handled,
+                    built = item.key in built,
+                    building = item.key in building,
                     onToggle = onToggle,
                     onOpenChat = onOpenChat,
+                    onBuildTask = onBuildTask,
                 )
             }
         }
@@ -231,8 +243,11 @@ private fun ExtractGroupHeader(kind: InboxExtractKind, count: Int) {
 private fun ExtractItemRow(
     item: InboxExtractItem,
     handled: Boolean,
+    built: Boolean,
+    building: Boolean,
     onToggle: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    onBuildTask: (InboxExtractItem) -> Unit,
 ) {
     val textColor = if (handled) {
         LocalChatPalette.current.textSecondary
@@ -305,6 +320,23 @@ private fun ExtractItemRow(
                                 LocalChatPalette.current.textSecondary
                             },
                             textDecoration = if (handled) TextDecoration.LineThrough else null,
+                        )
+                    }
+                }
+                if (built) {
+                    Text(
+                        text = stringResource(R.string.ai_inbox_extract_built_task),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    TextButton(
+                        onClick = { onBuildTask(item) },
+                        enabled = !building,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ai_inbox_extract_build_task),
+                            style = MaterialTheme.typography.labelMedium,
                         )
                     }
                 }

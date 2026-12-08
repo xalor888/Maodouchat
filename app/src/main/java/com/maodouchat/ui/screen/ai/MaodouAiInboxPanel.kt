@@ -23,6 +23,7 @@ import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouAiInbox
 import com.maodouchat.ai.agent.MaodouInboxExtract
 import com.maodouchat.ai.agent.MaodouUnreadDigest
+import com.maodouchat.domain.messaging.InboxExtractItem
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -42,6 +43,9 @@ internal fun AiInboxPanel(
     onRetryExtract: () -> Unit,
     onToggleItem: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    built: Set<String> = emptySet(),
+    building: Set<String> = emptySet(),
+    onBuildTask: (InboxExtractItem) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -113,6 +117,9 @@ internal fun AiInboxPanel(
                     onCancel = onClose,
                     onToggle = onToggleItem,
                     onOpenChat = onOpenChat,
+                    built = built,
+                    building = building,
+                    onBuildTask = onBuildTask,
                 )
             }
         }

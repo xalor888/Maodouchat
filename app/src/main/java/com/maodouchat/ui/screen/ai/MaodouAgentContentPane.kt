@@ -50,6 +50,9 @@ internal fun AgentContentPane(
                 onRetryExtract = { MaodouInboxExtract.retry(context) },
                 onToggleItem = { MaodouAiInbox.toggleHandled(context, it) },
                 onOpenChat = onOpenChat,
+                built = MaodouInboxExtract.built.value,
+                building = MaodouInboxExtract.building.value,
+                onBuildTask = { MaodouInboxExtract.buildTask(context, it) },
             )
             return@Box
         }

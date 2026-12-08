@@ -1905,6 +1905,8 @@
     <string name="ai_inbox_extract_kind_question">Questions for you</string>
     <string name="ai_inbox_extract_kind_commitment">Time commitments</string>
     <string name="ai_inbox_extract_local_note">Checking an item only marks it on this device; it does not change chat state.</string>
+    <string name="ai_inbox_extract_build_task">Create task</string>
+    <string name="ai_inbox_extract_built_task">Task created</string>
     <string name="agent_approval_title">Needs your approval</string>
     <string name="agent_reject">Reject</string>
     <string name="agent_approve">Approve</string>

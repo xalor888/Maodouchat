@@ -1883,6 +1883,8 @@
     <string name="ai_inbox_extract_kind_question">向你提问</string>
     <string name="ai_inbox_extract_kind_commitment">时间约定</string>
     <string name="ai_inbox_extract_local_note">勾选只在本机标记，不会改动聊天状态。</string>
+    <string name="ai_inbox_extract_build_task">建待办</string>
+    <string name="ai_inbox_extract_built_task">已建待办</string>
     <string name="agent_approval_title">需要你批准</string>
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>
