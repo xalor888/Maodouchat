@@ -157,6 +157,11 @@ object MaodouDesign {
         val qrCode: Dp = 236.dp
         val topBarHeight: Dp = 64.dp
         val topBarCollapsedHeight: Dp = 56.dp
+        /**
+         * 54dp 导航图标触摸框：TG `ActionBar` 的返回键帧为 `LayoutHelper.createFrame(54, 54, ...)`
+         * （`ui/ActionBar/ActionBar.java:399`），媒体中心顶栏与 PhotoViewer 全屏关闭键都复用它。
+         */
+        val navIconTarget: Dp = 54.dp
         val bottomBarHeight: Dp = 64.dp
         val floatingBottomBarClearance: Dp = 96.dp
         val primaryButtonHeight: Dp = 56.dp

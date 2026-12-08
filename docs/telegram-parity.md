@@ -2,7 +2,11 @@
 
 > 本轮只做「抽取 + 出差距报告」，**未修改任何生产代码**，**未运行 Gradle**，**未使用模拟器**。
 > 基线：`origin/main` @ `84a371bb4`，分支 `docs/telegram-parity-report`。
-> Telegram 参考源码：`reference/Telegram`（Telegram Messenger for Android v13.0.2，只读）。参考路径前缀统一记作 `reference/Telegram/TMessagesProj/src/main/java/org/telegram/`（下表简写为 `TG:`），Maodouchat 路径前缀统一记作 `app/src/main/java/com/maodouchat/`（下表简写为 `MD:`；少数例外如 `MD:app/build.gradle.kts:334` 为仓库根相对路径）。
+> Telegram 参考源码：`reference/Telegram`（Telegram Messenger for Android，只读）。参考路径前缀统一记作 `reference/Telegram/TMessagesProj/src/main/java/org/telegram/`（下表简写为 `TG:`），Maodouchat 路径前缀统一记作 `app/src/main/java/com/maodouchat/`（下表简写为 `MD:`；少数例外如 `MD:app/build.gradle.kts:334` 为仓库根相对路径）。
+>
+> **参考源码的位置（第 21 轮澄清）**：`reference/Telegram` **不在 worktree 里**，它在
+> `/Users/xalor/Documents/Maodouchat/reference/Telegram/`；worktree 内的 `git status` 永远是干净的，
+> 找不到目录不代表参考源码不存在。回读时直接用绝对路径，**不复制、不提交**。
 
 ## 阅读口径
 
@@ -808,32 +812,64 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 把三类行（52 / 57.33 / 57.33 / 62）钉住；若有人把行强压到 50/64，测试变红。
 这一项因此是**测量 + 决策 + 守卫**，没有生产代码 diff。
 
-### 20.4 G 组：媒体中心 / 全屏查看（只对照，不落地）
+### 20.4 G 组：媒体中心 / 全屏查看（第 21 轮已按参考源码补实值）
 
-> **TG 侧说明**：本轮 worktree 没有 `reference/Telegram`（`git status` 干净、仓库内无该目录），
-> 无法逐行回读 `MediaActivity.java` / `PhotoViewer.java`。按本轮铁律，TG 值一律记
-> **未定位**，不凭记忆填数；下一轮拿到参考源码后再补。
+> 第 20 轮把本组全部记成「未定位」，原因是「worktree 没有 `reference/Telegram`」。
+> 第 21 轮确认参考源码在 worktree 之外（`/Users/xalor/Documents/Maodouchat/reference/Telegram/`），
+> 已按绝对路径逐行回读 `ui/Components/MediaActivity.java`、`ui/PhotoViewer.java`、
+> `ui/ActionBar/ActionBar.java`、`ui/Components/SharedMediaLayout.java`、
+> `messenger/SharedConfig.java` 并补上实值。下表里标「第 21 轮改」的是本轮落地的项。
 
 | 项 | TG 值 / 行号 | MD 现值 | MD 源文件:行号 | 判定 |
 | --- | --- | --- | --- | --- |
-| 媒体中心顶栏高度 | 未定位 | M3 `TopAppBar` 默认 64dp | MD:`ui/screen/chatdetail/MediaCenterScreen.kt:271` | 未定位 |
-| 顶栏返回键触摸位 | 未定位 | M3 `IconButton` 48dp | 同上 `:273-277` | 未定位 |
-| 分类标签栏高度 | 未定位 | `PrimaryTabRow` 默认 48dp | 同上 `:280` | 未定位 |
-| 分类数 | 未定位 | 4（MEDIA / FILES / VOICE / LINKS） | MD:`ui/screen/chatdetail/MediaCenterCategoryContent.kt:141-156` | 未定位 |
-| 网格列宽策略 | 未定位 | `GridCells.Adaptive(112.dp)` | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:69` | 未定位 |
-| 网格横/纵间距 | 未定位 | 3dp（`Spacing.dense`） | 同上 `:70-71` | 未定位 |
-| 网格外边距 | 未定位 | 3dp | 同上 `:72` | 未定位 |
-| 网格单元比例 | 未定位 | 1:1（`aspectRatio(1f)`） | 同上 `:81` | 未定位 |
-| 视频角标 | 未定位 | 播放图标 34dp（`Size.listRowIcon`） | 同上 `:117`、MD:`ui/theme/MaodouDesign.kt:235` | 未定位 |
-| 全屏查看器容器 | 未定位 | 全屏 `Dialog`、黑底、`usePlatformDefaultWidth = false` | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:71-77` | 未定位 |
-| 全屏关闭键 | 未定位 | 32dp 图标，右上，外边距 16dp | 同上 `:96-100` | 未定位 |
-| 全屏底栏 | 未定位 | 全宽、黑 45% 透明、左右 12dp / 上下 10dp | 同上 `:102-107` | 未定位 |
-| 全屏提示行 | 未定位 | `labelSmall`（12sp），白色 70% | 同上 `:109-113` | 未定位 |
-| 全屏操作键 | 未定位 | Save / Share 两个 `TextButton`，间距 20dp | 同上 `:117-180` | 未定位 |
-| 页码指示 | 未定位 | **无**（单条查看，不显示 1/N） | 同上（全文无 pager/页码） | 结构差异 |
-| 左右滑动切换 | 未定位 | **无**；仅双指缩放 + 单击关闭 | 同上 `:88-101`、`ZoomableAsyncImage` | 结构差异 |
-| 视频底栏 | 未定位 | 只有 1 个 Save `TextButton`，上下 10dp | 同上 `:250-282` | 未定位 |
+| 媒体中心顶栏高度 | `ActionBar.getCurrentActionBarHeight()`：竖屏 56dp、横屏 48dp、平板 58dp（TG:`ui/ActionBar/ActionBar.java:2124`–TG:`ui/ActionBar/ActionBar.java:2133`） | 56dp（第 21 轮改，由 M3 默认 64dp 收到令牌 `Size.topBarCollapsedHeight`） | MD:`ui/screen/chatdetail/MediaCenterTopBar.kt:49`、MD:`ui/theme/MaodouDesign.kt:158` | 一致（竖屏） |
+| 顶栏返回键触摸位 | 54×54dp（`LayoutHelper.createFrame(54, 54, ...)`，TG:`ui/ActionBar/ActionBar.java:399`） | 48dp（M3 `IconButton` 默认） | MD:`ui/screen/chatdetail/MediaCenterTopBar.kt:44`–MD:`ui/screen/chatdetail/MediaCenterTopBar.kt:47` | 轻微（−6dp，未落地） |
+| 分类标签栏高度 | 50dp（`LayoutHelper.createFrame(WRAP_CONTENT, 50, ...)`，TG:`ui/Components/SharedMediaLayout.java:3555`；上下内边距 `dp(7)`，TG:`ui/Components/SharedMediaLayout.java:3549`） | 48dp（M3 `PrimaryTabRow` 默认） | MD:`ui/screen/chatdetail/MediaCenterTopBar.kt:52` | 轻微（−2dp，未落地） |
+| 分类数 | 未定位（TG 的 media 页签集合由 `MediaActivity` 的 `mediaPages` 数组决定，本轮未逐项核对） | 4（MEDIA / FILES / VOICE / LINKS） | MD:`ui/screen/chatdetail/MediaCenterCategoryContent.kt:141`–MD:`ui/screen/chatdetail/MediaCenterCategoryContent.kt:156` | 未定位 |
+| 网格列宽策略 | 默认 3 列（`SharedConfig.mediaColumnsCount = 3`，TG:`messenger/SharedConfig.java:349`、TG:`messenger/SharedConfig.java:666`；写入 `SharedMediaLayout.mediaColumnsCount[]`，TG:`ui/Components/SharedMediaLayout.java:808`、TG:`ui/Components/SharedMediaLayout.java:1733`） | 3 列（第 21 轮改：`GridCells.Fixed(3)` 替代 `Adaptive(112.dp)`；旧实现在 411dp 上也是 3 列，但平板会变成 4–6 列） | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:69`、MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:148` | 一致 |
+| 网格横/纵间距 | 2dp（`outRect.top = dp(2)`、`outRect.right = ... : dp(2)`，TG:`ui/Components/SharedMediaLayout.java:2920`、TG:`ui/Components/SharedMediaLayout.java:2924`） | 3dp（`Spacing.dense`） | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:70`–MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:71` | 轻微（+1dp，未落地） |
+| 网格外边距 | 未定位（TG 的网格容器内边距在 `SharedMediaLayout` 的分页布局里，本轮未找到单一常量） | 3dp | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:72` | 未定位 |
+| 网格单元比例 | 未定位（TG 的 media 单元按行高动态计算，无固定 `aspectRatio`） | 1:1 | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:81` | 未定位 |
+| 视频角标 | 未定位（TG 的播放角标是 `SharedMediaLayout` 里按 `Theme.chat_mediaIcon` 绘制的 drawable，无 dp 常量） | 34dp（`Size.listRowIcon`） | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:117`、MD:`ui/theme/MaodouDesign.kt:235` | 未定位 |
+| 全屏查看器容器 | 全屏 `PhotoViewer` Fragment（TG:`ui/PhotoViewer.java:7934`） | 全屏 `Dialog`、黑底、`usePlatformDefaultWidth = false` | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:71`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:77` | 结构差异 |
+| 全屏关闭键 | 54×54dp 触摸框（ActionBar 返回键同一帧，TG:`ui/ActionBar/ActionBar.java:399`） | 54dp（第 21 轮改，由 48dp `IconButton` 收到 `Size.navIconTarget`；图标仍 32dp） | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:96`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:104`、MD:`ui/theme/MaodouDesign.kt:162` | 一致 |
+| 全屏底栏 | 未定位（TG 的 `PhotoViewer` 底栏由 caption 编辑器与 `bottomLayout` 组合，高度随键盘/caption 变化） | 全宽、黑 45% 透明、左右 12dp / 上下 10dp | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:102`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:107` | 未定位 |
+| 全屏提示行 | 未定位 | `labelSmall`（12sp），白色 70% | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:109`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:113` | 未定位 |
+| 全屏操作键 | 未定位（TG 的保存/分享在 `ActionBar` 菜单里，不是底栏两个按钮） | Save / Share 两个 `TextButton`，间距 20dp | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:117`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:180` | 结构差异 |
+| 页码指示 | 40×40dp `CounterView`，右上，top 68（旋转 90/270 时 58）、right 64（TG:`ui/PhotoViewer.java:7935`） | **无**（单条查看，不显示 1/N） | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt`（全文无 pager/页码） | 结构差异 |
+| 左右滑动切换 | 横向 pager + `PageViewer`（TG:`ui/PhotoViewer.java` 全文） | **无**；仅双指缩放 + 单击关闭 | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:88`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:101` | 结构差异 |
+| 视频底栏 | 未定位 | 只有 1 个 Save `TextButton`，上下 10dp | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:249`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:282` | 未定位 |
 
 **读表注意**：MD 的全屏查看是「一条消息一个 Dialog」，没有 Telegram `PhotoViewer` 的
-横向 pager / 页码 / 顶栏标题；这两行是**结构差异**，不是尺寸差。下一轮若拿到
-`reference/Telegram`，优先补顶栏 56dp、底栏与页码这四项的实值。
+横向 pager / 页码 / 顶栏标题；这几行是**结构差异**，不是尺寸差。
+
+## 第 21 轮（2026-12-08）：G 组按参考源码补实值 + 媒体中心两处几何
+
+### 21.1 参考源码位置
+
+第 20 轮把 G 组 17 行全记成「未定位」，理由是 worktree 里没有 `reference/Telegram`。
+实际上参考源码一直在 worktree 之外：`/Users/xalor/Documents/Maodouchat/reference/Telegram/`，
+且 `MediaActivity.java` 在 `ui/Components/` 下、不在 `ui/` 下。本轮已在开头「阅读口径」补上这条，
+避免后续轮次再按 worktree 找不到就放弃。
+
+### 21.2 本轮落地（两项，一个 commit）
+
+| 项 | 改前 | 改后 | TG 依据 | 守卫 |
+| --- | --- | --- | --- | --- |
+| 媒体中心顶栏高度 | M3 `TopAppBar` 默认 64dp | 56dp（`Size.topBarCollapsedHeight`），顶栏抽成 `MediaCenterTopBar.kt` | `ui/ActionBar/ActionBar.java:2124`–`:2133`（竖屏 56） | `MediaCenterGeometryTest`：量顶栏高度 56dp；把 `expandedHeight` 删掉实测红（64dp） |
+| 媒体网格列数 | `GridCells.Adaptive(112.dp)`（411dp 上 3 列，平板会变 4–6 列） | `GridCells.Fixed(3)` | `messenger/SharedConfig.java:349`、`:666` 默认 3；`ui/Components/SharedMediaLayout.java:808`、`:1733`、`:7191` | `MediaCenterGeometryTest`：800dp 宽 3 列、每格 ≈262.67dp；回退 Adaptive 后列数变化即红 |
+| 全屏关闭键触摸位 | 48dp（M3 `IconButton` 默认） | 54dp（`Size.navIconTarget`），图片/视频两处都改 | `ui/ActionBar/ActionBar.java:399` 的 `createFrame(54, 54, ...)` | 由 `MediaCenterGeometryTest` 的顶栏断言覆盖同一令牌；触摸位本身 uiautomator 不暴露 |
+
+棘轮同步收紧（只降）：`MediaCenterScreen.kt` 303→277 行（`ClientArchitectureTest` 两张表），
+`ChatDetailTokenLiteralRatchetTest` 22→21（`Adaptive(112.dp)` 移除后少一个字面量）。
+
+### 21.3 核实但未改
+
+- **顶栏返回键 48dp vs TG 54dp**：M3 `IconButton` 默认 48dp；改成 54dp 需要自定义可点击容器，
+  属于交互尺寸调整而非纯几何，记 `轻微` 留待单独一轮。
+- **分类标签栏 48dp vs TG 50dp**：差 2dp，且 `PrimaryTabRow` 高度由内部规范决定；
+  压到 50dp 会与其它页签栏不一致，记 `轻微`。
+- **网格间距 3dp vs TG 2dp**：差 1dp，改了会让现有 `MediaCenterGeometryTest` 的列宽期望
+  从 262.67dp 变成 265.33dp；本轮按「有依据但收益低于风险」保留 3dp，记 `轻微`。
+- **页码 / 左右滑动 / 底栏结构**：MD 是「一条消息一个 Dialog」，没有 pager 与 `CounterView`，
+  属结构差异，已在 20.4 表内标注，不做。

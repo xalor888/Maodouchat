@@ -95,7 +95,12 @@ internal fun FullscreenImageDialog(
             )
             IconButton(
                 onClick = { onDismiss() },
-                modifier = Modifier.align(Alignment.TopEnd).padding(MaodouDesign.Spacing.lg)
+                // 54dp 触摸框对齐 TG：PhotoViewer 的关闭键就是 ActionBar 返回键帧
+                // `LayoutHelper.createFrame(54, 54, ...)`（ui/ActionBar/ActionBar.java:399）。
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(MaodouDesign.Spacing.lg)
+                    .size(MaodouDesign.Size.navIconTarget)
             ) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconLarge))
             }
@@ -244,7 +249,10 @@ internal fun FullscreenVideoDialog(
             }
             IconButton(
                 onClick = { onDismiss() },
-                modifier = Modifier.align(Alignment.TopEnd).padding(MaodouDesign.Spacing.lg)
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(MaodouDesign.Spacing.lg)
+                    .size(MaodouDesign.Size.navIconTarget)
             ) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconLarge))
             }
