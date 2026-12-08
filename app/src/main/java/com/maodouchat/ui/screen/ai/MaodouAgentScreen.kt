@@ -34,10 +34,10 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
     val handled = MaodouInboxExtract.handled.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
-    val streamingText = MaodouAgentService.streamingText.value
+    val hasStreaming = MaodouAgentService.hasStreaming.value
     val listState = rememberLazyListState()
-    LaunchedEffect(messages.size, streamingText) {
-        val total = messages.size + if (streamingText.isNotBlank()) 1 else 0
+    LaunchedEffect(messages.size, hasStreaming) {
+        val total = messages.size + if (hasStreaming) 1 else 0
         if (total > 0) listState.animateScrollToItem(total - 1)
     }
 
@@ -63,7 +63,7 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
             extract = extract,
             handledKeys = handled,
             messages = messages,
-            streamingText = streamingText,
+            hasStreaming = hasStreaming, streamingText = MaodouAgentService.streamingText,
             running = running,
             listState = listState,
             onPrompt = { query -> MaodouAgentService.send(context, query) },

@@ -36,12 +36,17 @@ object MaodouAgentService {
     val currentSessionId = mutableStateOf<String?>(null)
     val ballState = mutableStateOf(BallState.IDLE)
     val streamingText = mutableStateOf("")
+    val hasStreaming = mutableStateOf(false)
     val pendingApproval = mutableStateOf<PendingAgentApproval?>(null)
     val errorMessage = mutableStateOf<String?>(null)
     val overlayMode = mutableStateOf(AgentOverlayMode.DISABLED)
 
     private var turnJob: Job? = null
     private var lastUserText: String = ""
+    private val streamingBuffer = AgentStreamingBuffer(
+        streamingText = streamingText,
+        hasStreaming = hasStreaming,
+    )
 
     fun init(context: Context) {
         overlayMode.value = LocalAiProviderStore.overlayMode(context)
@@ -70,7 +75,7 @@ object MaodouAgentService {
         messages.clear()
         messages.addAll(sessions.firstOrNull { it.id == id }?.messages.orEmpty())
         pendingApproval.value = null
-        streamingText.value = ""
+        streamingBuffer.clear()
         ballState.value = BallState.IDLE
     }
 
@@ -124,7 +129,15 @@ object MaodouAgentService {
         turnJob = null
         ballState.value = BallState.IDLE
         pendingApproval.value = null
-        streamingText.value = ""
+        streamingBuffer.clear()
+    }
+
+    internal fun onTextDelta(text: String) {
+        streamingBuffer.append(text)
+    }
+
+    internal fun clearStreaming() {
+        streamingBuffer.clear()
     }
 
     private fun runEngine(context: Context, provider: LocalAiProvider, approvedCall: AgentToolCall?) {
@@ -149,10 +162,10 @@ object MaodouAgentService {
             ).collect { event ->
                 withContext(Dispatchers.Main) {
                 when (event) {
-                    is AgentTurnEvent.TextDelta -> streamingText.value += event.text
+                    is AgentTurnEvent.TextDelta -> streamingBuffer.append(event.text)
                     is AgentTurnEvent.AssistantFinal -> {
                         messages.add(AgentChatMessage(role = "assistant", content = event.text))
-                        streamingText.value = ""
+                        streamingBuffer.clear()
                         ballState.value = BallState.IDLE
                         persist(context)
                     }
@@ -167,10 +180,12 @@ object MaodouAgentService {
                         )
                     }
                     is AgentTurnEvent.NeedsApproval -> {
+                        streamingBuffer.flush()
                         pendingApproval.value = event.pending
                         ballState.value = BallState.PENDING_APPROVAL
                     }
                     is AgentTurnEvent.Failed -> {
+                        streamingBuffer.flush()
                         errorMessage.value = event.message
                         ballState.value = BallState.IDLE
                     }

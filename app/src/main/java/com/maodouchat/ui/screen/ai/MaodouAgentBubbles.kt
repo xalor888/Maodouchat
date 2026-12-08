@@ -31,10 +31,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -168,6 +171,12 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
 
 @Composable
 internal fun AgentStreamingBubble(text: String) {
+    val textState = rememberUpdatedState(text)
+    AgentStreamingBubble(textState = textState)
+}
+
+@Composable
+internal fun AgentStreamingBubble(textState: State<String>) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start
@@ -191,20 +200,33 @@ internal fun AgentStreamingBubble(text: String) {
             )
             val body = MaterialTheme.colorScheme.onSurface
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
-                Text(
-                    text = buildAnnotatedString {
-                        append(text)
-                        withStyle(SpanStyle(color = body.copy(alpha = cursorAlpha))) {
-                            append(StreamingCursor)
-                        }
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = body,
-                    lineHeight = 22.sp
+                AgentStreamingBubbleText(
+                    textState = textState,
+                    bodyColor = body,
+                    cursorAlpha = { cursorAlpha },
                 )
             }
         }
     }
+}
+
+@Composable
+private fun AgentStreamingBubbleText(
+    textState: State<String>,
+    bodyColor: Color,
+    cursorAlpha: () -> Float,
+) {
+    Text(
+        text = buildAnnotatedString {
+            append(textState.value)
+            withStyle(SpanStyle(color = bodyColor.copy(alpha = cursorAlpha()))) {
+                append(StreamingCursor)
+            }
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = bodyColor,
+        lineHeight = 22.sp
+    )
 }
 
 @Composable

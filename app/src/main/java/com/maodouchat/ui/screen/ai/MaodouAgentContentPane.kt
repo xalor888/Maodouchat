@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.ai.agent.MaodouAiInbox
@@ -35,13 +36,16 @@ internal fun AgentContentPane(
     extract: MaodouInboxExtract.State,
     handledKeys: Set<String>,
     messages: List<AgentChatMessage>,
-    streamingText: String,
+    hasStreaming: Boolean,
+    streamingText: State<String>,
     running: Boolean,
     listState: LazyListState,
     onPrompt: (String) -> Unit,
     onOpenChat: (String) -> Unit,
     onOpenAiTasks: (String) -> Unit,
+    onScopeEnter: (() -> Unit)? = null,
 ) {
+    onScopeEnter?.invoke()
     val context = LocalContext.current
     BackHandler(enabled = inbox.open) { MaodouAiInbox.close() }
     Box(modifier = modifier) {
@@ -66,7 +70,7 @@ internal fun AgentContentPane(
             return@Box
         }
         val visibleMessages = messages.filter { it.role != "system" }
-        if (visibleMessages.isEmpty() && streamingText.isBlank()) {
+        if (visibleMessages.isEmpty() && !hasStreaming) {
             AgentWelcomePane(
                 onPrompt = onPrompt,
                 onOpenInbox = { MaodouAiInbox.open(context) },
@@ -91,7 +95,7 @@ internal fun AgentContentPane(
                 }
             }
 
-            if (streamingText.isNotBlank()) {
+            if (hasStreaming) {
                 item { AgentStreamingBubble(streamingText) }
             } else if (running) {
                 item { AgentThinkingIndicator() }
