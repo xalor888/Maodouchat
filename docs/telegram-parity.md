@@ -795,9 +795,12 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 | 32dp 图标 + 单行副标题 | Call ringtone / Group ringtone | 188 | 71.62 |
 | 单行无副标题 | 本页无此形态 | — | — |
 
-**Robolectric**（`SettingsSecondaryRowGeometryTest`，`w411dp-h891dp-xxhdpi`）：
+**Robolectric**（第 20 轮当时用 `w411dp-h891dp-xxhdpi` + 默认 LEGACY 图形模式）：
 单行 52.00dp、带副标题 57.33dp、带开关 57.33dp、仅 value 52.00dp、
 32dp 图标行 62.00dp（图标块 32dp、开关 64×28dp）。
+> **第 22 轮更正**：LEGACY 图形模式不做字体度量，这批 JVM 数字里凡由文本撑开的行
+> （57.33 / 62）都是退化值；NATIVE/420dpi 重测为 71.62 / 91.81 / 61.71dp。
+> 下面的「为什么不落地」结论（不压 50/64dp）不变，且现在有真实设备值支撑。
 
 **为什么不落地**：
 
@@ -810,8 +813,9 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
    强压会裁掉底部 **7.9dp**——违反「不裁切」，所以不压。
 3. 32dp 图标行按要求不动（它们的内容更高，且图标块与 TG 设置页 28dp 的差异属于另一组）。
 
-**守卫**：`SettingsSecondaryRowGeometryTest` 新增 `notification page keeps natural row heights`
-把三类行（52 / 57.33 / 57.33 / 62）钉住；若有人把行强压到 50/64，测试变红。
+**守卫**：`SettingsSecondaryRowGeometryTest` 的 `notification page keeps natural row heights`
+当初钉住的是 52 / 57.33 / 57.33 / 62；**第 22 轮已重钉为 71.619 / 91.810 / 71.619**
+（NATIVE/420dpi），若有人把行强压到 50/64，测试变红。
 这一项因此是**测量 + 决策 + 守卫**，没有生产代码 diff。
 
 ### 20.4 G 组：媒体中心 / 全屏查看（第 21 轮已按参考源码补实值）

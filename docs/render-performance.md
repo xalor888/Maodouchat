@@ -1598,7 +1598,7 @@ NATIVE + 420dpi 下同一行 = **71.61905dp**，与设备 71.62dp 差 0.001。
 
 | 测试 | 改前 | 改后 |
 | --- | --- | --- |
-| `SettingsSecondaryRowGeometryTest` | `xxhdpi` + LEGACY；通知行 57.33 / 62dp；`≤64dp` 上限 | NATIVE + `420dpi`；通知行 **71.619 / 91.810 / 71.619dp**；区间 50–92dp |
+| `SettingsSecondaryRowGeometryTest` | `xxhdpi` + LEGACY；通知行 57.33 / 62dp；`≤64dp` 上限 | NATIVE + `420dpi`；通知行 **71.619 / 91.810 / 71.619dp**，±0.2dp 钉死 |
 | `SettingsRowTextMetricsDiagnosticTest` | 不存在 | 4 条：NATIVE Paint 随字号、LEGACY Paint 恒 0、英文通知行 71.61905、LEGACY 随密度退化 |
 | 联系人 / 通话 / 会话三条设备实测守卫 | `xxhdpi` + LEGACY | 本轮在 NATIVE + 420dpi 下**原断言全部通过**，未改数值（证明它们不是假一致） |
 
