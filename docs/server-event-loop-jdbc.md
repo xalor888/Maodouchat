@@ -1,5 +1,8 @@
 # 服务端事件循环上的 JDBC（第 16 轮）
 
+> 第 17 轮（ConversationQueryLookups / 好友链 / RuntimeConfigService）见
+> [server-event-loop-jdbc-round17.md](server-event-loop-jdbc-round17.md)。
+
 本文记录 `repository/` 层阻塞式 `transaction { }` 的实测证据、本轮切换范围，以及剩余
 阻塞事务的 A/B 排期。核心结论：`UserRepository` 查询簇切到 `suspend` +
 `serverTransaction` 后，事件循环线程里命中 JDBC 的 jstack 样本从
