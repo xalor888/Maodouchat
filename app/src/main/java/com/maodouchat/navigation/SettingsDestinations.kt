@@ -40,7 +40,10 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController) {
         )
     }
     composable(Routes.AGENT) {
-        com.maodouchat.ui.screen.ai.MaodouAgentScreen(onBack = { navController.popBackStack() })
+        com.maodouchat.ui.screen.ai.MaodouAgentScreen(
+            onBack = { navController.popBackStack() },
+            onOpenChat = { chatId -> navController.navigate(Routes.chatDetail(chatId)) }
+        )
     }
     composable(Routes.SETTINGS_MODERATION) {
         com.maodouchat.ui.screen.settings.ModerationScreen(onBack = { navController.popBackStack() })

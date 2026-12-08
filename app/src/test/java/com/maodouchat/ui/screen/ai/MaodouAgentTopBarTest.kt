@@ -92,6 +92,19 @@ class MaodouAgentTopBarTest {
     }
 
     @Test
+    fun moreMenuOpensTheUnreadDigest() {
+        var opens = 0
+        compose.setContent {
+            AgentTopBar(running = false, onBack = {}, onOpenUnreadDigest = { opens++ })
+        }
+
+        compose.onNodeWithContentDescription(str(R.string.agent_more_actions)).performClick()
+        compose.onNodeWithText(str(R.string.ai_unread_digest_action)).performClick()
+
+        compose.runOnIdle { assertEquals(1, opens) }
+    }
+
+    @Test
     fun moreMenuOpensTheDeleteConfirmation() {
         compose.setContent { AgentTopBar(running = false, onBack = {}) }
 

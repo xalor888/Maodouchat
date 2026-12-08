@@ -4,16 +4,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,18 +18,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.ai.agent.MaodouUnreadDigest
 import com.maodouchat.core.model.BallState
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
-fun MaodouAgentScreen(onBack: () -> Unit) {
+fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { MaodouAgentService.init(context) }
 
     val messages = MaodouAgentService.messages
     val pending = MaodouAgentService.pendingApproval.value
+    val digest = MaodouUnreadDigest.state.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
@@ -50,72 +47,63 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             .imePadding()
             .navigationBarsPadding()
     ) {
-        AgentTopBar(running = running, onBack = onBack)
+        AgentTopBar(
+            running = running,
+            onBack = onBack,
+            onOpenUnreadDigest = { MaodouUnreadDigest.open(context) },
+        )
 
-        Box(
+        AgentContentPane(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-        ) {
-            val visibleMessages = messages.filter { it.role != "system" }
+                .fillMaxWidth(),
+            digest = digest,
+            messages = messages,
+            streamingText = streamingText,
+            running = running,
+            listState = listState,
+            onPrompt = { query -> MaodouAgentService.send(context, query) },
+            onSummarizeUnread = { MaodouUnreadDigest.open(context) },
+            onCloseDigest = { MaodouUnreadDigest.close() },
+            onRetryDigest = { MaodouUnreadDigest.retry(context) },
+            onOpenChat = { chatId ->
+                MaodouUnreadDigest.close()
+                onOpenChat(chatId)
+            },
+        )
 
-            if (visibleMessages.isEmpty() && streamingText.isBlank()) {
-                AgentWelcomePane { query -> MaodouAgentService.send(context, query) }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
+        if (digest is MaodouUnreadDigest.State.Idle) {
+            AnimatedVisibility(
+                visible = error != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    itemsIndexed(visibleMessages, key = { index, message -> agentMessageKey(index, message) }) { _, message ->
-                        if (message.role == "tool") {
-                            AgentToolStatusCard(message)
-                        } else {
-                            AgentMessageRow(message)
-                        }
-                    }
-
-                    if (streamingText.isNotBlank()) {
-                        item { AgentStreamingBubble(streamingText) }
-                    } else if (running) {
-                        item { AgentThinkingIndicator() }
-                    }
+                    Text(
+                        text = error.orEmpty(),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
+                    )
                 }
             }
-        }
 
-        AnimatedVisibility(
-            visible = error != null,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = error.orEmpty(),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
+            if (pending != null) {
+                AgentApprovalCard(
+                    pending = pending,
+                    onApprove = { MaodouAgentService.approvePending(context) },
+                    onReject = { MaodouAgentService.rejectPending(context) }
                 )
             }
-        }
 
-        if (pending != null) {
-            AgentApprovalCard(
-                pending = pending,
-                onApprove = { MaodouAgentService.approvePending(context) },
-                onReject = { MaodouAgentService.rejectPending(context) }
+            AgentInputBar(
+                running = running,
+                hasPending = pending != null,
+                onSend = { MaodouAgentService.send(context, it) }, onStop = { MaodouAgentService.cancelTurn() },
             )
         }
-
-        AgentInputBar(
-            running = running,
-            hasPending = pending != null,
-            onSend = { MaodouAgentService.send(context, it) }, onStop = { MaodouAgentService.cancelTurn() },
-        )
     }
 }
