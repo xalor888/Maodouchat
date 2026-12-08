@@ -14,6 +14,7 @@ import com.maodouchat.core.model.AiTaskReminderWorkNaming
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.local.entity.ChatEntity
 import com.maodouchat.data.local.entity.ChatLockEntity
+import com.maodouchat.data.repository.AiTaskRepository
 import com.maodouchat.domain.messaging.AgentResolvedTime
 import com.maodouchat.domain.messaging.InboxExtractItem
 import com.maodouchat.domain.messaging.InboxExtractKind
@@ -21,7 +22,9 @@ import com.maodouchat.messaging.v2.MessagingV2Outbox
 import com.maodouchat.network.TokenManager
 import com.maodouchat.security.DefaultSecretConversationController
 import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
@@ -164,6 +167,10 @@ class MaodouInboxBuildTaskTest {
         assertFalse(built)
         assertFalse(extract.key in MaodouInboxExtract.built.value)
         assertTrue(database.aiTaskDao().listRecent(10).isEmpty())
+        assertEquals(
+            MaodouInboxExtract.BuildFailure.GATE_DENIED,
+            MaodouInboxExtract.buildErrors.value[extract.key],
+        )
     }
 
     /**
@@ -190,5 +197,44 @@ class MaodouInboxBuildTaskTest {
             .getWorkInfosForUniqueWork(AiTaskReminderWorkNaming.taskWorkName(rows.single().id))
             .get()
         assertEquals(1, infos.size)
+    }
+
+    /** 落库异常也要变成可展示的失败，而不是按钮默默复位。 */
+    @Test
+    fun `write failure is surfaced and leaves no row`() = runTest {
+        database.chatDao().insertChats(listOf(ChatEntity(id = "c1", participantIds = "u1,u2")))
+        mockkConstructor(AiTaskRepository::class)
+        coEvery { anyConstructed<AiTaskRepository>().saveTasks(any()) } throws
+            IllegalStateException("disk full")
+        val extract = item()
+
+        val built = MaodouInboxExtract.persistTask(context, ports, extract)
+
+        assertFalse(built)
+        assertEquals(
+            MaodouInboxExtract.BuildFailure.WRITE_FAILED,
+            MaodouInboxExtract.buildErrors.value[extract.key],
+        )
+        assertFalse(extract.key in MaodouInboxExtract.built.value)
+        assertTrue(database.aiTaskDao().listRecent(10).isEmpty())
+    }
+
+    /** 收起面板（或重试）时把失败提示清掉，下次打开是干净状态。 */
+    @Test
+    fun `closing the inbox clears build failures`() = runTest {
+        database.chatDao().insertChats(listOf(ChatEntity(id = "c-locked", participantIds = "u1,u2")))
+        database.chatLockDao().upsert(
+            ChatLockEntity(chatId = "c-locked", pinHash = "pbkdf2\$1\$salt\$hash", salt = "salt")
+        )
+        val extract = item(
+            key = "commitment|c-locked|明天下午3点前发我|明天下午3点",
+            chatId = "c-locked",
+        )
+        MaodouInboxExtract.persistTask(context, ports, extract)
+        assertTrue(MaodouInboxExtract.buildErrors.value.isNotEmpty())
+
+        MaodouInboxExtract.close()
+
+        assertTrue(MaodouInboxExtract.buildErrors.value.isEmpty())
     }
 }

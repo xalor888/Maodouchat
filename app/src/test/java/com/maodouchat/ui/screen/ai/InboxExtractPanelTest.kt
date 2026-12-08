@@ -59,6 +59,7 @@ class InboxExtractPanelTest {
         handled: Set<String> = emptySet(),
         built: Set<String> = emptySet(),
         building: Set<String> = emptySet(),
+        buildErrors: Map<String, MaodouInboxExtract.BuildFailure> = emptyMap(),
         onClose: () -> Unit = {},
         onRetry: () -> Unit = {},
         onToggle: (String) -> Unit = {},
@@ -73,6 +74,7 @@ class InboxExtractPanelTest {
                 handled = handled,
                 built = built,
                 building = building,
+                buildErrors = buildErrors,
                 onSelectTab = {},
                 onClose = onClose,
                 onRetryDigest = {},
@@ -277,5 +279,47 @@ class InboxExtractPanelTest {
 
         compose.onNodeWithText("Task created").assertIsDisplayed()
         compose.onNodeWithText("Create task").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rUS-w411dp-h1200dp")
+    fun gateDeniedBuildExplainsItselfAndKeepsTheAction() {
+        val items = listOf(
+            item("c1", InboxExtractKind.COMMITMENT, "明天下午3点前发我", "明天下午3点"),
+        )
+        panel(
+            MaodouInboxExtract.State.Ready(
+                items = items,
+                totalUnread = 1,
+                includedMessages = 1,
+                truncated = false,
+            ),
+            buildErrors = mapOf("c1" to MaodouInboxExtract.BuildFailure.GATE_DENIED),
+        )
+
+        compose
+            .onNodeWithText("This chat is secret or locked, so no task was created.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("Create task").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rUS-w411dp-h1200dp")
+    fun writeFailureHasItsOwnCopy() {
+        val items = listOf(
+            item("c1", InboxExtractKind.COMMITMENT, "明天下午3点前发我", "明天下午3点"),
+        )
+        panel(
+            MaodouInboxExtract.State.Ready(
+                items = items,
+                totalUnread = 1,
+                includedMessages = 1,
+                truncated = false,
+            ),
+            buildErrors = mapOf("c1" to MaodouInboxExtract.BuildFailure.WRITE_FAILED),
+        )
+
+        compose.onNodeWithText("Could not save the task. Try again.").assertIsDisplayed()
+        compose.onNodeWithText("Create task").assertIsDisplayed()
     }
 }

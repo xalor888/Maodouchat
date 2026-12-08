@@ -53,6 +53,7 @@ internal fun AgentContentPane(
                 built = MaodouInboxExtract.built.value,
                 building = MaodouInboxExtract.building.value,
                 onBuildTask = { MaodouInboxExtract.buildTask(context, it) },
+                buildErrors = MaodouInboxExtract.buildErrors.value,
             )
             return@Box
         }

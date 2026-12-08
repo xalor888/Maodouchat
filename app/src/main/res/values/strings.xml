@@ -1885,6 +1885,8 @@
     <string name="ai_inbox_extract_local_note">勾选只在本机标记，不会改动聊天状态。</string>
     <string name="ai_inbox_extract_build_task">建待办</string>
     <string name="ai_inbox_extract_built_task">已建待办</string>
+    <string name="ai_inbox_extract_build_gate_denied">该会话是密聊或已锁定，未创建待办。</string>
+    <string name="ai_inbox_extract_build_failed">保存待办失败，请重试。</string>
     <string name="agent_approval_title">需要你批准</string>
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>

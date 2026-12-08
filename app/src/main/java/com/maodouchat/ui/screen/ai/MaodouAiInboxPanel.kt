@@ -46,6 +46,7 @@ internal fun AiInboxPanel(
     built: Set<String> = emptySet(),
     building: Set<String> = emptySet(),
     onBuildTask: (InboxExtractItem) -> Unit = {},
+    buildErrors: Map<String, MaodouInboxExtract.BuildFailure> = emptyMap(),
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -120,6 +121,7 @@ internal fun AiInboxPanel(
                     built = built,
                     building = building,
                     onBuildTask = onBuildTask,
+                    buildErrors = buildErrors,
                 )
             }
         }

@@ -13,6 +13,7 @@ import com.maodouchat.domain.messaging.AgentInboxTaskIdPolicy
 import com.maodouchat.domain.messaging.InboxExtractItem
 import com.maodouchat.domain.messaging.InboxExtractParse
 import com.maodouchat.domain.messaging.InboxExtractSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -53,6 +54,9 @@ object MaodouInboxExtract {
 
     val state = mutableStateOf<State>(State.Idle)
 
+    /** 建待办失败的原因：门禁拒绝与落库异常分开，UI 各给一句能看懂的话。 */
+    enum class BuildFailure { GATE_DENIED, WRITE_FAILED }
+
     /** 已勾掉的事项 key；进程重建后由 [restoreHandled] 从本地偏好恢复。 */
     val handled = mutableStateOf<Set<String>>(emptySet())
 
@@ -61,6 +65,12 @@ object MaodouInboxExtract {
 
     /** 正在落库的事项 key，防连点重复建任务。 */
     val building = mutableStateOf<Set<String>>(emptySet())
+
+    /**
+     * 每个 key 最近一次建待办失败的原因；成功后清掉，重试/收起面板时整体清空。
+     * 键是 item.key 而不是「全局最后一个」——清单里可以有多条同时失败。
+     */
+    val buildErrors = mutableStateOf<Map<String, BuildFailure>>(emptyMap())
 
     private var job: Job? = null
     private var generation = 0
@@ -72,6 +82,7 @@ object MaodouInboxExtract {
     }
 
     fun retry(context: Context) {
+        buildErrors.value = emptyMap()
         generate(context)
     }
 
@@ -80,6 +91,7 @@ object MaodouInboxExtract {
         job?.cancel()
         job = null
         state.value = State.Idle
+        buildErrors.value = emptyMap()
     }
 
     fun toggleHandled(context: Context, key: String) {
@@ -101,6 +113,7 @@ object MaodouInboxExtract {
     fun clearBuilt() {
         built.value = emptySet()
         building.value = emptySet()
+        buildErrors.value = emptyMap()
     }
 
     /**
@@ -132,7 +145,10 @@ object MaodouInboxExtract {
     ): Boolean {
         if (item.key in built.value) return true
         val taskId = AgentInboxTaskIdPolicy.taskId(item.key) ?: return false
-        if (AgentMessagingReadGates.denySecretOrLockedChat(ports, item.chatId) != null) return false
+        if (AgentMessagingReadGates.denySecretOrLockedChat(ports, item.chatId) != null) {
+            buildErrors.value = buildErrors.value + (item.key to BuildFailure.GATE_DENIED)
+            return false
+        }
         val now = System.currentTimeMillis()
         val task = AiTaskEntity(
             id = taskId,
@@ -146,7 +162,15 @@ object MaodouInboxExtract {
             createdAt = now,
             updatedAt = now,
         )
-        AiTaskRepository(ports.database.aiTaskDao(), context.applicationContext).saveTasks(listOf(task))
+        try {
+            AiTaskRepository(ports.database.aiTaskDao(), context.applicationContext).saveTasks(listOf(task))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            buildErrors.value = buildErrors.value + (item.key to BuildFailure.WRITE_FAILED)
+            return false
+        }
+        if (item.key in buildErrors.value) buildErrors.value = buildErrors.value - item.key
         built.value = built.value + item.key
         return true
     }

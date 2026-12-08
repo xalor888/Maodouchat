@@ -56,6 +56,7 @@ internal fun InboxExtractSection(
     built: Set<String> = emptySet(),
     building: Set<String> = emptySet(),
     onBuildTask: (InboxExtractItem) -> Unit = {},
+    buildErrors: Map<String, MaodouInboxExtract.BuildFailure> = emptyMap(),
 ) {
     when (state) {
         MaodouInboxExtract.State.Idle -> Unit
@@ -125,6 +126,7 @@ internal fun InboxExtractSection(
             built = built,
             building = building,
             onBuildTask = onBuildTask,
+            buildErrors = buildErrors,
         )
     }
 }
@@ -155,6 +157,7 @@ private fun ReadyExtract(
     built: Set<String>,
     building: Set<String>,
     onBuildTask: (InboxExtractItem) -> Unit,
+    buildErrors: Map<String, MaodouInboxExtract.BuildFailure>,
 ) {
     val groups = InboxExtractKind.values()
         .map { kind -> kind to state.items.filter { it.kind == kind } }
@@ -202,6 +205,7 @@ private fun ReadyExtract(
                     handled = item.key in handled,
                     built = item.key in built,
                     building = item.key in building,
+                    buildFailure = buildErrors[item.key],
                     onToggle = onToggle,
                     onOpenChat = onOpenChat,
                     onBuildTask = onBuildTask,
@@ -245,6 +249,7 @@ private fun ExtractItemRow(
     handled: Boolean,
     built: Boolean,
     building: Boolean,
+    buildFailure: MaodouInboxExtract.BuildFailure?,
     onToggle: (String) -> Unit,
     onOpenChat: (String) -> Unit,
     onBuildTask: (InboxExtractItem) -> Unit,
@@ -339,6 +344,20 @@ private fun ExtractItemRow(
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
+                }
+                if (buildFailure != null) {
+                    Text(
+                        text = stringResource(
+                            when (buildFailure) {
+                                MaodouInboxExtract.BuildFailure.GATE_DENIED ->
+                                    R.string.ai_inbox_extract_build_gate_denied
+                                MaodouInboxExtract.BuildFailure.WRITE_FAILED ->
+                                    R.string.ai_inbox_extract_build_failed
+                            }
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
             IconButton(onClick = { onOpenChat(item.chatId) }) {
