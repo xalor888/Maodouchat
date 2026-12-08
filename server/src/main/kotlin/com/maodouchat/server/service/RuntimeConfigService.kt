@@ -2,14 +2,20 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.config.AdminAccess
 import com.maodouchat.server.db.SystemSettings
+import com.maodouchat.server.db.serverTransaction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import org.jetbrains.exposed.sql.upsert
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Runtime toggles stored in [SystemSettings], with env defaults from [ServerConfig].
@@ -17,8 +23,20 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object RuntimeConfigService {
     private const val CACHE_TTL_MS = 5_000L
-    private val cache = ConcurrentHashMap<String, String>()
+    private const val REFRESH_RETRY_MS = 1_000L
+
+    /**
+     * 配置快照在发布时整表替换，读者只做一次 [AtomicReference.get]，不会看到
+     * `clear()` + `putAll()` 之间的半成品。之前用 ConcurrentHashMap 原地清空/填充，
+     * `all()` 的 `putAll(cache)` 在并发刷新时可能读到空表或部分表；改成不可变快照后
+     * 既没有迭代弱一致问题，也不需要在读路径加锁。
+     */
+    private val cache = AtomicReference<Map<String, String>>(emptyMap())
     private val loadedAt = AtomicLong(0L)
+    private val lastRefreshAttemptAt = AtomicLong(0L)
+    private val refreshInFlight = AtomicBoolean(false)
+    private val localWriteGeneration = AtomicLong(0L)
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     const val KEY_ALLOW_REGISTRATION = "allow_registration"
     const val KEY_MAINTENANCE_MODE = "maintenance_mode"
@@ -157,15 +175,15 @@ object RuntimeConfigService {
     fun defaults(): Map<String, String> = defaultValues
 
     fun all(): Map<String, String> {
-        refreshIfStale()
+        scheduleRefreshIfStale()
         val base = defaults().toMutableMap()
-        base.putAll(cache)
+        base.putAll(cache.get())
         return base
     }
 
     fun get(key: String): String {
-        refreshIfStale()
-        return cache[key] ?: defaults()[key].orEmpty()
+        scheduleRefreshIfStale()
+        return cache.get()[key] ?: defaults()[key].orEmpty()
     }
 
     fun getBoolean(key: String, default: Boolean = false): Boolean {
@@ -209,8 +227,7 @@ object RuntimeConfigService {
                 writeSettingInTx(key, cleaned.take(4_000), actorId, now)
             }
         }
-        values.forEach { (key, cleaned) -> cache[key] = cleaned.take(4_000) }
-        loadedAt.set(now)
+        publishLocal(values.mapValues { (_, cleaned) -> cleaned.take(4_000) })
     }
 
     fun set(key: String, value: String, actorId: String?): Boolean {
@@ -221,8 +238,7 @@ object RuntimeConfigService {
         transaction {
             writeSettingInTx(key, cleaned, actorId, now)
         }
-        cache[key] = cleaned
-        loadedAt.set(now)
+        publishLocal(mapOf(key to cleaned))
         return true
     }
 
@@ -288,35 +304,87 @@ object RuntimeConfigService {
                     writeSettingInTx(key, cleaned, actorId, now)
                 }
             }
-            valid.forEach { (key, cleaned) -> cache[key] = cleaned }
-            loadedAt.set(now)
+            publishLocal(valid)
         }
         return all()
     }
 
     fun invalidate() {
         loadedAt.set(0L)
-        cache.clear()
-    }
-
-    private fun refreshIfStale() {
-        val now = System.currentTimeMillis()
-        if (now - loadedAt.get() < CACHE_TTL_MS && cache.isNotEmpty()) return
-        synchronized(this) {
-            if (now - loadedAt.get() < CACHE_TTL_MS && cache.isNotEmpty()) return
-            val rows = try {
-                transaction {
+        localWriteGeneration.incrementAndGet()
+        cache.set(emptyMap())
+        // 显式失效是控制面 API（测试/运维手动刷新），不在请求热路径上；这里同步回读一次，
+        // 保证 invalidate() 返回后调用方立刻看到数据库里的新值。请求路径仍只走
+        // scheduleRefreshIfStale() 的后台单飞，不会在 Netty 事件循环上做这个查询。
+        if (refreshInFlight.compareAndSet(false, true)) {
+            try {
+                val rows = transaction {
                     SystemSettings.selectAll().associate {
                         it[SystemSettings.key] to it[SystemSettings.value]
                     }
                 }
-            } catch (e: Exception) {
-                // DB 瞬时故障不推进 loadedAt、不清旧缓存，下一轮 TTL 仍会重试。
-                return
+                cache.set(rows)
+                loadedAt.set(System.currentTimeMillis())
+            } catch (_: Exception) {
+                // 保持空快照，下一次 get 会按 TTL/重试节流重新调度。
+            } finally {
+                refreshInFlight.set(false)
             }
-            cache.clear()
-            cache.putAll(rows)
-            loadedAt.set(System.currentTimeMillis())
+        }
+    }
+
+    /**
+     * 冷启动/配置变更后的主动预热点：调用线程只负责安排后台刷新，不做任何 DB 查询。
+     * 生产入口在 migration 完成后调用一次；测试/进程内首次 [get] 也会触发。
+     */
+    fun ensureStarted() {
+        scheduleRefreshIfStale()
+    }
+
+    private fun publishLocal(values: Map<String, String>) {
+        localWriteGeneration.incrementAndGet()
+        while (true) {
+            val current = cache.get()
+            if (cache.compareAndSet(current, current + values)) break
+        }
+        loadedAt.set(System.currentTimeMillis())
+    }
+
+    /**
+     * 单飞刷新：同一时刻最多一个后台协程读 SystemSettings。调用方（Ktor 事件循环）
+     * 在刷新进行中直接读旧快照；最坏情况读到 TTL 内的旧值，绝不等待 Hikari 连接。
+     *
+     * 这里刻意不再持有 `synchronized(this)`：旧实现持锁线程卡在
+     * `SystemSettings.selectAll()` 的连接等待上时，其余事件循环线程会在监视器上排队，
+     * 形成「池满 → 配置刷新等待连接 → 全部事件循环阻塞」的雪崩。
+     */
+    private fun scheduleRefreshIfStale() {
+        val now = System.currentTimeMillis()
+        if (now - loadedAt.get() < CACHE_TTL_MS) return
+        if (!refreshInFlight.compareAndSet(false, true)) return
+        if (now - lastRefreshAttemptAt.get() < REFRESH_RETRY_MS) {
+            refreshInFlight.set(false)
+            return
+        }
+        lastRefreshAttemptAt.set(now)
+        val generation = localWriteGeneration.get()
+        refreshScope.launch {
+            try {
+                val rows = serverTransaction {
+                    SystemSettings.selectAll().associate {
+                        it[SystemSettings.key] to it[SystemSettings.value]
+                    }
+                }
+                // 刷新期间如果管理员刚 set/setMany，本地写比这次 DB 读更新，不能回盖。
+                if (localWriteGeneration.get() == generation) {
+                    cache.set(rows)
+                    loadedAt.set(System.currentTimeMillis())
+                }
+            } catch (_: Exception) {
+                // DB 瞬时故障保留旧快照；loadedAt 不推进，REFRESH_RETRY_MS 后重试。
+            } finally {
+                refreshInFlight.set(false)
+            }
         }
     }
 }
