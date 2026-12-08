@@ -112,6 +112,9 @@ class PostgresRestoreUpgradeTest {
             ChatsInsert.probe()
             val usersBefore = transaction { Users.selectAll().count() }
             assertTrue(usersBefore >= 13, "旧库应当有种子用户，实际 $usersBefore")
+            // 备份前抓内容指纹：行数一致但内容错位/丢字段的「假恢复」必须被抓出来。
+            val usersHashBefore = tableContentHash("users")
+            val chatsHashBefore = tableContentHash("chats")
 
             // ② 备份：与生产 backup-production.sh 完全相同的参数。
             runTool(
@@ -136,6 +139,19 @@ class PostgresRestoreUpgradeTest {
             // ④ 关键一步：在**恢复出来的副本**上跑完整迁移链，它必须能从 v3 升到最新。
             val scratch = Database.connect(jdbcFor(base, scratchDb), driver = "org.postgresql.Driver")
             opened += scratch
+
+            // ④.0 恢复出来的副本在升级前必须与源库逐字节同内容（行数与整表哈希）。
+            assertEquals(
+                usersHashBefore,
+                tableContentHash("users"),
+                "恢复库 users 内容与源库不一致（行数相同也可能是错位/截断）",
+            )
+            assertEquals(
+                chatsHashBefore,
+                tableContentHash("chats"),
+                "恢复库 chats 内容与源库不一致",
+            )
+
             assertEquals(
                 DatabaseMigrations.all.map { it.version }.filter { it > 3 },
                 runDatabaseMigrations(),
@@ -147,6 +163,11 @@ class PostgresRestoreUpgradeTest {
             val usersAfter = transaction { Users.selectAll().count() }
             assertEquals(usersBefore, usersAfter, "升级前后用户行数必须一致")
             assertEquals(1, transaction { Chats.selectAll().where { Chats.id eq "ru_probe_chat" }.count() })
+            assertEquals(
+                usersHashBefore,
+                tableContentHash("users"),
+                "升级改写了 users 内容（v4-v8 不应触碰用户表）",
+            )
         } finally {
             opened.forEach { runCatching { TransactionManager.closeAndUnregister(it) } }
             runCatching { admin("DROP DATABASE IF EXISTS \"$srcDb\"") }
@@ -162,5 +183,15 @@ class PostgresRestoreUpgradeTest {
                 it[id] = "ru_probe_chat"
             }
         }
+    }
+
+    /** 与行序无关的整表内容指纹，用来区分「行数相同」和「内容相同」。 */
+    private fun tableContentHash(table: String): String = transaction {
+        TransactionManager.current().exec(
+            "SELECT md5(COALESCE(string_agg(t::text, '|' ORDER BY t::text), '')) FROM $table t",
+        ) { rs ->
+            rs.next()
+            rs.getString(1) ?: ""
+        } ?: ""
     }
 }
