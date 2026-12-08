@@ -2,7 +2,8 @@
 // 73nd block). Test-only, zero production changes. The oracle is
 // hand-written: blank check over the probed 28-unit Kotlin
 // whitespace set, plain string building with the exact templates
-// read from the production file. taskLine is a tab join with completed= and due= (dueText.orEmpty(): null renders empty, a blank dueText keeps its space).
+// read from the production file. taskLine is a tab join with completed=, due= and
+// dueResolved= (dueText.orEmpty(): null renders empty, a blank dueText keeps its space).
 package com.maodouchat.domain.messaging
 
 import kotlin.random.Random
@@ -229,10 +230,11 @@ private fun taskLineOracle(
     chatId: String,
     title: String,
     isCompleted: Boolean,
-    dueText: String?
+    dueText: String?,
+    dueResolved: Boolean
 ): String =
     id + "\t" + chatId + "\t" + title + "\tcompleted=" + isCompleted +
-        "\tdue=" + (dueText ?: "")
+        "\tdue=" + (dueText ?: "") + "\tdueResolved=" + dueResolved
 
 private fun genTaskField(rnd: Random): String =
     when (rnd.nextInt(8)) {
@@ -265,9 +267,10 @@ private fun genTaskDue(rnd: Random): String? =
             val title = genTaskField(rnd)
             val done = rnd.nextBoolean()
             val due = genTaskDue(rnd)
+            val resolved = rnd.nextBoolean()
             assertEquals(
-                taskLineOracle(id, chatId, title, done, due),
-                AgentTaskLinePolicy.taskLine(id, chatId, title, done, due)
+                taskLineOracle(id, chatId, title, done, due, resolved),
+                AgentTaskLinePolicy.taskLine(id, chatId, title, done, due, resolved)
             )
         }
     }
@@ -287,36 +290,37 @@ private fun genTaskDue(rnd: Random): String? =
                 2 -> " "
                 else -> genTaskField(rnd)
             }
+            val resolved = rnd.nextBoolean()
             assertEquals(
-                taskLineOracle(id, chatId, title, done, due),
-                AgentTaskLinePolicy.taskLine(id, chatId, title, done, due)
+                taskLineOracle(id, chatId, title, done, due, resolved),
+                AgentTaskLinePolicy.taskLine(id, chatId, title, done, due, resolved)
             )
         }
     }
     @Test
     fun pinnedEdgeCases() {
         assertEquals(
-            "t1\tc1\t买牛奶\tcompleted=false\tdue=明天 9 点",
-            AgentTaskLinePolicy.taskLine("t1", "c1", "买牛奶", false, "明天 9 点")
+            "t1\tc1\t买牛奶\tcompleted=false\tdue=明天 9 点\tdueResolved=true",
+            AgentTaskLinePolicy.taskLine("t1", "c1", "买牛奶", false, "明天 9 点", true)
         )
         assertEquals(
-            "t2\t\t开会\tcompleted=true\tdue=",
-            AgentTaskLinePolicy.taskLine("t2", "", "开会", true, null)
+            "t2\t\t开会\tcompleted=true\tdue=\tdueResolved=false",
+            AgentTaskLinePolicy.taskLine("t2", "", "开会", true, null, false)
         )
         // Empty fields keep their tabs: three empty ids is three tabs.
         assertEquals(
-            "\t\t\tcompleted=false\tdue=",
-            AgentTaskLinePolicy.taskLine("", "", "", false, "")
+            "\t\t\tcompleted=false\tdue=\tdueResolved=false",
+            AgentTaskLinePolicy.taskLine("", "", "", false, "", false)
         )
         // A blank dueText renders its space, not empty (orEmpty, no trim).
         assertEquals(
-            "t1\tc1\tx\tcompleted=false\tdue= ",
-            AgentTaskLinePolicy.taskLine("t1", "c1", "x", false, " ")
+            "t1\tc1\tx\tcompleted=false\tdue= \tdueResolved=false",
+            AgentTaskLinePolicy.taskLine("t1", "c1", "x", false, " ", false)
         )
         // Tabs and newlines inside fields are preserved by the tab join.
         assertEquals(
-            "t1\tc1\tx\ty\tcompleted=true\tdue=a\nb",
-            AgentTaskLinePolicy.taskLine("t1", "c1", "x\ty", true, "a\nb")
+            "t1\tc1\tx\ty\tcompleted=true\tdue=a\nb\tdueResolved=false",
+            AgentTaskLinePolicy.taskLine("t1", "c1", "x\ty", true, "a\nb", false)
         )
     }
 }

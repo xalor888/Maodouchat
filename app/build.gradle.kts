@@ -423,6 +423,8 @@ dependencies {
     // 若日后真的遇到网络问题，把这两行连同 testOptions 一起注掉即可恢复原状。
     testImplementation("org.robolectric:robolectric:4.11.1")
     testImplementation("androidx.test:core-ktx:1.5.0")
+    // 提醒链路单测：Robolectric 下用 WorkManagerTestInitHelper 断言入队与 initialDelay。
+    testImplementation("androidx.work:work-testing:2.9.1")
     // G181b：Compose UI 测试跑在 JVM 上需要的两件（此前只有 androidTest 有）
     testImplementation(platform("androidx.compose:compose-bom:2026.05.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
