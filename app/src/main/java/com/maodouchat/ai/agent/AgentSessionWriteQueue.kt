@@ -50,7 +50,11 @@ internal class AgentSessionWriteQueue(
             done.complete(Unit)
             return done
         }
-        ensureLoop()
+        if (!ensureLoop()) {
+            // 没有可用的落盘 scope：本进程无法写盘，直接完成以免调用方永远等待。
+            pending.decrementAndGet()
+            done.complete(Unit)
+        }
         return done
     }
 
@@ -72,10 +76,10 @@ internal class AgentSessionWriteQueue(
         }
     }
 
-    private fun ensureLoop() {
+    private fun ensureLoop(): Boolean {
         synchronized(lock) {
-            if (loopJob?.isActive == true) return
-            val scope = scopeProvider() ?: return
+            if (loopJob?.isActive == true) return true
+            val scope = scopeProvider() ?: return false
             loopJob = scope.launch {
                 for (write in queue) {
                     runCatching {
@@ -89,6 +93,7 @@ internal class AgentSessionWriteQueue(
                     write.done.complete(Unit)
                 }
             }
+            return true
         }
     }
 }
