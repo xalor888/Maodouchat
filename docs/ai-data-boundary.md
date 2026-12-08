@@ -314,3 +314,63 @@ AiEmotionReply）；接线后两条全绿。
 `buildErrors` 是 `Map<item.key, BuildFailure>`（同一清单可多条同时失败），在该条目下方以
 `labelMedium` + `colorScheme.error` 展示，按钮保持可点；`close()` / `retry()` / 进程内
 复位时清空。门禁口径未改——拒绝是正确的，缺的只是反馈。
+
+## 14. 第 20 轮：提醒生命周期（打开待办页不再取消未来提醒）
+
+（第 19 轮已占用 §13 编号，本节顺延为 §14。）
+
+### 14.1 四个概念的关系
+
+| 概念 | 存放位置 | 生命周期 |
+| --- | --- | --- |
+| 托盘通知 | `NotificationManager`，`AI_TASK_TAG` + group `ai_tasks_{chatId}` | 提醒触发时由 `ReminderNotificationService.showAiTaskReminder` 弹出；用户打开待办页/会话、点通知、清空提醒时移除 |
+| WorkManager 作业 | 唯一作业名 `AiTaskReminderWorkNaming.taskWorkName(taskId)` | `dueAt` 决定 initialDelay；成功后自然结束，失败按指数退避重试（15 分钟起） |
+| `remindedAt` | `ai_tasks.remindedAt` | Worker 成功展示通知后写库；非空表示「这条已经发过」，以后不再排提醒 |
+| 6h 对账 | `UNIQUE_PERIODIC_WORK` + 按需 `UNIQUE_RECONCILE_WORK` | 每 6 小时把 `isCompleted = 0 && dueAt != null && remindedAt == null` 的任务重新入队（`getPendingReminders`），冷启动 `ensureScheduled` 也会触发一次 |
+
+队列筛选条件（`AiTaskReminderSchedulePolicy.shouldSchedule`）只放行
+「未完成、未提醒、`dueAt != null`、提醒开关打开」四者同时成立的任务；任何一项不满足都会走
+取消分支。因此 `remindedAt` 与 `isCompleted` 是任务「已经没有未来提醒」的两个终态。
+
+### 14.2 打开待办页会取消未来提醒（已修）
+
+缺陷链：`AiTasksScreen` 的 `LaunchedEffect(Unit)` 除了清托盘，还调用
+`AiTaskReminderCleanup.cancelForChatAsync`；后者取 `getIdsByChatId(chatId)` 的**全部**任务 id
+逐个 `cancelTask`，而 `cancelTask` 会 `WorkManager.cancelUniqueWork(taskWorkName)`——包括
+`dueAt` 还在未来、`remindedAt == null`、从未发过提醒的任务。
+
+影响面：用户只是打开「AI 待办」页看一眼（包括从提醒通知点进来），该会话所有未来提醒的
+作业都被撤销；要等下一次 6 小时对账或下次冷启动才会重排，期间到点的提醒延迟最多 6 小时
+甚至不响。
+
+修法：
+
+| 项 | 实现 |
+| --- | --- |
+| 托盘与作业分开 | `AiTaskReminderCleanup.cancelForChatAsync(context, chatId)` 先整会话清托盘，再只回收「已结算」任务的作业，两条路径不再共用一个全量 id 列表 |
+| 已结算口径 | 新增 `AiTaskDao.getSettledIdsByChatId`：`remindedAt IS NOT NULL OR isCompleted = 1`。未提醒且未完成的任务（含已到期但还没成功发出的）不进集合 |
+| 未到期任务 | 一律不取消：它们是用户的未来提醒。已到期但 `remindedAt == null` 的也保留——马上就会触发，失败由 Worker 自己的退避重排负责，不需要「看一眼列表」替它取消 |
+| 打开页面 | `AiTasksScreen` 只调 `cancelForChatAsync` 这一条清理路径；页面本身不再直接取消任何作业 |
+| 降级 | App 单例/仓库暂时不可用时 `daoProvider` 返回 null，跳过作业回收但仍清托盘，不抛 NPE |
+
+守卫测试（`app/src/test/java/com/maodouchat/ai/AiTaskReminderCleanupTest.kt`）：
+
+- `future reminder survives opening the tasks page`：`dueAt = now + 2h` 的任务，打开页面后仍 ENQUEUED（修复前此条红）；
+- `already reminded task is cleaned up on opening the tasks page`：`remindedAt != null` → 作业取消、托盘清空；
+- `completed task is cleaned up on opening the tasks page`：`isCompleted = true` → 作业取消、托盘清空；
+- `port sequence is ids then cancel each then tray` / `missing repository degrades to tray cleanup without cancelling work` / `unavailable app instance does not throw and still clears the tray`：可注入端口断言调用序列与降级行为；
+- `explicit setCompleted/delete/cancelAll still cancels the queued reminder`：显式取消路径行为不变。
+
+### 14.3 显式取消路径（刻意保持不变）
+
+| 路径 | 行为 |
+| --- | --- |
+| `AiTaskRepository.setCompleted(id, true)` | 写库后 `cancelTask`：取消作业 + 该条托盘；`setCompleted(id, false)` 重新按实体调度 |
+| `AiTaskRepository.delete(id)` | 先 `cancelTask` 再删行 |
+| `AiTaskRepository.deleteByChatId` / `deleteCompletedByChatId` | 逐 id `cancelTask` 后删行（后者只取消已完成项） |
+| `AiTaskReminderScheduler.cancelAll` | 取消 `TAG_ALL`、周期对账、按需对账、全部托盘（设置页关闭提醒时使用） |
+
+这些是「用户明确要求取消」的路径，和「打开页面看一眼」语义不同，本轮未改。
+
+未验证：真机/模拟器系统托盘的实际消失动画与 WorkManager 在 Doze 下的触发时刻不在本轮覆盖；
+本节只覆盖 Room + WorkManager 测试环境与代码路径。
