@@ -271,7 +271,7 @@ class BotCreateOutcomeTest {
         }
 
         val serviceMessageRepo = ServiceMessageRepository()
-        assertTrue(serviceMessageRepo.insert("m1", "c1", botId, "hello", now))
+        assertTrue(runBlocking { serviceMessageRepo.insert("m1", "c1", botId, "hello", now) })
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
         transaction {
@@ -279,7 +279,7 @@ class BotCreateOutcomeTest {
                 it[Users.suspendedUntil] = suspendedUntil
             }
         }
-        assertFalse(serviceMessageRepo.insert("m2", "c1", botId, "blocked", now))
+        assertFalse(runBlocking { serviceMessageRepo.insert("m2", "c1", botId, "blocked", now) })
     }
 
     @Test
@@ -436,7 +436,7 @@ class BotCreateOutcomeTest {
         val repo = PinnedMessageRepository()
         assertEquals(
             PinResult.PINNED,
-            repo.toggle("g1", "m1", botId, actorIsManager = true, requireBotDeliverable = true).result
+            runBlocking { repo.toggle("g1", "m1", botId, actorIsManager = true, requireBotDeliverable = true) }.result
         )
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
@@ -448,11 +448,11 @@ class BotCreateOutcomeTest {
 
         assertEquals(
             PinResult.FORBIDDEN,
-            repo.toggle("g1", "m2", botId, actorIsManager = true, requireBotDeliverable = true).result
+            runBlocking { repo.toggle("g1", "m2", botId, actorIsManager = true, requireBotDeliverable = true) }.result
         )
         assertEquals(
             PinResult.FORBIDDEN,
-            repo.clearAll("g1", botId, actorIsManager = true, requireBotDeliverable = true).result
+            runBlocking { repo.clearAll("g1", botId, actorIsManager = true, requireBotDeliverable = true) }.result
         )
     }
 
@@ -586,17 +586,17 @@ class BotCreateOutcomeTest {
 
         val messageRepo = ServiceMessageRepository()
         val starMessageRepo = StarMessageRepository()
-        assertTrue(messageRepo.insert("m_ok", "c1", botId, "hello", now))
-        assertTrue(messageRepo.insert("m_blocked", "c1", botId, "hello", now))
+        assertTrue(runBlocking { messageRepo.insert("m_ok", "c1", botId, "hello", now) })
+        assertTrue(runBlocking { messageRepo.insert("m_blocked", "c1", botId, "hello", now) })
         transaction {
             insertV2Message("m_ok", "c1", botId, now)
             insertV2Message("m_blocked", "c1", botId, now)
         }
 
-        assertNotNull(messageRepo.editOwn("m_ok", botId, "caption", now + 1L))
-        assertNotNull(messageRepo.setReaction("m_ok", botId, "x"))
-        assertTrue(starMessageRepo.toggleStar(botId, "m_ok", requireBotDeliverable = true) == true)
-        assertNotNull(messageRepo.deleteOwn("m_ok", botId))
+        assertNotNull(runBlocking { messageRepo.editOwn("m_ok", botId, "caption", now + 1L) })
+        assertNotNull(runBlocking { messageRepo.setReaction("m_ok", botId, "x") })
+        assertTrue(runBlocking { starMessageRepo.toggleStar(botId, "m_ok", requireBotDeliverable = true) } == true)
+        assertNotNull(runBlocking { messageRepo.deleteOwn("m_ok", botId) })
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
         transaction {
@@ -605,10 +605,10 @@ class BotCreateOutcomeTest {
             }
         }
 
-        assertNull(messageRepo.editOwn("m_blocked", botId, "blocked", now + 2L))
-        assertNull(messageRepo.setReaction("m_blocked", botId, "y"))
-        assertNull(starMessageRepo.toggleStar(botId, "m_blocked", requireBotDeliverable = true))
-        assertNull(messageRepo.deleteOwn("m_blocked", botId))
+        assertNull(runBlocking { messageRepo.editOwn("m_blocked", botId, "blocked", now + 2L) })
+        assertNull(runBlocking { messageRepo.setReaction("m_blocked", botId, "y") })
+        assertNull(runBlocking { starMessageRepo.toggleStar(botId, "m_blocked", requireBotDeliverable = true) })
+        assertNull(runBlocking { messageRepo.deleteOwn("m_blocked", botId) })
     }
 
     @Test
