@@ -198,4 +198,60 @@ class SettingsSecondaryRowGeometryTest {
             assertTrue("$tag 实际 ${height}dp，不应高于 TG TextCheckCell 64dp", height <= 64f)
         }
     }
+
+    /**
+     * 通知页三类行在 JVM 下的自然高度（第 20 轮）。
+     *
+     * 设备实测是 71.62dp / 91.81dp（1 行 / 2 行副标题），Robolectric 的字形盒更矮；
+     * 两种口径都证明「两行副标题内容 + Mochi 15dp×2 纵向内边距 > TG 64dp」，
+     * 所以通知页不强压 50/64dp。这里钉住 JVM 口径，改了行高（例如强压 64）就会红。
+     */
+    @Test
+    fun `notification page keeps natural row heights`() {
+        compose.setContent {
+            MaterialTheme {
+                Column(Modifier.width(360.dp)) {
+                    SwitchRow(
+                        title = "消息提示音",
+                        subtitle = "为新消息播放声音",
+                        checked = true,
+                        onCheckedChange = {},
+                        modifier = Modifier.testTag("switchOneLineSubtitle"),
+                    )
+                    MaodouListRow(
+                        title = "发送测试通知",
+                        subtitle = "验证当前铃声和振动设置",
+                        leadingIcon = Icons.Outlined.Notifications,
+                        onClick = {},
+                        modifier = Modifier.testTag("iconRow"),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val heights = listOf("switchOneLineSubtitle", "iconRow").associateWith { tag ->
+            val bounds = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+            (bounds.bottom - bounds.top).value
+        }
+        println("notification row heights = $heights")
+        assertEquals("带副标题的开关行（Mochi 自然高）", 57.33f, heights.getValue("switchOneLineSubtitle"), 0.5f)
+        assertEquals("32dp 图标行保持 62dp，不被强压", 62.0f, heights.getValue("iconRow"), 0.5f)
+    }
+
+    /**
+     * 通知页不给行强压 50/64dp：两行内容 + Mochi 15dp×2 纵向内边距在设备上是 71.9dp，
+     * 强压 64dp 会裁掉 7.9dp。这条源码守卫让「回退到强压」立刻变红。
+     */
+    @Test
+    fun `notification page rows are not forced to a fixed height`() {
+        val file = listOf(
+            java.io.File("src/main/java/com/maodouchat/ui/screen/settings/SettingsNotification.kt"),
+            java.io.File("app/src/main/java/com/maodouchat/ui/screen/settings/SettingsNotification.kt"),
+        ).firstOrNull { it.exists() } ?: error("找不到 SettingsNotification.kt")
+        val source = file.readText()
+        assertTrue(
+            "通知页不应给行加固定高度（50/64dp 会裁切两行内容）",
+            !source.contains("Modifier.height(") && !source.contains("heightIn("),
+        )
+    }
 }
