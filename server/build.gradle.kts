@@ -151,8 +151,89 @@ tasks.withType<Test> {
     ).forEach { environment.remove(it) }
 }
 
+// ---------------------------------------------------------------------------
+// 测试分桶：纯逻辑类共用一个 JVM，连库/起 testApplication 的类保持每类一个 JVM。
+//
+// `forkEvery = 1` 的初衷是「Ktor 2.3.7 + H2 + Exposed 在多个 testApplication 同进程下
+// 互相串台」，但这条约束只对**真的连库/起应用**的类成立。*FuzzTest / *PolicyTest /
+// *ParseTest 这类纯函数测试既不开事务也不起 Ktor，各起一个 JVM 只是白付 190 次 JVM 启动
+// （实测每次 ~0.6-1.2s，占 CI 32 分钟里的 2-4 分钟）。
+//
+// 分桶规则（文本口径，和 TestPartitionPolicyTest 完全一致，两边任何一处改动都会红）：
+//   1) 类名以 PURE_TEST_SUFFIXES 之一结尾；
+//   2) 类体里不出现 DB / 应用宿主 / 进程级可变状态的标记。
+// 只要有一条不满足就留在隔离桶——拿不准就隔离，绝不为了省时间放宽隔离。
+// ---------------------------------------------------------------------------
+val pureTestSuffixes = listOf(
+    "FuzzTest", "PolicyTest", "ParseTest", "CodecTest", "NormalizationTest", "ValidatorsTest", "ValidatorTest"
+)
+
+/** 出现在类体里就说明这个类需要独立 JVM（连库 / 起 Ktor / 改进程级状态）。 */
+val isolationMarkers = listOf(
+    "testApplication",
+    "initDatabase",
+    "Database.connect",
+    "serverTransaction",
+    "newSuspendedTransaction",
+    "org.jetbrains.exposed",
+    "TransactionManager",
+    "MaintenanceRunner",
+    "runDatabaseMigrations",
+    "System.setProperty",
+    "System.clearProperty",
+)
+
+val pureTestClassNames: List<String> = run {
+    val testRoot = file("src/test/kotlin")
+    if (!testRoot.isDirectory) return@run emptyList()
+    val classNameChunk = Regex("""^(?=(?:internal |private |open |abstract )*class\s+\w+)""", RegexOption.MULTILINE)
+    val declaration = Regex("""^(?:internal |private |open |abstract )*class\s+(\w+)""", RegexOption.MULTILINE)
+    val packageName = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
+    val names = sortedSetOf<String>()
+    testRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
+        val text = file.readText()
+        if ("@Test" !in text) return@forEach
+        val pkg = packageName.find(text)?.groupValues?.get(1) ?: return@forEach
+        text.split(classNameChunk).forEach { chunk ->
+            val name = declaration.find(chunk)?.groupValues?.get(1) ?: return@forEach
+            if (pureTestSuffixes.none { name.endsWith(it) }) return@forEach
+            if ("@Test" !in chunk) return@forEach
+            if (isolationMarkers.any { it in chunk }) return@forEach
+            names += "$pkg.$name"
+        }
+    }
+    names.toList()
+}
+
+/**
+ * 纯逻辑测试：不连库、不起 testApplication、不改进程级状态 → 可以共用一个 JVM。
+ *
+ * `forkEvery = 0` 只在这一个任务上成立，且这个任务的类集由上面的规则从源码算出来。
+ * **不要**把这个设置挪到 `test` 上——那会让连库的类回到同进程，把 401/空列表的随机红
+ * 重新引回来。
+ */
+tasks.register<Test>("testSharedJvm") {
+    description = "Runs pure-logic server tests in a single shared JVM."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { excludeTags("postgres") }
+    filter {
+        isFailOnNoMatchingTests = true
+        pureTestClassNames.forEach { includeTestsMatching(it) }
+    }
+    forkEvery = 0
+    maxParallelForks = 1
+}
+
 tasks.named<Test>("test") {
     useJUnitPlatform { excludeTags("postgres") }
+    // 纯逻辑类交给 testSharedJvm（同一 JVM 顺序跑）；这里排除的就是那边包含的，
+    // 两边共用 pureTestClassNames，不会出现「两边都跑」或「两边都没跑」。
+    filter {
+        pureTestClassNames.forEach { excludeTestsMatching(it) }
+    }
+    dependsOn(tasks.named("testSharedJvm"))
 }
 
 tasks.register<Test>("postgresIntegrationTest") {

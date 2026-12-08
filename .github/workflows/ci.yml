@@ -20,7 +20,12 @@ jobs:
     name: Server
     # ubuntu-latest 切到 26.04 后 pg_restore 开始失败，先钉回验证过的 24.04。
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # 35 → 45：2026-12-08 的 attempt 1 里 `compileKotlin test` 用 32m22s（绿）跑完，
+    # 紧随其后的浏览器 E2E 撞上 35 分钟取消。同一个 commit 的两次 attempt 编译+测试
+    # 差了 10m56s——runner 波动比固定开销还大。本轮已把 190 个纯逻辑测试类收进共享 JVM
+    # （本机 18m29s → 14m04s，-23.9%），余量核算见 docs/server-test-budget.md。
+    # 这里只提高预算，不放宽断言/隔离（forkEvery、maxParallelForks 均未动）。
+    timeout-minutes: 45
 
     services:
       postgres:
