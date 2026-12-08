@@ -30,28 +30,35 @@
 | developer | `plugins/developer/` | 24 | `Developer*Routes.kt` + `Developer*Parse.kt` + `DeveloperRouting.kt` + `DeveloperApiModels.kt` |
 | group | `plugins/group/` | 27 | `GroupAdmin*Routes.kt` + `GroupInvitation*Routes.kt` + `Group*Routing.kt` + `GroupMutationHttpPolicy.kt` |
 | admin | `plugins/admin/` | 92 | 全部 `Admin*`：`Admin*Routes.kt` + `Admin*Parse.kt` + `AdminRouting.kt` + `AdminManagementRouting.kt` + `AdminSupport.kt` |
+| bot | `plugins/bot/` | 261 | 全部 `Bot*`：`Bot*Routes.kt` + `Bot*Parse.kt` + `Bot*Routing.kt` + bot 域共享 helper |
 
 各域均验证：`compileKotlin` 通过、`ApiRouteSetInvarianceTest` 绿、`ServerArchitectureTest` 绿、
 对应行为测试不变。
 
 ## 剩余与风险
 
-按前缀统计的剩余大域（`ls plugins/*.kt | sed -E 's/^([A-Z][a-z]+).*/\1/' | sort | uniq -c`）：
+按前缀统计的剩余扁平文件（`ls plugins/*.kt | sed -E 's/^([A-Z][a-z]+).*/\1/' | sort | uniq -c`）：
 
-| 域 | 文件数 | 备注 |
-|---|---|---|
-| Bot | 261 | 端点由 `RouteRegistrySplitTest` 的 `BOT_ROUTE_MODULES` 按**扁平文件名**逐条读取并计数（当前 940） |
-| 其余 | … | Secret/Messaging/Moderation 等 |
+| 域/类别 | 文件数 | 备注 |
+|---|---:|---|
+| Secret | 6 | `SecretSurface*`，密聊扩展 |
+| Routing / 组装 | 6 | `Routing.kt` 等跨域注册门面，不按域搬 |
+| Rate | 5 | `RateLimit*` |
+| Moderator | 5 | 审核队列查询/操作 |
+| Messaging | 4 | `MessagingV2*` 装配 |
+| Health | 4 | 健康检查/指标 |
+| 其余 | 45 | User/Report/Realtime/Client/Socket/Server/Serialization 等小簇与共享 helper |
+
+总计 **75 个扁平 `.kt`**，已无 100+ 文件的大域；剩余多为跨域装配文件或本身只有
+2–6 个同前缀文件的小簇，不值得再按域拆目录（会制造单文件目录）。
 
 **前置阻塞已解除**：`RouteRegistrySplitTest.source(name)` 与
 `ConversationRouteServiceBoundaryTest.locate(relative)` 都已改成「先扁平、再递归」查找，
 搬 Bot/Admin（353 个文件）不再需要同步改测试。回退证明：把 `BotCoreRouting.kt` 临时移进子目录后，
 递归版绿、扁平版红（cannot locate）。
 
-**建议顺序**：Admin 92 已于第 15 轮搬完；下一步只剩 Bot 261（Developer/Group 于第 14 轮搬完，
-Signal/Call/Attachment/Public/Poll 更早完成）。按当前每轮约 25–50 个文件的节奏，Bot 约 6–10 轮。
-每个域一条 `git mv` commit，跑 `ApiRouteSetInvarianceTest` + `ServerArchitectureTest` +
-该域行为测试。
+**建议顺序**：Admin 92 于第 15 轮搬完，Bot 261 于第 16 轮一次搬完；剩余 75 个扁平文件
+按需再分小域即可（Secret/Messaging/Moderation 优先，其余可保留扁平）。
 
 ## 与 service 边界的关系
 
@@ -72,3 +79,12 @@ Signal/Call/Attachment/Public/Poll 更早完成）。按当前每轮约 25–50 
 - 守卫：`ApiRouteSetInvarianceTest`（330 条 `/api` 文本集合不变）、`RouteRegistrySplitTest`
   （`ADMIN_ROUTE_MODULES` 递归查找，326 端点计数不变）、`ServerArchitectureTest`、Admin 域行为测试全绿。
 - 剩余仅 Bot 261 个文件。
+
+## 第 16 轮：Bot 落地
+
+- `plugins/Bot*.kt`（261 个）→ `plugins/bot/`，全部 `git mv`，包名与文件内容零改动。
+- 守卫：`ApiRouteSetInvarianceTest`（330 条 `/api` 源码文本集合不变）、
+  `RouteRegistrySplitTest`（`BOT_ROUTE_MODULES` 940 端点计数不变）、
+  `ServerArchitectureTest` 8 例、bot 域行为测试全绿。
+- 搬后 `plugins/` 扁平层只剩 75 个 `.kt`（Secret 6 / Rate 5 / Moderator 5 / Messaging 4 /
+  Health 4 / 跨域装配与共享 helper 51），无大域待搬。
