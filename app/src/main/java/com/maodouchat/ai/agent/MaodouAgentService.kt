@@ -24,6 +24,7 @@ import com.maodouchat.domain.messaging.OpenAiCompatClient
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import com.maodouchat.network.HttpClients
 import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -79,6 +80,25 @@ object MaodouAgentService {
 
     internal var turnScope: () -> CoroutineScope? = defaultTurnScope
 
+    /**
+     * 会话落盘作用域：默认走应用级 IO scope；测试可注入。
+     *
+     * 落盘一律经单个消费者协程串行执行——同一会话的多次快照按
+     * 入队顺序写，后写的一定更新，不会被旧快照反超覆盖。
+     */
+    internal val defaultPersistScope: () -> CoroutineScope? = {
+        runCatching { MaodouchatApp.instance.applicationScope }.getOrNull()
+    }
+    internal var persistScope: () -> CoroutineScope? = defaultPersistScope
+
+    private val writeQueue = AgentSessionWriteQueue(
+        scopeProvider = { persistScope() },
+        writer = { appContext, session -> LocalAiProviderStore.saveSession(appContext, session) },
+        replaceAllWriter = { appContext, allSessions ->
+            LocalAiProviderStore.saveSessions(appContext, allSessions)
+        },
+    )
+
     private val streamingBuffer = AgentStreamingBuffer(
         streamingText = streamingText,
         hasStreaming = hasStreaming,
@@ -104,7 +124,7 @@ object MaodouAgentService {
         )
         sessions.add(session)
         switchSession(context, session.id)
-        persist(context)
+        persistNewSession(context)
     }
 
     fun switchSession(context: Context, id: String) {
@@ -132,7 +152,7 @@ object MaodouAgentService {
         }
         lastUserText = trimmed
         messages.add(AgentChatMessage(role = "user", content = trimmed))
-        persist(context)
+        persistAsync(context)
         runEngine(context, provider, approvedCall = null)
     }
 
@@ -180,7 +200,7 @@ object MaodouAgentService {
                 toolName = pending.call.name
             )
         )
-        persist(context)
+        persistAsync(context)
     }
 
     fun cancelTurn() {
@@ -251,7 +271,7 @@ object MaodouAgentService {
                         messages.add(AgentChatMessage(role = "assistant", content = event.text))
                         streamingBuffer.clear()
                         ballState.value = BallState.IDLE
-                        persist(context)
+                        persistSuspend(context)
                     }
                     is AgentTurnEvent.ToolStarted -> Unit
                     is AgentTurnEvent.ToolFinished -> {
@@ -281,12 +301,58 @@ object MaodouAgentService {
         }
     }
 
-    private fun persist(context: Context) {
-        val id = currentSessionId.value ?: return
+    /**
+     * 同步拍快照（必须在主线程调用），返回带 `messages` 深拷贝的会话值对象；
+     * 之后的磁盘写只认这份快照，不会在写时才读一次可变状态。
+     */
+    private fun snapshotCurrentSession(): AgentSession? {
+        val id = currentSessionId.value ?: return null
         val idx = sessions.indexOfFirst { it.id == id }
-        if (idx < 0) return
-        val title = AgentSessionTitlePolicy.deriveTitle(messages.toList(), sessions[idx].title)
-        sessions[idx] = sessions[idx].copy(title = title, messages = messages.toList())
-        LocalAiProviderStore.saveSessions(context, sessions.toList())
+        if (idx < 0) return null
+        val messagesSnapshot = messages.toList()
+        val title = AgentSessionTitlePolicy.deriveTitle(messagesSnapshot, sessions[idx].title)
+        val updated = sessions[idx].copy(title = title, messages = messagesSnapshot)
+        sessions[idx] = updated
+        return updated
     }
+
+    /** 非阻塞落盘：调用线程只做内存快照与入队，磁盘写由单消费者在 IO 上串行执行。 */
+    internal fun persistAsync(context: Context) {
+        val snapshot = snapshotCurrentSession() ?: return
+        enqueueWrite(context, snapshot)
+    }
+
+    /** 等待落盘完成的版本：回复结束用，保证本轮结果落库后才算收尾。 */
+    internal suspend fun persistSuspend(context: Context) {
+        val snapshot = snapshotCurrentSession() ?: return
+        enqueueWrite(context, snapshot).await()
+    }
+
+    /**
+     * 新会话落盘：先按 `retainRecent` 全量重排一次，把最旧的一条裁掉、
+     * 序号归一——否则增量插入的第一条会被上限裁剪掉、留下一个序号空洞。
+     */
+    internal fun persistNewSession(context: Context) {
+        val snapshot = snapshotCurrentSession() ?: return
+        enqueueWrite(context, snapshot, allSessions = sessions.toList())
+    }
+
+    private fun enqueueWrite(
+        context: Context,
+        session: AgentSession,
+        allSessions: List<AgentSession>? = null,
+    ): CompletableDeferred<Unit> = writeQueue.enqueue(context, session, allSessions)
+
+    /** 测试用：等待当前已入队的落盘全部完成。 */
+    internal suspend fun awaitPendingPersists() = writeQueue.awaitIdle()
+
+    /** 测试用：拍快照并入队，返回本次写入的完成信号（用于在途写入场景）。 */
+    internal fun persistForTest(context: Context): CompletableDeferred<Unit> {
+        val snapshot = snapshotCurrentSession()
+            ?: return CompletableDeferred<Unit>().also { it.complete(Unit) }
+        return enqueueWrite(context, snapshot)
+    }
+
+    /** 测试用：清空落盘队列并复位消费者，避免用例之间互相污染。 */
+    internal fun resetPersistenceForTest() = writeQueue.reset()
 }
