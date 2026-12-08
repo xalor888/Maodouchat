@@ -44,7 +44,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.loadForwardTargets()
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_forward), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     TextButton(
@@ -52,7 +52,7 @@ internal fun ChatDetailMessageManageActions(
             viewModel.toggleStarMessage(message.id)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(if (message.starred) R.string.chat_unstar else R.string.chat_star), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     val canPinMessage = MessagePinPolicy.canPin(
         isGroup = state.chatIsGroup,
@@ -67,7 +67,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.togglePinMessage(message.id)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) {
             Text(
                 stringResource(if (isPinned) R.string.chat_message_unpin else R.string.chat_message_pin),
@@ -82,7 +82,7 @@ internal fun ChatDetailMessageManageActions(
             onMessageToRemind(message)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(R.string.message_reminder_menu), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     if (isOwn && message.status == MessageStatus.FAILED) {
         TextButton(
@@ -90,7 +90,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.retrySendMessage(message.id)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_retry), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     if (ReadReceiptPolicy.canViewReceipts(
@@ -106,7 +106,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.loadReadReceipts(message.id)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_read_details), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     TextButton(
@@ -114,7 +114,7 @@ internal fun ChatDetailMessageManageActions(
             onMessageToInfo(message)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(R.string.chat_message_info), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     if (MessageActionAvailabilityPolicy.canEdit(isOwn, withinEditWindow, message.type)) {
         TextButton(
@@ -123,7 +123,7 @@ internal fun ChatDetailMessageManageActions(
                 onMessageToEdit(message)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_edit), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     if (MessageActionAvailabilityPolicy.canRevoke(isOwn, withinEditWindow, message.type)) {
@@ -146,7 +146,7 @@ internal fun ChatDetailMessageManageActions(
                 onMessageToReport(message)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_report), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
     }
     TextButton(
@@ -154,6 +154,6 @@ internal fun ChatDetailMessageManageActions(
             onMessageToDelete(message)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(R.string.chat_delete), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
 }
