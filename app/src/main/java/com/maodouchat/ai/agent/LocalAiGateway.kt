@@ -36,6 +36,12 @@ object LocalAiGateway {
         style: String
     ): Result<String> = LocalAiTextTasks.summarize(context, messages, style)
 
+    suspend fun summarizeUnread(
+        context: Context,
+        messages: List<AiContextMessage>,
+        truncated: Boolean
+    ): Result<String> = LocalAiTextTasks.summarizeUnread(context, messages, truncated)
+
     suspend fun groupAssistant(
         context: Context,
         query: String,

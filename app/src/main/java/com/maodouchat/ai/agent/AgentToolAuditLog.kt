@@ -31,15 +31,41 @@ internal object AgentToolAuditLog {
         val spec = AgentToolPolicy.toolByName(toolName) ?: return
         if (spec.risk != Risk.READ) return
         val chatId = arguments["chatId"]?.trim()?.takeIf(String::isNotEmpty)
+        recordRead(
+            database = database,
+            ownerUserId = ownerUserId,
+            toolName = toolName,
+            chatId = chatId,
+            resultCount = AgentToolAuditPolicy.resultCount(result),
+            sessionId = sessionId,
+        )
+    }
+
+    /**
+     * 非 ToolHost 发起的只读能力（例如未读摘要的取数）用显式条数落审计。
+     * 仍然只落元数据：工具名 / 会话 / 条数 / 时间，正文不经过这里。
+     */
+    suspend fun recordRead(
+        database: AppDatabase,
+        ownerUserId: String,
+        toolName: String,
+        chatId: String?,
+        resultCount: Int,
+        sessionId: String? = null,
+    ) {
+        if (ownerUserId.isBlank()) return
+        if (toolName == AgentToolHostPolicy.REWRITE_TOOL_NAME) return
+        val spec = AgentToolPolicy.toolByName(toolName) ?: return
+        if (spec.risk != Risk.READ) return
         runCatching {
             val dao = database.agentToolAuditDao()
             dao.insert(
                 AgentToolAuditEntity(
                     ownerUserId = ownerUserId,
                     toolName = toolName,
-                    chatId = chatId,
+                    chatId = chatId?.trim()?.takeIf(String::isNotEmpty),
                     sessionId = sessionId?.takeIf(String::isNotBlank),
-                    resultCount = AgentToolAuditPolicy.resultCount(result),
+                    resultCount = resultCount.coerceAtLeast(0),
                 )
             )
             dao.pruneOwner(ownerUserId, KEEP_PER_OWNER)
