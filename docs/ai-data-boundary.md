@@ -269,3 +269,48 @@ AiEmotionReply）；接线后两条全绿。
 
 未验证：真机/模拟器系统托盘点击与权限撤销后的系统通知展示未在本轮操作；
 本报告只覆盖纯映射、Room/WorkManager 与本机 Intent 层。
+
+## 13. 第 19 轮：查看待办跳转、建待办幂等与失败反馈
+
+第 18 轮记的两处欠账（跳转降级、跨进程幂等）本轮补齐，并修掉一处静默失败。
+
+### 13.1 「查看待办」跳转（补 §12.2 的降级项）
+
+`Routes.AGENT` 与 `Routes.AI_TASKS` 注册在同一个 `NavHost` 里，`Routes.aiTasks(chatId)`
+也早已存在——第 18 轮认为的「穿透 3 层导航」实际只有回调透传一条路径：
+
+| 层 | 改动 |
+| --- | --- |
+| `MaodouAgentScreen` | 新增 `onOpenAiTasks: (String) -> Unit = {}`（默认空，预览/测试可直接调用） |
+| `AgentContentPane` → `AiInboxPanel` → `InboxExtractSection` | 与 `onOpenChat` 完全同一路径透传 |
+| `ExtractItemRow` | 「已建待办」状态下并排一个「查看待办」按钮，点击带 `item.chatId` |
+| `SettingsDestinations` | `Routes.AGENT` 接 `navController.navigate(Routes.aiTasks(chatId))`（`launchSingleTop`） |
+| 关闭面板 | 跳转前先 `MaodouAiInbox.close()`，否则返回时仍停在收件箱面板（与 `onOpenChat` 同款处理） |
+
+### 13.2 建待办的跨进程幂等
+
+「已建待办」`built` 只在进程内，进程一重建同一条提取项又显示「建待办」；此前 id 是
+`ai_task_${UUID.randomUUID()}`，再点一次会落两行同内容任务、排两个提醒。
+
+| 项 | 实现 |
+| --- | --- |
+| 主键 | `AgentInboxTaskIdPolicy.taskId(key)` = `ai_task_` + SHA-256(key) 前 16 个十六进制字符，放 `domain:messaging`（纯函数，可单独测） |
+| 覆盖 | `AiTaskDao.upsertAll` 本来就是 `OnConflictStrategy.REPLACE`，同 key 覆盖成一行；提醒的唯一作业名按 taskId 派生，`ExistingWorkPolicy.REPLACE` 也只留一个 |
+| 边界 | 空 key 返回 null（与 `buildTask` 的空 key 早退一致，不建）；超长 key 整串哈希不截断（截断会让前缀相同的两条撞成同一个 id） |
+| 两类同句 | key 形如 `kind|chatId|正文|时间原文`，同一句话既是「问题」又是「约定」时得到两个 key、两条独立待办；`sourceQuery` 仍是 `inbox:<kind>`，这是预期，不做跨分类合并 |
+| 反例 | 不同 key 必须不同 id；同一 key 两次必须同 id（`AgentInboxTaskIdPolicyTest` 钉住已知向量） |
+| 已知取舍 | `REPLACE` 是整行覆盖：同一条提取项再点一次会把该行的 `isCompleted`/`remindedAt` 复位成实体默认值。这是「重新建这条待办」的语义，不会产生第二行、第二个提醒 |
+
+### 13.3 建待办失败不再静默
+
+门禁拒绝时 `persistTask` 返回 false，而 `buildTask` 忽略返回值：`building` 移除、
+`built` 不加入，按钮恢复可点——用户点了没有任何反馈。本轮为两类失败各给一个可见状态：
+
+| 失败 | 状态 | 文案 |
+| --- | --- | --- |
+| 密聊 / 未解锁 PIN（`AgentMessagingReadGates` 拒绝） | `BuildFailure.GATE_DENIED` | 「该会话是密聊或已锁定，未创建待办。」 |
+| 落库或调度异常（`saveTasks` 抛出，`CancellationException` 照旧上抛） | `BuildFailure.WRITE_FAILED` | 「保存待办失败，请重试。」 |
+
+`buildErrors` 是 `Map<item.key, BuildFailure>`（同一清单可多条同时失败），在该条目下方以
+`labelMedium` + `colorScheme.error` 展示，按钮保持可点；`close()` / `retry()` / 进程内
+复位时清空。门禁口径未改——拒绝是正确的，缺的只是反馈。
