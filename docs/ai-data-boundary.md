@@ -225,3 +225,47 @@ AiEmotionReply）；接线后两条全绿。
 换号时删除上一账号整组 key；无登录态读取直接清空整份文件；
 登出/换号清理挂在 `SecureSessionManager` 的账号本地数据清理段（`clearForUser`）。
 不写库表、不动 Room 版本。
+
+## 12. 第 18 轮：把「时间约定」接进待办与提醒
+
+### 12.1 群 AI 待办路径（已补时间）
+
+第 17 轮核实过：`parseGroupAiTasks` 只取标题，`dueText`/`dueAt` 恒为 null，
+`saveGroupAiTasks` 落库的两列也是 null，因此群待办从不提醒。本轮把回答协议补成
+「标题 \t 时间原文」：
+
+| 项 | 实现 |
+| --- | --- |
+| 提示词 | 只改 tasks 模式：要求「只列待办，每行一条；有截止时间的在标题后用一个制表符附上消息里的时间原文，不要改写时间」；summary/decisions/timeline/risks/answer 逐字不变 |
+| 解析 | `parseGroupAiTasks` 按**最后一个**制表符切分；标题去前后空白后截 300 字；时间原文截 120 字（与 `GroupAiTaskDrafts` 同上限，不套用标题截断） |
+| 解析时间 | 时间原文走 `AgentTaskDueResolution.resolve`，不另写解析；解析不出时 `dueAt = null` 但 `dueText` 原样保留 |
+| 落库 | `ChatDetailAiResults.saveGroupAiTasks` 的映射抽成 `groupAiTaskEntities`，保存按钮测试与生产走同一函数；`AiTaskRepository.saveTasks` 逐条 `scheduleTask` |
+| 验证 | `GroupAiTasksPersistRoomTest`：真实 Room + WorkManager，落库实体 `dueAt != null`、`shouldSchedule` 为 true、作业 ENQUEUED |
+
+### 12.2 收件箱「建待办」（新增）
+
+提取清单每条（`InboxExtractItem` 已带 chatId / text / dueRaw / due）增加次级动作
+「建待办」，成功后原地显示「已建待办」：
+
+| 项 | 实现 |
+| --- | --- |
+| 字段 | chatId 原样；title = 已截 240 字的正文再截 300；dueText = dueRaw 截 120；dueAt 直接用 `item.due.dateTime` 换算 epoch millis，不二次解析 |
+| 门禁 | 写前再走一次 `AgentMessagingReadGates.denySecretOrLockedChat`（提取后会话可能被锁/转密聊） |
+| 落库 | `AiTaskRepository.saveTasks`，与 AI 工具同一条落库 + 调度路径（真实 Room 测试断言 ENQUEUED） |
+| 状态 | `built`/`building` 为进程内状态，按提取项 key 去重，防连点重复建任务 |
+| 未做 | 「查看待办」跳转：AI 收件箱回调只到会话跳转层，新增 AI tasks 路由需要穿透 3 层导航；本轮按任务允许的降级路径原地显示已建状态 |
+
+### 12.3 提醒点击链路与权限降级
+
+点击链路逐段核对，缺的两段补本机测试：
+
+| 段 | 覆盖 |
+| --- | --- |
+| `ReminderNotificationService` 点击 intent | 抽出 `aiTaskTapIntent`（行为不变）；测试断言 `EXTRA_OPEN_AI_TASKS_CHAT_ID`、owner、taskId data URI |
+| `NotificationIntentConsumer` → `NotificationTarget.AiTasks` | 本机 Robolectric 测试：extra → AiTasks(chatId/owner)，非法 chatId 不导航，消费后清 extra |
+| `NavTargets.toDestination` → `AppLinkDestination.AiTasksChat` | 既有 `NavTargetsFuzzTest` 固定映射与 `ai_tasks/{chatId}` 路由 |
+| `AppLinkRouter.sanitizeChatIdStrict` | 新增 `maodouchat:ai_tasks:<bad/chat#frag>` 与通知 extra 两条拒绝断言 |
+| 通知权限被撤后的重排 | 既有 `AiTaskReminderNotifyRetryPolicy` 3 次 / 15 分钟；本轮补「第 3 次后停止重排」边界断言 |
+
+未验证：真机/模拟器系统托盘点击与权限撤销后的系统通知展示未在本轮操作；
+本报告只覆盖纯映射、Room/WorkManager 与本机 Intent 层。
