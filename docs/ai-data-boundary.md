@@ -374,3 +374,62 @@ AiEmotionReply）；接线后两条全绿。
 
 未验证：真机/模拟器系统托盘的实际消失动画与 WorkManager 在 Doze 下的触发时刻不在本轮覆盖；
 本节只覆盖 Room + WorkManager 测试环境与代码路径。
+
+## 15. 第 22 轮：审批生命周期
+
+### 15.1 状态图（内存 → 落库 → 进程重建 → 过期 → 拒绝/批准）
+
+```
+引擎产出 NeedsApproval
+        │  MaodouAgentApprovalPersistence.persist
+        ▼
+内存 pendingApproval ───────────────┐
+        │                           │ 进程被杀 / 系统回收
+        │ 用户点批准                 ▼
+        │                    agent_pending_approvals 行
+        │                    （ownerUserId + sessionId + id）
+        │                           │
+        │                           │ 重开 App / 切回该会话
+        │                           ▼
+        │                    TTL 未过期？──否──→ 删除行 + 审计 expired
+        │                           │是
+        │                           ▼
+        │                    恢复展示（restoredFromDisk）
+        │                           │
+        │                           │ 原一次性凭证已随进程消失
+        │                           ├── 批准 → 拒绝本次批准，提示重发
+        │                           └── 拒绝 → 删除行 + 审计 rejected
+        ▼
+execute 该工具 → 删除行（审批已消费）
+```
+
+### 15.2 边界与约束
+
+| 场景 | 行为 | 落库 |
+| --- | --- | --- |
+| 正常批准 | 走原 `approvePending` → `AgentToolHost.execute`；凭证语义不变 | 删除该行，不另写审批审计 |
+| 正常拒绝 | 写一条 `agent_tool_audit`（`toolName` 为原工具名，`reason=rejected`），并回一条工具回执 | 删除该行 |
+| 进程重建后批准 | **不允许**。恢复行标记 `restoredFromDisk`，批准按钮禁用并提示「请拒绝后重发」 | 保留行，等用户拒绝/过期 |
+| 进程重建后拒绝 | 与正常拒绝同一路径 | 删除该行 + rejected 审计 |
+| 超过 10 分钟 | 启动/切会话时 `purgeExpired` 删除并写 `reason=expired` | 删除该行 |
+| 换账号/登出 | `MaodouAgentApprovalPersistence.clearForUser` 只删该账号的行，并清内存卡片 | 删除该账号所有行 |
+| 删除 AI 会话 | `LocalAiSessionStorage.purgeSessionRows` 在同一事务里删该会话审批行 | 删除该会话所有行 |
+| 参数 JSON 损坏 | 丢弃该行、不恢复、不崩溃 | 删除该行 |
+
+### 15.3 为什么恢复后不能批准（凭证不复用）
+
+本分支的引擎批准路径是 `runTurn(approvedCall = ...)`：审批凭证只存在于引擎进程内，
+一旦进程结束就无法证明「这次批准确实来自当时那张卡」。如果恢复后允许直接重放旧的
+`approvedCall`，等于把任意落库行变成一次免审批执行——这正是 #2453 要堵住的绕过。
+因此恢复行只做两件事：展示（告诉用户上一轮被打断）与拒绝（清理并留审计）；
+继续执行必须由用户明确重发请求，让引擎重新签发凭证。
+
+### 15.4 数据敏感度
+
+`agent_pending_approvals` 只存工具名、参数 JSON、AI 会话 id、创建/过期时间，
+与 `agent_tool_audit` 同一口径；不存消息正文、不存模型回复、不上传服务端。
+审批卡的 `preview` 在恢复时由工具名 + 参数重新生成，不从库读正文。
+
+测试：`MaodouAgentApprovalRecoveryTest`（真实 Room 文件库 + 模拟进程重建）覆盖
+恢复/拒绝/拒绝后审计/过期清理/并发拒绝/坏 JSON/会话级联/账号隔离；
+`AppDatabaseMigrationTest.migrate44To45AddsPendingApprovalsAndAuditReason` 覆盖 v44→v45。

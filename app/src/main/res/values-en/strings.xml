@@ -1993,6 +1993,7 @@
     <string name="ai_approval_arguments">Arguments</string>
     <string name="ai_approval_tool">Tool: %1$s</string>
     <string name="ai_approval_no_preview">This action will run only after you confirm</string>
+    <string name="ai_approval_restored_notice">Recovered from the previous process. The original approval token is gone, so you can only reject; reject and send the request again.</string>
     <string name="agent_send">Send</string>
     <string name="agent_stop">Stop generating</string>
     <string name="agent_error_auth">Model authentication failed. Check the API key in Settings.</string>

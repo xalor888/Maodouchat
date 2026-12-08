@@ -4,7 +4,9 @@ import com.maodouchat.domain.messaging.AgentToolCall
 
 data class PendingAgentApproval(
     val call: AgentToolCall,
-    val preview: String
+    val preview: String,
+    /** 进程重建后读回的行：原审批凭证已随进程消失，只能拒绝、不能批准。 */
+    val restoredFromDisk: Boolean = false,
 )
 
 sealed interface AgentTurnEvent {

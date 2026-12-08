@@ -2,6 +2,7 @@ package com.maodouchat.ai.agent
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -189,7 +190,7 @@ class AgentStreamingBufferTest {
 
         MaodouAgentService.onTextDelta("另一段回复")
         assertTrue(MaodouAgentService.hasStreaming.value)
-        MaodouAgentService.switchSession("s-other")
+        MaodouAgentService.switchSession(ApplicationProvider.getApplicationContext(), "s-other")
         assertFalse(MaodouAgentService.hasStreaming.value)
         assertEquals("", MaodouAgentService.streamingText.value)
     }

@@ -71,7 +71,8 @@ internal object LocalAiSessionStorage {
             Callable {
                 val sessions = database.agentSessionDao().deleteSessionBlocking(ownerUserId, id)
                 val audits = database.agentToolAuditDao().deleteForSessionBlocking(ownerUserId, id)
-                sessions > 0 || audits > 0
+                val approvals = database.agentPendingApprovalDao().deleteForSessionBlocking(ownerUserId, id)
+                sessions > 0 || audits > 0 || approvals > 0
             }
         )
 

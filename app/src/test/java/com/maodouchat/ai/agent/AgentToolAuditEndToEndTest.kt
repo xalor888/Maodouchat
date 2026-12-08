@@ -124,7 +124,8 @@ class AgentToolAuditEndToEndTest {
                 while (cursor.moveToNext()) columns += cursor.getString(nameIndex)
             }
         assertEquals(
-            setOf("id", "ownerUserId", "toolName", "chatId", "sessionId", "resultCount", "createdAt"),
+            // reason 只记 rejected/expired 这类结算原因，与其余列同为元数据。
+            setOf("id", "ownerUserId", "toolName", "chatId", "sessionId", "resultCount", "createdAt", "reason"),
             columns.toSet(),
         )
 

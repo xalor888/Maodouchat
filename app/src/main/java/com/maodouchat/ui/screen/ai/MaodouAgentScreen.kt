@@ -1,14 +1,9 @@
 package com.maodouchat.ui.screen.ai
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -36,17 +31,12 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val hasStreaming = MaodouAgentService.hasStreaming.value
     val listState = rememberLazyListState()
-    LaunchedEffect(messages.size, hasStreaming) {
-        val total = messages.size + if (hasStreaming) 1 else 0
-        if (total > 0) listState.animateScrollToItem(total - 1)
-    }
+    AgentScrollToLatestEffect(listState, messages.size, hasStreaming, pending != null)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .imePadding()
-            .navigationBarsPadding()
     ) {
         AgentTopBar(
             running = running,
@@ -72,22 +62,14 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
         )
 
         if (!inbox.open) {
-            AnimatedVisibility(visible = error != null, enter = fadeIn(), exit = fadeOut()) {
-                AgentErrorBanner(error.orEmpty())
-            }
-
-            if (pending != null) {
-                AgentApprovalCard(
-                    pending = pending,
-                    onApprove = { MaodouAgentService.approvePending(context) },
-                    onReject = { MaodouAgentService.rejectPending(context) }
-                )
-            }
-
-            AgentInputBar(
+            AgentApprovalBottomStack(
+                pending = pending,
                 running = running,
-                hasPending = pending != null,
-                onSend = { MaodouAgentService.send(context, it) }, onStop = { MaodouAgentService.cancelTurn() },
+                error = error,
+                onApprove = { MaodouAgentService.approvePending(context) },
+                onReject = { MaodouAgentService.rejectPending(context) },
+                onSend = { MaodouAgentService.send(context, it) },
+                onStop = { MaodouAgentService.cancelTurn() },
             )
         }
     }

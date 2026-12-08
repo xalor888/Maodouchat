@@ -54,8 +54,9 @@ object MaodouAgentService {
             sessions.clear()
             sessions.addAll(LocalAiProviderStore.loadSessions(context))
             if (sessions.isEmpty()) newSession(context)
-            else switchSession(sessions.last().id)
+            else switchSession(context, sessions.last().id)
         }
+        restorePendingApproval(context)
     }
 
     fun newSession(context: Context) {
@@ -66,17 +67,18 @@ object MaodouAgentService {
             messages = emptyList()
         )
         sessions.add(session)
-        switchSession(session.id)
+        switchSession(context, session.id)
         persist(context)
     }
 
-    fun switchSession(id: String) {
+    fun switchSession(context: Context, id: String) {
         currentSessionId.value = id
         messages.clear()
         messages.addAll(sessions.firstOrNull { it.id == id }?.messages.orEmpty())
         pendingApproval.value = null
         streamingBuffer.clear()
         ballState.value = BallState.IDLE
+        restorePendingApproval(context)
     }
 
     fun send(context: Context, text: String) {
@@ -99,6 +101,11 @@ object MaodouAgentService {
 
     fun approvePending(context: Context) {
         val pending = pendingApproval.value ?: return
+        if (pending.restoredFromDisk) {
+            // 进程重建后原一次性审批凭证已不存在；恢复行只能拒绝，批准必须让用户重发请求。
+            errorMessage.value = AgentServiceMessagePolicy.APPROVAL_RESTORED_APPROVE_BLOCKED
+            return
+        }
         pendingApproval.value = null
         val provider = LocalAiProviderStore.activeProvider(context)
         if (provider == null || provider.apiKey.isBlank()) {
@@ -106,12 +113,14 @@ object MaodouAgentService {
             errorMessage.value = LocalAiGateway.missingProviderMessage()
             return
         }
+        MaodouAgentApprovalPersistence.recordApproved(context, pending)
         runEngine(context, provider, approvedCall = pending.call)
     }
 
     fun rejectPending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
+        MaodouAgentApprovalPersistence.recordRejected(context, pending)
         messages.add(
             AgentChatMessage(
                 role = "tool",
@@ -130,6 +139,25 @@ object MaodouAgentService {
         ballState.value = BallState.IDLE
         pendingApproval.value = null
         streamingBuffer.clear()
+        val sessionId = currentSessionId.value
+        val context = appContextOrNull()
+        if (sessionId != null && context != null) {
+            MaodouAgentApprovalPersistence.clearForSession(context, sessionId)
+        }
+    }
+
+    private fun appContextOrNull(): Context? =
+        runCatching { MaodouchatApp.instance }.getOrNull()
+
+    private fun appOrNull(context: Context): Context = context.applicationContext
+
+    /** 读回本会话未过期审批；参数损坏的行已被丢弃，过期行顺手写 expired 审计。 */
+    private fun restorePendingApproval(context: Context) {
+        val sessionId = currentSessionId.value ?: return
+        MaodouAgentApprovalPersistence.purgeExpired(context, sessionId)
+        val restored = MaodouAgentApprovalPersistence.restore(context, sessionId) ?: return
+        pendingApproval.value = restored
+        ballState.value = BallState.PENDING_APPROVAL
     }
 
     internal fun onTextDelta(text: String) {
@@ -181,6 +209,7 @@ object MaodouAgentService {
                     }
                     is AgentTurnEvent.NeedsApproval -> {
                         streamingBuffer.flush()
+                        MaodouAgentApprovalPersistence.persist(appOrNull(context), event.pending)
                         pendingApproval.value = event.pending
                         ballState.value = BallState.PENDING_APPROVAL
                     }

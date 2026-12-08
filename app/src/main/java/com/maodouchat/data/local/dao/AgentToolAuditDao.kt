@@ -48,6 +48,9 @@ interface AgentToolAuditDao {
     @Query("DELETE FROM agent_tool_audit WHERE ownerUserId = :ownerUserId")
     suspend fun deleteForUser(ownerUserId: String): Int
 
+    @Insert
+    fun insertBlocking(row: AgentToolAuditEntity): Long
+
     /** 删除某个 AI 会话产生的全部审计；旧数据 sessionId 为空，不会被误删。 */
     @Query("DELETE FROM agent_tool_audit WHERE ownerUserId = :ownerUserId AND sessionId = :sessionId")
     fun deleteForSessionBlocking(ownerUserId: String, sessionId: String): Int
