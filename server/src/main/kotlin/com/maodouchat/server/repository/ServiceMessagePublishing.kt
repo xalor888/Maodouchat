@@ -71,7 +71,7 @@ suspend fun ServiceMessageRepository.insert(
  * rows. The recipient set is intentionally supplied by the caller because
  * block policy remains route-specific.
  */
-fun ServiceMessageRepository.publish(
+suspend fun ServiceMessageRepository.publish(
     id: String,
     chatId: String,
     botUserId: String,
@@ -79,9 +79,9 @@ fun ServiceMessageRepository.publish(
     timestamp: Long,
     type: String = "TEXT",
     recipientUserIds: Set<String>,
-): PublishResult = transaction {
+): PublishResult = serverTransaction {
     val message = insertServiceMessageInTransaction(id, chatId, botUserId, content, timestamp, type)
-        ?: return@transaction Rejected
+        ?: return@serverTransaction Rejected
     val mailbox = messagingV2Repository.enqueueServiceMessageInTransaction(message, recipientUserIds)
     Published(message, mailbox)
 }

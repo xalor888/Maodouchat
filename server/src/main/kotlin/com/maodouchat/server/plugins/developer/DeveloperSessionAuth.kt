@@ -94,7 +94,7 @@ internal suspend fun devSessionUserId(call: ApplicationCall, authTokenRepo: Auth
 
 /** Return the bot only if it exists and is owned by [userId]; else null. */
 
-internal fun devSessionOwnedBot(botId: String, userId: String): BotDto? {
+internal suspend fun devSessionOwnedBot(botId: String, userId: String): BotDto? {
     val bot = BotRepository.get(botId) ?: return null
     return if (bot.ownerUserId == userId) bot else null
 }

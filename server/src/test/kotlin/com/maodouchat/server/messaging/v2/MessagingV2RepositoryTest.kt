@@ -34,6 +34,7 @@ import org.jetbrains.exposed.sql.update
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -509,14 +510,16 @@ class MessagingV2RepositoryTest {
             }
         }
 
-        val result = ServiceMessageRepository().publish(
-            id = "published-service-message",
-            chatId = "group-1",
-            botUserId = "bot_helper",
-            content = "published content",
-            timestamp = 9_000L,
-            recipientUserIds = setOf("alice", "bob", "carol"),
-        )
+        val result = runBlocking {
+            ServiceMessageRepository().publish(
+                id = "published-service-message",
+                chatId = "group-1",
+                botUserId = "bot_helper",
+                content = "published content",
+                timestamp = 9_000L,
+                recipientUserIds = setOf("alice", "bob", "carol"),
+            )
+        }
 
         assertTrue(result is Published)
         val published = result as Published

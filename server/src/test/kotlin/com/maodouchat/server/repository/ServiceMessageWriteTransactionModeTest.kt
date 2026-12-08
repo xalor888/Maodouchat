@@ -20,7 +20,7 @@ class ServiceMessageWriteTransactionModeTest {
     fun `service message publishing insert is suspended`() {
         assertSuspended(
             "src/main/kotlin/com/maodouchat/server/repository/ServiceMessagePublishing.kt",
-            listOf("insert"),
+            listOf("insert", "publish"),
         )
     }
 

@@ -12,6 +12,7 @@ import com.maodouchat.server.plugins.*
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.Published
 import com.maodouchat.server.repository.ServiceMessageRepository
+import kotlinx.coroutines.runBlocking
 import com.maodouchat.server.repository.SignalingRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.createDefaultUsers
@@ -335,7 +336,7 @@ class PostgresPlaintextSweepIntegrationTest {
                 }
 
                 val botPlaintextSentinel = "POSITIVE-CONTROL-PG-PLAINTEXT-987654"
-                val publishResult = transaction {
+                val publishResult = runBlocking {
                     ServiceMessageRepository().publish(
                         id = "pg-sweep-service-msg",
                         chatId = chatId,
