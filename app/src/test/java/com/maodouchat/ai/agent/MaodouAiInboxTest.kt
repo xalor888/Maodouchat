@@ -4,7 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.domain.messaging.AgentErrorPresentationPolicy
+import com.maodouchat.network.TokenManager
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import org.junit.After
@@ -29,13 +31,19 @@ class MaodouAiInboxTest {
     @Before
     fun setUp() {
         MaodouAiInbox.close()
-        MaodouInboxExtract.handled.value = emptySet()
+        MaodouInboxExtract.clearHandled()
+        mockkObject(TokenManager.Companion)
+        every { TokenManager.getInstance(any()) } returns mockk(relaxed = true) {
+            every { getUserId() } returns "u1"
+        }
+        context.getSharedPreferences("ai_inbox_handled", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
     }
 
     @After
     fun tearDown() {
         MaodouAiInbox.close()
-        MaodouInboxExtract.handled.value = emptySet()
+        MaodouInboxExtract.clearHandled()
         unmockkAll()
     }
 
@@ -85,7 +93,7 @@ class MaodouAiInboxTest {
 
     @Test
     fun `toggle handled reaches the extract task`() {
-        MaodouAiInbox.toggleHandled("k")
+        MaodouAiInbox.toggleHandled(context, "k")
 
         assertEquals(setOf("k"), MaodouInboxExtract.handled.value)
     }

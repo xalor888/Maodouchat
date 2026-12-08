@@ -48,7 +48,7 @@ internal fun AgentContentPane(
                 onClose = { MaodouAiInbox.close() },
                 onRetryDigest = { MaodouUnreadDigest.retry(context) },
                 onRetryExtract = { MaodouInboxExtract.retry(context) },
-                onToggleItem = { MaodouAiInbox.toggleHandled(it) },
+                onToggleItem = { MaodouAiInbox.toggleHandled(context, it) },
                 onOpenChat = onOpenChat,
             )
             return@Box

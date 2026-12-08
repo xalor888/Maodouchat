@@ -35,8 +35,8 @@ object MaodouAiInbox {
         MaodouInboxExtract.close()
     }
 
-    fun toggleHandled(key: String) {
-        MaodouInboxExtract.toggleHandled(key)
+    fun toggleHandled(context: Context, key: String) {
+        MaodouInboxExtract.toggleHandled(context, key)
     }
 
     private fun load(context: Context, tab: Tab) {

@@ -4,7 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.domain.messaging.AgentErrorPresentationPolicy
+import com.maodouchat.network.TokenManager
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import org.junit.After
@@ -28,13 +30,19 @@ class MaodouInboxExtractTest {
     @Before
     fun setUp() {
         MaodouInboxExtract.close()
-        MaodouInboxExtract.handled.value = emptySet()
+        MaodouInboxExtract.clearHandled()
+        mockkObject(TokenManager.Companion)
+        every { TokenManager.getInstance(any()) } returns mockk(relaxed = true) {
+            every { getUserId() } returns "u1"
+        }
+        context.getSharedPreferences("ai_inbox_handled", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
     }
 
     @After
     fun tearDown() {
         MaodouInboxExtract.close()
-        MaodouInboxExtract.handled.value = emptySet()
+        MaodouInboxExtract.clearHandled()
         unmockkAll()
     }
 
@@ -69,6 +77,16 @@ class MaodouInboxExtractTest {
     }
 
     @Test
+    fun `handled keys toggle on and off`() {
+        MaodouInboxExtract.toggleHandled(context, "a")
+        MaodouInboxExtract.toggleHandled(context, "b")
+        assertEquals(setOf("a", "b"), MaodouInboxExtract.handled.value)
+
+        MaodouInboxExtract.toggleHandled(context, "a")
+        assertEquals(setOf("b"), MaodouInboxExtract.handled.value)
+    }
+
+    @Test
     fun `close returns to idle`() {
         mockkObject(AiPrivacyPreferences)
         every { AiPrivacyPreferences.userEnabled(any()) } returns true
@@ -83,13 +101,4 @@ class MaodouInboxExtractTest {
         assertEquals(MaodouInboxExtract.State.Idle, MaodouInboxExtract.state.value)
     }
 
-    @Test
-    fun `handled keys toggle on and off`() {
-        MaodouInboxExtract.toggleHandled("a")
-        MaodouInboxExtract.toggleHandled("b")
-        assertEquals(setOf("a", "b"), MaodouInboxExtract.handled.value)
-
-        MaodouInboxExtract.toggleHandled("a")
-        assertEquals(setOf("b"), MaodouInboxExtract.handled.value)
-    }
 }

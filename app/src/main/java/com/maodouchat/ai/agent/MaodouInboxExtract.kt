@@ -18,7 +18,8 @@ import kotlinx.coroutines.withContext
  * 「@我 / 问题 / 时间约定」提取的一次性状态机。
  *
  * 取数与未读摘要共用 `AgentInboxReads`（范围 / 预算 / 审计），模型只挑行与抄时间原文，
- * 正文与时间解析都在本地完成。勾选状态只存在内存里，不写库、不写日志。
+ * 正文与时间解析都在本地完成。勾选状态按账号持久化到本地偏好（见 `MaodouInboxHandledStore`），
+ * 不写库、不写日志，也不额外存消息明文。
  */
 object MaodouInboxExtract {
 
@@ -47,13 +48,14 @@ object MaodouInboxExtract {
 
     val state = mutableStateOf<State>(State.Idle)
 
-    /** 已勾掉的事项 key；只在本进程内有效。 */
+    /** 已勾掉的事项 key；进程重建后由 [restoreHandled] 从本地偏好恢复。 */
     val handled = mutableStateOf<Set<String>>(emptySet())
 
     private var job: Job? = null
     private var generation = 0
 
     fun open(context: Context) {
+        restoreHandled(context)
         if (state.value is State.Loading) return
         generate(context)
     }
@@ -69,13 +71,19 @@ object MaodouInboxExtract {
         state.value = State.Idle
     }
 
-    fun toggleHandled(key: String) {
+    fun toggleHandled(context: Context, key: String) {
         if (key.isBlank()) return
-        handled.value = if (key in handled.value) {
-            handled.value - key
-        } else {
-            (handled.value + key).toList().takeLast(MAX_HANDLED_KEYS).toSet()
-        }
+        handled.value = MaodouInboxHandledStore.toggle(context.applicationContext, key)
+    }
+
+    /** 从本地偏好恢复当前账号的勾选；没有登录态时为空集。 */
+    fun restoreHandled(context: Context) {
+        handled.value = MaodouInboxHandledStore.load(context.applicationContext)
+    }
+
+    /** 进程内状态复位（测试与收件箱关闭时用），不碰磁盘。 */
+    fun clearHandled() {
+        handled.value = emptySet()
     }
 
     private fun generate(context: Context) {
@@ -184,5 +192,4 @@ object MaodouInboxExtract {
         }
     }
 
-    private const val MAX_HANDLED_KEYS = 500
 }

@@ -693,7 +693,8 @@ class ClientArchitectureTest {
         // 2026-11-30：CallScreen 四态重做，玻璃控件与音频路由/群网格抽到 CallScreenControls.kt（451 → 336 纯搬移+纯删行），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），上限按实测同步（两份 map 一起改）。
+        "com/maodouchat/security/SecureSessionManager.kt" to 452,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
         // GroupPlayClassicDelegates（605）/ GroupPlayPolicy（600）离场，VoicePlayer（422）/
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
@@ -986,7 +987,8 @@ class ClientArchitectureTest {
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），上限按实测同步（两份 map 一起改）。
+        "com/maodouchat/security/SecureSessionManager.kt" to 452,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
         // GroupPlayClassicDelegates（605）/ GroupPlayPolicy（600）离场，VoicePlayer（422）/
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
