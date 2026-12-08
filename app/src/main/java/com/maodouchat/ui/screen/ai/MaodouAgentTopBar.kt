@@ -49,7 +49,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AgentTopBar(running: Boolean, onBack: () -> Unit, onOpenUnreadDigest: () -> Unit = {}) {
+internal fun AgentTopBar(running: Boolean, onBack: () -> Unit, onOpenInbox: () -> Unit = {}) {
     val context = LocalContext.current
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
     val sessionDeletedMessage = stringResource(R.string.ai_session_deleted)
@@ -136,10 +136,10 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit, onOpenUnreadDiges
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.ai_unread_digest_action)) },
+                        text = { Text(stringResource(R.string.ai_inbox_title)) },
                         onClick = {
                             menuOpen = false
-                            onOpenUnreadDigest()
+                            onOpenInbox()
                         }
                     )
                     DropdownMenuItem(

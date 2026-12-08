@@ -92,14 +92,14 @@ class MaodouAgentTopBarTest {
     }
 
     @Test
-    fun moreMenuOpensTheUnreadDigest() {
+    fun moreMenuOpensTheAiInbox() {
         var opens = 0
         compose.setContent {
-            AgentTopBar(running = false, onBack = {}, onOpenUnreadDigest = { opens++ })
+            AgentTopBar(running = false, onBack = {}, onOpenInbox = { opens++ })
         }
 
         compose.onNodeWithContentDescription(str(R.string.agent_more_actions)).performClick()
-        compose.onNodeWithText(str(R.string.ai_unread_digest_action)).performClick()
+        compose.onNodeWithText(str(R.string.ai_inbox_title)).performClick()
 
         compose.runOnIdle { assertEquals(1, opens) }
     }

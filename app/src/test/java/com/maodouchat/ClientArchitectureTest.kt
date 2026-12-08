@@ -683,7 +683,8 @@ class ClientArchitectureTest {
         // （TopBar/引导页/消息气泡簇/审批卡/输入条，618 → 124 纯搬移；新文件均未进前 20，
         // 滑入前 20 的 GroupPlayClassicDelegates（605）早已纳管），上限同步收紧。
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 109,
+        // 2026-12-08：收件箱接线下沉到 AgentContentPane、错误横幅抽 AgentErrorBanner（109 → 96），上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 96,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -976,7 +977,8 @@ class ClientArchitectureTest {
         // （TopBar/引导页/消息气泡簇/审批卡/输入条，618 → 124 纯搬移；新文件均未进前 20，
         // 滑入前 20 的 GroupPlayClassicDelegates（605）早已纳管），上限同步收紧。
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 109,
+        // 2026-12-08：收件箱接线下沉到 AgentContentPane、错误横幅抽 AgentErrorBanner（109 → 96），上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 96,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,

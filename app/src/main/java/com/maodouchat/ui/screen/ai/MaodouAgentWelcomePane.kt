@@ -40,7 +40,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
-internal fun AgentWelcomePane(onPrompt: (String) -> Unit, onSummarizeUnread: () -> Unit = {}) {
+internal fun AgentWelcomePane(onPrompt: (String) -> Unit, onOpenInbox: () -> Unit = {}) {
     // 建议项是「一条展示文案 + 一条真正发给模型的 query」。展示文案里带 emoji 前缀，
     // 但 query 不该把 emoji 也发过去，所以两者分开列而不是 substringAfter(" ")。
     val suggestions = listOf(
@@ -108,7 +108,7 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit, onSummarizeUnread: () 
         Surface(
             shape = RoundedCornerShape(MaodouDesign.Radius.md),
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-            onClick = onSummarizeUnread,
+            onClick = onOpenInbox,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -127,13 +127,13 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit, onSummarizeUnread: () 
                 Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.ai_unread_digest_action),
+                        text = stringResource(R.string.ai_inbox_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.ai_unread_digest_action_hint),
+                        text = stringResource(R.string.ai_inbox_entry_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalChatPalette.current.textSecondary
                     )

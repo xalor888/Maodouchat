@@ -9,19 +9,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.ai.agent.MaodouAiInbox
+import com.maodouchat.ai.agent.MaodouInboxExtract
 import com.maodouchat.ai.agent.MaodouUnreadDigest
 import com.maodouchat.core.model.BallState
-import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
@@ -30,7 +28,10 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
 
     val messages = MaodouAgentService.messages
     val pending = MaodouAgentService.pendingApproval.value
+    val inbox = MaodouAiInbox.state.value
     val digest = MaodouUnreadDigest.state.value
+    val extract = MaodouInboxExtract.state.value
+    val handled = MaodouInboxExtract.handled.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
@@ -50,45 +51,31 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
         AgentTopBar(
             running = running,
             onBack = onBack,
-            onOpenUnreadDigest = { MaodouUnreadDigest.open(context) },
+            onOpenInbox = { MaodouAiInbox.open(context) },
         )
 
         AgentContentPane(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
+            inbox = inbox,
             digest = digest,
+            extract = extract,
+            handledKeys = handled,
             messages = messages,
             streamingText = streamingText,
             running = running,
             listState = listState,
             onPrompt = { query -> MaodouAgentService.send(context, query) },
-            onSummarizeUnread = { MaodouUnreadDigest.open(context) },
-            onCloseDigest = { MaodouUnreadDigest.close() },
-            onRetryDigest = { MaodouUnreadDigest.retry(context) },
             onOpenChat = { chatId ->
-                MaodouUnreadDigest.close()
+                MaodouAiInbox.close()
                 onOpenChat(chatId)
             },
         )
 
-        if (digest is MaodouUnreadDigest.State.Idle) {
-            AnimatedVisibility(
-                visible = error != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = error.orEmpty(),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
-                    )
-                }
+        if (!inbox.open) {
+            AnimatedVisibility(visible = error != null, enter = fadeIn(), exit = fadeOut()) {
+                AgentErrorBanner(error.orEmpty())
             }
 
             if (pending != null) {
