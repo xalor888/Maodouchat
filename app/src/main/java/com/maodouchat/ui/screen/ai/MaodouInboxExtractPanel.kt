@@ -53,6 +53,7 @@ internal fun InboxExtractSection(
     onCancel: () -> Unit,
     onToggle: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    onOpenAiTasks: (String) -> Unit = {},
     built: Set<String> = emptySet(),
     building: Set<String> = emptySet(),
     onBuildTask: (InboxExtractItem) -> Unit = {},
@@ -123,6 +124,7 @@ internal fun InboxExtractSection(
             onRetry = onRetry,
             onToggle = onToggle,
             onOpenChat = onOpenChat,
+            onOpenAiTasks = onOpenAiTasks,
             built = built,
             building = building,
             onBuildTask = onBuildTask,
@@ -154,6 +156,7 @@ private fun ReadyExtract(
     onRetry: () -> Unit,
     onToggle: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    onOpenAiTasks: (String) -> Unit,
     built: Set<String>,
     building: Set<String>,
     onBuildTask: (InboxExtractItem) -> Unit,
@@ -208,6 +211,7 @@ private fun ReadyExtract(
                     buildFailure = buildErrors[item.key],
                     onToggle = onToggle,
                     onOpenChat = onOpenChat,
+                    onOpenAiTasks = onOpenAiTasks,
                     onBuildTask = onBuildTask,
                 )
             }
@@ -252,6 +256,7 @@ private fun ExtractItemRow(
     buildFailure: MaodouInboxExtract.BuildFailure?,
     onToggle: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    onOpenAiTasks: (String) -> Unit,
     onBuildTask: (InboxExtractItem) -> Unit,
 ) {
     val textColor = if (handled) {
@@ -329,11 +334,22 @@ private fun ExtractItemRow(
                     }
                 }
                 if (built) {
-                    Text(
-                        text = stringResource(R.string.ai_inbox_extract_built_task),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ai_inbox_extract_built_task),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        TextButton(onClick = { onOpenAiTasks(item.chatId) }) {
+                            Text(
+                                text = stringResource(R.string.ai_inbox_extract_open_tasks),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
                 } else {
                     TextButton(
                         onClick = { onBuildTask(item) },

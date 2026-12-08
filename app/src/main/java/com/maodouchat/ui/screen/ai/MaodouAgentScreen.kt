@@ -22,7 +22,7 @@ import com.maodouchat.ai.agent.MaodouUnreadDigest
 import com.maodouchat.core.model.BallState
 
 @Composable
-fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
+fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { MaodouAgentService.init(context) }
 
@@ -67,10 +67,8 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
             running = running,
             listState = listState,
             onPrompt = { query -> MaodouAgentService.send(context, query) },
-            onOpenChat = { chatId ->
-                MaodouAiInbox.close()
-                onOpenChat(chatId)
-            },
+            onOpenChat = onOpenChat.closingInboxFirst(),
+            onOpenAiTasks = onOpenAiTasks.closingInboxFirst(),
         )
 
         if (!inbox.open) {

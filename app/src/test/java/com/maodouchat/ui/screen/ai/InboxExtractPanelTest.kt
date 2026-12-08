@@ -64,6 +64,7 @@ class InboxExtractPanelTest {
         onRetry: () -> Unit = {},
         onToggle: (String) -> Unit = {},
         onOpenChat: (String) -> Unit = {},
+        onOpenAiTasks: (String) -> Unit = {},
         onBuildTask: (InboxExtractItem) -> Unit = {},
     ) {
         compose.setContent {
@@ -81,6 +82,7 @@ class InboxExtractPanelTest {
                 onRetryExtract = onRetry,
                 onToggleItem = onToggle,
                 onOpenChat = onOpenChat,
+                onOpenAiTasks = onOpenAiTasks,
                 onBuildTask = onBuildTask,
             )
         }
@@ -279,6 +281,29 @@ class InboxExtractPanelTest {
 
         compose.onNodeWithText("Task created").assertIsDisplayed()
         compose.onNodeWithText("Create task").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rUS-w411dp-h1200dp")
+    fun builtItemOffersAViewTasksEntry() {
+        var opened: String? = null
+        val items = listOf(
+            item("c1", InboxExtractKind.COMMITMENT, "明天下午3点前发我", "明天下午3点"),
+        )
+        panel(
+            MaodouInboxExtract.State.Ready(
+                items = items,
+                totalUnread = 1,
+                includedMessages = 1,
+                truncated = false,
+            ),
+            built = setOf("c1"),
+            onOpenAiTasks = { opened = it },
+        )
+
+        compose.onNodeWithText("View tasks").assertIsDisplayed()
+        compose.onNodeWithText("View tasks").performClick()
+        compose.runOnIdle { assertEquals("c-c1", opened) }
     }
 
     @Test

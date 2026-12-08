@@ -17,6 +17,12 @@ import com.maodouchat.ai.agent.MaodouUnreadDigest
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.ui.theme.MaodouDesign
 
+/** 从收件箱跳到别的页面：先收起面板，否则返回时会停在收件箱上。 */
+internal fun ((String) -> Unit).closingInboxFirst(): (String) -> Unit = { chatId ->
+    MaodouAiInbox.close()
+    this.invoke(chatId)
+}
+
 /**
  * AI 页主体：收件箱打开时占用正文区，否则显示欢迎页或消息列表。
  * 收件箱两个页签的接线都在这里，顶栏与欢迎页只需要一个「打开收件箱」回调。
@@ -34,6 +40,7 @@ internal fun AgentContentPane(
     listState: LazyListState,
     onPrompt: (String) -> Unit,
     onOpenChat: (String) -> Unit,
+    onOpenAiTasks: (String) -> Unit,
 ) {
     val context = LocalContext.current
     BackHandler(enabled = inbox.open) { MaodouAiInbox.close() }
@@ -50,6 +57,7 @@ internal fun AgentContentPane(
                 onRetryExtract = { MaodouInboxExtract.retry(context) },
                 onToggleItem = { MaodouAiInbox.toggleHandled(context, it) },
                 onOpenChat = onOpenChat,
+                onOpenAiTasks = onOpenAiTasks,
                 built = MaodouInboxExtract.built.value,
                 building = MaodouInboxExtract.building.value,
                 onBuildTask = { MaodouInboxExtract.buildTask(context, it) },

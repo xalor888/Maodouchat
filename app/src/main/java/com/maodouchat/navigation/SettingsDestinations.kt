@@ -42,7 +42,12 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController) {
     composable(Routes.AGENT) {
         com.maodouchat.ui.screen.ai.MaodouAgentScreen(
             onBack = { navController.popBackStack() },
-            onOpenChat = { chatId -> navController.navigate(Routes.chatDetail(chatId)) }
+            onOpenChat = { chatId -> navController.navigate(Routes.chatDetail(chatId)) },
+            onOpenAiTasks = { chatId ->
+                navController.navigate(Routes.aiTasks(chatId)) {
+                    launchSingleTop = true
+                }
+            }
         )
     }
     composable(Routes.SETTINGS_MODERATION) {
