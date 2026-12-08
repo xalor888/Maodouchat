@@ -18,7 +18,7 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
-fun BotWebhookService.notifyChatEvent(
+suspend fun BotWebhookService.notifyChatEvent(
     chatId: String,
     event: String,
     messageId: String? = null,
@@ -125,7 +125,7 @@ fun BotWebhookService.notifyChatEvent(
 }
 
 /** Deliver a pre-built update JSON to one bot (inbox + optional webhook). Does not re-enqueue duplicates across chat bots. */
-fun BotWebhookService.notifyBotDirect(botId: String, bodyJson: String) {
+suspend fun BotWebhookService.notifyBotDirect(botId: String, bodyJson: String) {
     if (botId.isBlank() || bodyJson.isBlank()) return
     val target = transaction {
         val now = System.currentTimeMillis()
