@@ -1972,6 +1972,8 @@
     <string name="ai_approval_tool">工具：%1$s</string>
     <string name="ai_approval_no_preview">该操作需要你确认后才会执行</string>
     <string name="ai_approval_restored_notice">上次进程退出前的审批已恢复。原始审批凭证已失效，只能拒绝；请拒绝后重新发送请求。</string>
+    <string name="ai_approval_expired_notice">有一次工具审批已过期，请重新发起。</string>
+    <string name="ai_approval_expired_dismiss">知道了</string>
     <string name="agent_send">发送</string>
     <string name="agent_stop">停止生成</string>
     <string name="agent_error_auth">模型鉴权失败，请检查设置里的 Key 是否正确</string>

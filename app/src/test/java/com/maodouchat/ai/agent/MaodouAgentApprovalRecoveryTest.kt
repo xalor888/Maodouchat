@@ -17,6 +17,7 @@ import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -51,6 +52,7 @@ class MaodouAgentApprovalRecoveryTest {
         MaodouAgentService.messages.clear()
         MaodouAgentService.currentSessionId.value = null
         MaodouAgentService.pendingApproval.value = null
+        MaodouAgentService.expiredApprovalNotice.value = false
         MaodouAgentService.ballState.value = BallState.IDLE
     }
 
@@ -63,6 +65,7 @@ class MaodouAgentApprovalRecoveryTest {
         MaodouAgentService.messages.clear()
         MaodouAgentService.currentSessionId.value = null
         MaodouAgentService.pendingApproval.value = null
+        MaodouAgentService.expiredApprovalNotice.value = false
         MaodouAgentService.ballState.value = BallState.IDLE
         database.close()
         dbFile.delete()
@@ -107,6 +110,7 @@ class MaodouAgentApprovalRecoveryTest {
         MaodouAgentService.messages.clear()
         MaodouAgentService.currentSessionId.value = null
         MaodouAgentService.pendingApproval.value = null
+        MaodouAgentService.expiredApprovalNotice.value = false
         MaodouAgentService.ballState.value = BallState.IDLE
     }
 
@@ -140,6 +144,83 @@ class MaodouAgentApprovalRecoveryTest {
         val receipt = MaodouAgentService.messages.last()
         assertEquals("tool", receipt.role)
         assertEquals("call-1", receipt.toolCallId)
+    }
+
+    @Test
+    fun restoredApprovalRejectionWritesToolReceiptAndRejectedAudit() = runBlocking {
+        seedSession()
+        database.agentPendingApprovalDao().insert(pending())
+
+        simulateProcessRecreate()
+        MaodouAgentService.sessions.add(
+            AgentSession(
+                id = sessionId,
+                title = "审批恢复",
+                createdAt = 1L,
+                messages = emptyList(),
+            )
+        )
+        MaodouAgentService.switchSession(context, sessionId)
+
+        val restored = MaodouAgentService.pendingApproval.value
+        assertTrue("恢复行必须来自磁盘", restored!!.restoredFromDisk)
+        MaodouAgentService.rejectPending(context)
+
+        val receipt = MaodouAgentService.messages.single { it.role == "tool" }
+        assertEquals("call-1", receipt.toolCallId)
+        assertEquals("send_text_message", receipt.toolName)
+        assertEquals(
+            AgentServiceMessagePolicy.rejectTool("send_text_message"),
+            receipt.content,
+        )
+
+        val rejected = database.agentToolAuditDao().listRecent(owner, 10)
+            .single { it.reason == MaodouAgentApprovalPersistence.REASON_REJECTED }
+        assertEquals("send_text_message", rejected.toolName)
+        assertEquals("call-1", rejected.chatId)
+        assertEquals(sessionId, rejected.sessionId)
+        assertNull(database.agentPendingApprovalDao().byId(owner, "call-1"))
+    }
+
+    @Test
+    fun staleRedeliveryOfSettledRestoredApprovalAddsNoSecondReceipt() = runBlocking {
+        seedSession()
+        database.agentPendingApprovalDao().insert(pending())
+
+        simulateProcessRecreate()
+        MaodouAgentService.sessions.add(
+            AgentSession(
+                id = sessionId,
+                title = "审批恢复",
+                createdAt = 1L,
+                messages = emptyList(),
+            )
+        )
+        MaodouAgentService.switchSession(context, sessionId)
+        MaodouAgentService.rejectPending(context)
+
+        // 另一处恢复入口把同一张已结算的卡又交付了一次：回执只能有一条。
+        MaodouAgentService.pendingApproval.value =
+            MaodouAgentService.pendingApproval.value ?: PendingAgentApproval(
+                call = AgentToolCall(
+                    id = "call-1",
+                    name = "send_text_message",
+                    argumentsJson = """{"chatId":"c-1","text":"晚上见"}""",
+                ),
+                preview = "发送",
+                restoredFromDisk = true,
+            )
+        MaodouAgentService.rejectPending(context)
+
+        assertEquals(
+            1,
+            MaodouAgentService.messages.count { it.role == "tool" && it.toolCallId == "call-1" },
+        )
+        assertEquals(
+            1,
+            database.agentToolAuditDao().listRecent(owner, 10)
+                .count { it.reason == MaodouAgentApprovalPersistence.REASON_REJECTED },
+        )
     }
 
     @Test
@@ -190,6 +271,48 @@ class MaodouAgentApprovalRecoveryTest {
             .single { it.reason == MaodouAgentApprovalPersistence.REASON_EXPIRED }
         assertEquals("send_text_message", expired.toolName)
         assertEquals(sessionId, expired.sessionId)
+        assertTrue(
+            "过期清理只写审计，不能凭空造一条工具回执",
+            MaodouAgentService.messages.none { it.role == "tool" },
+        )
+        assertTrue("刚过期的审批必须给出一次提示", MaodouAgentService.expiredApprovalNotice.value)
+
+        MaodouAgentService.dismissExpiredApprovalNotice()
+        MaodouAgentService.switchSession(context, sessionId)
+        assertFalse(
+            "同一行只能提示一次：再次打开会话不应重复弹",
+            MaodouAgentService.expiredApprovalNotice.value,
+        )
+        assertEquals(
+            1,
+            database.agentToolAuditDao().listRecent(owner, 10)
+                .count { it.reason == MaodouAgentApprovalPersistence.REASON_EXPIRED },
+        )
+    }
+
+    @Test
+    fun approvalExpiredLongerThanNoticeWindowIsCleanedWithoutNotice() = runBlocking {
+        seedSession()
+        database.agentPendingApprovalDao().insert(
+            pending(expiresAt = NOW - MaodouAgentApprovalPersistence.NOTICE_WINDOW_MS - 1L)
+        )
+        MaodouAgentService.sessions.add(
+            AgentSession(
+                id = sessionId,
+                title = "审批恢复",
+                createdAt = 1L,
+                messages = emptyList(),
+            )
+        )
+        MaodouAgentService.switchSession(context, sessionId)
+
+        assertFalse("超过 24 小时才清理的过期行不应再提示", MaodouAgentService.expiredApprovalNotice.value)
+        assertNull(database.agentPendingApprovalDao().byId(owner, "call-1"))
+        assertEquals(
+            1,
+            database.agentToolAuditDao().listRecent(owner, 10)
+                .count { it.reason == MaodouAgentApprovalPersistence.REASON_EXPIRED },
+        )
     }
 
     @Test

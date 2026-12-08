@@ -20,8 +20,7 @@ import com.maodouchat.core.model.BallState
 fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { MaodouAgentService.init(context) }
-
-    val messages = MaodouAgentService.messages
+    val messages = MaodouAgentService.messages; val expiredNotice = rememberExpiredApprovalNotice()
     val pending = MaodouAgentService.pendingApproval.value
     val inbox = MaodouAiInbox.state.value
     val digest = MaodouUnreadDigest.state.value
@@ -29,8 +28,7 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
     val handled = MaodouInboxExtract.handled.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
-    val hasStreaming = MaodouAgentService.hasStreaming.value
-    val listState = rememberLazyListState()
+    val hasStreaming = MaodouAgentService.hasStreaming.value; val listState = rememberLazyListState()
     AgentScrollToLatestEffect(listState, messages.size, hasStreaming, pending != null)
 
     Column(
@@ -64,10 +62,12 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
         if (!inbox.open) {
             AgentApprovalBottomStack(
                 pending = pending,
+                expiredNotice = expiredNotice.visible,
                 running = running,
                 error = error,
                 onApprove = { MaodouAgentService.approvePending(context) },
                 onReject = { MaodouAgentService.rejectPending(context) },
+                onDismissExpiredNotice = expiredNotice::dismiss,
                 onSend = { MaodouAgentService.send(context, it) },
                 onStop = { MaodouAgentService.cancelTurn() },
             )

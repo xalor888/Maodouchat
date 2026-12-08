@@ -29,6 +29,9 @@ internal object MaodouAgentApprovalPersistence {
     const val REASON_REJECTED: String = "rejected"
     const val REASON_EXPIRED: String = "expired"
 
+    /** 过期提示只针对最近 24 小时内刚过期、且有 expired 审计的行。 */
+    const val NOTICE_WINDOW_MS: Long = 24 * 60 * 60 * 1000L
+
     internal val defaultDatabaseProvider: (Context) -> AppDatabase = { context ->
         LocalAiRoomAccess.database(context)
     }
@@ -99,31 +102,49 @@ internal object MaodouAgentApprovalPersistence {
         )
     }
 
-    /** 正常拒绝：删行并写一条 rejected 审计。 */
-    fun recordRejected(context: Context, pending: PendingAgentApproval) {
+    /**
+     * 拒绝结算：删行并写 rejected 审计；没有可结算行时返回 false。
+     *
+     * 幂等判据是「该 id 是否已有 rejected 审计」：行被删、审计已写之后，
+     * 任何再次交付同一 `toolCall.id` 的路径都返回 false，调用方不得再造回执。
+     */
+    fun recordRejected(context: Context, pending: PendingAgentApproval): Boolean =
         settle(context, pending.call.id, pending.call.name, REASON_REJECTED)
-    }
 
     /**
-     * 过期清理：只处理当前账号、当前会话的行，逐条删并写 expired 审计。
-     * 返回清掉的行数。
+     * 清理过期行；其中若有「刚过期」（[NOTICE_WINDOW_MS] 内）的行返回 true。
+     *
+     * 一次性语义：行在返回前已被删除并写 `expired` 审计，因此同一行只可能
+     * 在这里被返回一次；后续打开/切会话再扫只剩审计，不会重复提示。
      */
-    fun purgeExpired(context: Context, sessionId: String): Int {
+    internal fun purgeExpiredNotices(context: Context, sessionId: String): Boolean =
+        purgeExpiredRows(context, sessionId, clock(), NOTICE_WINDOW_MS)
+
+    private fun purgeExpiredRows(
+        context: Context,
+        sessionId: String,
+        now: Long,
+        noticeWindow: Long,
+    ): Boolean {
         val ownerUserId = ownerProvider(context)
-        if (ownerUserId.isBlank() || sessionId.isBlank()) return 0
+        if (ownerUserId.isBlank() || sessionId.isBlank()) return false
         return runCatching {
             LocalAiRoomAccess.onDb {
                 val database = databaseProvider(context)
                 val dao = database.agentPendingApprovalDao()
-                val rows = dao.expired(ownerUserId, sessionId, clock())
+                val rows = dao.expired(ownerUserId, sessionId, now)
+                var noticed = false
                 rows.forEach { row ->
                     if (dao.deleteById(ownerUserId, row.id) > 0) {
                         writeAudit(database, ownerUserId, row.sessionId, row.id, row.toolName, REASON_EXPIRED, row.createdAt)
+                        if (now - row.expiresAt <= noticeWindow) {
+                            noticed = true
+                        }
                     }
                 }
-                rows.size
+                noticed
             }
-        }.getOrDefault(0)
+        }.getOrDefault(false)
     }
 
     /** 换账号 / 登出：删掉该账号所有待审批行。 */
@@ -163,15 +184,18 @@ internal object MaodouAgentApprovalPersistence {
         }
     }
 
-    private fun settle(context: Context, id: String, toolName: String, reason: String) {
+    private fun settle(context: Context, id: String, toolName: String, reason: String): Boolean {
         val ownerUserId = ownerProvider(context)
-        if (ownerUserId.isBlank()) return
-        runCatching {
+        if (ownerUserId.isBlank()) return false
+        return runCatching {
             LocalAiRoomAccess.onDb {
                 val database = databaseProvider(context)
                 val dao = database.agentPendingApprovalDao()
                 val row = dao.byId(ownerUserId, id)
-                if (dao.deleteById(ownerUserId, id) > 0 || row != null) {
+                dao.deleteById(ownerUserId, id)
+                val alreadyAudited = database.agentToolAuditDao()
+                    .countByReasonBlocking(ownerUserId, id.take(120), reason) > 0
+                if (!alreadyAudited) {
                     writeAudit(
                         database = database,
                         ownerUserId = ownerUserId,
@@ -182,8 +206,9 @@ internal object MaodouAgentApprovalPersistence {
                         createdAt = row?.createdAt ?: clock(),
                     )
                 }
+                !alreadyAudited
             }
-        }
+        }.getOrDefault(false)
     }
 
     private fun discard(context: Context, ownerUserId: String, id: String) {

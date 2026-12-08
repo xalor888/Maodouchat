@@ -48,6 +48,15 @@ interface AgentToolAuditDao {
     @Query("DELETE FROM agent_tool_audit WHERE ownerUserId = :ownerUserId")
     suspend fun deleteForUser(ownerUserId: String): Int
 
+    /** 同一工具调用是否已写过某种结算原因（用于拒绝幂等）。 */
+    @Query(
+        """
+        SELECT COUNT(*) FROM agent_tool_audit
+        WHERE ownerUserId = :ownerUserId AND chatId = :chatId AND reason = :reason
+        """
+    )
+    fun countByReasonBlocking(ownerUserId: String, chatId: String, reason: String): Int
+
     @Insert
     fun insertBlocking(row: AgentToolAuditEntity): Long
 

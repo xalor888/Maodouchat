@@ -45,6 +45,6 @@ object AgentTurnMessages {
             toolCallId = approvedCall.id,
             toolName = approvedCall.name
         )
-        return AgentTurnEvent.ToolFinished(approvedCall.name, result)
+        return AgentTurnEvent.ToolFinished(approvedCall.name, result, approvedCall.id)
     }
 }

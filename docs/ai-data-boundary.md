@@ -433,3 +433,51 @@ execute 该工具 → 删除行（审批已消费）
 测试：`MaodouAgentApprovalRecoveryTest`（真实 Room 文件库 + 模拟进程重建）覆盖
 恢复/拒绝/拒绝后审计/过期清理/并发拒绝/坏 JSON/会话级联/账号隔离；
 `AppDatabaseMigrationTest.migrate44To45AddsPendingApprovalsAndAuditReason` 覆盖 v44→v45。
+
+### 15.5 拒绝的两种来源与共同回执语义
+
+拒绝有两个入口，但结算逻辑只有一份：
+
+| 来源 | 入口 | 共同动作 |
+| --- | --- | --- |
+| 内存态（同一进程正常弹出） | `approvePending`/`rejectPending` 持有的 `PendingAgentApproval(restoredFromDisk=false)` | `settleRejected` → 删库行 + `reason=rejected` 审计 + 一条 `role="tool"`、`toolCallId == call.id` 的拒绝回执 |
+| 恢复态（进程重建后读回） | `restorePendingApproval` 读回的 `PendingAgentApproval(restoredFromDisk=true)` | 同上；恢复行不允许批准，只允许拒绝 |
+
+共同回执语义：无论卡片来自内存还是磁盘，拒绝后会话历史里都必须出现与该
+`toolCall.id` 对应的工具结果，否则模型下一轮看到「这次调用没有任何结果」，
+会再次尝试同一个写操作。审计的 `chatId` 列存的就是这个工具调用 id。
+
+幂等边界：
+
+- 同一 `toolCall.id` 被重复交付（重复点击、两个恢复入口先后读回同一行）只产生
+  一条拒绝回执、一条 `rejected` 审计：`settleRejected` 先查会话里是否已有该 id 的
+  工具回执，`recordRejected` 再按「该 id 是否已有 rejected 审计」判定是否写审计。
+- 过期清理**不产生回执**：`purgeExpiredNotices` 只删行并写 `reason=expired`，不伪造工具结果。
+- 参数 JSON 损坏的行直接丢弃，不产生任何回执或结算审计。
+
+### 15.6 过期提示的一次性规则
+
+恢复会话时 `purgeExpiredNotices` 会清掉过期行；只有过期时间落在最近 24 小时内
+（`NOTICE_WINDOW_MS`）的行才会被记为「刚过期」，由服务层把
+`expiredApprovalNotice` 置 true，底部栈显示一条本地化横幅
+（`ai_approval_expired_notice`），说明「有一次工具审批已过期，请重新发起」。
+
+一次性规则：
+
+- 提示状态只在**首次读回**时置位；界面消费后调用
+  `dismissExpiredApprovalNotice()` 清空，再次打开/切回同一会话不会重复弹。
+- 行在返回提示前就被删除并写了 `expired` 审计，因此同一行不可能在后续恢复中
+  再次触发提示；更早（超过 24 小时）的过期行只清理、不提示。
+- 提示不进入会话消息、不发给模型；它只是本机的可见状态。
+
+### 15.7 批准能力矩阵
+
+| 卡片来源 | 批准 | 拒绝 | 原因 |
+| --- | --- | --- | --- |
+| 内存态（同一进程） | 允许 | 允许 | 原一次性审批凭证仍在引擎进程内；`approvePending` → `runTurn(approvedCall)` → `executeTool`，工具结果以同一 `toolCallId` 写回 `messages` |
+| 恢复态（进程重建后） | **禁止** | 允许 | 审批凭证随进程消失；允许恢复行批准等于把任意落库行变成一次免审批执行（#2453 的绕过） |
+
+验收：`MaodouAgentApprovalEndToEndTest` 用注入的假模型与假工具走
+`pending → approvePending → executeTool → tool 回执 → IDLE`，证明非恢复路径的
+批准真的执行工具、结果写回且带上 `toolCallId`；`MaodouAgentApprovalRecoveryTest`
+证明恢复行批准被挡住、拒绝写回执与审计、过期只清理并提示一次。

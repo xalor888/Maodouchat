@@ -18,6 +18,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -201,5 +202,38 @@ class MaodouAgentApprovalLayoutTest {
         compose.runOnIdle { assertEquals(30, listState.layoutInfo.visibleItemsInfo.last().index) }
         compose.onNodeWithText("第 31 条消息").assertIsDisplayed()
         compose.onNodeWithText(str(R.string.agent_approve)).assertIsDisplayed()
+    }
+
+    /** 过期提示：只渲染一次，点「知道了」后消失，输入栏与审批操作不受影响。 */
+    @Test
+    fun expiredApprovalNoticeIsVisibleOnceAndDismisses() {
+        var notice by mutableStateOf(true)
+        var dismissals = 0
+        compose.setContent {
+            MaterialTheme {
+                AgentApprovalBottomStack(
+                    pending = null,
+                    expiredNotice = notice,
+                    running = false,
+                    error = null,
+                    onApprove = {},
+                    onReject = {},
+                    onDismissExpiredNotice = {
+                        dismissals++
+                        notice = false
+                    },
+                    onSend = {},
+                    onStop = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText(str(R.string.ai_approval_expired_notice)).assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.ai_approval_expired_dismiss)).performClick()
+        compose.waitForIdle()
+
+        compose.runOnIdle { assertEquals(1, dismissals) }
+        compose.onNodeWithText(str(R.string.ai_approval_expired_notice)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.agent_input_hint)).assertIsDisplayed()
     }
 }

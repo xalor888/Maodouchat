@@ -18,11 +18,13 @@ import com.maodouchat.domain.messaging.AgentTextCompletion
 import com.maodouchat.domain.messaging.AgentToolCall
 import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.AgentTurnMessagePolicy
+import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.OpenAiCompatClient
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import com.maodouchat.network.HttpClients
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
@@ -38,11 +40,45 @@ object MaodouAgentService {
     val streamingText = mutableStateOf("")
     val hasStreaming = mutableStateOf(false)
     val pendingApproval = mutableStateOf<PendingAgentApproval?>(null)
+    val expiredApprovalNotice = mutableStateOf(false)
     val errorMessage = mutableStateOf<String?>(null)
     val overlayMode = mutableStateOf(AgentOverlayMode.DISABLED)
 
     private var turnJob: Job? = null
     private var lastUserText: String = ""
+
+    internal typealias ModelComplete = suspend (
+        LocalAiProvider,
+        List<AgentChatMessage>,
+        List<Map<String, Any?>>?,
+        ((String) -> Unit)?
+    ) -> LocalAiCompletion
+
+    internal val defaultModelComplete: ModelComplete = { p, messages, tools, onDelta ->
+        OpenAiCompatClient.complete(
+            p,
+            messages,
+            tools,
+            onDelta,
+            HttpClients.chatModel(p.clampedTimeoutSeconds().toLong())
+        )
+    }
+
+    /** 测试可注入：端到端批准用例用假模型与假工具，不触碰网络。 */
+    internal var modelComplete: ModelComplete = defaultModelComplete
+
+    internal val defaultExecuteTool: suspend (String, String) -> String = { name, args ->
+        AgentToolHost.execute(name, args)
+    }
+
+    internal var executeTool: suspend (String, String) -> String = defaultExecuteTool
+
+    internal val defaultTurnScope: () -> CoroutineScope? = {
+        runCatching { MaodouchatApp.instance.applicationScope }.getOrNull()
+    }
+
+    internal var turnScope: () -> CoroutineScope? = defaultTurnScope
+
     private val streamingBuffer = AgentStreamingBuffer(
         streamingText = streamingText,
         hasStreaming = hasStreaming,
@@ -76,6 +112,7 @@ object MaodouAgentService {
         messages.clear()
         messages.addAll(sessions.firstOrNull { it.id == id }?.messages.orEmpty())
         pendingApproval.value = null
+        expiredApprovalNotice.value = false
         streamingBuffer.clear()
         ballState.value = BallState.IDLE
         restorePendingApproval(context)
@@ -120,6 +157,20 @@ object MaodouAgentService {
     fun rejectPending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
+        settleRejected(context, pending)
+        ballState.value = BallState.IDLE
+    }
+
+    /**
+     * 拒绝的唯一结算入口：内存态与恢复态都走这里。
+     *
+     * 先删库行（幂等），只有真正删掉一行时才写工具回执并落盘；同一
+     * `toolCall.id` 被重复交付/重复点击时不会再产生第二条 `role="tool"`
+     * 回执，也不会重复写 `rejected` 审计。过期清理只写 `expired` 审计，
+     * 不经过这里，因此不会伪造回执。
+     */
+    internal fun settleRejected(context: Context, pending: PendingAgentApproval) {
+        if (messages.any { it.role == "tool" && it.toolCallId == pending.call.id }) return
         MaodouAgentApprovalPersistence.recordRejected(context, pending)
         messages.add(
             AgentChatMessage(
@@ -130,7 +181,6 @@ object MaodouAgentService {
             )
         )
         persist(context)
-        ballState.value = BallState.IDLE
     }
 
     fun cancelTurn() {
@@ -146,6 +196,11 @@ object MaodouAgentService {
         }
     }
 
+    /** 提示只出现一次：用户读过（或界面消费掉）就清空，下次打开不再弹。 */
+    fun dismissExpiredApprovalNotice() {
+        expiredApprovalNotice.value = false
+    }
+
     private fun appContextOrNull(): Context? =
         runCatching { MaodouchatApp.instance }.getOrNull()
 
@@ -154,7 +209,9 @@ object MaodouAgentService {
     /** 读回本会话未过期审批；参数损坏的行已被丢弃，过期行顺手写 expired 审计。 */
     private fun restorePendingApproval(context: Context) {
         val sessionId = currentSessionId.value ?: return
-        MaodouAgentApprovalPersistence.purgeExpired(context, sessionId)
+        if (MaodouAgentApprovalPersistence.purgeExpiredNotices(context, sessionId)) {
+            expiredApprovalNotice.value = true
+        }
         val restored = MaodouAgentApprovalPersistence.restore(context, sessionId) ?: return
         pendingApproval.value = restored
         ballState.value = BallState.PENDING_APPROVAL
@@ -175,12 +232,11 @@ object MaodouAgentService {
         val app = context.applicationContext as? MaodouchatApp ?: MaodouchatApp.instance
         val style = AgentTextCompletion.styleHintFrom(AiWritingStylePreferences.snapshot(context))
         val history = messages.toList().filter { it.role != "system" }
-        turnJob = app.applicationScope.launch {
+        val scope = turnScope() ?: app.applicationScope
+        turnJob = scope.launch {
             AgentSessionEngine(
-                complete = { p, messages, tools, onDelta ->
-                    OpenAiCompatClient.complete(p, messages, tools, onDelta, HttpClients.chatModel(p.clampedTimeoutSeconds().toLong()))
-                },
-                executeTool = { name, args -> AgentToolHost.execute(name, args) }
+                complete = modelComplete,
+                executeTool = executeTool,
             ).runTurn(
                 provider = provider,
                 history = AgentTurnMessagePolicy.dropDuplicateLastUser(history, lastUserText),
@@ -203,6 +259,7 @@ object MaodouAgentService {
                             AgentChatMessage(
                                 role = "tool",
                                 content = AgentServiceMessagePolicy.toolResultStored(event.result),
+                                toolCallId = event.toolCallId,
                                 toolName = event.name
                             )
                         )

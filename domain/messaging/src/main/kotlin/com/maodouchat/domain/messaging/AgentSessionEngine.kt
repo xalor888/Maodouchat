@@ -105,7 +105,7 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, rewritten))
+                                    emit(AgentTurnEvent.ToolFinished(call.name, rewritten, call.id))
                                 } else {
                                     emit(AgentTurnEvent.ToolStarted(call.name))
                                     val toolResult = executeTool(call.name, call.argumentsJson)
@@ -115,7 +115,7 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult))
+                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult, call.id))
                                 }
                             }
                         }
