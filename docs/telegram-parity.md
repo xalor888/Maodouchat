@@ -691,14 +691,15 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 | 通话记录头像左缘（第 17 轮） | 14dp | 37 | 14.10 | 一致 |
 | 通话记录文本列起点（第 17 轮） | 72dp | 190 | 72.38 | 一致 |
 | 通话记录回拨位（第 17 轮） | 48dp 触摸位 / 24dp 图标 | 63（可见图标 `[965,512][1028,575]`） | 24.00 | 图标一致；触摸位 uiautomator 不暴露，存疑 |
-| 联系人行高（第 17/18 轮） | 56dp | — | — | 环境阻塞：`alex` 没有联系人，列表是空态 |
-| 联系人头像（第 17/18 轮） | 44dp | — | — | 同上；搜索结果是 48dp 头像 / 67.8dp 行，**不是** `ContactItem`，不能拿来充数 |
-| 字母条 22sp / 段高 56dp（第 18 轮） | 22sp / 56dp | — | — | 环境阻塞：无联系人分组，字母条不出现 |
+| 联系人行高（第 20 轮复验） | 56dp | 148（`[42,1183][943,1331]`，Bob；Carol 同值） | 56.38 | 一致（+0.38dp 取整） |
+| 联系人头像（第 20 轮复验） | 44dp | 116（`[79,1199][194,1314]`） | 44.19 | 一致 |
+| 联系人头像左缘（第 20 轮复验） | 14dp | 79 − 42（卡片左缘）= 37 | 14.10 | 一致 |
+| 字母条 22sp / 段高 56dp（第 20 轮复验） | 22sp / 56dp | 文本盒 68px；B→C 段距 295px | 25.90dp / 112.38dp | 一致（间接，见 20.2） |
 | 通话记录标题 15sp Bold（第 18 轮） | 15sp / 20sp | 文本盒 47px 高 | — | 存疑：uiautomator 只给文本盒（17.9dp），不暴露 font size，无法反推 15sp |
-| 联系人姓名 15sp（第 18 轮） | 15sp / 20sp | — | — | 环境阻塞（同联系人空态） |
+| 联系人姓名 15sp（第 20 轮复验） | 15sp / 20sp | 文本盒 47px | — | 间接一致（见 20.2；uiautomator 不暴露字号） |
 
 **结论**：第 14 轮与第 17 轮的会话/通话记录行、头像、文本列在设备上全部对上；
-联系人相关项因为账号没有联系人而无法进入分组列表，按「环境阻塞」记录，不伪造通过。
+联系人相关四项已在第 20 轮种出真实联系人后复验（见 20.2），不再记为环境阻塞。
 通话记录标题的字体只能由代码值与 Robolectric 字体守卫证明，设备侧无法从 uiautomator
 文本盒反推字号。
 
@@ -714,3 +715,125 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 `CallScreenGeometryTest` 的**整页 Compose 布局**（`createComposeRule` + `setContent` 整个
 `CallScreen`，`w411dp-h891dp-xxhdpi`）给出：135 / 53.5 / 52 / 60 全部通过。
 这一组是**非设备证据、整页 Compose 布局**，不声称设备已验。
+
+## 第 20 轮（2026-12-08）：联系人设备复验、通知页行高实测、媒体中心 G 组对照
+
+### 20.1 环境与联系人数据的构造方式
+
+- **模拟器**：`emulator-5556`，AVD `test` 的只读副本（`ANDROID_AVD_HOME=/tmp/avdhost`，
+  `-read-only -port 5556 -gpu host`），自起自停；共享的 `emulator-5558` 未触碰。
+  `wm size` = `1080x2424`，`wm density` = `420`（2.625），`font_scale` = `1.0`。
+- **APK**：先 `adb install -r app/build/outputs/apk/debug/app-debug.apk`（构建于 14:12，
+  即本轮 HEAD `215ad4a4b`）。装前设备上是 2026-12-01 的旧包，联系人行实测
+  48dp 头像 / 67.8dp 行——这正是 19.2 里「搜索结果是 48dp 头像 / 67.8dp 行」的来源，
+  它是**旧包里的 `ContactItem`**，不是另一种行组件。装新包后同一行变为 44dp / 56dp。
+- **网络**：模拟器 Wi-Fi 反复掉线，`svc wifi disable` 后走蜂窝（`eth0`，默认路由
+  `0.0.0.0/0 -> 10.0.2.2`）。`ping 10.0.2.2` 1/1 通；app 走 `http://10.0.2.2:8080`
+  （`app/build.gradle.kts:58` 的 debug 默认值）。
+- **联系人数据（全部走服务端既有 API，未改生产代码、未删既有账号）**：
+
+  ```sh
+  curl -s -X POST http://10.0.0.145:8080/api/auth/login \
+    -d '{"email":"alex@example.com","password":"password123"}'      # u1 陈亚历克斯
+  curl -s -X POST http://10.0.0.145:8080/api/auth/login \
+    -d '{"email":"bob@example.com","password":"password123"}'        # u3 Bob Smith
+  curl -s -X POST http://10.0.0.145:8080/api/auth/register \
+    -d '{"name":"Carol Render","email":"carol@example.com","password":"password123"}'
+  # bob/carol 各自 POST /api/friends/requests {"toUserId":"u1"}，alex 再 POST
+  # /api/friends/requests/{id}/accept
+  curl -s http://10.0.0.145:8080/api/friends -H "Authorization: Bearer <alex-token>"
+  # → [{"id":"u3","name":"Bob Smith"},{"id":"u_ad3c21dd-...","name":"Carol Render"}]
+  ```
+
+  端点取自 `server/src/main/kotlin/.../plugins/FriendRequestSendRoutes.kt:29`、
+  `FriendRequestDecisionRoutes.kt:28`、`FriendManageRoutes.kt:22`，
+  注册取自 `AuthRegisterDirectRoutes.kt`（非生产环境直接注册）。
+  `alice@example.com` 早已存在（Alice Chen），登录触发服务端频率限制
+  `登录过于频繁，请稍后再试`，因此本轮用 Bob/Carol 两个字母分组。
+- **截图**：`docs/screenshots/render-r20/contacts-list.png`（B/C 分组 + 右侧 A–Z 索引条）、
+  `notification-settings.png`。
+
+### 20.2 联系人四项：设备实测（替换 19.2 的「环境阻塞」）
+
+| 项 | 目标 | 设备 px（uiautomator） | 换算 dp | 判定 |
+| --- | --- | --- | --- | --- |
+| 联系人行高 | 56dp | 148（Bob `[42,1183][943,1331]`；Carol `[42,1478][943,1626]`） | 56.38 | 一致（取整 +0.38） |
+| 联系人头像 | 44dp | 116（`[79,1199][194,1314]`，Carol 同值） | 44.19 | 一致 |
+| 头像左缘 | 14dp | 79 − 卡片左缘 42 = **37** | 14.10 | 一致 |
+| 字母分组条字号 | 22sp Bold | 文本盒 68px 高（`[53,1076][90,1144]`） | 25.90 | 间接一致，见下 |
+| 字母分组条段高 | 56dp | 相邻分组标题文本盒顶距：B 1076 → C 1371 = **295** | 112.38 | 一致（= 56 + 56.38） |
+| 联系人姓名 | 15sp / 20sp | 文本盒 47px（`[232,1214][414,1261]`） | 17.90 | 间接一致，见下 |
+
+**字号的口径（uiautomator 不暴露 font size）**：用同一屏内文字盒高度的比值反推。
+
+- 分组标题盒 68px / 姓名盒 47px = **1.447**，目标 22/15 = **1.467**，差 1.4%；
+- 姓名盒 47px / 副标题盒 40px = **1.175**，目标 15/13 = **1.154**，差 1.8%。
+
+两个比值都落在同一渲染管线的字形盒比例内，且 22sp 的 `lineHeight` 是 28sp
+（`ContactsTypography.kt`），56dp 段高又由 B→C 的 295px 精确闭合（112.38 ≈ 56 + 56.38）。
+因此判「间接一致」，不声称 uiautomator 读到了字号。
+
+**右侧 A–Z 索引条不是「字母分组条」**：它是 `ContactsAlphabetScroller.kt` 的快速定位条
+（10sp），26 个字母在 136..bottom−88dp 的区间内 `SpaceEvenly`，段高随屏高变化；
+表里的 22sp / 56dp 指的是 `ContactsLetterHeader`（`ContactsMainContent.kt:316`）。
+
+### 20.3 通知设置页行高实测（第 2 项，零落地）
+
+**设备实测**（uiautomator 可点击行边界，`px ÷ 2.625`）：
+
+| 形态 | 行 | px | dp |
+| --- | --- | --- | --- |
+| 带开关 + 单行副标题 | Message sounds / Vibration | 188（`[42,1016][1038,1204]`、`[42,1204][1038,1392]`） | 71.62 |
+| 带开关 + 双行副标题 | Allow message notifications / Notification previews | 241（`[42,733][1038,974]`） | 91.81 |
+| 32dp 图标 + 双行副标题 | Message channel / Send test notification | 244 / 241 | 92.95 / 91.81 |
+| 32dp 图标 + 单行副标题 | Call ringtone / Group ringtone | 188 | 71.62 |
+| 单行无副标题 | 本页无此形态 | — | — |
+
+**Robolectric**（`SettingsSecondaryRowGeometryTest`，`w411dp-h891dp-xxhdpi`）：
+单行 52.00dp、带副标题 57.33dp、带开关 57.33dp、仅 value 52.00dp、
+32dp 图标行 62.00dp（图标块 32dp、开关 64×28dp）。
+
+**为什么不落地**：
+
+1. TG `TextSettingsCell.java:124` 的单行 50dp 有依据，但通知页 11 个可点击行**全部带副标题**，
+   50dp 类在本页没有实例；`SettingsItem`（设置首页）已经在 `subtitle == null` 时压 50dp，
+   本轮不需要重复改。
+2. 两行行（带副标题 / 带开关）在设备上的内容高度是 **41.9dp**（标题盒 19.8 + 间距 4.2 +
+   副标题盒 17.9），Mochi `MochiListDefaults.RowVerticalPadding` 上下各 **15dp**，
+   自然高 71.9dp。TG `TextCheckCell.java:57/153` 的 64dp 只留 34dp 给内容，
+   强压会裁掉底部 **7.9dp**——违反「不裁切」，所以不压。
+3. 32dp 图标行按要求不动（它们的内容更高，且图标块与 TG 设置页 28dp 的差异属于另一组）。
+
+**守卫**：`SettingsSecondaryRowGeometryTest` 新增 `notification page keeps natural row heights`
+把三类行（52 / 57.33 / 57.33 / 62）钉住；若有人把行强压到 50/64，测试变红。
+这一项因此是**测量 + 决策 + 守卫**，没有生产代码 diff。
+
+### 20.4 G 组：媒体中心 / 全屏查看（只对照，不落地）
+
+> **TG 侧说明**：本轮 worktree 没有 `reference/Telegram`（`git status` 干净、仓库内无该目录），
+> 无法逐行回读 `MediaActivity.java` / `PhotoViewer.java`。按本轮铁律，TG 值一律记
+> **未定位**，不凭记忆填数；下一轮拿到参考源码后再补。
+
+| 项 | TG 值 / 行号 | MD 现值 | MD 源文件:行号 | 判定 |
+| --- | --- | --- | --- | --- |
+| 媒体中心顶栏高度 | 未定位 | M3 `TopAppBar` 默认 64dp | MD:`ui/screen/chatdetail/MediaCenterScreen.kt:271` | 未定位 |
+| 顶栏返回键触摸位 | 未定位 | M3 `IconButton` 48dp | 同上 `:273-277` | 未定位 |
+| 分类标签栏高度 | 未定位 | `PrimaryTabRow` 默认 48dp | 同上 `:280` | 未定位 |
+| 分类数 | 未定位 | 4（MEDIA / FILES / VOICE / LINKS） | MD:`ui/screen/chatdetail/MediaCenterCategoryContent.kt:141-156` | 未定位 |
+| 网格列宽策略 | 未定位 | `GridCells.Adaptive(112.dp)` | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:69` | 未定位 |
+| 网格横/纵间距 | 未定位 | 3dp（`Spacing.dense`） | 同上 `:70-71` | 未定位 |
+| 网格外边距 | 未定位 | 3dp | 同上 `:72` | 未定位 |
+| 网格单元比例 | 未定位 | 1:1（`aspectRatio(1f)`） | 同上 `:81` | 未定位 |
+| 视频角标 | 未定位 | 播放图标 34dp（`Size.listRowIcon`） | 同上 `:117`、MD:`ui/theme/MaodouDesign.kt:235` | 未定位 |
+| 全屏查看器容器 | 未定位 | 全屏 `Dialog`、黑底、`usePlatformDefaultWidth = false` | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:71-77` | 未定位 |
+| 全屏关闭键 | 未定位 | 32dp 图标，右上，外边距 16dp | 同上 `:96-100` | 未定位 |
+| 全屏底栏 | 未定位 | 全宽、黑 45% 透明、左右 12dp / 上下 10dp | 同上 `:102-107` | 未定位 |
+| 全屏提示行 | 未定位 | `labelSmall`（12sp），白色 70% | 同上 `:109-113` | 未定位 |
+| 全屏操作键 | 未定位 | Save / Share 两个 `TextButton`，间距 20dp | 同上 `:117-180` | 未定位 |
+| 页码指示 | 未定位 | **无**（单条查看，不显示 1/N） | 同上（全文无 pager/页码） | 结构差异 |
+| 左右滑动切换 | 未定位 | **无**；仅双指缩放 + 单击关闭 | 同上 `:88-101`、`ZoomableAsyncImage` | 结构差异 |
+| 视频底栏 | 未定位 | 只有 1 个 Save `TextButton`，上下 10dp | 同上 `:250-282` | 未定位 |
+
+**读表注意**：MD 的全屏查看是「一条消息一个 Dialog」，没有 Telegram `PhotoViewer` 的
+横向 pager / 页码 / 顶栏标题；这两行是**结构差异**，不是尺寸差。下一轮若拿到
+`reference/Telegram`，优先补顶栏 56dp、底栏与页码这四项的实值。
