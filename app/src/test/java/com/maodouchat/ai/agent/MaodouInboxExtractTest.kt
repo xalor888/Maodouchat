@@ -4,7 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.domain.messaging.AgentErrorPresentationPolicy
+import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.network.TokenManager
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -99,6 +101,39 @@ class MaodouInboxExtractTest {
         MaodouInboxExtract.close()
 
         assertEquals(MaodouInboxExtract.State.Idle, MaodouInboxExtract.state.value)
+    }
+
+    /**
+     * 第 19 轮欠账：`retry()` 清空 buildErrors 此前只有 close 的覆盖。
+     * 直接调 retry 必须清掉旧失败提示，并立刻进入 Loading（而不是停在旧状态）。
+     */
+    @Test
+    fun `retry clears build failures and enters loading`() {
+        mockkObject(AiPrivacyPreferences)
+        every { AiPrivacyPreferences.userEnabled(any()) } returns true
+        every { AiPrivacyPreferences.consentAccepted(any()) } returns true
+        mockkObject(LocalAiProviderStore)
+        every { LocalAiProviderStore.activeProvider(any()) } returns
+            mockk<LocalAiProvider>(relaxed = true) {
+                every { apiKey } returns "key"
+            }
+        // 读侧不落真库：进入 Loading 后立刻以 Unavailable 收尾，断言只看调用瞬间的状态。
+        mockkObject(AgentInboxReads)
+        coEvery { AgentInboxReads.collect(any(), any(), any()) } returns
+            AgentInboxReads.Result.Unavailable
+        MaodouInboxExtract.buildErrors.value =
+            mapOf("k1" to MaodouInboxExtract.BuildFailure.WRITE_FAILED)
+        try {
+            MaodouInboxExtract.retry(context)
+
+            assertTrue("retry 必须清空旧失败", MaodouInboxExtract.buildErrors.value.isEmpty())
+            assertTrue(
+                "retry 必须重新进入 Loading，实际 ${MaodouInboxExtract.state.value}",
+                MaodouInboxExtract.state.value is MaodouInboxExtract.State.Loading,
+            )
+        } finally {
+            MaodouInboxExtract.close()
+        }
     }
 
 }

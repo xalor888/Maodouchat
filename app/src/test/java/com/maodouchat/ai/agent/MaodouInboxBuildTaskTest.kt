@@ -27,6 +27,7 @@ import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import io.mockk.unmockkConstructor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -236,5 +237,31 @@ class MaodouInboxBuildTaskTest {
         MaodouInboxExtract.close()
 
         assertTrue(MaodouInboxExtract.buildErrors.value.isEmpty())
+    }
+
+    /**
+     * 第 19 轮欠账：persistTask 成功后已有 `buildErrors - item.key`，但没有断言。
+     * 同一 key 先失败后成功，失败标记必须消失，否则 UI 会一直挂着「保存失败」。
+     */
+    @Test
+    fun `successful retry removes the same key from build errors`() = runTest {
+        database.chatDao().insertChats(listOf(ChatEntity(id = "c1", participantIds = "u1,u2")))
+        val extract = item()
+        mockkConstructor(AiTaskRepository::class)
+        coEvery { anyConstructed<AiTaskRepository>().saveTasks(any()) } throws
+            IllegalStateException("disk full")
+        assertFalse(MaodouInboxExtract.persistTask(context, ports, extract))
+        assertEquals(
+            MaodouInboxExtract.BuildFailure.WRITE_FAILED,
+            MaodouInboxExtract.buildErrors.value[extract.key],
+        )
+
+        unmockkConstructor(AiTaskRepository::class)
+        assertTrue(MaodouInboxExtract.persistTask(context, ports, extract))
+
+        assertFalse(
+            "成功后必须把该 key 从 buildErrors 移除",
+            extract.key in MaodouInboxExtract.buildErrors.value,
+        )
     }
 }
