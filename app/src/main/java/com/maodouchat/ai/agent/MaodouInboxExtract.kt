@@ -9,6 +9,7 @@ import com.maodouchat.data.local.entity.AiTaskEntity
 import com.maodouchat.data.repository.AiTaskRepository
 import com.maodouchat.domain.messaging.AgentErrorPresentationPolicy
 import com.maodouchat.domain.messaging.AgentInboxExtractPolicy
+import com.maodouchat.domain.messaging.AgentInboxTaskIdPolicy
 import com.maodouchat.domain.messaging.InboxExtractItem
 import com.maodouchat.domain.messaging.InboxExtractParse
 import com.maodouchat.domain.messaging.InboxExtractSource
@@ -17,7 +18,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
-import java.util.UUID
 
 /**
  * 「@我 / 问题 / 时间约定」提取的一次性状态机。
@@ -131,10 +131,11 @@ object MaodouInboxExtract {
         item: InboxExtractItem,
     ): Boolean {
         if (item.key in built.value) return true
+        val taskId = AgentInboxTaskIdPolicy.taskId(item.key) ?: return false
         if (AgentMessagingReadGates.denySecretOrLockedChat(ports, item.chatId) != null) return false
         val now = System.currentTimeMillis()
         val task = AiTaskEntity(
-            id = "ai_task_${UUID.randomUUID()}",
+            id = taskId,
             chatId = item.chatId,
             sourceQuery = "inbox:${item.kind.name.lowercase()}",
             title = item.text.trim().take(AiGroupTask.MAX_TITLE_CHARS),

@@ -165,4 +165,30 @@ class MaodouInboxBuildTaskTest {
         assertFalse(extract.key in MaodouInboxExtract.built.value)
         assertTrue(database.aiTaskDao().listRecent(10).isEmpty())
     }
+
+    /**
+     * 建完待办 → 进程被杀 → 重开收件箱再点一次：`built` 只在内存里，
+     * 重建后同一条提取项又显示「建待办」。id 必须由 item.key 派生，
+     * 否则会落两行同内容任务、排两个提醒。
+     */
+    @Test
+    fun `rebuilding the same item after process restart keeps a single row`() = runTest {
+        database.chatDao().insertChats(listOf(ChatEntity(id = "c1", participantIds = "u1,u2")))
+        val extract = item()
+
+        assertTrue(MaodouInboxExtract.persistTask(context, ports, extract))
+        val firstId = database.aiTaskDao().listRecent(10).single().id
+
+        // 模拟进程重建：内存里的 built/building 清空，数据库照旧。
+        MaodouInboxExtract.clearBuilt()
+        assertTrue(MaodouInboxExtract.persistTask(context, ports, extract))
+
+        val rows = database.aiTaskDao().listRecent(10)
+        assertEquals(1, rows.size)
+        assertEquals(firstId, rows.single().id)
+        val infos = WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWork(AiTaskReminderWorkNaming.taskWorkName(rows.single().id))
+            .get()
+        assertEquals(1, infos.size)
+    }
 }
