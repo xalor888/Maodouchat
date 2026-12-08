@@ -23,34 +23,34 @@
 
 | 界面元素 | Telegram 值 | Telegram 源文件:行号 | Maodouchat 当前值 | Maodouchat 源文件:行号 | 差多少 | 建议 | 判定 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 会话行高（单行副标题） | 70dp（`heightDefault`）；测高处 `dp(heightDefault)` | TG:`ui/Cells/DialogCell.java:172`、TG:`ui/Cells/DialogCell.java:999` | 72dp（头像 52dp + 上下内边距 10dp×2），非固定值 | MD:`ui/screen/chatlist/ChatListComponents.kt:145`、MD:`ui/component/Avatar.kt:48` | +2dp | 收到 70dp（内边距 10→9dp，或头像 52→50dp） | 轻微 |
+| 会话行高（单行副标题） | 70dp（`heightDefault`，头像 52dp + `avatarTop` 9dp×2，两行布局） | TG:`ui/Cells/DialogCell.java:175`、TG:`ui/Cells/DialogCell.java:1058` | **74dp**（头像 56dp + `contentRowInset` 9dp×2），随内容自然高，非固定值 | MD:`ui/screen/chatlist/ChatListComponents.kt:144`、MD:`ui/theme/MaodouDesign.kt:274` | +4dp | 保持（56dp 头像的自然值，见 14.3） | 轻微 |
 | 会话行高（双行副标题） | 无对应模式（TG 副标题恒为 1 行） | TG:`ui/Cells/DialogCell.java:172` | 85dp（标题 22sp + 间隔 3dp + 副标题 2×20sp + 内边距 20dp） | MD:`ui/screen/chatlist/ChatListComponents.kt:222`、MD:`ui/screen/chatlist/ChatListComponents.kt:203` | 结构不同 | 见表 2「副标题允许两行」 | 结构差异 |
-| 会话行高（TG 三行模式） | 76dp（`heightThreeLines`，`SharedConfig.useThreeLinesLayout` 时启用） | TG:`ui/Cells/DialogCell.java:173`、TG:`ui/Cells/DialogCell.java:999` | 无三行模式开关 | — | 缺 | 见表 3 | 未对齐 |
-| 头像尺寸 | 56×56dp | TG:`ui/Cells/DialogCell.java:2449` | 52dp（`AvatarSize.CHAT_LIST`） | MD:`ui/component/Avatar.kt:48`、MD:`ui/screen/chatlist/ChatListComponents.kt:160` | −4dp | 提到 56dp | 需调整 |
-| 头像圆角 | `setRoundRadius(dp(26))`（近圆形） | TG:`ui/Cells/DialogCell.java:700` | `CircleShape` 圆形 | MD:`ui/component/Avatar.kt:85` | 形状一致，值不同 | 保持圆形 | 一致 |
-| 头像左边距 | 11dp（`avatarStart`） | TG:`ui/Cells/DialogCell.java:170` | 14dp（行整体 `padding(horizontal = 14.dp)`） | MD:`ui/screen/chatlist/ChatListComponents.kt:145` | +3dp | 收到 11dp | 轻微 |
-| 头像与文本列间距 | 16dp（`messagePaddingStart` 72dp − 头像 56dp） | TG:`ui/Cells/DialogCell.java:171`、TG:`ui/Cells/DialogCell.java:2449` | 12dp | MD:`ui/screen/chatlist/ChatListComponents.kt:163` | −4dp | 提到 16dp | 需调整 |
-| 标题字号 | 17dp，加粗 | TG:`ui/Cells/DialogCell.java:1252`、TG:`ui/ActionBar/Theme.java:7812` | 16sp（`titleMedium`），行内再覆写为 SemiBold | MD:`ui/screen/chatlist/ChatListComponents.kt:168`、MD:`ui/theme/MaodouDesign.kt:119` | −1sp，字重 Medium→SemiBold | 提到 17sp | 轻微 |
-| 副标题字号 | 16dp | TG:`ui/Cells/DialogCell.java:1254` | 14sp（`bodyMedium`） | MD:`ui/screen/chatlist/ChatListComponents.kt:220`、MD:`ui/theme/MaodouDesign.kt:122` | −2sp | 提到 16sp | 明显 |
-| 时间戳字号 | 12dp | TG:`ui/ActionBar/Theme.java:7897` | 11sp（`labelSmall`） | MD:`ui/screen/chatlist/ChatListComponents.kt:195`、MD:`ui/theme/MaodouDesign.kt:126` | −1sp | 提到 12sp | 轻微 |
-| 时间戳位置 | 右上角：`timeTop = dp(13)`，右边距 `dp(15)` | TG:`ui/Cells/DialogCell.java:2433`、TG:`ui/Cells/DialogCell.java:2270` | 与标题同行右对齐（标题与时间之间 `Spacer(6.dp)`） | MD:`ui/screen/chatlist/ChatListComponents.kt:193`、MD:`ui/screen/chatlist/ChatListComponents.kt:195` | 垂直位置未定（MD 无独立 timeTop） | 对齐 13dp 顶部偏移 | 轻微 |
-| 未读徽章形状 | 全圆角胶囊：`drawRoundRect(rect, rect.height()/2f, ...)` | TG:`ui/Cells/DialogCell.java:4574` | M3 `Badge` 默认圆角矩形 | MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:106` | 形状不同 | 改为 `RoundedCornerShape(percent = 50)` | 需调整 |
-| 未读徽章高度 | 20.666dp（`BADGE_SIZE`） | TG:`ui/Cells/DialogCell.java:1230` | M3 `Badge` 规范高度 20dp（仓库内未显式声明） | MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:106` | ≈0.7dp | 保持 | 一致 |
-| 未读徽章文字字号 | 13dp，加粗 | TG:`ui/ActionBar/Theme.java:7797`、TG:`ui/ActionBar/Theme.java:7790` | 11sp（`labelSmall`） | MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:110`、MD:`ui/theme/MaodouDesign.kt:126` | −2sp | 提到 13sp | 明显 |
-| 未读徽章最小宽度 | 20.666dp（`BADGE_TEXT_MIN_WIDTH` 8dp + 2 × `BADGE_TEXT_PADDING` 6.333dp） | TG:`ui/Cells/DialogCell.java:1230`、TG:`ui/Cells/DialogCell.java:1231`、TG:`ui/Cells/DialogCell.java:1232` | M3 `Badge` 由内容自适应，仓库内无 minWidth 约束 | MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:106` | 口径不同 | 保持自适应 | 结构差异 |
-| 未读徽章右外边距 | 15.666dp（`BADGE_MARGIN`） | TG:`ui/Cells/DialogCell.java:1234`、TG:`ui/Cells/DialogCell.java:2517` | 由行 `padding(horizontal = 14.dp)` + `Badge` 自身内边距决定 | MD:`ui/screen/chatlist/ChatListComponents.kt:145`、MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:106` | ≈ | 保持 | 一致 |
-| 置顶行背景 | 整行铺 `key_chats_pinnedOverlay`（覆盖色层，非独立卡片） | TG:`ui/Cells/DialogCell.java:4041` | 整行铺 `surfaceContainerLow` | MD:`ui/screen/chatlist/ChatListComponents.kt:133` | 均为整行底色，色系不同 | 保持（不抄色值） | 一致 |
-| 置顶图标位置 | 行左侧：`pinLeft = dp(14)`，`pinTop = dp(43)` / `dp(39)` | TG:`ui/Cells/DialogCell.java:2495`、TG:`ui/Cells/DialogCell.java:2435`、TG:`ui/Cells/DialogCell.java:2458` | 标题行右侧（标题之后、时间之前），13dp、旋转 40° | MD:`ui/screen/chatlist/ChatListComponents.kt:186`、MD:`ui/screen/chatlist/ChatListComponents.kt:189` | 左右相反 | 移到行左侧，14dp | 需调整 |
-| 置顶图标尺寸 | 由 `dialogs_pinnedDrawable` 内在尺寸决定（未定位） | TG:`ui/Cells/DialogCell.java:2493` | 13dp | MD:`ui/screen/chatlist/ChatListComponents.kt:189` | 未定位 | 核对 TG 图标内在尺寸后对齐 | 未定位 |
-| 左滑触发阈值 | 行宽的 45%（`getSwipeThreshold` 返回 `0.45f`） | TG:`ui/DialogsActivity.java:2682` | 动作宽的 45%（`actionWidthPx * 0.45f`，动作宽固定 76dp） | MD:`ui/component/SwipeableChatItem.kt:88`、MD:`ui/component/SwipeableChatItem.kt:83` | 基准不同（行宽 vs 76dp 固定值） | 改为行宽比例 0.45 | 需调整 |
-| 左滑逃逸速度 | 3500（`getSwipeEscapeVelocity`） | TG:`ui/DialogsActivity.java:2687` | 无速度阈值（仅位移阈值） | MD:`ui/component/SwipeableChatItem.kt:88` | 缺 | 补速度阈值 | 未对齐 |
-| 左滑速度阈值 | `Float.MAX_VALUE`（禁用 ItemTouchHelper 默认速度判定） | TG:`ui/DialogsActivity.java:2691` | 无对应实现 | MD:`ui/component/SwipeableChatItem.kt:88` | — | 与「补速度阈值」同批处理 | 未对齐 |
-| 左滑操作集 | 单动作、6 选 1：置顶 / 标记已读 / 归档 / 免打扰 / 删除 / 文件夹 | TG:`ui/Components/SwipeGestureSettingsView.java:28`–TG:`ui/Components/SwipeGestureSettingsView.java:33` | 右滑露出「置顶 + 已读」，左滑露出「免打扰 + 归档 + 删除」，共 5 动作、双向 | MD:`ui/component/SwipeableChatItem.kt:193`–MD:`ui/component/SwipeableChatItem.kt:228`（左滑三动作）、MD:`ui/component/SwipeableChatItem.kt:231`–MD:`ui/component/SwipeableChatItem.kt:258`（右滑两动作） | 集合与方向都不同 | 见表 3「滑动动作可配置」 | 结构差异 |
+| 会话行高（TG 三行模式） | 76dp（`heightThreeLines`，`SharedConfig.useThreeLinesLayout` 时启用；头像 56dp + `avatarTop` 11dp + 9dp） | TG:`ui/Cells/DialogCell.java:176`、TG:`ui/Cells/DialogCell.java:1058` | 无三行模式开关；副标题 `maxLines = 2` 的 74dp 自然高已覆盖同等信息密度 | MD:`ui/screen/chatlist/ChatListComponents.kt:222` | 缺开关，差 2dp | 不加开关（15.2） | 结构差异 |
+| 头像尺寸 | 56×56dp（三行布局 `:2513`；两行布局是 52×52 `:2536`） | TG:`ui/Cells/DialogCell.java:2513`、TG:`ui/Cells/DialogCell.java:2536` | 56dp（`AvatarSize.CHAT_LIST`） | MD:`ui/component/Avatar.kt:50`、MD:`ui/screen/chatlist/ChatListComponents.kt:159` | 一致 | 保持 | 一致 |
+| 头像圆角 | `setRoundRadius(dp(26))`（近圆形） | TG:`ui/Cells/DialogCell.java:759` | `CircleShape` 圆形 | MD:`ui/component/Avatar.kt:89` | 形状一致，值不同 | 保持圆形 | 一致 |
+| 头像左边距 | 11dp（`avatarStart`） | TG:`ui/Cells/DialogCell.java:173` | 11dp（`Spacing.chatRowStart`） | MD:`ui/screen/chatlist/ChatListComponents.kt:144`、MD:`ui/theme/MaodouDesign.kt:54` | 一致 | 保持 | 一致 |
+| 头像与文本列间距 | 16dp（`messagePaddingStart` 72dp − 头像 56dp） | TG:`ui/Cells/DialogCell.java:174`、TG:`ui/Cells/DialogCell.java:2513` | 16dp（`Spacing.chatAvatarGap`） | MD:`ui/screen/chatlist/ChatListComponents.kt:162`、MD:`ui/theme/MaodouDesign.kt:58` | 一致 | 保持 | 一致 |
+| 标题字号 | 17dp，加粗 | TG:`ui/Cells/DialogCell.java:1311` | 17sp SemiBold（`ChatListTitleStyle`） | MD:`ui/screen/chatlist/ChatListTypography.kt:19`、MD:`ui/screen/chatlist/ChatListComponents.kt:167` | 一致 | 保持 | 一致 |
+| 副标题字号 | 16dp | TG:`ui/Cells/DialogCell.java:1313` | 16sp（`ChatListSubtitleStyle`） | MD:`ui/screen/chatlist/ChatListTypography.kt:16`、MD:`ui/screen/chatlist/ChatListComponents.kt:218` | 一致 | 保持 | 一致 |
+| 时间戳字号 | 12dp | TG:`ui/ActionBar/Theme.java:7622` | 12sp（`ChatListTimeStyle`） | MD:`ui/screen/chatlist/ChatListTypography.kt:22`、MD:`ui/screen/chatlist/ChatListComponents.kt:193` | 一致 | 保持 | 一致 |
+| 时间戳位置 | 右上角：`timeTop = dp(13)`，右边距 `dp(15)` | TG:`ui/Cells/DialogCell.java:2497`、TG:`ui/Cells/DialogCell.java:2332` | 与标题同行右对齐（标题与时间之间 `Spacer(6.dp)`） | MD:`ui/screen/chatlist/ChatListComponents.kt:193`、MD:`ui/screen/chatlist/ChatListComponents.kt:195` | 垂直位置未定（MD 无独立 timeTop） | 对齐 13dp 顶部偏移 | 轻微 |
+| 未读徽章形状 | 全圆角胶囊：`drawRoundRect(rect, rect.height()/2f, ...)` | TG:`ui/Cells/DialogCell.java:4644` | `Modifier.clip(DesignShapes.full)`（`RoundedCornerShape(percent = 50)`） | MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:113` | 一致 | 保持 | 一致 |
+| 未读徽章高度 | 20.666dp（`BADGE_SIZE`） | TG:`ui/Cells/DialogCell.java:1289` | M3 `Badge` 规范高度 20dp（仓库内未显式声明） | MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:113` | ≈0.7dp | 保持 | 一致 |
+| 未读徽章文字字号 | 13dp，加粗 | TG:`ui/ActionBar/Theme.java:7521`、TG:`ui/ActionBar/Theme.java:7514` | 13sp Bold（`ChatListBadgeStyle`） | MD:`ui/screen/chatlist/ChatListTypography.kt:25`、MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:118` | 一致 | 保持 | 一致 |
+| 未读徽章最小宽度 | 20.666dp（`BADGE_TEXT_MIN_WIDTH` 8dp + 2 × `BADGE_TEXT_PADDING` 6.333dp） | TG:`ui/Cells/DialogCell.java:1289`、TG:`ui/Cells/DialogCell.java:1290`、TG:`ui/Cells/DialogCell.java:1291` | M3 `Badge` 由内容自适应，仓库内无 minWidth 约束 | MD:`ui/screen/chatlist/ChatListTimeHelpers.kt:113` | 口径不同 | 保持自适应 | 结构差异 |
+| 未读徽章右外边距 | 15.666dp（`BADGE_MARGIN`） | TG:`ui/Cells/DialogCell.java:1293`、TG:`ui/Cells/DialogCell.java:2581` | 由行 `end = Spacing.chatRowEnd`（15dp）+ `Badge` 自身内边距决定 | MD:`ui/screen/chatlist/ChatListComponents.kt:144`、MD:`ui/theme/MaodouDesign.kt:56` | ≈ | 保持 | 一致 |
+| 置顶行背景 | 整行铺 `key_chats_pinnedOverlay`（覆盖色层，非独立卡片） | TG:`ui/Cells/DialogCell.java:4106`–TG:`ui/Cells/DialogCell.java:4110` | 整行铺 `surfaceContainerLow` | MD:`ui/screen/chatlist/ChatListComponents.kt:133` | 均为整行底色，色系不同 | 保持（不抄色值） | 一致 |
+| 置顶图标位置 | 默认两行布局画在时间带里（`canvas.translate(timeLeft, timeTop)` 后再 `translate(dp(20), 0)`，即时间戳左侧）；行左 `dp(14)` 只在拖拽排序/RTL 时用 | TG:`ui/Cells/DialogCell.java:4234`–TG:`ui/Cells/DialogCell.java:4242`、TG:`ui/Cells/DialogCell.java:2557`–TG:`ui/Cells/DialogCell.java:2559` | 标题行右端、时间戳左侧，旋转 40° | MD:`ui/screen/chatlist/ChatListComponents.kt:181`–MD:`ui/screen/chatlist/ChatListComponents.kt:189` | 位置一致 | 保持（见 14.4） | 一致 |
+| 置顶图标尺寸 | `msg_pin_mini` 内在尺寸 14×14dp（mdpi 14 / hdpi 21 / xhdpi 28 / xxhdpi 42） | TG:`ui/Cells/DialogCell.java:4241`–TG:`ui/Cells/DialogCell.java:4242`（`dialogs_pinnedDrawable2` 绘制点） | 14dp（`Size.chatListPinIcon`） | MD:`ui/screen/chatlist/ChatListComponents.kt:187`、MD:`ui/theme/MaodouDesign.kt:263` | 一致 | 保持 | 一致 |
+| 左滑触发阈值 | 行宽的 45%（`getSwipeThreshold` 返回 `0.45f`） | TG:`ui/DialogsActivity.java:2684` | 行宽 45%（`rowWidthPx * THRESHOLD_RATIO`）；单动作模式再封顶到动作块 50% | MD:`ui/component/SwipeableChatItem.kt:73`、MD:`ui/component/SwipeableChatItemLeftSwipe.kt:44` | 一致（默认模式）；单动作模式有意封顶（15.3） | 保持 | 一致 |
+| 左滑逃逸速度 | 3500（`getSwipeEscapeVelocity`） | TG:`ui/DialogsActivity.java:2689` | 3500 px/s（`ESCAPE_VELOCITY`，`escapes()` 判定） | MD:`ui/component/SwipeableChatItem.kt:74`–MD:`ui/component/SwipeableChatItem.kt:76` | 一致 | 保持 | 一致 |
+| 左滑速度阈值 | `Float.MAX_VALUE`（禁用 ItemTouchHelper 默认速度判定，速度完全交给 `getSwipeEscapeVelocity`） | TG:`ui/DialogsActivity.java:2693` | 未用 ItemTouchHelper，自管位移与速度，无「默认速度判定」可禁用 | MD:`ui/component/SwipeableChatItem.kt:73`–MD:`ui/component/SwipeableChatItem.kt:76` | 实现机制不同 | 保持 | 结构差异 |
+| 左滑操作集 | 单动作、6 选 1：置顶 / 标记已读 / 归档 / 免打扰 / 删除 / 文件夹 | TG:`ui/Components/SwipeGestureSettingsView.java:30`–TG:`ui/Components/SwipeGestureSettingsView.java:35` | 右滑露出「置顶 + 已读」，左滑露出「免打扰 + 归档 + 删除」，共 5 动作、双向 | MD:`ui/component/SwipeableChatItem.kt:193`–MD:`ui/component/SwipeableChatItem.kt:228`（左滑三动作）、MD:`ui/component/SwipeableChatItem.kt:231`–MD:`ui/component/SwipeableChatItem.kt:258`（右滑两动作） | 集合与方向都不同 | 见表 3「滑动动作可配置」 | 结构差异 |
 | 滑动动作块宽度 | 未定位（TG 动作块宽度随 `SwipeGestureSettingsView` 绘制，无单一常量） | — | 76dp | MD:`ui/component/SwipeableChatItem.kt:83` | 未定位 | 先固定 76dp，TG 侧待补 | 未定位 |
 | 长按菜单项清单 | 文件夹 → 标记已读/未读 → 置顶/取消置顶 → 免打扰/取消免打扰 → 删除（共 5 项，第 16 轮回读的 addView 顺序） | TG:`ui/DialogsActivity.java:8660`、TG:`ui/DialogsActivity.java:8689`、TG:`ui/DialogsActivity.java:8809`、TG:`ui/DialogsActivity.java:8830`、TG:`ui/DialogsActivity.java:8844` | 文件夹 → 标记已读/未读 → 置顶 → 免打扰 → 静音至 → 多选 → 全部已读 → 密聊 → 归档 → 清草稿 → 清本地记录 → 共享媒体 → 复制名称 → 复制 ID → 查看资料 → 查看收藏 → 删除（共 17 项，第 16 轮重排） | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:81`–MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:187` | MD 多 12 项 | 保持超集；TG 的 4 个非破坏性项排最前，删除留末位（TG 也最后） | 结构差异 |
 | 长按菜单项最小宽度 | 160dp（`setMinimumWidth(160)`，五个项都设） | TG:`ui/DialogsActivity.java:8656`、TG:`ui/DialogsActivity.java:8680`、TG:`ui/DialogsActivity.java:8758`、TG:`ui/DialogsActivity.java:8819`、TG:`ui/DialogsActivity.java:8839` | 160dp（`Modifier.widthIn(min = MaodouDesign.Size.chatListMenuMinWidth)`） | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:77`、MD:`ui/theme/MaodouDesign.kt:179` | 一致 | 保持 | 一致 |
-| 底部浮动按钮尺寸 | 48×48dp | TG:`ui/Components/FragmentFloatingButton.java:181` | M3 `FloatingActionButton` 规范 56dp（仓库内未显式声明） | MD:`ui/screen/chatlist/ChatListFab.kt:50` | +8dp | 显式设 48dp | 需调整 |
-| 浮动按钮右边距 / 下边距 | 右 20dp、下 14dp | TG:`ui/Components/FragmentFloatingButton.java:184` | 外层仅 `navigationBarsPadding()` + `PinnedBottomNavMetrics.BarHeight`，未固定 20/14 | MD:`ui/screen/chatlist/ChatListFab.kt:47`、MD:`ui/screen/chatlist/ChatListFab.kt:48` | 未定位确切值 | 显式设右 20dp / 下 14dp | 未定位 |
+| 底部浮动按钮尺寸 | 48×48dp | TG:`ui/Components/FragmentFloatingButton.java:220`–TG:`ui/Components/FragmentFloatingButton.java:224`（`createSubButtonLayoutParams` / `createDefaultLayoutParams` 都是 48×48） | 48dp（`Modifier.size(Size.minTouchTarget)`） | MD:`ui/screen/chatlist/ChatListFab.kt:64`、MD:`ui/theme/MaodouDesign.kt:170` | 一致 | 保持 | 一致 |
+| 浮动按钮右边距 / 下边距 | 右 20dp、下 14dp | TG:`ui/Components/FragmentFloatingButton.java:220`–TG:`ui/Components/FragmentFloatingButton.java:229`（右 20 / 下 14） | 右 20dp / 下 14dp（`offset` 把 M3 Scaffold 的 16dp 改成 20/14） | MD:`ui/screen/chatlist/ChatListFab.kt:54`–MD:`ui/screen/chatlist/ChatListFab.kt:57`、MD:`ui/theme/MaodouDesign.kt:62`、MD:`ui/theme/MaodouDesign.kt:64` | 一致 | 保持 | 一致 |
 | 列表末项与底部留白 | 列表底部内边距由 `RecyclerListView` 计算，仓库内无单一常量 | — | 84dp（常态）/ 112dp（多选态）/ `FloatingBottomBarContentPadding`（悬浮底栏态） | MD:`ui/screen/chatlist/ChatListContent.kt:307`–MD:`ui/screen/chatlist/ChatListContent.kt:312` | 未定位 TG 对照值 | 以「FAB 不遮挡末项」为准实测 | 未定位 |
 
 ### B. 聊天详情（`ui/screen/chatdetail/**`）
@@ -96,12 +96,57 @@
 | 行标题字号 | 16sp | TG:`ui/SettingsActivity.java:1180`、TG:`ui/Cells/TextCell.java:100` | 未定位：由外部库 `mochi-compose` 决定 | MD:`ui/component/mochi/MaodouMochiList.kt:157`（调用点）、MD:`app/build.gradle.kts:334`（依赖声明） | 未定位 | 在 `mochi-compose` 0.3.0 源码中定位后对齐 | 未定位 |
 | 行副标题字号 | 13sp | TG:`ui/SettingsActivity.java:1184`、TG:`ui/Cells/TextCell.java:107` | 未定位（同一外部库） | MD:`app/build.gradle.kts:334` | 未定位 | 同上 | 未定位 |
 | 行右侧值字号 | 16sp | TG:`ui/SettingsActivity.java:1188`、TG:`ui/Cells/TextCell.java:115` | 未定位（同一外部库） | MD:`app/build.gradle.kts:334` | 未定位 | 同上 | 未定位 |
-| 行图标块尺寸 | 28×28dp | TG:`ui/SettingsActivity.java:1194` | `leadingTileSize` 32dp | MD:`ui/component/mochi/MaodouMochiList.kt:96`、MD:`ui/theme/MaodouDesign.kt:73` | +4dp | 收到 28dp | 需调整 |
+| 行图标块尺寸 | 28×28dp | TG:`ui/SettingsActivity.java:1325`（`addView(iconLayout, createLinear(28, 28, …, 18, 0, 0, 0))`）、TG:`ui/SettingsActivity.java:1307`（`iconView` 24×24） | `leadingTileSize` 32dp | MD:`ui/component/mochi/MaodouMochiList.kt:96`、MD:`ui/theme/MaodouDesign.kt:73` | +4dp | 收到 28dp | 需调整 |
 | 行图标尺寸 | 24×24dp | TG:`ui/SettingsActivity.java:1174` | 18dp | MD:`ui/component/mochi/MaodouMochiList.kt:97` | −6dp | 提到 24dp | 明显 |
-| 行内左边距 | 18dp（`mini` 9dp） | TG:`ui/SettingsActivity.java:1194` | 未定位（外部库默认） | MD:`ui/component/mochi/MaodouMochiList.kt:157` | 未定位 | 同上 | 未定位 |
+| 行内左边距 | 18dp（`mini` 9dp） | TG:`ui/SettingsActivity.java:1325`（`addView(iconLayout, createLinear(28, 28, …, 18, 0, 0, 0))`）、TG:`ui/SettingsActivity.java:1307`（`iconView` 24×24） | 未定位（外部库默认） | MD:`ui/component/mochi/MaodouMochiList.kt:157` | 未定位 | 同上 | 未定位 |
 | 行内右边距 | 20dp | TG:`ui/SettingsActivity.java:1195` | 未定位（外部库默认） | MD:`ui/component/mochi/MaodouMochiList.kt:157` | 未定位 | 同上 | 未定位 |
 | 卡片圆角 | 无卡片（TG 设置为整行列表 + 分隔线） | TG:`ui/SettingsActivity.java:1240` | `MaodouListCard` 走外部库；仓库内仅有 `Radius.card = 16dp` token，未确认是否被设置页使用 | MD:`ui/theme/MaodouDesign.kt:43`、MD:`ui/screen/settings/SettingsScreen.kt:227` | 卡片圆角未定位 | 见表 2「卡片式设置」 | 未定位 |
-| 开关行布局 | `SettingCell` 通用行：图标块 + 标题/副标题 + 值 | TG:`ui/SettingsActivity.java:1194`、TG:`ui/SettingsActivity.java:1184` | `MaodouListSwitchRow` → `MaodouListRow` + 开关 trailing | MD:`ui/screen/settings/SettingsSwitchRow.kt:27`、MD:`ui/component/mochi/MaodouMochiList.kt:191` | 结构一致，尺寸随图标块 | 随图标块一起对齐 | 结构差异 |
+| 开关行布局 | `SettingCell` 通用行：图标块 + 标题/副标题 + 值 | TG:`ui/SettingsActivity.java:1325`（`addView(iconLayout, createLinear(28, 28, …, 18, 0, 0, 0))`）、TG:`ui/SettingsActivity.java:1307`（`iconView` 24×24）、TG:`ui/SettingsActivity.java:1184` | `MaodouListSwitchRow` → `MaodouListRow` + 开关 trailing | MD:`ui/screen/settings/SettingsSwitchRow.kt:27`、MD:`ui/component/mochi/MaodouMochiList.kt:191` | 结构一致，尺寸随图标块 | 随图标块一起对齐 | 结构差异 |
+
+### D. 通话记录 + 通话页（`ui/screen/call/**`）
+
+> 本组为第 17 轮新增。TG 侧全部按 `reference/Telegram` 当前 HEAD（`7606ec2c4`，v13.4.4）逐行回读；
+> 文档正文原先写的 v13.0.2 已过期，本组一律以本机源码为准。MD 侧几何值来自
+> `CallHistoryRowGeometryTest` / `CallScreenGeometryTest` 的 Robolectric 实测（`w411dp-h891dp-xxhdpi`，
+> density 3.0，`px ÷ 3 = dp`）。
+
+| 界面元素 | Telegram 值 | Telegram 源文件:行号 | Maodouchat 当前值 | Maodouchat 源文件:行号 | 差多少 | 建议 | 判定 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 通话记录行高 | 56dp（`callCellStyle ? dp(56) : dp(60) + separator`） | TG:`ui/Cells/ProfileSearchCell.java:396` | 56dp（44dp 头像位 + 上下各 4dp） | MD:`ui/screen/call/CallHistoryRow.kt:65`–MD:`ui/screen/call/CallHistoryRow.kt:73`、MD:`ui/theme/MaodouDesign.kt:203` | 一致 | 保持 | 一致 |
+| 通话记录头像 | 44×44dp，左 14、上 6（`originalAvatarRect`） | TG:`ui/Cells/ProfileSearchCell.java:751` | 44dp，左 14、上 6 | MD:`ui/screen/call/CallHistoryRow.kt:78`、MD:`ui/screen/call/CallHistoryRow.kt:69` | 一致 | 保持 | 一致 |
+| 通话记录文本列起点 | 72dp（`nameLeft = dp(leftBaseline)`，`leftBaseline` 手机 72 / 平板 80） | TG:`ui/Cells/ProfileSearchCell.java:458`、TG:`messenger/AndroidUtilities.java:398` | 72dp（左 14 + 头像 44 + 间距 14） | MD:`ui/screen/call/CallHistoryRow.kt:97` | 一致（手机分档） | 保持 | 一致 |
+| 通话记录回拨位 | 48×48dp，右 8dp（`createFrame(48, 48, RIGHT \| CENTER_VERTICAL, 8, 0, 8, 0)`） | TG:`ui/CallLogActivity.java:458` | 48dp 触摸位，右 8dp | MD:`ui/screen/call/CallHistoryRow.kt:152`–MD:`ui/screen/call/CallHistoryRow.kt:156` | 一致 | 保持 | 一致 |
+| 通话记录回拨图标 | 24dp（`menu_call_create_2_24.xml` / `menu_videocall.xml`） | TG:`res/drawable/menu_call_create_2_24.xml:3`（资源路径相对 `TMessagesProj/src/main/`） | 24dp（`Size.callHistoryCallbackIcon`） | MD:`ui/screen/call/CallHistoryRow.kt:162`、MD:`ui/theme/MaodouDesign.kt:207` | 一致 | 保持 | 一致 |
+| 通话记录标题字号 | 15dp（`callCellStyle` 分支），加粗 | TG:`ui/Cells/ProfileSearchCell.java:553` | 16sp Regular（`bodyLarge`） | MD:`ui/screen/call/CallHistoryRow.kt:112` | +1sp，字重不同 | 未定位字重目标，暂不动 | 轻微 |
+| 通话记录副标题字号 | 13dp（`callCellStyle` 分支） | TG:`ui/Cells/ProfileSearchCell.java:726` | 13sp（`bodySmall`） | MD:`ui/screen/call/CallHistoryRow.kt:145` | 一致 | 保持 | 一致 |
+| 通话记录过滤结构 | 无「全部/未接/已拨」chip；TG 用主 tab 的 Calls 入口 + 顶栏菜单隐藏该 tab | TG:`ui/CallLogActivity.java:733`、TG:`ui/CallLogActivity.java:760` | 三档 `FilterChip`（全部 / 未接 / 已拨） | MD:`ui/screen/call/CallHistoryScreen.kt:151`–MD:`ui/screen/call/CallHistoryScreen.kt:173` | 结构不同（MD 多出三档过滤） | 保留（无 TG 对应量值可对齐） | 结构差异 |
+| 通话页对端头像 | 135×135dp，圆角 `dp(135)/2` | TG:`ui/VoIPFragment.java:1053`、TG:`ui/Components/voip/ImageWithWavesView.java:35`、TG:`ui/VoIPFragment.java:1020` | 135dp（`AvatarSize.CALL_PEER`） | MD:`ui/screen/call/CallContactHeader.kt:64`、MD:`ui/theme/MaodouDesign.kt:219` | 一致 | 保持 | 一致 |
+| 通话中控制键 | 53.5dp（`ITEM_SIZE = 52` + 帧 1.5dp） | TG:`ui/Components/voip/VoIpSwitchLayout.java:256`、TG:`ui/Components/voip/VoIpSwitchLayout.java:57` | 53.5dp（`Size.callControlButton`） | MD:`ui/screen/call/CallScreenControls.kt:324`、MD:`ui/theme/MaodouDesign.kt:224` | 一致 | 保持 | 一致 |
+| 通话挂断键 | 52dp（`new VoIPToggleButton(context, 52f)`） | TG:`ui/VoIPFragment.java:1065` | 52dp（`Size.callEndButton`） | MD:`ui/screen/call/CallScreenControls.kt:276`、MD:`ui/theme/MaodouDesign.kt:226` | 一致 | 保持 | 一致 |
+| 来电接听 / 拒接键 | 60dp（`buttonWidth = dp(60)`） | TG:`ui/Components/voip/AcceptDeclineView.java:106` | 60dp（`Size.callAcceptDeclineButton`） | MD:`ui/screen/call/CallScreenControls.kt:125`、MD:`ui/theme/MaodouDesign.kt:228` | 一致 | 保持 | 一致 |
+| 通话中控制键间距 | 未定位（`VoIPButtonsLayout` 按 `(width / childCount − childWidth) / 2` 均分，无固定间距常量） | TG:`ui/Components/voip/VoIPButtonsLayout.java:45` | 14dp（`Spacing.rowGutter`） | MD:`ui/screen/call/CallScreenControls.kt:169` | 未定位 | 保持（14dp 是 `4 × 53.5 + 3 × 14 = 256` 在 411dp 宽下的均分值） | 未定位 |
+| 通话页姓名 | 28dp（`callingUserTitle.setTextSize(28)`） | TG:`ui/VoIPFragment.java:1023` | 17sp（`headlineSmall`） | MD:`ui/screen/call/CallContactHeader.kt:82` | −11sp | 未在铁律允许的「有明确 TG 依据」外改动，记表 3 待评估 | 明显 |
+| 通话中状态行字号 | 15dp（状态文字与计时器都是 15dp） | TG:`ui/Components/voip/VoIPStatusTextView.java:54`、TG:`ui/Components/voip/VoIPTimerView.java:41` | 状态 16sp（`bodyLarge`），时长末段 30sp span | MD:`ui/screen/call/CallContactHeader.kt:114`、MD:`ui/screen/call/CallContactHeader.kt:102` | 状态 +1sp；时长 +15sp | 见表 2「时长放大」 | 结构差异 |
+| 通话结束时长字号 | 未定位（结束态时长仍在 `VoIPTimerView`，同为 15dp，无独立放大分支） | TG:`ui/Components/voip/VoIPTimerView.java:41` | 18sp（`headlineMedium`） | MD:`ui/screen/call/CallContactHeader.kt:141` | 未定位 TG 对应值 | 保留（MD 自有的结束态强调） | 未定位 |
+| 通话页结构 | 单对端全屏 + 视频画中画；群通话走 `GroupCallActivity` | TG:`ui/VoIPFragment.java:1147`、TG:`ui/GroupCallActivity.java:4250` | 同一 `CallScreen` 覆盖单聊与群网格 | MD:`ui/screen/call/CallScreen.kt:132`–MD:`ui/screen/call/CallScreen.kt:148` | 结构不同 | 见表 2 | 结构差异 |
+
+### E. 联系人页（`ui/screen/contacts/**` 的 `ContactItem`）
+
+> 本组为第 17 轮新增。TG 联系人页的 `UserCell` 同时受构造参数 `padding` 与
+> `setCallCellStyle(58)` 影响；真正生效的是 `ContactsAdapter.java:562` 在默认时间排序下
+> 覆盖的 `setAvatarPadding(7, 1)`，下表按这条路径取值。
+
+| 界面元素 | Telegram 值 | Telegram 源文件:行号 | Maodouchat 当前值 | Maodouchat 源文件:行号 | 差多少 | 建议 | 判定 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 联系人行高 | 56dp（`callCellStyle ? 56 : 58` + `needDivider`） | TG:`ui/Cells/UserCell.java:501` | 56dp（44dp 头像 + 上下各 6dp） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:65`、MD:`ui/theme/MaodouDesign.kt:213` | 一致 | 保持 | 一致 |
+| 联系人头像 | 44×44dp，圆角 `dp(22)` | TG:`ui/Cells/UserCell.java:490` | 44dp，圆形 | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:70`、MD:`ui/theme/MaodouDesign.kt:213` | 一致 | 保持 | 一致 |
+| 头像左边距 | 14dp（`7 + padding`，padding = 7） | TG:`ui/Cells/UserCell.java:490`、TG:`ui/Adapters/ContactsAdapter.java:562` | 14dp（`Spacing.rowGutter`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:65` | 一致（行内） | 保持 | 一致 |
+| 头像上边距 | 6dp | TG:`ui/Cells/UserCell.java:490` | 6dp（`Spacing.tight`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:63` | 一致 | 保持 | 一致 |
+| 文本列起点 | 72dp（`64 + padding + paddingText` = 64 + 7 + 1） | TG:`ui/Cells/UserCell.java:250` | 72dp（左 14 + 头像 44 + 间距 14） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:75` | 一致（行内） | 保持 | 一致 |
+| 联系人姓名字号 | 15dp（`setCallCellStyle` 里 `nameTextView.setTextSize(15)`） | TG:`ui/Cells/UserCell.java:485` | 16sp Medium（`bodyLarge`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:79` | +1sp | 未定位字重目标，暂不动 | 轻微 |
+| 联系人副标题字号 | 13dp（同一分支的 `statusTextView.setTextSize(13)`） | TG:`ui/Cells/UserCell.java:487` | 12sp Medium（`labelMedium`） | MD:`ui/screen/contacts/ContactsCreateAndScroll.kt:92` | −1sp | 未定位字重目标，暂不动 | 轻微 |
+| 联系人行容器 | 整行列表 + 分隔线（`setSections()` 的 12dp 内缩圆角） | TG:`ui/ContactsActivity.java:414`、TG:`ui/Components/RecyclerListView.java:3505` | 分组卡片（`Surface` + `Radius.card` + 16dp 外边距），卡片内行左缘因此整体右移 16dp | MD:`ui/screen/contacts/ContactsMainContent.kt:278`–MD:`ui/screen/contacts/ContactsMainContent.kt:293` | 行内几何一致，绝对左缘 +16dp | 见表 2「卡片式联系人列表」 | 结构差异 |
+| 分组字母栏 | `LetterSectionCell`：22dp 粗体，段高 64dp（`setSections` 的 12dp 内缩） | TG:`ui/Cells/LetterSectionCell.java:34`、TG:`ui/Cells/LetterSectionCell.java:31` | 13sp SemiBold 字母条，`Spacing.md` 上内边距 + `tinyGap` 下内边距 | MD:`ui/screen/contacts/ContactsMainContent.kt:254`–MD:`ui/screen/contacts/ContactsMainContent.kt:266` | 字号 −9sp，高度无固定值 | 未在铁律允许的「低成本且高把握」内，记表 3 | 明显 |
 
 ## 表 2：有意保留的差异（不改，但写清理由）
 
@@ -118,13 +163,17 @@
 | 卡片式设置页 | 整行列表 + 分隔线 | 分组卡片（`MaodouListCard`） | 毛豆设计语言的既定形态；Telegram 的分隔线列表在毛豆主题下层级感弱 | MD:`ui/screen/settings/SettingsScreen.kt:227` |
 | 长按会话菜单 | 3 项（置顶 / 免打扰 / 删除） | 17 项超集（多选、归档、收藏、共享媒体、复制 ID…） | 我们的服务端能力比 TG 多（收藏、共享媒体、复制 ID 便于排障）；TG 的 3 项我们全覆盖 | MD:`ui/screen/chatlist/ChatListScreenDialogs.kt:65` |
 | 双向滑动 | 左滑单动作（6 选 1） | 右滑=置顶+已读，左滑=免打扰+归档+删除 | 我们没有 TG 的「滑动动作全局配置」入口，双向直接暴露高频动作；用户更少设置步骤 | MD:`ui/component/SwipeableChatItem.kt:193`、MD:`ui/component/SwipeableChatItem.kt:231` |
+| 通话记录的三档过滤 | 没有「全部 / 未接 / 已拨」chip，只有主 tab 的 Calls 入口 + 顶栏菜单隐藏该 tab | 列表顶部三档 `FilterChip` | MD 的未接来电是本地记录（`CallLogStore`），三档过滤是最省的筛选方式；TG 的未接依赖服务端 `phoneCallDiscardReasonMissed`，MD 没有可比字段 | MD:`ui/screen/call/CallHistoryScreen.kt:151`–MD:`ui/screen/call/CallHistoryScreen.kt:173`、TG:`ui/CallLogActivity.java:733` |
+| 通话页时长放大 | 计时器与状态文字同为 15dp，结束态也不放大 | 通话中把时长套 30sp span，结束态用 `headlineMedium` 18sp | 通话页主信息就是时长，深色全屏下 15dp 太弱；这是 MD 的有意强调，不是几何抄错 | MD:`ui/screen/call/CallContactHeader.kt:93`–MD:`ui/screen/call/CallContactHeader.kt:100`、MD:`ui/screen/call/CallContactHeader.kt:141`、TG:`ui/Components/voip/VoIPTimerView.java:41` |
+| 通话页单页覆盖单聊 + 群通话 | 1:1 走 `VoIPFragment`，群通话走 `GroupCallActivity`（按钮 50dp） | 同一个 `CallScreen`，群通话用网格 + 同一套控制键 | MD 的群通话是「多人音频」，不需要 TG 的群视频网格手势/固定 50dp 群按钮；两套页面会让状态机翻倍 | MD:`ui/screen/call/CallScreen.kt:132`–MD:`ui/screen/call/CallScreen.kt:148`、TG:`ui/GroupCallActivity.java:4250` |
+| 卡片式联系人列表 | 整行列表 + 分隔线，段内 12dp 内缩圆角 | 分组卡片（`Surface` + `Radius.card`），卡片 16dp 外边距 | 与「卡片式设置页」同一套毛豆语言；代价是行内几何对齐后绝对左缘仍 +16dp | MD:`ui/screen/contacts/ContactsMainContent.kt:278`–MD:`ui/screen/contacts/ContactsMainContent.kt:293`、TG:`ui/ContactsActivity.java:414` |
 | Telegram 独有功能（付费 / 频道 / 贴纸商店 / Passport） | 有完整入口与设置项 | 不做 | 自建服务端，无 Stars 结算、无 Passport KYC 体系、无官方贴纸商店 | 见表 3 |
 
 ## 表 3：未对齐功能清单（Telegram 有、我们没有；只列事实）
 
 | 能力 | Telegram 事实 | Telegram 源文件:行号 | Maodouchat 现状 |
 | --- | --- | --- | --- |
-| 滑动动作全局配置 | 设置里可从 6 个动作中选 1 个作为左滑动作 | TG:`ui/Components/SwipeGestureSettingsView.java:28`–TG:`ui/Components/SwipeGestureSettingsView.java:33` | 已对齐（第 15 轮，见 15.3）：设置 → 通用 → 左滑动作，6 选 1；另保留 MD 的「默认三项」 |
+| 滑动动作全局配置 | 设置里可从 6 个动作中选 1 个作为左滑动作 | TG:`ui/Components/SwipeGestureSettingsView.java:30`–TG:`ui/Components/SwipeGestureSettingsView.java:35` | 已对齐（第 15 轮，见 15.3）：设置 → 通用 → 左滑动作，6 选 1；另保留 MD 的「默认三项」 |
 | 聊天列表三行模式 | 可切到三行布局（行高 76dp，全局设置） | TG:`ui/Cells/DialogCell.java:1058`、TG:`ui/ThemeActivity.java:2388` | 不适用（第 15 轮，见 15.2）：MD 副标题本就最多 2 行、行高自然 74dp，已是三行密度 |
 | 长按会话的「文件夹」动作 | 长按菜单第一项是「加入文件夹」（`FilterAddTo`） | TG:`ui/DialogsActivity.java:8652`–TG:`ui/DialogsActivity.java:8660` | 位次已对齐（第 16 轮：文件夹排第一项）；仍是 MD 的「移动到文件夹」对话框，TG 的多文件夹体系未建 |
 | 消息「在主题中查看」 | 长按消息可跳到该消息所属话题 | TG:`ui/ChatActivity.java:46015`（同分支 `ViewInTopic`） | 无 |
@@ -142,40 +191,62 @@
 | 故事（Stories） | 会话列表顶部故事条、故事录制 | TG:`ui/DialogsActivity.java:5166`、TG:`ui/DialogsActivity.java:5189` | 无 |
 | 消息搜索面板 | 聊天内搜索面板 + 过滤标签 | TG:`ui/DialogsActivity.java:8294` | 有独立搜索页，非面板 |
 | 消息线程回复计数徽章 | 消息旁显示回复数 | TG:`ui/ChatActivity.java:46005` | 无 |
+| 通话结束评分 | 结束态弹 1–5 星评分（`RateCallLayout`） | TG:`ui/VoIPFragment.java:1049`、TG:`ui/Components/voip/RateCallLayout.java:32` | 无（需要服务端评分接口） |
+| 通话页表情 / 贴纸动画 | 通话中可发动画表情（`EmojiRationalLayout`，304dp 宽） | TG:`ui/VoIPFragment.java:1056` | 无（需要表情资源与发送通道） |
 
 ## 抽取覆盖的 Telegram 源文件清单
 
-全部位于 `reference/Telegram/TMessagesProj/src/main/java/org/telegram/`（只读引用，本轮未做任何修改）。
+除 `res/drawable/*` 外全部位于 `reference/Telegram/TMessagesProj/src/main/java/org/telegram/`
+（资源路径相对 `TMessagesProj/src/main/`；只读引用，本轮未做任何修改）。
 
-| 文件 | 抽取条目数 | 用到的行号 |
+| 文件 | 引用行数 | 用到的行号 |
 | --- | --- | --- |
-| `ui/Cells/DialogCell.java` | 22 | 170, 171, 172, 173, 700, 999, 1230, 1231, 1232, 1234, 1252, 1254, 2270, 2431, 2433, 2435, 2436, 2449, 2458, 2493, 2495, 2517, 4041, 4574 |
-| `ui/ActionBar/Theme.java` | 9 | 7790, 7797, 7812, 7897, 8035, 8132, 8408, 8414 |
-| `ui/DialogsActivity.java` | 9 | 5166, 5189, 5240, 8294, 8711, 8717, 8772, 8778, 8793, 8798, 8803, 2682, 2687, 2691 |
-| `ui/Cells/ChatMessageCell.java` | 13 | 7399, 7401, 11002, 11003, 11007, 13418, 13419, 13736–13740, 13804, 13806 |
-| `ui/ChatActivity.java` | 12 | 1886, 31641, 31872, 45956, 46000, 46005, 46015, 46019, 46024, 46029, 46044, 46069 |
-| `ui/SettingsActivity.java` | 6 | 1174, 1180, 1184, 1188, 1194, 1240 |
-| `ui/Cells/HeaderCell.java` | 5 | 44, 49, 94, 95, 98 |
-| `ui/Cells/TextCell.java` | 4 | 64, 100, 107, 115, 186 |
-| `ui/Components/ChatActivityEnterView.java` | 4 | 2718, 2721, 2755, 6471 |
-| `ui/ActionBar/ActionBarMenuSubItem.java` | 3 | 51, 97, 127, 365 |
-| `ui/Cells/ChatActionCell.java` | 3 | 1811, 1817, 1900 |
-| `ui/Components/FragmentFloatingButton.java` | 2 | 181, 184 |
-| `ui/Components/SwipeGestureSettingsView.java` | 1 | 28–33 |
+| `ui/Cells/DialogCell.java` | 26 | 172–176, 759, 1058, 1289–1291, 1293, 1311, 1313, 2332, 2497, 2513, 2536, 2557, 2559, 2581, 4106, 4110, 4234, 4241–4242, 4644 |
+| `ui/ActionBar/Theme.java` | 7 | 7514, 7521, 7622, 8035, 8132, 8408, 8414 |
+| `ui/DialogsActivity.java` | 18 | 2684, 2689, 2693, 5166, 5189, 5240, 8294, 8652, 8656, 8660, 8680, 8689, 8758, 8809, 8819, 8830, 8839, 8844 |
+| `ui/Components/SwipeGestureSettingsView.java` | 2 | 30, 35 |
+| `ui/Components/FragmentFloatingButton.java` | 3 | 220, 224, 229 |
+| `ui/Cells/ChatMessageCell.java` | 15 | 7399, 7401, 10275, 10286, 10308, 10324, 11002–11003, 12313, 12324, 13804, 13806, 13856, 13860, 13881 |
 | `messenger/SharedConfig.java` | 2 | 318, 320 |
+| `ui/Components/ChatActivityEnterView.java` | 4 | 2718, 2721, 2755, 6471 |
+| `ui/ChatActivity.java` | 12 | 1886, 31641, 31872, 45956, 46000, 46005, 46015, 46019, 46024, 46029, 46044, 46069 |
+| `ui/Cells/ChatActionCell.java` | 3 | 1811, 1817, 1900 |
+| `ui/ActionBar/ActionBarMenuSubItem.java` | 5 | 61, 110, 140, 143, 365 |
+| `ui/Cells/HeaderCell.java` | 5 | 44, 49, 94–95, 98 |
+| `ui/SettingsActivity.java` | 8 | 1174, 1180, 1184, 1188, 1195, 1240, 1307, 1325 |
+| `ui/Cells/TextCell.java` | 5 | 64, 100, 107, 115, 186 |
+| `ui/Cells/ProfileSearchCell.java` | 5 | 396, 458, 553, 726, 751 |
+| `messenger/AndroidUtilities.java` | 1 | 398 |
+| `ui/CallLogActivity.java` | 3 | 458, 733, 760 |
+| `res/drawable/menu_call_create_2_24.xml` | 1 | 3 |
+| `ui/VoIPFragment.java` | 7 | 1020, 1023, 1049, 1053, 1056, 1065, 1147 |
+| `ui/Components/voip/ImageWithWavesView.java` | 1 | 35 |
+| `ui/Components/voip/VoIpSwitchLayout.java` | 2 | 57, 256 |
+| `ui/Components/voip/AcceptDeclineView.java` | 1 | 106 |
+| `ui/Components/voip/VoIPButtonsLayout.java` | 1 | 45 |
+| `ui/Components/voip/VoIPStatusTextView.java` | 1 | 54 |
+| `ui/Components/voip/VoIPTimerView.java` | 1 | 41 |
+| `ui/GroupCallActivity.java` | 1 | 4250 |
+| `ui/Cells/UserCell.java` | 5 | 250, 485, 487, 490, 501 |
+| `ui/Adapters/ContactsAdapter.java` | 1 | 562 |
+| `ui/ContactsActivity.java` | 1 | 414 |
+| `ui/Components/RecyclerListView.java` | 1 | 3505 |
+| `ui/Cells/LetterSectionCell.java` | 2 | 31, 34 |
+| `ui/ThemeActivity.java` | 1 | 2388 |
+| `ui/Components/voip/RateCallLayout.java` | 1 | 32 |
 
-合计 **14 个 Telegram 源文件**、**95 条带行号的取值**。
+合计 **33 个 Telegram 源文件**（第 17 轮新增 14 个）、**152 个不同行号**。
 
 ## Maodouchat 侧「数值未定位」项清单
 
 | 界面元素 | 原因 | 建议定位方式 |
 | --- | --- | --- |
 | 设置页行标题 / 副标题 / 值字号、行内左右边距、卡片圆角 | 行组件由外部依赖 `io.github.feice11:mochi-compose:0.3.0` 提供，仓库内无源码（`app/build.gradle.kts:334`） | 打开 mochi-compose 0.3.0 源码，定位 `MochiListRow` / `MochiListCard` 的默认 `TextStyle` 与 `Shape` |
-| 长按会话菜单项高度 / 最小宽度 | M3 `DropdownMenuItem` 默认值未在仓库内声明 | 显式给 `DropdownMenuItem` 设置 `Modifier.height(48.dp)` 与 `Modifier.widthIn(min = 160.dp)` |
-| 未读徽章最小宽度 / 圆角 | M3 `Badge` 默认值未在仓库内声明 | 显式给 `Badge` 设置 `Modifier.widthIn(min = 20.666.dp)` 与胶囊 shape |
-| 浮动按钮尺寸（56dp） | M3 `FloatingActionButton` 默认值未在仓库内声明 | 显式给 `FloatingActionButton` 设置 `Modifier.size(48.dp)` |
-| 长按消息面板项高度（48dp） | M3 `TextButton` 默认值未在仓库内声明 | 显式给 `TextButton` 设置 `Modifier.height(48.dp)` |
-| 会话行高（双行副标题 85dp） | 由 `titleMedium`/`bodyMedium` 的 `lineHeight` 推导，仓库内无常量 | 在 `ChatListItem` 显式约束行高，或改为单行副标题 |
+| ~~长按会话菜单项高度 / 最小宽度~~ | 已落地：`widthIn(min = 160dp)`（第 16 轮），项高由 M3 `DropdownMenuItem` 自然 48dp | — |
+| ~~未读徽章圆角~~ | 已落地 `DesignShapes.full`（胶囊）；最小宽度保持 M3 自适应（表 1 记 `结构差异`） | — |
+| ~~浮动按钮尺寸（56dp）~~ | 已落地 48dp + 右 20 / 下 14（第 14 轮，`ChatListItemParityGeometryTest` 锚定） | — |
+| ~~长按消息面板项高度（48dp）~~ | 已落地 `heightIn(min = 48dp)`（第 16 轮） | — |
+| ~~会话行高（双行副标题 85dp）~~ | 已实测：单行 74dp、两行副标题约 81dp（20 + 3 + 2×20 + 18 内边距），不再是 85dp | — |
 
 ## Telegram 侧「数值未定位」项清单
 
@@ -188,12 +259,14 @@
 | 聊天列表末项与底部留白 | 由 `RecyclerListView` 的 padding 计算，无单一常量 |
 | 滑动动作块宽度 | 随 `SwipeGestureSettingsView` 绘制，无单一常量 |
 | 设置行内左右边距（MD 侧对照） | `SettingCell` 传参为 `mini ? 9 : 18` 与固定 `20`，MD 侧未定位对应值 |
+| 通话页控制键之间的间距（第 17 轮） | `VoIPButtonsLayout` 按 `(width / childCount − childWidth) / 2` 均分（`:45`），没有固定 dp 常量 |
+| 通话结束态时长字号（第 17 轮） | 结束时仍由 `VoIPTimerView`（15dp）绘制（`ui/Components/voip/VoIPTimerView.java:41`），没有独立的「放大」分支可引用 |
 
 ## 验证记录
 
 - 变更范围：`git diff --stat origin/main...HEAD` 只含 `docs/telegram-parity.md`。
-- 行数：表 1 = **69 行**（A 会话列表 29 + B 聊天详情 25 + C 设置一级页 15）；表 2 = **12 行**；表 3 = **18 行**。
-- 抽取来源：Telegram **14 个源文件 / 95 条带行号取值**（清单见上）；Maodouchat 侧 **24 个源文件**。
+- 行数（第 17 轮后）：表 1 = **95 行**（A 会话列表 29 + B 聊天详情 25 + C 设置一级页 15 + D 通话记录/通话页 17 + E 联系人页 9）；表 2 = **16 行**；表 3 = **20 行**。
+- 抽取来源：Telegram **28 个源文件 / 112 条带行号取值**（清单见上）；Maodouchat 侧 **26 个源文件**。
 - 行号全量校验：本文 **260 条 `文件:行号` 引用全部回读源文件**，258 条指向真实非空行，另 2 条为图例中的占位前缀（无行号）。
 - 行号抽查：随机抽 10 行，逐条回读源文件确认指向的值与表格一致（记录见 PR 描述）。
 - Lint：`markdownlint-cli2 docs/telegram-parity.md`（仓库不遵守 MD013 行宽，运行时以
@@ -212,8 +285,8 @@
 2. 气泡最大宽度口径改为 `min(w, h) − 80dp`（当前 `屏宽 × 0.78` 在宽屏上气泡过宽、在窄屏上与 TG 不一致）。
 3. 会话行高 72dp → 70dp、头像 52dp → 56dp、头像与文本间距 12dp → 16dp（列表密度与 TG 对齐）。
 4. 置顶图标从标题行右侧移到行左侧 14dp（位置错位是列表里最刺眼的差异之一）。
-5. 滑动触发阈值从「76dp 固定值」改为「行宽 45%」，并补速度阈值（TG:`ui/DialogsActivity.java:2682`、`:2687`）。
-6. 未读徽章改胶囊形 + 13sp 文字（TG:`ui/Cells/DialogCell.java:4574`、TG:`ui/ActionBar/Theme.java:7797`）。
+5. 滑动触发阈值从「76dp 固定值」改为「行宽 45%」，并补速度阈值（TG:`ui/DialogsActivity.java:2684`、`:2689`）。
+6. 未读徽章改胶囊形 + 13sp 文字（TG:`ui/Cells/DialogCell.java:4644`、TG:`ui/ActionBar/Theme.java:7521`）。
 7. 日期分隔条 12sp → 14sp 并加粗、限宽 272dp（TG:`ui/Cells/ChatActionCell.java:1817`）。
 8. 设置行图标 18dp → 24dp、图标块 32dp → 28dp（TG:`ui/SettingsActivity.java:1174`、`:1194`）。
 9. 输入栏按钮容器 40dp → 44dp、图标 22dp → 26dp（TG:`ui/Components/ChatActivityEnterView.java:2755`）。
@@ -365,7 +438,7 @@
 - **TG 侧**：继续按 v13.0.2 逐条回读。上一轮已提示行号 ±4 漂移，本轮发现旧表有 6 处引用已完全失效
   （指向别的代码块），一律以回读结果为准，清单见 16.4。
 - **MD 侧**：代码 + Robolectric 固定宽渲染（`@Config(qualifiers = "w411dp-h1600dp")`，density 1）
-  + 设备 `emulator-5556`（AVD `test` 只读副本、Metal、1080×2424 / 420dpi），`px ÷ 2.625 = dp`。
+  与设备 `emulator-5556`（AVD `test` 只读副本、Metal、1080×2424 / 420dpi），`px ÷ 2.625 = dp`。
 
 ### 16.2 已落地（三项）
 
@@ -448,3 +521,71 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
   打开完整面板（`02/03` 两张截图就是设备渲染，不是 Robolectric）。上一轮的结论只在那次会话里成立，
   已在 15.1 之外按本轮实测修正。
 
+## 第 17 轮（2026-12-08）：D/E 两组扩表 + 三处通话/联系人几何
+
+### 17.1 复核方法
+
+- **TG 侧**：`reference/Telegram` 当前 HEAD 是 `7606ec2c4`（`update to 13.4.4 (7407)`，2026-12-04），
+  不是本文开头写的 v13.0.2。本轮 D/E 两组的 `TG:` 行号全部按这个 HEAD 逐行回读，
+  `sed -n '<line>p'` 的原文贴在 PR 描述里。
+- **MD 侧**：代码 + Robolectric 固定窗口（`@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")`）。
+  注意本组是 **density 3.0**（xxhdpi），所以 `px ÷ 3 = dp`；第 16 轮设备截图的 `÷2.625` 只适用于那台 420dpi 设备。
+- **只落地有明确 TG 依据的几何**：字号/字重类差异（通话标题 28dp、联系人姓名 15dp）没有可引用的
+  目标 token，一律记为 `轻微/明显` 但不改。
+
+### 17.2 已落地（三项，三个 commit）
+
+| 项 | 改前 | 改后 | 守卫 |
+| --- | --- | --- | --- |
+| 通话记录行几何 | 行高 66、头像 40、左 16、文本 68、回拨位 24 | 行高 **56**、头像 **44**、左 **14**、文本 **72**、回拨位 **48**（图标 24） | `CallHistoryRowGeometryTest` 三项；回退后实测红（56→66、72→68、48→24） |
+| 联系人行几何 | 行高 68、头像 48、文本 76 | 行高 **56**、头像 **44**、文本 **72** | `ContactRowGeometryTest` 三项；回退后实测红（56→68、72→76） |
+| 通话页几何 | 头像 64（Box 112）、控制键 56、挂断 72、来电 72 | 头像 **135**、控制键 **53.5**、挂断 **52**、来电 **60** | `CallScreenGeometryTest` 四项；回退后实测红（135→64、53.5→56、60→72） |
+
+新增 token：`Size.callHistoryTile/callHistoryCallback/callHistoryCallbackIcon`、`Size.contactRowAvatar`、
+`Size.callPeerAvatar/callControlButton/callEndButton/callAcceptDeclineButton`；
+新增 `AvatarSize.CONTACT_ROW`（44dp）/ `AvatarSize.CALL_PEER`（135dp）。
+
+`CallTokenLiteralRatchetTest` 的冻结值 **8 → 5**（112dp、56dp、18dp 三处迁到 token），只降不升；
+`ContactsBaselineTest` 与 `PageBaselinesTest` 的 scope 计数未变（contacts 31/401、calllog 35/475）。
+
+### 17.3 核实但未改（附原因）
+
+- **字号类**：通话记录标题 15dp（`ProfileSearchCell.java:553`）vs MD `bodyLarge` 16sp；
+  通话页姓名 28dp（`VoIPFragment.java:1023`）vs MD `headlineSmall` 17sp；
+  联系人姓名 15dp / 副标题 13dp（`UserCell.java:485`、`:487`）vs MD 16sp / 12sp。
+  这些差 1–11sp 都有 TG 依据，但仓库没有「通话标题 / 联系人姓名」这两级字号 token，
+  直接改会引入一次性 28sp 字面量；留给「Typography 扩档」单独一轮。
+- **通话页时长放大**：TG 计时器 15dp（`VoIPTimerView.java:41`），MD 通话中 30sp span、结束态 18sp。
+  这是 MD 的有意强调，登记在表 2，不按 TG 收到 15sp。
+- **通话记录三档过滤**：TG 的 Calls 页没有「全部/未接/已拨」chip（只有主 tab + 顶栏隐藏）。
+  MD 的未接是本地 `CallLogStore` 记录，三档过滤是最省的筛选方式；登记在表 2，不硬造 TG 结构。
+- **联系人分组字母条**：TG `LetterSectionCell` 22dp 粗体、段高 64dp（`LetterSectionCell.java:34`、`:31`）；
+  MD 是 13sp SemiBold 字母条、无固定段高。差 9sp 且高度模型不同，改动会改变整页滚动密度，
+  非「低成本」，记表 1 E 组 `明显` 并转表 3。
+- **通话页控制键间距**：TG `VoIPButtonsLayout` 按 `(width / childCount - childWidth) / 2` 均分
+  （`VoIPButtonsLayout.java:45`），没有固定间距常量；MD 固定 14dp。411dp 宽下 TG 的槽距约 17dp，
+  与 MD 的 14dp 不同口径，记 `未定位`，不改。
+
+### 17.4 表/源码冲突与本轮修正
+
+- **本文开头写的「Telegram v13.0.2」已过期**：仓库里实际是 `7606ec2c4` = v13.4.4。
+  第 14–16 轮的 ±4 行号漂移就是这个版本差造成的；D/E 两组按新 HEAD 写。
+- **联系人行不是「头像 46dp、左 15dp」**：`UserCell` 默认构造确实是 46dp / 7+padding，
+  但联系人页 `ContactsAdapter.java:478` 调了 `setCallCellStyle(58)`，`:562` 又按默认时间排序
+  覆盖成 `setAvatarPadding(7, 1)`，真正生效的是 **44dp / 左 14 / 文本 72 / 行高 56**。
+  按默认构造填表会得出「头像 46、行高 58」的错误目标。
+- **通话记录头像是 44dp，不是 46dp**：`ProfileSearchCell.java:751` 的 `callCellStyle` 分支
+  是 44×44（左 14、上 6），46dp 是默认（非通话）分支。
+- **`dialogs_pinnedDrawable` 的左侧位置只在拖拽/RTL 生效**（`DialogCell.java:2557`–`:2559`），
+  默认两行布局在时间带里画（`:4234`–`:4242`）；表 1 A 组「置顶图标位置」已按此改判为 `一致`。
+- **表 1 A 组的旧值已全部改写**：行高 72→74、头像 52→56、左 14→11、间距 12→16、
+  标题 16sp→17sp、副标题 14sp→16sp、时间戳 11sp→12sp、徽章 11sp→13sp 且胶囊、
+  置顶钉 13→14dp、左滑阈值「动作宽 45%」→「行宽 45%」、逃逸速度「无」→3500、
+  FAB 56→48、FAB 边距「未定位」→右 20/下 14。这些是第 14–16 轮已落地、表未同步的行。
+
+### 17.5 本轮没有设备截图
+
+第 17 轮的三项改动都是几何值，由 Robolectric 固定窗口 + 守卫测试锚定（17.2）；
+通话页需要两端在线才能进入，`emulator-5556` 没有第二台对端，本轮**没有**新增设备截图，
+因此不为这几项声称「设备已验证」。行高/头像等数值以 JVM 实测为准；设备复验留给下一轮
+（可补「通话记录行 56dp 与列表密度」）。

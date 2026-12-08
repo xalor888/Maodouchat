@@ -47,7 +47,7 @@ enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
     SM(MaodouDesign.Size.avatarSmall, 14.sp),
     MD(MaodouDesign.Size.avatarMedium, 18.sp),
     /**
-     * 会话列表头像 56.dp：表 1 A 组目标值（TG 三行布局 `ui/Cells/DialogCell.java:2449`）。
+     * 会话列表头像 56.dp：表 1 A 组目标值（TG 三行布局 `ui/Cells/DialogCell.java:2513`）。
      * 行高不固定，56dp 头像 + 上下各 9dp 内边距自然得到 74dp，头像完整显示。
      */
     CHAT_LIST(MaodouDesign.Size.chatListAvatar, 19.sp),
