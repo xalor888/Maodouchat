@@ -553,8 +553,7 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 - **字号类**：通话记录标题 15dp（`ProfileSearchCell.java:553`）vs MD `bodyLarge` 16sp；
   通话页姓名 28dp（`VoIPFragment.java:1023`）vs MD `headlineSmall` 17sp；
   联系人姓名 15dp / 副标题 13dp（`UserCell.java:485`、`:487`）vs MD 16sp / 12sp。
-  这些差 1–11sp 都有 TG 依据，但仓库没有「通话标题 / 联系人姓名」这两级字号 token，
-  直接改会引入一次性 28sp 字面量；留给「Typography 扩档」单独一轮。
+  这些差 1–11sp 都有 TG 依据；第 18 轮已按屏落进 `CallTypography` / `ContactsTypography`（见 18.2）。
 - **通话页时长放大**：TG 计时器 15dp（`VoIPTimerView.java:41`），MD 通话中 30sp span、结束态 18sp。
   这是 MD 的有意强调，登记在表 2，不按 TG 收到 15sp。
 - **通话记录三档过滤**：TG 的 Calls 页没有「全部/未接/已拨」chip（只有主 tab + 顶栏隐藏）。
@@ -589,3 +588,50 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 通话页需要两端在线才能进入，`emulator-5556` 没有第二台对端，本轮**没有**新增设备截图，
 因此不为这几项声称「设备已验证」。行高/头像等数值以 JVM 实测为准；设备复验留给下一轮
 （可补「通话记录行 56dp 与列表密度」）。
+
+## 第 18 轮（2026-12-08）：Typography 扩档（通话/联系人四样式）
+
+### 18.1 复核方法
+
+- **TG 侧**：`reference/Telegram` 当前 HEAD 是 `7606ec2c4`（v13.4.4），
+  `ProfileSearchCell.java:553`/`:726`、`VoIPFragment.java:1023`、`VoIPTimerView.java:41`、
+  `UserCell.java:485`/`:487`、`LetterSectionCell.java:34`/`:36`/`:37` 逐行回读。
+- **MD 侧**：代码 + Robolectric 固定窗口（`@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")`）。
+  本组 density 3.0，`px ÷ 3 = dp`。
+
+### 18.2 已落地（两项 + 字母条）
+
+| 项 | 改前 | 改后 | 守卫 |
+| --- | --- | --- | --- |
+| 通话记录标题 | 16sp Normal / 24sp（`bodyLarge`） | **15sp Bold / 20sp** | `CallTypographyTest` 值断言 |
+| 通话记录副标题 | 13sp Normal / 18sp（`bodySmall`） | 13sp Normal / 18sp（同值，样式身份化） | 同上 |
+| 通话页姓名 | 17sp SemiBold / 22sp（`headlineSmall`） | **28sp Medium / 34sp** | 同上 |
+| 通话页状态行 | 16sp Normal / 24sp | **15sp Normal / 20sp** | 同上 |
+| 联系人姓名 | 16sp Medium / 24sp | **15sp Bold / 20sp** | `ContactsTypographyTest` 值断言 |
+| 联系人副标题 | 12sp Medium / 14sp | **13sp Normal / 18sp** | 同上 |
+| 字母分组条 | 13sp SemiBold / 16sp / 无固定段高 | **22sp Bold / 28sp / 段高 56dp** | 同上 + 首屏密度 |
+
+新增 token：`Size.contactsLetterSectionHeight`（56dp）。
+通话页时长 30sp 强调收进 `CallDurationEmphasisSpanStyle`，来源仍是 `CallContactHeader` 的
+`AnnotatedString` span（表 2 有意保留）。
+
+### 18.3 实测
+
+- **首屏可见联系人行数**：11 → 10（360×640，3 组×8 行，header 36→56dp）。
+  640dp 里最后一行仍露出 24dp；段高增加只把可视窗口整体下移，没有明显变差，保留 56dp。
+- **滚动 20 行 scope 计数**：`contacts_scroll_20_rows` 401 → 401（`ContactsBaselineTest`）。
+- **字号棘轮**：`CallTypographyTest` 冻结 `call/** + contacts/**` 的 `.sp` 字面量 18 处
+  （CallTypography 9 + ContactsTypography 7 + ContactsAlphabetScroller 2），只许收紧。
+- **行数棘轮**：`ContactsCreateAndScroll.kt` 87 → 86 行（移除 FontWeight import），
+  `ClientArchitectureTest` 的 cap 同步 87 → 86。
+
+### 18.4 为什么不做全局 Typography
+
+`MaodouDesign.Typography` 是字号阶梯（display/headline/body/label），不是按屏语义；
+直接改会波及全项目。按屏一个文件、`internal val` 可见性、每样式带 `TG:文件:行号` 注释，
+与 `ChatListTypography.kt` 先例一致。
+
+### 18.5 本轮没有设备截图
+
+第 18 轮的值由 Robolectric JVM + 守卫测试锚定；`emulator-5556` 没有第二台对端，
+通话页无法进入，因此不为这几项声称「设备已验证」。设备复验留给下一轮。
