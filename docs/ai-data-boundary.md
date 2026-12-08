@@ -189,4 +189,39 @@ AiEmotionReply）；接线后两条全绿。
 模型返回空 / 无法解析成行协议时报失败，不把「解析不出来」伪装成「没有事项」。
 
 隐私：模型调用只携带本次取到的会话标题、发送者、正文与发送时间；不写日志、
-不落会话、不写审计正文。提取清单的勾选状态只存在进程内存，重启即清空。
+不落会话、不写审计正文。
+
+（第 17 轮把勾选状态改成按账号持久化，见 §11；进程内存不再是唯一来源。）
+
+## 11. 第 17 轮：任务提醒链路与收件箱勾选持久化
+
+### 11.1 AI 建的任务从不提醒（已修）
+
+缺陷链：`AgentTaskWriteTools.createTask` 只写 `dueText` 原文，`dueAt` 恒为 null；
+`AiTaskReminderSchedulePolicy.shouldSchedule` 要求 `dueAt != null`；
+`AiTaskRepository.saveTasks` 与 6 小时对账在 dueAt 为 null 时都走取消分支。
+于是任务列表能看到「明天下午3点」，WorkManager 里没有任何提醒。
+另外 `createTask` 走 `aiTaskDao().upsertAll` 直写，不经 `AiTaskRepository.saveTasks`，
+即使补上 dueAt 也要等下一次对账才会入队。
+
+| 项 | 实现 |
+| --- | --- |
+| 解析 | 新增 domain 纯策略 `AgentTaskDueResolution.resolve(dueText, nowMillis, zoneId)`：复用 `AgentTimeExpressionParser`，参考时刻 = 调用当下，时区 = 系统默认，与 `AgentInboxExtractPolicy.assemble` 同口径 |
+| 边界 | 空串 / 纯空白 / 「无」「没有」「none」「null」「-」「—」 / 解析不出 → null，`dueText` 原样保留；解析出 → 该时刻的 epoch millis |
+| 落库 | `createTask` 写 `dueAt`，并通过 `AgentToolPorts.onTaskCreated` 立刻交给 `AiTaskReminderScheduler`（生产实现走 WorkManager，测试可注入断言），不再等对账 |
+| 读侧 | `AgentTaskLinePolicy.taskLine` 追加 `dueResolved=<bool>`：模型读任务列表时能区分「有原文但提醒不会触发」与「已解析、会提醒」 |
+
+群 AI 待办路径现状（本轮核实，未改）：`parseGroupAiTasks` 只从回答行里取标题
+（`AiGroupTask(title = line.take(300))`），既不产出 `dueText` 也不产出 `dueAt`；
+`ChatDetailAiResults.saveGroupAiTasks` 原样透传后落库两条都是 null，因此该路径的任务
+同样不会提醒。要修得先让群助手回答解析出时间原文（改动面在回答解析与提示词，不在本轮范围）。
+
+### 11.2 收件箱勾选跨进程丢失（已修）
+
+`MaodouInboxExtract.handled` 原是 `mutableStateOf` 纯内存，杀进程后全部回到未处理。
+新增 `MaodouInboxHandledStore`：SharedPreferences（`ai_inbox_handled`），只存提取项
+生成的 key（已含 chatId 与正文摘要，不额外存消息明文），键按 userId 分区，
+最多保留最新 500 条（与进程内上限一致）。`open()` 先 `restoreHandled`；
+换号时删除上一账号整组 key；无登录态读取直接清空整份文件；
+登出/换号清理挂在 `SecureSessionManager` 的账号本地数据清理段（`clearForUser`）。
+不写库表、不动 Room 版本。
