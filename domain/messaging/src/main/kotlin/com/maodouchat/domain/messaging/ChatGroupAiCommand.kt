@@ -1,6 +1,7 @@
 package com.maodouchat.domain.messaging
 
 import com.maodouchat.core.model.AiGroupTask
+import java.time.ZoneId
 
 // 群助手模式推断与 @AI 命令解析：纯字符串判定，自 app 侧 ChatDetailGroupAi.kt 逐字平移。
 fun inferGroupAiMode(query: String): String {
@@ -15,14 +16,41 @@ fun inferGroupAiMode(query: String): String {
     }
 }
 
-// 群助手待办解析：回答按行拆解、去前缀、去空行、取前 30 条、标题截 300 字。
-fun parseGroupAiTasks(answer: String, mode: String): List<AiGroupTask> {
+// 群助手待办解析：回答按行拆解、去前缀、去空行、取前 30 条；
+// 行的最后一个制表符之后是模型抄回的时间原文，标题与原文都去空白后再截断。
+fun parseGroupAiTasks(
+    answer: String,
+    mode: String,
+    nowMillis: Long = System.currentTimeMillis(),
+    zoneId: ZoneId = ZoneId.systemDefault(),
+): List<AiGroupTask> {
     if (mode != "tasks") return emptyList()
     return answer.lineSequence()
-        .map { it.trim().trimStart('-', '*', '•') }
+        .map { it.trim().trimStart('-', '*', '•').trim() }
         .filter { it.isNotBlank() }
+        .mapNotNull { line ->
+            val splitAt = line.lastIndexOf('\t')
+            val rawTitle = if (splitAt >= 0) line.substring(0, splitAt) else line
+            val title = rawTitle.trim().take(AiGroupTask.MAX_TITLE_CHARS)
+            if (title.isBlank()) {
+                null
+            } else {
+                val dueText = if (splitAt >= 0) {
+                    line.substring(splitAt + 1)
+                        .trim()
+                        .take(AiGroupTask.MAX_DUE_TEXT_CHARS)
+                        .takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
+                AiGroupTask(
+                    title = title,
+                    dueText = dueText,
+                    dueAt = AgentTaskDueResolution.resolve(dueText, nowMillis, zoneId),
+                )
+            }
+        }
         .take(30)
-        .map { line -> AiGroupTask(title = line.take(300)) }
         .toList()
 }
 
