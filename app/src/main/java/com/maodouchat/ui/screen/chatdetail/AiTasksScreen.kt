@@ -71,14 +71,12 @@ fun AiTasksScreen(
     var taskFilter by rememberSaveable { mutableStateOf(AiTaskFilter.ALL) }
     var taskSearch by rememberSaveable { mutableStateOf("") }
 
-    // Opening tasks for this chat should clear matching tray reminders (parity with open-chat message cancel).
+    // 打开待办页只清托盘；未到期的 WorkManager 提醒必须保留（第 20 轮修复）。
+    // 已发过/已完成任务的残留作业由 AiTaskReminderCleanup 过滤后回收。
     LaunchedEffect(Unit) {
         val chatId = viewModel.chatId
         if (chatId.isNotBlank()) {
-            com.maodouchat.notification.ReminderNotificationService.cancelAiTaskRemindersForChat(context.applicationContext, chatId)
-            // 8.48 修复：连同 WorkManager 提醒作业一并取消——此前只清托盘，到点仍会弹新通知
-            // U02 延伸：取 id + 逐个取消收进非 ui 的 AiTaskReminderCleanup。
-            com.maodouchat.ai.AiTaskReminderCleanup.cancelForChatAsync(chatId)
+            com.maodouchat.ai.AiTaskReminderCleanup.cancelForChatAsync(context.applicationContext, chatId)
         }
     }
 
