@@ -1627,7 +1627,13 @@ NATIVE + 420dpi 下同一行 = **71.61905dp**，与设备 71.62dp 差 0.001。
 22m16s + Release 冷构建 8m + 其余 4m ≈ 34m」估算，45 分钟留约 3m 余量；第 22 轮已把
 `android` job 提到 45 分钟，并在 workflow 注释里写明上述实测构成与余量来源。
 
-**改后验证**（`c9fd578aa`，run 48144091944）：Android job 实际跑了 **37m32s** 并 success。
-即使按最慢的那一档，35 分钟也一定会在 Release 步骤被掐；45 分钟余量约 7m28s。
-逐步骤：Compile 21m46s、Architecture 11s、Client architecture gate 1m29s、Lint 4m36s、
-Assemble debug 1m05s、Verify release 8m02s。
+**改后验证**（两次都 success，说明 35 分钟不够、45 分钟够）：
+
+| run | head | Android job 墙钟 | Compile | Verify release | 45 分钟余量 |
+| --- | --- | --- | --- | --- | --- |
+| 48144091944 | `c9fd578aa` | **37m32s** | 21m46s | 8m02s | 7m28s |
+| 48151728942 | `6fa04bfba` | **29m28s** | 18m09s | 5m52s | 15m32s |
+
+同一份代码的墙钟在 **29m28s–37m32s** 之间波动：37m32s 那次在旧上限下必红，
+29m28s 那次也只比旧上限快 5m32s（而 Release 步骤本身就要 5m52s 以上）。
+也就是说 35 分钟对这份代码没有稳定余量，问题在预算而不是代码。
