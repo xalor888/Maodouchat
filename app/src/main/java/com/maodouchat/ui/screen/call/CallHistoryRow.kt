@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,14 +62,21 @@ internal fun CallHistoryRow(
             // 1.282：长按单条弹出删除确认（点击仍回拨）
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(
-                horizontal = MaodouDesign.Spacing.lg,
-                vertical = MaodouDesign.Spacing.md
+                // TG `ui/Cells/ProfileSearchCell.java:751`：callCellStyle 下头像左缘 dp(14)、上缘 dp(6)；
+                // 回拨位 `ui/CallLogActivity.java:458` 的右外边距 dp(8)。
+                // 行高 56（`ui/Cells/ProfileSearchCell.java:396`）= 48dp 内容 + 上下各 4dp；
+                // 44dp 头像在 48dp 内容里垂直居中，落到上缘 6dp，与 TG 一致。
+                start = MaodouDesign.Spacing.rowGutter,
+                top = MaodouDesign.Spacing.xs,
+                end = MaodouDesign.Spacing.sm,
+                bottom = MaodouDesign.Spacing.xs
             )
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(MaodouDesign.Size.controlTile)
+                .size(MaodouDesign.Size.callHistoryTile)
+                .testTag(CallHistoryRowAvatarTestTag)
                 .background(
                     if (isMissed) UnreadRed.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
                     CircleShape
@@ -84,7 +92,9 @@ internal fun CallHistoryRow(
                 modifier = Modifier.size(MaodouDesign.Size.iconCompact)
             )
         }
-        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
+        // 头像右缘 14 + 44 = 58；TG 文本列起点 `nameLeft = dp(leftBaseline) = 72`
+        // （`ui/Cells/ProfileSearchCell.java:458`、`messenger/AndroidUtilities.java:398`），间距 14dp。
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 // 1.323：搜索时高亮匹配对端名
@@ -102,7 +112,8 @@ internal fun CallHistoryRow(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag(CallHistoryRowTitleTestTag)
             )
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,14 +147,30 @@ internal fun CallHistoryRow(
                 )
             }
         }
-        Icon(
-            Icons.Filled.Call,
-            contentDescription = stringResource(R.string.missed_calls_callback),
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(MaodouDesign.Size.iconDense)
-        )
+        // 回拨位 48dp 触摸目标 + 24dp 图标：TG `ui/CallLogActivity.java:458` 的 48×48 帧，
+        // 图标本身是 `drawable/menu_call_create_2_24.xml` 的 24dp，靠 ImageView 的 CENTER 缩放居中。
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(MaodouDesign.Size.callHistoryCallback)
+                .testTag(CallHistoryRowCallbackTestTag)
+        ) {
+            Icon(
+                Icons.Filled.Call,
+                contentDescription = stringResource(R.string.missed_calls_callback),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(MaodouDesign.Size.callHistoryCallbackIcon)
+            )
+        }
     }
 }
+
+/** 文本列起点探针：几何测试用（`CallHistoryRowGeometryTest`）。 */
+internal const val CallHistoryRowTitleTestTag = "callHistoryRowTitle"
+/** 头像位探针：几何测试用。 */
+internal const val CallHistoryRowAvatarTestTag = "callHistoryRowAvatar"
+/** 回拨触摸位探针：几何测试用。 */
+internal const val CallHistoryRowCallbackTestTag = "callHistoryRowCallback"
 
 // 相对时间文案：分桶是 domain 纯决策，此处只做资源映射（从 CallHistoryScreen 随行搬来）。
 private fun callHistoryRelativeText(context: android.content.Context, millis: Long): String =

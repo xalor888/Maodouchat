@@ -195,6 +195,16 @@ object MaodouDesign {
         /** 40dp 控件底座：输入栏圆形按钮、表情/媒体格子、工具条图标底与 40dp IconButton。来源：chatdetail 10 个文件共 24 处 .size(40.dp)。 */
         val controlTile: Dp = 40.dp
         val actionButton: Dp = 30.dp
+        /**
+         * 44dp 通话记录行头像位：TG `ui/Cells/ProfileSearchCell.java:751` 的
+         * `callCellStyle` 分支 `originalAvatarRect` 为 44×44dp（左 14、上 6）。
+         * 行高 56 = 6 + 44 + 6（`ui/Cells/ProfileSearchCell.java:396`）。
+         */
+        val callHistoryTile: Dp = 44.dp
+        /** 48dp 通话记录回拨位：TG `ui/CallLogActivity.java:458` 的 `createFrame(48, 48, ..., 8, 0, 8, 0)`。 */
+        val callHistoryCallback: Dp = 48.dp
+        /** 24dp 通话记录回拨图标：TG `drawable/menu_call_create_2_24.xml` / `menu_videocall.xml` 均为 24dp。 */
+        val callHistoryCallbackIcon: Dp = 24.dp
         val listRowIcon: Dp = 34.dp
         val taskIcon: Dp = 80.dp
         val lockAvatar: Dp = 72.dp
