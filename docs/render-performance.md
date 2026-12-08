@@ -1607,3 +1607,22 @@ NATIVE + 420dpi 下同一行 = **71.61905dp**，与设备 71.62dp 差 0.001。
 账号安全 `InfoRow` 的 50dp 设备复核未完成（`emulator-5556` 因 AVD 单实例锁无法启动，
 共享 `emulator-5558` 上装的是第 19 轮 50dp 提交之前的旧 APK）。该项仍标
 `jvm-anchor`，NATIVE/420dpi 实测 49.904755dp，待设备复核后再升级为 A 级证据。
+
+### 18.6 CI 预算：Android job 的 35 分钟上限只够 1m33s 余量（第 22 轮实测）
+
+第 22 轮的 `9bcf38435` 推送后，Android job 两次 attempt 都在 **35m15s** 被
+`timeout-minutes: 35`（`.github/workflows/ci.yml`，原第 142 行）掐掉，看起来像代码红，
+其实**所有测试、lint、assemble 都是 success**，被掐的是最后一步 `Verify release APK dry-run`。
+
+| attempt | job 墙钟 | Compile and test Android | Lint | Assemble debug | Verify release APK dry-run | 结论 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 成功（run 48120830716） | 33m27s | 20m06s | 3m38s | 51s | 6m50s | success，余量仅 **1m33s** |
+| 失败 1（run 48127789136 attempt 1） | 35m15s | 22m12s | 4m39s | 1m07s | 跑到 4m18s 被掐 | cancelled |
+| 失败 2（同上 attempt 2） | 35m15s | 22m16s | 4m59s | 1m10s | 跑到 4m34s 被掐 | cancelled |
+
+> run 48120830716 的 head 是 `94a6006e4`；两次失败重跑是**只改文档**的 `9bcf38435`。
+> 两次的区别只有文档，所以耗时差是 runner 负载波动，不是代码变慢。
+
+前两条与 `Android Instrumented`（45 分钟）之间的差异只是预算，不是代码。按「最慢 Compile
+22m16s + Release 冷构建 8m + 其余 4m ≈ 34m」估算，45 分钟留约 3m 余量；第 22 轮已把
+`android` job 提到 45 分钟，并在 workflow 注释里写明上述实测构成与余量来源。
