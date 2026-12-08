@@ -51,6 +51,11 @@ enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
      * 行高不固定，56dp 头像 + 上下各 9dp 内边距自然得到 74dp，头像完整显示。
      */
     CHAT_LIST(MaodouDesign.Size.chatListAvatar, 19.sp),
+    /**
+     * 联系人行头像 44.dp：TG 联系人页给 `UserCell` 调 `setCallCellStyle(58)` 后，
+     * 头像换成 44×44（`ui/Cells/UserCell.java:490`），行高 56（`:501`）。
+     */
+    CONTACT_ROW(MaodouDesign.Size.contactRowAvatar, 17.sp),
     LG(MaodouDesign.Size.avatarLarge, 24.sp)
 }
 

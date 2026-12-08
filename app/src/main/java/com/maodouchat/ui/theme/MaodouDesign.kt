@@ -205,6 +205,12 @@ object MaodouDesign {
         val callHistoryCallback: Dp = 48.dp
         /** 24dp 通话记录回拨图标：TG `drawable/menu_call_create_2_24.xml` / `menu_videocall.xml` 均为 24dp。 */
         val callHistoryCallbackIcon: Dp = 24.dp
+        /**
+         * 44dp 联系人行头像：TG 联系人页 `ui/Adapters/ContactsAdapter.java:478` 给 `UserCell`
+         * 调 `setCallCellStyle(58)`，`ui/Cells/UserCell.java:490` 把头像换成 44×44（左 8+58）。
+         * 行高 56 见 `ui/Cells/UserCell.java:501` 的 `callCellStyle ? 56 : 58`。
+         */
+        val contactRowAvatar: Dp = 44.dp
         val listRowIcon: Dp = 34.dp
         val taskIcon: Dp = 80.dp
         val lockAvatar: Dp = 72.dp
