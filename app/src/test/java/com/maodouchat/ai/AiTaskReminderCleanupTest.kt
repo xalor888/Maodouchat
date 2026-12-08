@@ -71,10 +71,8 @@ class AiTaskReminderCleanupTest {
     @After
     fun tearDown() {
         AiTaskReminderCleanup.port = AiTaskReminderCleanup.productionPort
-        AiTaskReminderCleanup.daoProvider = {
-            runCatching { com.maodouchat.MaodouchatApp.instance.database.aiTaskDao() }.getOrNull()
-        }
-        AiTaskReminderCleanup.launcher = { block -> runBlocking { block() } }
+        AiTaskReminderCleanup.daoProvider = AiTaskReminderCleanup.defaultDaoProvider
+        AiTaskReminderCleanup.launcher = AiTaskReminderCleanup.defaultLauncher
         clearTray()
         database.close()
         unmockkAll()

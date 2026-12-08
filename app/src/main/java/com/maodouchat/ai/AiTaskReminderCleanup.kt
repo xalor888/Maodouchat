@@ -48,11 +48,13 @@ object AiTaskReminderCleanup {
     internal var port: Port = productionPort
 
     /** 进程早期/测试环境可能还没有 App 单例；拿不到就降级为「只清托盘」。 */
-    internal var daoProvider: () -> AiTaskDao? = {
+    internal val defaultDaoProvider: () -> AiTaskDao? = {
         runCatching { MaodouchatApp.instance.database.aiTaskDao() }.getOrNull()
     }
+    internal var daoProvider: () -> AiTaskDao? = defaultDaoProvider
 
-    internal var launcher: ((suspend () -> Unit) -> Unit) = { block -> launchDefault(block) }
+    internal val defaultLauncher: ((suspend () -> Unit) -> Unit) = { block -> launchDefault(block) }
+    internal var launcher: ((suspend () -> Unit) -> Unit) = defaultLauncher
 
     fun cancelForChatAsync(context: Context, chatId: String) {
         if (chatId.isBlank()) return
