@@ -73,7 +73,7 @@ class ChatListSkDistPreviewTest {
         assertEquals(0L, listed.lastMessageTime)
         assertEquals(0, listed.unreadCount)
 
-        val byId = ConversationQueryRepository().getById(chatId, viewerId = "u1")!!
+        val byId = runBlocking { ConversationQueryRepository().getById(chatId, viewerId = "u1") }!!
         assertEquals("", byId.lastMessage)
         assertEquals("TEXT", byId.lastMessageType)
         assertEquals(0L, byId.lastMessageTime)
@@ -104,7 +104,7 @@ class ChatListSkDistPreviewTest {
         assertEquals(textTs, listed.lastMessageTime)
         assertEquals(0, listed.unreadCount)
 
-        val byId = ConversationQueryRepository().getById(chatId, viewerId = "u1")!!
+        val byId = runBlocking { ConversationQueryRepository().getById(chatId, viewerId = "u1") }!!
         assertEquals("", byId.lastMessage)
         assertEquals("TEXT", byId.lastMessageType)
         assertEquals(textTs, byId.lastMessageTime)

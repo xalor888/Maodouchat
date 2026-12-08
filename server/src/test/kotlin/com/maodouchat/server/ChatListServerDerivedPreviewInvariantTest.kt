@@ -98,7 +98,7 @@ class ChatListServerDerivedPreviewInvariantTest {
         assertEquals("TEXT", listed.lastMessageType)
         assertEquals(0, listed.unreadCount, "服务端没有可信已读水位，不得伪造未读数")
 
-        val byId = ConversationQueryRepository().getById(chatId, viewerId = "u1")!!
+        val byId = runBlocking { ConversationQueryRepository().getById(chatId, viewerId = "u1") }!!
         assertEquals(newest, byId.lastMessageTime)
         assertEquals("", byId.lastMessage)
         assertEquals(0, byId.unreadCount)

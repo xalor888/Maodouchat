@@ -300,7 +300,7 @@ class GroupPlayBlockedVisibilityTest {
         val auditFirstPage = GroupAuditRepository().list("g1", 1, 0, viewerId = "u1")
         assertEquals(listOf("gal_2"), auditFirstPage.map { it.id })
 
-        val chat = ConversationQueryRepository().getById("g1", viewerId = "u1")!!
+        val chat = runBlocking { ConversationQueryRepository().getById("g1", viewerId = "u1") }!!
         assertEquals(setOf("u1", "u3"), chat.participants.map { it.id }.toSet())
         val chatList = runBlocking { ConversationQueryRepository().listForUser("u1") }
         assertEquals(setOf("u1", "u3"), chatList.single().participants.map { it.id }.toSet())
@@ -337,7 +337,9 @@ class GroupPlayBlockedVisibilityTest {
         val inviteJoin = requireNotNull(
             GroupInvitationRepository().consumeToken("invite-token-00000000000000000000000000", "u2", maxMembers = 100)
         ) { "join should succeed" }
-        val inviteChat = requireNotNull(ConversationQueryRepository().getById(inviteJoin.chatId, viewerId = "u2"))
+        val inviteChat = requireNotNull(
+            runBlocking { ConversationQueryRepository().getById(inviteJoin.chatId, viewerId = "u2") }
+        )
         assertEquals("", inviteChat.lastMessage)
         assertEquals(setOf("u2", "u3"), inviteChat.participants.map { it.id }.toSet())
 

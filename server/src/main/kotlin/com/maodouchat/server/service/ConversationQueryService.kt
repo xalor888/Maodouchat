@@ -22,10 +22,10 @@ class ConversationQueryService(
         queryRepository.listForUser(userId)
 
     /** 按 ID 读取会话读模型；`viewerId` 用于拉黑过滤。 */
-    fun getById(chatId: String, viewerId: String = ""): ChatResponse? =
+    suspend fun getById(chatId: String, viewerId: String = ""): ChatResponse? =
         queryRepository.getById(chatId, viewerId)
 
     /** 成员门控读取：非成员返回 null，成员返回完整读模型。 */
-    fun getForParticipant(chatId: String, userId: String): ChatResponse? =
+    suspend fun getForParticipant(chatId: String, userId: String): ChatResponse? =
         queryRepository.getForParticipant(chatId, userId)
 }

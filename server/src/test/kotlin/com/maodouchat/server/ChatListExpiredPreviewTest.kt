@@ -52,7 +52,7 @@ class ChatListExpiredPreviewTest {
             )
         }
 
-        val byId = ConversationQueryRepository().getById(chatId, viewerId = "u1")!!
+        val byId = runBlocking { ConversationQueryRepository().getById(chatId, viewerId = "u1") }!!
         assertEquals("", byId.lastMessage)
         assertEquals("TEXT", byId.lastMessageType)
         assertEquals(visibleTimestamp, byId.lastMessageTime)
