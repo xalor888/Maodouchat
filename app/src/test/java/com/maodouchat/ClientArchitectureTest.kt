@@ -720,7 +720,7 @@ class ClientArchitectureTest {
         // 上限=实测行数（两份 map 一起改）。
         "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
                 // 2026-11-30：Mochi 封装迁移（291 → 298）+ 新建群/新建频道弹窗抽出 ContactsCreateDialogs（298 → 87，纯搬移），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 87,
+        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 86,
     )
 
     @Test
@@ -1025,7 +1025,7 @@ class ClientArchitectureTest {
         // 上限=实测行数（两份 map 一起改）。
         "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
                 // 2026-11-30：Mochi 封装迁移（291 → 298）+ 新建群/新建频道弹窗抽出 ContactsCreateDialogs（298 → 87，纯搬移），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 87,
+        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 86,
                 )
         assertEquals(currentCaps, frozenHotspotLineCaps, "热点文件上限被改动了——收紧可以，放宽不行")
     }

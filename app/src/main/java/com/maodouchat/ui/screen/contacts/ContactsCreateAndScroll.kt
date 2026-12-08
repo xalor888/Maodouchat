@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
 import com.maodouchat.core.model.User
@@ -60,7 +59,7 @@ internal fun ContactItem(user: User, onClick: () -> Unit, onLongClick: (() -> Un
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 user.displayName,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                style = ContactsNameStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -73,7 +72,7 @@ internal fun ContactItem(user: User, onClick: () -> Unit, onLongClick: (() -> Un
             }
             Text(
                 subtitle,
-                style = MaterialTheme.typography.labelMedium,
+                style = ContactsSubtitleStyle,
                 color = if (user.isOnline && user.nickname.isNullOrBlank()) {
                     MaterialTheme.colorScheme.primary
                 } else {

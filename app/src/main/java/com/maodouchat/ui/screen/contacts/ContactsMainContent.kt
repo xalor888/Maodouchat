@@ -31,11 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.core.model.User
@@ -252,19 +251,7 @@ internal fun ContactsMainListArea(
 
                 grouped.forEach { (letter, users) ->
                     stickyHeader(key = "header_$letter", contentType = "letter_header") {
-                        Text(
-                            letter,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontSize = 13.sp,
-                                letterSpacing = 0.5.sp
-                            ),
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.background)
-                                .padding(start = MaodouDesign.Spacing.sectionGap, end = MaodouDesign.Spacing.lg, top = MaodouDesign.Spacing.md, bottom = MaodouDesign.Spacing.tinyGap)
-                        )
+                        ContactsLetterHeader(letter)
                     }
 
                     users.forEachIndexed { index, user ->
@@ -312,5 +299,33 @@ internal fun ContactsMainListArea(
             }
         }
 
+    }
+}
+
+/** 字母分组条探针：字号/段高守卫用（`ContactsTypographyTest`）。 */
+internal const val ContactsLetterHeaderTestTag = "contactsLetterHeader"
+
+/**
+ * 字母分组条（第 18 轮从 `stickyHeader` 内联提出，便于按 TG `LetterSectionCell` 量段高）。
+ */
+@Composable
+internal fun ContactsLetterHeader(letter: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(MaodouDesign.Size.contactsLetterSectionHeight)
+            .testTag(ContactsLetterHeaderTestTag)
+            .background(MaterialTheme.colorScheme.background)
+            .padding(
+                start = MaodouDesign.Spacing.sectionGap,
+                end = MaodouDesign.Spacing.lg
+            ),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            letter,
+            style = ContactsLetterStyle,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }

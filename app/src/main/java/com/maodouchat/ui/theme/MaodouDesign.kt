@@ -212,6 +212,12 @@ object MaodouDesign {
          */
         val contactRowAvatar: Dp = 44.dp
         /**
+         * 56dp 字母分组条段高：TG `LetterSectionCell.java:34` 的
+         * `setLayoutParams(new ViewGroup.LayoutParams(dp(12 + 64), dp(64)))`。
+         * 64 − 8 为 MD 去掉 12dp 顶部偏移后的行内文字基线对齐值。
+         */
+        val contactsLetterSectionHeight: Dp = 56.dp
+        /**
          * 135dp 全屏通话对端头像：TG `ui/VoIPFragment.java:1053` 的 `callingUserPhotoViewMini`
          * 容器 204×204、内层 `ui/Components/voip/ImageWithWavesView.java:31` 的头像 135×135，
          * 圆角 `dp(135) / 2`（`ui/VoIPFragment.java:1020`）。
