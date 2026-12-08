@@ -25,11 +25,11 @@ fun UserRepository.shouldBroadcastOnline(userId: String): Boolean {
 }
 
 
-fun UserRepository.shouldShowOnlineTo(targetId: String, viewerId: String?): Boolean {
+suspend fun UserRepository.shouldShowOnlineTo(targetId: String, viewerId: String?): Boolean {
     if (viewerId.isNullOrBlank()) return false
     if (targetId == viewerId) return true
-    return transaction {
-        val row = Users.selectAll().where { Users.id eq targetId }.firstOrNull() ?: return@transaction false
+    return serverTransaction {
+        val row = Users.selectAll().where { Users.id eq targetId }.firstOrNull() ?: return@serverTransaction false
         UserRepository.onlineVisibleToViewer(
             showOnline = row[Users.showOnline],
             visibility = row[Users.onlineVisibility],
