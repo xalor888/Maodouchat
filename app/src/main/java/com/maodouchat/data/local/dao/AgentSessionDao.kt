@@ -61,8 +61,9 @@ interface AgentSessionDao {
         // 撞车会让保留上限裁剪的 ORDER BY 变成不确定顺序。
         val sortOrder = existingOrder ?: ((maxSortOrderBlocking(ownerUserId) ?: -1) + 1)
         upsertOneRowBlocking(session.copy(ownerUserId = ownerUserId, sortOrder = sortOrder))
-        // 只有新会话把库存推到上限之外才裁剪；改内容/追加消息不触发全表删除。
-        if (existingOrder == null && countBlocking(ownerUserId) > AgentSessionCodec.MAX_STORED_SESSIONS) {
+        // 只在库存超过上限时裁剪（健康库存下不执行任何删除，改内容/追加消息零删除）；
+        // 顺带收敛历史遗留的 >12 行。
+        if (countBlocking(ownerUserId) > AgentSessionCodec.MAX_STORED_SESSIONS) {
             pruneToRecentBlocking(ownerUserId, AgentSessionCodec.MAX_STORED_SESSIONS)
         }
     }

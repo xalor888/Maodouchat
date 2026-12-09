@@ -331,6 +331,22 @@ class MaodouAgentSessionPersistTest {
     }
 
     @Test
+    fun `legacy store with more rows than the cap converges to twelve on one reply`() = runBlocking {
+        seedFullStore()
+        // 模拟历史遗留：库里已有 13 行（旧版本上限变更/导入残留）。
+        database.agentSessionDao().upsertOneBlocking(
+            owner,
+            AgentSessionEntity(owner, "s-legacy", "遗留", 0L, "[]", 0),
+        )
+        installCurrentSession()
+        MaodouAgentService.persistSuspend(context)
+        assertEquals(
+            AgentSessionCodec.MAX_STORED_SESSIONS,
+            database.agentSessionDao().sessionsForOwnerBlocking(owner).size,
+        )
+    }
+
+    @Test
     fun `persisted payload is the snapshot at persist time not a later reread`() = runBlocking {
         seedFullStore()
         installCurrentSession()
