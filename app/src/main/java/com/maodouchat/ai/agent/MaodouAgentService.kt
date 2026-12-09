@@ -28,6 +28,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,6 +98,12 @@ object MaodouAgentService {
         replaceAllWriter = { appContext, allSessions ->
             LocalAiProviderStore.saveSessions(appContext, allSessions)
         },
+    )
+
+    private val turnRouting = MaodouAgentTurnRouting(
+        sessions = sessions,
+        messages = messages,
+        currentSessionId = { currentSessionId.value },
     )
 
     private val streamingBuffer = AgentStreamingBuffer(
@@ -253,50 +260,78 @@ object MaodouAgentService {
         val style = AgentTextCompletion.styleHintFrom(AiWritingStylePreferences.snapshot(context))
         val history = messages.toList().filter { it.role != "system" }
         val scope = turnScope() ?: app.applicationScope
+        val turnSessionId = currentSessionId.value
         turnJob = scope.launch {
-            AgentSessionEngine(
-                complete = modelComplete,
-                executeTool = executeTool,
-            ).runTurn(
-                provider = provider,
-                history = AgentTurnMessagePolicy.dropDuplicateLastUser(history, lastUserText),
-                userText = lastUserText,
-                styleHint = style,
-                approvedCall = approvedCall
-            ).collect { event ->
-                withContext(Dispatchers.Main) {
-                when (event) {
-                    is AgentTurnEvent.TextDelta -> streamingBuffer.append(event.text)
-                    is AgentTurnEvent.AssistantFinal -> {
-                        messages.add(AgentChatMessage(role = "assistant", content = event.text))
-                        streamingBuffer.clear()
-                        ballState.value = BallState.IDLE
-                        persistSuspend(context)
-                    }
-                    is AgentTurnEvent.ToolStarted -> Unit
-                    is AgentTurnEvent.ToolFinished -> {
-                        messages.add(
-                            AgentChatMessage(
-                                role = "tool",
-                                content = AgentServiceMessagePolicy.toolResultStored(event.result),
-                                toolCallId = event.toolCallId,
-                                toolName = event.name
+            try {
+                AgentSessionEngine(
+                    complete = modelComplete,
+                    executeTool = executeTool,
+                ).runTurn(
+                    provider = provider,
+                    history = AgentTurnMessagePolicy.dropDuplicateLastUser(history, lastUserText),
+                    userText = lastUserText,
+                    styleHint = style,
+                    approvedCall = approvedCall
+                ).collect { event ->
+                    withContext(Dispatchers.Main) {
+                    when (event) {
+                        is AgentTurnEvent.TextDelta -> streamingBuffer.append(event.text)
+                        is AgentTurnEvent.AssistantFinal -> {
+                            turnRouting.append(turnSessionId, AgentChatMessage(role = "assistant", content = event.text))
+                            streamingBuffer.clear()
+                            if (currentSessionId.value == turnSessionId) {
+                                ballState.value = BallState.IDLE
+                            }
+                            persistSuspendFor(context, turnSessionId)
+                        }
+                        is AgentTurnEvent.ToolStarted -> Unit
+                        is AgentTurnEvent.ToolFinished -> {
+                            turnRouting.append(
+                                turnSessionId,
+                                AgentChatMessage(
+                                    role = "tool",
+                                    content = AgentServiceMessagePolicy.toolResultStored(event.result),
+                                    toolCallId = event.toolCallId,
+                                    toolName = event.name
+                                )
                             )
-                        )
+                            // 工具回执立刻入队：下一轮模型输出前进程被杀，恢复后也能看到「已执行」。
+                            persistAsyncFor(context, turnSessionId)
+                        }
+                        is AgentTurnEvent.NeedsApproval -> {
+                            streamingBuffer.flush()
+                            MaodouAgentApprovalPersistence.persist(
+                                appOrNull(context),
+                                event.pending,
+                                sessionId = turnSessionId,
+                            )
+                            if (currentSessionId.value == turnSessionId) {
+                                pendingApproval.value = event.pending
+                                ballState.value = BallState.PENDING_APPROVAL
+                            }
+                            // 审批卡之前的工具回执必须一起落盘，否则恢复后上下文断裂。
+                            persistAsyncFor(context, turnSessionId)
+                        }
+                        is AgentTurnEvent.Failed -> {
+                            // 失败前已流式生成的部分文本也算本轮内容：转成 assistant 行再落盘。
+                            val partial = streamingBuffer.currentText()
+                            if (partial.isNotBlank()) {
+                                turnRouting.append(turnSessionId, AgentChatMessage(role = "assistant", content = partial))
+                            }
+                            streamingBuffer.clear()
+                            if (currentSessionId.value == turnSessionId) {
+                                errorMessage.value = event.message
+                                ballState.value = BallState.IDLE
+                            }
+                            persistAsyncFor(context, turnSessionId)
+                        }
                     }
-                    is AgentTurnEvent.NeedsApproval -> {
-                        streamingBuffer.flush()
-                        MaodouAgentApprovalPersistence.persist(appOrNull(context), event.pending)
-                        pendingApproval.value = event.pending
-                        ballState.value = BallState.PENDING_APPROVAL
-                    }
-                    is AgentTurnEvent.Failed -> {
-                        streamingBuffer.flush()
-                        errorMessage.value = event.message
-                        ballState.value = BallState.IDLE
                     }
                 }
-                }
+            } finally {
+                // turn 收尾前把队列清空：最后一个事件可能只是 ToolFinished/Failed，
+                // collect 结束不代表这笔写已经完成。
+                withContext(NonCancellable) { writeQueue.awaitIdle() }
             }
         }
     }
@@ -307,14 +342,11 @@ object MaodouAgentService {
      */
     private fun snapshotCurrentSession(): AgentSession? {
         val id = currentSessionId.value ?: return null
-        val idx = sessions.indexOfFirst { it.id == id }
-        if (idx < 0) return null
-        val messagesSnapshot = messages.toList()
-        val title = AgentSessionTitlePolicy.deriveTitle(messagesSnapshot, sessions[idx].title)
-        val updated = sessions[idx].copy(title = title, messages = messagesSnapshot)
-        sessions[idx] = updated
-        return updated
+        return turnRouting.snapshot(id)
     }
+
+    /** 按会话 id 拍快照：事件属于发起它的 turn，切走后也不能读当前会话的 messages。 */
+    private fun snapshotSession(id: String): AgentSession? = turnRouting.snapshot(id)
 
     /** 非阻塞落盘：调用线程只做内存快照与入队，磁盘写由单消费者在 IO 上串行执行。 */
     internal fun persistAsync(context: Context) {
@@ -322,9 +354,19 @@ object MaodouAgentService {
         enqueueWrite(context, snapshot)
     }
 
+    private fun persistAsyncFor(context: Context, turnSessionId: String?) {
+        val snapshot = turnSessionId?.let(::snapshotSession) ?: snapshotCurrentSession() ?: return
+        enqueueWrite(context, snapshot)
+    }
+
     /** 等待落盘完成的版本：回复结束用，保证本轮结果落库后才算收尾。 */
     internal suspend fun persistSuspend(context: Context) {
         val snapshot = snapshotCurrentSession() ?: return
+        enqueueWrite(context, snapshot).await()
+    }
+
+    private suspend fun persistSuspendFor(context: Context, turnSessionId: String?) {
+        val snapshot = turnSessionId?.let(::snapshotSession) ?: snapshotCurrentSession() ?: return
         enqueueWrite(context, snapshot).await()
     }
 
@@ -345,6 +387,14 @@ object MaodouAgentService {
 
     /** 测试用：等待当前已入队的落盘全部完成。 */
     internal suspend fun awaitPendingPersists() = writeQueue.awaitIdle()
+
+    /** 测试用：等待当前轮次协程结束（正常结束、失败或等待审批）。 */
+    internal suspend fun awaitTurnForTest() {
+        turnJob?.join()
+    }
+
+    /** 测试诊断：等待落盘队列排空时挂起了几次；忙等会随毫秒数增长。 */
+    internal fun awaitIdleWaitCallsForTest(): Int = writeQueue.idleWaitCallsForTest()
 
     /** 测试用：拍快照并入队，返回本次写入的完成信号（用于在途写入场景）。 */
     internal fun persistForTest(context: Context): CompletableDeferred<Unit> {

@@ -7,7 +7,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -34,6 +33,9 @@ internal class AgentSessionWriteQueue(
     private val queue = Channel<Write>(Channel.UNLIMITED)
     private val lock = Any()
     private val pending = AtomicInteger(0)
+    /** 队列排空时完成；等待者通过它挂起，而不是按毫秒轮询。 */
+    private var idleSignal: CompletableDeferred<Unit>? = null
+    private val idleWaitCalls = AtomicInteger(0)
     private var loopJob: Job? = null
 
     /** 非阻塞入队；返回本次写入的完成信号。 */
@@ -46,13 +48,13 @@ internal class AgentSessionWriteQueue(
         pending.incrementAndGet()
         val sent = queue.trySend(Write(context.applicationContext, session, done, allSessions))
         if (sent.isFailure) {
-            pending.decrementAndGet()
+            completeOneWrite()
             done.complete(Unit)
             return done
         }
         if (!ensureLoop()) {
             // 没有可用的落盘 scope：本进程无法写盘，直接完成以免调用方永远等待。
-            pending.decrementAndGet()
+            completeOneWrite()
             done.complete(Unit)
         }
         return done
@@ -60,8 +62,18 @@ internal class AgentSessionWriteQueue(
 
     /** 等待当前已入队的写入全部完成（测试与收尾用；生产路径不阻塞主线程等待）。 */
     suspend fun awaitIdle() {
-        while (pending.get() > 0) delay(1)
+        while (true) {
+            val signal = synchronized(lock) {
+                if (pending.get() == 0) return
+                idleSignal ?: CompletableDeferred<Unit>().also { idleSignal = it }
+            }
+            idleWaitCalls.incrementAndGet()
+            signal.await()
+        }
     }
+
+    /** 测试诊断：awaitIdle 挂起等待的次数；忙等实现下会随等待毫秒数线性增长。 */
+    internal fun idleWaitCallsForTest(): Int = idleWaitCalls.get()
 
     /** 测试用：取消消费者并丢弃队列，避免用例之间互相污染。 */
     fun reset() {
@@ -69,6 +81,9 @@ internal class AgentSessionWriteQueue(
             loopJob?.cancel()
             loopJob = null
             pending.set(0)
+            idleSignal?.complete(Unit)
+            idleSignal = null
+            idleWaitCalls.set(0)
             while (true) {
                 val queued = queue.tryReceive().getOrNull() ?: break
                 queued.done.complete(Unit)
@@ -89,11 +104,21 @@ internal class AgentSessionWriteQueue(
                             writer(write.appContext, write.session)
                         }
                     }
-                    pending.decrementAndGet()
+                    completeOneWrite()
                     write.done.complete(Unit)
                 }
             }
             return true
+        }
+    }
+
+    private fun completeOneWrite() {
+        synchronized(lock) {
+            val left = pending.decrementAndGet()
+            if (left == 0) {
+                idleSignal?.complete(Unit)
+                idleSignal = null
+            }
         }
     }
 }

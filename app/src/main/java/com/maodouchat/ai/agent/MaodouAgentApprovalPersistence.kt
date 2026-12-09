@@ -45,10 +45,14 @@ internal object MaodouAgentApprovalPersistence {
     internal var clock: () -> Long = { System.currentTimeMillis() }
 
     /** 内存态 → 落库态。写失败不影响本轮继续等待审批。 */
-    fun persist(context: Context, pending: PendingAgentApproval) {
+    fun persist(
+        context: Context,
+        pending: PendingAgentApproval,
+        sessionId: String? = MaodouAgentService.currentSessionId.value,
+    ) {
         val ownerUserId = ownerProvider(context)
-        val sessionId = MaodouAgentService.currentSessionId.value.orEmpty()
-        if (ownerUserId.isBlank() || sessionId.isBlank()) return
+        val targetSessionId = sessionId.orEmpty()
+        if (ownerUserId.isBlank() || targetSessionId.isBlank()) return
         val now = clock()
         runCatching {
             LocalAiRoomAccess.onDb {
@@ -56,7 +60,7 @@ internal object MaodouAgentApprovalPersistence {
                     AgentPendingApprovalEntity(
                         id = pending.call.id.ifBlank { "approval_${UUID.randomUUID()}" },
                         ownerUserId = ownerUserId,
-                        sessionId = sessionId,
+                        sessionId = targetSessionId,
                         toolName = pending.call.name,
                         argsJson = pending.call.argumentsJson,
                         createdAt = now,

@@ -79,3 +79,39 @@ DAO 直测（工作区实测，非估算）：
 - 快照：persist 调用后立即改 `messages`，落库仍是 persist 时刻的内容。
 - 切会话：在途 persist 只写旧会话 id，不会写到新会话上（回退成整表后该用例也红）。
 - 历史遗留：库里 13 行时，一次回复后收敛到 12 行。
+
+## 5. 哪些事件会落盘（第 25 轮）
+
+| 事件 | 内存动作 | 落盘 | 时机 |
+|---|---|---|---|
+| `TextDelta` | 追加到流式缓冲（不产生消息） | 否 | 每个 token 都写会把整行会话反复 REPLACE，且缓冲 32ms 才发布 |
+| `AssistantFinal` | `messages.add(assistant)` + 清缓冲 + `IDLE` | 是（`persistSuspend`） | 等这笔写完才算本轮收尾，回复不丢 |
+| `ToolStarted` | 仅状态，不产生消息 | 否 | 工具尚未有结果，没有可恢复的内容 |
+| `ToolFinished` | `messages.add(tool)` | 是（`persistAsync`） | 立刻入队；再有审批/失败/回复事件会继续写更新的快照 |
+| `NeedsApproval` | 写审批行、`pendingApproval`、`PENDING_APPROVAL` | 审批行走 `agent_pending_approvals`，会话消息走 `persistAsync` | 审批卡与它之前的工具回执同批落库，恢复后上下文不断裂 |
+| `Failed` | 把已流式的半截文本转成 `assistant` 行、`errorMessage`、`IDLE` | 是（`persistAsync`） | 失败前的内容也保留，杀进程不会只剩用户那句 |
+| `Cancelled`（`cancelTurn()`） | 取消 `turnJob`、清流式/审批、`IDLE` | 不额外写 | 已入队的写仍按快照落盘；`turnJob` 的 `finally` 会等队列清空 |
+
+所有 turn 在 `collect` 结束后都有一个 `finally`：`withContext(NonCancellable) { writeQueue.awaitIdle() }`。
+因此「最后一个事件是 `ToolFinished`、模型还没输出最终文本」时，turn 结束前也保证回执已落库。
+`awaitIdle` 用 `CompletableDeferred` 完成信号挂起等待，不再 `while (pending > 0) delay(1)` 忙等。
+
+### 为什么 `ToolFinished` 必须落盘
+
+1. **重复执行写工具**：工具已执行、下一轮模型未返回时进程被杀，恢复后的历史里只有
+   `assistant(tool_calls)` 没有 `tool` 结果；引擎无从判断该调用是否执行过，用户再问一次，
+   `send_text_message` 之类的副作用工具会被执行第二遍。
+2. **上下文断裂**：审批发生在工具轮之间；只落审批行、不落之前的工具回执，恢复后
+   pending 卡与它前后的消息对不上，模型回放时看到孤立 `tool_calls`。
+3. **失败态丢失**：`Failed` 只写 `errorMessage` 时，杀进程后用户只看到对话停在用户那句，
+   已生成的半截回答与失败原因全部消失。
+
+守卫：`app/src/test/java/com/maodouchat/ai/agent/MaodouAgentSessionEventPersistTest.kt`（7 例，真实 Room 文件库）。
+回退证明：删掉 `ToolFinished` 的 `persistAsyncFor(...)` 后，
+`tool receipt and approval context are on disk when the turn ends` 红：
+`ToolFinished 必须自己落盘，而不是等后续事件顺带写`；
+把 `awaitIdle` 改回 `delay(1)` 轮询后，
+`await idle suspends on the write signal instead of polling with delay` 红：
+`awaitIdle 不应靠 delay 轮询；把 40ms 慢写拆成了这么多次挂起等待：>2`；
+把 turn 的 `finally { writeQueue.awaitIdle() }` 删掉后，
+`turn finalizer drains every queued write before completing` 红（`awaitTurnForTest()` 返回时库行还没写出来）。
