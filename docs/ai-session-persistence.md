@@ -70,7 +70,7 @@ DAO 直测（工作区实测，非估算）：
 
 ## 4. 守卫与回退证明
 
-测试：`app/src/test/java/com/maodouchat/ai/agent/MaodouAgentSessionPersistTest.kt`（6 例）
+测试：`app/src/test/java/com/maodouchat/ai/agent/MaodouAgentSessionPersistTest.kt`（7 例）
 
 - 阻塞探针：改后慢写入期间主线程心跳 ≥10；真实回退为同步全量写后实测 `0 次`
   （断言红：`慢写共 220ms，期间主线程心跳只跑了 0 次`）。
@@ -78,3 +78,4 @@ DAO 直测（工作区实测，非估算）：
   （`expected:<1> but was:<0>`，端到端 `expected:<2> but was:<0>`）。
 - 快照：persist 调用后立即改 `messages`，落库仍是 persist 时刻的内容。
 - 切会话：在途 persist 只写旧会话 id，不会写到新会话上（回退成整表后该用例也红）。
+- 历史遗留：库里 13 行时，一次回复后收敛到 12 行。
