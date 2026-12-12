@@ -14,7 +14,8 @@ import kotlin.test.assertEquals
 
 internal fun encodeResponsesInputOracle150(messages: List<AgentChatMessage>): List<Any?> {
     val array = ArrayList<Any?>()
-    messages.forEach { m ->
+    // system 走顶层 instructions，不进 input（2026-12-07 行为变更）。
+    messages.filter { it.role != "system" }.forEach { m ->
         when (m.role) {
             "tool" -> {
                 val o = LinkedHashMap<String, Any?>()
@@ -79,6 +80,11 @@ internal fun responsesBodyOracle150(
     body["stream"] = stream && tools.isNullOrEmpty()
     body["input"] = encodeResponsesInputOracle150(messages)
     body["max_output_tokens"] = clampedMaxTokensOracle150(provider.maxTokens)
+    val instructions = messages
+        .filter { it.role == "system" }
+        .joinToString("\n") { it.content }
+        .trim()
+    if (instructions.isNotEmpty()) body["instructions"] = instructions
     provider.temperature?.let { body["temperature"] = it.coerceIn(0.0, 2.0) }
     provider.topP?.let { body["top_p"] = it.coerceIn(0.0, 1.0) }
     if (!tools.isNullOrEmpty()) {
@@ -172,9 +178,10 @@ class LocalAiResponsesEncodeFuzzTest {
             "{\"input\":[],\"max_output_tokens\":4096,\"model\":\"m\",\"stream\":true}",
             prod(empty, listOf(AgentChatMessage(role = "assistant", content = "")), null, true),
         )
-        // Other roles pass through with their own role string.
+        // 2026-12-07: system rows move to top-level `instructions` and never
+        // appear inside `input` (Responses rejects role=system there).
         assertEquals(
-            "{\"input\":[{\"content\":\"x\",\"role\":\"system\"}],\"max_output_tokens\":4096,\"model\":\"m\",\"stream\":true}",
+            "{\"input\":[],\"instructions\":\"x\",\"max_output_tokens\":4096,\"model\":\"m\",\"stream\":true}",
             prod(empty, listOf(AgentChatMessage(role = "system", content = "x")), null, true),
         )
         // Tools: only specs with a function map survive; name/description
