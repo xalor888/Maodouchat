@@ -5,6 +5,7 @@ import com.maodouchat.domain.messaging.ConversationProfile
 import com.maodouchat.domain.messaging.LocalStats
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.repository.AiProfileRepository
+import com.maodouchat.ai.agent.AgentReadableScopes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -18,6 +19,8 @@ internal object AiProfileCached {
         database: AppDatabase,
         chatId: String
     ): ConversationProfile? {
+        // 缓存也是正文派生数据：密聊 / 未解锁 PIN 会话解锁前不许读出。
+        if (AgentReadableScopes.forDatabase(database).blocksChat(chatId)) return null
         val repository = AiProfileRepository.getInstance(context)
         val row = withContext(Dispatchers.IO) { repository.getProfile(chatId) } ?: return null
         val stats = runCatching {
