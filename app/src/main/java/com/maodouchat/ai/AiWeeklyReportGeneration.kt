@@ -16,6 +16,8 @@ import kotlinx.coroutines.withContext
 internal object AiWeeklyReportGeneration {
 
     suspend fun generate(context: Context, database: AppDatabase, chatId: String): WeeklyReport? {
+        // 密聊 / 未解锁 PIN 会话直接不生成：摘要既会落缓存，也会发到模型接口。
+        if (AiProfileBuild.isOutOfScope(database, chatId)) return null
         val (weekStart, weekEnd) = AiWeeklyReportWeekRange.currentWeekRange()
         val repository = AiProfileRepository.getInstance(context)
         AiWeeklyReportCache.readCached(repository, chatId, weekStart, weekEnd)?.let { return it }
