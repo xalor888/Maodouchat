@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +32,9 @@ fun MarkdownMessageContent(
     modifier: Modifier = Modifier,
     /** 点击消息内 URL 时回调（scheme 白名单与密聊外链拦截由调用方负责）。 */
     onLinkClick: (String) -> Unit = {},
-    allowSelection: Boolean = true
+    allowSelection: Boolean = true,
+    /** AI 回复里的长代码块横向滚动，不折行、不撑破气泡；聊天正文默认保持折行。 */
+    horizontalCodeScroll: Boolean = false
 ) {
     val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
     val bodyColor = tokens.primaryText
@@ -74,27 +75,13 @@ fun MarkdownMessageContent(
                     }
                 }
                 is MdBlock.Code -> {
-                    val codeModifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = MaodouDesign.Spacing.xs)
-                        .background(codeBg, RoundedCornerShape(MaodouDesign.Radius.sm))
-                        .padding(MaodouDesign.Spacing.compact)
-                    val codeBlock: @Composable () -> Unit = {
-                        Text(
-                            text = block.code,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = FontFamily.Monospace,
-                                lineHeight = 20.sp
-                            ),
-                            color = bodyColor,
-                            modifier = codeModifier
-                        )
-                    }
-                    if (allowSelection) {
-                        SelectionContainer { codeBlock() }
-                    } else {
-                        codeBlock()
-                    }
+                    MarkdownCodeBlock(
+                        code = block.code,
+                        bodyColor = bodyColor,
+                        codeBackground = codeBg,
+                        allowSelection = allowSelection,
+                        horizontalScrollAfterLayout = horizontalCodeScroll
+                    )
                 }
                 is MdBlock.Quote -> {
                     Text(
