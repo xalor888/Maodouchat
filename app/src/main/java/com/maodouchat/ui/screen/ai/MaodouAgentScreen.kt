@@ -30,7 +30,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 @Composable
 fun MaodouAgentScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { MaodouAgentService.init(context) }
+    AgentScreenBootstrap(context)
 
     val messages = MaodouAgentService.messages
     val pending = MaodouAgentService.pendingApproval.value
@@ -42,7 +42,6 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
         val total = messages.size + if (streamingText.isNotBlank()) 1 else 0
         if (total > 0) listState.animateScrollToItem(total - 1)
     }
-
     Column(
         modifier = Modifier
             .fillMaxSize()

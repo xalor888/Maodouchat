@@ -436,7 +436,7 @@ fun AiPrivacySettingsScreen(
                                         supportsVision = providerSupportsVision
                                     )
                                 )
-                                Toast.makeText(context, R.string.agent_provider_saved, Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, R.string.agent_provider_saved, Toast.LENGTH_SHORT).show(); com.maodouchat.ai.agent.AiSettingsSync.pushAsync(context)
                             }
                         ) { Text(stringResource(R.string.agent_provider_save)) }
                         if (state.userEnabled && state.aiConsentAccepted) {
