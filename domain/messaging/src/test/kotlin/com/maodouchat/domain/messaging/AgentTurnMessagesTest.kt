@@ -44,7 +44,7 @@ class AgentTurnMessagesTest {
         val working = mutableListOf(AgentChatMessage(role = "user", content = "do it"))
         val call = AgentToolCall(id = "c1", name = "search", argumentsJson = "{}")
         val event = AgentTurnMessages.prefillApprovedCall(working, call) { _, _ -> "result!" }
-        assertEquals(AgentTurnEvent.ToolFinished("search", "result!"), event)
+        assertEquals(AgentTurnEvent.ToolFinished("search", "result!", "c1", "{}"), event)
         assertEquals(3, working.size)
         assertEquals("assistant", working[1].role)
         assertEquals(listOf(call), working[1].toolCalls)

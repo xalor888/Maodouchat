@@ -16,6 +16,7 @@ import com.maodouchat.domain.messaging.AgentSessionEngine
 import com.maodouchat.domain.messaging.AgentSessionTitlePolicy
 import com.maodouchat.domain.messaging.AgentTextCompletion
 import com.maodouchat.domain.messaging.AgentToolCall
+import com.maodouchat.domain.messaging.AgentTranscript
 import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.AgentTurnMessagePolicy
 import com.maodouchat.domain.messaging.LocalAiProvider
@@ -107,13 +108,10 @@ object MaodouAgentService {
     fun rejectPending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
-        messages.add(
-            AgentChatMessage(
-                role = "tool",
-                content = AgentServiceMessagePolicy.rejectTool(pending.call.name),
-                toolCallId = pending.call.id,
-                toolName = pending.call.name
-            )
+        AgentTranscript.toolRejected(
+            messages,
+            pending.call,
+            AgentServiceMessagePolicy.rejectTool(pending.call.name)
         )
         persist(context)
         ballState.value = BallState.IDLE
@@ -156,15 +154,28 @@ object MaodouAgentService {
                         ballState.value = BallState.IDLE
                         persist(context)
                     }
-                    is AgentTurnEvent.ToolStarted -> Unit
-                    is AgentTurnEvent.ToolFinished -> {
-                        messages.add(
-                            AgentChatMessage(
-                                role = "tool",
-                                content = AgentServiceMessagePolicy.toolResultStored(event.result),
-                                toolName = event.name
+                    is AgentTurnEvent.ToolStarted -> {
+                        // 落盘 assistant(tool_calls) 行：审批暂停/进程重启后回放时，
+                        // 结果行才能和它配对，否则上游直接 400。
+                        val recorded = AgentTranscript.toolRequested(
+                            messages,
+                            AgentToolCall(
+                                id = event.callId,
+                                name = event.name,
+                                argumentsJson = event.argumentsJson
                             )
                         )
+                        if (recorded) persist(context)
+                    }
+                    is AgentTurnEvent.ToolFinished -> {
+                        AgentTranscript.toolFinished(
+                            messages,
+                            name = event.name,
+                            result = AgentServiceMessagePolicy.toolResultStored(event.result),
+                            callId = event.callId,
+                            argumentsJson = event.argumentsJson
+                        )
+                        persist(context)
                     }
                     is AgentTurnEvent.NeedsApproval -> {
                         pendingApproval.value = event.pending

@@ -34,7 +34,11 @@ class AgentSessionEngine(
         styleHint: String?,
         approvedCall: AgentToolCall? = null
     ): Flow<AgentTurnEvent> = flow {
-        val working = AgentTurnMessages.base(provider, history, userText, styleHint)
+        val working = if (approvedCall != null) {
+            AgentTurnMessages.resume(provider, history, styleHint)
+        } else {
+            AgentTurnMessages.base(provider, history, userText, styleHint)
+        }
         if (approvedCall != null) {
             emit(AgentTurnMessages.prefillApprovedCall(working, approvedCall, executeTool))
         }
@@ -105,9 +109,9 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, rewritten))
+                                    emit(AgentTurnEvent.ToolFinished(call.name, rewritten, call.id, call.argumentsJson))
                                 } else {
-                                    emit(AgentTurnEvent.ToolStarted(call.name))
+                                    emit(AgentTurnEvent.ToolStarted(call.name, call.id, call.argumentsJson))
                                     val toolResult = executeTool(call.name, call.argumentsJson)
                                     working += AgentChatMessage(
                                         role = "tool",
@@ -115,7 +119,7 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult))
+                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult, call.id, call.argumentsJson))
                                 }
                             }
                         }

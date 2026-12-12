@@ -77,8 +77,66 @@ private fun baseOracle225(
     val out = mutableListOf(
         AgentChatMessage(role = "system", content = systemPrompt225(nowLabel, styleHint))
     )
-    out += kept
+    out += repairOracle225(kept)
     out += AgentChatMessage(role = "user", content = take225(userText, 4000))
+    return out
+}
+
+// Hand-written mirror of AgentToolHistoryRepair: a `tool` row only survives when it
+// follows an assistant row declaring the same non-blank call id; every declared call
+// without a result is closed with the placeholder. Random histories carry no
+// tool_calls, so in practice this drops every orphan tool row.
+private fun repairOracle225(history: List<AgentChatMessage>): List<AgentChatMessage> {
+    val missing = "Error: tool result missing"
+    val out = mutableListOf<AgentChatMessage>()
+    val pending = ArrayDeque<AgentChatMessage>()
+    fun flush() {
+        while (pending.isNotEmpty()) {
+            val call = pending.removeFirst()
+            out += AgentChatMessage(
+                role = "tool",
+                content = missing,
+                toolCallId = call.toolCallId,
+                toolName = call.toolName
+            )
+        }
+    }
+    history.forEach { m ->
+        when (m.role) {
+            "tool" -> {
+                val id = m.toolCallId
+                if (id.isNullOrBlank()) return@forEach
+                val idx = pending.indexOfFirst { it.toolCallId == id }
+                if (idx < 0) return@forEach
+                while (pending.isNotEmpty() && pending.first().toolCallId != id) {
+                    val skipped = pending.removeFirst()
+                    out += AgentChatMessage(
+                        role = "tool", content = missing,
+                        toolCallId = skipped.toolCallId, toolName = skipped.toolName
+                    )
+                }
+                val matched = pending.removeFirst()
+                out += m.copy(
+                    toolCallId = matched.toolCallId,
+                    toolName = m.toolName?.takeIf { it.isNotBlank() } ?: matched.toolName,
+                    content = if (isBlank225(m.content)) missing else m.content
+                )
+            }
+            "assistant" -> {
+                flush()
+                val calls = m.toolCalls.filter { it.id.isNotBlank() }.distinctBy { it.id }
+                calls.forEach {
+                    pending.addLast(AgentChatMessage("tool", "", it.id, it.name))
+                }
+                out += if (calls.size == m.toolCalls.size) m else m.copy(toolCalls = calls)
+            }
+            else -> {
+                flush()
+                out += m
+            }
+        }
+    }
+    flush()
     return out
 }
 
@@ -204,7 +262,7 @@ class AgentTurnMessagesFuzzTest {
             )
             val result = randomString225(r, 60)
             val event = AgentTurnMessages.prefillApprovedCall(working, call) { _, _ -> result }
-            assertEquals(AgentTurnEvent.ToolFinished(call.name, result), event)
+            assertEquals(AgentTurnEvent.ToolFinished(call.name, result, call.id, call.argumentsJson), event)
             assertEquals(before.size + 2, working.size)
             assertEquals(before, working.subList(0, before.size))
             assertEquals(
@@ -287,14 +345,14 @@ class AgentTurnMessagesFuzzTest {
         val e1 = AgentTurnMessages.prefillApprovedCall(
             working, AgentToolCall("", "", "{}")
         ) { _, _ -> "" }
-        assertEquals(AgentTurnEvent.ToolFinished("", ""), e1)
+        assertEquals(AgentTurnEvent.ToolFinished("", "", "", "{}"), e1)
         assertEquals("", working[2].content)
         assertEquals("", working[2].toolCallId)
         // Newlines and tabs in the result survive untouched.
         val e2 = AgentTurnMessages.prefillApprovedCall(
             working, AgentToolCall("c1", "search", "{}")
         ) { _, _ -> "line1\nline2\ttab" }
-        assertEquals(AgentTurnEvent.ToolFinished("search", "line1\nline2\ttab"), e2)
+        assertEquals(AgentTurnEvent.ToolFinished("search", "line1\nline2\ttab", "c1", "{}"), e2)
         assertEquals("line1\nline2\ttab", working[4].content)
         assertEquals("c1", working[4].toolCallId)
         assertEquals("search", working[4].toolName)
