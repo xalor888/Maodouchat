@@ -491,4 +491,86 @@ class MaodouAgentSessionEventPersistTest {
         val stored = storedMessages()
         assertEquals("慢写", stored!!.single().content)
     }
+
+    /**
+     * 第 26 轮：engine 的 `TextDelta` 必须真的进到 service 的流式缓冲与 `streamingText`。
+     * 修前 `onDelta` 恒为 null，最终回答请求已经返回，`streamingText` 仍是空串，
+     * 用户只能看到一次性整段终稿。
+     */
+    @Test
+    fun `stream deltas reach streaming text before the final answer`() = runBlocking {
+        seedSession()
+        val deltaSent = CountDownLatch(1)
+        val releaseFinal = CountDownLatch(1)
+        var first = true
+        MaodouAgentService.modelComplete = { _, _, _, onDelta ->
+            when {
+                first -> {
+                    first = false
+                    LocalAiCompletion.Tools(
+                        listOf(AgentToolCall("call-read", "list_chats", "{}")),
+                        ""
+                    )
+                }
+                onDelta == null -> LocalAiCompletion.Text("流式增量")
+                else -> {
+                    onDelta("流式增量")
+                    deltaSent.countDown()
+                    releaseFinal.await(5, TimeUnit.SECONDS)
+                    LocalAiCompletion.Text("流式增量")
+                }
+            }
+        }
+        MaodouAgentService.executeTool = { _, _ -> "会话 A" }
+
+        MaodouAgentService.send(context, "列出会话再回答")
+        assertTrue("最终答复请求必须真的调用 onDelta", deltaSent.await(5, TimeUnit.SECONDS))
+        awaitCondition(
+            message = "onDelta 必须经 service 追加到 streamingText，UI 才看得到增量",
+            timeoutMs = 3_000,
+        ) { MaodouAgentService.streamingText.value.contains("流式增量") }
+        releaseFinal.countDown()
+        MaodouAgentService.awaitTurnForTest()
+
+        assertEquals("流式增量", MaodouAgentService.messages.last().content)
+        assertEquals("", MaodouAgentService.streamingText.value)
+        assertFalse(MaodouAgentService.hasStreaming.value)
+    }
+
+    /**
+     * 半截流式文本不能带进下一轮：开新 turn 前必须先清空缓冲。
+     * 本轮以审批卡收尾（没有 AssistantFinal），若不清空，`NeedsApproval.flush()`
+     * 会把上一轮残留文本发布到界面。
+     */
+    @Test
+    fun `previous partial streaming text is cleared before a new turn`() = runBlocking {
+        seedSession()
+        MaodouAgentService.onTextDelta("上一轮半截")
+
+        var round = 0
+        MaodouAgentService.modelComplete = { _, _, _, _ ->
+            round++
+            when (round) {
+                1 -> LocalAiCompletion.Tools(
+                    listOf(AgentToolCall("call-read", "list_chats", "{}")),
+                    ""
+                )
+                else -> LocalAiCompletion.Tools(
+                    listOf(AgentToolCall("call-write", "send_text_message", """{"chatId":"c1","text":"hi"}""")),
+                    ""
+                )
+            }
+        }
+        MaodouAgentService.executeTool = { _, _ -> "会话 A" }
+
+        MaodouAgentService.send(context, "先读再发")
+        MaodouAgentService.awaitTurnForTest()
+
+        assertTrue(
+            "审批卡出现说明本轮结束",
+            MaodouAgentService.messages.any { it.role == "tool" },
+        )
+        assertEquals("残留的流式文本必须被清掉", "", MaodouAgentService.streamingText.value)
+        assertFalse(MaodouAgentService.hasStreaming.value)
+    }
 }

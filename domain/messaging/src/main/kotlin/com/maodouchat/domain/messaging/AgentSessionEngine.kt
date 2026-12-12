@@ -14,8 +14,13 @@ import com.maodouchat.domain.messaging.Approval
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 
 // 轮次执行器：消息装配走 AgentTurnMessages，文本直连走 AgentTextCompletion。
 class AgentSessionEngine(
@@ -32,7 +37,8 @@ class AgentSessionEngine(
         history: List<AgentChatMessage>,
         userText: String,
         styleHint: String?,
-        approvedCall: AgentToolCall? = null
+        approvedCall: AgentToolCall? = null,
+        streamFinalAnswer: Boolean = true,
     ): Flow<AgentTurnEvent> = flow {
         val working = AgentTurnMessages.base(provider, history, userText, styleHint)
         if (approvedCall != null) {
@@ -54,8 +60,9 @@ class AgentSessionEngine(
                     return@flow
                 }
                 is LocalAiCompletion.Text -> {
+                    val finalContent = streamFinalContent(provider, working, result.content, streamFinalAnswer)
                     val text = AiPromptSafetyPolicy.annotateIfPrivilegedHallucination(
-                        result.content.trim(),
+                        finalContent.trim(),
                         AgentTurnMessagePolicy.PRIVILEGED_HALLUCINATION_NOTE
                     )
                     emit(AgentTurnEvent.AssistantFinal(text))
@@ -124,5 +131,50 @@ class AgentSessionEngine(
             }
         }
         emit(AgentTurnEvent.Failed(AgentTurnMessagePolicy.TOO_MANY_ROUNDS))
+    }
+
+    /**
+     * 工具轮与 SSE 互斥：[LocalAiSseCodec.parseSseChat] 只解析 content/reasoning，
+     * 不解析 `tool_calls`，所以带工具的轮次必须整段返回。模型决定直接回答（返回整段文本）
+     * 后，再发一次不带工具的请求拿最终答案并转发增量；最终流失败时回落到已拿到的整段答案。
+     * 代价是每次文本回答会多一次模型请求：首轮必须带工具以便模型能调工具，而 SSE 又不能
+     * 与工具同流，所以最终答案只能在不带工具的第二次请求里拿增量。
+     */
+    private suspend fun FlowCollector<AgentTurnEvent>.streamFinalContent(
+        provider: LocalAiProvider,
+        working: List<AgentChatMessage>,
+        draft: String,
+        streamFinalAnswer: Boolean,
+    ): String {
+        if (!streamFinalAnswer || !provider.stream) return draft
+        return coroutineScope {
+            val deltas = Channel<String>(Channel.UNLIMITED)
+            var streamed: LocalAiCompletion? = null
+            var streamError: Throwable? = null
+            val producer = launch {
+                try {
+                    streamed = complete(provider, working, null) { delta ->
+                        if (delta.isNotEmpty()) deltas.trySend(delta)
+                    }
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Throwable) {
+                    streamError = error
+                } finally {
+                    deltas.close()
+                }
+            }
+            for (delta in deltas) {
+                emit(AgentTurnEvent.TextDelta(delta))
+            }
+            producer.join()
+            streamError?.let { throw it }
+            when (val result = streamed) {
+                is LocalAiCompletion.Text -> result.content.ifBlank { draft }
+                is LocalAiCompletion.Tools -> result.content.ifBlank { draft }
+                is LocalAiCompletion.Error -> draft
+                null -> draft
+            }
+        }
     }
 }

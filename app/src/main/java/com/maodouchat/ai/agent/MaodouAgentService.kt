@@ -256,6 +256,8 @@ object MaodouAgentService {
         turnJob?.cancel()
         ballState.value = BallState.RUNNING
         errorMessage.value = null
+        // 上一轮若在中途结束，半截流式文本不能带进这一轮；每个 turn 都从空白开始。
+        streamingBuffer.clear()
         val app = context.applicationContext as? MaodouchatApp ?: MaodouchatApp.instance
         val style = AgentTextCompletion.styleHintFrom(AiWritingStylePreferences.snapshot(context))
         val history = messages.toList().filter { it.role != "system" }
