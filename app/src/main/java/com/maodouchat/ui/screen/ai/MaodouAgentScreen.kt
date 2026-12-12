@@ -38,10 +38,9 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
     val listState = rememberLazyListState()
-    LaunchedEffect(messages.size, streamingText) {
-        val total = messages.size + if (streamingText.isNotBlank()) 1 else 0
-        if (total > 0) listState.animateScrollToItem(total - 1)
-    }
+    AgentTranscriptAutoScroll(
+        listState, messages.size + if (streamingText.isNotBlank()) 1 else 0, streamingText
+    )
 
     Column(
         modifier = Modifier
