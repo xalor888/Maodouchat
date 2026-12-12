@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -104,88 +106,111 @@ internal fun FullscreenImageDialog(
             ) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconLarge))
             }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    stringResource(R.string.media_viewer_hint),
-                    color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.labelSmall
-                )
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sectionGap),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        onClick = {
-                            if (isSecretChat == true) {
-                                Toast.makeText(context, mediaExportBlockedTip, Toast.LENGTH_SHORT).show()
-                                return@TextButton
-                            }
-                            if (!localOk || !MediaViewerPolicy.canExportLocal(
-                                    localOk,
-                                    secretChat = isSecretChat == true,
-                                    exportBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_MEDIA_EXPORT_BLOCK)
-                                )) {
-                                Toast.makeText(context, mediaExportNeedCacheTip, Toast.LENGTH_SHORT).show()
-                                return@TextButton
-                            }
-                            scope.launch {
-                                val ok = withContext(Dispatchers.IO) {
-                                    com.maodouchat.util.MediaExport.saveToGallery(
-                                        context = context,
-                                        rawUri = msg.parsedContent(),
-                                        mimeType = mime,
-                                        displayName = displayName
-                                    )
-                                }
-                                Toast.makeText(
-                                    context,
-                                    if (ok) mediaExportSavedTip else mediaSaveFailedTip,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    ) {
-                        Text(stringResource(R.string.common_save), color = Color.White)
+            FullscreenImageActionBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onSave = {
+                    if (isSecretChat == true) {
+                        Toast.makeText(context, mediaExportBlockedTip, Toast.LENGTH_SHORT).show()
+                        return@FullscreenImageActionBar
                     }
-                    TextButton(
-                        onClick = {
-                            if (isSecretChat == true) {
-                                Toast.makeText(context, mediaExportBlockedTip, Toast.LENGTH_SHORT).show()
-                                return@TextButton
-                            }
-                            if (!localOk || !MediaViewerPolicy.canShareLocal(
-                                    localOk,
-                                    secretChat = isSecretChat == true,
-                                    exportBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_MEDIA_EXPORT_BLOCK)
-                                )) {
-                                Toast.makeText(context, mediaExportNeedCacheTip, Toast.LENGTH_SHORT).show()
-                                return@TextButton
-                            }
-                            val ok = com.maodouchat.util.MediaExport.share(
+                    if (!localOk || !MediaViewerPolicy.canExportLocal(
+                            localOk,
+                            secretChat = isSecretChat == true,
+                            exportBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_MEDIA_EXPORT_BLOCK)
+                        )) {
+                        Toast.makeText(context, mediaExportNeedCacheTip, Toast.LENGTH_SHORT).show()
+                        return@FullscreenImageActionBar
+                    }
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) {
+                            com.maodouchat.util.MediaExport.saveToGallery(
                                 context = context,
                                 rawUri = msg.parsedContent(),
                                 mimeType = mime,
-                                chooserTitle = commonShareTitle
+                                displayName = displayName
                             )
-                            if (!ok) {
-                                Toast.makeText(context, mediaShareFailedTip, Toast.LENGTH_SHORT).show()
-                            }
                         }
-                    ) {
-                        Text(stringResource(R.string.common_share), color = Color.White)
+                        Toast.makeText(
+                            context,
+                            if (ok) mediaExportSavedTip else mediaSaveFailedTip,
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
-                }
-            }
+                },
+                onShare = {
+                    if (isSecretChat == true) {
+                        Toast.makeText(context, mediaExportBlockedTip, Toast.LENGTH_SHORT).show()
+                        return@FullscreenImageActionBar
+                    }
+                    if (!localOk || !MediaViewerPolicy.canShareLocal(
+                            localOk,
+                            secretChat = isSecretChat == true,
+                            exportBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_MEDIA_EXPORT_BLOCK)
+                        )) {
+                        Toast.makeText(context, mediaExportNeedCacheTip, Toast.LENGTH_SHORT).show()
+                        return@FullscreenImageActionBar
+                    }
+                    val ok = com.maodouchat.util.MediaExport.share(
+                        context = context,
+                        rawUri = msg.parsedContent(),
+                        mimeType = mime,
+                        chooserTitle = commonShareTitle
+                    )
+                    if (!ok) {
+                        Toast.makeText(context, mediaShareFailedTip, Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
         }
     }}
+
+/**
+ * 全屏图片底栏。抽成独立 `@Composable` 仅为几何守卫可直接量；
+ * 保存/分享键的最小触摸高对齐 TG caption 发送键的 48dp
+ * （`ui/Components/PhotoViewerCaptionEnterView.java:384` 的 `createLinear(48, 48, ...)`）。
+ */
+@Composable
+internal fun FullscreenImageActionBar(
+    onSave: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            stringResource(R.string.media_viewer_hint),
+            color = Color.White.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.labelSmall
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sectionGap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = onSave,
+                modifier = Modifier
+                    .testTag(FULLSCREEN_SAVE_BUTTON_TAG)
+                    .heightIn(min = MaodouDesign.Size.minTouchTarget),
+            ) {
+                Text(stringResource(R.string.common_save), color = Color.White)
+            }
+            TextButton(
+                onClick = onShare,
+                modifier = Modifier
+                    .testTag(FULLSCREEN_SHARE_BUTTON_TAG)
+                    .heightIn(min = MaodouDesign.Size.minTouchTarget),
+            ) {
+                Text(stringResource(R.string.common_share), color = Color.White)
+            }
+        }
+    }
+}
 
 /**
  * 全屏视频播放器（与 [FullscreenImageDialog] 同源于 `ChatDetailRoute` 的全屏媒体块）。
@@ -257,18 +282,12 @@ internal fun FullscreenVideoDialog(
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconLarge))
             }
             // 0.82：视频保存到相册
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .padding(vertical = MaodouDesign.Spacing.compact),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                TextButton(onClick = {
+            FullscreenVideoActionBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onSave = {
                     if (isSecretChat == true) {
                         Toast.makeText(context, mediaExportBlockedTip, Toast.LENGTH_SHORT).show()
-                        return@TextButton
+                        return@FullscreenVideoActionBar
                     }
                     if (!videoLocalOk || !MediaViewerPolicy.canExportLocal(
                             videoLocalOk,
@@ -276,7 +295,7 @@ internal fun FullscreenVideoDialog(
                             exportBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_MEDIA_EXPORT_BLOCK)
                         )) {
                         Toast.makeText(context, mediaExportNeedCacheTip, Toast.LENGTH_SHORT).show()
-                        return@TextButton
+                        return@FullscreenVideoActionBar
                     }
                     val saved = com.maodouchat.util.MediaExport.saveToGallery(
                         context = context,
@@ -289,9 +308,38 @@ internal fun FullscreenVideoDialog(
                         if (saved) mediaSavedTip else mediaSaveFailedVideoTip,
                         Toast.LENGTH_SHORT
                     ).show()
-                }) {
-                    Text(stringResource(R.string.media_save), color = Color.White)
-                }
-            }
+                },
+            )
         }
     }}
+
+/**
+ * 全屏视频底栏（仅 Save）。与图片底栏同一 TG 依据：caption 发送键 48×48
+ * （`ui/Components/PhotoViewerCaptionEnterView.java:384` 的 `createLinear(48, 48, ...)`）。
+ */
+@Composable
+internal fun FullscreenVideoActionBar(
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .padding(vertical = MaodouDesign.Spacing.compact),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        TextButton(
+            onClick = onSave,
+            modifier = Modifier
+                .testTag(FULLSCREEN_VIDEO_SAVE_BUTTON_TAG)
+                .heightIn(min = MaodouDesign.Size.minTouchTarget),
+        ) {
+            Text(stringResource(R.string.media_save), color = Color.White)
+        }
+    }
+}
+
+internal const val FULLSCREEN_SAVE_BUTTON_TAG = "fullscreenSaveButton"
+internal const val FULLSCREEN_SHARE_BUTTON_TAG = "fullscreenShareButton"
+internal const val FULLSCREEN_VIDEO_SAVE_BUTTON_TAG = "fullscreenVideoSaveButton"
