@@ -178,6 +178,8 @@ object MaodouDesign {
         val dialogHeight: Dp = 420.dp
         val dialogMaxHeight: Dp = 440.dp
         val aiDialogMaxHeight: Dp = 460.dp
+        /** AI 读取记录列表的最大高度：与提醒列表同高，避免审计页盖满屏幕。 */
+        val auditListMaxHeight: Dp = 360.dp
         val dialogHalfHeight: Dp = 320.dp
         val pickerHeight: Dp = 220.dp
         val reminderMaxHeight: Dp = 360.dp

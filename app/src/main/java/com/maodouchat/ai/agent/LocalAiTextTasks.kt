@@ -4,6 +4,7 @@ import android.content.Context
 import com.maodouchat.ai.AiWritingStylePreferences
 import com.maodouchat.domain.messaging.AiContextMessage
 import com.maodouchat.domain.messaging.AgentTextTaskPolicy
+import com.maodouchat.domain.messaging.AgentUnreadDigestPolicy
 import com.maodouchat.domain.messaging.AiSuggestionCleanupPolicy
 import com.maodouchat.domain.messaging.AgentTextCompletion
 import com.maodouchat.network.HttpClients
@@ -66,6 +67,22 @@ internal object LocalAiTextTasks {
             provider,
             AgentTextTaskPolicy.summarizeInstruction(style),
             transcript,
+            httpClient = HttpClients.chatModel(provider.clampedTimeoutSeconds().toLong())
+        )
+    }
+
+    suspend fun summarizeUnread(
+        context: Context,
+        messages: List<AiContextMessage>,
+        truncated: Boolean
+    ): Result<String> {
+        val provider = LocalAiProviderStore.activeProvider(context)
+            ?: return Result.failure(IllegalStateException(LocalAiGateway.missingProviderMessage()))
+        return AgentTextCompletion.completeText(
+            provider,
+            AgentUnreadDigestPolicy.instruction(truncated),
+            AgentTextTaskPolicy.transcript(messages),
+            maxContentChars = AgentUnreadDigestPolicy.MAX_INPUT_CHARS,
             httpClient = HttpClients.chatModel(provider.clampedTimeoutSeconds().toLong())
         )
     }

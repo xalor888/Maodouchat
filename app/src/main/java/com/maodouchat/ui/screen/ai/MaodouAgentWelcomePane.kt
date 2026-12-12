@@ -7,15 +7,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +40,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
-internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
+internal fun AgentWelcomePane(onPrompt: (String) -> Unit, onSummarizeUnread: () -> Unit = {}) {
     // 建议项是「一条展示文案 + 一条真正发给模型的 query」。展示文案里带 emoji 前缀，
     // 但 query 不该把 emoji 也发过去，所以两者分开列而不是 substringAfter(" ")。
     val suggestions = listOf(
@@ -100,6 +104,49 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
         )
 
         Spacer(Modifier.height(MaodouDesign.Spacing.xl))
+
+        Surface(
+            shape = RoundedCornerShape(MaodouDesign.Radius.md),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            onClick = onSummarizeUnread,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = MaodouDesign.Spacing.lg,
+                    vertical = MaodouDesign.Spacing.md
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact)
+                )
+                Spacer(Modifier.width(MaodouDesign.Spacing.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ai_unread_digest_action),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.ai_unread_digest_action_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalChatPalette.current.textSecondary
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        Spacer(Modifier.height(MaodouDesign.Spacing.md))
 
         Column(
             modifier = Modifier.fillMaxWidth(),
