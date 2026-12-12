@@ -3,7 +3,7 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.blockedEitherWayIdsInTx
+import com.maodouchat.server.repository.blockedEitherWayIds
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -21,7 +21,7 @@ internal object TypingService {
     ) {
         if (!participantRepository.isParticipant(payload.chatId, senderId)) return
         val participants = participantRepository.participantIds(payload.chatId)
-        val blockedIds = userRepo.blockedEitherWayIdsInTx(senderId, participants)
+        val blockedIds = userRepo.blockedEitherWayIds(senderId, participants)
         val typing = json.encodeToString(
             WsMessage("USER_TYPING", json.encodeToString(TypingPayload(senderId, payload.chatId, payload.isTyping)))
         )

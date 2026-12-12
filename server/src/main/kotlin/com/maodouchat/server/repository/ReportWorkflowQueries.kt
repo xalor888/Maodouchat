@@ -10,22 +10,23 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
 
-fun ReportWorkflow.getMyReports(reporterId: String, limit: Int = 50): List<ReportResponse> = transaction {
+suspend fun ReportWorkflow.getMyReports(reporterId: String, limit: Int = 50): List<ReportResponse> = serverTransaction {
     Reports.selectAll()
         .where { Reports.reporterId eq reporterId }
         .orderBy(Reports.createdAt to SortOrder.DESC, Reports.id to SortOrder.DESC)
         .limit(limit.coerceIn(1, 100))
         .map { it.toResponse() }
 }
-fun ReportWorkflow.getReport(reportId: String): ReportResponse? = transaction {
+suspend fun ReportWorkflow.getReport(reportId: String): ReportResponse? = serverTransaction {
     Reports.selectAll()
         .where { Reports.id eq reportId.trim() }
         .firstOrNull()
         ?.toResponse()
 }
-fun ReportWorkflow.getReports(status: String? = null, limit: Int = 50, offset: Long = 0): List<ReportResponse> = transaction {
+suspend fun ReportWorkflow.getReports(status: String? = null, limit: Int = 50, offset: Long = 0): List<ReportResponse> = serverTransaction {
     val normalizedStatus = status?.trim()?.uppercase()?.takeIf { it.isNotBlank() && it != "ALL" }
     val query = Reports.selectAll()
     if (normalizedStatus != null) query.andWhere { Reports.status eq normalizedStatus }

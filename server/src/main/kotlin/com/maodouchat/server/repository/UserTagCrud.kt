@@ -1,5 +1,6 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.UserTagAssignments
 import com.maodouchat.server.db.UserTags
 import org.jetbrains.exposed.sql.SortOrder
@@ -12,18 +13,18 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
 import org.jetbrains.exposed.sql.update
 import java.util.UUID
 
-fun UserTagRepository.createTag(
+suspend fun UserTagRepository.createTag(
     name: String,
     color: String,
     description: String?,
     riskLevel: String,
     isSystem: Boolean,
     createdBy: String?
-): TagRow = transaction {
+): TagRow = serverTransaction {
     val now = System.currentTimeMillis()
     val id = UUID.randomUUID().toString()
     UserTags.insert {
@@ -37,14 +38,18 @@ fun UserTagRepository.createTag(
         it[UserTags.createdAt] = now
         it[UserTags.updatedAt] = now
     }
-    getTag(id) ?: error("user tag insert failed")
+    getTagInTx(id) ?: error("user tag insert failed")
 }
 
-fun UserTagRepository.getTag(id: String): TagRow? = transaction {
+suspend fun UserTagRepository.getTag(id: String): TagRow? = serverTransaction {
+    getTagInTx(id)
+}
+
+private fun UserTagRepository.getTagInTx(id: String): TagRow? =
     UserTags.selectAll().where { UserTags.id eq id }.firstOrNull()?.let { it.toTagRow(0) }
-}
 
-fun UserTagRepository.listTags(query: String? = null): List<TagRow> = transaction {
+
+suspend fun UserTagRepository.listTags(query: String? = null): List<TagRow> = serverTransaction {
     val base = if (query?.isNotBlank() == true) {
         val escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         UserTags.selectAll().where {
@@ -63,14 +68,14 @@ fun UserTagRepository.listTags(query: String? = null): List<TagRow> = transactio
     rows.map { row -> row.toTagRow(countByTag[row[UserTags.id]] ?: 0L) }
 }
 
-fun UserTagRepository.updateTag(
+suspend fun UserTagRepository.updateTag(
     id: String,
     name: String?,
     color: String?,
     description: String?,
     riskLevel: String?
-): TagRow? = transaction {
-    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@transaction null
+): TagRow? = serverTransaction {
+    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@serverTransaction null
     val now = System.currentTimeMillis()
     UserTags.update({ UserTags.id eq id }) {
         name?.let { n -> it[UserTags.name] = n.trim().take(60) }
@@ -79,13 +84,13 @@ fun UserTagRepository.updateTag(
         riskLevel?.let { r -> it[UserTags.riskLevel] = r.uppercase().take(20) }
         it[UserTags.updatedAt] = now
     }
-    getTag(id)
+    getTagInTx(id)
 }
 
 /** 删除标签（级联移除所有赋值）。系统内置标签不可删除。 */
-fun UserTagRepository.deleteTag(id: String): Boolean = transaction {
-    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@transaction false
-    if (row[UserTags.isSystem]) return@transaction false
+suspend fun UserTagRepository.deleteTag(id: String): Boolean = serverTransaction {
+    val row = UserTags.selectAll().where { UserTags.id eq id }.firstOrNull() ?: return@serverTransaction false
+    if (row[UserTags.isSystem]) return@serverTransaction false
     UserTagAssignments.deleteWhere { UserTagAssignments.tagId eq id }
     UserTags.deleteWhere { UserTags.id eq id }
     true

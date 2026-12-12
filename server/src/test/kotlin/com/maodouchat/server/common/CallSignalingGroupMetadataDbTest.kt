@@ -8,6 +8,7 @@ import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.create
 import com.maodouchat.server.repository.createDefaultUsers
 import org.jetbrains.exposed.sql.Database
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.Test
@@ -30,7 +31,7 @@ class CallSignalingGroupMetadataDbTest {
     }
 
     private fun groupMeta(groupId: String, members: List<String>, from: String = "u1", to: String = "u2") =
-        CallSignalingValidators.isValidGroupSignalMetadata(
+        runBlocking { CallSignalingValidators.isValidGroupSignalMetadata(
             groupId = groupId,
             groupMemberIds = members,
             groupInvite = false,
@@ -38,7 +39,7 @@ class CallSignalingGroupMetadataDbTest {
             fromUserId = from,
             toUserId = to,
             conversationQueryRepository = repo,
-        )
+        ) }
 
     @Test
     fun `unknown groupId is rejected after the db lookup`() {

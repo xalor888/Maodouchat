@@ -8,12 +8,16 @@ import kotlin.test.assertTrue
 
 class RouteRegistrySplitTest {
     private fun source(name: String): String {
-        val candidates = listOf(
-            File("src/main/kotlin/com/maodouchat/server/plugins/$name"),
-            File("server/src/main/kotlin/com/maodouchat/server/plugins/$name"),
+        val roots = listOf(
+            File("src/main/kotlin/com/maodouchat/server/plugins"),
+            File("server/src/main/kotlin/com/maodouchat/server/plugins"),
         )
-        return candidates.firstOrNull(File::isFile)?.readText()
-            ?: error("cannot locate $name from ${File(".").absolutePath}")
+        val root = roots.firstOrNull(File::isDirectory)
+            ?: error("cannot locate plugins sources from ${File(".").absolutePath}")
+        // 先查扁平路径，再递归查 plugins/<domain>/：路由文件按域搬进子目录后本测试无需同步改。
+        File(root, name).takeIf(File::isFile)?.let { return it.readText() }
+        return root.walkTopDown().firstOrNull { it.isFile && it.name == name }?.readText()
+            ?: error("cannot locate $name under ${root.absolutePath}")
     }
 
     @Test

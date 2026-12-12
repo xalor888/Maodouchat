@@ -26,7 +26,7 @@ private val dayMs = 86_400_000L
 
 /** 开发者门户：Bot 概览看板聚合。 */
 fun DeveloperAnalyticsRepository.dashboard(botId: String): DeveloperDashboardResponse = transaction {
-    val bot = BotRepository.get(botId)
+    val bot = BotRepository.getInTx(botId)
     val totalCommands = BotCommandLogs.selectAll()
         .where { BotCommandLogs.botId eq botId }
         .count()
@@ -66,7 +66,7 @@ fun DeveloperAnalyticsRepository.dashboard(botId: String): DeveloperDashboardRes
         totalCommands = totalCommands,
         commandsLast24h = commands24h,
         uniqueUsersLast24h = uniqueUsers24h.toLong(),
-        pendingUpdates = BotRepository.countPendingUpdates(botId),
+        pendingUpdates = BotRepository.countPendingUpdatesInTx(botId),
         webhookConfigured = !bot?.webhookUrl.isNullOrBlank(),
         topCommands = topCommands,
         generatedAt = System.currentTimeMillis(),

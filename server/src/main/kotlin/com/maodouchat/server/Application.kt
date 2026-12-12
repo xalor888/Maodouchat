@@ -74,6 +74,8 @@ fun main() {
 
     // B01：schema expand/backfill/contract 全部经版本化 migration；不再启动期单独建表。
     runDatabaseMigrations()
+    // 冷启动预热运行时配置快照：后台协程读一次 SystemSettings，首个请求不等待 DB。
+    com.maodouchat.server.service.RuntimeConfigService.ensureStarted()
 
     // B06：mailbox retention——进程内定时批处理（单实例部署；多实例 lease 属迁移框架后续）。
     // 每小时触发一次，单轮最多 20 批 × 500 行，失败只记日志不影响服务。

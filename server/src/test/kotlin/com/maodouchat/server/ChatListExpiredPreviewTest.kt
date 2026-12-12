@@ -8,6 +8,7 @@ import com.maodouchat.server.repository.ConversationCreationRepository
 import com.maodouchat.server.repository.create
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.listForUser
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -51,12 +52,12 @@ class ChatListExpiredPreviewTest {
             )
         }
 
-        val byId = ConversationQueryRepository().getById(chatId, viewerId = "u1")!!
+        val byId = runBlocking { ConversationQueryRepository().getById(chatId, viewerId = "u1") }!!
         assertEquals("", byId.lastMessage)
         assertEquals("TEXT", byId.lastMessageType)
         assertEquals(visibleTimestamp, byId.lastMessageTime)
 
-        val chatList = ConversationQueryRepository().listForUser("u1").single()
+        val chatList = runBlocking { ConversationQueryRepository().listForUser("u1") }.single()
         assertEquals("", chatList.lastMessage)
         assertEquals("TEXT", chatList.lastMessageType)
         assertEquals(visibleTimestamp, chatList.lastMessageTime)

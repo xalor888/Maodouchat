@@ -14,9 +14,9 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun AdminExportRepository.chats(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.chats(limit: Int): List<List<Any?>> = serverTransaction {
     val chats = Chats.selectAll()
         .where { Chats.chatType neq ChatType.SECRET }
         .orderBy(Chats.memberRevision to SortOrder.DESC)
@@ -51,7 +51,7 @@ fun AdminExportRepository.chats(limit: Int): List<List<Any?>> = transaction {
 }
 
 /** 每用户会话设置元数据 only — no message bodies / SECRET ids。 */
-fun AdminExportRepository.chatSettings(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.chatSettings(limit: Int): List<List<Any?>> = serverTransaction {
     ChatUserSettings.selectAll()
         .andWhere {
             ChatUserSettings.chatId notInSubQuery (
@@ -74,7 +74,7 @@ fun AdminExportRepository.chatSettings(limit: Int): List<List<Any?>> = transacti
 }
 
 /** 会话消失计时器元数据 only — no message bodies。 */
-fun AdminExportRepository.disappearingChats(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.disappearingChats(limit: Int): List<List<Any?>> = serverTransaction {
     Chats.selectAll()
         .andWhere { Chats.chatType neq ChatType.SECRET }
         .orderBy(Chats.memberRevision to SortOrder.DESC)
@@ -92,7 +92,7 @@ fun AdminExportRepository.disappearingChats(limit: Int): List<List<Any?>> = tran
 }
 
 /** 免打扰会话设置元数据 only — no message bodies。 */
-fun AdminExportRepository.mutedChats(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.mutedChats(limit: Int): List<List<Any?>> = serverTransaction {
     ChatUserSettings.selectAll()
         .andWhere {
             ChatUserSettings.chatId notInSubQuery (

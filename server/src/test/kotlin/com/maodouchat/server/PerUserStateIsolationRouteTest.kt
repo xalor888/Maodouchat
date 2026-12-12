@@ -38,6 +38,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.application.Application
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -285,20 +286,20 @@ private class PerUserStateRepoIsolationTest {
         }
 
         // u1 星标 m1，u2 星标 m2
-        assertEquals(true, repo.toggleStar("u1", "repo_iso_m1"))
-        assertEquals(true, repo.toggleStar("u2", "repo_iso_m2"))
+        assertEquals(true, runBlocking { repo.toggleStar("u1", "repo_iso_m1") })
+        assertEquals(true, runBlocking { repo.toggleStar("u2", "repo_iso_m2") })
 
-        val u1 = repo.getStarredMessages("u1").map { it.messageId }.toSet()
-        val u2 = repo.getStarredMessages("u2").map { it.messageId }.toSet()
+        val u1 = runBlocking { repo.getStarredMessages("u1") }.map { it.messageId }.toSet()
+        val u2 = runBlocking { repo.getStarredMessages("u2") }.map { it.messageId }.toSet()
         assertEquals(setOf("repo_iso_m1"), u1, "u1 只应看到自己星标的")
         assertEquals(setOf("repo_iso_m2"), u2, "u2 只应看到自己星标的")
 
         // u3 从未星标 → 空（不是「所有人的」）
-        assertEquals(emptySet<String>(), repo.getStarredMessages("u3").map { it.messageId }.toSet())
+        assertEquals(emptySet<String>(), runBlocking { repo.getStarredMessages("u3") }.map { it.messageId }.toSet())
 
         // u2 撤销自己的，不影响 u1
-        repo.toggleStar("u2", "repo_iso_m2")
-        assertEquals(setOf("repo_iso_m1"), repo.getStarredMessages("u1").map { it.messageId }.toSet())
+        runBlocking { repo.toggleStar("u2", "repo_iso_m2") }
+        assertEquals(setOf("repo_iso_m1"), runBlocking { repo.getStarredMessages("u1") }.map { it.messageId }.toSet())
     }
 
     @Test

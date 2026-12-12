@@ -18,11 +18,16 @@ import io.ktor.server.application.ApplicationCall
 // ── 地址解析 ──────────────────────────
 
 internal fun ApplicationCall.remoteHost(): String {
+    val trustProxyHeaders = ServerConfig.trustProxyHeaders
     return resolveClientAddress(
-        trustProxyHeaders = ServerConfig.trustProxyHeaders,
-        xRealIp = request.headers["X-Real-IP"],
-        xForwardedFor = request.headers[HttpHeaders.XForwardedFor],
-        directAddress = request.local.remoteHost
+        trustProxyHeaders = trustProxyHeaders,
+        // 不信任代理时不要读这两个头：Netty 的 header 查找是按名字做 ASCII 哈希的，
+        // 每请求白付两次查找（JFR 里 remoteHost 1.2%）。入参语义不变。
+        xRealIp = if (trustProxyHeaders) request.headers["X-Real-IP"] else null,
+        xForwardedFor = if (trustProxyHeaders) request.headers[HttpHeaders.XForwardedFor] else null,
+        // remoteAddress 是 IP 字面量；remoteHost 会走 InetAddress.getHostName() 反向 DNS，
+        // 在 Netty 事件循环线程上同步阻塞（thread dump 实测停在 getHostByAddr）。
+        directAddress = request.local.remoteAddress
     )
 }
 
@@ -47,12 +52,51 @@ internal fun resolveClientAddress(
         ?: "unknown"
 }
 
+/**
+ * 从 Authorization 头取出 Bearer token；不合法返回 null。
+ *
+ * 口径 = 「Ktor `parseAuthorizationHeader` 会解析成 `HttpAuthHeader.Single(scheme, blob)`，
+ * 且 scheme 是 Bearer」：scheme 与 token 之间只认空格（tab 不算分隔符），token 必须是
+ * RFC 6750 的 token68 字符集（`[A-Za-z0-9-._~+/]+=*`）。
+ *
+ * 为什么要卡到 token68：限流器验签成功后会把结果挂到 call 上，`authenticate` 直接复用、
+ * **不再二次解析** Authorization 头（上一版两次解析中第二次的 `parseAuthorizationHeader`
+ * 在 JFR 里占 7%）。只有在「本函数接受的 token 一定是 Ktor 会解析成 Single 的 token」时，
+ * 跳过第二次解析才与旧行为逐字等价——否则像 `Bearer a@b` 这种头旧代码会 401（Ktor 解析成
+ * Parameterized），新代码却会放行。收紧字符集只会让畸形 token 回到「未认证 IP 预算 +
+ * 401」，不会放松鉴权。
+ *
+ * 实现保持单次扫描、只做一次 `substring`（旧版两次 trim + 三次 substring，是本轮 JFR 里
+ * 限流路径最大单项 CPU）。
+ */
 internal fun String?.bearerTokenOrNull(): String? {
-    val header = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    val separator = header.indexOf(' ')
-    if (separator <= 0 || !header.substring(0, separator).equals("Bearer", ignoreCase = true)) return null
-    val token = header.substring(separator + 1).trim()
-    return token.takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) }
+    val header = this ?: return null
+    var start = 0
+    var end = header.length
+    while (start < end && header[start].isWhitespace()) start++
+    while (end > start && header[end - 1].isWhitespace()) end--
+    if (start >= end) return null
+
+    // scheme 固定 6 个字符（"Bearer"），且必须由空格分隔。
+    val separator = header.indexOf(' ', start)
+    if (separator <= start || separator - start != 6) return null
+    if (!header.regionMatches(start, "Bearer", 0, 6, ignoreCase = true)) return null
+
+    var tokenStart = separator + 1
+    while (tokenStart < end && header[tokenStart].isWhitespace()) tokenStart++
+    if (tokenStart >= end) return null
+
+    // token68：允许尾部 '=' 填充，填充之后不允许再出现其它字符。
+    var sawPadding = false
+    for (index in tokenStart until end) {
+        when (header[index]) {
+            in 'A'..'Z', in 'a'..'z', in '0'..'9',
+            '-', '.', '_', '~', '+', '/' -> if (sawPadding) return null
+            '=' -> sawPadding = true
+            else -> return null
+        }
+    }
+    return header.substring(tokenStart, end)
 }
 
 // ── 认证辅助 ──────────────────────────

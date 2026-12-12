@@ -15,9 +15,9 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun AdminExportRepository.auditExportRows(scope: String, fromMs: Long, toMs: Long, limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.auditExportRows(scope: String, fromMs: Long, toMs: Long, limit: Int): List<List<Any?>> = serverTransaction {
     when (scope) {
         "ADMIN_AUDIT" -> ModerationAuditLog.selectAll().where {
             (ModerationAuditLog.createdAt greaterEq fromMs) and (ModerationAuditLog.createdAt less toMs)
@@ -100,14 +100,14 @@ fun AdminExportRepository.auditExportRows(scope: String, fromMs: Long, toMs: Lon
 }
 
 /** 审计导出追溯记录（9.140：rowCount 记真实行数）。 */
-fun AdminExportRepository.recordAuditExport(
+suspend fun AdminExportRepository.recordAuditExport(
     actorId: String,
     scope: String,
     fromMs: Long,
     toMs: Long,
     rowCount: Long,
     fileRef: String,
-): Unit = transaction {
+): Unit = serverTransaction {
     AuditExportRecords.insert {
         it[AuditExportRecords.id] = UUID.randomUUID().toString()
         it[AuditExportRecords.actorId] = actorId

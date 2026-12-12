@@ -1,16 +1,17 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.ClientPrefs
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.model.ClientPrefsDto
 import com.maodouchat.server.model.ClientPrefsUpdateRequest
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
 import org.jetbrains.exposed.sql.update
 
 /** 客户端偏好写入（归一化 + upsert）。 */
-fun ClientPrefsRepository.update(userId: String, request: ClientPrefsUpdateRequest): ClientPrefsDto = transaction {
+suspend fun ClientPrefsRepository.update(userId: String, request: ClientPrefsUpdateRequest): ClientPrefsDto = serverTransaction {
     val user = Users.selectAll()
         .where { Users.id eq userId }
         .forUpdate()

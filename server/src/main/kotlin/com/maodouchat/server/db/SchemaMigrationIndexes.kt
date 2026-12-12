@@ -117,6 +117,13 @@ internal fun ensureIndexes() {
     // 兜底并发绕过应用层去重；H2 不支持该语法，测试环境跳过（应用层冲突捕获仍有）。
     val isPostgres = TransactionManager.current().db.dialect is org.jetbrains.exposed.sql.vendors.PostgreSQLDialect
     if (isPostgres) {
+        // 存量数据可能已经违反了这两个唯一性契约：8.27 之前去重只在应用层做（举报 24h 去重、
+        // 好友申请靠行锁串行化），并发/旧版本留下的重复行完全可能存在。直接 CREATE UNIQUE INDEX
+        // 会报 `could not create unique index ... is duplicated`，让整个 v1 回滚、服务起不来——
+        // 尤其是从旧备份恢复出来的库（备份时索引还不存在）。所以先把重复行收敛掉，且**不删行**：
+        // 举报改判为 REJECTED（终态，保留原文与时间线），好友申请改判为 CANCELLED（与撤回同义）。
+        dedupeOpenReports()
+        dedupePendingFriendRequests()
         val partialUniqueIndexes = listOf(
             // 同一举报人对同一目标的 OPEN 举报唯一 —— 防并发提交绕过 24h 去重制造重复审核负载
             "CREATE UNIQUE INDEX IF NOT EXISTS uidx_reports_open_dedup ON reports(reporter_id, target_type, target_id) WHERE status = 'OPEN'",
@@ -127,6 +134,62 @@ internal fun ensureIndexes() {
             TransactionManager.current().exec(sql)
         }
     }
+}
+
+/**
+ * 同一 (reporter_id, target_type, target_id) 只保留最早的一条 OPEN 举报，其余转 REJECTED。
+ *
+ * 幂等：去重后每组的 OPEN 只剩 1 行，重复执行不会产生新变更。
+ */
+private fun dedupeOpenReports() {
+    val now = System.currentTimeMillis()
+    TransactionManager.current().exec(
+        """
+        UPDATE reports
+        SET status = 'REJECTED',
+            resolution_note = COALESCE(
+                resolution_note,
+                '迁移去重：同一举报人对同一目标的重复 OPEN 举报'
+            ),
+            resolved_at = $now
+        WHERE id IN (
+            SELECT id FROM (
+                SELECT id,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY reporter_id, target_type, target_id
+                           ORDER BY created_at, id
+                       ) AS duplicate_rank
+                FROM reports
+                WHERE status = 'OPEN'
+            ) ranked
+            WHERE duplicate_rank > 1
+        )
+        """.trimIndent()
+    )
+}
+
+/** 同一 (from_user_id, to_user_id) 只保留最早的一条 PENDING 申请，其余转 CANCELLED。 */
+private fun dedupePendingFriendRequests() {
+    val now = System.currentTimeMillis()
+    TransactionManager.current().exec(
+        """
+        UPDATE friend_requests
+        SET status = 'CANCELLED',
+            updated_at = $now
+        WHERE id IN (
+            SELECT id FROM (
+                SELECT id,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY from_user_id, to_user_id
+                           ORDER BY created_at, id
+                       ) AS duplicate_rank
+                FROM friend_requests
+                WHERE status = 'PENDING'
+            ) ranked
+            WHERE duplicate_rank > 1
+        )
+        """.trimIndent()
+    )
 }
 
 

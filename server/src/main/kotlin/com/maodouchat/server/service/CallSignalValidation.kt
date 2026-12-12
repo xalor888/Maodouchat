@@ -11,7 +11,7 @@ import com.maodouchat.server.repository.shareConversation
 import io.ktor.http.HttpStatusCode
 
 // 信令准入校验：payload/callId 格式、目标用户存在、群元数据、双向拉黑、共同会话；epoch/sequence 顺序准入。
-internal fun CallSignalingService.validate(
+internal suspend fun CallSignalingService.validate(
     request: SendSignalRequest,
     fromUserId: String,
 ): Rejected? {

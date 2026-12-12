@@ -2,8 +2,15 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.db.BotWebhookOutbox
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -38,7 +45,7 @@ class BotWebhookOutboxTest {
     }
 
     @Test
-    fun `fresh pending row is claimable and second claim is rejected while leased`() {
+    fun `fresh pending row is claimable and second claim is rejected while leased`() = runBlocking {
         setupDb()
         val id = "wh_test_a"
         BotWebhookService.insertOutbox(id, "bot_1", "https://example.com/hook", "tok", """{"e":1}""", 1L)
@@ -56,7 +63,7 @@ class BotWebhookOutboxTest {
     }
 
     @Test
-    fun `expired lease is reclaimable after crash`() {
+    fun `expired lease is reclaimable after crash`() = runBlocking {
         setupDb()
         val id = "wh_test_b"
         BotWebhookService.insertOutbox(id, "bot_2", "https://example.com/hook", "tok", """{"e":2}""", 2L)
@@ -72,7 +79,7 @@ class BotWebhookOutboxTest {
     }
 
     @Test
-    fun `terminal rows are never claimable`() {
+    fun `terminal rows are never claimable`() = runBlocking {
         setupDb()
         val delivered = "wh_test_c"
         BotWebhookService.insertOutbox(delivered, "bot_3", "https://example.com/hook", "tok", """{"e":3}""", 3L)
@@ -88,7 +95,7 @@ class BotWebhookOutboxTest {
     }
 
     @Test
-    fun `finalize only mutates row owned by this worker`() {
+    fun `finalize only mutates row owned by this worker`() = runBlocking {
         setupDb()
         val id = "wh_test_e"
         BotWebhookService.insertOutbox(id, "bot_5", "https://example.com/hook", "tok", """{"e":5}""", 5L)
@@ -106,5 +113,73 @@ class BotWebhookOutboxTest {
             BotWebhookOutbox.selectAll().where { BotWebhookOutbox.id eq id }.single()[BotWebhookOutbox.status]
         }
         assertEquals("PENDING", status)
+    }
+
+    @Test
+    fun `insertOutbox persists pending payload fields`() = runBlocking {
+        setupDb()
+        val id = "wh_test_insert"
+        BotWebhookService.insertOutbox(id, "bot_6", "https://example.com/hook", "tok", """{"e":6}""", 6L)
+
+        val row = transaction {
+            BotWebhookOutbox.selectAll().where { BotWebhookOutbox.id eq id }.single()
+        }
+        assertEquals("bot_6", row[BotWebhookOutbox.botId])
+        assertEquals("https://example.com/hook", row[BotWebhookOutbox.url])
+        assertEquals("tok", row[BotWebhookOutbox.tokenHash])
+        assertEquals("""{"e":6}""", row[BotWebhookOutbox.body])
+        assertEquals(6L, row[BotWebhookOutbox.ts])
+        assertEquals(0, row[BotWebhookOutbox.attempts])
+        assertEquals("PENDING", row[BotWebhookOutbox.status])
+        assertEquals(null, row[BotWebhookOutbox.leaseOwner])
+        assertEquals(0L, row[BotWebhookOutbox.leaseUntil])
+        assertTrue(row[BotWebhookOutbox.createdAt] > 0L)
+        assertTrue(row[BotWebhookOutbox.updatedAt] > 0L)
+    }
+
+    @Test
+    fun `replayStalePending enqueues only stale pending rows`() = runBlocking {
+        setupDb()
+        val now = System.currentTimeMillis()
+        insertRow("wh_stale_pending", "PENDING", leaseOwner = null, leaseUntil = 0L)
+        insertRow("wh_active_pending", "PENDING", leaseOwner = "other-worker", leaseUntil = now + 60_000L)
+        insertRow("wh_replay_delivered", "DELIVERED", leaseOwner = null, leaseUntil = 0L)
+
+        val previousState = BotWebhookService.lifecycleState
+        val previousRuntime = BotWebhookService.runtime
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+        BotWebhookService.lifecycleState = LifecycleState.RUNNING
+        BotWebhookService.runtime = Runtime(scope, queue)
+        try {
+            BotWebhookService.replayStalePending()
+
+            assertNotNull(queue.tryReceive().getOrNull(), "过期的 PENDING 应被重新入队")
+            assertEquals(null, queue.tryReceive().getOrNull(), "活跃租约 PENDING 与终态行不得重放")
+        } finally {
+            BotWebhookService.lifecycleState = previousState
+            BotWebhookService.runtime = previousRuntime
+            scope.cancel()
+        }
+    }
+
+    private fun insertRow(id: String, status: String, leaseOwner: String?, leaseUntil: Long) {
+        val now = System.currentTimeMillis()
+        transaction {
+            BotWebhookOutbox.insert {
+                it[BotWebhookOutbox.id] = id
+                it[botId] = "bot_replay"
+                it[url] = "https://example.com/hook"
+                it[tokenHash] = "tok"
+                it[body] = """{"event":"$id"}"""
+                it[ts] = 1L
+                it[attempts] = 0
+                it[BotWebhookOutbox.status] = status
+                it[BotWebhookOutbox.leaseOwner] = leaseOwner
+                it[BotWebhookOutbox.leaseUntil] = leaseUntil
+                it[createdAt] = now
+                it[updatedAt] = now
+            }
+        }
     }
 }

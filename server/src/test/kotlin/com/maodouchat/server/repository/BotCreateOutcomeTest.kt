@@ -24,6 +24,7 @@ import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.update
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
@@ -69,7 +70,7 @@ class BotCreateOutcomeTest {
         setupDb()
         val first = BotRepository.create("u1", "Test Bot", "test_bot", "description")
         assertIs<BotCreateResult.Success>(first)
-        val seeded = BotRepository.getMyCommands(first.bot.id).map { it.command }.toSet()
+        val seeded = runBlocking { BotRepository.getMyCommands(first.bot.id) }.map { it.command }.toSet()
         assertEquals(setOf("start", "help"), seeded)
 
         val duplicate = BotRepository.create("u1", "Test Bot", "TEST_BOT", "description")
@@ -126,7 +127,7 @@ class BotCreateOutcomeTest {
             }
         }
 
-        assertTrue(BotRepository.delete(botId, "u1"))
+        assertTrue(runBlocking { BotRepository.delete(botId, "u1") })
         transaction {
             assertTrue(ServiceMessageReactions.selectAll().where { ServiceMessageReactions.botUserId eq botId }.empty())
             assertTrue(StarMessages.selectAll().where { StarMessages.userId eq botId }.empty())
@@ -196,15 +197,17 @@ class BotCreateOutcomeTest {
         }
 
         assertTrue(BotRepository.setWebhookByToken(botId, "https://example.com/hook") == null)
-        assertTrue(BotRepository.setMyName(botId, "blocked-name") == null)
-        assertTrue(BotRepository.setMyDescription(botId, "blocked-description") == null)
+        assertTrue(runBlocking { BotRepository.setMyName(botId, "blocked-name") } == null)
+        assertTrue(runBlocking { BotRepository.setMyDescription(botId, "blocked-description") } == null)
         assertTrue(
-            BotRepository.setMyCommands(
-                botId,
-                listOf(BotCommandDef(command = "help", description = "help"))
-            ) == null
+            runBlocking {
+                BotRepository.setMyCommands(
+                    botId,
+                    listOf(BotCommandDef(command = "help", description = "help"))
+                )
+            } == null
         )
-        assertTrue(!BotRepository.clearMyCommands(botId))
+        assertTrue(!runBlocking { BotRepository.clearMyCommands(botId) })
 
         transaction {
             Users.update({ Users.id eq "u1" }) {
@@ -216,7 +219,7 @@ class BotCreateOutcomeTest {
         }
 
         assertTrue(BotRepository.setWebhookByToken(botId, "https://example.com/hook") == null)
-        assertTrue(BotRepository.setMyName(botId, "disabled-name") == null)
+        assertTrue(runBlocking { BotRepository.setMyName(botId, "disabled-name") } == null)
     }
 
     @Test
@@ -227,8 +230,8 @@ class BotCreateOutcomeTest {
         val botId = created.bot.id
         val commands = listOf(BotCommandDef(command = "help", description = "show help"))
 
-        assertTrue(BotRepository.setMyCommands(botId, commands) != null)
-        assertTrue(BotRepository.getMyCommands(botId).isNotEmpty())
+        assertTrue(runBlocking { BotRepository.setMyCommands(botId, commands) } != null)
+        assertTrue(runBlocking { BotRepository.getMyCommands(botId) }.isNotEmpty())
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
         transaction {
@@ -236,7 +239,7 @@ class BotCreateOutcomeTest {
                 it[Users.suspendedUntil] = suspendedUntil
             }
         }
-        assertTrue(BotRepository.getMyCommands(botId).isEmpty())
+        assertTrue(runBlocking { BotRepository.getMyCommands(botId) }.isEmpty())
 
         transaction {
             Users.update({ Users.id eq "u1" }) {
@@ -246,7 +249,7 @@ class BotCreateOutcomeTest {
                 it[BotApps.enabled] = false
             }
         }
-        assertTrue(BotRepository.getMyCommands(botId).isEmpty())
+        assertTrue(runBlocking { BotRepository.getMyCommands(botId) }.isEmpty())
     }
 
     @Test
@@ -268,7 +271,7 @@ class BotCreateOutcomeTest {
         }
 
         val serviceMessageRepo = ServiceMessageRepository()
-        assertTrue(serviceMessageRepo.insert("m1", "c1", botId, "hello", now))
+        assertTrue(runBlocking { serviceMessageRepo.insert("m1", "c1", botId, "hello", now) })
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
         transaction {
@@ -276,7 +279,7 @@ class BotCreateOutcomeTest {
                 it[Users.suspendedUntil] = suspendedUntil
             }
         }
-        assertFalse(serviceMessageRepo.insert("m2", "c1", botId, "blocked", now))
+        assertFalse(runBlocking { serviceMessageRepo.insert("m2", "c1", botId, "blocked", now) })
     }
 
     @Test
@@ -287,8 +290,8 @@ class BotCreateOutcomeTest {
         val botId = created.bot.id
 
         BotRepository.enqueueUpdate(botId, """{"event":"poll"}""")
-        assertEquals(1L, BotRepository.countPendingUpdates(botId))
-        assertEquals(1, BotRepository.getUpdates(botId).size)
+        assertEquals(1L, runBlocking { BotRepository.countPendingUpdates(botId) })
+        assertEquals(1, runBlocking { BotRepository.getUpdates(botId) }.size)
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
         transaction {
@@ -297,9 +300,9 @@ class BotCreateOutcomeTest {
             }
         }
 
-        assertEquals(0L, BotRepository.countPendingUpdates(botId))
-        assertTrue(BotRepository.getUpdates(botId).isEmpty())
-        assertEquals(0, BotRepository.deleteUpdates(botId, Long.MAX_VALUE))
+        assertEquals(0L, runBlocking { BotRepository.countPendingUpdates(botId) })
+        assertTrue(runBlocking { BotRepository.getUpdates(botId) }.isEmpty())
+        assertEquals(0, runBlocking { BotRepository.deleteUpdates(botId, Long.MAX_VALUE) })
 
         transaction {
             Users.update({ Users.id eq "u1" }) {
@@ -310,9 +313,9 @@ class BotCreateOutcomeTest {
             }
         }
 
-        assertEquals(0L, BotRepository.countPendingUpdates(botId))
-        assertTrue(BotRepository.getUpdates(botId).isEmpty())
-        assertEquals(0, BotRepository.deleteUpdates(botId, Long.MAX_VALUE))
+        assertEquals(0L, runBlocking { BotRepository.countPendingUpdates(botId) })
+        assertTrue(runBlocking { BotRepository.getUpdates(botId) }.isEmpty())
+        assertEquals(0, runBlocking { BotRepository.deleteUpdates(botId, Long.MAX_VALUE) })
     }
 
     @Test
@@ -342,60 +345,62 @@ class BotCreateOutcomeTest {
             }
         }
 
-        val poll = PollRepository.createPoll(
-            chatId = "g1",
-            creatorId = botId,
-            question = "Release scope?",
-            options = listOf("Android only", "Desktop later"),
-            multi = false,
-            anonymous = false,
-            closesAt = null,
-            requireBotDeliverable = true
-        )!!
-        assertTrue(
-            PollRepository.vote(
-                pollId = poll.id,
-                userId = botId,
-                optionIndexes = listOf(0),
-                requireBotDeliverable = true
-            ) != null
-        )
-
-        val suspendedUntil = System.currentTimeMillis() + 60_000
-        transaction {
-            Users.update({ Users.id eq "u1" }) {
-                it[Users.suspendedUntil] = suspendedUntil
-            }
-        }
-
-        assertFalse(BotRepository.isBotDeliverable(botId))
-        assertNull(
-            PollRepository.createPoll(
+        runBlocking {
+            val poll = PollRepository.createPoll(
                 chatId = "g1",
                 creatorId = botId,
-                question = "Blocked?",
-                options = listOf("Yes", "No"),
+                question = "Release scope?",
+                options = listOf("Android only", "Desktop later"),
                 multi = false,
                 anonymous = false,
                 closesAt = null,
                 requireBotDeliverable = true
+            )!!
+            assertTrue(
+                PollRepository.vote(
+                    pollId = poll.id,
+                    userId = botId,
+                    optionIndexes = listOf(0),
+                    requireBotDeliverable = true
+                ) != null
             )
-        )
-        assertNull(
-            PollRepository.vote(
-                pollId = poll.id,
-                userId = botId,
-                optionIndexes = listOf(1),
-                requireBotDeliverable = true
+
+            val suspendedUntil = System.currentTimeMillis() + 60_000
+            transaction {
+                Users.update({ Users.id eq "u1" }) {
+                    it[Users.suspendedUntil] = suspendedUntil
+                }
+            }
+
+            assertFalse(BotRepository.isBotDeliverable(botId))
+            assertNull(
+                PollRepository.createPoll(
+                    chatId = "g1",
+                    creatorId = botId,
+                    question = "Blocked?",
+                    options = listOf("Yes", "No"),
+                    multi = false,
+                    anonymous = false,
+                    closesAt = null,
+                    requireBotDeliverable = true
+                )
             )
-        )
-        assertNull(
-            PollRepository.closePoll(
-                pollId = poll.id,
-                userId = botId,
-                requireBotDeliverable = true
+            assertNull(
+                PollRepository.vote(
+                    pollId = poll.id,
+                    userId = botId,
+                    optionIndexes = listOf(1),
+                    requireBotDeliverable = true
+                )
             )
-        )
+            assertNull(
+                PollRepository.closePoll(
+                    pollId = poll.id,
+                    userId = botId,
+                    requireBotDeliverable = true
+                )
+            )
+        }
     }
 
     @Test
@@ -431,7 +436,7 @@ class BotCreateOutcomeTest {
         val repo = PinnedMessageRepository()
         assertEquals(
             PinResult.PINNED,
-            repo.toggle("g1", "m1", botId, actorIsManager = true, requireBotDeliverable = true).result
+            runBlocking { repo.toggle("g1", "m1", botId, actorIsManager = true, requireBotDeliverable = true) }.result
         )
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
@@ -443,11 +448,11 @@ class BotCreateOutcomeTest {
 
         assertEquals(
             PinResult.FORBIDDEN,
-            repo.toggle("g1", "m2", botId, actorIsManager = true, requireBotDeliverable = true).result
+            runBlocking { repo.toggle("g1", "m2", botId, actorIsManager = true, requireBotDeliverable = true) }.result
         )
         assertEquals(
             PinResult.FORBIDDEN,
-            repo.clearAll("g1", botId, actorIsManager = true, requireBotDeliverable = true).result
+            runBlocking { repo.clearAll("g1", botId, actorIsManager = true, requireBotDeliverable = true) }.result
         )
     }
 
@@ -581,17 +586,17 @@ class BotCreateOutcomeTest {
 
         val messageRepo = ServiceMessageRepository()
         val starMessageRepo = StarMessageRepository()
-        assertTrue(messageRepo.insert("m_ok", "c1", botId, "hello", now))
-        assertTrue(messageRepo.insert("m_blocked", "c1", botId, "hello", now))
+        assertTrue(runBlocking { messageRepo.insert("m_ok", "c1", botId, "hello", now) })
+        assertTrue(runBlocking { messageRepo.insert("m_blocked", "c1", botId, "hello", now) })
         transaction {
             insertV2Message("m_ok", "c1", botId, now)
             insertV2Message("m_blocked", "c1", botId, now)
         }
 
-        assertNotNull(messageRepo.editOwn("m_ok", botId, "caption", now + 1L))
-        assertNotNull(messageRepo.setReaction("m_ok", botId, "x"))
-        assertTrue(starMessageRepo.toggleStar(botId, "m_ok", requireBotDeliverable = true) == true)
-        assertNotNull(messageRepo.deleteOwn("m_ok", botId))
+        assertNotNull(runBlocking { messageRepo.editOwn("m_ok", botId, "caption", now + 1L) })
+        assertNotNull(runBlocking { messageRepo.setReaction("m_ok", botId, "x") })
+        assertTrue(runBlocking { starMessageRepo.toggleStar(botId, "m_ok", requireBotDeliverable = true) } == true)
+        assertNotNull(runBlocking { messageRepo.deleteOwn("m_ok", botId) })
 
         val suspendedUntil = System.currentTimeMillis() + 60_000
         transaction {
@@ -600,10 +605,10 @@ class BotCreateOutcomeTest {
             }
         }
 
-        assertNull(messageRepo.editOwn("m_blocked", botId, "blocked", now + 2L))
-        assertNull(messageRepo.setReaction("m_blocked", botId, "y"))
-        assertNull(starMessageRepo.toggleStar(botId, "m_blocked", requireBotDeliverable = true))
-        assertNull(messageRepo.deleteOwn("m_blocked", botId))
+        assertNull(runBlocking { messageRepo.editOwn("m_blocked", botId, "blocked", now + 2L) })
+        assertNull(runBlocking { messageRepo.setReaction("m_blocked", botId, "y") })
+        assertNull(runBlocking { starMessageRepo.toggleStar(botId, "m_blocked", requireBotDeliverable = true) })
+        assertNull(runBlocking { messageRepo.deleteOwn("m_blocked", botId) })
     }
 
     @Test
@@ -613,7 +618,7 @@ class BotCreateOutcomeTest {
         assertIs<BotCreateResult.Success>(created)
         val botId = created.bot.id
 
-        BotRepository.logCommand(botId, null, null, "test")
+        runBlocking { BotRepository.logCommand(botId, null, null, "test") }
         transaction {
             assertEquals(1L, BotCommandLogs.selectAll().where { BotCommandLogs.botId eq botId }.count())
         }
@@ -624,7 +629,7 @@ class BotCreateOutcomeTest {
                 it[Users.suspendedUntil] = suspendedUntil
             }
         }
-        BotRepository.logCommand(botId, null, null, "blocked")
+        runBlocking { BotRepository.logCommand(botId, null, null, "blocked") }
         transaction {
             assertEquals(1L, BotCommandLogs.selectAll().where { BotCommandLogs.botId eq botId }.count())
         }
@@ -637,7 +642,7 @@ class BotCreateOutcomeTest {
                 it[BotApps.enabled] = false
             }
         }
-        BotRepository.logCommand(botId, null, null, "disabled")
+        runBlocking { BotRepository.logCommand(botId, null, null, "disabled") }
         transaction {
             assertEquals(1L, BotCommandLogs.selectAll().where { BotCommandLogs.botId eq botId }.count())
         }
@@ -692,7 +697,7 @@ class BotCreateOutcomeTest {
         assertEquals(1, delivered.size)
         assertEquals(botId, delivered.first().first)
         assertTrue(delivered.first().second.contains("\"command\":\"help\""))
-        val updates = BotRepository.getUpdates(botId)
+        val updates = runBlocking { BotRepository.getUpdates(botId) }
         assertEquals(1, updates.size)
         assertTrue(updates.first().second.contains("user_command"))
         assertFalse(updates.first().second.contains("ciphertext"))

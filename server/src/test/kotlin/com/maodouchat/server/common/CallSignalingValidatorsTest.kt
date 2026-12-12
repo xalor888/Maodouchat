@@ -1,6 +1,7 @@
 package com.maodouchat.server.common
 
 import com.maodouchat.server.repository.ConversationQueryRepository
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -16,7 +17,7 @@ class CallSignalingValidatorsTest {
         callId: String = "call-1",
         from: String = "u1",
         to: String = "u2",
-    ) = CallSignalingValidators.isValidGroupSignalMetadata(
+    ) = runBlocking { CallSignalingValidators.isValidGroupSignalMetadata(
         groupId = groupId,
         groupMemberIds = members,
         groupInvite = invite,
@@ -24,7 +25,7 @@ class CallSignalingValidatorsTest {
         fromUserId = from,
         toUserId = to,
         conversationQueryRepository = unusedRepo,
-    )
+    ) }
 
     // ---- isValidSignalPayload：线上形状的小写 type ----
 

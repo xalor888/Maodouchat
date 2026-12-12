@@ -9,6 +9,7 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -26,7 +27,7 @@ class ReportWorkflowDispositionTest {
     }
 
     @Test
-    fun `actionTaken is committed only after business action succeeds`() {
+    fun `actionTaken is committed only after business action succeeds`() = runBlocking {
         setupDatabase()
         val repository = ReportWorkflow()
 

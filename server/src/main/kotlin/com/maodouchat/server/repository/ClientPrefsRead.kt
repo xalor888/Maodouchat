@@ -1,12 +1,13 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.ClientPrefs
 import com.maodouchat.server.model.ClientPrefsDto
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
 
 /** 客户端偏好读取（云同步查询入口）。 */
-fun ClientPrefsRepository.get(userId: String): ClientPrefsDto = transaction {
+suspend fun ClientPrefsRepository.get(userId: String): ClientPrefsDto = serverTransaction {
     ClientPrefs.selectAll()
         .where { ClientPrefs.userId eq userId }
         .singleOrNull()

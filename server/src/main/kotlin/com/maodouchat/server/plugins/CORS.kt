@@ -49,6 +49,9 @@ fun Application.configureCORS() {
         allowHeader(HttpHeaders.ContentType)
         allowHeader(HttpHeaders.Authorization)
         allowHeader("X-Requested-With")
+        // 请求级 trace：允许浏览器端回传并读取 X-Request-Id（同源头本来就能读，跨域白名单也放行）。
+        allowHeader(REQUEST_ID_HEADER)
+        exposeHeader(REQUEST_ID_HEADER)
         // 仅在配置了明确白名单主机(生产)时启用凭据;
         // 开发模式的 anyHost() 绝不开启 allowCredentials,避免 anyHost + 凭证导致的跨域凭据泄露。
         // 服务端当前不通过 Cookie 下发任何凭据(鉴权走 Authorization 头),无凭据需求时可保持关闭。

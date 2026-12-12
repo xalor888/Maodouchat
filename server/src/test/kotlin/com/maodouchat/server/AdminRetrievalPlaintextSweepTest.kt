@@ -58,6 +58,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
@@ -248,15 +249,17 @@ class AdminRetrievalPlaintextSweepTest {
                 }
             }
         }
-        val published = ServiceMessageRepository().publish(
-            id = "svc-sweep-1",
-            chatId = "sweep-group",
-            botUserId = "bot_sweep",
-            content = marker,
-            timestamp = 3_000L,
-            type = "TEXT",
-            recipientUserIds = setOf("sweep_a", "sweep_b"),
-        )
+        val published = runBlocking {
+            ServiceMessageRepository().publish(
+                id = "svc-sweep-1",
+                chatId = "sweep-group",
+                botUserId = "bot_sweep",
+                content = marker,
+                timestamp = 3_000L,
+                type = "TEXT",
+                recipientUserIds = setOf("sweep_a", "sweep_b"),
+            )
+        }
         return published is Published
     }
 

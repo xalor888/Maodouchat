@@ -12,9 +12,9 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun ModerationRuleRepository.evaluate(userId: String, source: String, content: String, referenceId: String? = null): Evaluation {
+suspend fun ModerationRuleRepository.evaluate(userId: String, source: String, content: String, referenceId: String? = null): Evaluation {
     val normalizedSource = source.trim().uppercase()
     val now = System.currentTimeMillis()
     // RE2/J is linear-time, but bounding user input also caps allocation and overall rule-evaluation work.
@@ -22,7 +22,7 @@ fun ModerationRuleRepository.evaluate(userId: String, source: String, content: S
 
     // Only database reads/counts happen here. User-controlled regex compilation and matching must not
     // hold a JDBC connection or transaction open.
-    val rules = transaction {
+    val rules = serverTransaction {
         val previousCleanup = ModerationRuleRepository.lastCleanupAt.get()
         if (now - previousCleanup >= ModerationRuleRepository.CLEANUP_INTERVAL_MS && ModerationRuleRepository.lastCleanupAt.compareAndSet(previousCleanup, now)) {
             RiskEvents.deleteWhere { RiskEvents.createdAt less now - ModerationRuleRepository.EVENT_RETENTION_MS }
@@ -90,7 +90,7 @@ fun ModerationRuleRepository.evaluate(userId: String, source: String, content: S
     }
 
     val insertedIds = mutableListOf<String>()
-    transaction {
+    serverTransaction {
         pendingEvents.forEach { event ->
             val id = "risk_${UUID.randomUUID()}"
             insertedIds += id

@@ -1,6 +1,5 @@
 package com.maodouchat.server.plugins
 
-import com.maodouchat.server.auth.JwtConfig
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isIpBlocked
@@ -78,12 +77,11 @@ fun Application.configureRateLimit() {
             return@intercept
         }
         val userId = authenticatedUserId(call)
-        val (decision, budgetKey) = if (userId != null) {
-            userLimiter.tryAcquire("user:$userId") to "user:$userId"
-        } else {
-            ipLimiter.tryAcquire(clientIp) to "ip:$clientIp"
-        }
+        // 用户桶只装用户 ID、IP 桶只装 IP，键不需要再拼前缀；省掉每请求一次字符串拼接与
+        // 一个 Pair 分配（预算键只在真的要打日志/回 429 时才拼）。
+        val decision = if (userId != null) userLimiter.tryAcquire(userId) else ipLimiter.tryAcquire(clientIp)
         if (!decision.allowed) {
+            val budgetKey = if (userId != null) "user:$userId" else "ip:$clientIp"
             logThrottled(
                 logger,
                 "$budgetKey|$path",
@@ -115,9 +113,12 @@ private fun authenticatedUserId(call: ApplicationCall): String? {
     call.authentication.principal<JWTPrincipal>()
         ?.payload?.subject?.takeIf { it.isNotBlank() }
         ?.let { return it }
-    return call.request.headers[HttpHeaders.Authorization]
+    // 验签结果挂在 call 上：路由的 authenticate 插件随后直接复用，整个请求只做一次 HMAC。
+    val rawHeader = call.authorizationHeaderOrNull() ?: return null
+    return rawHeader
         .bearerTokenOrNull()
-        ?.let { JwtConfig.getUserIdFromToken(it) }
+        ?.let { call.verifyAccessTokenOnce(rawHeader, it) }
+        ?.subject
         ?.takeIf { it.isNotBlank() }
 }
 

@@ -5,9 +5,9 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.Users
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun AdminExportRepository.users(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.users(limit: Int): List<List<Any?>> = serverTransaction {
     Users.selectAll()
         .orderBy(Users.lastSeen to SortOrder.DESC)
         .limit(limit)
@@ -26,7 +26,7 @@ fun AdminExportRepository.users(limit: Int): List<List<Any?>> = transaction {
 }
 
 /** 身份可发现性元数据 only — no secrets / bodies；邮箱只给前 3 位 + `***`。 */
-fun AdminExportRepository.identityUsers(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.identityUsers(limit: Int): List<List<Any?>> = serverTransaction {
     Users.selectAll()
         .limit(limit)
         .map { row ->
@@ -41,7 +41,7 @@ fun AdminExportRepository.identityUsers(limit: Int): List<List<Any?>> = transact
 }
 
 /** 只有 TOTP 状态 — no secrets / E2EE bodies。 */
-fun AdminExportRepository.totpUsers(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.totpUsers(limit: Int): List<List<Any?>> = serverTransaction {
     Users.selectAll()
         .where { Users.totpEnabled eq true }
         .limit(limit)
