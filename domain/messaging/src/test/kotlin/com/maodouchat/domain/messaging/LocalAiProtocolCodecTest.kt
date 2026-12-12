@@ -360,17 +360,20 @@ class LocalAiProtocolCodecTest {
             null, stream = false
         )
         val messages = flushed.getJSONArray("messages")
-        assertEquals(3, messages.length())
+        // 2026-12-07：Anthropic 要求 user/assistant 严格交替，tool_result 轮之后
+        // 紧跟的 user 文本会并入同一轮（块数组：tool_result + text），不再另起一轮。
+        assertEquals(2, messages.length())
         assertEquals("assistant", messages.getJSONObject(0).getString("role"))
         val toolUse = messages.getJSONObject(0).getJSONArray("content").getJSONObject(0)
         assertEquals("tool_use", toolUse.getString("type"))
         assertEquals("c1", toolUse.getString("id"))
         assertEquals("user", messages.getJSONObject(1).getString("role"))
-        val toolResult = messages.getJSONObject(1).getJSONArray("content").getJSONObject(0)
+        val merged = messages.getJSONObject(1).getJSONArray("content")
+        val toolResult = merged.getJSONObject(0)
         assertEquals("tool_result", toolResult.getString("type"))
         assertEquals("c1", toolResult.getString("tool_use_id"))
         assertEquals("res", toolResult.getString("content"))
-        assertEquals("hi", messages.getJSONObject(2).getString("content"))
+        assertEquals("hi", merged.getJSONObject(1).getString("text"))
     }
 
     @Test
