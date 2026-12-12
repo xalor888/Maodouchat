@@ -1847,6 +1847,10 @@
     <string name="agent_approve">批准</string>
     <string name="agent_input_hint">问本机助手…</string>
     <string name="ai_status_thinking">正在思考…</string>
+    <string name="agent_usage_tokens">本轮 ≈%1$s tokens</string>
+    <plurals name="agent_usage_omitted">
+        <item quantity="other">省略 %1$d 条较早消息</item>
+    </plurals>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
     <string name="ai_copied">已复制到剪贴板</string>

@@ -22,12 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.domain.messaging.AiTokenBudgetPolicy
+import com.maodouchat.domain.messaging.AiUsageMeter
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -44,6 +49,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
+    val usage by AiUsageMeter.state.collectAsState()
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -78,11 +84,35 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                         modifier = Modifier.semantics { heading() }
                     )
                     Text(
-                        stringResource(
-                            if (running) R.string.ai_status_thinking else R.string.ai_status_online
-                        ),
+                        text = if (running) {
+                            stringResource(R.string.ai_status_thinking)
+                        } else if (usage.totalTokens > 0) {
+                            buildString {
+                                append(stringResource(R.string.ai_status_online))
+                                append(" · ")
+                                append(
+                                    stringResource(
+                                        R.string.agent_usage_tokens,
+                                        AiTokenBudgetPolicy.compactTokens(usage.totalTokens)
+                                    )
+                                )
+                                if (usage.omittedMessages > 0) {
+                                    append(" · ")
+                                    append(
+                                        pluralStringResource(
+                                            R.plurals.agent_usage_omitted,
+                                            usage.omittedMessages,
+                                            usage.omittedMessages
+                                        )
+                                    )
+                                }
+                            }
+                        } else {
+                            stringResource(R.string.ai_status_online)
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (running) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary
+                        color = if (running) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary,
+                        maxLines = 1
                     )
                 }
             }

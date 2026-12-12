@@ -26,18 +26,23 @@ object OpenAiCompatChatClient {
         httpClient: OkHttpClient
     ): LocalAiCompletion = withContext(Dispatchers.IO) {
         val stream = AgentChatStreamPolicy.shouldStream(provider.stream, onDelta != null, tools)
+        // 单次请求的 prompt 预算：超了从最旧的历史开始裁，不把整段历史原样发出去。
+        val budgeted = AiTokenBudgetPolicy.trim(messages)
         val (url, body) = when (provider.protocol) {
             LocalAiProtocol.OPENAI_CHAT_COMPLETIONS ->
-                provider.resolvedChatCompletionsUrl() to LocalAiProtocolCodec.chatCompletionsBody(provider, messages, tools, stream)
+                provider.resolvedChatCompletionsUrl() to LocalAiProtocolCodec.chatCompletionsBody(provider, budgeted.messages, tools, stream)
             LocalAiProtocol.OPENAI_RESPONSES ->
-                provider.resolvedResponsesUrl() to LocalAiProtocolCodec.responsesBody(provider, messages, tools, stream)
+                provider.resolvedResponsesUrl() to LocalAiProtocolCodec.responsesBody(provider, budgeted.messages, tools, stream)
             LocalAiProtocol.ANTHROPIC_MESSAGES ->
-                provider.resolvedAnthropicUrl() to LocalAiProtocolCodec.anthropicBody(provider, messages, tools, stream)
+                provider.resolvedAnthropicUrl() to LocalAiProtocolCodec.anthropicBody(provider, budgeted.messages, tools, stream)
         }
+        val bodyText = body.toString()
+        // 用量按真正发出去的请求体估算（含 system、工具目录与 JSON 包装），不是只算消息正文。
+        AiUsageMeter.onRequest(AiTokenBudgetPolicy.estimateTokens(bodyText), budgeted.omittedMessages)
         val requestBuilder = Request.Builder()
             .url(url)
             .addHeader("Content-Type", "application/json")
-            .post(body.toString().toRequestBody(OpenAiCompatHttp.jsonMedia))
+            .post(bodyText.toRequestBody(OpenAiCompatHttp.jsonMedia))
         OpenAiCompatHttp.applyAuth(requestBuilder, provider)
         try {
             OpenAiCompatHttp.clientFor(provider, httpClient).newCall(requestBuilder.build()).execute().use { response ->
@@ -48,21 +53,37 @@ object OpenAiCompatChatClient {
                         AgentModelErrorPolicy.formatHttpError("模型接口", response.code, payload, response.message)
                     )
                 }
-                if (stream) {
-                    val deltaSink = onDelta ?: return@withContext parseByProtocol(provider.protocol, payload)
-                    val streamed = LocalAiProtocolCodec.parseSseChat(payload, deltaSink)
-                    if (streamed is LocalAiCompletion.Error) {
-                        return@withContext parseByProtocol(provider.protocol, payload)
+                val result = if (stream) {
+                    val deltaSink = onDelta
+                    if (deltaSink == null) {
+                        parseByProtocol(provider.protocol, payload)
+                    } else {
+                        val streamed = LocalAiProtocolCodec.parseSseChat(payload, deltaSink)
+                        if (streamed is LocalAiCompletion.Error) {
+                            parseByProtocol(provider.protocol, payload)
+                        } else {
+                            streamed
+                        }
                     }
-                    return@withContext streamed
+                } else {
+                    parseByProtocol(provider.protocol, payload)
                 }
-                parseByProtocol(provider.protocol, payload)
+                AiUsageMeter.onResponse(completionTokens(result))
+                result
             }
         } catch (cancel: kotlinx.coroutines.CancellationException) {
             throw cancel
         } catch (error: Exception) {
             LocalAiCompletion.Error(error.message ?: error.javaClass.simpleName)
         }
+    }
+
+    private fun completionTokens(result: LocalAiCompletion): Int = when (result) {
+        is LocalAiCompletion.Text -> AiTokenBudgetPolicy.estimateTokens(result.content)
+        is LocalAiCompletion.Tools -> AiTokenBudgetPolicy.estimateTokens(
+            result.content + result.calls.joinToString("") { it.argumentsJson }
+        )
+        is LocalAiCompletion.Error -> 0
     }
 
     internal fun parseByProtocol(protocol: LocalAiProtocol, payload: String): LocalAiCompletion = when (protocol) {
