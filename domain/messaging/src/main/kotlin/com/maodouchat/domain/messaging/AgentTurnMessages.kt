@@ -22,8 +22,11 @@ object AgentTurnMessages {
             role = "system",
             content = agentSystemPrompt(now, styleHint)
         )
-        working += history.takeLast(provider.clampedHistoryLimit())
-            .filter { it.role != "system" }
+        // 先按原窗口截断，再清掉不成对的 tool 回执：截断可能正好落在 assistant(tool_calls)
+        // 与 tool 之间，所以清理必须发生在取窗口之后。
+        working += AgentTurnMessagePolicy.sanitizeHistory(
+            history.takeLast(provider.clampedHistoryLimit()).filter { it.role != "system" }
+        )
         working += AgentChatMessage(role = "user", content = userText.take(4_000))
         return working
     }

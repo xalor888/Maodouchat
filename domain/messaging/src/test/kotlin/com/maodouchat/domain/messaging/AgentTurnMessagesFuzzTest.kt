@@ -73,12 +73,45 @@ private fun baseOracle225(
     nowLabel: String
 ): List<AgentChatMessage> {
     val limit = coerceIn225(provider.historyMessageLimit, 4, 200)
-    val kept = takeLast225(history, limit).filter { it.role != "system" }
+    val kept = sanitizeOracle225(
+        takeLast225(history, limit).filter { it.role != "system" }
+    )
     val out = mutableListOf(
         AgentChatMessage(role = "system", content = systemPrompt225(nowLabel, styleHint))
     )
     out += kept
     out += AgentChatMessage(role = "user", content = take225(userText, 4000))
+    return out
+}
+
+// 与生产同语义：只保留成对的 assistant(tool_calls) 与 tool 结果。
+private fun sanitizeOracle225(history: List<AgentChatMessage>): List<AgentChatMessage> {
+    val out = mutableListOf<AgentChatMessage>()
+    var i = 0
+    while (i < history.size) {
+        val message = history[i]
+        if (message.role == "assistant" && message.toolCalls.isNotEmpty()) {
+            var j = i + 1
+            val results = mutableListOf<AgentChatMessage>()
+            while (j < history.size && history[j].role == "tool") {
+                results += history[j]
+                j++
+            }
+            val answered = results.mapNotNull { it.toolCallId }.toSet()
+            if (message.toolCalls.all { it.id in answered }) {
+                out += message
+                out += results
+            }
+            i = j
+            continue
+        }
+        if (message.role == "tool") {
+            i++
+            continue
+        }
+        out += message
+        i++
+    }
     return out
 }
 
