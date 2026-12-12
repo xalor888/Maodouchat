@@ -10,6 +10,10 @@ application {
     mainClass.set("com.maodouchat.server.ApplicationKt")
 }
 
+kotlin {
+    jvmToolchain(21)
+}
+
 repositories {
     mavenCentral()
 }
