@@ -81,6 +81,25 @@ class AgentSessionCodecTest {
     }
 
     @Test
+    fun `session round trip keeps updatedAt`() {
+        val session = AgentSession(
+            id = "s1",
+            title = "t",
+            createdAt = 100L,
+            updatedAt = 900L,
+            messages = listOf(AgentChatMessage(role = "user", content = "hi"))
+        )
+        val decoded = AgentSessionCodec.parseSessions(AgentSessionCodec.encodeSessions(listOf(session)))
+        assertEquals(900L, decoded.single().updatedAt)
+    }
+
+    @Test
+    fun `missing updatedAt falls back to createdAt`() {
+        val raw = """[{"id":"s1","title":"t","createdAt":5,"messages":[]}]"""
+        assertEquals(5L, AgentSessionCodec.parseSessions(raw).single().updatedAt)
+    }
+
+    @Test
     fun `retain recent keeps last 12 sessions`() {
         val sessions = (1..15).map { AgentSession(id = "s$it", title = "t$it", createdAt = it.toLong(), messages = emptyList()) }
         val kept = AgentSessionCodec.retainRecent(sessions)

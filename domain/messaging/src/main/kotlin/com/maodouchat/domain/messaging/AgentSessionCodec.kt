@@ -40,7 +40,8 @@ object AgentSessionCodec {
                         id = id,
                         title = o.optString("title").ifBlank { AgentSessionTitlePolicy.DEFAULT_TITLE },
                         createdAt = o.optLong("createdAt"),
-                        messages = messages
+                        messages = messages,
+                        updatedAt = o.optLong("updatedAt").takeIf { it > 0 } ?: o.optLong("createdAt")
                     )
                 )
             }
@@ -65,6 +66,7 @@ object AgentSessionCodec {
                     .put("id", s.id)
                     .put("title", s.title)
                     .put("createdAt", s.createdAt)
+                    .put("updatedAt", s.updatedAt)
                     .put("messages", msgs)
             )
         }

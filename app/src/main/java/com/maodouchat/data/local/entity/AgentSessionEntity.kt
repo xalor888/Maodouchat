@@ -28,9 +28,18 @@ data class AgentSessionEntity(
     val createdAt: Long,
     val messagesJson: String,
     val sortOrder: Int,
+    /** 最近一次消息变化时间；会话列表按它倒序。v43 之前没有该列，迁移时回落 createdAt。 */
+    val updatedAt: Long = createdAt,
+    /** 用户手动重命名后的标题；自动标题仍写 title，列空时表示没重命名过。 */
+    val titleOverride: String = "",
 )
 
-fun AgentSession.toEntity(ownerUserId: String, sortOrder: Int): AgentSessionEntity =
+fun AgentSession.toEntity(
+    ownerUserId: String,
+    sortOrder: Int,
+    titleOverride: String = "",
+    activityAt: Long = updatedAt,
+): AgentSessionEntity =
     AgentSessionEntity(
         ownerUserId = ownerUserId,
         id = id,
@@ -38,13 +47,16 @@ fun AgentSession.toEntity(ownerUserId: String, sortOrder: Int): AgentSessionEnti
         createdAt = createdAt,
         messagesJson = encodeAgentMessages(messages),
         sortOrder = sortOrder,
+        updatedAt = activityAt,
+        titleOverride = titleOverride,
     )
 
 fun AgentSessionEntity.toModel(): AgentSession? = runCatching {
     val sessionJson = JSONObject()
         .put("id", id)
-        .put("title", title)
+        .put("title", titleOverride.ifBlank { title })
         .put("createdAt", createdAt)
+        .put("updatedAt", updatedAt.takeIf { it > 0 } ?: createdAt)
         .put("messages", JSONArray(messagesJson))
     AgentSessionCodec.parseSessions("[$sessionJson]").singleOrNull()
 }.getOrNull()

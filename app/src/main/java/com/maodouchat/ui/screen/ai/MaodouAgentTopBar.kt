@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,7 +42,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
+internal fun AgentTopBar(running: Boolean, onBack: () -> Unit, onOpenSessions: () -> Unit) {
     val context = LocalContext.current
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
     TopAppBar(
@@ -97,6 +98,16 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
             }
         },
         actions = {
+            IconButton(
+                onClick = onOpenSessions,
+                modifier = Modifier.linearPressEffect()
+            ) {
+                Icon(
+                    Icons.Outlined.History,
+                    contentDescription = stringResource(R.string.ai_session_list_open),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             IconButton(
                 onClick = {
                     MaodouAgentService.newSession(context)

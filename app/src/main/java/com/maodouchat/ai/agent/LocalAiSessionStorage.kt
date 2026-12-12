@@ -2,10 +2,10 @@ package com.maodouchat.ai.agent
 
 import android.content.Context
 import androidx.core.content.edit
-import com.maodouchat.data.local.entity.toEntity
 import com.maodouchat.data.local.entity.toModel
 import com.maodouchat.domain.messaging.AgentSession
 import com.maodouchat.domain.messaging.AgentSessionCodec
+import com.maodouchat.domain.messaging.AgentSessionTitlePolicy
 
 // 会话簇：最近会话列表的读写与 JSON 编解码。
 // 后端已由加密 prefs JSON 迁入 Room `agent_sessions` 表（v41）：读写经
@@ -37,6 +37,32 @@ internal object LocalAiSessionStorage {
         }
     }
 
+    fun renameSession(context: Context, id: String, title: String): Boolean {
+        val trimmed = title.trim().take(AgentSessionTitlePolicy.MAX_CUSTOM_TITLE_CHARS)
+        if (trimmed.isEmpty()) return false
+        val ownerUserId = LocalAiRoomAccess.ownerUserId(context)
+        if (ownerUserId.isBlank()) return false
+        LocalAiRoomAccess.migrateIfNeeded(context, ownerUserId)
+        return runCatching {
+            LocalAiRoomAccess.onDb {
+                LocalAiRoomAccess.database(context).agentSessionDao()
+                    .updateTitleOverrideBlocking(ownerUserId, id, trimmed) > 0
+            }
+        }.getOrDefault(false)
+    }
+
+    fun deleteSession(context: Context, id: String): Boolean {
+        val ownerUserId = LocalAiRoomAccess.ownerUserId(context)
+        if (ownerUserId.isBlank()) return false
+        LocalAiRoomAccess.migrateIfNeeded(context, ownerUserId)
+        return runCatching {
+            LocalAiRoomAccess.onDb {
+                LocalAiRoomAccess.database(context).agentSessionDao()
+                    .deleteSessionBlocking(ownerUserId, id) > 0
+            }
+        }.getOrDefault(false)
+    }
+
     internal fun parseSessions(raw: String): List<AgentSession> =
         AgentSessionCodec.parseSessions(raw)
 
@@ -46,8 +72,14 @@ internal object LocalAiSessionStorage {
     private fun writeSessions(context: Context, ownerUserId: String, sessions: List<AgentSession>): Boolean =
         runCatching {
             LocalAiRoomAccess.onDb {
-                LocalAiRoomAccess.database(context).agentSessionDao()
-                    .replaceAllBlocking(ownerUserId, sessions.mapIndexed { index, s -> s.toEntity(ownerUserId, index) })
+                val dao = LocalAiRoomAccess.database(context).agentSessionDao()
+                val rows = AgentSessionRows.build(
+                    existing = dao.sessionsForOwnerBlocking(ownerUserId),
+                    sessions = sessions,
+                    ownerUserId = ownerUserId,
+                    now = System.currentTimeMillis()
+                )
+                dao.replaceAllBlocking(ownerUserId, rows)
             }
             LocalAiStorePrefs.prefs(context)?.edit {
                 remove(LocalAiStorePrefs.scoped(context, LocalAiStorePrefs.KEY_SESSIONS))
