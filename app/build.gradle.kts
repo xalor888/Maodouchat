@@ -256,7 +256,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    sizeGuardRuntime(kotlin("stdlib"))
+    sizeGuardRuntime("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
 }
 
 tasks.register<JavaExec>("verifyReleaseSize") {
