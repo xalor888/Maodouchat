@@ -12,8 +12,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.ai.agent.MaodouAgentSessionDeletion
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -44,6 +52,11 @@ import com.maodouchat.ui.theme.MaodouDesign
 internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
+    val sessionDeletedMessage = stringResource(R.string.ai_session_deleted)
+    val sessionDeleteBusyMessage = stringResource(R.string.ai_session_delete_busy)
+    var menuOpen by remember { mutableStateOf(false) }
+    var showAudit by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -110,6 +123,34 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.linearPressEffect()
+                ) {
+                    Icon(
+                        Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(R.string.agent_more_actions),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_audit_title)) },
+                        onClick = {
+                            menuOpen = false
+                            showAudit = true
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_session_delete)) },
+                        onClick = {
+                            menuOpen = false
+                            showDelete = true
+                        }
+                    )
+                }
+            }
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
@@ -117,4 +158,23 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
     )
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+    if (showAudit) {
+        AgentToolAuditDialog(onDismiss = { showAudit = false })
+    }
+    if (showDelete) {
+        AgentDeleteSessionDialog(
+            onDismiss = { showDelete = false },
+            onConfirm = {
+                showDelete = false
+                val id = MaodouAgentService.currentSessionId.value
+                val deleted = id != null && MaodouAgentSessionDeletion.deleteSession(context, id)
+                Toast.makeText(
+                    context,
+                    if (deleted) sessionDeletedMessage else sessionDeleteBusyMessage,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
+    }
 }

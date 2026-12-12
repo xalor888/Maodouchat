@@ -50,7 +50,7 @@ class DatabaseMigrationsChainTest {
     }
 
     private companion object {
-        // 与 AppDatabase.version 同步（当前 42：messages.metaJson）。
-        const val EXPECTED_LATEST_VERSION = 42
+        // 与 AppDatabase.version 同步（当前 44：agent_tool_audit.sessionId）。
+        const val EXPECTED_LATEST_VERSION = 44
     }
 }

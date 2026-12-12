@@ -183,13 +183,19 @@ class AgentToolPolicyTest {
 
     @Test
     fun `unpreviewed tools fall back to raw name and json`() {
-        // 有执行分支但无预览分支的工具（读工具与 update_group_announcement）走统一回退。
+        // 没有预览分支的工具（读工具）走统一回退。
         val chats = """{"query":"hi"}"""
         assertEquals("list_chats $chats", AgentToolHost.preview("list_chats", chats))
-        val announcement = """{"chatId":"c1","announcement":"hello"}"""
+    }
+
+    @Test
+    fun `group announcement preview shows chat and text`() {
         assertEquals(
-            "update_group_announcement $announcement",
-            AgentToolHost.preview("update_group_announcement", announcement)
+            "改群公告 c1：hello",
+            AgentToolHost.preview(
+                "update_group_announcement",
+                """{"chatId":"c1","announcement":"hello"}"""
+            )
         )
     }
 

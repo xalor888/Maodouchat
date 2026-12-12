@@ -741,6 +741,53 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate43To44AddsAuditSessionIdAndPreservesRows() {
+        helper.createDatabase(AUDIT_SESSION_TEST_DB, 43).apply {
+            execSQL(
+                "INSERT INTO agent_tool_audit (ownerUserId, toolName, chatId, resultCount, createdAt) " +
+                    "VALUES ('u1', 'get_chat', 'c-1', 2, 10)"
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            AUDIT_SESSION_TEST_DB,
+            44,
+            true,
+            DatabaseMigrationsV43.MIGRATION_43_44
+        )
+        try {
+            database.query("PRAGMA table_info(agent_tool_audit)").use { cursor ->
+                val columns = buildMap {
+                    while (cursor.moveToNext()) {
+                        put(
+                            cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                            cursor.getString(cursor.getColumnIndexOrThrow("type")),
+                        )
+                    }
+                }
+                assertEquals("TEXT", columns["sessionId"])
+            }
+            database.query("SELECT chatId, resultCount, sessionId FROM agent_tool_audit").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("c-1", cursor.getString(0))
+                assertEquals(2, cursor.getInt(1))
+                assertTrue(cursor.isNull(2))
+            }
+            database.execSQL(
+                "INSERT INTO agent_tool_audit (ownerUserId, toolName, chatId, sessionId, resultCount, createdAt) " +
+                    "VALUES ('u1', 'get_chat_history', 'c-1', 's1', 3, 11)"
+            )
+            database.query("SELECT sessionId FROM agent_tool_audit WHERE toolName = 'get_chat_history'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("s1", cursor.getString(0))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     /** PRAGMA table_info 逐列核对：列名、声明类型、NOT NULL、复合主键位置。 */
     private fun assertTableColumns(
         db: androidx.sqlite.db.SupportSQLiteDatabase,
@@ -805,5 +852,6 @@ class AppDatabaseMigrationTest {
         const val NEW_TABLES_TEST_DB = "migration-36-40-business-tables"
         const val LOCAL_AI_TEST_DB = "migration-40-41-local-ai"
         const val META_JSON_TEST_DB = "migration-41-42-meta-json"
+        const val AUDIT_SESSION_TEST_DB = "migration-43-44-audit-session"
     }
 }
