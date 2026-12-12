@@ -1850,6 +1850,17 @@
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
     <string name="ai_copied">已复制到剪贴板</string>
+    <string name="ai_more_actions">更多操作</string>
+    <string name="ai_export_conversation">导出会话</string>
+    <string name="ai_export_chooser">导出会话</string>
+    <string name="ai_export_user_label">我</string>
+    <string name="ai_export_assistant_label">助手</string>
+    <string name="ai_export_empty">没有可导出的消息</string>
+    <string name="ai_clear_history">清空会话</string>
+    <string name="ai_clear_history_title">清空这个会话？</string>
+    <string name="ai_clear_history_body">删除本机保存的全部消息，会话本身保留。</string>
+    <string name="ai_clear_history_done">已清空会话</string>
+    <string name="ai_clear_history_busy">正在生成回复，稍后再清空</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
     <string name="ai_tool_running">工具执行：%1$s（%2$s）</string>
     <string name="ai_tool_internal">内部指令</string>

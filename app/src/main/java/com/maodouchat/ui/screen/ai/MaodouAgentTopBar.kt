@@ -12,7 +12,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -22,6 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,9 +48,16 @@ import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
+internal fun AgentTopBar(
+    running: Boolean,
+    onBack: () -> Unit,
+    canClearHistory: Boolean = false,
+    onClearHistory: () -> Unit = {},
+    onExport: () -> Unit = {}
+) {
     val context = LocalContext.current
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
+    var menuOpen by remember { mutableStateOf(false) }
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -109,6 +123,40 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit) {
                     contentDescription = stringResource(R.string.agent_new_session),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.linearPressEffect()
+                ) {
+                    Icon(
+                        Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(R.string.ai_more_actions),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_export_conversation)) },
+                        onClick = {
+                            menuOpen = false
+                            onExport()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(R.string.ai_clear_history),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        enabled = canClearHistory,
+                        onClick = {
+                            menuOpen = false
+                            onClearHistory()
+                        }
+                    )
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
