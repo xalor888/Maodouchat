@@ -22,6 +22,8 @@ internal fun AgentErrorPresentationPolicy.Kind.messageRes(): Int = when (this) {
     AgentErrorPresentationPolicy.Kind.DISABLED -> R.string.agent_error_disabled
     AgentErrorPresentationPolicy.Kind.PROVIDER_MISSING -> R.string.agent_error_provider_missing
     AgentErrorPresentationPolicy.Kind.AUTH -> R.string.agent_error_auth
+    AgentErrorPresentationPolicy.Kind.CONTENT_TOO_LONG -> R.string.agent_error_content_too_long
+    AgentErrorPresentationPolicy.Kind.QUOTA -> R.string.agent_error_quota
     AgentErrorPresentationPolicy.Kind.RATE_LIMITED -> R.string.agent_error_rate_limited
     AgentErrorPresentationPolicy.Kind.TIMEOUT -> R.string.agent_error_timeout
     AgentErrorPresentationPolicy.Kind.NETWORK -> R.string.agent_error_network

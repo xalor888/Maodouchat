@@ -1875,6 +1875,7 @@
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>
     <string name="ai_tool_internal">internal command</string>
+    <string name="ai_tool_failed">Tool %1$s failed. Rephrase the request or try again later.</string>
     <string name="ai_welcome_title">Maodou Assistant</string>
     <string name="ai_welcome_desc">A private AI assistant that runs on your device. Summarize chats, rewrite replies, search local files and read images — your data never leaves the device.</string>
     <string name="ai_welcome_suggestion_summary">Summarize today\'s unread group messages</string>
@@ -1900,6 +1901,8 @@
     <string name="agent_error_server">The model service is temporarily unavailable. Try again later.</string>
     <string name="agent_error_upstream">The model service returned an error. Check the model configuration or retry later.</string>
     <string name="agent_error_unknown">The model request failed. Try again later.</string>
+    <string name="agent_error_content_too_long">The conversation is longer than the model context window. Start a new session or shorten it.</string>
+    <string name="agent_error_quota">The model account is out of quota. Check billing or use another API key.</string>
     <string name="agent_open">Open assistant</string>
     <string name="agent_provider_title">On-device model</string>
     <string name="agent_provider_hint">Model settings stay in encrypted storage on this device and are never sent to Maodou. Supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Chat ciphertext is never sent through Maodou to a model.</string>

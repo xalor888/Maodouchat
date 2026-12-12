@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.AgentChatMessage
+import com.maodouchat.domain.messaging.AgentToolResultPresentationPolicy
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -70,6 +71,8 @@ internal fun AgentAssistantAvatar() {
 
 @Composable
 internal fun AgentToolStatusCard(message: AgentChatMessage) {
+    val toolName = message.toolName ?: stringResource(R.string.ai_tool_internal)
+    val failed = AgentToolResultPresentationPolicy.isError(message.content)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center
@@ -80,11 +83,16 @@ internal fun AgentToolStatusCard(message: AgentChatMessage) {
             modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
         ) {
             Text(
-                text = stringResource(
-                    R.string.ai_tool_running,
-                    message.toolName ?: stringResource(R.string.ai_tool_internal),
-                    message.content.take(80)
-                ),
+                // 宿主工具的 Error: 回执是给模型看的，英文原文不进气泡。
+                text = if (failed) {
+                    stringResource(R.string.ai_tool_failed, toolName)
+                } else {
+                    stringResource(
+                        R.string.ai_tool_running,
+                        toolName,
+                        AgentToolResultPresentationPolicy.preview(message.content)
+                    )
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalChatPalette.current.textSecondary,
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.xs)
