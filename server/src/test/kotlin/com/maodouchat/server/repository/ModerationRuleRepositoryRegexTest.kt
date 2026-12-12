@@ -63,11 +63,13 @@ class ModerationRuleRepositoryRegexTest {
         }
 
         val startedAt = System.nanoTime()
-        val maliciousEvaluation = repository.evaluate(
-            userId = TEST_USER_ID,
-            source = "POST",
-            content = "a".repeat(11_999) + "!"
-        )
+        val maliciousEvaluation = runBlocking {
+            repository.evaluate(
+                userId = TEST_USER_ID,
+                source = "POST",
+                content = "a".repeat(11_999) + "!"
+            )
+        }
         val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
 
         assertFalse(maliciousEvaluation.blocked)
@@ -78,7 +80,7 @@ class ModerationRuleRepositoryRegexTest {
                 regexRule("ordinary", "needle", action = "AUTO_DELETE", priority = 100)
             )
         }
-        val ordinaryEvaluation = repository.evaluate(TEST_USER_ID, "POST", "contains a NEEDLE")
+        val ordinaryEvaluation = runBlocking { repository.evaluate(TEST_USER_ID, "POST", "contains a NEEDLE") }
 
         assertTrue(ordinaryEvaluation.blocked)
         assertEquals("AUTO_DELETE", ordinaryEvaluation.action)
@@ -106,11 +108,13 @@ class ModerationRuleRepositoryRegexTest {
             val futures = List(requestCount) {
                 executor.submit<Evaluation> {
                     start.await()
-                    repository.evaluate(
-                        TEST_USER_ID,
-                        "COMMENT",
-                        "a".repeat(11_980) + "! needle"
-                    )
+                    runBlocking {
+                        repository.evaluate(
+                            TEST_USER_ID,
+                            "COMMENT",
+                            "a".repeat(11_980) + "! needle"
+                        )
+                    }
                 }
             }
             start.countDown()

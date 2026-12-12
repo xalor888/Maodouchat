@@ -7,25 +7,25 @@ import com.maodouchat.server.model.ReportResponse
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.update
 
-fun ReportWorkflow.updateReportStatus(reportId: String, reviewerId: String, status: String, resolutionNote: String?): UpdateResult = transaction {
+suspend fun ReportWorkflow.updateReportStatus(reportId: String, reviewerId: String, status: String, resolutionNote: String?): UpdateResult = serverTransaction {
     val normalizedId = reportId.trim()
     val normalizedStatus = status.trim().uppercase()
-    if (normalizedId.isBlank()) return@transaction UpdateResult.Failure("举报不存在")
-    if (normalizedStatus !in ALLOWED_STATUSES) return@transaction UpdateResult.Failure("举报状态无效")
+    if (normalizedId.isBlank()) return@serverTransaction UpdateResult.Failure("举报不存在")
+    if (normalizedStatus !in ALLOWED_STATUSES) return@serverTransaction UpdateResult.Failure("举报状态无效")
     val existing = Reports.selectAll().where { Reports.id eq normalizedId }.firstOrNull()
-        ?: return@transaction UpdateResult.Failure("举报不存在")
+        ?: return@serverTransaction UpdateResult.Failure("举报不存在")
     // 8.34 修复：已执行处置动作的举报状态不可变——此前 RESOLVED（已封禁/已删内容）
     // → REJECTED 翻转畅通无阻：处罚副作用仍在，举报状态却读作「未违规」，审核视图
     // 按 REJECTED 过滤会漏掉已处罚目标。仅允许幂等同状态（重试）返回。
     val alreadyActioned = !existing[Reports.actionTaken].isNullOrBlank()
     if (alreadyActioned) {
         if (normalizedStatus != existing[Reports.status]) {
-            return@transaction UpdateResult.Failure("已处置的举报不能变更状态")
+            return@serverTransaction UpdateResult.Failure("已处置的举报不能变更状态")
         }
-        return@transaction UpdateResult.Success(existing.toResponse())
+        return@serverTransaction UpdateResult.Success(existing.toResponse())
     }
     val note = resolutionNote?.trim()?.take(MAX_RESOLUTION_NOTE_LENGTH)?.takeIf { it.isNotBlank() }
     val resolvedAt = if (normalizedStatus in FINAL_STATUSES) System.currentTimeMillis() else null
@@ -51,24 +51,27 @@ fun ReportWorkflow.updateReportStatus(reportId: String, reviewerId: String, stat
  * The callback must be transaction-safe and return false when its requested
  * state change did not happen. Exceptions roll back the report update and
  * are deliberately propagated to preserve retry semantics.
+ *
+ * 第 21 轮：外层事务切到 `serverTransaction`（IO 线程），回调内的业务写继续复用
+ * 同一事务；事件循环线程不再执行这些阻塞 JDBC。
  */
-fun ReportWorkflow.executeActionAfterBusinessSuccess(
+suspend fun ReportWorkflow.executeActionAfterBusinessSuccess(
     reportId: String,
     reviewerId: String,
     action: String,
     resolutionNote: String?,
     businessAction: (ReportResponse) -> Boolean,
-): ExecuteActionResult = transaction {
+): ExecuteActionResult = serverTransaction {
     val normalizedId = reportId.trim()
     val normalizedAction = action.trim().uppercase()
-    if (normalizedAction !in ALLOWED_ACTIONS) return@transaction ExecuteActionResult.Failure("处置动作无效")
+    if (normalizedAction !in ALLOWED_ACTIONS) return@serverTransaction ExecuteActionResult.Failure("处置动作无效")
     val existing = Reports.selectAll().where { Reports.id eq normalizedId }.forUpdate().firstOrNull()
-        ?: return@transaction ExecuteActionResult.Failure("举报不存在")
+        ?: return@serverTransaction ExecuteActionResult.Failure("举报不存在")
     if (!existing[Reports.actionTaken].isNullOrBlank() || existing[Reports.status] in FINAL_STATUSES) {
-        return@transaction ExecuteActionResult.AlreadyDone(existing.toResponse())
+        return@serverTransaction ExecuteActionResult.AlreadyDone(existing.toResponse())
     }
     val pendingReport = existing.toResponse()
-    if (!businessAction(pendingReport)) return@transaction ExecuteActionResult.BusinessActionFailed(pendingReport)
+    if (!businessAction(pendingReport)) return@serverTransaction ExecuteActionResult.BusinessActionFailed(pendingReport)
     val now = System.currentTimeMillis()
     val note = resolutionNote?.trim()?.take(MAX_RESOLUTION_NOTE_LENGTH)?.takeIf { it.isNotBlank() }
         ?: existing[Reports.resolutionNote]
@@ -95,14 +98,14 @@ fun ReportWorkflow.executeActionAfterBusinessSuccess(
  * Compatibility adapter for routes that still perform business work after
  * claiming a report. New callers must use [executeActionAfterBusinessSuccess].
  */
-fun ReportWorkflow.markActionTaken(reportId: String, reviewerId: String, action: String, resolutionNote: String?): ActionMarkResult = transaction {
+suspend fun ReportWorkflow.markActionTaken(reportId: String, reviewerId: String, action: String, resolutionNote: String?): ActionMarkResult = serverTransaction {
     val normalizedId = reportId.trim()
     val normalizedAction = action.trim().uppercase()
-    if (normalizedAction !in ALLOWED_ACTIONS) return@transaction ActionMarkResult.Failure("处置动作无效")
+    if (normalizedAction !in ALLOWED_ACTIONS) return@serverTransaction ActionMarkResult.Failure("处置动作无效")
     val existing = Reports.selectAll().where { Reports.id eq normalizedId }.forUpdate().firstOrNull()
-        ?: return@transaction ActionMarkResult.Failure("举报不存在")
+        ?: return@serverTransaction ActionMarkResult.Failure("举报不存在")
     if (!existing[Reports.actionTaken].isNullOrBlank() || existing[Reports.status] in FINAL_STATUSES) {
-        return@transaction ActionMarkResult.AlreadyDone(existing.toResponse())
+        return@serverTransaction ActionMarkResult.AlreadyDone(existing.toResponse())
     }
     val now = System.currentTimeMillis()
     val note = resolutionNote?.trim()?.take(MAX_RESOLUTION_NOTE_LENGTH)?.takeIf { it.isNotBlank() }

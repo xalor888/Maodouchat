@@ -29,11 +29,11 @@ class BotFanoutTransactionModeTest {
         }
         // 写路径必须走批量入口，不得回到逐 bot 的阻塞 enqueueUpdate。
         assertTrue(
-            Regex("""\bserverTransaction[ \t]*\{""").findAll(source).count() >= 2,
-            "目标解析与批量写都应使用 serverTransaction {",
+            Regex("""\bserverTransaction[ \t]*\{""").containsMatchIn(source),
+            "目标解析必须使用 serverTransaction {（分片写入口在 repository 内另开事务）",
         )
-        assertTrue("enqueueUpdatesInTransaction(" in source, "fanout inbox 写路径必须用事务内批量入口")
-        assertTrue("insertOutboxInTransaction(" in source, "webhook 写路径必须用事务内批量入口")
+        assertTrue("BotRepository.enqueueUpdates(" in source, "fanout inbox 写路径必须用分片批量入口")
+        assertTrue("insertOutboxBatch(" in source, "webhook 写路径必须用批量入口")
         assertEquals(
             0,
             Regex("""\bBotRepository\.enqueueUpdate\(""").findAll(source).count(),
@@ -42,17 +42,18 @@ class BotFanoutTransactionModeTest {
     }
 
     @Test
-    fun `batch repository entries are suspend and single transaction`() {
+    fun `batch repository entries are suspend and chunked by sixteen`() {
         val batchFile = locate("src/main/kotlin/com/maodouchat/server/repository/BotInboxBatch.kt").readText()
         assertTrue(
             Regex("""\bsuspend\s+fun\s+BotRepository\.enqueueUpdates\b""").containsMatchIn(batchFile),
             "enqueueUpdates 必须是 suspend fun",
         )
-        assertEquals(
-            1,
-            Regex("""\bserverTransaction[ \t]*\{""").findAll(batchFile).count(),
-            "批量入口必须只开一个 serverTransaction",
+        assertTrue(
+            Regex("""\bserverTransaction[ \t]*\{""").containsMatchIn(batchFile),
+            "批量入口的开事务点必须保留（每组一个）",
         )
+        assertTrue("FANOUT_INBOX_CHUNK_SIZE = 16" in batchFile, "fanout 必须按 16-bot 分片")
+        assertTrue("chunked(FANOUT_INBOX_CHUNK_SIZE)" in batchFile, "批量入口必须按分片开事务")
         assertEquals(
             0,
             Regex("""\btransaction[ \t]*\{""").findAll(batchFile).count(),

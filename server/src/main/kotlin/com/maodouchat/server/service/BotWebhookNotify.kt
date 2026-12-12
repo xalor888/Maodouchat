@@ -7,7 +7,6 @@ import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.repository.enqueueUpdates
-import com.maodouchat.server.repository.enqueueUpdatesInTransaction
 import com.maodouchat.server.repository.logCommand
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -78,8 +77,8 @@ suspend fun BotWebhookService.notifyChatEvent(
         put("ts", ts)
     }.toString()
     // 同步路由：无 webhook 的 bot 直接入长轮询收件箱；有 webhook 的先落 outbox，再异步投递。
-    // 第 20 轮：同一事件的 N 个 bot 合并成一次写事务（inbox + outbox 同事务、同一组 BotApps 行锁），
-    // 不再在事件循环线程上做 N 次串行阻塞事务。
+    // 第 21 轮：inbox 按 16-bot 分片（每片一个短事务），outbox 整批一个事务；
+    // 不再在事件循环线程上做 N 次串行阻塞事务，也不再让 64 个 bot 行锁持到提交。
     val inboxItems = ArrayList<Pair<String, String>>(targets.size)
     val outboxEntries = ArrayList<OutboxEntry>()
     val cmdName = runCatching {
@@ -122,10 +121,11 @@ suspend fun BotWebhookService.notifyChatEvent(
             }
             inboxItems.isEmpty() -> insertOutboxBatch(outboxEntries)
             else -> {
-                serverTransaction {
-                    com.maodouchat.server.repository.BotRepository.enqueueUpdatesInTransaction(inboxItems, ts)
-                    insertOutboxInTransaction(outboxEntries, ts)
-                }
+                // 混合目标：先落 outbox（失败必须向上抛，事件不能静默丢），再按 16-bot
+                // 分片落 inbox。与第 20 轮的单事务不同，这里以分片为原子单位：outbox 全部
+                // 先持久化，inbox 某片失败只丢该片，其它片照常送达（日志留痕）。
+                insertOutboxBatch(outboxEntries)
+                com.maodouchat.server.repository.BotRepository.enqueueUpdates(inboxItems)
                 outboxEntries
             }
         }

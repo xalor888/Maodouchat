@@ -19,6 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -230,9 +233,9 @@ class BotFanoutBatchBehaviorTest {
             textPreview = "hello fanout",
         )
         assertEquals(
-            1,
+            2,
             counting.writeTransactionsSince(mark),
-            "3 inbox + 2 outbox 的混合 fanout 必须只有 1 个写事务",
+            "3 inbox + 2 outbox 的混合 fanout 分两段落库（outbox 1 + inbox 1）",
         )
 
         val inbox = transaction {
@@ -306,6 +309,32 @@ class BotFanoutBatchBehaviorTest {
     }
 
     @Test
+    fun `seventeen inbox targets open two chunk transactions`() = runBlocking {
+        setupDb()
+        installNonDrainingRuntime()
+        val bots = (0 until 17).map { createBot("chunk_$it") }
+        seedChat("cthunk17", *bots.toTypedArray())
+        val mark = counting.mark()
+        BotWebhookService.notifyChatEvent(
+            chatId = "cthunk17",
+            event = "bot_message",
+            messageId = "svc_chunk17",
+            senderId = "u_other_sender",
+            type = "TEXT",
+            textPreview = "chunked fanout",
+        )
+        assertEquals(
+            2,
+            counting.writeTransactionsSince(mark),
+            "17 个 inbox 目标必须按 16-bot 分片：16 + 1 共 2 个写事务",
+        )
+        val inboxCount = transaction {
+            BotUpdateInbox.selectAll().where { BotUpdateInbox.botId inList bots }.count()
+        }
+        assertEquals(17, inboxCount, "17 个 bot 各写 1 条 inbox")
+    }
+
+    @Test
     fun `direct notify writes only the webhook outbox row for webhook bots`() = runBlocking {
         setupDb()
         installNonDrainingRuntime()
@@ -356,6 +385,76 @@ class BotFanoutBatchBehaviorTest {
         assertEquals(500, rows.size, "批量入口也必须守住 500 条封顶")
         assertEquals("""{"seq":2}""", rows.first(), "FIFO 淘汰最旧的两条")
         assertEquals("""{"seq":501}""", rows.last())
+    }
+
+    /**
+     * 第 21 轮守卫：批量入队与「bot 被停用」并发时，允许这批写入或跳过，但不得写坏数据
+     * （不得给 disabled bot 留半行、不得越界 500、不得丢已存在行）。
+     */
+    @Test
+    fun `concurrent disable during batch enqueue never corrupts the inbox`() = runBlocking {
+        setupDb()
+        val bots = (0 until 16).map { createBot("race_$it") }
+        // 每个 bot 先积压到 500，触发淘汰分支与停用竞争。
+        transaction {
+            bots.forEach { bot ->
+                repeat(500) { seq ->
+                    BotUpdateInbox.insert {
+                        it[BotUpdateInbox.botId] = bot
+                        it[BotUpdateInbox.updateJson] = """{"seed":$seq}"""
+                        it[BotUpdateInbox.createdAt] = 1_000L + seq
+                    }
+                }
+            }
+        }
+
+        val start = java.util.concurrent.CountDownLatch(1)
+        val enqueued = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val enqueueJob = async(Dispatchers.IO) {
+            start.await()
+            BotRepository.enqueueUpdates(bots.map { it to """{"event":"race"}""" })
+            enqueued.complete(Unit)
+        }
+        val disableJob = async(Dispatchers.IO) {
+            start.await()
+            bots.take(8).forEach { botId ->
+                transaction {
+                    BotApps.update({ BotApps.id eq botId }) { it[BotApps.enabled] = false }
+                }
+            }
+        }
+        start.countDown()
+        val (_, _) = awaitAll(enqueueJob, disableJob)
+        enqueued.await()
+
+        val rows = transaction {
+            bots.associateWith { bot ->
+                BotUpdateInbox.selectAll()
+                    .where { BotUpdateInbox.botId eq bot }
+                    .orderBy(BotUpdateInbox.id to org.jetbrains.exposed.sql.SortOrder.ASC)
+                    .map { it[BotUpdateInbox.updateJson] }
+            }
+        }
+        bots.forEach { bot ->
+            val body = rows.getValue(bot)
+            assertTrue(body.size <= 500, "任何 bot 都不得超过 500 条（${bot}: ${body.size}）")
+            assertTrue(body.isNotEmpty(), "已存在行不得被整批写坏/清空（$bot）")
+        }
+        // 被停用的 bot：要么这批事件没写入（body 全为 seed），要么写入 1 条且仍守 500。
+        val disabledBodies = bots.take(8).map { rows.getValue(it) }
+        disabledBodies.forEach { body ->
+            val raceRows = body.count { it == """{"event":"race"}""" }
+            assertTrue(raceRows <= 1, "停用竞争下同一 bot 至多 1 条新事件：$raceRows")
+        }
+        // JSON 全部可解析、无截断。
+        rows.values.flatten().forEach { raw ->
+            assertTrue(runCatching { Json.parseToJsonElement(raw) }.isSuccess, "损坏的 JSON 行：$raw")
+        }
+        assertEquals(
+            bots.size * 500,
+            rows.values.sumOf { it.size },
+            "16 bot × 500 总行数必须守恒（允许新事件替换最旧行，不允许膨胀或丢批）",
+        )
     }
 
     companion object {

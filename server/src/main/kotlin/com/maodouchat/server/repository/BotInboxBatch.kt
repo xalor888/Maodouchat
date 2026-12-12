@@ -1,6 +1,6 @@
 package com.maodouchat.server.repository
 
-// bot 收件箱批量写入：一次 fanout 只开一个事务（第 20 轮事件循环 JDBC 收敛）。
+// bot 收件箱批量写入：小批分组写入（第 21 轮把 64-bot 长事务的锁窗口缩到 16-bot）。
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.BotUpdateInbox
 import com.maodouchat.server.db.Users
@@ -13,23 +13,45 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 
 /**
- * 把同一事件对 N 个 bot 的收件箱写入合并成**一个**事务。
+ * 把同一事件对 N 个 bot 的收件箱写入按 `FANOUT_INBOX_CHUNK_SIZE` 分组，每组一个事务。
+ *
+ * 第 20 轮把 64 个 bot 放进**一个**事务，`BotApps ... FOR UPDATE` 持锁到提交，
+ * 同一群的 64 并发全在 `bot_apps` 行锁上排队（round20 p50 1009ms）。
+ * 第 21 轮改为分组：每组只锁 16 个 bot，锁一释放下一组的请求就能拿到
+ * 不同 bot 集合；总事务数 1→4（≤16 bot 的 fanout 仍是 1），500 FIFO 语义不变。
  *
  * 逐字保持 [enqueueUpdate] 的写语义：
  * - 超过 [MAX_UPDATE_JSON_CHARS] 的事件整条丢弃（不截断），其余照常写入；
  * - 每个 bot 先 `BotApps ... forUpdate()`，bot 禁用或 owner 不可投递则跳过；
  * - 写前执行 [evictOldestInboxLocked] 的 FIFO 规则，上限 [MAX_INBOX_PENDING_PER_BOT] 不变。
  *
- * 锁序：一批内按 botId 升序先取全部 `BotApps` 行锁，再按调用方顺序插入。
- * 两个群共享 bot 时不会因目标列表顺序不同而反向加锁；代价是整批持锁到提交，
- * 与逐 bot 事务相比单次锁窗口更长（压测数字见 round20 文档）。
+ * 锁序：**每个分片内**按 botId 升序先取该片 `BotApps` 行锁，再按调用方顺序插入。
+ * 两个群共享 bot 时不会因目标列表顺序不同而反向加锁；跨分片按升序串行推进。
  */
 suspend fun BotRepository.enqueueUpdates(items: List<Pair<String, String>>) {
     if (items.isEmpty()) return
-    serverTransaction {
-        enqueueUpdatesInTransaction(items)
-    }
+    items
+        .sortedBy { it.first }
+        .chunked(FANOUT_INBOX_CHUNK_SIZE)
+        .forEach { chunk ->
+            try {
+                serverTransaction {
+                    enqueueUpdatesInTransaction(chunk)
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                // 与逐 bot 入队的 try/catch 一致：一个分片失败不影响其它分片。
+                logger.warn("Bot inbox chunk enqueue failed for {} bots", chunk.size, error)
+            }
+        }
 }
+
+/**
+ * 按目标分组的延迟封装：≤16 个 bot 一次事务；64-bot 群为 4 个短事务。
+ * 事件循环上它仍是 1 次 suspend 调度，JDBC 全部在 IO dispatcher。
+ */
+internal const val FANOUT_INBOX_CHUNK_SIZE = 16
 
 /** 事务内批量入队；调用方已持有事务时复用，不再另开连接。 */
 internal fun BotRepository.enqueueUpdatesInTransaction(
@@ -76,8 +98,8 @@ internal fun BotRepository.enqueueUpdatesInTransaction(
         return
     }
 
-    // FIFO 淘汰逐 bot 复用 evictOldestInboxLocked（语义逐字不变）。
-    writable.forEach { (botId, _) -> evictOldestInboxLocked(botId) }
+    // 集合式 FIFO 淘汰：一条 SQL 删除每个已满 500 的 bot 的最旧行（第 21 轮 p50 修复）。
+    evictOldestInboxLockedBatch(writable.map { it.first })
     BotUpdateInbox.batchInsert(writable, shouldReturnGeneratedValues = false) { (botId, updateJson) ->
         this[BotUpdateInbox.botId] = botId
         this[BotUpdateInbox.updateJson] = updateJson
