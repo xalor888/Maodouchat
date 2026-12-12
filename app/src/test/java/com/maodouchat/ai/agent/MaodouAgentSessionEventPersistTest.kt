@@ -493,17 +493,20 @@ class MaodouAgentSessionEventPersistTest {
     }
 
     /**
-     * 第 26 轮：engine 的 `TextDelta` 必须真的进到 service 的流式缓冲与 `streamingText`。
-     * 修前 `onDelta` 恒为 null，最终回答请求已经返回，`streamingText` 仍是空串，
-     * 用户只能看到一次性整段终稿。
+     * 第 27 轮：带工具的同一请求流式增量必须真的进到 service 的流式缓冲与 `streamingText`。
+     * 修前 `onDelta` 恒为 null，首轮必须整段返回，`streamingText` 直到终稿都还是空串。
      */
     @Test
     fun `stream deltas reach streaming text before the final answer`() = runBlocking {
         seedSession()
         val deltaSent = CountDownLatch(1)
         val releaseFinal = CountDownLatch(1)
+        var calls = 0
         var first = true
-        MaodouAgentService.modelComplete = { _, _, _, onDelta ->
+        var sawSinkOnToolRound = false
+        MaodouAgentService.modelComplete = { _, _, tools, onDelta ->
+            calls++
+            if (first) sawSinkOnToolRound = tools != null && onDelta != null
             when {
                 first -> {
                     first = false
@@ -512,9 +515,8 @@ class MaodouAgentSessionEventPersistTest {
                         ""
                     )
                 }
-                onDelta == null -> LocalAiCompletion.Text("流式增量")
                 else -> {
-                    onDelta("流式增量")
+                    onDelta?.invoke("流式增量")
                     deltaSent.countDown()
                     releaseFinal.await(5, TimeUnit.SECONDS)
                     LocalAiCompletion.Text("流式增量")
@@ -524,6 +526,10 @@ class MaodouAgentSessionEventPersistTest {
         MaodouAgentService.executeTool = { _, _ -> "会话 A" }
 
         MaodouAgentService.send(context, "列出会话再回答")
+        awaitCondition(
+            message = "首轮带工具也必须给 onDelta，否则第二段又得整段等",
+            timeoutMs = 3_000,
+        ) { sawSinkOnToolRound }
         assertTrue("最终答复请求必须真的调用 onDelta", deltaSent.await(5, TimeUnit.SECONDS))
         awaitCondition(
             message = "onDelta 必须经 service 追加到 streamingText，UI 才看得到增量",
@@ -532,6 +538,7 @@ class MaodouAgentSessionEventPersistTest {
         releaseFinal.countDown()
         MaodouAgentService.awaitTurnForTest()
 
+        assertEquals("一次提问只能有一次模型调用", 2, calls)
         assertEquals("流式增量", MaodouAgentService.messages.last().content)
         assertEquals("", MaodouAgentService.streamingText.value)
         assertFalse(MaodouAgentService.hasStreaming.value)

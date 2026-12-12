@@ -2007,7 +2007,7 @@
     <string name="agent_provider_top_p">Top P（可空）</string>
     <string name="agent_provider_timeout">超时秒数</string>
     <string name="agent_provider_stream">流式输出</string>
-    <string name="agent_provider_stream_hint">无工具调用时按 SSE 流式返回。工具轮次仍走非流式。</string>
+    <string name="agent_provider_stream_hint">OpenAI 兼容接口按 SSE 流式返回，工具轮次也能流式；Anthropic/Responses 带工具的轮次仍走非流式。</string>
     <string name="agent_provider_save">保存模型</string>
     <string name="agent_provider_saved">已保存本机模型</string>
     <string name="ai_privacy_global_disabled_hint">关闭后聊天内 AI 功能不可用</string>

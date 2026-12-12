@@ -394,7 +394,7 @@ class AgentSessionEngineTest {
             executeTool = { _, _ -> error("rewrite must not reach the host") }
         )
         val events = engine.runTurn(provider, emptyList(), "润色这句", null).toList()
-        assertEquals(3, completions)
+        assertEquals(2, completions)
         val finished = events.filterIsInstance<AgentTurnEvent.ToolFinished>().single()
         assertEquals("rewrite_text", finished.name)
         assertEquals("Error: text required", finished.result)
@@ -419,7 +419,7 @@ class AgentSessionEngineTest {
             executeTool = { _, _ -> error("rewrite must not reach the host") }
         )
         val events = engine.runTurn(provider, emptyList(), "润色这句", null).toList()
-        assertEquals(4, round)
+        assertEquals(3, round)
         val finished = events.filterIsInstance<AgentTurnEvent.ToolFinished>().single()
         assertEquals("rewrite_text", finished.name)
         assertEquals("model down", finished.result)
@@ -1066,6 +1066,29 @@ class AgentSessionEngineTest {
     }
 
     @Test
+    fun `one user turn calls modelComplete exactly once`() = runBlocking {
+        var calls = 0
+        var sink: ((String) -> Unit)? = null
+        val deltas = mutableListOf<String>()
+        val engine = AgentSessionEngine(
+            complete = { _, _, tools, onDelta ->
+                calls++
+                assertTrue(tools != null, "首轮必须带工具，模型才有工具可调")
+                sink = onDelta
+                onDelta?.invoke("你")
+                onDelta?.invoke("好")
+                LocalAiCompletion.Text("你好")
+            },
+            executeTool = { _, _ -> error("must not execute") }
+        )
+        val events = engine.runTurn(provider, emptyList(), "打招呼", null).toList()
+        assertEquals(1, calls, "一次用户提问只允许一次 modelComplete")
+        assertTrue(sink != null, "带工具的轮次也必须给 onDelta")
+        assertEquals(listOf("你", "好"), events.filterIsInstance<AgentTurnEvent.TextDelta>().map { it.text })
+        assertEquals("你好", (events.last() as AgentTurnEvent.AssistantFinal).text)
+    }
+
+    @Test
     fun `model receives the tool catalog json on every tool candidate round`() = runBlocking {
         val seenTools = mutableListOf<List<Map<String, Any?>>?>()
         var round = 0
@@ -1085,10 +1108,9 @@ class AgentSessionEngineTest {
             executeTool = { _, _ -> "ok" }
         )
         engine.runTurn(provider, emptyList(), "列出会话", null).toList()
-        assertEquals(3, seenTools.size)
+        assertEquals(2, seenTools.size)
         assertEquals(AgentToolPolicy.openaiToolsJson(), seenTools[0])
         assertEquals(AgentToolPolicy.openaiToolsJson(), seenTools[1])
-        assertNull(seenTools[2])
     }
 
     @Test
@@ -1143,17 +1165,18 @@ class AgentSessionEngineTest {
     }
 
     @Test
-    fun `model onDelta callback is null when tools are allowed`() = runBlocking {
+    fun `tool candidate rounds keep a delta sink and never fake an assistant final`() = runBlocking {
         val toolRoundDeltas = mutableListOf<((String) -> Unit)?>()
         var round = 0
         val engine = AgentSessionEngine(
             complete = { _, _, _, onDelta ->
                 round++
+                toolRoundDeltas += onDelta
                 if (round == 1) {
-                    toolRoundDeltas += onDelta
+                    onDelta?.invoke("正在查")
                     LocalAiCompletion.Tools(
                         listOf(AgentToolCall("c1", "list_chats", "{}")),
-                        ""
+                        "正在查"
                     )
                 } else {
                     LocalAiCompletion.Text("done")
@@ -1161,9 +1184,10 @@ class AgentSessionEngineTest {
             },
             executeTool = { _, _ -> "ok" }
         )
-        engine.runTurn(provider, emptyList(), "问一句", null).toList()
-        assertEquals(1, toolRoundDeltas.size)
-        assertNull(toolRoundDeltas.single())
+        val events = engine.runTurn(provider, emptyList(), "问一句", null).toList()
+        assertEquals(2, toolRoundDeltas.size)
+        assertTrue(toolRoundDeltas.all { it != null })
+        assertEquals(listOf("正在查"), events.filterIsInstance<AgentTurnEvent.TextDelta>().map { it.text })
     }
 
     @Test
@@ -1197,51 +1221,45 @@ class AgentSessionEngineTest {
         assertEquals(1, events.count { it is AgentTurnEvent.TextDelta && it.text == "2 个会话" })
         assertTrue(events.last() is AgentTurnEvent.AssistantFinal)
         assertEquals("你有 2 个会话", (events.last() as AgentTurnEvent.AssistantFinal).text)
-        assertEquals(4, calls.size)
+        assertEquals(3, calls.size)
         assertTrue(calls[0].first != null)
-        assertNull(calls[0].second)
+        assertTrue(calls[0].second != null)
         assertTrue(calls[1].first != null)
-        assertNull(calls[1].second)
+        assertTrue(calls[1].second != null)
         assertTrue(calls[2].first != null, "决定直接回答的那次候选轮仍带工具")
-        assertNull(calls[2].second)
-        assertNull(calls[3].first)
-        assertTrue(calls[3].second != null)
+        assertTrue(calls[2].second != null)
     }
 
     @Test
-    fun `plain text answer emits text deltas`() = runBlocking {
-        var firstTools: List<Map<String, Any?>>? = null
-        var secondTools: List<Map<String, Any?>>? = null
-        var sink: ((String) -> Unit)? = null
+    fun `plain text answer streams deltas in a single call`() = runBlocking {
+        var seenTools: List<Map<String, Any?>>? = null
         var calls = 0
         val engine = AgentSessionEngine(
             complete = { _, _, tools, onDelta ->
                 calls++
-                if (calls == 1) {
-                    firstTools = tools
-                    LocalAiCompletion.Text("你好")
-                } else {
-                    secondTools = tools
-                    sink = onDelta
-                    onDelta?.invoke("你")
-                    onDelta?.invoke("好")
-                    LocalAiCompletion.Text("你好")
-                }
+                seenTools = tools
+                onDelta?.invoke("你")
+                onDelta?.invoke("好")
+                LocalAiCompletion.Text("你好")
             },
             executeTool = { _, _ -> error("must not execute") }
         )
         val events = engine.runTurn(provider, emptyList(), "打招呼", null).toList()
+        assertEquals(1, calls)
+        assertTrue(seenTools != null)
         assertEquals(listOf("你", "好"), events.filterIsInstance<AgentTurnEvent.TextDelta>().map { it.text })
-        assertTrue(firstTools != null, "首轮仍必须带工具，模型才有工具可调")
-        assertNull(secondTools, "最终流式请求必须不带工具")
-        assertTrue(sink != null)
         assertEquals("你好", (events.last() as AgentTurnEvent.AssistantFinal).text)
     }
 
     @Test
-    fun `stream policy still vetoes tools in the first round`() {
-        assertFalse(AgentChatStreamPolicy.shouldStream(true, true, listOf(mapOf("type" to "function"))))
+    fun `stream policy allows tools for chat completions only`() {
+        assertTrue(AgentChatStreamPolicy.shouldStream(true, true, listOf(mapOf("type" to "function"))))
         assertTrue(AgentChatStreamPolicy.shouldStream(true, true, null))
+        assertFalse(
+            AgentChatStreamPolicy.shouldStream(
+                true, true, listOf(mapOf("type" to "function")), LocalAiProtocol.ANTHROPIC_MESSAGES
+            )
+        )
     }
 
     @Test

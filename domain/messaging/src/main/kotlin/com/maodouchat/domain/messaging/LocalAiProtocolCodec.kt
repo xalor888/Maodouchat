@@ -66,6 +66,9 @@ object LocalAiProtocolCodec {
     ): LocalAiCompletion =
         LocalAiSseCodec.parseSseChat(payload, onDelta)
 
+    fun parseSseLine(line: String): SseDeltaParts? =
+        LocalAiSseCodec.parseSseLine(line)
+
     internal fun sseDeltaParts(delta: JSONObject?): SseDeltaParts =
         LocalAiSseCodec.sseDeltaParts(delta)
 

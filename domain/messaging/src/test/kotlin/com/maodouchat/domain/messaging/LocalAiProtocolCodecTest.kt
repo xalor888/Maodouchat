@@ -51,7 +51,7 @@ class LocalAiProtocolCodecTest {
             stream = true
         )
         assertEquals("m", body.getString("model"))
-        assertEquals(false, body.getBoolean("stream"))
+        assertEquals(true, body.getBoolean("stream"))
         assertEquals(256, body.getInt("max_tokens"))
         assertEquals(0.2, body.getDouble("temperature"), 0.0)
         assertTrue(body.has("tools"))
@@ -705,6 +705,46 @@ class LocalAiProtocolCodecTest {
         assertTrue(result is LocalAiCompletion.Error)
         assertEquals("empty stream", (result as LocalAiCompletion.Error).message)
         assertTrue(deltas.isEmpty())
+    }
+
+    @Test
+    fun `parse sse chat assembles streamed tool calls with partial arguments`() {
+        val payload = """
+            data: {"choices":[{"delta":{"content":"先"}}]}
+            data: {"choices":[{"delta":{"content":"查"}}]}
+            data: {"choices":[{"delta":{"content":"一下"}}]}
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_a","type":"function","function":{"name":"list_chats","arguments":"{\"query\":"}}]}}]}
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"a b\"}"}}]}}]}
+            data: [DONE]
+        """.trimIndent()
+        val deltas = mutableListOf<String>()
+        val result = LocalAiProtocolCodec.parseSseChat(payload) { deltas += it }
+        assertTrue(result is LocalAiCompletion.Tools)
+        val tools = result as LocalAiCompletion.Tools
+        assertEquals("先查一下", tools.content)
+        assertEquals(listOf("先", "查", "一下"), deltas)
+        val call = tools.calls.single()
+        assertEquals("call_a", call.id)
+        assertEquals("list_chats", call.name)
+        assertEquals("""{"query":"a b"}""", call.argumentsJson)
+    }
+
+    @Test
+    fun `parse sse chat returns tools for a pure tool call stream`() {
+        val payload = """
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_b","type":"function","function":{"name":"get_contacts","arguments":"{}"}}]}}]}
+            data: [DONE]
+        """.trimIndent()
+        val deltas = mutableListOf<String>()
+        val result = LocalAiProtocolCodec.parseSseChat(payload) { deltas += it }
+        assertTrue(result is LocalAiCompletion.Tools)
+        val tools = result as LocalAiCompletion.Tools
+        assertEquals("", tools.content)
+        assertTrue(deltas.isEmpty(), "纯工具流没有文本增量")
+        val call = tools.calls.single()
+        assertEquals("call_b", call.id)
+        assertEquals("get_contacts", call.name)
+        assertEquals("{}", call.argumentsJson)
     }
 
 }

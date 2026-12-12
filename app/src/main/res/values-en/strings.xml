@@ -2029,7 +2029,7 @@
     <string name="agent_provider_top_p">Top P (optional)</string>
     <string name="agent_provider_timeout">Timeout seconds</string>
     <string name="agent_provider_stream">Streaming</string>
-    <string name="agent_provider_stream_hint">SSE streaming when no tools are used. Tool rounds stay non-stream.</string>
+    <string name="agent_provider_stream_hint">OpenAI-compatible endpoints stream over SSE, including tool rounds. Anthropic/Responses tool rounds stay non-stream.</string>
     <string name="agent_provider_save">Save model</string>
     <string name="agent_provider_saved">On-device model saved</string>
     <string name="ai_privacy_global_disabled_hint">Chat AI features are unavailable when this is off</string>

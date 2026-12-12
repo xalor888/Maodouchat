@@ -2,12 +2,21 @@ package com.maodouchat.domain.messaging
 
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.BufferedSource
+import okio.buffer
+import okio.source
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.Test
 
 class OpenAiCompatClientTest {
@@ -503,6 +512,93 @@ class OpenAiCompatClientTest {
         val result = OpenAiCompatAudioClient.transcribeAudio(provider, audio, "audio/mpeg", stub)
         assertTrue(result is LocalAiCompletion.Text)
         assertEquals("你好", (result as LocalAiCompletion.Text).content)
+    }
+
+    @Test
+    fun `sse first text delta arrives while later chunks are still pending`() = runBlocking {
+        val provider = LocalAiProvider(
+            id = "p",
+            name = "t",
+            baseUrl = "https://example.test/v1",
+            apiKey = "k",
+            model = "m",
+        )
+        val firstLine = """data: {"choices":[{"delta":{"content":"你"}}]}""" + "\n"
+        val slowTail = "data: {\"choices\":[{\"delta\":{\"content\":\"好\"}}]}\n\ndata: [DONE]\n\n"
+        val opening = AtomicLong(-1)
+        var sawStreamTrue = false
+        val body = object : okhttp3.ResponseBody() {
+            override fun contentType() = "text/event-stream".toMediaType()
+            override fun contentLength() = -1L
+            override fun source(): BufferedSource = (
+                (
+                    object : java.io.InputStream() {
+                        private var step = 0
+
+                        override fun read(): Int = throw UnsupportedOperationException("read one")
+
+                        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                            return when (step) {
+                                0 -> {
+                                    step = 1
+                                    val bytes = firstLine.toByteArray()
+                                    bytes.copyInto(buffer, offset)
+                                    bytes.size
+                                }
+                                1 -> {
+                                    step = 2
+                                    Thread.sleep(80)
+                                    0
+                                }
+                                2 -> {
+                                    step = 3
+                                    val bytes = slowTail.toByteArray()
+                                    bytes.copyInto(buffer, offset)
+                                    bytes.size
+                                }
+                                else -> -1
+                            }
+                        }
+                    }
+                )
+                ).source().buffer()
+        }
+        val stub = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val requestJson = request.body?.let { b ->
+                    val buffer = okio.Buffer()
+                    b.writeTo(buffer)
+                    buffer.readUtf8()
+                }
+                sawStreamTrue = requestJson?.contains("\"stream\":true") == true
+                Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body)
+                    .build()
+            }
+            .build()
+        val start = System.nanoTime()
+        val first = withTimeout(2_000) {
+            kotlinx.coroutines.coroutineScope {
+                val job = launch(Dispatchers.IO) {
+                    OpenAiCompatChatClient.complete(provider, emptyList(), null, { delta ->
+                        opening.compareAndSet(-1, System.nanoTime())
+                    }, stub)
+                }
+                withContext(Dispatchers.IO) {
+                    while (opening.get() < 0) delay(1)
+                }
+                job.join()
+                opening.get()
+            }
+        }
+        val deltaMs = (first - start) / 1_000_000
+        assertTrue(deltaMs < 70, "第一个增量必须在后续段 delay 前到达，实际=${deltaMs}ms")
+        assertTrue(sawStreamTrue, "带工具也必须请求 stream=true（否则读不到增量）")
     }
 
 }

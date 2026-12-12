@@ -311,6 +311,9 @@ class MaodouAgentSessionPersistTest {
                 "send 应当先通过隐私门闩，实际 errorMessage=${MaodouAgentService.errorMessage.value}",
                 MaodouAgentService.errorMessage.value == null,
             )
+            // 真流式后 AssistantFinal 在 turn 协程里才落盘；先等本轮结束再等队列，
+            // 否则可能只看到 send 那笔用户消息写入就断言（会随调度撞成假红）。
+            MaodouAgentService.awaitTurnForTest()
             MaodouAgentService.awaitPendingPersists()
 
             // send 先落一次用户消息，AssistantFinal 再落一次回复：两次都是单行增量。
