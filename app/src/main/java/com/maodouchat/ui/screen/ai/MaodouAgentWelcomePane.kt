@@ -21,22 +21,33 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
+import com.maodouchat.ai.AiPrivacyPreferences
+import com.maodouchat.ai.agent.LocalAiProviderStore
+import com.maodouchat.domain.messaging.AgentOnboardingPolicy
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
-internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
+internal fun AgentWelcomePane(onOpenSettings: () -> Unit, onPrompt: (String) -> Unit) {
+    val context = LocalContext.current
+    val showOnboarding = AgentOnboardingPolicy.shouldShow(
+        configured = LocalAiProviderStore.isConfigured(context),
+        enabled = AiPrivacyPreferences.userEnabled(context),
+        consentAccepted = AiPrivacyPreferences.consentAccepted(context),
+    )
     // 建议项是「一条展示文案 + 一条真正发给模型的 query」。展示文案里带 emoji 前缀，
     // 但 query 不该把 emoji 也发过去，所以两者分开列而不是 substringAfter(" ")。
     val suggestions = listOf(
@@ -100,6 +111,43 @@ internal fun AgentWelcomePane(onPrompt: (String) -> Unit) {
         )
 
         Spacer(Modifier.height(MaodouDesign.Spacing.xl))
+
+        if (showOnboarding) {
+            Surface(
+                shape = RoundedCornerShape(MaodouDesign.Radius.md),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg)) {
+                    Text(
+                        text = stringResource(R.string.agent_onboarding_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(Modifier.height(MaodouDesign.Spacing.tight))
+                    Text(
+                        text = stringResource(R.string.agent_onboarding_step1),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.agent_onboarding_step2),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.agent_onboarding_step3),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    TextButton(onClick = onOpenSettings) {
+                        Text(stringResource(R.string.agent_onboarding_open_settings))
+                    }
+                }
+            }
+            Spacer(Modifier.height(MaodouDesign.Spacing.xl))
+        }
 
         Column(
             modifier = Modifier.fillMaxWidth(),

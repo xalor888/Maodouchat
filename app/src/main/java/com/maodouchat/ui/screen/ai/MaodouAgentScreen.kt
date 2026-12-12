@@ -28,7 +28,7 @@ import com.maodouchat.core.model.BallState
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
-fun MaodouAgentScreen(onBack: () -> Unit) {
+fun MaodouAgentScreen(onBack: () -> Unit, onOpenSettings: () -> Unit = onBack) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { MaodouAgentService.init(context) }
 
@@ -60,7 +60,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             val visibleMessages = messages.filter { it.role != "system" }
 
             if (visibleMessages.isEmpty() && streamingText.isBlank()) {
-                AgentWelcomePane { query -> MaodouAgentService.send(context, query) }
+                AgentWelcomePane(onOpenSettings = onOpenSettings) { query -> MaodouAgentService.send(context, query) }
             } else {
                 LazyColumn(
                     state = listState,

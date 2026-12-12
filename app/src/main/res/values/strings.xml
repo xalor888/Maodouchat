@@ -1846,6 +1846,11 @@
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>
     <string name="agent_input_hint">问本机助手…</string>
+    <string name="agent_onboarding_title">首次使用 AI 助手</string>
+    <string name="agent_onboarding_step1">1. 在「AI 与隐私」填写模型端点与 API key</string>
+    <string name="agent_onboarding_step2">2. 打开 AI 助手并完成授权</string>
+    <string name="agent_onboarding_step3">3. 回到这里直接提问，写操作会先请你确认</string>
+    <string name="agent_onboarding_open_settings">去设置</string>
     <string name="ai_status_thinking">正在思考…</string>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
