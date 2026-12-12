@@ -4,7 +4,9 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.ui.screen.explore.ExploreViewModel
@@ -20,6 +22,7 @@ internal fun PostDetailCommentDialogHost(
     editingCommentText: MutableState<String>,
 ) {
     val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     commentMenuFor.value?.let { target ->
         PostDetailCommentMenuDialog(
             isOwn = target.author.id == currentUserId,
@@ -43,7 +46,7 @@ internal fun PostDetailCommentDialogHost(
         PostDetailEditCommentDialog(
             text = editingCommentText.value,
             onTextChange = { editingCommentText.value = it.take(1_000) },
-            isSaving = viewModel.uiState.value.isSavingCommentEdit,
+            isSaving = uiState.isSavingCommentEdit,
             onSave = { viewModel.saveCommentEdit(target, editingCommentText.value); editingCommentFor.value = null },
             onDismiss = { editingCommentFor.value = null }
         )

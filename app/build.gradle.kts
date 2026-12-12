@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -214,7 +213,7 @@ android {
     }
 
     sourceSets {
-        getByName("androidTest").assets.srcDir(file("schemas"))
+        getByName("androidTest").assets.directories.add(file("schemas").path)
     }
 }
 
@@ -235,7 +234,7 @@ android {
 // SizeGuard 只 import java.io/java.util.zip，是纯 JVM main；它与 ApkReport / SizeBucket
 // 同在 :core:model，只需该模块的编译产物与 Kotlin 运行时，
 // 因此用一条独立、可解析、与 Android 变体解析无关的配置。
-val sizeGuardRuntime: Configuration by configurations.creating {
+val sizeGuardRuntime: Configuration = configurations.create("sizeGuardRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true
     description = "SizeGuard（纯 JVM）运行所需的 Kotlin 运行时"
