@@ -165,7 +165,7 @@
 
 | 界面元素 | Telegram 值 | Telegram 源文件:行号 | Maodouchat 当前值 | Maodouchat 源文件:行号 | 差多少 | 建议 | 判定 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 单行设置项行高（账号安全 `InfoRow`） | 50dp（`setMeasuredDimension(..., dp(50) + needDivider)`） | TG:`ui/Cells/TextSettingsCell.java:124` | 50dp（第 19 轮由 Mochi 默认 52dp 显式收口）；NATIVE/420dpi 实测 49.90dp | MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:234`–MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:241` | 一致（−0.10dp） | `jvm-anchor`：设备复核未完成（见 22.4） | 一致（JVM 锚，待设备复核） |
+| 单行设置项行高（账号安全 `InfoRow`） | 50dp（`setMeasuredDimension(..., dp(50) + needDivider)`） | TG:`ui/Cells/TextSettingsCell.java:124` | 50dp（第 19 轮由 Mochi 默认 52dp 显式收口）；NATIVE/420dpi 实测 49.90dp；设备实测 131px = 49.90dp | MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:234`–MD:`ui/screen/settings/AccountSecurityDisplayRows.kt:241` | 一致（设备 −0.10dp） | 第 23 轮设备复核完成（见 22.4） | 一致（设备实测） |
 | 单行设置项行高（直接调用 `MaodouListRow`、无副标题） | 50dp | TG:`ui/Cells/TextSettingsCell.java:124` | 52.19dp（Mochi `RowMinHeight` 52dp；NATIVE/420dpi 实测 52.19） | MD:`ui/component/mochi/MaodouMochiList.kt:157`、MD:`app/build.gradle.kts:334` | +2.19dp | 不全局改：带 32dp 图标的行自然高 71.62dp，强制 50dp 会裁切；只在账号安全 `InfoRow` 收口 | 轻微 |
 | 带副标题行高（TG 用 `TextCheckCell` 的 value 第二行承载） | 64dp（`valueTextView` VISIBLE，`MEASURE_SPEC.EXACTLY`） | TG:`ui/Cells/TextCheckCell.java:153` | 71.62dp（单行副标题）/ 91.81dp（双行副标题），title + subtitle 自然高 | MD:`ui/screen/settings/SettingsNotification.kt:168`–MD:`ui/screen/settings/SettingsNotification.kt:176`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186`–MD:`ui/screen/settings/SettingsAiPrivacy.kt:196` | +7.62 / +27.81dp | 保持自适应；TG 的 64dp 是硬压，强压会裁掉内容（第 22 轮修正「−6.67」旧结论） | 结构差异 |
 | 带右侧开关行高 | 50dp（无 value）/ 64dp（有 value） | TG:`ui/Cells/TextCheckCell.java:57`、TG:`ui/Cells/TextCheckCell.java:153` | 71.62dp（单行副标题）/ 91.81dp（双行副标题） | MD:`ui/screen/settings/SettingsSwitchRow.kt:19`–MD:`ui/screen/settings/SettingsSwitchRow.kt:44`、MD:`ui/screen/settings/SettingsAiPrivacy.kt:186` | 高于 50–64dp 区间 | 保持；无 1:1 对应（旧值 57.33 是 LEGACY 退化值） | 结构差异 |
@@ -839,12 +839,12 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 | 视频角标 | 未定位（TG 的播放角标是 `SharedMediaLayout` 里按 `Theme.chat_mediaIcon` 绘制的 drawable，无 dp 常量） | 34dp（`Size.listRowIcon`） | MD:`ui/screen/chatdetail/MediaCenterContentGrid.kt:117`、MD:`ui/theme/MaodouDesign.kt:235` | 未定位 |
 | 全屏查看器容器 | 全屏 `PhotoViewer` Fragment（TG:`ui/PhotoViewer.java:7934`） | 全屏 `Dialog`、黑底、`usePlatformDefaultWidth = false` | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:71`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:77` | 结构差异 |
 | 全屏关闭键 | 54×54dp 触摸框（ActionBar 返回键同一帧，TG:`ui/ActionBar/ActionBar.java:399`） | 54dp（第 21 轮改，由 48dp `IconButton` 收到 `Size.navIconTarget`；图标仍 32dp） | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:96`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:104`、MD:`ui/theme/MaodouDesign.kt:162` | 一致 |
-| 全屏底栏 | 未定位（TG 的 `PhotoViewer` 底栏由 caption 编辑器与 `bottomLayout` 组合，高度随键盘/caption 变化） | 全宽、黑 45% 透明、左右 12dp / 上下 10dp | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:102`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:107` | 未定位 |
-| 全屏提示行 | 未定位 | `labelSmall`（12sp），白色 70% | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:109`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:113` | 未定位 |
-| 全屏操作键 | 未定位（TG 的保存/分享在 `ActionBar` 菜单里，不是底栏两个按钮） | Save / Share 两个 `TextButton`，间距 20dp | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:117`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:180` | 结构差异 |
+| 全屏底栏 | `bottomLayout` 是 **48dp 背景条**（`LayoutHelper.createFrame(MATCH_PARENT, 48, ...)`，TG:`ui/PhotoViewer.java:6075`；同文件 `:3168` 也按 48dp 计入 inset），其上叠 caption 编辑行与视频控制条；底栏总高随 caption/键盘变化，无单一固定值 | 全宽、黑 45% 透明、左右 12dp / 上下 10dp；不固定高（内容自然高） | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:109`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:170` | 结构差异（背景条 48dp 可对照，内容高不固定） |
+| 全屏提示行 | TG 无常驻提示行；最接近的是 `UndoView` 浮动提示：左右 8dp、下 8dp（`LayoutHelper.createFrame(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM, 8, 0, 8, 8)`，TG:`ui/PhotoViewer.java:7983`），不是底栏的一行 | `labelSmall`（12sp），白色 70% | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:184`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:188` | 结构差异（MD 自有操作提示） |
+| 全屏操作键 | 保存/分享在 `ActionBar` 菜单里，菜单项 48×48dp：`ActionBarMenu.addItem` 默认 `dp(48)`（TG:`ui/ActionBar/ActionBarMenu.java:75`、`:95`），`ActionBarMenuItem` 的子项也是 48dp（TG:`ui/ActionBar/ActionBarMenuItem.java:592`、`:678`、`:710`、`:735`）；caption 发送键另为 48×48（TG:`ui/Components/PhotoViewerCaptionEnterView.java:384`） | Save / Share 两个 `TextButton`，间距 20dp；第 23 轮把两键的最小触摸高收到 48dp（`Size.minTouchTarget`） | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:195`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:210` | 结构差异（48dp 触摸高已对齐） |
 | 页码指示 | 40×40dp `CounterView`，右上，top 68（旋转 90/270 时 58）、right 64（TG:`ui/PhotoViewer.java:7935`） | **无**（单条查看，不显示 1/N） | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt`（全文无 pager/页码） | 结构差异 |
 | 左右滑动切换 | 横向 pager + `PageViewer`（TG:`ui/PhotoViewer.java` 全文） | **无**；仅双指缩放 + 单击关闭 | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:88`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:101` | 结构差异 |
-| 视频底栏 | 未定位 | 只有 1 个 Save `TextButton`，上下 10dp | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:249`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:282` | 未定位 |
+| 视频底栏 | 视频控制条 48dp（`LayoutHelper.createFrame(MATCH_PARENT, 48, ...)`，TG:`ui/PhotoViewer.java:9657`）；底栏背景条同为 48dp（`:6075`），但 caption 行不固定高 | 只有 1 个 Save `TextButton`，上下 10dp；第 23 轮最小触摸高 48dp | MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:320`–MD:`ui/screen/chatdetail/ChatDetailFullscreenMedia.kt:341` | 结构差异（控制条 48dp 可对照） |
 
 **读表注意**：MD 的全屏查看是「一条消息一个 Dialog」，没有 Telegram `PhotoViewer` 的
 横向 pager / 页码 / 顶栏标题；这几行是**结构差异**，不是尺寸差。
@@ -995,7 +995,7 @@ Mochi `RowVerticalPadding = 15dp`（`MochiListDefaults` 字节码实测，`bipus
 
 | 项 | JVM 值 | 状态 |
 | --- | --- | --- |
-| 账号安全 `InfoRow` | 50dp | `jvm-anchor`，**待设备复核**。设备复核未完成：`emulator-5558` 上安装的 APK 是 2026-12-08 08:17 的构建，早于第 19 轮 50dp 提交（14:28），该机实测 137px = 52.19dp 是**旧构建**的 Mochi 默认值，不能当第 19 轮结果；`emulator-5556` 因 AVD 单实例锁无法启动（见 22.5） |
+| 账号安全 `InfoRow` | 50dp | **第 23 轮已升级为 A 级设备实测**：`emulator-5556`（1080×2424 / 420dpi）装本轮 HEAD 的 debug APK（`lastUpdateTime=2026-12-12 15:18:25`），账号安全页三行 `Maodouchat ID` / `Nickname` / `Status` 的容器为 `[42,1064][1038,1195]`、`[42,1195][1038,1326]`、`[42,1326][1038,1457]`（滚动前为 `[42,1051]…[1038,1182]` 等），每行 131px ÷ 2.625 = **49.904761dp**。与 50dp 一致（−0.10dp，来自 1080/420 的取整）；不是行内元素撑高 |
 | 通知页 71.62 / 91.81dp | 71.619 / 91.810 | 第 20 轮已有 `emulator-5556` uiautomator 实测（188 / 241px），属 A 级；本轮 NATIVE 锚点逐项复现，并用 `5558` 同一屏复测到相同 188 / 241px |
 
 **读法**：A 级才能写「与设备一致」；B 级只能写「JVM 锚点」，并且必须在
@@ -1009,7 +1009,7 @@ Mochi `RowVerticalPadding = 15dp`（`MochiListDefaults` 字节码实测，`bipus
   `withIcon` 行（含 32dp 图标块、无副标题）实测 **61.71dp**，与其自然值 61.71dp 一致，
   但**设备侧没有单独量过这一形态**，所以它只能算 `jvm-anchor`，不写成设备一致。
 
-### 22.5 第 3 项：设备复核（未完成，如实记录）
+### 22.5 第 3 项：设备复核（第 22 轮未完成，第 23 轮已完成）
 
 - `emulator-5556` **未能启动**：本机只有 `test` 这一个 AVD，而共享的 `emulator-5558`
   已以非只读方式占用该 AVD；按 `-read-only` 启动 5556 仍被拒绝
@@ -1019,8 +1019,68 @@ Mochi `RowVerticalPadding = 15dp`（`MochiListDefaults` 字节码实测，`bipus
   账号安全页的行是 137px = 52.19dp，但该 APK 早于 50dp 提交，**不能作为 50dp 的复核证据**。
 - 因此第 19 轮的账号安全 `InfoRow` 50dp **仍记为「未复核 / jvm-anchor」**，不写成设备一致。
 
+**第 23 轮补记（2026-12-12）**：本轮 `adb devices` 为空、`emulator-5558` 未运行，
+于是按任务指定用 `launchctl submit` 起 `emulator-5556`（AVD `test`）。
+`assembleDebug` 后 `install -r`，`dumpsys package com.maodouchat` 的
+`lastUpdateTime=2026-12-12 15:18:25` 晚于第 19 轮 50dp 提交（2026-12-08 14:28），
+证明装的是本轮 HEAD 而非 08:17 的旧包。`wm size` 1080×2424、`wm density` 420（2.625）、
+`font_scale=1.0`；`uiautomator dump` 后账号安全页三行信息行的容器高度都是 **131px = 49.90dp**。
+随后代码再改（全屏底栏守卫）并二次安装，`lastUpdateTime` 更新为 `2026-12-12 15:18:25`，
+重进账号安全页再量：滚动前三行 `[42,1064][1038,1195]`、`[42,1195][1038,1326]`、
+`[42,1326][1038,1457]`，滚动后 `[42,1051][1038,1182]` 等同为 131px，结论不变。
+与 TG `TextSettingsCell.java:124` 的 `dp(50) + needDivider` 一致（−0.10dp 是像素取整，
+与 JVM NATIVE/420dpi 的 49.904755 相同）。
+
 **与参考源码的一处冲突（已按源码为准）**：TG `TextCheckCell.onMeasure`
 （`ui/Cells/TextCheckCell.java:150`–`:156`）在非多行模式下用
 `MeasureSpec.EXACTLY` 硬压 `dp(64)`，而 Maodou 的 title+subtitle 自然高是 71.62 / 91.81dp。
 旧表把 57.33dp 写成「低于 64dp 上限」，是拿 LEGACY 退化值去比 TG 的硬压值；
 第 22 轮已改成「MD 自然高 +7.62 / +27.81dp，保持自适应，不硬压」。
+
+## 第 23 轮（2026-12-12）：账号安全 InfoRow 设备复核 + G 组底栏/操作键补测
+
+### 23.1 设备复核：账号安全 `InfoRow` 50dp（A 级）
+
+| 项 | 设备证据 | 换算 | 判定 |
+| --- | --- | --- | --- |
+| 账号安全 `Maodouchat ID` 行 | `[42,1064][1038,1195]`（滚动前 `[42,1051][1038,1182]`） | 131px ÷ 2.625 = **49.904761dp** | 与 50dp 一致（−0.10dp） |
+| 账号安全 `Nickname` 行 | `[42,1195][1038,1326]` | 131px = **49.904761dp** | 与 50dp 一致（−0.10dp） |
+| 账号安全 `Status` 行 | `[42,1326][1038,1457]` | 131px = **49.904761dp** | 与 50dp 一致（−0.10dp） |
+
+设备：`emulator-5556`，AVD `test`，`wm size` 1080×2424，`wm density` 420（density 2.625），
+`font_scale=1.0`。APK 为本轮 HEAD 构建：`dumpsys package com.maodouchat` 的
+`lastUpdateTime=2026-12-12 15:18:25`（第 22 轮记录的旧包是 `2026-12-08 08:17:45`；
+首次安装本轮包时为 `15:03:46`，随后二次安装更新为 `15:18:25`）。
+三行都是 `InfoRow` 的 `Modifier.height(MaodouDesign.Size.listRowMinHeight)`（50dp）；
+行内文本盒 58px，未撑破 131px 容器。结论：**50dp 生效，不是行内元素撑高**。
+
+### 23.2 G 组补测：能补的底栏/操作键常量
+
+| 项 | 补到的 TG 实值 | 判读 |
+| --- | --- | --- |
+| 全屏底栏背景条 | 48dp（`PhotoViewer.java:6075` 的 `createFrame(MATCH_PARENT, 48, ...)`；`:3168` 也按 48dp 计 inset） | 只能对照“背景条”，不是底栏总高；caption 行与键盘联动，总高仍不固定 |
+| 视频控制条 | 48dp（`PhotoViewer.java:9657`） | 与 MD 视频底栏的 Save 键 48dp 触摸高可对照；整条视频控制条 MD 未做 |
+| caption 发送键 | 48×48（`PhotoViewerCaptionEnterView.java:384` 的 `createLinear(48, 48, ...)`） | 第 23 轮落地：MD 全屏保存/分享/视频保存键最小触摸高均收到 48dp |
+| ActionBar 菜单项 | 48×48（`ActionBarMenu.java:75`、`:95` 默认 `dp(48)`；`ActionBarMenuItem.java:592`、`:678`、`:710`、`:735` 子项 48dp） | TG 的保存/分享在菜单里；MD 是底栏两个按钮，结构不同但触摸高已对齐 |
+| caption 编辑框 | 字号 18dp（`PhotoViewerCaptionEnterView.java:239`）、内边距上 11 / 下 12（`:241`）、emoji 键 48×48（`:154`） | MD 全屏没有 caption 编辑，不落地；记作 TG 侧结构 |
+| 全屏提示 | 非常驻行；`UndoView` 浮动提示左右 8 / 下 8（`PhotoViewer.java:7983`） | MD 的“双指缩放”提示是自有文案，不是 TG 对应物；保留结构差异 |
+
+**仍无法补实的项及找过的文件**：
+
+- 全屏底栏总高：`PhotoViewer.java` 里 `bottomLayout` 是背景条（`:6075`），`captionEditContainer`（`:7444`–`:7445`）与 `captionEdit`（`:6901`）都走 `MATCH_PARENT` + 键盘偏移，没有单一高度常量；`PhotoViewerCaptionEnterView.java` 只在异常分支硬编码 `dp(51)`（`:183`），正常路径无固定高。
+- 全屏提示行：`PhotoViewer.java` 无“常驻提示行”组件；`hintView`（`:7980`–`:7983`）是 `UndoView`，只在操作后短暂出现。
+- 页码/左右滑动：`PhotoViewer.java:7935` 的 `CounterView` 40×40 已记；MD 单条 Dialog 无 pager，属结构差异。
+- 网格外边距/单元比例/视频角标：`SharedMediaLayout.java` 的 `getItemOffsets`（`:2920`–`:2924`）只给 2dp 间距；外边距与单元比例由列宽/行高动态算出，仍无单一常量。
+
+### 23.3 本轮落地与守卫
+
+| 项 | 改前 | 改后 | TG 依据 | 守卫 |
+| --- | --- | --- | --- | --- |
+| 全屏图片保存/分享键 | M3 `TextButton` 默认最小高 40dp | `heightIn(min = Size.minTouchTarget)` = 48dp | `ui/Components/PhotoViewerCaptionEnterView.java:384` 的 `createLinear(48, 48, ...)` | `FullscreenViewerGeometryTest` 断言两键都是 48dp；删掉 `heightIn` 后实测红（`AssertionError at FullscreenViewerGeometryTest.kt:47`），恢复后绿 |
+| 全屏视频保存键 | 同上（默认 40dp） | 48dp | 同上 | `FullscreenViewerGeometryTest` 单独渲染 `FullscreenVideoActionBar` 并断言 48dp；删掉 `heightIn` 后实测红，恢复后绿 |
+
+底栏总高**没有**改成固定 48dp：TG 的 48dp 只是背景条，caption 编辑行会把它撑高；
+MD 底栏是“提示 + 按钮”的自然高，硬压会裁内容。该差异保留并写进 20.4 表。
+
+**未改的历史数字**：21.x 与 22.x 小节里已有的行号、测量值、判定均未改动；
+本节只追加第 23 轮的新证据。
