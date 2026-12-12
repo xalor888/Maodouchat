@@ -137,5 +137,5 @@ class DestinationSmokeTest {
 
     @Test fun moments() = smoke("动态") { MomentsScreen() }
 
-    @Test fun maodouAgent() = smoke("毛豆助手") { MaodouAgentScreen(onBack = {}) }
+    @Test fun maodouAgent() = smoke("毛豆助手") { MaodouAgentScreen(onBack = {}, onOpenSettings = {}) }
 }

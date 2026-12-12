@@ -1,8 +1,5 @@
 package com.maodouchat.ui.screen.ai
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -28,13 +23,12 @@ import com.maodouchat.core.model.BallState
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
-fun MaodouAgentScreen(onBack: () -> Unit) {
+fun MaodouAgentScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { MaodouAgentService.init(context) }
 
     val messages = MaodouAgentService.messages
     val pending = MaodouAgentService.pendingApproval.value
-    val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
     val streamingText = MaodouAgentService.streamingText.value
     val listState = rememberLazyListState()
@@ -60,7 +54,10 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             val visibleMessages = messages.filter { it.role != "system" }
 
             if (visibleMessages.isEmpty() && streamingText.isBlank()) {
-                AgentWelcomePane { query -> MaodouAgentService.send(context, query) }
+                AgentWelcomePane(
+                    onPrompt = { query -> MaodouAgentService.send(context, query) },
+                    onOpenSettings = onOpenSettings
+                )
             } else {
                 LazyColumn(
                     state = listState,
@@ -86,23 +83,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
             }
         }
 
-        AnimatedVisibility(
-            visible = error != null,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = error.orEmpty(),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
-                )
-            }
-        }
+        AgentErrorBanner(onOpenSettings = onOpenSettings)
 
         if (pending != null) {
             AgentApprovalCard(
