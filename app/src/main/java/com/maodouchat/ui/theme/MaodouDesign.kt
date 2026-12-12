@@ -180,6 +180,10 @@ object MaodouDesign {
         val aiDialogMaxHeight: Dp = 460.dp
         /** AI 读取记录列表的最大高度：与提醒列表同高，避免审计页盖满屏幕。 */
         val auditListMaxHeight: Dp = 360.dp
+        /** 审批卡参数区的最大高度：长参数滚动，避免把卡片和输入栏挤出屏幕。 */
+        val approvalArgsMaxHeight: Dp = 160.dp
+        /** 审批卡预览文案的最大高度：超长预览单独滚动，按钮始终可达。 */
+        val approvalPreviewMaxHeight: Dp = 96.dp
         val dialogHalfHeight: Dp = 320.dp
         val pickerHeight: Dp = 220.dp
         val reminderMaxHeight: Dp = 360.dp

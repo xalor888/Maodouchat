@@ -204,7 +204,7 @@ class AgentTurnMessagesFuzzTest {
             )
             val result = randomString225(r, 60)
             val event = AgentTurnMessages.prefillApprovedCall(working, call) { _, _ -> result }
-            assertEquals(AgentTurnEvent.ToolFinished(call.name, result), event)
+            assertEquals(AgentTurnEvent.ToolFinished(call.name, result, call.id), event)
             assertEquals(before.size + 2, working.size)
             assertEquals(before, working.subList(0, before.size))
             assertEquals(
@@ -287,14 +287,14 @@ class AgentTurnMessagesFuzzTest {
         val e1 = AgentTurnMessages.prefillApprovedCall(
             working, AgentToolCall("", "", "{}")
         ) { _, _ -> "" }
-        assertEquals(AgentTurnEvent.ToolFinished("", ""), e1)
+        assertEquals(AgentTurnEvent.ToolFinished("", "", ""), e1)
         assertEquals("", working[2].content)
         assertEquals("", working[2].toolCallId)
         // Newlines and tabs in the result survive untouched.
         val e2 = AgentTurnMessages.prefillApprovedCall(
             working, AgentToolCall("c1", "search", "{}")
         ) { _, _ -> "line1\nline2\ttab" }
-        assertEquals(AgentTurnEvent.ToolFinished("search", "line1\nline2\ttab"), e2)
+        assertEquals(AgentTurnEvent.ToolFinished("search", "line1\nline2\ttab", "c1"), e2)
         assertEquals("line1\nline2\ttab", working[4].content)
         assertEquals("c1", working[4].toolCallId)
         assertEquals("search", working[4].toolName)

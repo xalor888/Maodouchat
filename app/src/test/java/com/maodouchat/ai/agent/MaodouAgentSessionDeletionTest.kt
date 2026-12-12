@@ -130,7 +130,7 @@ class MaodouAgentSessionDeletionTest {
         every { LocalAiProviderStore.saveSessions(any(), any()) } returns Unit
         try {
             MaodouAgentService.sessions.addAll(listOf(session("a"), session("b")))
-            MaodouAgentService.switchSession("b")
+            MaodouAgentService.switchSession(context, "b")
 
             assertTrue(MaodouAgentSessionDeletion.deleteSession(context, "b"))
 

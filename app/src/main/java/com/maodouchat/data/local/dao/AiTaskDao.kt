@@ -49,6 +49,20 @@ interface AiTaskDao {
     @Query("SELECT id FROM ai_tasks WHERE chatId = :chatId")
     suspend fun getIdsByChatId(chatId: String): List<String>
 
+    /**
+     * 「已结算」的任务：提醒已经发过（remindedAt != null）或已完成。
+     * 这些任务的提醒作业已经没有未来价值，可以安全回收；
+     * remindedAt == null 且未完成的任务仍然承载用户的未来提醒，不能进这个集合。
+     */
+    @Query(
+        """
+        SELECT id FROM ai_tasks
+        WHERE chatId = :chatId
+            AND (remindedAt IS NOT NULL OR isCompleted = 1)
+        """
+    )
+    suspend fun getSettledIdsByChatId(chatId: String): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(tasks: List<AiTaskEntity>)
 

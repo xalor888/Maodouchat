@@ -98,13 +98,12 @@ internal fun chatCompletionsBodyOracle150(
 ): String {
     val body = LinkedHashMap<String, Any?>()
     body["model"] = provider.model
-    body["stream"] = stream && tools.isNullOrEmpty()
+    body["stream"] = stream
     body["messages"] = encodeChatMessagesOracle150(messages)
     applySamplingOracle150(body, provider)
     if (!tools.isNullOrEmpty()) {
         body["tools"] = tools.map { toJsonOracle150(it) }
         body["tool_choice"] = "auto"
-        body["stream"] = false
     }
     return canon150(body)
 }
@@ -386,10 +385,10 @@ class LocalAiChatCompletionsCodecFuzzTest {
         // -0.0 temperature survives the clamp as -0.
         val negZero = provider(temperature = -0.0)
         assertEquals("{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":true,\"temperature\":-0}", prod(negZero, emptyList(), null, true))
-        // Tools force stream false and add tool_choice auto.
+        // Tools keep the requested stream and add tool_choice auto.
         val tools = listOf(mapOf<String, Any?>("function" to mapOf("name" to "f", "parameters" to mapOf("a" to 1))))
         assertEquals(
-            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"function\":{\"name\":\"f\",\"parameters\":{\"a\":1}}}]}",
+            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":true,\"tool_choice\":\"auto\",\"tools\":[{\"function\":{\"name\":\"f\",\"parameters\":{\"a\":1}}}]}",
             prod(empty, emptyList(), tools, true),
         )
         // Empty tools list is the same as no tools.
@@ -429,14 +428,14 @@ class LocalAiChatCompletionsCodecFuzzTest {
             ),
         )
         assertEquals(
-            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"function\":{\"name\":\"f\",\"parameters\":{\"a\":null,\"b\":[1,\"x\",null],\"c\":{\"d\":true}}}}]}",
+            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":true,\"tool_choice\":\"auto\",\"tools\":[{\"function\":{\"name\":\"f\",\"parameters\":{\"a\":null,\"b\":[1,\"x\",null],\"c\":{\"d\":true}}}}]}",
             prod(empty, emptyList(), nested, true),
         )
         // A tool spec without a function map passes through toJson untouched
         // (chatCompletions never reads spec["function"]).
         val plain = listOf(mapOf<String, Any?>("type" to "x", "n" to 5))
         assertEquals(
-            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"n\":5,\"type\":\"x\"}]}",
+            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":true,\"tool_choice\":\"auto\",\"tools\":[{\"n\":5,\"type\":\"x\"}]}",
             prod(empty, emptyList(), plain, true),
         )
         // Oracle agrees with production on every pinned case above (re-checked).

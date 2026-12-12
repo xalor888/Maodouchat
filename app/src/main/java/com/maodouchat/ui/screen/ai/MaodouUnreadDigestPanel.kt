@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.ai
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,63 +16,45 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouUnreadDigest
-import com.maodouchat.domain.messaging.AgentErrorPresentationPolicy
 import com.maodouchat.domain.messaging.UnreadDigestChat
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
+/** 摘要正文超过这个长度就默认折叠，避免一条长摘要把会话列表顶出屏幕。 */
+private const val DIGEST_COLLAPSE_CHARS = 220
+
 /**
- * 未读摘要面板：加载 / 空 / 失败 / 成功四态都在同一个入口内闭环；
- * 成功态把参与摘要的会话列成可点击行，点一下回到对应会话。
+ * 未读摘要页签：加载 / 空 / 失败 / 成功都在面板内闭环；成功态可跳会话，
+ * 长摘要可折叠，生成中可取消。
  */
 @Composable
-internal fun UnreadDigestPanel(
+internal fun UnreadDigestSection(
     state: MaodouUnreadDigest.State,
-    onClose: () -> Unit,
     onRetry: () -> Unit,
+    onCancel: () -> Unit,
     onOpenChat: (String) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.ai_unread_digest_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onClose) {
-                Icon(
-                    Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.ai_unread_digest_close),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        when (state) {
-            MaodouUnreadDigest.State.Idle -> Unit
-            MaodouUnreadDigest.State.Loading -> CenteredDigestMessage {
+    when (state) {
+        MaodouUnreadDigest.State.Idle -> Unit
+        MaodouUnreadDigest.State.Loading -> CenteredDigestMessage {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconWide))
                 Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Text(
@@ -80,85 +63,74 @@ internal fun UnreadDigestPanel(
                     color = LocalChatPalette.current.textSecondary,
                 )
             }
-            MaodouUnreadDigest.State.Empty -> CenteredDigestMessage {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ai_unread_digest_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_unread_digest_empty_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalChatPalette.current.textSecondary,
-                    )
-                }
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.ai_inbox_cancel))
             }
-            is MaodouUnreadDigest.State.NoText -> CenteredDigestMessage {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ai_unread_digest_no_text_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.ai_unread_digest_no_text_body,
-                            state.totalUnread,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalChatPalette.current.textSecondary,
-                    )
-                }
-            }
-            is MaodouUnreadDigest.State.Failed -> CenteredDigestMessage {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ai_unread_digest_failed),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = if (state.scopeUnavailable) {
-                            stringResource(R.string.ai_unread_digest_scope_error)
-                        } else {
-                            stringResource(state.kind.messageRes())
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalChatPalette.current.textSecondary,
-                    )
-                    TextButton(onClick = onRetry) {
-                        Text(stringResource(R.string.ai_unread_digest_retry))
-                    }
-                }
-            }
-            is MaodouUnreadDigest.State.Ready -> ReadyDigest(
-                state = state,
-                onRetry = onRetry,
-                onOpenChat = onOpenChat,
+        }
+        MaodouUnreadDigest.State.Empty -> CenteredDigestMessage {
+            Text(
+                text = stringResource(R.string.ai_unread_digest_empty_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.ai_unread_digest_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalChatPalette.current.textSecondary,
             )
         }
+        is MaodouUnreadDigest.State.NoText -> CenteredDigestMessage {
+            Text(
+                text = stringResource(R.string.ai_unread_digest_no_text_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.ai_unread_digest_no_text_body, state.totalUnread),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalChatPalette.current.textSecondary,
+            )
+        }
+        is MaodouUnreadDigest.State.Failed -> CenteredDigestMessage {
+            Text(
+                text = stringResource(R.string.ai_unread_digest_failed),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = if (state.scopeUnavailable) {
+                    stringResource(R.string.ai_unread_digest_scope_error)
+                } else {
+                    stringResource(state.kind.messageRes())
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalChatPalette.current.textSecondary,
+            )
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.ai_unread_digest_retry))
+            }
+        }
+        is MaodouUnreadDigest.State.Ready -> ReadyDigest(
+            state = state,
+            onRetry = onRetry,
+            onOpenChat = onOpenChat,
+        )
     }
 }
 
 @Composable
-private fun CenteredDigestMessage(content: @Composable () -> Unit) {
+private fun CenteredDigestMessage(content: @Composable ColumnScope.() -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = MaodouDesign.Spacing.xl),
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) { content() }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
+            content = content,
+        )
     }
 }
 
@@ -168,6 +140,10 @@ private fun ReadyDigest(
     onRetry: () -> Unit,
     onOpenChat: (String) -> Unit,
 ) {
+    val isLong = state.summary.length > DIGEST_COLLAPSE_CHARS ||
+        state.summary.count { it == '\n' } >= 4
+    var expanded by remember(state.summary) { mutableStateOf(false) }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -186,35 +162,28 @@ private fun ReadyDigest(
             )
         }
         if (state.truncated) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(MaodouDesign.Radius.sm),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.ai_unread_digest_truncated,
-                            state.includedMessages,
-                            state.totalUnread,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(
-                            horizontal = MaodouDesign.Spacing.md,
-                            vertical = MaodouDesign.Spacing.tight,
-                        ),
-                    )
-                }
-            }
+            item { TruncatedNotice(state.includedMessages, state.totalUnread) }
         }
         item {
             Text(
                 text = state.summary,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = if (!isLong || expanded) Int.MAX_VALUE else 4,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(vertical = MaodouDesign.Spacing.tight),
             )
+        }
+        if (isLong) {
+            item {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(
+                        stringResource(
+                            if (expanded) R.string.ai_inbox_collapse else R.string.ai_inbox_expand
+                        )
+                    )
+                }
+            }
         }
         items(state.chats, key = { it.chatId }) { chat ->
             DigestChatRow(chat = chat, onOpenChat = onOpenChat)
@@ -224,6 +193,29 @@ private fun ReadyDigest(
                 Text(stringResource(R.string.ai_unread_digest_retry))
             }
         }
+    }
+}
+
+@Composable
+internal fun TruncatedNotice(includedMessages: Int, totalUnread: Int) {
+    Surface(
+        shape = RoundedCornerShape(MaodouDesign.Radius.sm),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(
+                R.string.ai_unread_digest_truncated,
+                includedMessages,
+                totalUnread,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(
+                horizontal = MaodouDesign.Spacing.md,
+                vertical = MaodouDesign.Spacing.tight,
+            ),
+        )
     }
 }
 

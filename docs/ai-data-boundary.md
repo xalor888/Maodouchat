@@ -165,3 +165,319 @@ AiEmotionReply）；接线后两条全绿。
 未做：第 15 轮的第二项「@我 / 问题 / 时间约定提取成可勾选清单」留到下一轮。
 现有的 `ai_tasks` + `AiTasksScreen` 已具备清单与完成态，但把自然语言消息可靠地
 提取成任务需要结构化输出与去重策略，本轮不冒险半做。
+
+（第 16 轮已完成该项，并与未读摘要合并为「AI 收件箱」，见 §10。）
+
+## 10. 第 16 轮：AI 收件箱（未读摘要 + 提取清单）
+
+一个入口、两个页签，避免 AI 页出现「总结未读」「提取待办」两个并列入口。
+
+| 项 | 实现 |
+| --- | --- |
+| 入口 | 欢迎页主卡与顶栏更多菜单都只开「AI 收件箱」；页签内切换摘要 / 提取 |
+| 共享取数 | `AgentInboxReads`：摘要与提取都用 `AgentReadableScopes.snapshot`，密聊 / 未解锁 PIN 在取消息前排除 |
+| 预算 | 同一份 12k 字符预算；提取清单把每行的编号与发送时间开销（24 字符/行）也计入，避免 `take(12k)` 从头部丢最新消息 |
+| 提取协议 | 提示词给每行编号；模型只输出「类型 \t 编号 \t 时间原文」，会话 id / 发送者 / 正文都在本地按编号回查，不采信模型转述 |
+| 类型 | `mention` / `question` / `commitment`；同一编号最多两条，去重后上限 40 项 |
+| 时间 | `AgentTimeExpressionParser` 只解析能确定的口径（明天/后天、周几、月日、24 小时制、上午/下午）；「明天3点」这类没有时段的 1~6 点返回未解析，界面原样显示「明天3点」，不猜 |
+| 勾选 | 只在本机内存里记录已处理（key = 类型 + 会话 + 正文 + 时间原文），不回写消息、不改未读、不写库 |
+| 审计 | 两个页签都经共享取数，每读一个会话落一条 `get_chat_history`（chatId + 条数），正文不进入审计 |
+| 状态 | 摘要与提取都有加载 / 空 / 只有媒体 / 失败+重试；加载中可取消（关闭面板同时取消在途任务） |
+| 摘要打磨 | 成功态的会话行可点进对应会话；正文超过 220 字或 4 行默认折叠，可展开 / 收起 |
+
+失败语义沿用第 15 轮：读范围不可用报「读取范围暂不可用」，不显示「没有未读」；
+模型返回空 / 无法解析成行协议时报失败，不把「解析不出来」伪装成「没有事项」。
+
+隐私：模型调用只携带本次取到的会话标题、发送者、正文与发送时间；不写日志、
+不落会话、不写审计正文。
+
+（第 17 轮把勾选状态改成按账号持久化，见 §11；进程内存不再是唯一来源。）
+
+## 11. 第 17 轮：任务提醒链路与收件箱勾选持久化
+
+### 11.1 AI 建的任务从不提醒（已修）
+
+缺陷链：`AgentTaskWriteTools.createTask` 只写 `dueText` 原文，`dueAt` 恒为 null；
+`AiTaskReminderSchedulePolicy.shouldSchedule` 要求 `dueAt != null`；
+`AiTaskRepository.saveTasks` 与 6 小时对账在 dueAt 为 null 时都走取消分支。
+于是任务列表能看到「明天下午3点」，WorkManager 里没有任何提醒。
+另外 `createTask` 走 `aiTaskDao().upsertAll` 直写，不经 `AiTaskRepository.saveTasks`，
+即使补上 dueAt 也要等下一次对账才会入队。
+
+| 项 | 实现 |
+| --- | --- |
+| 解析 | 新增 domain 纯策略 `AgentTaskDueResolution.resolve(dueText, nowMillis, zoneId)`：复用 `AgentTimeExpressionParser`，参考时刻 = 调用当下，时区 = 系统默认，与 `AgentInboxExtractPolicy.assemble` 同口径 |
+| 边界 | 空串 / 纯空白 / 「无」「没有」「none」「null」「-」「—」 / 解析不出 → null，`dueText` 原样保留；解析出 → 该时刻的 epoch millis |
+| 落库 | `createTask` 写 `dueAt`，并通过 `AgentToolPorts.onTaskCreated` 立刻交给 `AiTaskReminderScheduler`（生产实现走 WorkManager，测试可注入断言），不再等对账 |
+| 读侧 | `AgentTaskLinePolicy.taskLine` 追加 `dueResolved=<bool>`：模型读任务列表时能区分「有原文但提醒不会触发」与「已解析、会提醒」 |
+
+群 AI 待办路径现状（本轮核实，未改）：`parseGroupAiTasks` 只从回答行里取标题
+（`AiGroupTask(title = line.take(300))`），既不产出 `dueText` 也不产出 `dueAt`；
+`ChatDetailAiResults.saveGroupAiTasks` 原样透传后落库两条都是 null，因此该路径的任务
+同样不会提醒。要修得先让群助手回答解析出时间原文（改动面在回答解析与提示词，不在本轮范围）。
+
+### 11.2 收件箱勾选跨进程丢失（已修）
+
+`MaodouInboxExtract.handled` 原是 `mutableStateOf` 纯内存，杀进程后全部回到未处理。
+新增 `MaodouInboxHandledStore`：SharedPreferences（`ai_inbox_handled`），只存提取项
+生成的 key（已含 chatId 与正文摘要，不额外存消息明文），键按 userId 分区，
+最多保留最新 500 条（与进程内上限一致）。`open()` 先 `restoreHandled`；
+换号时删除上一账号整组 key；无登录态读取直接清空整份文件；
+登出/换号清理挂在 `SecureSessionManager` 的账号本地数据清理段（`clearForUser`）。
+不写库表、不动 Room 版本。
+
+## 12. 第 18 轮：把「时间约定」接进待办与提醒
+
+### 12.1 群 AI 待办路径（已补时间）
+
+第 17 轮核实过：`parseGroupAiTasks` 只取标题，`dueText`/`dueAt` 恒为 null，
+`saveGroupAiTasks` 落库的两列也是 null，因此群待办从不提醒。本轮把回答协议补成
+「标题 \t 时间原文」：
+
+| 项 | 实现 |
+| --- | --- |
+| 提示词 | 只改 tasks 模式：要求「只列待办，每行一条；有截止时间的在标题后用一个制表符附上消息里的时间原文，不要改写时间」；summary/decisions/timeline/risks/answer 逐字不变 |
+| 解析 | `parseGroupAiTasks` 按**最后一个**制表符切分；标题去前后空白后截 300 字；时间原文截 120 字（与 `GroupAiTaskDrafts` 同上限，不套用标题截断） |
+| 解析时间 | 时间原文走 `AgentTaskDueResolution.resolve`，不另写解析；解析不出时 `dueAt = null` 但 `dueText` 原样保留 |
+| 落库 | `ChatDetailAiResults.saveGroupAiTasks` 的映射抽成 `groupAiTaskEntities`，保存按钮测试与生产走同一函数；`AiTaskRepository.saveTasks` 逐条 `scheduleTask` |
+| 验证 | `GroupAiTasksPersistRoomTest`：真实 Room + WorkManager，落库实体 `dueAt != null`、`shouldSchedule` 为 true、作业 ENQUEUED |
+
+### 12.2 收件箱「建待办」（新增）
+
+提取清单每条（`InboxExtractItem` 已带 chatId / text / dueRaw / due）增加次级动作
+「建待办」，成功后原地显示「已建待办」：
+
+| 项 | 实现 |
+| --- | --- |
+| 字段 | chatId 原样；title = 已截 240 字的正文再截 300；dueText = dueRaw 截 120；dueAt 直接用 `item.due.dateTime` 换算 epoch millis，不二次解析 |
+| 门禁 | 写前再走一次 `AgentMessagingReadGates.denySecretOrLockedChat`（提取后会话可能被锁/转密聊） |
+| 落库 | `AiTaskRepository.saveTasks`，与 AI 工具同一条落库 + 调度路径（真实 Room 测试断言 ENQUEUED） |
+| 状态 | `built`/`building` 为进程内状态，按提取项 key 去重，防连点重复建任务 |
+| 未做 | 「查看待办」跳转：AI 收件箱回调只到会话跳转层，新增 AI tasks 路由需要穿透 3 层导航；本轮按任务允许的降级路径原地显示已建状态 |
+
+### 12.3 提醒点击链路与权限降级
+
+点击链路逐段核对，缺的两段补本机测试：
+
+| 段 | 覆盖 |
+| --- | --- |
+| `ReminderNotificationService` 点击 intent | 抽出 `aiTaskTapIntent`（行为不变）；测试断言 `EXTRA_OPEN_AI_TASKS_CHAT_ID`、owner、taskId data URI |
+| `NotificationIntentConsumer` → `NotificationTarget.AiTasks` | 本机 Robolectric 测试：extra → AiTasks(chatId/owner)，非法 chatId 不导航，消费后清 extra |
+| `NavTargets.toDestination` → `AppLinkDestination.AiTasksChat` | 既有 `NavTargetsFuzzTest` 固定映射与 `ai_tasks/{chatId}` 路由 |
+| `AppLinkRouter.sanitizeChatIdStrict` | 新增 `maodouchat:ai_tasks:<bad/chat#frag>` 与通知 extra 两条拒绝断言 |
+| 通知权限被撤后的重排 | 既有 `AiTaskReminderNotifyRetryPolicy` 3 次 / 15 分钟；本轮补「第 3 次后停止重排」边界断言 |
+
+未验证：真机/模拟器系统托盘点击与权限撤销后的系统通知展示未在本轮操作；
+本报告只覆盖纯映射、Room/WorkManager 与本机 Intent 层。
+
+## 13. 第 19 轮：查看待办跳转、建待办幂等与失败反馈
+
+第 18 轮记的两处欠账（跳转降级、跨进程幂等）本轮补齐，并修掉一处静默失败。
+
+### 13.1 「查看待办」跳转（补 §12.2 的降级项）
+
+`Routes.AGENT` 与 `Routes.AI_TASKS` 注册在同一个 `NavHost` 里，`Routes.aiTasks(chatId)`
+也早已存在——第 18 轮认为的「穿透 3 层导航」实际只有回调透传一条路径：
+
+| 层 | 改动 |
+| --- | --- |
+| `MaodouAgentScreen` | 新增 `onOpenAiTasks: (String) -> Unit = {}`（默认空，预览/测试可直接调用） |
+| `AgentContentPane` → `AiInboxPanel` → `InboxExtractSection` | 与 `onOpenChat` 完全同一路径透传 |
+| `ExtractItemRow` | 「已建待办」状态下并排一个「查看待办」按钮，点击带 `item.chatId` |
+| `SettingsDestinations` | `Routes.AGENT` 接 `navController.navigate(Routes.aiTasks(chatId))`（`launchSingleTop`） |
+| 关闭面板 | 跳转前先 `MaodouAiInbox.close()`，否则返回时仍停在收件箱面板（与 `onOpenChat` 同款处理） |
+
+### 13.2 建待办的跨进程幂等
+
+「已建待办」`built` 只在进程内，进程一重建同一条提取项又显示「建待办」；此前 id 是
+`ai_task_${UUID.randomUUID()}`，再点一次会落两行同内容任务、排两个提醒。
+
+| 项 | 实现 |
+| --- | --- |
+| 主键 | `AgentInboxTaskIdPolicy.taskId(key)` = `ai_task_` + SHA-256(key) 前 16 个十六进制字符，放 `domain:messaging`（纯函数，可单独测） |
+| 覆盖 | `AiTaskDao.upsertAll` 本来就是 `OnConflictStrategy.REPLACE`，同 key 覆盖成一行；提醒的唯一作业名按 taskId 派生，`ExistingWorkPolicy.REPLACE` 也只留一个 |
+| 边界 | 空 key 返回 null（与 `buildTask` 的空 key 早退一致，不建）；超长 key 整串哈希不截断（截断会让前缀相同的两条撞成同一个 id） |
+| 两类同句 | key 形如 `kind|chatId|正文|时间原文`，同一句话既是「问题」又是「约定」时得到两个 key、两条独立待办；`sourceQuery` 仍是 `inbox:<kind>`，这是预期，不做跨分类合并 |
+| 反例 | 不同 key 必须不同 id；同一 key 两次必须同 id（`AgentInboxTaskIdPolicyTest` 钉住已知向量） |
+| 已知取舍 | `REPLACE` 是整行覆盖：同一条提取项再点一次会把该行的 `isCompleted`/`remindedAt` 复位成实体默认值。这是「重新建这条待办」的语义，不会产生第二行、第二个提醒 |
+
+### 13.3 建待办失败不再静默
+
+门禁拒绝时 `persistTask` 返回 false，而 `buildTask` 忽略返回值：`building` 移除、
+`built` 不加入，按钮恢复可点——用户点了没有任何反馈。本轮为两类失败各给一个可见状态：
+
+| 失败 | 状态 | 文案 |
+| --- | --- | --- |
+| 密聊 / 未解锁 PIN（`AgentMessagingReadGates` 拒绝） | `BuildFailure.GATE_DENIED` | 「该会话是密聊或已锁定，未创建待办。」 |
+| 落库或调度异常（`saveTasks` 抛出，`CancellationException` 照旧上抛） | `BuildFailure.WRITE_FAILED` | 「保存待办失败，请重试。」 |
+
+`buildErrors` 是 `Map<item.key, BuildFailure>`（同一清单可多条同时失败），在该条目下方以
+`labelMedium` + `colorScheme.error` 展示，按钮保持可点；`close()` / `retry()` / 进程内
+复位时清空。门禁口径未改——拒绝是正确的，缺的只是反馈。
+
+## 14. 第 20 轮：提醒生命周期（打开待办页不再取消未来提醒）
+
+（第 19 轮已占用 §13 编号，本节顺延为 §14。）
+
+### 14.1 四个概念的关系
+
+| 概念 | 存放位置 | 生命周期 |
+| --- | --- | --- |
+| 托盘通知 | `NotificationManager`，`AI_TASK_TAG` + group `ai_tasks_{chatId}` | 提醒触发时由 `ReminderNotificationService.showAiTaskReminder` 弹出；用户打开待办页/会话、点通知、清空提醒时移除 |
+| WorkManager 作业 | 唯一作业名 `AiTaskReminderWorkNaming.taskWorkName(taskId)` | `dueAt` 决定 initialDelay；成功后自然结束，失败按指数退避重试（15 分钟起） |
+| `remindedAt` | `ai_tasks.remindedAt` | Worker 成功展示通知后写库；非空表示「这条已经发过」，以后不再排提醒 |
+| 6h 对账 | `UNIQUE_PERIODIC_WORK` + 按需 `UNIQUE_RECONCILE_WORK` | 每 6 小时把 `isCompleted = 0 && dueAt != null && remindedAt == null` 的任务重新入队（`getPendingReminders`），冷启动 `ensureScheduled` 也会触发一次 |
+
+队列筛选条件（`AiTaskReminderSchedulePolicy.shouldSchedule`）只放行
+「未完成、未提醒、`dueAt != null`、提醒开关打开」四者同时成立的任务；任何一项不满足都会走
+取消分支。因此 `remindedAt` 与 `isCompleted` 是任务「已经没有未来提醒」的两个终态。
+
+### 14.2 打开待办页会取消未来提醒（已修）
+
+缺陷链：`AiTasksScreen` 的 `LaunchedEffect(Unit)` 除了清托盘，还调用
+`AiTaskReminderCleanup.cancelForChatAsync`；后者取 `getIdsByChatId(chatId)` 的**全部**任务 id
+逐个 `cancelTask`，而 `cancelTask` 会 `WorkManager.cancelUniqueWork(taskWorkName)`——包括
+`dueAt` 还在未来、`remindedAt == null`、从未发过提醒的任务。
+
+影响面：用户只是打开「AI 待办」页看一眼（包括从提醒通知点进来），该会话所有未来提醒的
+作业都被撤销；要等下一次 6 小时对账或下次冷启动才会重排，期间到点的提醒延迟最多 6 小时
+甚至不响。
+
+修法：
+
+| 项 | 实现 |
+| --- | --- |
+| 托盘与作业分开 | `AiTaskReminderCleanup.cancelForChatAsync(context, chatId)` 先整会话清托盘，再只回收「已结算」任务的作业，两条路径不再共用一个全量 id 列表 |
+| 已结算口径 | 新增 `AiTaskDao.getSettledIdsByChatId`：`remindedAt IS NOT NULL OR isCompleted = 1`。未提醒且未完成的任务（含已到期但还没成功发出的）不进集合 |
+| 未到期任务 | 一律不取消：它们是用户的未来提醒。已到期但 `remindedAt == null` 的也保留——马上就会触发，失败由 Worker 自己的退避重排负责，不需要「看一眼列表」替它取消 |
+| 打开页面 | `AiTasksScreen` 只调 `cancelForChatAsync` 这一条清理路径；页面本身不再直接取消任何作业 |
+| 降级 | App 单例/仓库暂时不可用时 `daoProvider` 返回 null，跳过作业回收但仍清托盘，不抛 NPE |
+
+守卫测试（`app/src/test/java/com/maodouchat/ai/AiTaskReminderCleanupTest.kt`）：
+
+- `future reminder survives opening the tasks page`：`dueAt = now + 2h` 的任务，打开页面后仍 ENQUEUED（修复前此条红）；
+- `already reminded task is cleaned up on opening the tasks page`：`remindedAt != null` → 作业取消、托盘清空；
+- `completed task is cleaned up on opening the tasks page`：`isCompleted = true` → 作业取消、托盘清空；
+- `port sequence is ids then cancel each then tray` / `missing repository degrades to tray cleanup without cancelling work` / `unavailable app instance does not throw and still clears the tray`：可注入端口断言调用序列与降级行为；
+- `explicit setCompleted/delete/cancelAll still cancels the queued reminder`：显式取消路径行为不变。
+
+### 14.3 显式取消路径（刻意保持不变）
+
+| 路径 | 行为 |
+| --- | --- |
+| `AiTaskRepository.setCompleted(id, true)` | 写库后 `cancelTask`：取消作业 + 该条托盘；`setCompleted(id, false)` 重新按实体调度 |
+| `AiTaskRepository.delete(id)` | 先 `cancelTask` 再删行 |
+| `AiTaskRepository.deleteByChatId` / `deleteCompletedByChatId` | 逐 id `cancelTask` 后删行（后者只取消已完成项） |
+| `AiTaskReminderScheduler.cancelAll` | 取消 `TAG_ALL`、周期对账、按需对账、全部托盘（设置页关闭提醒时使用） |
+
+这些是「用户明确要求取消」的路径，和「打开页面看一眼」语义不同，本轮未改。
+
+未验证：真机/模拟器系统托盘的实际消失动画与 WorkManager 在 Doze 下的触发时刻不在本轮覆盖；
+本节只覆盖 Room + WorkManager 测试环境与代码路径。
+
+## 15. 第 22 轮：审批生命周期
+
+### 15.1 状态图（内存 → 落库 → 进程重建 → 过期 → 拒绝/批准）
+
+```
+引擎产出 NeedsApproval
+        │  MaodouAgentApprovalPersistence.persist
+        ▼
+内存 pendingApproval ───────────────┐
+        │                           │ 进程被杀 / 系统回收
+        │ 用户点批准                 ▼
+        │                    agent_pending_approvals 行
+        │                    （ownerUserId + sessionId + id）
+        │                           │
+        │                           │ 重开 App / 切回该会话
+        │                           ▼
+        │                    TTL 未过期？──否──→ 删除行 + 审计 expired
+        │                           │是
+        │                           ▼
+        │                    恢复展示（restoredFromDisk）
+        │                           │
+        │                           │ 原一次性凭证已随进程消失
+        │                           ├── 批准 → 拒绝本次批准，提示重发
+        │                           └── 拒绝 → 删除行 + 审计 rejected
+        ▼
+execute 该工具 → 删除行（审批已消费）
+```
+
+### 15.2 边界与约束
+
+| 场景 | 行为 | 落库 |
+| --- | --- | --- |
+| 正常批准 | 走原 `approvePending` → `AgentToolHost.execute`；凭证语义不变 | 删除该行，不另写审批审计 |
+| 正常拒绝 | 写一条 `agent_tool_audit`（`toolName` 为原工具名，`reason=rejected`），并回一条工具回执 | 删除该行 |
+| 进程重建后批准 | **不允许**。恢复行标记 `restoredFromDisk`，批准按钮禁用并提示「请拒绝后重发」 | 保留行，等用户拒绝/过期 |
+| 进程重建后拒绝 | 与正常拒绝同一路径 | 删除该行 + rejected 审计 |
+| 超过 10 分钟 | 启动/切会话时 `purgeExpired` 删除并写 `reason=expired` | 删除该行 |
+| 换账号/登出 | `MaodouAgentApprovalPersistence.clearForUser` 只删该账号的行，并清内存卡片 | 删除该账号所有行 |
+| 删除 AI 会话 | `LocalAiSessionStorage.purgeSessionRows` 在同一事务里删该会话审批行 | 删除该会话所有行 |
+| 参数 JSON 损坏 | 丢弃该行、不恢复、不崩溃 | 删除该行 |
+
+### 15.3 为什么恢复后不能批准（凭证不复用）
+
+本分支的引擎批准路径是 `runTurn(approvedCall = ...)`：审批凭证只存在于引擎进程内，
+一旦进程结束就无法证明「这次批准确实来自当时那张卡」。如果恢复后允许直接重放旧的
+`approvedCall`，等于把任意落库行变成一次免审批执行——这正是 #2453 要堵住的绕过。
+因此恢复行只做两件事：展示（告诉用户上一轮被打断）与拒绝（清理并留审计）；
+继续执行必须由用户明确重发请求，让引擎重新签发凭证。
+
+### 15.4 数据敏感度
+
+`agent_pending_approvals` 只存工具名、参数 JSON、AI 会话 id、创建/过期时间，
+与 `agent_tool_audit` 同一口径；不存消息正文、不存模型回复、不上传服务端。
+审批卡的 `preview` 在恢复时由工具名 + 参数重新生成，不从库读正文。
+
+测试：`MaodouAgentApprovalRecoveryTest`（真实 Room 文件库 + 模拟进程重建）覆盖
+恢复/拒绝/拒绝后审计/过期清理/并发拒绝/坏 JSON/会话级联/账号隔离；
+`AppDatabaseMigrationTest.migrate44To45AddsPendingApprovalsAndAuditReason` 覆盖 v44→v45。
+
+### 15.5 拒绝的两种来源与共同回执语义
+
+拒绝有两个入口，但结算逻辑只有一份：
+
+| 来源 | 入口 | 共同动作 |
+| --- | --- | --- |
+| 内存态（同一进程正常弹出） | `approvePending`/`rejectPending` 持有的 `PendingAgentApproval(restoredFromDisk=false)` | `settleRejected` → 删库行 + `reason=rejected` 审计 + 一条 `role="tool"`、`toolCallId == call.id` 的拒绝回执 |
+| 恢复态（进程重建后读回） | `restorePendingApproval` 读回的 `PendingAgentApproval(restoredFromDisk=true)` | 同上；恢复行不允许批准，只允许拒绝 |
+
+共同回执语义：无论卡片来自内存还是磁盘，拒绝后会话历史里都必须出现与该
+`toolCall.id` 对应的工具结果，否则模型下一轮看到「这次调用没有任何结果」，
+会再次尝试同一个写操作。审计的 `chatId` 列存的就是这个工具调用 id。
+
+幂等边界：
+
+- 同一 `toolCall.id` 被重复交付（重复点击、两个恢复入口先后读回同一行）只产生
+  一条拒绝回执、一条 `rejected` 审计：`settleRejected` 先查会话里是否已有该 id 的
+  工具回执，`recordRejected` 再按「该 id 是否已有 rejected 审计」判定是否写审计。
+- 过期清理**不产生回执**：`purgeExpiredNotices` 只删行并写 `reason=expired`，不伪造工具结果。
+- 参数 JSON 损坏的行直接丢弃，不产生任何回执或结算审计。
+
+### 15.6 过期提示的一次性规则
+
+恢复会话时 `purgeExpiredNotices` 会清掉过期行；只有过期时间落在最近 24 小时内
+（`NOTICE_WINDOW_MS`）的行才会被记为「刚过期」，由服务层把
+`expiredApprovalNotice` 置 true，底部栈显示一条本地化横幅
+（`ai_approval_expired_notice`），说明「有一次工具审批已过期，请重新发起」。
+
+一次性规则：
+
+- 提示状态只在**首次读回**时置位；界面消费后调用
+  `dismissExpiredApprovalNotice()` 清空，再次打开/切回同一会话不会重复弹。
+- 行在返回提示前就被删除并写了 `expired` 审计，因此同一行不可能在后续恢复中
+  再次触发提示；更早（超过 24 小时）的过期行只清理、不提示。
+- 提示不进入会话消息、不发给模型；它只是本机的可见状态。
+
+### 15.7 批准能力矩阵
+
+| 卡片来源 | 批准 | 拒绝 | 原因 |
+| --- | --- | --- | --- |
+| 内存态（同一进程） | 允许 | 允许 | 原一次性审批凭证仍在引擎进程内；`approvePending` → `runTurn(approvedCall)` → `executeTool`，工具结果以同一 `toolCallId` 写回 `messages` |
+| 恢复态（进程重建后） | **禁止** | 允许 | 审批凭证随进程消失；允许恢复行批准等于把任意落库行变成一次免审批执行（#2453 的绕过） |
+
+验收：`MaodouAgentApprovalEndToEndTest` 用注入的假模型与假工具走
+`pending → approvePending → executeTool → tool 回执 → IDLE`，证明非恢复路径的
+批准真的执行工具、结果写回且带上 `toolCallId`；`MaodouAgentApprovalRecoveryTest`
+证明恢复行批准被挡住、拒绝写回执与审计、过期只清理并提示一次。

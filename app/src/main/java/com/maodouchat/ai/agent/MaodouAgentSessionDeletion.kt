@@ -23,7 +23,7 @@ object MaodouAgentSessionDeletion {
         sessions.removeAt(index)
         if (wasCurrent) {
             val next = sessions.lastOrNull()
-            if (next == null) MaodouAgentService.newSession(context) else MaodouAgentService.switchSession(next.id)
+            if (next == null) MaodouAgentService.newSession(context) else MaodouAgentService.switchSession(context, next.id)
         }
         return true
     }

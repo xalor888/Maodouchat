@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.Icon
@@ -49,7 +51,8 @@ internal fun AgentApprovalCard(
         border = BorderStroke(
             MaodouDesign.Stroke.border,
             MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-        )
+        ),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.padding(MaodouDesign.Spacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -71,11 +74,26 @@ internal fun AgentApprovalCard(
             // 「要执行什么」：工具名 + 参数 JSON。此前只展示 preview 一句话，
             // 用户看不出到底调用哪个工具、传了什么参数——审批卡片的核心信息缺了。
             ApprovalFieldLabel(stringResource(R.string.ai_approval_operation))
-            Text(
-                text = pending.preview.ifBlank { stringResource(R.string.ai_approval_no_preview) },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = MaodouDesign.Size.approvalPreviewMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = pending.preview.ifBlank { stringResource(R.string.ai_approval_no_preview) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (pending.restoredFromDisk) {
+                    Spacer(Modifier.height(MaodouDesign.Spacing.sm))
+                    Text(
+                        text = stringResource(R.string.ai_approval_restored_notice),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+            }
             Spacer(Modifier.height(MaodouDesign.Spacing.sm))
             ApprovalFieldLabel(stringResource(R.string.ai_approval_tool, pending.call.name))
             if (pending.call.argumentsJson.isNotBlank()) {
@@ -89,7 +107,9 @@ internal fun AgentApprovalCard(
                 Surface(
                     shape = RoundedCornerShape(MaodouDesign.Radius.sm),
                     color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = MaodouDesign.Size.approvalArgsMaxHeight)
                 ) {
                     Text(
                         text = pending.call.argumentsJson,
@@ -97,6 +117,7 @@ internal fun AgentApprovalCard(
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
+                            .verticalScroll(rememberScrollState())
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
                     )
@@ -119,6 +140,7 @@ internal fun AgentApprovalCard(
                 LinearActionButton(
                     text = stringResource(R.string.agent_approve),
                     onClick = onApprove,
+                    enabled = !pending.restoredFromDisk,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)

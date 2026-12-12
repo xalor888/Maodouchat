@@ -51,6 +51,10 @@ object LocalAiProviderStore {
     fun saveSessions(context: Context, sessions: List<AgentSession>) =
         LocalAiSessionStorage.saveSessions(context, sessions)
 
+    /** 增量落盘：只写一个会话；回复结束等高频路径用它，`saveSessions` 留给全量场景。 */
+    suspend fun saveSession(context: Context, session: AgentSession) =
+        LocalAiSessionStorage.saveSession(context, session)
+
     fun deleteSession(context: Context, id: String): Boolean =
         LocalAiSessionStorage.deleteSession(context, id)
 

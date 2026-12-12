@@ -29,4 +29,6 @@ data class AgentToolAuditEntity(
     val sessionId: String? = null,
     val resultCount: Int,
     val createdAt: Long = System.currentTimeMillis(),
+    /** 仅审批结算行使用：rejected / expired；只读审计为 null。 */
+    val reason: String? = null,
 )

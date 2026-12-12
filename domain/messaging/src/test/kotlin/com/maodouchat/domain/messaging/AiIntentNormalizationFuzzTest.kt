@@ -3,6 +3,7 @@
 // hand-written: plain logic read from the production file. normalizeAiReplyTone trims + lowercases then matches 9 tones (default friendly); resolveGroupAiMode takes an explicit mode else infers; inferGroupAiMode checks summary/decisions/tasks/timeline/risks prefixes in order; parseGroupAiTasks only runs for mode tasks; parseGroupAiCommand needs @AI + whitespace-or-end; groupAiModePrefix is a plain mapping; stripGroupAiModeKeyword strips only summary/decisions/tasks keywords.
 package com.maodouchat.domain.messaging
 
+import com.maodouchat.core.model.AiGroupTask
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -341,9 +342,12 @@ private fun parseTasksOracle(answer: String, mode: String): List<String> {
     if (!equalsOracle(mode, "tasks")) return emptyList()
     val out = mutableListOf<String>()
     for (raw in splitLinesOracle(answer)) {
-        val line = trimStartCharsOracle(trimOracle(raw))
+        val line = trimOracle(trimStartCharsOracle(trimOracle(raw)))
         if (!isBlankOracle(line)) {
-            out.add(takeOracle(line, 300))
+            val splitAt = line.lastIndexOf('\t')
+            val title = if (splitAt >= 0) trimOracle(line.substring(0, splitAt)) else line
+            if (isBlankOracle(title)) continue
+            out.add(takeOracle(title, AiGroupTask.MAX_TITLE_CHARS))
             if (out.size >= 30) break
         }
     }
@@ -554,19 +558,19 @@ private fun genCommand(rnd: Random): String =
         // titles take 300.
         assertEquals(emptyList(), parseGroupAiTasks("- 买菜", "summary").map { it.title })
         assertEquals(
-            listOf(" 买菜", " 开会"),
+            listOf("买菜", "开会"),
             parseGroupAiTasks("- 买菜\n* 开会", "tasks").map { it.title }
         )
         assertEquals(
-            listOf(" 买菜", " 开会"),
+            listOf("买菜", "开会"),
             parseGroupAiTasks("- 买菜\r\n* 开会\r", "tasks").map { it.title }
         )
         assertEquals(
-            listOf(" 买菜"),
+            listOf("买菜"),
             parseGroupAiTasks("- 买菜\n\n   \n- ", "tasks").map { it.title }
         )
         assertEquals(
-            listOf(" " + "x".repeat(299)),
+            listOf("x".repeat(300)),
             parseGroupAiTasks("- " + "x".repeat(350), "tasks").map { it.title }
         )
         assertEquals(

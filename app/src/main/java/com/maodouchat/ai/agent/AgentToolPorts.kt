@@ -1,7 +1,9 @@
 package com.maodouchat.ai.agent
 
 import com.maodouchat.MaodouchatApp
+import com.maodouchat.ai.AiTaskReminderScheduler
 import com.maodouchat.data.local.AppDatabase
+import com.maodouchat.data.local.entity.AiTaskEntity
 import com.maodouchat.data.repository.NotificationCenterRepository
 import com.maodouchat.messaging.v2.MessagingV2Outbox
 import com.maodouchat.network.TokenManager
@@ -18,6 +20,8 @@ internal class AgentToolPorts(
     val userId: String,
     val token: String?,
     val getString: (Int) -> String,
+    /** 任务落库后立刻排队提醒；默认空实现，测试可注入断言。 */
+    val onTaskCreated: (AiTaskEntity) -> Unit = {},
 ) {
     companion object {
         fun fromApp(app: MaodouchatApp): AgentToolPorts {
@@ -30,6 +34,7 @@ internal class AgentToolPorts(
                 userId = tokenManager.getUserId().orEmpty(),
                 token = tokenManager.getToken()?.takeIf { it.isNotBlank() },
                 getString = app::getString,
+                onTaskCreated = { task -> AiTaskReminderScheduler.scheduleTask(app, task) },
             )
         }
     }

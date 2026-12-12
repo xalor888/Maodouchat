@@ -134,6 +134,35 @@ class AgentTextTaskPolicyTest {
     }
 
     @Test
+    fun `groupAssistantInstruction tasks mode asks for one tab separated due text per line`() {
+        assertEquals(
+            "用本机已解密的群聊上下文回答。模式=tasks。只列待办，每行一条；" +
+                "有截止时间的在标题后用一个制表符附上消息里的时间原文，不要改写时间。用户问题：待办",
+            AgentTextTaskPolicy.groupAssistantInstruction(" tasks ", "  待办 "),
+        )
+    }
+
+    @Test
+    fun `groupAssistantInstruction other modes keep the original wording`() {
+        assertEquals(
+            "用本机已解密的群聊上下文回答。模式=summary。用户问题：本周进展",
+            AgentTextTaskPolicy.groupAssistantInstruction("SUMMARY", "本周进展"),
+        )
+        assertEquals(
+            "用本机已解密的群聊上下文回答。模式=decisions。用户问题：定稿了吗",
+            AgentTextTaskPolicy.groupAssistantInstruction("decisions", "定稿了吗"),
+        )
+        assertEquals(
+            "用本机已解密的群聊上下文回答。模式=timeline。用户问题：先后顺序",
+            AgentTextTaskPolicy.groupAssistantInstruction("timeline", "先后顺序"),
+        )
+        assertEquals(
+            "用本机已解密的群聊上下文回答。模式=risks。用户问题：哪里会卡",
+            AgentTextTaskPolicy.groupAssistantInstruction("risks", "哪里会卡"),
+        )
+    }
+
+    @Test
     fun `rewriteInstruction appends style hint after a space`() {
         assertEquals(
             "改写下面的草稿：更正式礼貌。只输出改写结果，不要解释。 语气正式",

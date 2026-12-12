@@ -600,7 +600,8 @@ class ClientArchitectureTest {
         // AiTaskRowCluster（807 → 580，纯搬移；AiTaskFilter 提为 internal；openTaskInCalendar 提为 internal，删文件尾悬空 @Composable），
         // 2026-10-08：状态簇（AiTasksUiState + AiTaskFilter）→ AiTasksUiState.kt、ViewModel 簇 → AiTasksViewModel.kt，
         // 界面簇留守（AiTasksScreen + AiTaskSummary），580 → 303，纯搬移；上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 303,
+        // 第 20 轮：打开待办页只清托盘（不再取消未来作业），LaunchedEffect 收缩 2 行，303 → 301，上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 301,
         // 2026-10-08：VM 簇（枚举/data/VM/RecentSearches）搬出同包 GlobalSearchViewModel.kt
         // （502 行，未进前 20 不纳管）+ UseKtx 收尾（两处 .edit().apply() → edit{}）+ 删 9 个死 import，
         // 纯搬移，上限同步收紧（两份 map 一起改）。
@@ -683,7 +684,10 @@ class ClientArchitectureTest {
         // （TopBar/引导页/消息气泡簇/审批卡/输入条，618 → 124 纯搬移；新文件均未进前 20，
         // 滑入前 20 的 GroupPlayClassicDelegates（605）早已纳管），上限同步收紧。
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 109,
+        // 2026-12-08：收件箱接线下沉到 AgentContentPane、错误横幅抽 AgentErrorBanner（109 → 96），上限同步收紧（两处）。
+        // 2026-12-08（第 19 轮）：「查看待办」回调复用 closingInboxFirst 组合子，关面板+跳转压成 2 行（96 → 94），上限同步收紧（两处）。
+        // 2026-12-08（第 22 轮）：审批卡+输入栏收进 AgentApprovalBottomStack、滚动副作用抽 AgentScrollToLatestEffect（94 → 76），上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -692,7 +696,8 @@ class ClientArchitectureTest {
         // 2026-11-30：CallScreen 四态重做，玻璃控件与音频路由/群网格抽到 CallScreenControls.kt（451 → 336 纯搬移+纯删行），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），上限按实测同步（两份 map 一起改）。
+        "com/maodouchat/security/SecureSessionManager.kt" to 452,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
         // GroupPlayClassicDelegates（605）/ GroupPlayPolicy（600）离场，VoicePlayer（422）/
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
@@ -907,7 +912,8 @@ class ClientArchitectureTest {
         // AiTaskRowCluster（807 → 580，纯搬移；AiTaskFilter 提为 internal；openTaskInCalendar 提为 internal，删文件尾悬空 @Composable），
         // 2026-10-08：状态簇（AiTasksUiState + AiTaskFilter）→ AiTasksUiState.kt、ViewModel 簇 → AiTasksViewModel.kt，
         // 界面簇留守（AiTasksScreen + AiTaskSummary），580 → 303，纯搬移；上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 303,
+        // 第 20 轮：打开待办页只清托盘（不再取消未来作业），LaunchedEffect 收缩 2 行，303 → 301，上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 301,
         // 2026-10-17：highlightedText 抽出 GlobalSearchHighlight.kt（483 → 475，纯搬移；
         // 2 个随迁 import 在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：节簇抽出 GlobalSearchSections.kt（475 → 353，纯搬移；
@@ -976,7 +982,9 @@ class ClientArchitectureTest {
         // （TopBar/引导页/消息气泡簇/审批卡/输入条，618 → 124 纯搬移；新文件均未进前 20，
         // 滑入前 20 的 GroupPlayClassicDelegates（605）早已纳管），上限同步收紧。
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 109,
+        // 2026-12-08：收件箱接线下沉到 AgentContentPane、错误横幅抽 AgentErrorBanner（109 → 96），上限同步收紧（两处）。
+        // 2026-12-08（第 19 轮）：「查看待办」回调复用 closingInboxFirst 组合子，关面板+跳转压成 2 行（96 → 94），上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -984,7 +992,8 @@ class ClientArchitectureTest {
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），上限按实测同步（两份 map 一起改）。
+        "com/maodouchat/security/SecureSessionManager.kt" to 452,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
         // GroupPlayClassicDelegates（605）/ GroupPlayPolicy（600）离场，VoicePlayer（422）/
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
