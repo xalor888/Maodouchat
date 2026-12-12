@@ -8,6 +8,8 @@ import com.maodouchat.MaodouchatApp
 import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.ai.AiWritingStylePreferences
 import com.maodouchat.core.model.BallState
+import com.maodouchat.domain.messaging.AgentApprovalRegistry
+import com.maodouchat.domain.messaging.AgentApprovalToken
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.domain.messaging.AgentOverlayMode
 import com.maodouchat.domain.messaging.AgentServiceMessagePolicy
@@ -101,12 +103,13 @@ object MaodouAgentService {
             errorMessage.value = LocalAiGateway.missingProviderMessage()
             return
         }
-        runEngine(context, provider, approvedCall = pending.call)
+        runEngine(context, provider, approvedCall = pending.call, approvalToken = pending.token)
     }
 
     fun rejectPending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
+        AgentApprovalRegistry.revoke(pending.token)
         messages.add(
             AgentChatMessage(
                 role = "tool",
@@ -122,12 +125,18 @@ object MaodouAgentService {
     fun cancelTurn() {
         turnJob?.cancel()
         turnJob = null
+        AgentApprovalRegistry.revoke(pendingApproval.value?.token)
         ballState.value = BallState.IDLE
         pendingApproval.value = null
         streamingText.value = ""
     }
 
-    private fun runEngine(context: Context, provider: LocalAiProvider, approvedCall: AgentToolCall?) {
+    private fun runEngine(
+        context: Context,
+        provider: LocalAiProvider,
+        approvedCall: AgentToolCall?,
+        approvalToken: AgentApprovalToken? = null
+    ) {
         turnJob?.cancel()
         ballState.value = BallState.RUNNING
         errorMessage.value = null
@@ -145,7 +154,8 @@ object MaodouAgentService {
                 history = AgentTurnMessagePolicy.dropDuplicateLastUser(history, lastUserText),
                 userText = lastUserText,
                 styleHint = style,
-                approvedCall = approvedCall
+                approvedCall = approvedCall,
+                approvalToken = approvalToken
             ).collect { event ->
                 withContext(Dispatchers.Main) {
                 when (event) {

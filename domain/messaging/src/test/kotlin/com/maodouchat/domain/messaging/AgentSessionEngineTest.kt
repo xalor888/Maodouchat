@@ -83,6 +83,7 @@ class AgentSessionEngineTest {
     @Test
     fun `approved send is executed on resume`() = runBlocking {
         var executed = 0
+        val call = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
         val engine = AgentSessionEngine(
             complete = { _, _, _, _ -> LocalAiCompletion.Text("已排队") },
             executeTool = { name, args ->
@@ -97,7 +98,8 @@ class AgentSessionEngineTest {
             emptyList(),
             "发一句",
             null,
-            approvedCall = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
         assertEquals(1, executed)
         assertTrue(events.any { it is AgentTurnEvent.ToolFinished })
@@ -270,6 +272,7 @@ class AgentSessionEngineTest {
 
     @Test
     fun `approved call prefill event comes before the model turn`() = runBlocking {
+        val call = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
         val engine = AgentSessionEngine(
             complete = { _, _, _, _ -> LocalAiCompletion.Text("已排队") },
             executeTool = { _, _ -> "Queued m_1" }
@@ -279,7 +282,8 @@ class AgentSessionEngineTest {
             emptyList(),
             "发一句",
             null,
-            approvedCall = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
         val first = events.first() as AgentTurnEvent.ToolFinished
         assertEquals("send_text_message", first.name)
@@ -532,6 +536,7 @@ class AgentSessionEngineTest {
     @Test
     fun `approved call prefill appends assistant and tool messages before the model turn`() = runBlocking {
         var captured: List<AgentChatMessage> = emptyList()
+        val call = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
         val engine = AgentSessionEngine(
             complete = { _, messages, _, _ ->
                 if (captured.isEmpty()) captured = messages.toList()
@@ -544,7 +549,8 @@ class AgentSessionEngineTest {
             emptyList(),
             "发一句",
             null,
-            approvedCall = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
         val assistantMessage = captured.single { it.role == "assistant" }
         assertEquals("c1", assistantMessage.toolCalls.single().id)
@@ -575,6 +581,7 @@ class AgentSessionEngineTest {
     @Test
     fun `approved call is followed by a read tool round before final`() = runBlocking {
         var round = 0
+        val call = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
         val engine = AgentSessionEngine(
             complete = { _, _, _, _ ->
                 round++
@@ -603,7 +610,8 @@ class AgentSessionEngineTest {
             emptyList(),
             "发一句",
             null,
-            approvedCall = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
         assertEquals("send_text_message", (events[0] as AgentTurnEvent.ToolFinished).name)
         assertEquals("Queued m_1", (events[0] as AgentTurnEvent.ToolFinished).result)
@@ -888,31 +896,26 @@ class AgentSessionEngineTest {
     }
 
     @Test
-    fun `approved unknown tool prefill executes without catalog validation`() = runBlocking {
-        var captured: List<AgentChatMessage> = emptyList()
+    fun `unknown tool cannot be executed through the approval bypass`() = runBlocking {
+        var executed = 0
         val engine = AgentSessionEngine(
-            complete = { _, messages, _, _ ->
-                captured = messages.toList()
-                LocalAiCompletion.Text("final")
-            },
+            complete = { _, _, _, _ -> LocalAiCompletion.Text("final") },
             executeTool = { name, _ ->
-                assertEquals("mystery_tool", name)
+                executed++
                 "mystery-result"
             }
         )
+        val call = AgentToolCall("c9", "mystery_tool", "{}")
         val events = engine.runTurn(
             provider,
             emptyList(),
             "跑一下",
             null,
-            approvedCall = AgentToolCall("c9", "mystery_tool", "{}")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
-        assertEquals("mystery_tool", (events.first() as AgentTurnEvent.ToolFinished).name)
-        assertEquals("mystery-result", (events.first() as AgentTurnEvent.ToolFinished).result)
-        val toolMessage = captured.single { it.role == "tool" }
-        assertEquals("c9", toolMessage.toolCallId)
-        assertEquals("mystery-result", toolMessage.content)
-        assertEquals("final", (events.last() as AgentTurnEvent.AssistantFinal).text)
+        assertEquals(0, executed)
+        assertEquals(AgentTurnMessagePolicy.APPROVAL_REQUIRED, (events.single() as AgentTurnEvent.Failed).message)
     }
 
     @Test
