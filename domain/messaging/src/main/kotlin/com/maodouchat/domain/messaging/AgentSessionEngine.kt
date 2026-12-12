@@ -25,18 +25,35 @@ class AgentSessionEngine(
         List<Map<String, Any?>>?,
         ((String) -> Unit)?
     ) -> LocalAiCompletion,
-    private val executeTool: suspend (String, String) -> String
+    private val executeTool: suspend (String, String) -> String,
+    private val receipts: AgentToolReceiptStore? = null
 ) {
     fun runTurn(
         provider: LocalAiProvider,
         history: List<AgentChatMessage>,
         userText: String,
         styleHint: String?,
-        approvedCall: AgentToolCall? = null
+        approvedCall: AgentToolCall? = null,
+        /** 轮次标识（会话 + 第几条用户消息）；回执按它分桶，跨轮不误判重复。 */
+        turnKey: String = ""
     ): Flow<AgentTurnEvent> = flow {
         val working = AgentTurnMessages.base(provider, history, userText, styleHint)
         if (approvedCall != null) {
-            emit(AgentTurnMessages.prefillApprovedCall(working, approvedCall, executeTool))
+            val replayed = replaySideEffect(approvedCall, turnKey)
+            if (replayed != null) {
+                working += AgentChatMessage(role = "assistant", content = "", toolCalls = listOf(approvedCall))
+                working += AgentChatMessage(
+                    role = "tool",
+                    content = replayed,
+                    toolCallId = approvedCall.id,
+                    toolName = approvedCall.name
+                )
+                emit(AgentTurnEvent.ToolFinished(approvedCall.name, replayed, approvedCall.id))
+            } else {
+                emit(AgentTurnMessages.prefillApprovedCall(working, approvedCall) { name, args ->
+                    runWithReceipt(approvedCall, name, args, turnKey)
+                })
+            }
         }
         var rounds = 0
         while (rounds < AgentToolPolicy.MAX_TOOL_ROUNDS) {
@@ -78,6 +95,18 @@ class AgentSessionEngine(
                             )
                             continue
                         }
+                        // 副作用工具以 callId 为幂等键：恢复/重放时已有回执就直接回放，
+                        // 绝不再执行一遍（发消息、删好友这种不能重复）。
+                        replaySideEffect(call, turnKey)?.let { replayed ->
+                            working += AgentChatMessage(
+                                role = "tool",
+                                content = replayed,
+                                toolCallId = call.id,
+                                toolName = call.name
+                            )
+                            emit(AgentTurnEvent.ToolFinished(call.name, replayed, call.id))
+                            continue
+                        }
                         val args = AgentToolArgs.parseArgs(call.argumentsJson)
                         when (AgentToolPolicy.approvalFor(call.name, args)) {
                             Approval.DENY -> {
@@ -89,6 +118,7 @@ class AgentSessionEngine(
                                 )
                             }
                             Approval.NEED_USER -> {
+                                recordAwaitingApproval(call, turnKey)
                                 emit(
                                     AgentTurnEvent.NeedsApproval(
                                         PendingAgentApproval(call, AgentToolPreview.preview(call.name, AgentToolArgs.parseArgs(call.argumentsJson)) ?: AgentToolHostPolicy.previewFallback(call.name, call.argumentsJson))
@@ -105,17 +135,17 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, rewritten))
+                                    emit(AgentTurnEvent.ToolFinished(call.name, rewritten, call.id))
                                 } else {
                                     emit(AgentTurnEvent.ToolStarted(call.name))
-                                    val toolResult = executeTool(call.name, call.argumentsJson)
+                                    val toolResult = runWithReceipt(call, call.name, call.argumentsJson, turnKey)
                                     working += AgentChatMessage(
                                         role = "tool",
                                         content = toolResult,
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult))
+                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult, call.id))
                                 }
                             }
                         }
@@ -124,5 +154,85 @@ class AgentSessionEngine(
             }
         }
         emit(AgentTurnEvent.Failed(AgentTurnMessagePolicy.TOO_MANY_ROUNDS))
+    }
+
+    /**
+     * 已有回执就直接返回要回填给模型的内容，不执行工具：
+     * - COMPLETED：原结果回放；
+     * - STARTED：上次执行到一半被杀，结果未知——不能重跑，如实告诉模型去核实。
+     * 只读工具与未配置台账时返回 null，走正常执行。
+     */
+    private suspend fun replaySideEffect(call: AgentToolCall, turnKey: String): String? {
+        if (receipts == null || !AgentToolReceiptPolicy.requiresReceipt(call.name)) return null
+        val fingerprint = AgentToolReceiptPolicy.fingerprint(call.name, call.argumentsJson)
+        return when (val receipt = receipts.find(turnKey, fingerprint)) {
+            null -> null
+            else -> when (receipt.state) {
+                ToolReceipt.State.COMPLETED ->
+                    AgentToolReceiptPolicy.replayNote(call.name) + receipt.result
+                ToolReceipt.State.STARTED ->
+                    AgentToolReceiptPolicy.indeterminate(call.name)
+                ToolReceipt.State.REJECTED ->
+                    AgentTurnMessagePolicy.TOOL_DENIED
+                ToolReceipt.State.AWAITING_APPROVAL -> null
+            }
+        }
+    }
+
+    /** 审批卡弹出时落一条 AWAITING_APPROVAL，进程被杀后恢复会话能重新把卡片摆出来。 */
+    private suspend fun recordAwaitingApproval(call: AgentToolCall, turnKey: String) {
+        val store = receipts ?: return
+        if (!AgentToolReceiptPolicy.requiresReceipt(call.name)) return
+        store.record(
+            ToolReceipt(
+                callId = call.id,
+                toolName = call.name,
+                argumentsJson = call.argumentsJson,
+                result = "",
+                state = ToolReceipt.State.AWAITING_APPROVAL,
+                turnKey = turnKey,
+                executedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    /**
+     * 副作用工具两段式落台账：执行前认领 STARTED，执行后写 COMPLETED + 结果。
+     * 只读工具不写台账（重跑无副作用，回执反而会拿到过期数据）。
+     */
+    private suspend fun runWithReceipt(
+        call: AgentToolCall,
+        name: String,
+        argumentsJson: String,
+        turnKey: String
+    ): String {
+        val store = receipts
+        if (store == null || !AgentToolReceiptPolicy.requiresReceipt(name)) {
+            return executeTool(name, argumentsJson)
+        }
+        store.record(
+            ToolReceipt(
+                callId = call.id,
+                toolName = name,
+                argumentsJson = argumentsJson,
+                result = "",
+                state = ToolReceipt.State.STARTED,
+                turnKey = turnKey,
+                executedAt = System.currentTimeMillis()
+            )
+        )
+        val result = executeTool(name, argumentsJson)
+        store.record(
+            ToolReceipt(
+                callId = call.id,
+                toolName = name,
+                argumentsJson = argumentsJson,
+                result = result,
+                state = ToolReceipt.State.COMPLETED,
+                turnKey = turnKey,
+                executedAt = System.currentTimeMillis()
+            )
+        )
+        return result
     }
 }

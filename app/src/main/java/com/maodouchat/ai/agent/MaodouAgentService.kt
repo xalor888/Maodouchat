@@ -16,6 +16,11 @@ import com.maodouchat.domain.messaging.AgentSessionEngine
 import com.maodouchat.domain.messaging.AgentSessionTitlePolicy
 import com.maodouchat.domain.messaging.AgentTextCompletion
 import com.maodouchat.domain.messaging.AgentToolCall
+import com.maodouchat.domain.messaging.AgentToolArgs
+import com.maodouchat.domain.messaging.AgentToolHostPolicy
+import com.maodouchat.domain.messaging.AgentToolPreview
+import com.maodouchat.domain.messaging.AgentToolReceiptPolicy
+import com.maodouchat.domain.messaging.ToolReceipt
 import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.AgentTurnMessagePolicy
 import com.maodouchat.domain.messaging.LocalAiProvider
@@ -51,6 +56,7 @@ object MaodouAgentService {
             if (sessions.isEmpty()) newSession(context)
             else switchSession(sessions.last().id)
         }
+        restorePendingApproval(context)
     }
 
     fun newSession(context: Context) {
@@ -116,6 +122,7 @@ object MaodouAgentService {
             )
         )
         persist(context)
+        recordRejected(context, pending.call)
         ballState.value = BallState.IDLE
     }
 
@@ -134,18 +141,23 @@ object MaodouAgentService {
         val app = context.applicationContext as? MaodouchatApp ?: MaodouchatApp.instance
         val style = AgentTextCompletion.styleHintFrom(AiWritingStylePreferences.snapshot(context))
         val history = messages.toList().filter { it.role != "system" }
+        val sessionId = currentSessionId.value.orEmpty()
+        val turnKey = AgentToolReceiptRoomStore.turnKeyFor(sessionId, history)
+        val receiptStore = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
         turnJob = app.applicationScope.launch {
             AgentSessionEngine(
                 complete = { p, messages, tools, onDelta ->
                     OpenAiCompatClient.complete(p, messages, tools, onDelta, HttpClients.chatModel(p.clampedTimeoutSeconds().toLong()))
                 },
-                executeTool = { name, args -> AgentToolHost.execute(name, args) }
+                executeTool = { name, args -> AgentToolHost.execute(name, args) },
+                receipts = receiptStore
             ).runTurn(
                 provider = provider,
                 history = AgentTurnMessagePolicy.dropDuplicateLastUser(history, lastUserText),
                 userText = lastUserText,
                 styleHint = style,
-                approvedCall = approvedCall
+                approvedCall = approvedCall,
+                turnKey = turnKey
             ).collect { event ->
                 withContext(Dispatchers.Main) {
                 when (event) {
@@ -162,9 +174,12 @@ object MaodouAgentService {
                             AgentChatMessage(
                                 role = "tool",
                                 content = AgentServiceMessagePolicy.toolResultStored(event.result),
+                                toolCallId = event.callId.takeIf { it.isNotBlank() },
                                 toolName = event.name
                             )
                         )
+                        // 工具结果立刻落盘：进程在下一轮完成前被杀，恢复时也能看到「已执行」。
+                        persist(context)
                     }
                     is AgentTurnEvent.NeedsApproval -> {
                         pendingApproval.value = event.pending
@@ -178,6 +193,49 @@ object MaodouAgentService {
                 }
             }
         }
+    }
+
+    /**
+     * 进程重启后把上次没点掉的审批卡摆回来——否则用户既看不到待确认动作，
+     * 会话又已经落盘，只能靠记忆判断「刚才那步到底做没做」。
+     */
+    private fun restorePendingApproval(context: Context) {
+        val sessionId = currentSessionId.value ?: return
+        val owner = LocalAiRoomAccess.ownerUserId(context)
+        if (owner.isBlank()) return
+        val turnKey = AgentToolReceiptRoomStore.turnKey(sessionId, messages.count { it.role == "user" })
+        val awaiting = runCatching {
+            LocalAiRoomAccess.onDb {
+                LocalAiRoomAccess.database(context).agentToolReceiptDao()
+                    .pendingApprovalsBlocking(owner, turnKey)
+            }
+        }.getOrDefault(emptyList())
+        val first = awaiting.firstOrNull() ?: return
+        pendingApproval.value = PendingAgentApproval(
+            call = AgentToolCall(first.callId, first.toolName, first.argumentsJson),
+            preview = AgentToolPreview.preview(first.toolName, AgentToolArgs.parseArgs(first.argumentsJson))
+                ?: AgentToolHostPolicy.previewFallback(first.toolName, first.argumentsJson)
+        )
+        lastUserText = messages.lastOrNull { it.role == "user" }?.content.orEmpty()
+        ballState.value = BallState.PENDING_APPROVAL
+    }
+
+    private fun recordRejected(context: Context, call: AgentToolCall) {
+        if (!AgentToolReceiptPolicy.requiresReceipt(call.name)) return
+        val sessionId = currentSessionId.value.orEmpty()
+        val turnKey = AgentToolReceiptRoomStore.turnKeyFor(sessionId, messages.toList())
+        val store = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
+        store.recordBlocking(
+            ToolReceipt(
+                callId = call.id,
+                toolName = call.name,
+                argumentsJson = call.argumentsJson,
+                result = "",
+                state = ToolReceipt.State.REJECTED,
+                turnKey = turnKey,
+                executedAt = System.currentTimeMillis()
+            )
+        )
     }
 
     private fun persist(context: Context) {

@@ -180,4 +180,31 @@ internal object DatabaseMigrationsRecent {
         }
     }
 
+    /**
+     * 副作用工具回执台账：AI 会话被系统杀掉后重启，靠它判断某个工具是否已经执行过，
+     * 避免 `send_text_message` 这种动作再发一遍。
+     */
+    val MIGRATION_42_43 = object : Migration(42, 43) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS agent_tool_receipts (
+                    ownerUserId TEXT NOT NULL,
+                    turnKey TEXT NOT NULL,
+                    fingerprint TEXT NOT NULL,
+                    callId TEXT NOT NULL,
+                    toolName TEXT NOT NULL,
+                    argumentsJson TEXT NOT NULL,
+                    result TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    executedAt INTEGER NOT NULL,
+                    PRIMARY KEY(ownerUserId, turnKey, fingerprint)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tool_receipts_ownerUserId ON agent_tool_receipts(ownerUserId)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tool_receipts_ownerUserId_turnKey ON agent_tool_receipts(ownerUserId, turnKey)")
+        }
+    }
+
 }
