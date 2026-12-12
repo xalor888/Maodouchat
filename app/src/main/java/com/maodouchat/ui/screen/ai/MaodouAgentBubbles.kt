@@ -7,8 +7,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +50,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentMessageEditor
+import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.core.model.BallState
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -68,8 +76,16 @@ internal fun AgentAssistantAvatar() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AgentToolStatusCard(message: AgentChatMessage) {
+    val context = LocalContext.current
+    val canDelete = MaodouAgentService.ballState.value != BallState.RUNNING &&
+        MaodouAgentService.ballState.value != BallState.PENDING_APPROVAL
+    var confirming by remember { mutableStateOf(false) }
+    val deleteLabel = stringResource(R.string.ai_message_delete)
+    val deletedToast = stringResource(R.string.ai_message_deleted)
+    val busyToast = stringResource(R.string.ai_message_delete_busy)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center
@@ -77,7 +93,19 @@ internal fun AgentToolStatusCard(message: AgentChatMessage) {
         Surface(
             shape = RoundedCornerShape(MaodouDesign.Radius.control),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
+            modifier = Modifier
+                .padding(vertical = MaodouDesign.Spacing.xxs)
+                .then(
+                    if (canDelete) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClickLabel = deleteLabel,
+                            onLongClick = { confirming = true }
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Text(
                 text = stringResource(
@@ -91,14 +119,31 @@ internal fun AgentToolStatusCard(message: AgentChatMessage) {
             )
         }
     }
+    if (confirming) {
+        AgentMessageDeleteDialog(
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                val deleted = MaodouAgentMessageEditor.deleteMessage(context, message)
+                Toast.makeText(context, if (deleted) deletedToast else busyToast, Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AgentMessageRow(message: AgentChatMessage) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     // 在组合作用域里读资源：lint 的 LocalContextGetResourceValueCall 禁止在回调里 getString
     val copiedMessage = stringResource(R.string.ai_copied)
+    val deleteLabel = stringResource(R.string.ai_message_delete)
+    val deletedToast = stringResource(R.string.ai_message_deleted)
+    val busyToast = stringResource(R.string.ai_message_delete_busy)
+    val canDelete = MaodouAgentService.ballState.value != BallState.RUNNING &&
+        MaodouAgentService.ballState.value != BallState.PENDING_APPROVAL
+    var confirming by remember { mutableStateOf(false) }
     val mine = message.role == "user"
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -121,7 +166,19 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
             },
             tonalElevation = if (mine) MaodouDesign.Elevation.card else MaodouDesign.Elevation.subtle,
-            modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
+            modifier = Modifier
+                .widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
+                .then(
+                    if (canDelete) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClickLabel = deleteLabel,
+                            onLongClick = { confirming = true }
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
                 Text(
@@ -161,6 +218,16 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                 }
             }
         }
+    }
+    if (confirming) {
+        AgentMessageDeleteDialog(
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                val deleted = MaodouAgentMessageEditor.deleteMessage(context, message)
+                Toast.makeText(context, if (deleted) deletedToast else busyToast, Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 }
 

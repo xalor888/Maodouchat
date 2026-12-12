@@ -1875,6 +1875,11 @@
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <string name="ai_tool_running">Running tool: %1$s (%2$s)</string>
     <string name="ai_tool_internal">internal command</string>
+    <string name="ai_message_delete">Delete message</string>
+    <string name="ai_message_delete_confirm_title">Delete this message?</string>
+    <string name="ai_message_delete_confirm_body">It is removed from this device only. Tool receipts from the same turn are cleared too so later questions keep working.</string>
+    <string name="ai_message_deleted">Message deleted</string>
+    <string name="ai_message_delete_busy">Wait for the current reply to finish before deleting</string>
     <string name="ai_welcome_title">Maodou Assistant</string>
     <string name="ai_welcome_desc">A private AI assistant that runs on your device. Summarize chats, rewrite replies, search local files and read images — your data never leaves the device.</string>
     <string name="ai_welcome_suggestion_summary">Summarize today\'s unread group messages</string>
