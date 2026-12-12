@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -154,8 +153,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     buildFeatures {
@@ -214,7 +213,7 @@ android {
     }
 
     sourceSets {
-        getByName("androidTest").assets.srcDir(file("schemas"))
+        getByName("androidTest").assets.directories.add(file("schemas").path)
     }
 }
 
@@ -235,7 +234,7 @@ android {
 // SizeGuard 只 import java.io/java.util.zip，是纯 JVM main；它与 ApkReport / SizeBucket
 // 同在 :core:model，只需该模块的编译产物与 Kotlin 运行时，
 // 因此用一条独立、可解析、与 Android 变体解析无关的配置。
-val sizeGuardRuntime: Configuration by configurations.creating {
+val sizeGuardRuntime: Configuration = configurations.create("sizeGuardRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true
     description = "SizeGuard（纯 JVM）运行所需的 Kotlin 运行时"
@@ -257,7 +256,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    sizeGuardRuntime(kotlin("stdlib"))
+    sizeGuardRuntime("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
 }
 
 tasks.register<JavaExec>("verifyReleaseSize") {
@@ -280,7 +279,7 @@ tasks.register<JavaExec>("verifyReleaseSize") {
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
+        jvmTarget.set(JvmTarget.JVM_21)
     }
 }
 
@@ -400,7 +399,7 @@ dependencies {
 
     // Unit test
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlin:kotlin-test:2.4.0")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.5.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     testImplementation("io.mockk:mockk:1.13.8")
     testImplementation("org.json:json:20240303")
