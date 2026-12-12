@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.ai
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,12 +45,14 @@ internal fun AgentInputBar(
     onStop: () -> Unit,
 ) {
     var draft by remember { mutableStateOf("") }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = MaodouDesign.Elevation.card
-    ) {
-        Row(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        AgentRetryBanner()
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = MaodouDesign.Elevation.card
+        ) {
+            Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
@@ -113,7 +116,8 @@ internal fun AgentInputBar(
                         else -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
                     },
                     modifier = Modifier.size(MaodouDesign.Size.iconCompact)
-                )
+            )
+        }
             }
         }
     }

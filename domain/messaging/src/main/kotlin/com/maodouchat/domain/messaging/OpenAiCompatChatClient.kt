@@ -9,6 +9,7 @@ import com.maodouchat.domain.messaging.LocalAiProtocolCodec
 import com.maodouchat.domain.messaging.LocalAiProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -23,6 +24,30 @@ object OpenAiCompatChatClient {
         messages: List<AgentChatMessage>,
         tools: List<Map<String, Any?>>?,
         onDelta: ((String) -> Unit)? = null,
+        httpClient: OkHttpClient
+    ): LocalAiCompletion {
+        var result = completeOnce(provider, messages, tools, onDelta, httpClient)
+        // 只有 agent 轮次（带工具目录）参与单次重试；聊天页纯文本任务走既有重试。
+        if (tools == null || onDelta != null) return result
+        var completedAttempts = 1
+        while (AgentRetryPolicy.shouldRetry(result, completedAttempts)) {
+            AgentRetryStatus.begin(completedAttempts)
+            try {
+                delay(AgentRetryPolicy.backoffMs(completedAttempts))
+                result = completeOnce(provider, messages, tools, onDelta, httpClient)
+            } finally {
+                AgentRetryStatus.clear()
+            }
+            completedAttempts++
+        }
+        return result
+    }
+
+    private suspend fun completeOnce(
+        provider: LocalAiProvider,
+        messages: List<AgentChatMessage>,
+        tools: List<Map<String, Any?>>?,
+        onDelta: ((String) -> Unit)?,
         httpClient: OkHttpClient
     ): LocalAiCompletion = withContext(Dispatchers.IO) {
         val stream = AgentChatStreamPolicy.shouldStream(provider.stream, onDelta != null, tools)
