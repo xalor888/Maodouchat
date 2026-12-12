@@ -9,6 +9,7 @@ object LocalAiSseCodec {
 fun parseSseChat(payload: String, onDelta: (String) -> Unit): LocalAiCompletion {
     val contentBuilder = StringBuilder()
     val reasoningBuilder = StringBuilder()
+    var streamError: String? = null
     payload.lineSequence().forEach { line ->
         val trimmed = line.trim()
         if (!trimmed.startsWith("data:")) return@forEach
@@ -16,6 +17,12 @@ fun parseSseChat(payload: String, onDelta: (String) -> Unit): LocalAiCompletion 
         if (data == "[DONE]" || data.isBlank()) return@forEach
         val parsed = runCatching {
             val obj = JSONObject(data)
+            // 上游可以在流中途（或第一条）发错误帧：Anthropic 是
+            // {"type":"error","error":{...}}，OpenAI 兼容网关是 {"error":{...}}。
+            sseErrorMessage(obj)?.let { message ->
+                streamError = message
+                return@runCatching SseDeltaParts()
+            }
             val choiceDelta = obj.optJSONArray("choices")
                 ?.optJSONObject(0)
                 ?.optJSONObject("delta")
@@ -45,12 +52,29 @@ fun parseSseChat(payload: String, onDelta: (String) -> Unit): LocalAiCompletion 
             reasoningBuilder.append(parsed.reasoning)
         }
     }
+    // 中途出错：已经流出的内容照常保留在界面上，但这一轮必须判失败，
+    // 否则用户会把半截回答当成完整回答，重试分类也拿不到上游原因。
+    streamError?.let { message ->
+        val partial = contentBuilder.toString().ifBlank { reasoningBuilder.toString() }
+        return LocalAiCompletion.Error(
+            if (partial.isBlank()) message else "$message\n（已输出部分内容：${partial.take(200)}）"
+        )
+    }
     val text = contentBuilder.toString().ifBlank { reasoningBuilder.toString() }
     if (text.isBlank()) return LocalAiCompletion.Error("empty stream")
     if (contentBuilder.isBlank() && reasoningBuilder.isNotBlank()) {
         onDelta(text)
     }
     return LocalAiCompletion.Text(text)
+}
+
+/** 从 SSE 帧里取上游错误原因；没有错误返回 null。 */
+private fun sseErrorMessage(obj: JSONObject): String? {
+    val error = obj.optJSONObject("error") ?: return null
+    val message = error.optString("message").ifBlank {
+        error.optString("type").ifBlank { error.toString() }
+    }
+    return message
 }
 
 /**
