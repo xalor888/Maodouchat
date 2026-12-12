@@ -51,6 +51,9 @@ object LocalAiProviderStore {
     fun saveSessions(context: Context, sessions: List<AgentSession>) =
         LocalAiSessionStorage.saveSessions(context, sessions)
 
+    fun deleteSession(context: Context, id: String): Boolean =
+        LocalAiSessionStorage.deleteSession(context, id)
+
     fun newProviderDraft(protocol: LocalAiProtocol = LocalAiProtocol.OPENAI_CHAT_COMPLETIONS): LocalAiProvider =
         LocalAiProviderDrafts.newProviderDraft(protocol)
 
