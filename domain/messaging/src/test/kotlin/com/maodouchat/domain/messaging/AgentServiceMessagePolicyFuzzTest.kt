@@ -120,13 +120,6 @@ private fun compareOracle(a: String, b: String): Int {
     return a.length - b.length
 }
 
-// Hand-written take: first n UTF-16 units. Never take().
-private fun takeOracle(s: String, n: Int): String {
-    if (n <= 0) return ""
-    if (n >= s.length) return s
-    return s.substring(0, n)
-}
-
 private fun coerceAtLeastOracle(v: Int, lo: Int): Int = if (v < lo) lo else v
 
 // ---------- shared generators ----------
@@ -226,9 +219,6 @@ private fun randomWord(rnd: Random): String {
 private fun svcRejectToolOracle(name: String): String =
     "用户拒绝了 " + name
 
-private fun svcToolResultStoredOracle(result: String): String =
-    takeOracle(result, 500)
-
 private fun genSvcName(rnd: Random): String =
     when (rnd.nextInt(8)) {
         0 -> ""
@@ -263,10 +253,7 @@ private fun genSvcResult(rnd: Random): String =
                 svcRejectToolOracle(name),
                 AgentServiceMessagePolicy.rejectTool(name)
             )
-            assertEquals(
-                svcToolResultStoredOracle(result),
-                AgentServiceMessagePolicy.toolResultStored(result)
-            )
+            assertClipContract(result, 500, AgentServiceMessagePolicy.toolResultStored(result))
         }
     }
 
@@ -283,10 +270,7 @@ private fun genSvcResult(rnd: Random): String =
                 4 -> randomString(rnd, 600)
                 else -> randomString(rnd, 1000)
             }
-            assertEquals(
-                svcToolResultStoredOracle(result),
-                AgentServiceMessagePolicy.toolResultStored(result)
-            )
+            assertClipContract(result, 500, AgentServiceMessagePolicy.toolResultStored(result))
         }
     }
     @Test
@@ -308,19 +292,16 @@ private fun genSvcResult(rnd: Random): String =
             "",
             AgentServiceMessagePolicy.toolResultStored("")
         )
-        // Exactly 500 units pass through; 501st unit is cut.
+        // Exactly 500 units pass through; longer input is cut with a notice.
         val exactly500 = "a".repeat(500)
         assertEquals(exactly500, AgentServiceMessagePolicy.toolResultStored(exactly500))
         val over500 = "a".repeat(501)
-        assertEquals(exactly500, AgentServiceMessagePolicy.toolResultStored(over500))
+        assertClipContract(over500, 500, AgentServiceMessagePolicy.toolResultStored(over500))
         val longResult = "ab".repeat(400)
-        assertEquals("ab".repeat(250), AgentServiceMessagePolicy.toolResultStored(longResult))
-        // A surrogate pair straddling the cap is split, like substring.
+        assertClipContract(longResult, 500, AgentServiceMessagePolicy.toolResultStored(longResult))
+        // A surrogate pair straddling the cap is backed off, never split.
         val pairAtCap = "a".repeat(499) + "\uD83D\uDE00" + "x"
-        assertEquals(
-            "a".repeat(499) + "\uD83D",
-            AgentServiceMessagePolicy.toolResultStored(pairAtCap)
-        )
+        assertClipContract(pairAtCap, 500, AgentServiceMessagePolicy.toolResultStored(pairAtCap))
         // Constants pinned literally.
         assertEquals("请先在设置里打开 AI 并授权本机处理", AgentServiceMessagePolicy.AI_NOT_ENABLED)
         assertEquals(
