@@ -15,15 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.CallState
@@ -31,6 +30,9 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
+
+/** 全屏通话对端头像探针：几何测试用（`CallScreenGeometryTest`）。 */
+internal const val CallPeerAvatarTestTag = "callPeerAvatar"
 
 /**
  * 顶部联系人区：头像（呼叫中脉冲）+ 姓名 + 状态行。
@@ -57,20 +59,25 @@ internal fun CallContactHeader(
         if (!isGroupCall) {
             Box(
                 modifier = Modifier
-                    .size(112.dp)
+                    .size(MaodouDesign.Size.callPeerAvatar)
                     .graphicsLayer {
                         val active = callState == CallState.CALLING || callState == CallState.RINGING
                         scaleX = if (active) pulseScale else 1f
                         scaleY = if (active) pulseScale else 1f
                     }
             ) {
-                Avatar(name = contactName, avatarUrl = contactAvatar, size = AvatarSize.LG)
+                Avatar(
+                    name = contactName,
+                    avatarUrl = contactAvatar,
+                    size = AvatarSize.CALL_PEER,
+                    modifier = Modifier.testTag(CallPeerAvatarTestTag)
+                )
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(MaodouDesign.Spacing.lg))
         }
         Text(
             contactName,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+            style = CallPeerNameStyle,
             color = Color.White,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() }
@@ -89,11 +96,7 @@ internal fun CallContactHeader(
                     append(full)
                     if (duration.isNotEmpty() && full.endsWith(duration)) {
                         addStyle(
-                            SpanStyle(
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color.White
-                            ),
+                            CallDurationEmphasisSpanStyle,
                             start = full.length - duration.length,
                             end = full.length
                         )
@@ -102,7 +105,7 @@ internal fun CallContactHeader(
             }
             Text(
                 annotated,
-                style = MaterialTheme.typography.bodyLarge,
+                style = CallStatusStyle,
                 color = Color.White.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center
             )
@@ -120,7 +123,7 @@ internal fun CallContactHeader(
                     callState == CallState.DISCONNECTED -> stringResource(R.string.call_ended)
                     else -> ""
                 },
-                style = MaterialTheme.typography.bodyLarge,
+                style = CallStatusStyle,
                 color = if (errorMessage != null) UnreadRed else Color.White.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center
             )

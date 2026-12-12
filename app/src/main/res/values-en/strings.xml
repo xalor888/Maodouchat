@@ -623,6 +623,7 @@
     <string name="chat_edit">Edit</string>
     <string name="chat_revoke">Unsend</string>
     <string name="chat_revoke_with_limit" tools:ignore="PluralsCandidate">Unsend (%1$d min left)</string>
+    <string name="chat_revoke_remaining" tools:ignore="PluralsCandidate">%1$d min left</string>
     <string name="chat_report">Report</string>
     <string name="chat_loading">Loading</string>
     <string name="chat_no_read_receipts">No read receipts yet</string>
@@ -2184,6 +2185,9 @@
     <string name="general_chat_font_large">Large</string>
     <string name="general_chat_font_xlarge">Larger</string>
     <string name="general_chat_font_xxlarge">Largest</string>
+    <string name="general_swipe_action_title">Left swipe action</string>
+    <string name="general_swipe_action_subtitle">Action revealed when you swipe a chat left; Default keeps mute, archive and delete</string>
+    <string name="general_swipe_action_default">Default three</string>
     <string name="message_link_preview_open">Open link</string>
 
     <string name="notification_channel_messages">Messages</string>
@@ -2375,6 +2379,7 @@
     <string name="swipe_archive">Archive</string>
     <string name="swipe_unarchive">Unarchive</string>
     <string name="swipe_delete">Delete</string>
+    <string name="swipe_folders">Folders</string>
     <string name="chat_empty_archived_title">No archived chats</string>
     <string name="chat_empty_archived_subtitle">Swipe left on a chat to archive, or long-press for bulk actions</string>
     <string name="chat_folder_all">All</string>

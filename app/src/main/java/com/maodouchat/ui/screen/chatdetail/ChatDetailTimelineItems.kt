@@ -14,6 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +46,12 @@ import com.maodouchat.domain.conversation.toggleMessageSelection
 import com.maodouchat.core.model.ChatDetailUiState
 
 /**
+ * 静态空选择集：给**不渲染选中态**的调用方（设备基准、冷组合预算测试、单行预览）用。
+ * 身份恒定，不会让行参数每次重组都换实例。真实时间线必须传 `ChatDetailDraftState.selection`。
+ */
+internal val NoMessageSelection: State<Set<String>> = androidx.compose.runtime.mutableStateOf(emptySet())
+
+/**
  * 主时间线的**单条 item** 渲染（G85 从 `ChatDetailRoute.kt` 拆出，原 231 行）。
  *
  * 刻意做成 `LazyItemScope` 的扩展函数：`Modifier.animateItem` 是 `LazyItemScope` 的成员，
@@ -56,46 +65,22 @@ import com.maodouchat.core.model.ChatDetailUiState
  * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所有输入经参数显式传入。纯搬移，不改判断。
  *
- * 参数按「一整块 state」传入而不是拆成 30 个字段：调用方（Route）本来就持有
- * `ChatDetailUiState`，拆字段只会让签名膨胀且容易漏传。`viewModel` 同理——
- * 但**只用它做回调**，不在本文件里读它的任何状态。
+ * 参数走 `ChatDetailTimelineRowInputs`（只含行内真正读的字段）而不是整块
+ * `ChatDetailUiState`：整块 state 在 core/model 里无法标 `@Immutable`（ArchUnit 禁止
+ * core 依赖 androidx），编译器判它 unstable，输入框每敲一个字符都会让所有可见气泡重组。
+ * `viewModel` 仍然传入，但**只做回调**，不在本文件里读它的任何状态。
  *
  * @param items 已按时间倒序排好的列表项（`reversedChatItems`）
- * @param state 聊天 UI 状态
+ * @param inputs 行内需要的状态快照（见 ChatDetailTimelineRowInputs）
  * @param onBubblePlaced 气泡布局完成后回报坐标（粒子动效需要）
  */
 @Composable
 internal fun LazyItemScope.ChatDetailTimelineItem(
     index: Int,
     item: ChatItem,
-    state: ChatDetailUiState,
-    listState: LazyListState,
-    motion: MotionSettings,
-    selectedMessageIds: Set<String>,
-    messageSelectionMode: Boolean,
-    animatingMessageId: String?,
-    searchResults: List<Message>,
-    searchIndex: Int,
-    showSearchBar: Boolean,
-    viewModel: ChatDetailViewModel,
-    onBubblePlaced: (String, BubbleBounds) -> Unit,
-    onBubbleRemoved: (String) -> Unit,
-    allItems: List<ChatItem>,
-    localSafetyEnabled: Boolean,
-    onShowFullscreenImage: (Message) -> Unit,
-    onShowFullscreenVideo: (Message) -> Unit,
-    onCopyTranscript: (String) -> Unit,
-    onReplyTo: (Message) -> Unit,
-    onDismissSafetyForMessage: (String) -> Unit,
-    onToggleSelection: (Set<String>) -> Unit,
-    onRetryMessage: (Message) -> Unit,
-    onMessageActions: (Message) -> Unit,
-    onOpenProfile: (String) -> Unit,
-    onShowReadReceipts: (Message) -> Unit,
-    navigationHighlightMessageId: String?,
-    dismissedSafetyMessageIds: Set<String>,
-    messagesById: Map<String, Message>,
-    resolveSenderName: (Message, Boolean) -> String?,
+    inputs: ChatDetailTimelineRowInputs,
+    selection: State<Set<String>>,
+    callbacks: ChatDetailTimelineCallbacks,
 ) {
     // 这是**单条 item** 的渲染：Route 仍在 LazyColumn 里调 itemsIndexed，
     // 把 (index, item) 传进来——因为 `Modifier.animateItem` 是 LazyItemScope 的扩展，
@@ -109,7 +94,10 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     val replySelfLabel = stringResource(R.string.chat_message_info_you)
     val transcriptCopiedTip = stringResource(R.string.chat_transcript_copied)
     val contactCardTapHint = stringResource(R.string.chat_contact_card_tap_hint)
-    val itemPlacementSpec = motion.listItemPlacementSpec()
+    // 行可能被 Compose 跳过重组而保留上一帧的闭包；这里读实时快照，
+    // 保证即使发生跳过，内容也来自最新 state（编辑/已读/附件进度不会停在旧值）。
+    val liveInputs = androidx.compose.runtime.rememberUpdatedState(inputs)
+    val itemPlacementSpec = inputs.motion?.listItemPlacementSpec()
     when (item) {
     is ChatItem.DateSeparator -> {
         Box(modifier = Modifier
@@ -136,7 +124,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 .then(if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec) else Modifier)
                 .clip(RoundedCornerShape(percent = 50))
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.82f))
-                .clickable { viewModel.jumpToMessage(item.messageId) },
+                .clickable { callbacks.jumpToMessage(item.messageId) },
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -149,12 +137,19 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     }
     is ChatItem.Msg -> {
         val message = item.message
-        DisposableEffect(message.id) {
-            onDispose { onBubbleRemoved(message.id) }
+        val row = liveInputs.value
+        // 选中集按行订阅：derivedStateOf 只在**本行**的选中值翻转时失效，
+        // 所以「选中第 2 行」只重组新旧两行，其余可见行 0 次。
+        // 直接读整个选择集（或在 item lambda 里读）会让所有可见行一起重组。
+        val isSelected by remember(message.id, selection) {
+            derivedStateOf { message.id in selection.value }
         }
-        val isOwn = message.senderId == state.currentUserId
-        val isSearchHit = searchResults.getOrNull(searchIndex)?.id == message.id ||
-            navigationHighlightMessageId == message.id
+        DisposableEffect(message.id) {
+            onDispose { callbacks.onBubbleRemoved(message.id) }
+        }
+        val isOwn = message.senderId == row.currentUserId
+        val isSearchHit = row.searchHitMessageId == message.id ||
+            row.navigationHighlightMessageId == message.id
         val meta = remember(message.id, message.content, message.meta) { message.parsedMeta() }
         val displayContent = remember(message.id, message.content) { message.parsedContent() }
         val displayMessage = remember(message, displayContent, meta) {
@@ -162,20 +157,20 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         }
         val canShowSafety = (message.type == MessageType.TEXT || message.type == MessageType.MARKDOWN) &&
             !isOwn &&
-            message.id !in dismissedSafetyMessageIds
+            message.id !in row.dismissedSafetyMessageIds
         val groupReadCount = if (
             ReadReceiptPolicy.shouldShowGroupReadCount(
-                isGroup = state.chatIsGroup,
+                isGroup = row.chatIsGroup,
                 isOwnMessage = isOwn,
-                viewerRole = state.myMemberRole,
+                viewerRole = row.myMemberRole,
             )
         ) {
-            state.groupReadCounts[message.id]
+            row.groupReadCounts[message.id]
         } else null
         // 9.264：TG 式分组密度——同一发送者 6 分钟内的连续消息紧凑成组（3dp），
         // 换人/超时/跨分隔符额外补 5dp（总 8dp）；reverseLayout 下时间上更早的
         // 消息在 index+1，本项 top padding 即与它的间隙
-        val prevItem = allItems.getOrNull(index + 1)
+        val prevItem = row.allItems.getOrNull(index + 1)
         val groupedWithPrev = prevItem is ChatItem.Msg &&
             MessageTimelineGroupingPolicy.isGroupedWithPrevious(message, prevItem.message)
         Column(Modifier.fillMaxWidth().padding(top = if (groupedWithPrev) MaodouDesign.Elevation.none else MaodouDesign.Spacing.hairline)) {
@@ -186,17 +181,17 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 showAvatar = item.showAvatar,
                 showSenderName = item.showSenderName,
                 isGroupEdge = item.isGroupEdge,
-                senderName = resolveSenderName(message, isOwn),
+                senderName = callbacks.resolveSenderName(message, isOwn),
                 replyToPreview = meta.replyToId?.let { replyToId ->
-                    val replyTo = messagesById[replyToId]
+                    val replyTo = row.messagesById[replyToId]
                     when {
                         replyTo != null -> ReplyPreview(
                             // 1:1 会话里 senderDisplayName(isOwn=false) 恒返回联系人名；回复自己
                             // 的消息时必须显式判定作者，否则引用块会错误显示成对方的昵称。
-                            senderName = if (replyTo.senderId == state.currentUserId) {
+                            senderName = if (replyTo.senderId == row.currentUserId) {
                                 replySelfLabel
                             } else {
-                                resolveSenderName(replyTo, false) ?: ""
+                                callbacks.resolveSenderName(replyTo, false) ?: ""
                             },
                             preview = MessagePreviewText.replyOrQuote(
                                 message = replyTo,
@@ -208,117 +203,98 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                             ).let(ReplyPreviewPolicy::preview)
                         )
                         // 目标可能只是尚未翻页加载；等更早历史翻完仍不存在才按已删除降级。
-                        state.hasMoreOlderMessages -> null
+                        row.hasMoreOlderMessages -> null
                         else -> ReplyPreview(senderName = "", preview = replyTargetMissingLabel)
                     }
                 },
                 isSearchHit = isSearchHit,
                 animateEntry = index == 0,
-                isAnimatingRemoval = message.id == animatingMessageId,
-                isSelected = message.id in selectedMessageIds,
-                selectionMode = messageSelectionMode,
-                currentUserId = state.currentUserId,
-                isVoiceTranscribing = message.id in state.transcribingVoiceMessageIds,
-                isTranslating = message.id in state.translatingMessageIds,
-                fileTransferProgress = state.fileTransferProgress[message.id],
-                fileTransferState = state.fileTransferStates[message.id]
-                    ?: AttachmentTransferState.PREPARING.takeIf { message.id in state.preparingAttachmentMessageIds },
-                fileTransferError = state.fileTransferErrors[message.id],
-                mediaDownloadFailed = message.id in state.mediaDownloadErrorMessageIds,
-                safetyWarning = if (canShowSafety) messageSafetyWarning(displayContent, localSafetyEnabled) else null,
-                isGroupChat = state.chat?.isGroup == true,
+                isAnimatingRemoval = message.id == inputs.animatingMessageId,
+                isSelected = isSelected,
+                selectionMode = row.messageSelectionMode,
+                currentUserId = row.currentUserId,
+                isVoiceTranscribing = message.id in row.transcribingVoiceMessageIds,
+                isTranslating = message.id in row.translatingMessageIds,
+                fileTransferProgress = row.fileTransferProgress[message.id],
+                fileTransferState = row.fileTransferStates[message.id]
+                    ?: AttachmentTransferState.PREPARING.takeIf { message.id in row.preparingAttachmentMessageIds },
+                fileTransferError = row.fileTransferErrors[message.id],
+                mediaDownloadFailed = message.id in row.mediaDownloadErrorMessageIds,
+                safetyWarning = if (canShowSafety) messageSafetyWarning(displayContent, row.localSafetyEnabled) else null,
+                isGroupChat = row.isGroupChat,
                 groupReadCount = groupReadCount,
                 // 0.65 新功能：发送者群内角色（群主/管理员徽章）
-                memberRole = if (state.chat?.isGroup == true) state.memberRoleByUser[message.senderId] else null,
-                secretChatId = if (state.isSecretChat == true) state.chat?.id else null,
-                waitingForDevice = message.id in state.waitingDeviceMessageIds,
+                memberRole = if (row.isGroupChat) row.memberRoleByUser[message.senderId] else null,
+                secretChatId = if (row.isSecretChat) row.chatId else null,
+                waitingForDevice = message.id in row.waitingDeviceMessageIds,
             ),
-            onImageClick = { onShowFullscreenImage(it) },
-            onVideoClick = { onShowFullscreenVideo(it) },
-            onReply = {
-                onReplyTo(message)
-                // 1.47：群聊回复时自动 @ 发送者（输入未包含时前置，对标微信/QQ）
-                if (state.chatIsGroup && message.senderId != state.currentUserId) {
-                    val senderName = resolveSenderName(message, false)
-                    if (!senderName.isNullOrBlank()) {
-                        val mentionToken = "@$senderName"
-                        if (!state.inputText.contains(mentionToken)) {
-                            val base = state.inputText.trimEnd()
-                            viewModel.onInputChange(if (base.isEmpty()) "$mentionToken " else "$base $mentionToken ")
-                        }
-                    }
-                }
-            },
+            onImageClick = { callbacks.onShowFullscreenImage(it) },
+            onVideoClick = { callbacks.onShowFullscreenVideo(it) },
+            // 1.47：群聊回复自动 @ 发送者需要读 inputText，所以整段提到调用方，
+            // 行内不再持有输入文本（否则每次敲键都会让所有气泡重组）。
+            onReply = { callbacks.onReplyWithMention(message) },
             onReplyPreviewClick = { target ->
                 // 点击引用预览跳转到被回复的消息（id 在 meta 中，而非当前消息自身）
                 val replyTo = target.parsedMeta().replyToId
-                if (!replyTo.isNullOrBlank()) viewModel.jumpToMessage(replyTo)
+                if (!replyTo.isNullOrBlank()) callbacks.jumpToMessage(replyTo)
             },
-            onBoundsMeasured = { offset, size -> onBubblePlaced(message.id, BubbleBounds(offset, size)) },
-            onFileClick = { viewModel.requestOpenFile(it.id) },
-            onPauseFileTransfer = viewModel::pauseFileTransfer,
-            onResumeFileTransfer = viewModel::resumeFileTransfer,
-            onCancelFileTransfer = viewModel::cancelFileTransfer,
-            onRequestMediaAttachment = viewModel::requestMediaAttachment,
+            onBoundsMeasured = { offset, size -> callbacks.onBubblePlaced(message.id, BubbleBounds(offset, size)) },
+            onFileClick = { callbacks.onRequestOpenFile(it.id) },
+            onPauseFileTransfer = callbacks.onPauseFileTransfer,
+            onResumeFileTransfer = callbacks.onResumeFileTransfer,
+            onCancelFileTransfer = callbacks.onCancelFileTransfer,
+            onRequestMediaAttachment = callbacks.onRequestMediaAttachment,
             onRequestVoiceTranscript = { id ->
-                viewModel.requestVoiceTranscription(id)
+                callbacks.onRequestVoiceTranscript(id)
             },
             onCopyVoiceTranscript = { transcript ->
                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                     as android.content.ClipboardManager
-                onCopyTranscript(transcript)
+                callbacks.onCopyTranscript(transcript)
                 Toast.makeText(context, transcriptCopiedTip, Toast.LENGTH_SHORT).show()
             },
             onDismissSafety = if (canShowSafety) {
-                { onDismissSafetyForMessage(message.id) }
+                { callbacks.onDismissSafetyForMessage(message.id) }
             } else null,
-            onQuickReaction = { viewModel.setMessageReaction(it.id, DEFAULT_QUICK_REACTION) },
-            onReactionClick = { msg, emoji -> viewModel.setMessageReaction(msg.id, emoji) },
-            onPollVote = { pollId, idx -> viewModel.votePoll(pollId, idx) },
-            onRevealSpoiler = { viewModel.revealSpoilerMedia(it) },
-            onViewOnceOpened = { id -> viewModel.markViewOnceOpened(id) },
+            onQuickReaction = { callbacks.onSetMessageReaction(it.id, DEFAULT_QUICK_REACTION) },
+            onReactionClick = { msg, emoji -> callbacks.onSetMessageReaction(msg.id, emoji) },
+            onPollVote = { pollId, idx -> callbacks.onVotePoll(pollId, idx) },
+            onRevealSpoiler = { id -> callbacks.onRevealSpoilerMedia(id) },
+            onViewOnceOpened = { id -> callbacks.onMarkViewOnceOpened(id) },
             onInlineKeyboardClick = { msgId, data ->
-                val botId = messagesById[msgId]?.senderId
-                    ?: MessageLookupPolicy.findById(state.messages, msgId)?.senderId
-                if (!botId.isNullOrBlank()) viewModel.sendBotCallback(msgId, botId, data)
+                val botId = liveInputs.value.messagesById[msgId]?.senderId
+                    ?: MessageLookupPolicy.findById(liveInputs.value.messages, msgId)?.senderId
+                if (!botId.isNullOrBlank()) callbacks.onSendBotCallback(msgId, botId, data)
             },
             onToggleSelection = {
-                onToggleSelection(toggleMessageSelection(selectedMessageIds, it.id))
+                callbacks.onToggleSelection(toggleMessageSelection(selection.value, it.id))
             },
             onLongPress = {
                 when {
-                    isOwn && it.status == MessageStatus.FAILED -> onRetryMessage(message)
-                    else -> onMessageActions(message)
+                    isOwn && it.status == MessageStatus.FAILED -> callbacks.onRetryMessage(message)
+                    else -> callbacks.onMessageActions(message)
                 }
             },
-            onWaitingDeviceClick = { onRetryMessage(it) },
+            onWaitingDeviceClick = { callbacks.onRetryMessage(it) },
             // 1.17：点击消息内名片 → 打开对方资料（未接线时提示）
             onContactCardClick = { userId ->
-                if (onOpenProfile != null) {
-                    onOpenProfile(userId)
-                } else {
-                    Toast.makeText(context, contactCardTapHint, Toast.LENGTH_SHORT).show()
-                }
+                callbacks.onOpenProfile(userId)
             },
             // 1.44：点击消息发送者名称 → 打开其资料
             onSenderClick = { userId ->
-                if (onOpenProfile != null) {
-                    onOpenProfile(userId)
-                } else {
-                    Toast.makeText(context, contactCardTapHint, Toast.LENGTH_SHORT).show()
-                }
+                callbacks.onOpenProfile(userId)
             },
             // 1.51：点击已读状态图标 → 打开阅读详情（仅自己消息）
             onStatusClick = { msg ->
                 if (ReadReceiptPolicy.canViewReceipts(
-                        viewerId = state.currentUserId,
+                        viewerId = liveInputs.value.currentUserId,
                         senderId = msg.senderId,
-                        isGroup = state.chatIsGroup,
-                        viewerRole = state.myMemberRole,
+                        isGroup = liveInputs.value.chatIsGroup,
+                        viewerRole = liveInputs.value.myMemberRole,
                     )
                 ) {
-                    onShowReadReceipts(msg)
-                    viewModel.loadReadReceipts(msg.id)
+                    callbacks.onShowReadReceipts(msg)
+                    callbacks.onLoadReadReceipts(msg.id)
                 }
             },
             modifier = if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec) else Modifier

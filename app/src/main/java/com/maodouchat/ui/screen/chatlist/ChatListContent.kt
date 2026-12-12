@@ -58,7 +58,6 @@ import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
-import com.maodouchat.ui.component.SwipeableChatItem
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.theme.MaodouDesign
@@ -82,6 +81,7 @@ internal fun ChatListContent(
     showFolderManager: Boolean,
     showCreateFolder: Boolean,
     onMenuChatChange: (Chat?) -> Unit,
+    onFolderMoveChatChange: (Chat?) -> Unit,
     onPublicBannerChange: (String?) -> Unit,
     onShowMissedCallsSheetChange: (Boolean) -> Unit,
     onShowFolderManagerChange: (Boolean) -> Unit,
@@ -110,6 +110,7 @@ internal fun ChatListContent(
     var openedSwipeChatId by remember { mutableStateOf<String?>(null) }
     val folderStateHolder = rememberSaveableStateHolder()
     val folderKey = "${state.showArchived}:${state.selectedFolderId ?: "__all__"}"
+    val leftSwipeAction = rememberLeftSwipeAction()
 
     LaunchedEffect(state.selectionMode, folderKey) {
         openedSwipeChatId = null
@@ -342,7 +343,7 @@ internal fun ChatListContent(
                                     }
                                 )
                             ) {
-                                val archivedCount = state.chats.count { it.archived }
+                                val archivedCount = state.archivedChatCount
                                 if (!state.showArchived && archivedCount > 0) {
                                     item(key = "archive-row") {
                                         ChatListArchiveShortcutRow(archivedCount = archivedCount) {
@@ -353,51 +354,21 @@ internal fun ChatListContent(
                                 }
                                 items(state.filteredChats, key = { it.id }) { chat ->
                                     val isUnread = ChatListReceiptPolicy.showUnreadBadge(chat.unreadCount, chat.markedUnread)
-                                    SwipeableChatItem(
-                                        isPinned = chat.pinnedAt > 0,
-                                        isMuted = chat.notificationsMuted,
-                                        isArchived = chat.archived,
+                                    ChatListSwipeRow(
+                                        chat = chat,
+                                        state = state,
+                                        viewModel = viewModel,
                                         isUnread = isUnread,
-                                        onPin = { viewModel.togglePinned(chat.id) },
-                                        onToggleRead = { viewModel.toggleMarkedUnread(chat.id) },
-                                        onMute = { viewModel.toggleNotificationsMuted(chat.id) },
-                                        onArchive = { viewModel.toggleArchived(chat.id) },
-                                        onDelete = { viewModel.deleteChat(chat.id) },
-                                        isOpened = openedSwipeChatId == chat.id,
-                                        onOpenStateChange = { open ->
-                                            openedSwipeChatId = if (open) chat.id else if (openedSwipeChatId == chat.id) null else openedSwipeChatId
+                                        leftSwipeAction = leftSwipeAction,
+                                        openedSwipeChatId = openedSwipeChatId,
+                                        onOpenStateChange = { open, chatId ->
+                                            openedSwipeChatId = if (open) chatId else if (openedSwipeChatId == chatId) null else openedSwipeChatId
                                         },
-                                        swipeEnabled = !state.selectionMode,
-                                        modifier = Modifier.animateItem(
-                                            fadeInSpec = motion.listItemFadeInSpec(),
-                                            fadeOutSpec = motion.listItemFadeOutSpec(),
-                                            placementSpec = motion.listItemPlacementSpec()
-                                        )
-                                    ) {
-                                        ChatListItem(
-                                            chat = chat,
-                                            draft = state.drafts[chat.id],
-                                            typingUserId = state.typingByChat[chat.id],
-                                            scheduledCount = state.scheduledByChat[chat.id] ?: 0,
-                                            searchQuery = state.searchQuery,
-                                            isLocked = chat.id in state.lockedChatIds,
-                                            isSecret = chat.id in state.secretChatIds,
-                                            identityChanged = !chat.isGroup && chat.participants.firstOrNull()?.id in state.identityChangedUserIds,
-                                            isDeleting = chat.id in state.deletingChatIds,
-                                            isSelecting = state.selectionMode,
-                                            isSelected = chat.id in state.selectedChatIds,
-                                            receipt = state.receiptsByChat[chat.id],
-                                            onClick = {
-                                                if (state.selectionMode) viewModel.toggleSelectChat(chat.id)
-                                                else onChatClick(chat.id)
-                                            },
-                                            onLongClick = {
-                                                if (state.selectionMode) viewModel.toggleSelectChat(chat.id)
-                                                else onMenuChatChange(chat)
-                                            },
-                                            onBadgeClick = { viewModel.toggleMarkedUnread(chat.id) }
-                                        )
-                                    }
+                                        onMoveToFolder = { onFolderMoveChatChange(chat) },
+                                        motion = motion,
+                                        onChatClick = onChatClick,
+                                        onMenuChatChange = onMenuChatChange,
+                                    )
                                     HorizontalDivider(
                                         modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
                                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
@@ -411,3 +382,4 @@ internal fun ChatListContent(
         }
     }
 }
+

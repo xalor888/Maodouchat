@@ -51,8 +51,17 @@ data class ChatListUiState(
     /** 本机最近一条可见消息的回执（chatId → 自己发出时才有）。不进 Room schema。 */
     val receiptsByChat: Map<String, Receipt> = emptyMap(),
 ) {
-    val filteredChats: List<Chat>
-        get() = ChatListVisibleChats.filterVisibleChats(
+    /**
+     * 1.369：过滤+排序结果**每次 state 实例只算一次**。
+     *
+     * 这里原来写成 `get()` 计算属性，一次组合里被读 4 次
+     * （ChatListScaffoldChrome.kt:76 / ChatListContent.kt:293/354 /
+     * ChatListSearchModeOverlay.kt:171），每次都重跑全量 filter + 搜索匹配 +
+     * sortedWith。state 是 data class 的不可变快照，字段不变结果就不变，
+     * 所以缓存到实例上既省掉重复计算，又不会读到过期数据。
+     */
+    private val cachedFilteredChats: List<Chat> by lazy(LazyThreadSafetyMode.NONE) {
+        ChatListVisibleChats.filterVisibleChats(
             chats = chats,
             showArchived = showArchived,
             selectedFolderId = selectedFolderId,
@@ -64,13 +73,44 @@ data class ChatListUiState(
             drafts = drafts.mapValues { (_, draft) -> ChatDraft(draft.chatId, draft.text, draft.updatedAt) },
             unreadPriorityEnabled = unreadPriorityEnabled
         )
+    }
+
+    val filteredChats: List<Chat>
+        get() = cachedFilteredChats
+
+    /**
+     * 文件夹 chip 的未读数：一次遍历算完所有 chip。
+     *
+     * 改前每个 chip 调一次 `unreadInFolder`，每个都重新 `filter`+`map` 全量会话；
+     * 一个 chip 组（未读/群/私聊/密聊/锁定 + N 个自定义文件夹）就是 8+ 遍扫描，
+     * 而 `ChatFolderStrip` 的 lambda 每次重组都会重跑。这里与 `filteredChats`
+     * 一样缓存到 state 实例上，一次组合只算一次。
+     */
+    private val cachedFolderUnreadCounts: ChatListVisibleChats.FolderUnreadCounts
+        by lazy(LazyThreadSafetyMode.NONE) {
+            ChatListVisibleChats.folderUnreadCounts(chats, folders, secretChatIds, lockedChatIds)
+        }
 
     val unreadChatCount: Int
         get() = ChatListVisibleChats.unreadChatCount(chats)
+
+    /**
+     * 归档会话数：会话列表顶部的「已归档」入口用。
+     *
+     * 改前这个计数写在 `LazyColumn` 的内容 lambda 里（`state.chats.count { it.archived }`），
+     * 那个 lambda 每次列表重组都会重新执行，于是每次都对全部会话扫一遍。和
+     * `filteredChats`/`folderUnreadCounts` 一样缓存到 state 实例上，一次组合只算一次。
+     */
+    private val cachedArchivedChatCount: Int by lazy(LazyThreadSafetyMode.NONE) {
+        chats.count { it.archived }
+    }
+
+    val archivedChatCount: Int
+        get() = cachedArchivedChatCount
 
     val showUnreadPriorityHint: Boolean
         get() = ChatListVisibleChats.showUnreadPriorityHint(unreadPriorityEnabled, chats, searchQuery)
 
     fun unreadInFolder(folderId: String): Int =
-        ChatListVisibleChats.unreadInFolder(chats, folders, secretChatIds, lockedChatIds, folderId)
+        cachedFolderUnreadCounts.forFolder(folderId)
 }

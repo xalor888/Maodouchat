@@ -139,7 +139,18 @@ jobs:
   android:
     name: Android
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # 45 分钟，与 android-instrumented 一致（见 `name: Android Instrumented` 的 timeout-minutes）。
+    # 原值是 35；2026-12-09 第 22 轮实测两次 attempt 都在 35m15s 被这一条掐掉，
+    # 且掐的是最后一步 `Verify release APK dry-run`，前面所有测试/lint/assemble 都是 success。
+    #
+    # 实测构成（同一份代码的 run 48120830716 成功那次，job 17:39:08 → 18:12:35 = 33m27s）：
+    #   Compile and test Android 20m06s + Lint 3m38s + Assemble debug APK 51s
+    #   + Verify release APK dry-run 6m50s + 其余检查/初始化约 2m。
+    # 成功那次只剩 1m33s 余量；之后的 run 48127789136 两次重跑分别 35m15s / 35m15s，
+    # 都是在 Release 步骤跑到 4m18s / 4m34s 时被掐（该轮 Compile 22m16s，比成功那次慢 2m10s，
+    # runner 负载正常波动）。45 分钟给最慢的 Compile（22m16s）+ Release（实测 6m50s，
+    # 首次冷构建按 8m 估）+ 其余约 4m 留出约 3m 余量。
+    timeout-minutes: 45
 
     steps:
       - name: Checkout

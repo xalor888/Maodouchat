@@ -284,6 +284,17 @@ kotlin {
     }
 }
 
+// Compose 编译器指标（skippable/restartable 统计）。产物落到 build/compose-metrics/，
+// 供 scripts/compose-metrics.sh 汇总「可跳过/不可跳过/各模块重启率」。
+// 只在显式加 -Pmaodou.composeMetrics=true 时开启，避免拖慢日常/CI 增量构建。
+composeCompiler {
+    val metricsDir = layout.buildDirectory.dir("compose-metrics")
+    if (providers.gradleProperty("maodou.composeMetrics").orNull == "true") {
+        metricsDestination.set(metricsDir)
+        reportsDestination.set(layout.buildDirectory.dir("compose-reports"))
+    }
+}
+
 ksp {
     arg("room.schemaLocation", file("schemas").path)
     arg("room.incremental", "true")

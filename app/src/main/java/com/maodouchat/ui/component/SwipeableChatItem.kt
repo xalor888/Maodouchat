@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.ChatListLeftSwipeAction
 import com.maodouchat.util.HapticGate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -79,6 +80,7 @@ internal object SwipeableChatItemReleasePolicy {
  * Telegram-style swipeable chat row with Material 3 semantic colors:
  * - Swipe right -> Pin / Unpin + Read / Unread
  * - Swipe left  -> Mute / Archive / Delete (full left swipe triggers Delete)
+ * - [leftSwipeAction] 非 DEFAULT 时，左滑只露出该单个动作（TG 6 选 1 语义）
  */
 @Composable
 fun SwipeableChatItem(
@@ -92,6 +94,8 @@ fun SwipeableChatItem(
     onMute: () -> Unit = {},
     onArchive: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onMoveToFolder: (() -> Unit)? = null,
+    leftSwipeAction: ChatListLeftSwipeAction = ChatListLeftSwipeAction.DEFAULT,
     isOpened: Boolean = false,
     onOpenStateChange: ((Boolean) -> Unit)? = null,
     swipeEnabled: Boolean = true,
@@ -102,18 +106,23 @@ fun SwipeableChatItem(
     val actionWidthPx = with(density) { actionWidthDp.toPx() }
     val rightActionCount = if (onToggleRead != null) 2 else 1
     val openRightRevealPx = actionWidthPx * rightActionCount
-    val openLeftRevealPx = actionWidthPx * 3f
-    val fullDeleteThreshold = openLeftRevealPx * 0.92f
+    val openLeftRevealPx = SwipeableChatItemLeftSwipePolicy.revealWidthPx(actionWidthPx, leftSwipeAction)
+    val leftSingleAction = leftSwipeAction.isSingleAction
+    // 单动作模式下只有「删除」保留整条滑到底直接执行，其余动作需要露出后点击。
+    val fullDeleteThreshold = if (!leftSingleAction || leftSwipeAction == ChatListLeftSwipeAction.DELETE) {
+        openLeftRevealPx * 0.92f
+    } else {
+        Float.NEGATIVE_INFINITY
+    }
     // 行宽（px）：触发阈值以行宽为基准，与 TG 的 ItemTouchHelper 同一口径。
     var rowWidthPx by remember { mutableIntStateOf(0) }
 
     fun settleThresholdPx(): Float {
-        val width = rowWidthPx
-        return if (width > 0) {
-            width * SwipeableChatItemReleasePolicy.THRESHOLD_RATIO
-        } else {
-            actionWidthPx * SwipeableChatItemReleasePolicy.THRESHOLD_RATIO
-        }
+        return SwipeableChatItemLeftSwipePolicy.settleThresholdPx(
+            rowWidthPx = rowWidthPx.toFloat(),
+            actionWidthPx = actionWidthPx,
+            action = leftSwipeAction,
+        )
     }
 
     val offset = remember { Animatable(0f) }
@@ -128,6 +137,7 @@ fun SwipeableChatItem(
     val latestOnMute by rememberUpdatedState(onMute)
     val latestOnArchive by rememberUpdatedState(onArchive)
     val latestOnDelete by rememberUpdatedState(onDelete)
+    val latestOnMoveToFolder by rememberUpdatedState(onMoveToFolder)
     val latestOnOpenStateChange by rememberUpdatedState(onOpenStateChange)
 
     var settledOpen by remember { mutableStateOf(false) }
@@ -171,7 +181,7 @@ fun SwipeableChatItem(
     }
 
     val swipeModifier = if (swipeEnabled) {
-        Modifier.pointerInput(rightActionCount) {
+        Modifier.pointerInput(rightActionCount, leftSwipeAction) {
             detectHorizontalDragGestures(
                 onDragStart = {
                     dragSnapJob?.cancel()
@@ -185,7 +195,8 @@ fun SwipeableChatItem(
                     val flingVelocity = velocityTracker.calculateVelocity().x
                     val flung = SwipeableChatItemReleasePolicy.escapes(flingVelocity)
                     when {
-                        x <= -fullDeleteThreshold -> fireAndClose { latestOnDelete() }
+                        fullDeleteThreshold.isFinite() && x <= -fullDeleteThreshold ->
+                            fireAndClose { latestOnDelete() }
                         x < -threshold -> settle(-openLeftRevealPx)
                         x > threshold -> settle(openRightRevealPx)
                         flung && x < 0f -> settle(-openLeftRevealPx)
@@ -233,34 +244,58 @@ fun SwipeableChatItem(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SwipeSemanticAction(
-                    width = actionWidthDp,
-                    icon = if (isMuted) Icons.Outlined.Notifications else Icons.Outlined.NotificationsOff,
-                    label = stringResource(if (isMuted) R.string.swipe_unmute else R.string.swipe_mute),
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                    progress = ((-offset.value) / actionWidthPx).coerceIn(0f, 1f),
-                    onClick = { fireAndClose { latestOnMute() } }
-                )
-                SwipeSemanticAction(
-                    width = actionWidthDp,
-                    icon = if (isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
-                    label = stringResource(if (isArchived) R.string.swipe_unarchive else R.string.swipe_archive),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    progress = (((-offset.value) - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f),
-                    onClick = { fireAndClose { latestOnArchive() } }
-                )
-                SwipeSemanticAction(
-                    width = actionWidthDp,
-                    icon = Icons.Outlined.Delete,
-                    label = stringResource(R.string.swipe_delete),
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                    progress = (((-offset.value) - actionWidthPx * 2f) / actionWidthPx).coerceIn(0f, 1f),
-                    highlight = -offset.value >= fullDeleteThreshold,
-                    onClick = { fireAndClose { latestOnDelete() } }
-                )
+                if (leftSingleAction) {
+                    SingleLeftSwipeAction(
+                        width = actionWidthDp,
+                        action = leftSwipeAction,
+                        isPinned = isPinned,
+                        isMuted = isMuted,
+                        isArchived = isArchived,
+                        isUnread = isUnread,
+                        progress = ((-offset.value) / actionWidthPx).coerceIn(0f, 1f),
+                        highlight = fullDeleteThreshold.isFinite() && -offset.value >= fullDeleteThreshold,
+                        onClick = {
+                            when (leftSwipeAction) {
+                                ChatListLeftSwipeAction.PIN -> fireAndClose { latestOnPin() }
+                                ChatListLeftSwipeAction.READ -> fireAndClose { latestOnToggleRead?.invoke() }
+                                ChatListLeftSwipeAction.ARCHIVE -> fireAndClose { latestOnArchive() }
+                                ChatListLeftSwipeAction.MUTE -> fireAndClose { latestOnMute() }
+                                ChatListLeftSwipeAction.DELETE -> fireAndClose { latestOnDelete() }
+                                ChatListLeftSwipeAction.FOLDER -> fireAndClose { latestOnMoveToFolder?.invoke() }
+                                ChatListLeftSwipeAction.DEFAULT -> Unit
+                            }
+                        }
+                    )
+                } else {
+                    SwipeSemanticAction(
+                        width = actionWidthDp,
+                        icon = if (isMuted) Icons.Outlined.Notifications else Icons.Outlined.NotificationsOff,
+                        label = stringResource(if (isMuted) R.string.swipe_unmute else R.string.swipe_mute),
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary,
+                        progress = ((-offset.value) / actionWidthPx).coerceIn(0f, 1f),
+                        onClick = { fireAndClose { latestOnMute() } }
+                    )
+                    SwipeSemanticAction(
+                        width = actionWidthDp,
+                        icon = if (isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                        label = stringResource(if (isArchived) R.string.swipe_unarchive else R.string.swipe_archive),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        progress = (((-offset.value) - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f),
+                        onClick = { fireAndClose { latestOnArchive() } }
+                    )
+                    SwipeSemanticAction(
+                        width = actionWidthDp,
+                        icon = Icons.Outlined.Delete,
+                        label = stringResource(R.string.swipe_delete),
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                        progress = (((-offset.value) - actionWidthPx * 2f) / actionWidthPx).coerceIn(0f, 1f),
+                        highlight = -offset.value >= fullDeleteThreshold,
+                        onClick = { fireAndClose { latestOnDelete() } }
+                    )
+                }
             }
         }
 
@@ -305,7 +340,7 @@ fun SwipeableChatItem(
 }
 
 @Composable
-private fun SwipeSemanticAction(
+internal fun SwipeSemanticAction(
     width: Dp,
     icon: ImageVector,
     label: String,

@@ -42,6 +42,7 @@ private data class LiquidGlassContrastContext(
 private val LocalLiquidGlassContrastContext =
     compositionLocalOf<LiquidGlassContrastContext?> { null }
 
+@Composable
 fun Modifier.liquidGlass(
     enabled: Boolean,
     backdrop: Backdrop?,
@@ -52,12 +53,12 @@ fun Modifier.liquidGlass(
     lensAmount: Dp = 0.dp,
     showHighlight: Boolean = true,
 ): Modifier {
-    if (!enabled || backdrop == null) {
+    if (!enabled || shouldSkipBackdropSampling(backdrop)) {
         return clip(shape).background(surfaceColor)
     }
 
     return drawBackdrop(
-        backdrop = backdrop,
+        backdrop = backdrop!!,
         shape = { shape },
         effects = {
             vibrancy()

@@ -189,7 +189,7 @@ fun ChatListScreen(
                 showMissedCallsSheet = showMissedCallsSheet,
                 showFolderManager = showFolderManager,
                 showCreateFolder = showCreateFolder,
-                onMenuChatChange = { menuChat = it },
+                onMenuChatChange = { menuChat = it }, onFolderMoveChatChange = { folderMoveChat = it },
                 onPublicBannerChange = { publicBanner = it },
                 onShowMissedCallsSheetChange = { showMissedCallsSheet = it },
                 onShowFolderManagerChange = { showFolderManager = it },

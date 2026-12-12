@@ -212,96 +212,16 @@ fun CallHistoryScreen(
             )
         ) {
             items(filteredLogs, key = { it.id }) { entry ->
-                val isMissed = entry.state == State.MISSED
-                val isIncoming = entry.direction == Direction.INCOMING
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // 1.282：长按单条弹出删除确认（点击仍回拨）
-                        .combinedClickable(
-                            onClick = {
-                                if (!entry.isGroup) {
-                                    onCall(entry.peerId, entry.peerName.ifBlank { entry.peerId }, if (entry.isVideo) "VIDEO" else "AUDIO")
-                                }
-                            },
-                            // 1.366：长按弹出操作菜单（删除该条 / 查看对方资料）
-                            onLongClick = { entryMenuId = entry.id }
-                        )
-                        .padding(
-                            horizontal = MaodouDesign.Spacing.lg,
-                            vertical = MaodouDesign.Spacing.md
-                        )
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(MaodouDesign.Size.controlTile)
-                            .background(
-                                if (isMissed) UnreadRed.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
-                                CircleShape
-                            )
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                isIncoming -> Icons.Filled.CallReceived
-                                else -> Icons.Filled.CallMade
-                            },
-                            contentDescription = null,
-                            tint = if (isMissed) UnreadRed else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(MaodouDesign.Size.iconCompact)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            // 1.323：搜索时高亮匹配对端名
-                            if (searchQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(entry.peerName.ifBlank { entry.peerId })
-                            else highlightedText(entry.peerName.ifBlank { entry.peerId }, searchQuery),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (entry.isVideo) {
-                                Icon(
-                                    Icons.Filled.Videocam,
-                                    contentDescription = null,
-                                    tint = LocalChatPalette.current.textSecondary,
-                                    modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
-                                )
-                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                            }
-                            Text(
-                                text = buildString {
-                                    append(
-                                        when {
-                                            isMissed -> context.getString(R.string.missed_calls_badge)
-                                            isIncoming -> context.getString(R.string.call_history_incoming)
-                                            else -> context.getString(R.string.call_history_outgoing)
-                                        }
-                                    )
-                                    append(" · ")
-                                    append(callHistoryRelativeText(context, entry.startedAt))
-                                    if (entry.state == State.ANSWERED && entry.durationMs > 0L) {
-                                        append(" · ")
-                                        append(CallHistoryTime.formatDuration(entry.durationMs))
-                                    }
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isMissed) UnreadRed else LocalChatPalette.current.textSecondary
-                            )
+                CallHistoryRow(
+                    entry = entry,
+                    searchQuery = searchQuery,
+                    onClick = {
+                        if (!entry.isGroup) {
+                            onCall(entry.peerId, entry.peerName.ifBlank { entry.peerId }, if (entry.isVideo) "VIDEO" else "AUDIO")
                         }
-                    }
-                    Icon(
-                        Icons.Filled.Call,
-                        contentDescription = stringResource(R.string.missed_calls_callback),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(MaodouDesign.Size.iconDense)
-                    )
-                }
+                    },
+                    onLongClick = { entryMenuId = entry.id },
+                )
             }
         }
         } // Column
@@ -371,19 +291,5 @@ fun CallHistoryScreen(
     }
 }
 
-// 相对时间文案：分桶是 domain 纯决策，此处只做资源映射。
-private fun callHistoryRelativeText(context: android.content.Context, millis: Long): String =
-    when (val bucket = CallHistoryTime.relativeTime(System.currentTimeMillis(), millis)) {
-        CallRelativeTime.JustNow -> context.getString(R.string.time_just_now)
-        is CallRelativeTime.MinutesAgo -> context.resources.getQuantityString(R.plurals.time_minutes_ago, bucket.minutes, bucket.minutes)
-        is CallRelativeTime.HoursAgo -> context.resources.getQuantityString(R.plurals.time_hours_ago, bucket.hours, bucket.hours)
-        is CallRelativeTime.DaysAgo -> context.resources.getQuantityString(R.plurals.time_days_ago, bucket.days, bucket.days)
-        is CallRelativeTime.Date -> CallHistoryTime.formatDay(bucket.millis)
-    }
 
 // G156：原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
-@Composable
-private fun highlightedText(text: String, query: String): AnnotatedString {
-    val (c, bg) = SearchHighlightSurface
-    return com.maodouchat.ui.component.highlightedText(text, query, c, bg)
-}

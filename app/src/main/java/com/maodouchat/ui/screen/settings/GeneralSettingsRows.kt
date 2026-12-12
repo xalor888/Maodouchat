@@ -253,3 +253,53 @@ internal fun ChatFontScaleRow(
         }
     }
 }
+
+/**
+ * 会话左滑动作（TG `ui/Components/SwipeGestureSettingsView.java:28`–`:33` 的 6 选 1）。
+ *
+ * 第一项是 MD 自己的「默认三项」（静音 / 归档 / 删除），保留它是为了避免升级后
+ * 既有的三动作滑动直接消失；其余 6 项与 TG 一一对应。
+ */
+@Composable
+internal fun ChatListSwipeActionRow(
+    current: com.maodouchat.util.ChatListLeftSwipeAction,
+    onChange: (com.maodouchat.util.ChatListLeftSwipeAction) -> Unit
+) {
+    val options = listOf(
+        com.maodouchat.util.ChatListLeftSwipeAction.DEFAULT to stringResource(R.string.general_swipe_action_default),
+        com.maodouchat.util.ChatListLeftSwipeAction.PIN to stringResource(R.string.swipe_pin),
+        com.maodouchat.util.ChatListLeftSwipeAction.READ to stringResource(R.string.chat_mark_read),
+        com.maodouchat.util.ChatListLeftSwipeAction.ARCHIVE to stringResource(R.string.swipe_archive),
+        com.maodouchat.util.ChatListLeftSwipeAction.MUTE to stringResource(R.string.swipe_mute),
+        com.maodouchat.util.ChatListLeftSwipeAction.DELETE to stringResource(R.string.swipe_delete),
+        com.maodouchat.util.ChatListLeftSwipeAction.FOLDER to stringResource(R.string.swipe_folders),
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+    ) {
+        Text(
+            stringResource(R.string.general_swipe_action_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
+        Text(
+            stringResource(R.string.general_swipe_action_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalChatPalette.current.textSecondary,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+        ) {
+            options.forEach { (action, label) ->
+                ThemeChoiceChip(label, selected = current == action, onClick = { onChange(action) })
+            }
+        }
+    }
+}

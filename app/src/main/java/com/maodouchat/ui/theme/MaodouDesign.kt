@@ -95,6 +95,27 @@ object MaodouDesign {
         val bubbleTail: Dp = 4.dp
     }
 
+    /**
+     * 气泡正文左右内边距：TG `ui/Cells/ChatMessageCell.java:13856-13860` 的 `layoutTextXY`。
+     *
+     * TG 基础值：本人 11dp；对方组尾 17dp、对方组中 11dp。再叠加 `getExtraTextX()`
+     * （`ChatMessageCell.java:12313-12324`）：`bubbleRadius >= 15` 时 +2dp，`>= 11` 时 +1dp。
+     * 垂直方向 TG 固定 `textY = dp(8)`，与 MD 的 8dp 一致，不动。
+     */
+    object BubbleText {
+        /** 11dp：TG 本人气泡 / 对方组中气泡的正文左右内边距。 */
+        val inset: Dp = 11.dp
+        /** 17dp：TG 对方组尾气泡（贴近角侧）的正文内边距。 */
+        val insetTail: Dp = 17.dp
+        /** `bubbleRadius >= 15` 时的额外内边距。 */
+        val radiusExtraHigh: Dp = 2.dp
+        /** `bubbleRadius >= 11` 时的额外内边距。 */
+        val radiusExtraMid: Dp = 1.dp
+        /** 判定阈值的下限：`bubbleRadius >= 15` / `>= 11`。 */
+        val radiusHighThreshold: Dp = 15.dp
+        val radiusMidThreshold: Dp = 11.dp
+    }
+
     object Stroke {
         /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
         val hairline: Dp = 0.5.dp
@@ -136,6 +157,11 @@ object MaodouDesign {
         val qrCode: Dp = 236.dp
         val topBarHeight: Dp = 64.dp
         val topBarCollapsedHeight: Dp = 56.dp
+        /**
+         * 54dp 导航图标触摸框：TG `ActionBar` 的返回键帧为 `LayoutHelper.createFrame(54, 54, ...)`
+         * （`ui/ActionBar/ActionBar.java:399`），媒体中心顶栏与 PhotoViewer 全屏关闭键都复用它。
+         */
+        val navIconTarget: Dp = 54.dp
         val bottomBarHeight: Dp = 64.dp
         val floatingBottomBarClearance: Dp = 96.dp
         val primaryButtonHeight: Dp = 56.dp
@@ -154,8 +180,12 @@ object MaodouDesign {
         val settingsLeadingTileSize: Dp = 28.dp
         /** 设置页行首图标尺寸：TG SettingsActivity.java:1174（iconView 24×24dp）。 */
         val settingsLeadingIconSize: Dp = 24.dp
+        /** 会话长按菜单最小宽度：TG DialogsActivity.java:8656/8680/8758/8819/8839 的 `setMinimumWidth(160)`。 */
+        val chatListMenuMinWidth: Dp = 160.dp
 
         val iconSmall: Dp = 16.dp
+        /** 2dp 流式光标竖条宽：AI 流式气泡末尾的闪烁光标（draw 阶段按 caret 矩形画）。 */
+        val streamingCursorWidth: Dp = 2.dp
         /** 18dp 图标：搜索框内前导图标、区块标题图标。来源：chatlist 6 个文件。 */
         val iconDense: Dp = 18.dp
         val iconCompact: Dp = 20.dp
@@ -170,6 +200,43 @@ object MaodouDesign {
         /** 40dp 控件底座：输入栏圆形按钮、表情/媒体格子、工具条图标底与 40dp IconButton。来源：chatdetail 10 个文件共 24 处 .size(40.dp)。 */
         val controlTile: Dp = 40.dp
         val actionButton: Dp = 30.dp
+        /**
+         * 44dp 通话记录行头像位：TG `ui/Cells/ProfileSearchCell.java:751` 的
+         * `callCellStyle` 分支 `originalAvatarRect` 为 44×44dp（左 14、上 6）。
+         * 行高 56 = 6 + 44 + 6（`ui/Cells/ProfileSearchCell.java:396`）。
+         */
+        val callHistoryTile: Dp = 44.dp
+        /** 48dp 通话记录回拨位：TG `ui/CallLogActivity.java:458` 的 `createFrame(48, 48, ..., 8, 0, 8, 0)`。 */
+        val callHistoryCallback: Dp = 48.dp
+        /** 24dp 通话记录回拨图标：TG `drawable/menu_call_create_2_24.xml` / `menu_videocall.xml` 均为 24dp。 */
+        val callHistoryCallbackIcon: Dp = 24.dp
+        /**
+         * 44dp 联系人行头像：TG 联系人页 `ui/Adapters/ContactsAdapter.java:478` 给 `UserCell`
+         * 调 `setCallCellStyle(58)`，`ui/Cells/UserCell.java:490` 把头像换成 44×44（左 8+58）。
+         * 行高 56 见 `ui/Cells/UserCell.java:501` 的 `callCellStyle ? 56 : 58`。
+         */
+        val contactRowAvatar: Dp = 44.dp
+        /**
+         * 56dp 字母分组条段高：TG `LetterSectionCell.java:34` 的
+         * `setLayoutParams(new ViewGroup.LayoutParams(dp(12 + 64), dp(64)))`。
+         * 64 − 8 为 MD 去掉 12dp 顶部偏移后的行内文字基线对齐值。
+         */
+        val contactsLetterSectionHeight: Dp = 56.dp
+        /**
+         * 135dp 全屏通话对端头像：TG `ui/VoIPFragment.java:1053` 的 `callingUserPhotoViewMini`
+         * 容器 204×204、内层 `ui/Components/voip/ImageWithWavesView.java:31` 的头像 135×135，
+         * 圆角 `dp(135) / 2`（`ui/VoIPFragment.java:1020`）。
+         */
+        val callPeerAvatar: Dp = 135.dp
+        /**
+         * 53.5dp 通话中控制键：TG `ui/Components/voip/VoIpSwitchLayout.java:256` 的
+         * `ITEM_SIZE = 52`，帧按 `ITEM_SIZE + 1.5f` 建（`:57`、`:151`）。
+         */
+        val callControlButton: Dp = 53.5.dp
+        /** 52dp 挂断键：TG `ui/VoIPFragment.java:1065` 的 `new VoIPToggleButton(context, 52f)`。 */
+        val callEndButton: Dp = 52.dp
+        /** 60dp 来电接听 / 拒接键：TG `ui/Components/voip/AcceptDeclineView.java:106` 的 `buttonWidth = dp(60)`。 */
+        val callAcceptDeclineButton: Dp = 60.dp
         val listRowIcon: Dp = 34.dp
         val taskIcon: Dp = 80.dp
         val lockAvatar: Dp = 72.dp
@@ -184,6 +251,12 @@ object MaodouDesign {
         val stickerPanelHeight: Dp = 280.dp
         /** 聊天输入栏圆形按钮边长：TG ChatActivityEnterView.java:2755（44×44dp）。 */
         val composerButton: Dp = 44.dp
+        /**
+         * 44dp 输入框最小高：TG `ui/Components/ChatActivityEnterView.java` 的 `DEFAULT_HEIGHT = 44`。
+         * 当前正文行高 24dp + 上下各 10dp 内边距自然就是 44dp，这个下限是防止字号/内边距
+         * 再被调小时塌回 42dp（旧值 `capsuleHeight`）。
+         */
+        val composerInputMinHeight: Dp = 44.dp
         /** 聊天输入栏按钮图标：TG ChatActivityEnterView.java:2718、:2721（44dp 按钮内约 26dp 图标）。 */
         val composerIcon: Dp = 26.dp
         /** 48dp 表情/贴纸格：表情与贴纸面板每行 6 格的固定格子边长，同时就是该格的触摸目标。来源：chatdetail 3 个文件各 1 处。 */
@@ -193,6 +266,12 @@ object MaodouDesign {
         val emptyIcon: Dp = 64.dp
         /** 13dp 会话行内指示图标：置顶钉、身份变更与草稿提示。来源：chatlist 2 处。 */
         val chatPinIcon: Dp = 13.dp
+        /**
+         * 14dp 会话行置顶钉：TG 内联置顶钉用 `msg_pin_mini`，mdpi 内在尺寸 14×14，
+         * 其余密度等比（hdpi 21 / xhdpi 28 / xxhdpi 42），即 14dp。
+         * 单独成 token，避免把气泡/输入栏共用的 [chatPinIcon] 一起改大。
+         */
+        val chatListPinIcon: Dp = 14.dp
         /** 14dp 会话行内状态图标：身份变更警告与草稿入口。来源：chatlist 2 处。 */
         val chatInlineIndicator: Dp = 14.dp
         /** 12dp 气泡元信息图标：免打扰与收藏。来源：文本气泡 2 处 + 统一气泡脚注 2 处。 */
@@ -213,6 +292,8 @@ object MaodouDesign {
         val progressRing: Dp = 32.dp
         /** 240dp 主题预览气泡最大宽：主题工作台收发气泡预览与水印取证图上限。来源：ui/screen/settings 3 处 max 尺寸。 */
         val themeBubbleMaxWidth: Dp = 240.dp
+        /** 240dp 语音气泡固定宽：TG 式语音条容器宽（MediaVoiceBubble 迁移前的一次性字面量）。 */
+        val voiceBubbleWidth: Dp = 240.dp
         /** 310dp AI 消息气泡最大宽度：助手/用户流式与已完成气泡共用。来源：ui/screen/ai 2 处 widthIn。 */
         val agentMessageMaxWidth: Dp = 310.dp
         /** 15dp 紧凑任务图标：AI 任务行的人物与时间图标。来源：chatdetail 2 处 .size(15.dp)。 */

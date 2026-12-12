@@ -2,6 +2,7 @@ package com.maodouchat.ui.screen.chatdetail
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,7 +17,8 @@ import androidx.compose.runtime.setValue
  */
 internal enum class PendingMediaKind { IMAGE, VIDEO, FILE }
 
-/** 一个待发送附件（多选里的一项）。 */
+/** 一个待发送附件（多选里的一项）。`Uri` 是不可变值对象，整条记录可标 `@Immutable`。 */
+@Immutable
 internal data class PendingMediaPick(val uri: Uri, val kind: PendingMediaKind)
 
 /** 一次选择走多选还是单选。 */

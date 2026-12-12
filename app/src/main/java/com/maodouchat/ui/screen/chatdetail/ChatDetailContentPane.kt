@@ -22,6 +22,7 @@ import com.maodouchat.perf.CoalescedScroller
 import com.maodouchat.ui.component.secretPageBlindWatermark
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
 import com.maodouchat.ui.theme.LocalMotionSettings
+import com.maodouchat.ui.theme.ProvideSampledBackdropScope
 import kotlinx.coroutines.CoroutineScope
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.domain.messaging.resolveChatDetailSenderName
@@ -154,13 +155,16 @@ internal fun ChatDetailContentPane(
         }
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(chatLiquidBackdrop).background(appearanceDerived.backgroundColor)) {
-            // 聊天页壁纸与纹理层抽到同包 ChatDetailBackgroundLayers，纯搬移不改判断。
-            ChatDetailBackgroundLayers(
-                appearance = appearance,
-                chatBackgroundColor = appearanceDerived.backgroundColor,
-                // 9.205：用主题真实深浅替代系统深浅/palette 身份比较（TG 主题与强制模式下不再误判）
-                isDarkChat = com.maodouchat.ui.theme.LocalDarkTheme.current,
-            )
+        // 这一层（chatLiquidBackdrop）录的是整个聊天正文；登记为祖先采样层，
+        // 正文里再嵌套的 layerBackdrop 才不会反过来采样祖先、绘制链自引用。
+        ProvideSampledBackdropScope(chatLiquidBackdrop) {
+        // 聊天页壁纸与纹理层抽到同包 ChatDetailBackgroundLayers，纯搬移不改判断。
+        ChatDetailBackgroundLayers(
+            appearance = appearance,
+            chatBackgroundColor = appearanceDerived.backgroundColor,
+            // 9.205：用主题真实深浅替代系统深浅/palette 身份比较（TG 主题与强制模式下不再误判）
+            isDarkChat = com.maodouchat.ui.theme.LocalDarkTheme.current,
+        )
         // 输入区已移到 Scaffold.bottomBar：这里的 bottom padding 已包含输入区高度（含 IME/导航栏），
         // 不能再叠加 imePadding，否则会算两遍。
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
@@ -234,8 +238,8 @@ internal fun ChatDetailContentPane(
                 muteExpiry = muteExpiry,
                 resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel, msg.senderId == state.currentUserId) },
             )
-
-            }
+        }
+        } // ProvideSampledBackdropScope
         }
     }
     }

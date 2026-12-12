@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +48,31 @@ import com.maodouchat.ui.theme.MaodouDesign
 /**
  * Dedicated inline chat search state: recent search history + grouped results (Contacts / Groups / Messages).
  */
+internal class ChatSearchSections(
+    val matchingChats: List<Chat>,
+    val messageMatches: List<Chat>,
+    val directMatches: List<Chat>,
+    val groupMatches: List<Chat>,
+)
+
+internal fun buildChatSearchSections(
+    matchingChats: List<Chat>,
+    messageMatchedChatIds: Set<String>,
+): ChatSearchSections = ChatSearchSections(
+    matchingChats = matchingChats,
+    messageMatches = matchingChats.filter { it.id in messageMatchedChatIds },
+    directMatches = matchingChats.filter { !it.isGroup && it.id !in messageMatchedChatIds },
+    groupMatches = matchingChats.filter { it.isGroup && it.id !in messageMatchedChatIds },
+)
+
+@Composable
+internal fun rememberChatSearchSections(
+    matchingChats: List<Chat>,
+    messageMatchedChatIds: Set<String>,
+): ChatSearchSections = remember(matchingChats, messageMatchedChatIds) {
+    buildChatSearchSections(matchingChats, messageMatchedChatIds)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatListSearchOverlay(
@@ -64,6 +90,10 @@ internal fun ChatListSearchOverlay(
     val context = LocalContext.current
     val trimmed = query.trim()
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // 分组结果原先在 LazyColumn 的内容 lambda 里现算：那个 lambda 每次滚动/重组都会
+    // 重新执行，于是每帧都对全部会话重跑 3 遍 filter（`in Set` + isGroup 判定）。
+    // 这里按 (会话列表, 命中会话 id 集合) 缓存，滚动不再重算。
+    val searchSections = rememberChatSearchSections(state.filteredChats, state.messageMatchedChatIds)
 
     LazyColumn(
         modifier = modifier
@@ -168,10 +198,10 @@ internal fun ChatListSearchOverlay(
             return@LazyColumn
         }
 
-        val matchingChats = state.filteredChats
-        val messageMatches = matchingChats.filter { it.id in state.messageMatchedChatIds }
-        val directMatches = matchingChats.filter { !it.isGroup && it.id !in state.messageMatchedChatIds }
-        val groupMatches = matchingChats.filter { it.isGroup && it.id !in state.messageMatchedChatIds }
+        val matchingChats = searchSections.matchingChats
+        val messageMatches = searchSections.messageMatches
+        val directMatches = searchSections.directMatches
+        val groupMatches = searchSections.groupMatches
 
         if (matchingChats.isEmpty()) {
             item(key = "search-empty") {

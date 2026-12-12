@@ -22,6 +22,15 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.ui.component.MessageStatusIcon
 import com.maodouchat.ui.theme.MaodouDesign
 
+/**
+ * 这一行是否真的需要「已读/状态」脚注。
+ *
+ * 调用点先用它做条件调用：`MessageActionRow` 自己会 early-return，但一次 composable
+ * 调用本身就是一个冷组合 scope——对方发来的普通行不该为它买单（第 10 轮 §12）。
+ */
+internal fun shouldShowMessageActionRow(isOwnMessage: Boolean, groupReadCount: ReadCountUi?): Boolean =
+    isOwnMessage || groupReadCount != null
+
 @Composable
 internal fun MessageActionRow(
     message: Message,
@@ -31,7 +40,7 @@ internal fun MessageActionRow(
     onStatusClick: ((Message) -> Unit)?
 ) {
     // 回复入口只保留长按菜单/滑动手势；气泡下方的裸 "Reply" 文本按钮是重复入口，已移除。
-    if (!isOwnMessage && groupReadCount == null) return
+    if (!shouldShowMessageActionRow(isOwnMessage, groupReadCount)) return
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
