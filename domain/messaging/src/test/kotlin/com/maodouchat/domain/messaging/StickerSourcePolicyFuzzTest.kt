@@ -11,7 +11,10 @@ import kotlin.test.assertEquals
 // ---------- oracle ----------
 
 // StickerSourcePolicy.resolve restated by hand. Ground truth, calibrated
-// against real OkHttp 4.12.0 (see scratch/fuzz187/calib*_187.log):
+// against real OkHttp 4.12.0 (see scratch/fuzz187/calib*_187.log); rechecked
+// against OkHttp 5.5.1: host "." / ".." / empty-label bases are now rejected
+// (110 inputs tightened, 0 relaxed), so this oracle follows 5.5.1 where the
+// two differ:
 //   - Kotlin trim strips Java-whitespace ends; blank raw -> null.
 //   - Any absolute URL with a non-http(s) scheme fails to parse, so it
 //     is always null (HttpUrl.parse rejects every other scheme).
@@ -294,8 +297,21 @@ internal fun toCanonicalHost187(host: String): String? {
     }
     val lower = ascii.lowercase(Locale.US)
     if (lower.isEmpty()) return null
+    // OkHttp 5 rejects empty labels, including "." / ".." hosts. A single
+    // trailing dot ("chat.example.com.") stays valid.
+    if (hasEmptyLabel187(lower)) return null
     if (containsInvalidHostnameAsciiCodes187(lower)) return null
     return lower
+}
+
+private fun hasEmptyLabel187(host: String): Boolean {
+    val labels = host.split('.')
+    val lastIndex = if (host.endsWith('.')) labels.size - 2 else labels.size - 1
+    if (lastIndex < 0) return true
+    for (index in 0..lastIndex) {
+        if (labels[index].isEmpty()) return true
+    }
+    return false
 }
 
 private const val PATH_ENCODE_SET187 = " \"<>^`{}|"
