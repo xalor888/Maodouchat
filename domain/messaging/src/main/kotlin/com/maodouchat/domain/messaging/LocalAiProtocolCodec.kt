@@ -33,7 +33,12 @@ object LocalAiProtocolCodec {
         tools: List<Map<String, Any?>>?,
         stream: Boolean
     ): JSONObject =
-        LocalAiChatCompletionsCodec.chatCompletionsBody(provider, messages, tools, stream)
+        LocalAiChatCompletionsCodec.chatCompletionsBody(
+            provider,
+            AgentMessageHistoryPolicy.withoutOrphanToolResults(messages),
+            tools,
+            stream
+        )
 
     fun responsesBody(
         provider: LocalAiProvider,
@@ -41,7 +46,12 @@ object LocalAiProtocolCodec {
         tools: List<Map<String, Any?>>?,
         stream: Boolean
     ): JSONObject =
-        LocalAiResponsesEncode.responsesBody(provider, messages, tools, stream)
+        LocalAiResponsesEncode.responsesBody(
+            provider,
+            AgentMessageHistoryPolicy.withoutOrphanToolResults(messages),
+            tools,
+            stream
+        )
 
     fun anthropicBody(
         provider: LocalAiProvider,
@@ -49,7 +59,12 @@ object LocalAiProtocolCodec {
         tools: List<Map<String, Any?>>?,
         stream: Boolean
     ): JSONObject =
-        LocalAiAnthropicEncode.anthropicBody(provider, messages, tools, stream)
+        LocalAiAnthropicEncode.anthropicBody(
+            provider,
+            AgentMessageHistoryPolicy.withoutOrphanToolResults(messages),
+            tools,
+            stream
+        )
 
     fun parseChatCompletions(payload: String): LocalAiCompletion =
         LocalAiChatCompletionsCodec.parseChatCompletions(payload)

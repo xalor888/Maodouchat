@@ -59,8 +59,6 @@ private fun athUnknownOracle(name: String): String = "Error: unknown tool $name"
 private fun athPreviewOracle(name: String, argumentsJson: String): String =
     "$name ${takeOracle(argumentsJson, 160)}"
 
-private fun athTruncOracle(text: String): String = takeOracle(text, 6000)
-
 private val ATH_NAME_POOL = arrayOf(
     "", " ", "rewrite_text", "no_such_tool", "a b", "x", "tool|name",
     "a\uD800b", "\uDC00", "search", "send_message", "a\nb"
@@ -118,20 +116,20 @@ class AgentToolHostPolicyFuzzTest {
             AgentToolHostPolicy.previewFallback("t", "x".repeat(159) + "\uD800" + "tail"))
         assertEquals("t " + "x".repeat(160),
             AgentToolHostPolicy.previewFallback("t", "x".repeat(160) + "\uD800"))
-        // truncateResult: first 6,000 UTF-16 units; short text passes
-        // through untouched.
+        // truncateResult: short text passes through untouched; long text is
+        // capped with a leading truncation notice (see assertClipContract).
         assertEquals("", AgentToolHostPolicy.truncateResult(""))
         assertEquals("hello", AgentToolHostPolicy.truncateResult("hello"))
         assertEquals("a".repeat(5999), AgentToolHostPolicy.truncateResult("a".repeat(5999)))
         assertEquals("a".repeat(6000), AgentToolHostPolicy.truncateResult("a".repeat(6000)))
-        assertEquals("a".repeat(6000), AgentToolHostPolicy.truncateResult("a".repeat(6001)))
-        assertEquals("a".repeat(6000), AgentToolHostPolicy.truncateResult("a".repeat(12000)))
-        // 6,000 units = 3,000 astral chars: the cut lands exactly on
-        // a code-point boundary here; a lone high surrogate one unit
-        // past the boundary is kept as-is (take never drops it).
-        assertEquals("\uD83D\uDE00".repeat(3000), AgentToolHostPolicy.truncateResult("\uD83D\uDE00".repeat(3000) + "tail"))
-        assertEquals("\uD83D\uDE00".repeat(3000), AgentToolHostPolicy.truncateResult("\uD83D\uDE00".repeat(2999) + "\uD83D\uDE00" + "tail"))
-        assertEquals("x".repeat(5999) + "\uD800",
+        for (n in listOf(6001, 6002, 6500, 12000, 1 shl 20)) {
+            assertClipContract("a".repeat(n), 6000, AgentToolHostPolicy.truncateResult("a".repeat(n)))
+        }
+        assertClipContract("\uD83D\uDE00".repeat(3000) + "tail", 6000,
+            AgentToolHostPolicy.truncateResult("\uD83D\uDE00".repeat(3000) + "tail"))
+        assertClipContract("\uD83D\uDE00".repeat(2999) + "\uD83D\uDE00" + "tail", 6000,
+            AgentToolHostPolicy.truncateResult("\uD83D\uDE00".repeat(2999) + "\uD83D\uDE00" + "tail"))
+        assertClipContract("x".repeat(5999) + "\uD800" + "tail", 6000,
             AgentToolHostPolicy.truncateResult("x".repeat(5999) + "\uD800" + "tail"))
     }
 
@@ -153,7 +151,7 @@ class AgentToolHostPolicyFuzzTest {
                 }
                 else -> {
                     val text = genAthText(rnd)
-                    assertEquals(athTruncOracle(text), AgentToolHostPolicy.truncateResult(text))
+                    assertClipContract(text, 6000, AgentToolHostPolicy.truncateResult(text))
                 }
             }
         }
@@ -174,16 +172,16 @@ class AgentToolHostPolicyFuzzTest {
             assertEquals(athPreviewOracle("tool", "a".repeat(n)), AgentToolHostPolicy.previewFallback("tool", "a".repeat(n)))
         }
         for (n in listOf(0, 1, 2, 5995, 5996, 5997, 5998, 5999, 6000, 6001, 6002, 6005, 6010, 6500, 12000)) {
-            assertEquals(athTruncOracle("a".repeat(n)), AgentToolHostPolicy.truncateResult("a".repeat(n)))
-            assertEquals(athTruncOracle("ab".repeat(n / 2 + 1)), AgentToolHostPolicy.truncateResult("ab".repeat(n / 2 + 1)))
+            assertClipContract("a".repeat(n), 6000, AgentToolHostPolicy.truncateResult("a".repeat(n)))
+            assertClipContract("ab".repeat(n / 2 + 1), 6000, AgentToolHostPolicy.truncateResult("ab".repeat(n / 2 + 1)))
         }
-        assertEquals(athTruncOracle("\uD83D\uDE00".repeat(3000) + "tail"),
+        assertClipContract("\uD83D\uDE00".repeat(3000) + "tail", 6000,
             AgentToolHostPolicy.truncateResult("\uD83D\uDE00".repeat(3000) + "tail"))
-        assertEquals(athTruncOracle("\uD83D\uDE00".repeat(2999) + "\uD800" + "tail"),
+        assertClipContract("\uD83D\uDE00".repeat(2999) + "\uD800" + "tail", 6000,
             AgentToolHostPolicy.truncateResult("\uD83D\uDE00".repeat(2999) + "\uD800" + "tail"))
-        assertEquals(athTruncOracle("x".repeat(5999) + "\uD800" + "tail"),
+        assertClipContract("x".repeat(5999) + "\uD800" + "tail", 6000,
             AgentToolHostPolicy.truncateResult("x".repeat(5999) + "\uD800" + "tail"))
-        assertEquals(athTruncOracle("x".repeat(6000) + "\uD800"),
+        assertClipContract("x".repeat(6000) + "\uD800", 6000,
             AgentToolHostPolicy.truncateResult("x".repeat(6000) + "\uD800"))
     }
 }

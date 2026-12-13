@@ -3,9 +3,30 @@ package com.maodouchat.ai.agent
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.domain.messaging.AgentToolArgs
 import com.maodouchat.domain.messaging.AgentToolHostPolicy
+import com.maodouchat.domain.messaging.AgentTraceTool
+import com.maodouchat.domain.messaging.AgentTurnTrace
 
 object AgentToolHost {
     suspend fun execute(name: String, argumentsJson: String): String {
+        val startedAt = System.nanoTime()
+        var result = ""
+        try {
+            result = executeInner(name, argumentsJson)
+            return result
+        } finally {
+            AgentTurnTrace.addTool(
+                AgentTraceTool(
+                    name = name,
+                    args = argumentsJson.take(2_000),
+                    durationMs = (System.nanoTime() - startedAt) / 1_000_000,
+                    resultChars = result.length,
+                    resultPreview = result,
+                )
+            )
+        }
+    }
+
+    private suspend fun executeInner(name: String, argumentsJson: String): String {
         val args = parseArgs(argumentsJson)
         val ports = AgentToolPorts.fromApp(MaodouchatApp.instance)
         if (ports.userId.isBlank()) return AgentToolHostPolicy.NOT_SIGNED_IN

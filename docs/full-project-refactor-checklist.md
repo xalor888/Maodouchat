@@ -2570,7 +2570,8 @@ G342 探针（名字 + 触控目标）本日扩面并加一维：
   `ChatDetailViewModel` 不变；`invokeOnCompletion` 属主校验语义逐字一致；
 - 热点上限两份 map 同步收紧 2275 → 2147（零松量）；
 - 判据：本机无 JDK/Android SDK，未本地验证，待 CI 验证（`:app:compileDebugKotlin` +
-  `:app:testDebugUnitTest` 两条棘轮用例）；CI 绿后本轮（循环收 PR）squash 合并。
+  `:app:testDebugUnitTest` 两条棘轮用例）；CI 绿后人工收 PR 再 squash 合并
+  （2026-12-14 更正：原先的「循环收 PR」指一个夜间自动循环，owner 已明确停用，勿再按自动化理解）。
 
 ### 第十三轮续二十二（2026-09-29，G350）：`ChatDetailViewModel` 第四个控制器切片——`handleGroupRevisionChanged` 抽出（2147 → 2035，PR 待开）
 
@@ -4441,7 +4442,8 @@ G342 探针（名字 + 触控目标）本日扩面并加一维：
   账本节用「续九十七」编号，与 #280 分支内的「续九十六」不冲突）；
   §3 收取：#280 Server job 曾红（`titlePriorityAndFallback` 的 `okOf` 用例漏必填 chatId→
   `ClassCastException`，照抄单字段端点测试模式时的疏漏），已追加 `fix(test)` 提交补齐，
-  PR 描述同步记录，不等 CI，下一轮收取；
+  PR 描述同步记录，不等 CI，留待人工复核后收取（原「下一轮收取」隐含一个夜间自动循环，
+  该循环已于 2026-12-14 停用）；
 - 判据：本机无 JDK/Android SDK，未本地验证，待 CI 验证。
 
 ### 第十三轮续九十八（2026-10-02）：bot `banChatMember` 请求体手写解析收敛为纯函数 + fuzz 钉住（Q01 bot 侧第五十九块）

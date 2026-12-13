@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.ai
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -44,17 +47,20 @@ internal fun AgentInputBar(
     onStop: () -> Unit,
 ) {
     var draft by remember { mutableStateOf("") }
+    var showDebug by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = MaodouDesign.Elevation.card
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            AgentTurnTraceStrip(onOpenDetails = { showDebug = true })
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it.take(4_000) },
@@ -80,6 +86,14 @@ internal fun AgentInputBar(
             )
 
             Spacer(Modifier.width(MaodouDesign.Spacing.sm))
+
+            IconButton(onClick = { showDebug = true }) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.agent_debug_title),
+                    tint = LocalChatPalette.current.textSecondary
+                )
+            }
 
             val canSend = draft.isNotBlank() && !running && !hasPending
             Box(
@@ -115,6 +129,10 @@ internal fun AgentInputBar(
                     modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                 )
             }
+            }
         }
+    }
+    if (showDebug) {
+        AgentDebugDialog(onDismiss = { showDebug = false })
     }
 }
