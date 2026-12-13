@@ -78,15 +78,15 @@ class SecretChatPrivacyPolicyTest {
     }
 
     @Test
-    fun `locked chat denies search but allows other non-secret actions`() {
+    fun `locked chat denies every privacy-sensitive action`() {
         val lockedCaps = ConversationPrivacyCapabilities(isSecretChat = false, isLocked = true)
 
         assertFalse(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.SEARCH))
-        assertTrue(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.FORWARD))
-        assertTrue(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.EXPORT))
-        assertTrue(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.AI))
-        assertTrue(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.SCREENSHOT))
-        assertTrue(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.NOTIFICATION_PREVIEW))
+        assertFalse(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.FORWARD))
+        assertFalse(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.EXPORT))
+        assertFalse(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.AI))
+        assertFalse(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.SCREENSHOT))
+        assertFalse(ConversationPrivacyPolicy.allows(lockedCaps, PrivacyAction.NOTIFICATION_PREVIEW))
     }
 
     @Test
@@ -167,7 +167,7 @@ class SecretChatPrivacyPolicyTest {
             PrivacyAction.SCREENSHOT to true,
             PrivacyAction.NOTIFICATION_PREVIEW to true
         )
-        val lockedOnly = allAllowed + (PrivacyAction.SEARCH to false)
+        val lockedOnly = allAllowed.mapValues { false }
         val allDenied = allAllowed.mapValues { false }
         listOf(
             Triple(false, false, allAllowed),

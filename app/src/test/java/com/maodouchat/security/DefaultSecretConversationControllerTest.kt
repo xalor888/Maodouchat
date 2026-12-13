@@ -144,7 +144,11 @@ class DefaultSecretConversationControllerTest {
         assertFalse(controller.isAllowed("secret-1", PrivacyAction.EXPORT))
 
         assertFalse(controller.isAllowed("locked-1", PrivacyAction.SEARCH))
-        assertTrue(controller.isAllowed("locked-1", PrivacyAction.AI))
+        assertFalse(controller.isAllowed("locked-1", PrivacyAction.AI))
+        assertFalse(controller.isAllowed("locked-1", PrivacyAction.FORWARD))
+        assertFalse(controller.isAllowed("locked-1", PrivacyAction.EXPORT))
+        assertFalse(controller.isAllowed("locked-1", PrivacyAction.SCREENSHOT))
+        assertFalse(controller.isAllowed("locked-1", PrivacyAction.NOTIFICATION_PREVIEW))
 
         assertTrue(controller.isAllowed("normal-1", PrivacyAction.AI))
         assertTrue(controller.isAllowed("normal-1", PrivacyAction.SEARCH))

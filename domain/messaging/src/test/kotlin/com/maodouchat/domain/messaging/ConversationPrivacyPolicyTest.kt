@@ -16,10 +16,10 @@ class ConversationPrivacyPolicyTest {
     }
 
     @Test
-    fun `locked chat blocks search but allows forward`() {
+    fun `locked chat blocks search and forward`() {
         val locked = ConversationPrivacyCapabilities(isSecretChat = false, isLocked = true)
         assertFalse(ConversationPrivacyPolicy.allows(locked, PrivacyAction.SEARCH))
-        assertTrue(ConversationPrivacyPolicy.allows(locked, PrivacyAction.FORWARD))
+        assertFalse(ConversationPrivacyPolicy.allows(locked, PrivacyAction.FORWARD))
     }
 
     @Test
@@ -38,17 +38,10 @@ class ConversationPrivacyPolicyTest {
     }
 
     @Test
-    fun `locked chat allows every action except search`() {
+    fun `locked chat blocks every action`() {
         val locked = ConversationPrivacyCapabilities(isSecretChat = false, isLocked = true)
-        assertFalse(ConversationPrivacyPolicy.allows(locked, PrivacyAction.SEARCH))
-        listOf(
-            PrivacyAction.FORWARD,
-            PrivacyAction.EXPORT,
-            PrivacyAction.AI,
-            PrivacyAction.SCREENSHOT,
-            PrivacyAction.NOTIFICATION_PREVIEW,
-        ).forEach { action ->
-            assertTrue(ConversationPrivacyPolicy.allows(locked, action), action.name)
+        PrivacyAction.entries.forEach { action ->
+            assertFalse(ConversationPrivacyPolicy.allows(locked, action), action.name)
         }
     }
 
@@ -99,7 +92,7 @@ class ConversationPrivacyPolicyTest {
                 ConversationPrivacyPolicy.allows(caps, PrivacyAction.SEARCH),
                 "SEARCH secret=$secret locked=$locked"
             )
-            val restExpected = !secret
+            val restExpected = !secret && !locked
             listOf(
                 PrivacyAction.FORWARD,
                 PrivacyAction.EXPORT,
