@@ -1,6 +1,7 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.FriendRequests
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.FriendRequestResponse
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -8,11 +9,10 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 好友请求查询：收件箱、发件箱。 */
-fun FriendRepository.listIncoming(userId: String, status: String = "PENDING", limit: Int = 50): List<FriendRequestResponse> =
-    transaction {
+suspend fun FriendRepository.listIncoming(userId: String, status: String = "PENDING", limit: Int = 50): List<FriendRequestResponse> =
+    serverTransaction {
         val st = status.trim().uppercase().ifBlank { "PENDING" }
         val blockedIds = blockedPeerIds(userId)
         val base = FriendRequests.selectAll()
@@ -25,8 +25,8 @@ fun FriendRepository.listIncoming(userId: String, status: String = "PENDING", li
         mapRequestList(rows)
     }
 
-fun FriendRepository.listOutgoing(userId: String, status: String = "PENDING", limit: Int = 50): List<FriendRequestResponse> =
-    transaction {
+suspend fun FriendRepository.listOutgoing(userId: String, status: String = "PENDING", limit: Int = 50): List<FriendRequestResponse> =
+    serverTransaction {
         val st = status.trim().uppercase().ifBlank { "PENDING" }
         val blockedIds = blockedPeerIds(userId)
         val base = FriendRequests.selectAll()

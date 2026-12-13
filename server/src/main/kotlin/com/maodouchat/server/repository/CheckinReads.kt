@@ -4,20 +4,20 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.GroupCheckins
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.LocalDate
 
-fun GroupCheckinRepository.myCheckin(chatId: String, userId: String): CheckinDto? {
+suspend fun GroupCheckinRepository.myCheckin(chatId: String, userId: String): CheckinDto? {
     if (!isValidId(chatId) || !isValidId(userId)) return null
     val today = LocalDate.now().toString()
-    return transaction {
+    return serverTransaction {
         val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-            ?: return@transaction null
-        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@transaction null
+            ?: return@serverTransaction null
+        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, userId)) return@serverTransaction null
         val row = GroupCheckins.selectAll().where {
             (GroupCheckins.chatId eq chatId) and
                 (GroupCheckins.userId eq userId) and
@@ -40,7 +40,7 @@ fun GroupCheckinRepository.myCheckin(chatId: String, userId: String): CheckinDto
             // 未签到时 todayRank 仍为 0，但 todayCount 必须是当日可见签到人数——
             // 客户端 refresh 用 /checkins/me 的 todayCount 渲染「今日 N 人」，
             // 此前恒 0 会把已有签到的群显示成空壳。
-            return@transaction CheckinDto(
+            return@serverTransaction CheckinDto(
                 chatId = chatId,
                 userId = userId,
                 date = today,
@@ -58,31 +58,31 @@ fun GroupCheckinRepository.myCheckin(chatId: String, userId: String): CheckinDto
 
 
 /** Actor's check-in DTO as seen by [viewerId]; null when the viewer is blocked from the actor. */
-fun GroupCheckinRepository.checkinForViewer(chatId: String, userId: String, viewerId: String): CheckinDto? {
+suspend fun GroupCheckinRepository.checkinForViewer(chatId: String, userId: String, viewerId: String): CheckinDto? {
     if (!isValidId(chatId) || !isValidId(userId) || !isValidId(viewerId)) return null
     val today = LocalDate.now().toString()
-    return transaction {
+    return serverTransaction {
         val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-            ?: return@transaction null
+            ?: return@serverTransaction null
         if (
             !chat[Chats.isGroup] ||
             !isMemberInTransaction(chatId, userId) ||
             !isMemberInTransaction(chatId, viewerId)
-        ) return@transaction null
-        if (userId in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@transaction null
+        ) return@serverTransaction null
+        if (userId in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@serverTransaction null
         val row = GroupCheckins.selectAll().where {
             (GroupCheckins.chatId eq chatId) and
                 (GroupCheckins.userId eq userId) and
                 (GroupCheckins.checkinDate eq today)
-        }.firstOrNull() ?: return@transaction null
+        }.firstOrNull() ?: return@serverTransaction null
         toCheckinDto(chatId, userId, row, System.currentTimeMillis(), viewerId)
     }
 }
 
 
-fun GroupCheckinRepository.checkinRanking(chatId: String, limit: Int = 20, viewerId: String? = null): List<CheckinRankEntry> {
+suspend fun GroupCheckinRepository.checkinRanking(chatId: String, limit: Int = 20, viewerId: String? = null): List<CheckinRankEntry> {
     if (chatId.isBlank()) return emptyList()
-    return transaction {
+    return serverTransaction {
         val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
         // 8.46 修复：原先把全群签到历史载入内存（500 人×365 天≈18 万行）+ groupBy；
         // 改为一条 ROW_NUMBER 窗口函数 SQL 只取每个用户「最新一行」的 streak/totalCount/checkedAt。

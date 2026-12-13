@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import com.maodouchat.data.local.dao.AgentSessionDao
 import com.maodouchat.data.local.dao.AgentPendingApprovalDao
 import com.maodouchat.data.local.dao.AgentToolAuditDao
+import com.maodouchat.data.local.dao.AgentToolReceiptDao
 import com.maodouchat.data.local.dao.AiSummaryCacheDao
 import com.maodouchat.data.local.dao.AiTaskDao
 import com.maodouchat.data.local.dao.AiOperationDao
@@ -32,6 +33,7 @@ import com.maodouchat.data.local.dao.VoicePlayedDao
 import com.maodouchat.data.local.entity.AgentSessionEntity
 import com.maodouchat.data.local.entity.AgentPendingApprovalEntity
 import com.maodouchat.data.local.entity.AgentToolAuditEntity
+import com.maodouchat.data.local.entity.AgentToolReceiptEntity
 import com.maodouchat.data.local.entity.AiSummaryCacheEntity
 import com.maodouchat.data.local.entity.ArchiveSuggestionDismissalEntity
 import com.maodouchat.data.local.entity.AiTaskEntity
@@ -90,8 +92,9 @@ import com.maodouchat.data.local.entity.VoicePlayedEntity
         AgentSessionEntity::class,
         AgentToolAuditEntity::class,
         AgentPendingApprovalEntity::class,
+        AgentToolReceiptEntity::class,
     ],
-    version = 45,
+    version = 46,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -121,6 +124,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun agentSessionDao(): AgentSessionDao
     abstract fun agentPendingApprovalDao(): AgentPendingApprovalDao
     abstract fun agentToolAuditDao(): AgentToolAuditDao
+    abstract fun agentToolReceiptDao(): AgentToolReceiptDao
 
 
     companion object {

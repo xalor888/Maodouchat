@@ -2,6 +2,28 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.PinnedMessageResponse
 
+import com.maodouchat.server.repository.WsSessionGuard
+import com.maodouchat.server.repository.WsSessionVerdict
+import io.ktor.websocket.CloseReason
+
+/**
+ * WS 复检失败的关闭帧。文案与改造前逐字一致：
+ * - access token 到期是可恢复状态 → 1013 TRY_AGAIN_LATER（客户端刷新后重连）；
+ * - 注销/封禁/吊销/踢线 → 1008 VIOLATED_POLICY（客户端按永久登出处理）。
+ */
+internal fun wsCloseReason(guard: WsSessionGuard): CloseReason = when (guard.verdict) {
+    WsSessionVerdict.EXPIRED ->
+        CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "会话已过期")
+    WsSessionVerdict.ACCOUNT_DELETED ->
+        CloseReason(CloseReason.Codes.VIOLATED_POLICY, "账号已注销")
+    WsSessionVerdict.SUSPENDED ->
+        CloseReason(
+            CloseReason.Codes.VIOLATED_POLICY,
+            wsRestrictionMessage(guard.suspendedUntil, "账号已被临时封禁"),
+        )
+    else -> CloseReason(CloseReason.Codes.VIOLATED_POLICY, "会话已失效")
+}
+
 internal fun wsRestrictionMessage(until: Long, action: String): String =
     restrictionMessage(until, action)
 

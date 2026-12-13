@@ -31,7 +31,10 @@ internal fun highlightedText(
     val snippet = remember(text, query) {
         GlobalSearchTextHighlight.buildSnippet(text, query)
     }
-    return buildAnnotatedString {
+    // snippet 已经缓存，但 buildAnnotatedString 本身（以及 span 列表）改前仍然每次重组
+    // 重建一遍。搜索结果列表滚动时每行每帧都会走这里，所以把结果也缓存。
+    return remember(snippet, highlightColor, highlightBackground) {
+        buildAnnotatedString {
         if (snippet.highlights.isEmpty()) {
             append(snippet.text)
             return@buildAnnotatedString
@@ -51,6 +54,7 @@ internal fun highlightedText(
             cursor = span.end
         }
         if (cursor < snippet.text.length) append(snippet.text.substring(cursor))
+        }
     }
 }
 

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 43,
-    "identityHash": "4844e6c7ee38f0e3772aed115a45d069",
+    "identityHash": "a26a1c81765ddec8c811079fb02399ac",
     "entities": [
       {
         "tableName": "users",
@@ -2515,18 +2515,30 @@
         ]
       },
       {
-        "tableName": "agent_tool_audit",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ownerUserId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `chatId` TEXT, `resultCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        "tableName": "agent_tool_receipts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUserId` TEXT NOT NULL, `turnKey` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `callId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `argumentsJson` TEXT NOT NULL, `result` TEXT NOT NULL, `state` TEXT NOT NULL, `executedAt` INTEGER NOT NULL, PRIMARY KEY(`ownerUserId`, `turnKey`, `fingerprint`))",
         "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
           {
             "fieldPath": "ownerUserId",
             "columnName": "ownerUserId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "turnKey",
+            "columnName": "turnKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fingerprint",
+            "columnName": "fingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "callId",
+            "columnName": "callId",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -2537,63 +2549,64 @@
             "notNull": true
           },
           {
-            "fieldPath": "chatId",
-            "columnName": "chatId",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "resultCount",
-            "columnName": "resultCount",
-            "affinity": "INTEGER",
+            "fieldPath": "argumentsJson",
+            "columnName": "argumentsJson",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "createdAt",
-            "columnName": "createdAt",
+            "fieldPath": "result",
+            "columnName": "result",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "executedAt",
+            "columnName": "executedAt",
             "affinity": "INTEGER",
             "notNull": true
           }
         ],
         "primaryKey": {
-          "autoGenerate": true,
+          "autoGenerate": false,
           "columnNames": [
-            "id"
+            "ownerUserId",
+            "turnKey",
+            "fingerprint"
           ]
         },
         "indices": [
           {
-            "name": "index_agent_tool_audit_ownerUserId",
+            "name": "index_agent_tool_receipts_ownerUserId",
             "unique": false,
             "columnNames": [
               "ownerUserId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_audit_ownerUserId` ON `${TABLE_NAME}` (`ownerUserId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_receipts_ownerUserId` ON `${TABLE_NAME}` (`ownerUserId`)"
           },
           {
-            "name": "index_agent_tool_audit_chatId",
+            "name": "index_agent_tool_receipts_ownerUserId_turnKey",
             "unique": false,
             "columnNames": [
-              "chatId"
+              "ownerUserId",
+              "turnKey"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_audit_chatId` ON `${TABLE_NAME}` (`chatId`)"
-          },
-          {
-            "name": "index_agent_tool_audit_createdAt",
-            "unique": false,
-            "columnNames": [
-              "createdAt"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_audit_createdAt` ON `${TABLE_NAME}` (`createdAt`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_receipts_ownerUserId_turnKey` ON `${TABLE_NAME}` (`ownerUserId`, `turnKey`)"
           }
         ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4844e6c7ee38f0e3772aed115a45d069')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a26a1c81765ddec8c811079fb02399ac')"
     ]
   }
 }

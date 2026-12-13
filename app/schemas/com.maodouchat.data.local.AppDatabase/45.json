@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 45,
-    "identityHash": "812fd1318bb82794bed19212d89a8848",
+    "identityHash": "53a318393d14a665bbaaa8857e5bc482",
     "entities": [
       {
         "tableName": "users",
@@ -2516,7 +2516,7 @@
       },
       {
         "tableName": "agent_tool_audit",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ownerUserId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `chatId` TEXT, `sessionId` TEXT, `resultCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `reason` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ownerUserId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `chatId` TEXT, `sessionId` TEXT, `resultCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -2557,11 +2557,6 @@
             "columnName": "createdAt",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "reason",
-            "columnName": "reason",
-            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -2608,97 +2603,11 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_audit_createdAt` ON `${TABLE_NAME}` (`createdAt`)"
           }
         ]
-      },
-      {
-        "tableName": "agent_pending_approvals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ownerUserId` TEXT NOT NULL, `sessionId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `argsJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `expiresAt` INTEGER NOT NULL, PRIMARY KEY(`ownerUserId`, `id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "ownerUserId",
-            "columnName": "ownerUserId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "sessionId",
-            "columnName": "sessionId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "toolName",
-            "columnName": "toolName",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "argsJson",
-            "columnName": "argsJson",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "createdAt",
-            "columnName": "createdAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "expiresAt",
-            "columnName": "expiresAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "ownerUserId",
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_agent_pending_approvals_ownerUserId",
-            "unique": false,
-            "columnNames": [
-              "ownerUserId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_pending_approvals_ownerUserId` ON `${TABLE_NAME}` (`ownerUserId`)"
-          },
-          {
-            "name": "index_agent_pending_approvals_ownerUserId_sessionId",
-            "unique": false,
-            "columnNames": [
-              "ownerUserId",
-              "sessionId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_pending_approvals_ownerUserId_sessionId` ON `${TABLE_NAME}` (`ownerUserId`, `sessionId`)"
-          },
-          {
-            "name": "index_agent_pending_approvals_ownerUserId_expiresAt",
-            "unique": false,
-            "columnNames": [
-              "ownerUserId",
-              "expiresAt"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_pending_approvals_ownerUserId_expiresAt` ON `${TABLE_NAME}` (`ownerUserId`, `expiresAt`)"
-          }
-        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '812fd1318bb82794bed19212d89a8848')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '53a318393d14a665bbaaa8857e5bc482')"
     ]
   }
 }

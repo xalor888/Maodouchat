@@ -23,6 +23,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -117,7 +118,7 @@ class GroupOwnershipTransferTargetTest {
             groupName = "service boundary",
             creatorId = "u1"
         )
-        val beforeRevision = queries.getById(group.id)!!.memberRevision
+        val beforeRevision = runBlocking { queries.getById(group.id)!!.memberRevision }
         val commit = GroupMembershipService(GroupMembershipRepository()).removeMember(group.id, "u1", "u3")
 
         assertEquals(com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED, commit.result)
@@ -135,6 +136,7 @@ class GroupOwnershipTransferTargetTest {
             groupName = "offline removal",
             creatorId = "u1",
         )
+        val revisionBefore = runBlocking { queries.getById(group.id)!!.memberRevision }
         transaction {
             MessagingV2Messages.insert {
                 it[id] = "membership-envelope-message"
@@ -143,7 +145,7 @@ class GroupOwnershipTransferTargetTest {
                 it[senderDeviceId] = 1
                 it[kind] = "DATA"
                 it[recordClass] = "MESSAGE"
-                it[groupRevision] = queries.getById(group.id)!!.memberRevision
+                it[groupRevision] = revisionBefore
                 it[clientTimestamp] = 100L
                 it[serverTimestamp] = 100L
                 it[requestDigest] = "a".repeat(64)

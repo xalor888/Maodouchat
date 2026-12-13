@@ -11,6 +11,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.update
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -75,7 +76,7 @@ class AuthTokenAndProfileFixTest {
         setupDb()
         val repo = AuthTokenRepository()
         val issued = repo.issueRefreshToken("u1")
-        val revoked = repo.revokeAndGetSession(issued.token)
+        val revoked = runBlocking { repo.revokeAndGetSession(issued.token) }
         assertNotNull(revoked)
         assertEquals("u1", revoked.userId)
         assertEquals(issued.sessionId, revoked.sessionId)
@@ -84,7 +85,7 @@ class AuthTokenAndProfileFixTest {
     }
 
     @Test
-    fun `push token accepts 32 to 512 chars bound to active session only`() {
+    fun `push token accepts 32 to 512 chars bound to active session only`() = runBlocking {
         setupDb()
         val authRepo = AuthTokenRepository()
         val pushRepo = PushTokenRepository()
@@ -123,19 +124,19 @@ class AuthTokenAndProfileFixTest {
     fun `updateProfile skips deleted users and client prefs reject missing user`() {
         setupDb()
         val userRepo = UserRepository()
-        userRepo.updateProfile("u1", name = "新名字", status = "忙")
-        val updated = userRepo.getById("u1")
+        runBlocking { userRepo.updateProfile("u1", name = "新名字", status = "忙") }
+        val updated = runBlocking { userRepo.getById("u1") }
         assertNotNull(updated)
         assertEquals("新名字", updated.name)
         assertEquals("忙", updated.status)
 
         val prefs = ClientPrefsRepository()
-        val saved = prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "dark"))
+        val saved = runBlocking { prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "dark")) }
         assertEquals("dark", saved.themeMode)
-        assertEquals("dark", prefs.get("u1").themeMode)
+        assertEquals("dark", runBlocking { prefs.get("u1") }.themeMode)
 
         assertFailsWith<IllegalArgumentException> {
-            prefs.update("missing-user", ClientPrefsUpdateRequest(themeMode = "light"))
+            runBlocking { prefs.update("missing-user", ClientPrefsUpdateRequest(themeMode = "light")) }
         }
 
         transaction {
@@ -143,10 +144,10 @@ class AuthTokenAndProfileFixTest {
                 it[deletedAt] = System.currentTimeMillis()
             }
         }
-        userRepo.updateProfile("u1", name = "幽灵")
-        assertNull(userRepo.getById("u1"))
+        runBlocking { userRepo.updateProfile("u1", name = "幽灵") }
+        assertNull(runBlocking { userRepo.getById("u1") })
         assertFailsWith<IllegalArgumentException> {
-            prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "light"))
+            runBlocking { prefs.update("u1", ClientPrefsUpdateRequest(themeMode = "light")) }
         }
     }
 }

@@ -27,6 +27,8 @@ internal fun RichTextContent(
     inlineTimeSuffix: String? = null
 ) {
     val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
+    val bodyStyle = MaterialTheme.typography.bodyLarge
+    val textStyle = remember(bodyStyle) { bodyStyle.copy(lineHeight = 22.sp) }
     // TG 式行尾时间戳 span：两空格间隔 + 12sp 次色，与正文同段落自然折行
     val inlineTimeColor = tokens.secondaryText
     fun androidx.compose.ui.text.AnnotatedString.Builder.appendInlineTime(time: String) {
@@ -74,25 +76,19 @@ internal fun RichTextContent(
     val hasAt = cleanText.contains('@')
     val urlRanges = remember(cleanText) { findUrlRanges(cleanText) }
     if (!hasAt && mentionedUserIds.isEmpty() && urlRanges.isEmpty()) {
-        if (inlineTimeSuffix == null) {
-            Text(
-                text = cleanText,
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
-                color = tokens.primaryText
-            )
-        } else {
-            Text(
-                text = androidx.compose.ui.text.buildAnnotatedString {
-                    append(cleanText)
-                    appendInlineTime(inlineTimeSuffix)
-                },
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
-                color = tokens.primaryText
-            )
-        }
+        val plainText = rememberInlineTimestampedText(cleanText, inlineTimeSuffix, inlineTimeColor)
+        Text(
+            text = plainText,
+            style = textStyle,
+            color = tokens.primaryText
+        )
         return
     }
-    val annotated = androidx.compose.ui.text.buildAnnotatedString {
+    // mention/URL 混排分支同样是纯函数：只依赖正文、解析出的 URL 区间、mention 颜色与
+    // 行尾时间戳。改前每次重组都把整段文本重新扫一遍并重建 AnnotatedString（含 span
+    // 列表），滚动时每帧一次。
+    val annotated = remember(cleanText, urlRanges, mentionColor, inlineTimeSuffix, inlineTimeColor) {
+        androidx.compose.ui.text.buildAnnotatedString {
         var i = 0
         while (i < cleanText.length) {
             // 优先匹配 URL（避免 @ 把 URL 内片段误判为 mention）
@@ -142,12 +138,13 @@ internal fun RichTextContent(
                 i++
             }
         }
-        // 9.266：mention/URL 混排分支同样追加行尾时间戳
-        if (inlineTimeSuffix != null) appendInlineTime(inlineTimeSuffix)
+            // 9.266：mention/URL 混排分支同样追加行尾时间戳
+            if (inlineTimeSuffix != null) appendInlineTime(inlineTimeSuffix)
+        }
     }
     Text(
         text = annotated,
-        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
+        style = textStyle,
         color = tokens.primaryText
     )
 }

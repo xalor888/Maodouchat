@@ -3,10 +3,10 @@ package com.maodouchat.data.local
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** v44 → v45：待审批卡落库；审计表补拒绝/过期原因。 */
+/** v45 → v46：待审批卡落库；审计表补拒绝/过期原因。 */
 internal object DatabaseMigrationsV45 {
 
-    val MIGRATION_44_45 = object : Migration(44, 45) {
+    val MIGRATION_45_46 = object : Migration(45, 46) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """

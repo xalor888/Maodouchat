@@ -261,6 +261,15 @@ control traffic. New code must not add dependencies from `messaging/v2` back int
 - Server-authored disappearing-message expiry and attachment commit endpoints are removed.
 - Reads, edits, revokes, reactions, and nudges are durable encrypted v2 events.
 - Chat list previews and unread counts are derived from the local SQLCipher timeline.
+  因此 `GET /api/chats` 与 `GET /api/chats/{id}` 对人类会话**恒返回** `lastMessage=""`、
+  `unreadCount=0`，`lastMessageType="TEXT"`；只有 `lastMessageTime` 反映最新人类消息时间。
+  **这不是缺陷**：人类正文只以每设备密文落在 `messaging_v2_envelopes.ciphertext`，服务端
+  解不开，没有任何可填的预览文本；服务端也没有持久的已读水位（读回执是加密 EVENT，且仅在
+  打开会话时发送），无法算出可信的 per-user 未读数。任何「补上 preview / 伪造 unread」的
+  改法都会把人类明文或凭空数字写进服务端响应，直接破坏
+  `ServerPlaintextSweepTest#human v2 payload stays inside its own envelope` 守住的不变量。
+  bot/service 消息是唯一例外（服务端自己生成，故 `chats.last_message` 会有明文预览）。
+  → 守卫：`ChatListServerDerivedPreviewInvariantTest#server must not synthesize preview or unread for human messages`
 - New server databases do not create any v1 message tables. Existing databases perform a one-way
   service-message migration and drop those tables during initialization.
 - The chat detail screen no longer contains an independent history decryptor or deferred Signal

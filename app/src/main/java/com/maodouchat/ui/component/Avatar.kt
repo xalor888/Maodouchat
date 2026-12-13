@@ -36,6 +36,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.maodouchat.domain.contacts.AvatarDisplayPolicy
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.ui.theme.AvatarGradientBrushes
 import com.maodouchat.ui.theme.AvatarGradients
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
@@ -46,10 +47,21 @@ enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
     SM(MaodouDesign.Size.avatarSmall, 14.sp),
     MD(MaodouDesign.Size.avatarMedium, 18.sp),
     /**
-     * 会话列表头像 56.dp：表 1 A 组目标值（TG 三行布局 `ui/Cells/DialogCell.java:2449`）。
+     * 会话列表头像 56dp：表 1 A 组目标值（TG 三行布局 `ui/Cells/DialogCell.java:2513`）。
      * 行高不固定，56dp 头像 + 上下各 9dp 内边距自然得到 74dp，头像完整显示。
      */
     CHAT_LIST(MaodouDesign.Size.chatListAvatar, 19.sp),
+    /**
+     * 联系人行头像 44dp：TG 联系人页给 `UserCell` 调 `setCallCellStyle(58)` 后，
+     * 头像换成 44×44（`ui/Cells/UserCell.java:490`），行高 56（`:501`）。
+     */
+    CONTACT_ROW(MaodouDesign.Size.contactRowAvatar, 17.sp),
+    /**
+     * 全屏通话对端头像 135dp：TG `ui/VoIPFragment.java:1053` 的 `callingUserPhotoViewMini`
+     * 内层头像 135×135（`ui/Components/voip/ImageWithWavesView.java:35`）。
+     * 首字母沿用 TG `AvatarDrawable` 的 18dp 基准按 50dp 等比放大后的观感。
+     */
+    CALL_PEER(MaodouDesign.Size.callPeerAvatar, 40.sp),
     LG(MaodouDesign.Size.avatarLarge, 24.sp)
 }
 
@@ -93,14 +105,15 @@ fun Avatar(
             // 无头像，显示首字母渐变背景
             val initial = AvatarDisplayPolicy.initial(name)
             val gradientIndex = AvatarDisplayPolicy.gradientIndex(name, AvatarGradients.size)
-            val gradient = AvatarGradients[gradientIndex]
+            // 渐变画笔是常量（见 AvatarGradientBrushes），不再每次重组新建。
+            val gradientBrush = AvatarGradientBrushes[gradientIndex]
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(size.dp)
                     .background(
-                        brush = Brush.linearGradient(gradient),
+                        brush = gradientBrush,
                         shape = CircleShape
                     )
             ) {

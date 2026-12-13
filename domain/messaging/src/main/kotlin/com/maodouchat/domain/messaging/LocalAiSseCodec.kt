@@ -88,8 +88,18 @@ internal class SseChatAccumulator(
     private val contentBuilder = StringBuilder()
     private val reasoningBuilder = StringBuilder()
     private val toolCalls = linkedMapOf<Int, ToolCallBuilder>()
+    private var streamError: String? = null
 
     fun acceptLine(line: String): SseDeltaParts? {
+        val trimmed = line.trim()
+        if (!trimmed.startsWith("data:")) return null
+        val data = trimmed.removePrefix("data:").trim()
+        if (data == "[DONE]" || data.isBlank()) return null
+        val obj = runCatching { JSONObject(data) }.getOrNull() ?: return null
+        sseErrorMessage(obj)?.let { message ->
+            streamError = message
+            return SseDeltaParts()
+        }
         val parsed = parseSseLine(line) ?: return null
         if (parsed.content.isNotEmpty()) {
             contentBuilder.append(parsed.content)
@@ -109,6 +119,12 @@ internal class SseChatAccumulator(
     }
 
     fun result(): LocalAiCompletion {
+        streamError?.let { message ->
+            val partial = contentBuilder.toString().ifBlank { reasoningBuilder.toString() }
+            return LocalAiCompletion.Error(
+                if (partial.isBlank()) message else "$message\n（已输出部分内容：${partial.take(200)}）"
+            )
+        }
         if (toolCalls.isNotEmpty()) {
             val calls = toolCalls.entries
                 .sortedBy { it.key }
@@ -140,6 +156,15 @@ internal class SseChatAccumulator(
         var name: String? = null
         val arguments = StringBuilder()
     }
+}
+
+/** 从 SSE 帧里取上游错误原因；没有错误返回 null。 */
+private fun sseErrorMessage(obj: JSONObject): String? {
+    val error = obj.optJSONObject("error") ?: return null
+    val message = error.optString("message").ifBlank {
+        error.optString("type").ifBlank { error.toString() }
+    }
+    return message
 }
 
 /**

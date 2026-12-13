@@ -6,10 +6,10 @@ import com.maodouchat.server.db.Reports
 import com.maodouchat.server.db.RiskEvents
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
 /** 审计元数据 only — no message bodies。 */
-fun AdminExportRepository.moderationAudit(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.moderationAudit(limit: Int): List<List<Any?>> = serverTransaction {
     ModerationAuditLog.selectAll()
         .orderBy(
             ModerationAuditLog.createdAt to SortOrder.DESC,
@@ -29,7 +29,7 @@ fun AdminExportRepository.moderationAudit(limit: Int): List<List<Any?>> = transa
 }
 
 /** 只有命令名 — no message bodies。 */
-fun AdminExportRepository.botCommandStats(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.botCommandStats(limit: Int): List<List<Any?>> = serverTransaction {
     BotCommandLogs.selectAll()
         .orderBy(
             BotCommandLogs.createdAt to SortOrder.DESC,
@@ -48,7 +48,7 @@ fun AdminExportRepository.botCommandStats(limit: Int): List<List<Any?>> = transa
         }
 }
 
-fun AdminExportRepository.reports(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.reports(limit: Int): List<List<Any?>> = serverTransaction {
     Reports.selectAll()
         .orderBy(
             Reports.createdAt to SortOrder.DESC,
@@ -69,7 +69,7 @@ fun AdminExportRepository.reports(limit: Int): List<List<Any?>> = transaction {
 }
 
 /** 举报元数据 only — no message bodies / E2EE plaintext。 */
-fun AdminExportRepository.reportsMeta(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.reportsMeta(limit: Int): List<List<Any?>> = serverTransaction {
     Reports.selectAll()
         .orderBy(
             Reports.createdAt to SortOrder.DESC,
@@ -91,7 +91,7 @@ fun AdminExportRepository.reportsMeta(limit: Int): List<List<Any?>> = transactio
         }
 }
 
-fun AdminExportRepository.riskEvents(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.riskEvents(limit: Int): List<List<Any?>> = serverTransaction {
     RiskEvents.selectAll()
         .orderBy(
             RiskEvents.createdAt to SortOrder.DESC,

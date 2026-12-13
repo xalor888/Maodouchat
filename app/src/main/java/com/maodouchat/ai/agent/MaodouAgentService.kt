@@ -16,12 +16,17 @@ import com.maodouchat.domain.messaging.AgentSessionEngine
 import com.maodouchat.domain.messaging.AgentSessionTitlePolicy
 import com.maodouchat.domain.messaging.AgentTextCompletion
 import com.maodouchat.domain.messaging.AgentToolCall
+import com.maodouchat.domain.messaging.AgentToolArgs
+import com.maodouchat.domain.messaging.AgentToolHostPolicy
+import com.maodouchat.domain.messaging.AgentToolPreview
+import com.maodouchat.domain.messaging.AgentToolReceiptPolicy
 import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.AgentTurnMessagePolicy
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.OpenAiCompatClient
 import com.maodouchat.domain.messaging.PendingAgentApproval
+import com.maodouchat.domain.messaging.ToolReceipt
 import com.maodouchat.network.HttpClients
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
@@ -199,6 +204,7 @@ object MaodouAgentService {
     internal fun settleRejected(context: Context, pending: PendingAgentApproval) {
         if (messages.any { it.role == "tool" && it.toolCallId == pending.call.id }) return
         MaodouAgentApprovalPersistence.recordRejected(context, pending)
+        recordRejected(context, pending.call)
         messages.add(
             AgentChatMessage(
                 role = "tool",
@@ -263,17 +269,21 @@ object MaodouAgentService {
         val history = messages.toList().filter { it.role != "system" }
         val scope = turnScope() ?: app.applicationScope
         val turnSessionId = currentSessionId.value
+        val turnKey = AgentToolReceiptRoomStore.turnKeyFor(turnSessionId.orEmpty(), history)
+        val receiptStore = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
         turnJob = scope.launch {
             try {
                 AgentSessionEngine(
                     complete = modelComplete,
                     executeTool = executeTool,
+                    receipts = receiptStore,
                 ).runTurn(
                     provider = provider,
                     history = AgentTurnMessagePolicy.dropDuplicateLastUser(history, lastUserText),
                     userText = lastUserText,
                     styleHint = style,
-                    approvedCall = approvedCall
+                    approvedCall = approvedCall,
+                    turnKey = turnKey,
                 ).collect { event ->
                     withContext(Dispatchers.Main) {
                     when (event) {
@@ -345,6 +355,24 @@ object MaodouAgentService {
     private fun snapshotCurrentSession(): AgentSession? {
         val id = currentSessionId.value ?: return null
         return turnRouting.snapshot(id)
+    }
+
+    private fun recordRejected(context: Context, call: AgentToolCall) {
+        if (!AgentToolReceiptPolicy.requiresReceipt(call.name)) return
+        val sessionId = currentSessionId.value.orEmpty()
+        val turnKey = AgentToolReceiptRoomStore.turnKeyFor(sessionId, messages.toList())
+        val store = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
+        store.recordBlocking(
+            ToolReceipt(
+                callId = call.id,
+                toolName = call.name,
+                argumentsJson = call.argumentsJson,
+                result = "",
+                state = ToolReceipt.State.REJECTED,
+                turnKey = turnKey,
+                executedAt = System.currentTimeMillis(),
+            )
+        )
     }
 
     /** 按会话 id 拍快照：事件属于发起它的 turn，切走后也不能读当前会话的 messages。 */

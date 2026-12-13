@@ -8,10 +8,10 @@ import kotlinx.serialization.encodeToString
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 import java.util.UUID
 
-fun PollRepository.createPoll(
+suspend fun PollRepository.createPoll(
     chatId: String,
     creatorId: String,
     question: String,
@@ -30,13 +30,13 @@ fun PollRepository.createPoll(
     if (opts.map { it.lowercase() }.distinct().size != opts.size) return null
     if (closesAt != null && (closesAt <= now || closesAt - now > MAX_POLL_DURATION_MS)) return null
     val id = "poll_" + UUID.randomUUID().toString().replace("-", "").take(16)
-    return transaction {
+    return serverTransaction {
         if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(creatorId, now)) {
-            return@transaction null
+            return@serverTransaction null
         }
         val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, creatorId)) return@transaction null
+            ?: return@serverTransaction null
+        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, creatorId)) return@serverTransaction null
         GroupPolls.insert {
             it[GroupPolls.id] = id
             it[GroupPolls.chatId] = chatId

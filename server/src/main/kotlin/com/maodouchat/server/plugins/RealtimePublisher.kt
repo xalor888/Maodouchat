@@ -2,9 +2,9 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.blockedEitherWayIdsInTx
+import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.shouldBroadcastOnline
-import com.maodouchat.server.repository.shouldShowOnlineTo
+import com.maodouchat.server.repository.onlineVisibleViewerIds
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
@@ -32,9 +32,11 @@ internal suspend fun broadcastUserStatus(userId: String, isOnline: Boolean, json
     // 8.48 修复 H7：一次批量查 viewer 与全体在线用户的双向拉黑（此前逐在线用户
     // isBlockedEitherWay → 每人 2 次 BlockedUsers 查询，PRESENCE_FANOUT_CAP=500 → 1000 次）
     val onlineIds = ConnectionRegistry.onlineUsers.keys.filter { it != userId }
-    val blockedIds = try { userRepo.blockedEitherWayIdsInTx(userId, onlineIds) } catch (_: Exception) { emptySet() }
+    val blockedIds = try { userRepo.blockedEitherWayIds(userId, onlineIds) } catch (_: Exception) { emptySet() }
+    // 批量取可见性：此前循环内 shouldShowOnlineTo 每人 1~2 条 SQL（N+1）。
+    val visibleIds = userRepo.onlineVisibleViewerIds(userId, onlineIds)
     onlineIds.forEach { uid ->
-        if (uid !in blockedIds && userRepo.shouldShowOnlineTo(userId, uid)) {
+        if (uid !in blockedIds && uid in visibleIds) {
             LocalRealtimeBus.publish(uid, msg)
         }
     }
@@ -91,7 +93,7 @@ internal suspend fun broadcastUserVisibilityRevoked(
     // 本人其他设备也需清缓存；双向拉黑关系不得借撤回事件感知对方活动。
     // 8.48 修复 H7（同构）：批量查双向拉黑（此前逐在线用户 isBlockedEitherWay → 2 次查询/人）
     val onlineIds = ConnectionRegistry.onlineUsers.keys.filter { it != userId }
-    val blockedIds = try { userRepo.blockedEitherWayIdsInTx(userId, onlineIds) } catch (_: Exception) { emptySet() }
+    val blockedIds = try { userRepo.blockedEitherWayIds(userId, onlineIds) } catch (_: Exception) { emptySet() }
     ConnectionRegistry.onlineUsers.keys
         .filter { viewerId -> viewerId == userId || viewerId !in blockedIds }
         .forEach { viewerId -> LocalRealtimeBus.publish(viewerId, message) }

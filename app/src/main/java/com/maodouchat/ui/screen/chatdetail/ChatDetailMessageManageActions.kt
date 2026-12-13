@@ -44,7 +44,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.loadForwardTargets()
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_forward), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     TextButton(
@@ -52,7 +52,7 @@ internal fun ChatDetailMessageManageActions(
             viewModel.toggleStarMessage(message.id)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(if (message.starred) R.string.chat_unstar else R.string.chat_star), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     val canPinMessage = MessagePinPolicy.canPin(
         isGroup = state.chatIsGroup,
@@ -67,7 +67,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.togglePinMessage(message.id)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) {
             Text(
                 stringResource(if (isPinned) R.string.chat_message_unpin else R.string.chat_message_pin),
@@ -82,7 +82,7 @@ internal fun ChatDetailMessageManageActions(
             onMessageToRemind(message)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(R.string.message_reminder_menu), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     if (isOwn && message.status == MessageStatus.FAILED) {
         TextButton(
@@ -90,7 +90,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.retrySendMessage(message.id)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_retry), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     if (ReadReceiptPolicy.canViewReceipts(
@@ -106,7 +106,7 @@ internal fun ChatDetailMessageManageActions(
                 viewModel.loadReadReceipts(message.id)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_read_details), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     TextButton(
@@ -114,7 +114,7 @@ internal fun ChatDetailMessageManageActions(
             onMessageToInfo(message)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(R.string.chat_message_info), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     if (MessageActionAvailabilityPolicy.canEdit(isOwn, withinEditWindow, message.type)) {
         TextButton(
@@ -123,19 +123,22 @@ internal fun ChatDetailMessageManageActions(
                 onMessageToEdit(message)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_edit), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     if (MessageActionAvailabilityPolicy.canRevoke(isOwn, withinEditWindow, message.type)) {
-        // 1.152：撤回倒计时（5 分钟窗口，向上取整分钟）
+        // 1.152：撤回倒计时（5 分钟窗口，向上取整分钟）。
+        // 第 15 轮：剩余分钟从主标题移到 13sp 副标题，对齐 TG ActionBarMenuSubItem 的 subtext。
         val revokeRemainingMin = MessageEditWindowPolicy.remainingMinutes(System.currentTimeMillis(), message.timestamp)
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.chat_revoke),
+            subtitle = stringResource(R.string.chat_revoke_remaining, revokeRemainingMin),
+            color = LocalChatPalette.current.unreadRed,
             onClick = {
                 onMessageToRevoke(message)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(stringResource(R.string.chat_revoke_with_limit, revokeRemainingMin), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
+        )
     }
     if (MessageActionAvailabilityPolicy.canReport(isOwn, message.type)) {
         TextButton(
@@ -143,7 +146,7 @@ internal fun ChatDetailMessageManageActions(
                 onMessageToReport(message)
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_report), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
     }
     TextButton(
@@ -151,6 +154,6 @@ internal fun ChatDetailMessageManageActions(
             onMessageToDelete(message)
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(R.string.chat_delete), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
 }

@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.PushTokens
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.service.isUniqueViolation
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -11,7 +12,6 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 data class PushTokenRecord(
@@ -25,7 +25,7 @@ data class PushTokenRecord(
 )
 
 class PushTokenRepository {
-    fun register(
+    suspend fun register(
         userId: String,
         deviceId: String,
         token: String,
@@ -46,10 +46,10 @@ class PushTokenRepository {
         // 8.48 的两段式「事务内 catch 后 delete 重试」在 PG 上是死路：唯一冲突已 abort 整事务，
         // 同事务 DELETE 必 25P02。正确姿势：catch 在事务外，Exposed 回滚后在全新事务重放。
         return try {
-            transaction { registerInTransaction(userId, deviceId, safeToken, platform, timezoneOffsetMinutes, authSessionId) }
+            serverTransaction { registerInTransaction(userId, deviceId, safeToken, platform, timezoneOffsetMinutes, authSessionId) }
         } catch (conflict: org.jetbrains.exposed.exceptions.ExposedSQLException) {
             if (!isUniqueViolation(conflict)) throw conflict
-            transaction { registerInTransaction(userId, deviceId, safeToken, platform, timezoneOffsetMinutes, authSessionId) }
+            serverTransaction { registerInTransaction(userId, deviceId, safeToken, platform, timezoneOffsetMinutes, authSessionId) }
         }
     }
 
@@ -96,7 +96,7 @@ class PushTokenRepository {
         return true
     }
 
-    fun getForUser(userId: String): List<PushTokenRecord> = transaction {
+    suspend fun getForUser(userId: String): List<PushTokenRecord> = serverTransaction {
         val activeSessionIds = AuthSessions.select(AuthSessions.id).where {
             (AuthSessions.userId eq userId) and AuthSessions.revokedAt.isNull()
         }.map { it[AuthSessions.id] }.toSet()
@@ -110,8 +110,8 @@ class PushTokenRepository {
      * 8.48 修复 H8：批量获取多用户的活跃推送 token（FCM 批量投递用）。
      * 一次事务内取全部活跃 session 再过滤 token，替代逐用户 getForUser。
      */
-    fun getForUsers(userIds: List<String>): Map<String, List<PushTokenRecord>> = transaction {
-        if (userIds.isEmpty()) return@transaction emptyMap()
+    suspend fun getForUsers(userIds: List<String>): Map<String, List<PushTokenRecord>> = serverTransaction {
+        if (userIds.isEmpty()) return@serverTransaction emptyMap()
         val activeSessionIds = AuthSessions.select(AuthSessions.id).where {
             (AuthSessions.userId inList userIds) and AuthSessions.revokedAt.isNull()
         }.map { it[AuthSessions.id] }.toSet()
@@ -123,25 +123,25 @@ class PushTokenRepository {
     }
 
     /** 全部注册过推送 token 的用户 id（去重，供系统公告广播等全量推送）。 */
-    fun listUserIds(): List<String> = transaction {
+    suspend fun listUserIds(): List<String> = serverTransaction {
         PushTokens.select(PushTokens.userId).distinct().map { it[PushTokens.userId] }
     }
 
-    fun remove(userId: String, deviceId: String) = transaction {
+    suspend fun remove(userId: String, deviceId: String) = serverTransaction {
         PushTokens.deleteWhere { (PushTokens.userId eq userId) and (PushTokens.deviceId eq deviceId) }
     }
 
-    fun removeAllForUser(userId: String) = transaction {
+    suspend fun removeAllForUser(userId: String) = serverTransaction {
         PushTokens.deleteWhere { PushTokens.userId eq userId }
     }
 
-    fun removeForAuthSession(userId: String, authSessionId: String) = transaction {
+    suspend fun removeForAuthSession(userId: String, authSessionId: String) = serverTransaction {
         PushTokens.deleteWhere {
             (PushTokens.userId eq userId) and (PushTokens.authSessionId eq authSessionId)
         }
     }
 
-    fun removeToken(token: String) = transaction {
+    suspend fun removeToken(token: String) = serverTransaction {
         PushTokens.deleteWhere { PushTokens.token eq token }
     }
 

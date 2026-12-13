@@ -12,6 +12,7 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Timeout
@@ -54,26 +55,32 @@ class ModerationRuleRepositoryRegexTest {
 
     @Test
     @Timeout(5)
-    fun `catastrophic pattern finishes quickly and a later ordinary rule still matches`() {
-        repeat(2) { index ->
-            repository.createRule(regexRule("catastrophic-$index", "(a+)+$", priority = index))
+    fun `catastrophic pattern finishes quickly and a later ordinary rule still matches`() = runBlocking {
+        runBlocking {
+            repeat(2) { index ->
+                repository.createRule(regexRule("catastrophic-$index", "(a+)+$", priority = index))
+            }
         }
 
         val startedAt = System.nanoTime()
-        val maliciousEvaluation = repository.evaluate(
-            userId = TEST_USER_ID,
-            source = "POST",
-            content = "a".repeat(11_999) + "!"
-        )
+        val maliciousEvaluation = runBlocking {
+            repository.evaluate(
+                userId = TEST_USER_ID,
+                source = "POST",
+                content = "a".repeat(11_999) + "!"
+            )
+        }
         val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
 
         assertFalse(maliciousEvaluation.blocked)
         assertTrue(elapsedMs < 1_000, "linear-time moderation evaluation took ${elapsedMs}ms")
 
-        val ordinaryRuleId = repository.createRule(
-            regexRule("ordinary", "needle", action = "AUTO_DELETE", priority = 100)
-        )
-        val ordinaryEvaluation = repository.evaluate(TEST_USER_ID, "POST", "contains a NEEDLE")
+        val ordinaryRuleId = runBlocking {
+            repository.createRule(
+                regexRule("ordinary", "needle", action = "AUTO_DELETE", priority = 100)
+            )
+        }
+        val ordinaryEvaluation = runBlocking { repository.evaluate(TEST_USER_ID, "POST", "contains a NEEDLE") }
 
         assertTrue(ordinaryEvaluation.blocked)
         assertEquals("AUTO_DELETE", ordinaryEvaluation.action)
@@ -82,13 +89,17 @@ class ModerationRuleRepositoryRegexTest {
 
     @Test
     @Timeout(10)
-    fun `concurrent evaluations do not skip regex rules`() {
-        repeat(2) { index ->
-            repository.createRule(regexRule("concurrent-catastrophic-$index", "(a+)+$", priority = index))
+    fun `concurrent evaluations do not skip regex rules`() = runBlocking {
+        runBlocking {
+            repeat(2) { index ->
+                repository.createRule(regexRule("concurrent-catastrophic-$index", "(a+)+$", priority = index))
+            }
         }
-        val ordinaryRuleId = repository.createRule(
-            regexRule("concurrent-ordinary", "needle", action = "AUTO_DELETE", priority = 100)
-        )
+        val ordinaryRuleId = runBlocking {
+            repository.createRule(
+                regexRule("concurrent-ordinary", "needle", action = "AUTO_DELETE", priority = 100)
+            )
+        }
         val requestCount = 24
         val start = CountDownLatch(1)
         val executor = Executors.newFixedThreadPool(12)
@@ -97,11 +108,13 @@ class ModerationRuleRepositoryRegexTest {
             val futures = List(requestCount) {
                 executor.submit<Evaluation> {
                     start.await()
-                    repository.evaluate(
-                        TEST_USER_ID,
-                        "COMMENT",
-                        "a".repeat(11_980) + "! needle"
-                    )
+                    runBlocking {
+                        repository.evaluate(
+                            TEST_USER_ID,
+                            "COMMENT",
+                            "a".repeat(11_980) + "! needle"
+                        )
+                    }
                 }
             }
             start.countDown()
@@ -118,45 +131,57 @@ class ModerationRuleRepositoryRegexTest {
     }
 
     @Test
-    fun `create and update reject Java-only regex syntax`() {
+    fun `create and update reject Java-only regex syntax`() = runBlocking {
         val javaOnlyBackreference = "(a)\\1"
 
         assertFailsWith<IllegalArgumentException> {
-            repository.createRule(regexRule("java-backreference", javaOnlyBackreference))
+            runBlocking { repository.createRule(regexRule("java-backreference", javaOnlyBackreference)) }
         }
 
-        val keywordRuleId = repository.createRule(
-            CreateModerationRuleRequest(
-                name = "literal-backreference",
-                matchType = "KEYWORD",
-                pattern = javaOnlyBackreference
+        val keywordRuleId = runBlocking {
+            repository.createRule(
+                CreateModerationRuleRequest(
+                    name = "literal-backreference",
+                    matchType = "KEYWORD",
+                    pattern = javaOnlyBackreference
+                )
             )
-        )
+        }
         assertNull(
-            repository.updateRule(
-                keywordRuleId,
-                UpdateModerationRuleRequest(matchType = "REGEX")
-            )
+            runBlocking {
+                repository.updateRule(
+                    keywordRuleId,
+                    UpdateModerationRuleRequest(matchType = "REGEX")
+                )
+            }
         )
-        assertEquals("KEYWORD", repository.getRules().single().matchType)
+        assertEquals("KEYWORD", runBlocking { repository.getRules() }.single().matchType)
     }
 
     @Test
-    fun `ruleExists distinguishes missing rules from invalid updates`() {
-        assertFalse(repository.ruleExists("rule_missing"))
-        val id = repository.createRule(
-            CreateModerationRuleRequest(
-                name = "exists",
-                matchType = "KEYWORD",
-                pattern = "spam"
+    fun `ruleExists distinguishes missing rules from invalid updates`() = runBlocking {
+        assertFalse(runBlocking { repository.ruleExists("rule_missing") })
+        val id = runBlocking {
+            repository.createRule(
+                CreateModerationRuleRequest(
+                    name = "exists",
+                    matchType = "KEYWORD",
+                    pattern = "spam"
+                )
             )
-        )
-        assertTrue(repository.ruleExists(id))
+        }
+        assertTrue(runBlocking { repository.ruleExists(id) })
         assertNull(
-            repository.updateRule(id, UpdateModerationRuleRequest(scope = "NOT_A_SCOPE"))
+            runBlocking {
+                repository.updateRule(id, UpdateModerationRuleRequest(scope = "NOT_A_SCOPE"))
+            }
         )
-        assertTrue(repository.ruleExists(id), "非法更新不得删规则")
-        assertNull(repository.updateRule("rule_missing", UpdateModerationRuleRequest(name = "x")))
+        assertTrue(runBlocking { repository.ruleExists(id) }, "非法更新不得删规则")
+        assertNull(
+            runBlocking {
+                repository.updateRule("rule_missing", UpdateModerationRuleRequest(name = "x"))
+            }
+        )
     }
 
     private fun regexRule(

@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
+import com.maodouchat.core.model.User
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -67,10 +69,19 @@ internal fun ChatDetailGroupCallMemberDialog(
 ) {
     val state = ChatDetailUiState(chat = chat, currentUserId = currentUserId)
 
-    val candidates = ChatParticipantsPolicy.excludingCurrentUser(state.chat?.participants.orEmpty(), state.currentUserId)
     val maxSelected = GroupCallPolicy.MAX_MESH_MEMBERS - 1
-    val memberQuery = memberQuery.trim()
-    val filteredCallCandidates = GroupCallMemberFilterPolicy.filter(candidates, memberQuery)
+    // 搜索框是否出现的判据是「可呼叫成员总数」，不能跟着搜索词变（否则一输入就消失）。
+    val candidateCount = remember(state.chat?.participants, state.currentUserId) {
+        ChatParticipantsPolicy.excludingCurrentUser(
+            state.chat?.participants.orEmpty(),
+            state.currentUserId,
+        ).size
+    }
+    val filteredCallCandidates = rememberGroupCallCandidates(
+        participants = state.chat?.participants.orEmpty(),
+        currentUserId = state.currentUserId,
+        query = memberQuery,
+    )
     MaodouDialog(
         onDismissRequest = {
             onDismiss()
@@ -95,7 +106,7 @@ internal fun ChatDetailGroupCallMemberDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalChatPalette.current.textSecondary
                 )
-                if (candidates.size >= 4) {
+                if (candidateCount >= 4) {
                     Spacer(Modifier.height(MaodouDesign.Spacing.sm))
                     OutlinedTextField(
                         value = memberQuery,
@@ -185,3 +196,23 @@ internal fun ChatDetailGroupCallMemberDialog(
             }
         }
     )}
+
+/**
+ * 群通话选成员对话框的过滤结果。
+ *
+ * 对话框带搜索框，用户每敲一个字符都会重组整棵对话框；改前
+ * `excludingCurrentUser` + `filter` 直接写在组合体里，每个字符都重跑全量过滤。
+ * 这里按「成员列表 / 当前用户 / 搜索词」remember，无关重组直接复用同一份列表。
+ *
+ * `participants` 必须是同一个列表实例（来自 `state.chat.participants`，每次 state 更新
+ * 整体替换、不原地修改），否则 remember 会按预期重算。
+ */
+@Composable
+internal fun rememberGroupCallCandidates(
+    participants: List<User>,
+    currentUserId: String,
+    query: String,
+): List<User> = remember(participants, currentUserId, query) {
+    val candidates = ChatParticipantsPolicy.excludingCurrentUser(participants, currentUserId)
+    GroupCallMemberFilterPolicy.filter(candidates, query.trim())
+}

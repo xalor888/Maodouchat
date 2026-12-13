@@ -8,9 +8,9 @@ import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun AdminExportRepository.polls(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.polls(limit: Int): List<List<Any?>> = serverTransaction {
     val polls = GroupPolls.selectAll()
         .orderBy(
             GroupPolls.createdAt to SortOrder.DESC,
@@ -48,7 +48,7 @@ fun AdminExportRepository.polls(limit: Int): List<List<Any?>> = transaction {
     }
 }
 
-fun AdminExportRepository.pollVotes(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.pollVotes(limit: Int): List<List<Any?>> = serverTransaction {
     GroupPollVotes.selectAll()
         .limit(limit)
         .map { row ->

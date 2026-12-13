@@ -608,6 +608,7 @@
     <string name="chat_edit">编辑</string>
     <string name="chat_revoke">撤回</string>
     <string name="chat_revoke_with_limit">撤回（剩余 %1$d 分钟）</string>
+    <string name="chat_revoke_remaining">剩余 %1$d 分钟</string>
     <string name="chat_report">举报</string>
     <string name="chat_loading">正在加载</string>
     <string name="chat_no_read_receipts">暂无已读记录</string>
@@ -1926,7 +1927,8 @@
     <string name="ai_session_delete_busy">正在生成或等待审批，暂时不能删除</string>
     <string name="ai_copied">已复制到剪贴板</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
-    <string name="ai_tool_running">工具执行：%1$s（%2$s）</string>
+    <!-- 工具卡只在 ToolFinished 后出现；这里是完成态摘要，不是运行中指示。 -->
+    <string name="ai_tool_running">工具：%1$s（%2$s）</string>
     <string name="ai_tool_internal">内部指令</string>
     <string name="ai_tool_name_list_chats">读取会话列表</string>
     <string name="ai_tool_name_get_chat_history">读取聊天记录</string>
@@ -2292,6 +2294,9 @@
     <string name="general_chat_font_large">大</string>
     <string name="general_chat_font_xlarge">更大</string>
     <string name="general_chat_font_xxlarge">最大</string>
+    <string name="general_swipe_action_title">左滑动作</string>
+    <string name="general_swipe_action_subtitle">会话左滑时露出的动作；默认保留静音、归档、删除三个动作</string>
+    <string name="general_swipe_action_default">默认三项</string>
     <string name="message_link_preview_open">打开链接</string>
 
     <string name="notification_channel_messages">新消息</string>
@@ -2480,6 +2485,7 @@
     <string name="swipe_archive">归档</string>
     <string name="swipe_unarchive">取消归档</string>
     <string name="swipe_delete">删除</string>
+    <string name="swipe_folders">文件夹</string>
     <string name="chat_empty_archived_title">暂无归档会话</string>
     <string name="chat_empty_archived_subtitle">左滑会话点归档，或长按批量管理</string>
     <string name="chat_folder_all">全部</string>

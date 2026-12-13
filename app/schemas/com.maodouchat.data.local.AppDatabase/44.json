@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 44,
-    "identityHash": "53a318393d14a665bbaaa8857e5bc482",
+    "identityHash": "4844e6c7ee38f0e3772aed115a45d069",
     "entities": [
       {
         "tableName": "users",
@@ -2516,7 +2516,7 @@
       },
       {
         "tableName": "agent_tool_audit",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ownerUserId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `chatId` TEXT, `sessionId` TEXT, `resultCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ownerUserId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `chatId` TEXT, `resultCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -2539,11 +2539,6 @@
           {
             "fieldPath": "chatId",
             "columnName": "chatId",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "sessionId",
-            "columnName": "sessionId",
             "affinity": "TEXT"
           },
           {
@@ -2585,15 +2580,6 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_audit_chatId` ON `${TABLE_NAME}` (`chatId`)"
           },
           {
-            "name": "index_agent_tool_audit_sessionId",
-            "unique": false,
-            "columnNames": [
-              "sessionId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_audit_sessionId` ON `${TABLE_NAME}` (`sessionId`)"
-          },
-          {
             "name": "index_agent_tool_audit_createdAt",
             "unique": false,
             "columnNames": [
@@ -2607,7 +2593,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '53a318393d14a665bbaaa8857e5bc482')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4844e6c7ee38f0e3772aed115a45d069')"
     ]
   }
 }

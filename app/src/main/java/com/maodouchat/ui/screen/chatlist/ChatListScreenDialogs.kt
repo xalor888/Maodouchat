@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
@@ -65,7 +67,29 @@ internal fun ChatListScreenDialogs(
     menuChat?.let { menuSnapshot ->
         // 9.150：菜单文案与动作均以 state.chats 最新快照为准，避免长按瞬间的 Chat 快照在 WS 刷新后陈旧
         val chat = state.chats.firstOrNull { it.id == menuSnapshot.id } ?: menuSnapshot
-        DropdownMenu(expanded = true, onDismissRequest = { onMenuChatChange(null)}) {
+        // 第 16 轮：TG 长按菜单的顺序是「加入文件夹 → 标记已读 → 置顶 → 免打扰 → 删除」
+        // （DialogsActivity.java:8660/8689/8809/8830/8844 的 addView 顺序），每项
+        // setMinimumWidth(160)（:8656/:8680/:8758/:8819/:8839）。MD 保留 17 项超集，
+        // 把 TG 的前 4 个非破坏性项按原顺序排最前；「删除」仍留末位——TG 自己也把它放在最后，
+        // 前移会把危险操作夹在中间。
+        DropdownMenu(
+            expanded = true,
+            onDismissRequest = { onMenuChatChange(null) },
+            modifier = Modifier.widthIn(min = MaodouDesign.Size.chatListMenuMinWidth),
+        ) {
+            // TG FilterAddTo：文件夹动作在第一位
+            DropdownMenuItem(text = { Text(stringResource(R.string.chat_folder_manage)) }, onClick = { onFolderMoveChatChange(chat); onMenuChatChange(null)})
+            // TG MarkAsRead / MarkAsUnread
+            DropdownMenuItem(text = { Text(stringResource(if (chat.markedUnread || chat.unreadCount > 0) R.string.chat_mark_read else R.string.chat_mark_unread)) }, onClick = { viewModel.toggleMarkedUnread(chat.id); onMenuChatChange(null)})
+            // TG Pin / Unpin
+            DropdownMenuItem(text = { Text(stringResource(if (chat.pinnedAt > 0) R.string.chat_unpin else R.string.chat_pin)) }, onClick = { viewModel.togglePinned(chat.id); onMenuChatChange(null)})
+            // TG Mute / Unmute
+            DropdownMenuItem(text = { Text(stringResource(if (chat.notificationsMuted) R.string.chat_unmute_notifications else R.string.chat_mute_notifications)) }, onClick = { viewModel.toggleNotificationsMuted(chat.id); onMenuChatChange(null)})
+            // 1.31：临时静音至快捷项（本地，1/8/24 小时），跟在免打扰后面
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.chat_silent_until_menu)) },
+                onClick = { onSilentUntilChatChange(chat); onMenuChatChange(null)}
+            )
             // 1.368：多选（长按菜单进入批量模式，先勾选当前会话）
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_multi_select)) },
@@ -79,9 +103,6 @@ internal fun ChatListScreenDialogs(
             if (state.unreadChatCount > 0) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.chat_mark_all_read)) }, onClick = { viewModel.markAllUnreadChatsRead(); onMenuChatChange(null)})
             }
-            DropdownMenuItem(text = { Text(stringResource(if (chat.pinnedAt > 0) R.string.chat_unpin else R.string.chat_pin)) }, onClick = { viewModel.togglePinned(chat.id); onMenuChatChange(null)})
-            DropdownMenuItem(text = { Text(stringResource(if (chat.notificationsMuted) R.string.chat_unmute_notifications else R.string.chat_mute_notifications)) }, onClick = { viewModel.toggleNotificationsMuted(chat.id); onMenuChatChange(null)})
-            // 1.31：临时静音至快捷项（本地，1/8/24 小时）
             if (
                 SecretChatPolicy.canStartFromDirect(
                     isGroup = chat.isGroup,
@@ -97,12 +118,7 @@ internal fun ChatListScreenDialogs(
                     }
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.chat_silent_until_menu)) },
-                onClick = { onSilentUntilChatChange(chat); onMenuChatChange(null)}
-            )
             DropdownMenuItem(text = { Text(stringResource(if (chat.archived) R.string.chat_unarchive else R.string.chat_archive)) }, onClick = { viewModel.toggleArchived(chat.id); onMenuChatChange(null)})
-            DropdownMenuItem(text = { Text(stringResource(if (chat.markedUnread || chat.unreadCount > 0) R.string.chat_mark_read else R.string.chat_mark_unread)) }, onClick = { viewModel.toggleMarkedUnread(chat.id); onMenuChatChange(null)})
             // 1.142：有草稿时清除草稿（本地）
             if (state.drafts[chat.id]?.text?.isNotBlank() == true) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.chat_clear_draft)) }, onClick = { viewModel.clearChatDraft(chat.id); onMenuChatChange(null)})
@@ -157,7 +173,7 @@ internal fun ChatListScreenDialogs(
                 text = { Text(stringResource(R.string.chat_view_starred)) },
                 onClick = { onOpenStarredMessages(chat.id); onMenuChatChange(null)}
             )
-            DropdownMenuItem(text = { Text(stringResource(R.string.chat_folder_manage)) }, onClick = { onFolderMoveChatChange(chat); onMenuChatChange(null)})
+            // 危险操作保持末位（TG Delete 也在最后）
             DropdownMenuItem(text = {
                 Text(
                     stringResource(

@@ -31,8 +31,9 @@ class BubbleTokenLiteralRatchetTest {
 
         // 口径：统计六个消息气泡文件中的 numeric dp 出现次数（含注释与字符串）。
         // 2026-12-01 W66：origin/main 迁移前基线为 162 处；本批收敛后实测 5 处。
-        // 保留项：语音气泡一次性 Size（240dp 媒体容器宽、28dp 波形容器高、20dp 进度条高、8dp 未读点）；
+        // 保留项：语音气泡 28dp 波形容器高、20dp 进度条高、8dp 未读点；
+        // 240dp 语音容器宽已收进 MaodouDesign.Size.voiceBubbleWidth（2026-12-07 本轮）。
         // TextMessageBubble 条件缩进的 0dp 非 Spacing 占位。
-        assertEquals(5, literalCount, "bubble 硬编码 dp 只许下调：实际=$literalCount，棘轮=5")
+        assertEquals(4, literalCount, "bubble 硬编码 dp 只许下调：实际=$literalCount，棘轮=4")
     }
 }
