@@ -1846,6 +1846,29 @@
     <string name="agent_reject">拒绝</string>
     <string name="agent_approve">批准</string>
     <string name="agent_input_hint">问本机助手…</string>
+    <string name="agent_trace_turn">本轮</string>
+    <plurals name="agent_trace_tool_count">
+        <item quantity="other">%1$d 个工具</item>
+    </plurals>
+    <plurals name="agent_trace_request_count">
+        <item quantity="other">%1$d 次请求</item>
+    </plurals>
+    <plurals name="agent_debug_messages">
+        <item quantity="other">%1$d 条消息</item>
+    </plurals>
+    <string name="agent_trace_details">查看轨迹</string>
+    <string name="agent_debug_title">AI 调试</string>
+    <string name="agent_debug_mode">调试模式</string>
+    <string name="agent_debug_mode_hint">显示本轮请求体、响应与工具调用链；仅存本机内存，不上传。</string>
+    <string name="agent_debug_empty">还没有可显示的轮次</string>
+    <string name="agent_debug_round">请求 %1$d · %2$s</string>
+    <string name="agent_debug_request">请求体</string>
+    <string name="agent_debug_response">响应</string>
+    <string name="agent_debug_tools">工具调用</string>
+    <string name="agent_debug_no_tools">本轮没有工具调用</string>
+    <string name="agent_debug_args">参数</string>
+    <string name="agent_debug_result">结果</string>
+    <string name="agent_debug_close">关闭</string>
     <string name="ai_status_thinking">正在思考…</string>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>

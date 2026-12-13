@@ -1868,6 +1868,32 @@
     <string name="agent_reject">Reject</string>
     <string name="agent_approve">Approve</string>
     <string name="agent_input_hint">Ask the on-device assistant…</string>
+    <string name="agent_trace_turn">This turn</string>
+    <plurals name="agent_trace_tool_count">
+        <item quantity="one">%1$d tool</item>
+        <item quantity="other">%1$d tools</item>
+    </plurals>
+    <plurals name="agent_trace_request_count">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
+    <plurals name="agent_debug_messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <string name="agent_trace_details">View trace</string>
+    <string name="agent_debug_title">AI debug</string>
+    <string name="agent_debug_mode">Debug mode</string>
+    <string name="agent_debug_mode_hint">Shows this turn\'s request body, response and tool chain; memory only, never uploaded.</string>
+    <string name="agent_debug_empty">No turn recorded yet</string>
+    <string name="agent_debug_round">Request %1$d · %2$s</string>
+    <string name="agent_debug_request">Request body</string>
+    <string name="agent_debug_response">Response</string>
+    <string name="agent_debug_tools">Tool calls</string>
+    <string name="agent_debug_no_tools">No tool calls this turn</string>
+    <string name="agent_debug_args">Args</string>
+    <string name="agent_debug_result">Result</string>
+    <string name="agent_debug_close">Close</string>
     <string name="ai_status_thinking">Thinking…</string>
     <string name="ai_status_online">On-device · Private</string>
     <string name="ai_session_started">New session started</string>
