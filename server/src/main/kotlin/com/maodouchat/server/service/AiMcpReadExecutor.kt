@@ -48,7 +48,7 @@ class AiMcpReadExecutor(
             else -> "Error: tool $name is local-only and cannot be served over /v1/mcp"
         }
 
-    private fun getMe(userId: String): String {
+    private suspend fun getMe(userId: String): String {
         val user = userRepo.getById(userId) ?: return AiMcpHostPolicy.noResult()
         return buildJsonObject {
             put("id", user.id)
@@ -57,7 +57,7 @@ class AiMcpReadExecutor(
         }.toString()
     }
 
-    private fun listChats(userId: String, arguments: JsonObject): String {
+    private suspend fun listChats(userId: String, arguments: JsonObject): String {
         val query = arguments.string("query")?.trim().orEmpty().lowercase()
         val rows = conversationRepo.listForUser(userId)
             .asSequence()
@@ -76,7 +76,7 @@ class AiMcpReadExecutor(
         return JsonArray(rows).toString()
     }
 
-    private fun getChat(userId: String, arguments: JsonObject): String {
+    private suspend fun getChat(userId: String, arguments: JsonObject): String {
         val chatId = arguments.string("chatId") ?: return AiMcpHostPolicy.missingArgument("chatId")
         val chat = conversationRepo.getForParticipant(chatId, userId) ?: return AiMcpHostPolicy.noResult()
         return buildJsonObject {
@@ -88,7 +88,7 @@ class AiMcpReadExecutor(
         }.toString()
     }
 
-    private fun listFriends(userId: String, arguments: JsonObject): String {
+    private suspend fun listFriends(userId: String, arguments: JsonObject): String {
         val query = arguments.string("query")?.trim().orEmpty().lowercase()
         val rows = friendRepo.listFriends(userId)
             .asSequence()
@@ -104,7 +104,7 @@ class AiMcpReadExecutor(
         return JsonArray(rows).toString()
     }
 
-    private fun searchUsers(arguments: JsonObject, userId: String): String {
+    private suspend fun searchUsers(arguments: JsonObject, userId: String): String {
         val query = arguments.string("query") ?: return AiMcpHostPolicy.missingArgument("query")
         val limit = arguments.int("limit") ?: DEFAULT_SEARCH_LIMIT
         val rows = userRepo.searchUsers(query, excludeUserId = userId, limit = limit, viewerId = userId)
@@ -117,7 +117,7 @@ class AiMcpReadExecutor(
         return JsonArray(rows).toString()
     }
 
-    private fun listFriendRequests(userId: String, arguments: JsonObject): String {
+    private suspend fun listFriendRequests(userId: String, arguments: JsonObject): String {
         val direction = arguments.string("direction") ?: "incoming"
         val requests = when (direction) {
             "outgoing" -> friendRepo.listOutgoing(userId)
@@ -134,12 +134,12 @@ class AiMcpReadExecutor(
         return JsonArray(rows).toString()
     }
 
-    private fun listBlockedUsers(userId: String): String =
+    private suspend fun listBlockedUsers(userId: String): String =
         buildJsonArray {
             userRepo.getBlockedUsers(userId).forEach { add(JsonPrimitive(it)) }
         }.toString()
 
-    private fun listPosts(userId: String, arguments: JsonObject): String {
+    private suspend fun listPosts(userId: String, arguments: JsonObject): String {
         val limit = (arguments.int("limit") ?: DEFAULT_FEED_LIMIT).coerceIn(1, MAX_FEED_LIMIT)
         val rows = postRepo.getFeed(userId, limit = limit).map { post ->
             buildJsonObject {
@@ -152,7 +152,7 @@ class AiMcpReadExecutor(
         return JsonArray(rows).toString()
     }
 
-    private fun getPost(userId: String, arguments: JsonObject): String {
+    private suspend fun getPost(userId: String, arguments: JsonObject): String {
         val postId = arguments.string("postId") ?: return AiMcpHostPolicy.missingArgument("postId")
         val post = postRepo.getPostById(postId, userId) ?: return AiMcpHostPolicy.noResult()
         return buildJsonObject {
@@ -163,7 +163,7 @@ class AiMcpReadExecutor(
         }.toString()
     }
 
-    private fun listPostComments(userId: String, arguments: JsonObject): String {
+    private suspend fun listPostComments(userId: String, arguments: JsonObject): String {
         val postId = arguments.string("postId") ?: return AiMcpHostPolicy.missingArgument("postId")
         val limit = (arguments.int("limit") ?: DEFAULT_COMMENT_LIMIT).coerceIn(1, MAX_FEED_LIMIT)
         val comments = postRepo.getComments(postId, userId, limit = limit)
