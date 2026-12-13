@@ -741,6 +741,74 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate42To43CreatesToolReceiptLedgerAndPreservesAgentSessions() {
+        helper.createDatabase(TOOL_RECEIPT_TEST_DB, 42).apply {
+            execSQL(
+                """
+                INSERT INTO agent_sessions (ownerUserId, id, title, createdAt, messagesJson, sortOrder)
+                VALUES ('u1', 's1', 't', 7, '[]', 0)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            TOOL_RECEIPT_TEST_DB,
+            43,
+            true,
+            DatabaseMigrationsRecent.MIGRATION_42_43
+        )
+        try {
+            assertTableColumns(
+                database,
+                "agent_tool_receipts",
+                listOf(
+                    Triple("ownerUserId", "TEXT", true),
+                    Triple("turnKey", "TEXT", true),
+                    Triple("fingerprint", "TEXT", true),
+                    Triple("callId", "TEXT", true),
+                    Triple("toolName", "TEXT", true),
+                    Triple("argumentsJson", "TEXT", true),
+                    Triple("result", "TEXT", true),
+                    Triple("state", "TEXT", true),
+                    Triple("executedAt", "INTEGER", true),
+                ),
+                primaryKey = listOf("ownerUserId", "turnKey", "fingerprint"),
+            )
+            assertTableIndex(
+                database,
+                "index_agent_tool_receipts_ownerUserId_turnKey",
+                "agent_tool_receipts",
+                listOf("ownerUserId", "turnKey"),
+            )
+            database.execSQL(
+                """
+                INSERT INTO agent_tool_receipts (
+                    ownerUserId, turnKey, fingerprint, callId, toolName,
+                    argumentsJson, result, state, executedAt
+                ) VALUES ('u1', 's1#1', 'fp', 'c1', 'send_text_message', '{}', 'Queued m_1', 'COMPLETED', 1)
+                """.trimIndent()
+            )
+            database.query(
+                "SELECT result, state FROM agent_tool_receipts WHERE ownerUserId = 'u1'"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Queued m_1", cursor.getString(0))
+                assertEquals("COMPLETED", cursor.getString(1))
+            }
+            database.query(
+                "SELECT id, title FROM agent_sessions WHERE ownerUserId = 'u1'"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("s1", cursor.getString(0))
+                assertEquals("t", cursor.getString(1))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     /** PRAGMA table_info 逐列核对：列名、声明类型、NOT NULL、复合主键位置。 */
     private fun assertTableColumns(
         db: androidx.sqlite.db.SupportSQLiteDatabase,
@@ -805,5 +873,6 @@ class AppDatabaseMigrationTest {
         const val NEW_TABLES_TEST_DB = "migration-36-40-business-tables"
         const val LOCAL_AI_TEST_DB = "migration-40-41-local-ai"
         const val META_JSON_TEST_DB = "migration-41-42-meta-json"
+        const val TOOL_RECEIPT_TEST_DB = "migration-42-43-tool-receipts"
     }
 }
