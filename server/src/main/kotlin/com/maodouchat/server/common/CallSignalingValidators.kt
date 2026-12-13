@@ -38,7 +38,7 @@ object CallSignalingValidators {
     fun isValidCallId(callId: String): Boolean =
         callId.isNotBlank() && callId.length <= MAX_CALL_ID_LENGTH && CALL_ID_REGEX.matches(callId)
 
-    fun isValidGroupSignalMetadata(
+    suspend fun isValidGroupSignalMetadata(
         groupId: String,
         groupMemberIds: List<String>,
         groupInvite: Boolean,

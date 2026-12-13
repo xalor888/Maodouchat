@@ -4,6 +4,7 @@ import com.maodouchat.server.db.RiskEvents
 import com.maodouchat.server.db.UserTagAssignments
 import com.maodouchat.server.db.UserTags
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -15,23 +16,22 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
 /** 标签下的用户列表（可按用户名/邮箱搜索，分页）。 */
-fun UserTagRepository.listUsersByTag(
+suspend fun UserTagRepository.listUsersByTag(
     tagId: String,
     query: String?,
     limit: Int,
     offset: Long
-): List<AssignmentRow> = transaction {
+): List<AssignmentRow> = serverTransaction {
     val matchingUserIds = if (query?.isNotBlank() == true) {
         val escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         Users.selectAll().where {
             (Users.name like "%$escaped%") or (Users.email like "%$escaped%")
         }.map { it[Users.id] }.toSet()
     } else null
-    if (matchingUserIds != null && matchingUserIds.isEmpty()) return@transaction emptyList()
+    if (matchingUserIds != null && matchingUserIds.isEmpty()) return@serverTransaction emptyList()
     UserTagAssignments.selectAll().where {
         UserTagAssignments.tagId eq tagId
     }.let { q ->
@@ -47,12 +47,12 @@ fun UserTagRepository.listUsersByTag(
         .map { it.toAssignmentRow() }
 }
 
-fun UserTagRepository.assignTags(
+suspend fun UserTagRepository.assignTags(
     userId: String,
     tagIds: List<String>,
     source: String,
     assignedBy: String?
-): List<AssignmentRow>? = transaction {
+): List<AssignmentRow>? = serverTransaction {
     val now = System.currentTimeMillis()
     val distinctTagIds = tagIds.distinct()
     val existingTagIds = UserTags.selectAll()
@@ -63,7 +63,7 @@ fun UserTagRepository.assignTags(
     // 串行化同一用户的并发打标：先 forUpdate 锁住用户行，exists 检查即准确，(tagId, userId) PK 竞态从源头消除。
     // 用户不存在返回 null（路由映射 404），避免悬空 FK 触发 500。
     Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-        ?: return@transaction null
+        ?: return@serverTransaction null
     val existingAssignmentIds = UserTagAssignments.selectAll()
         .where {
             (UserTagAssignments.userId eq userId) and (UserTagAssignments.tagId inList ids)
@@ -100,16 +100,28 @@ fun UserTagRepository.assignTags(
             }
         }
     }
-    userAssignments(userId)
+    userAssignmentsInTx(userId)
 }
 
-fun UserTagRepository.detachTag(userId: String, tagId: String): Boolean = transaction {
+suspend fun UserTagRepository.detachTag(userId: String, tagId: String): Boolean = serverTransaction {
     UserTagAssignments.deleteWhere {
         (UserTagAssignments.tagId eq tagId) and (UserTagAssignments.userId eq userId)
     } > 0
 }
 
-fun UserTagRepository.userAssignments(userId: String): List<AssignmentRow> = transaction {
+suspend fun UserTagRepository.userAssignments(userId: String): List<AssignmentRow> = serverTransaction {
+    userAssignmentsInTx(userId)
+}
+
+/**
+ * 已在事务内时的同口径读取。
+ *
+ * `assignTags` 结尾要回读刚写入的行，此前是「事务套事务」：外层阻塞事务里再调
+ * `userAssignments`，Exposed 复用当前事务所以没有额外连接。切到 `serverTransaction` 后，
+ * 嵌套调用会走 `Dispatchers.IO` 上的新挂起事务——换线程换连接，而外层还握着用户行的
+ * `FOR UPDATE`，同库自锁等待。这里抽成纯事务内函数，两条路径共用同一段 SQL 与排序。
+ */
+private fun userAssignmentsInTx(userId: String): List<AssignmentRow> =
     UserTagAssignments.selectAll().where { UserTagAssignments.userId eq userId }
         .orderBy(
             UserTagAssignments.createdAt to SortOrder.DESC,
@@ -117,15 +129,14 @@ fun UserTagRepository.userAssignments(userId: String): List<AssignmentRow> = tra
             UserTagAssignments.userId to SortOrder.DESC
         )
         .map { it.toAssignmentRow() }
-}
 
-fun UserTagRepository.userTagIds(userId: String): List<String> = transaction {
+suspend fun UserTagRepository.userTagIds(userId: String): List<String> = serverTransaction {
     UserTagAssignments.selectAll().where { UserTagAssignments.userId eq userId }
         .map { it[UserTagAssignments.tagId] }
 }
 
 /** 带风险级别标签的赋值：用于风控联动（风险打标自动处置）。 */
-fun UserTagRepository.riskAssignments(userId: String): List<AssignmentRow> = transaction {
+suspend fun UserTagRepository.riskAssignments(userId: String): List<AssignmentRow> = serverTransaction {
     val rows = UserTagAssignments.selectAll().where { UserTagAssignments.userId eq userId }.toList()
     // 批量回查标签，避免 filter 内逐条查的 N+1
     val tagIds = rows.map { it[UserTagAssignments.tagId] }.distinct()

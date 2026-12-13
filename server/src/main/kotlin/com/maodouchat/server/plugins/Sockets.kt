@@ -4,12 +4,14 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.auth.JwtConfig
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.AuthTokenRepository
-import com.maodouchat.server.repository.getById
-import com.maodouchat.server.repository.isAccessTokenAllowed
+import com.maodouchat.server.repository.WsSessionGuard
+import com.maodouchat.server.repository.WsSessionVerdict
+import com.maodouchat.server.repository.checkWsSession
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getSuspendedUntil
+import com.maodouchat.server.repository.isAccessTokenAllowed
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.CallInviteRateLimiter
 import com.maodouchat.server.service.shutdown
@@ -78,7 +80,8 @@ fun Application.configureSockets(
     routing {
         webSocket("/ws") {
             // JWT 只从 Authorization header 读取 — 绝不接受 query parameter（会泄漏到 access log / Referer）
-            val token = call.request.headers[HttpHeaders.Authorization]
+            val rawAuthorization = call.request.headers[HttpHeaders.Authorization]
+            val token = rawAuthorization
                 ?.trim()
                 ?.takeIf { it.startsWith("Bearer ", ignoreCase = true) }
                 ?.substringAfter(' ')
@@ -89,7 +92,11 @@ fun Application.configureSockets(
                 return@webSocket
             }
 
-            val decodedJwt = JwtConfig.verifyToken(token)
+            // 限流插件（Plugins 阶段）为了按用户分桶已经验过这个 header：命中缓存时只做一次
+            // HMAC，未命中（限流跳过的装配、畸形头）才真正验签。失败/篡改不进缓存。
+            // 限流插件（Plugins 阶段）为了按用户分桶已经验过这个 header：命中缓存时只做一次
+            // HMAC，未命中（限流跳过的装配、畸形头）才真正验签。失败/篡改不进缓存。
+            val decodedJwt = call.verifyAccessTokenOnce(rawAuthorization, token)
             if (decodedJwt == null) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "未认证"))
                 return@webSocket
@@ -172,21 +179,14 @@ fun Application.configureSockets(
 
                 // access token 过期/吊销后不能无限使用长连接；含 JWT exp + 空闲周期复检
                 val accessExpiresAtMs = decodedJwt.expiresAt?.time ?: 0L
-                fun sessionStillAllowed(): Boolean {
-                    val now = System.currentTimeMillis()
-                    if (accessExpiresAtMs > 0L && accessExpiresAtMs <= now) return false
-                    if (!authTokenRepo.isAccessTokenAllowed(
-                            userId,
-                            tokenVersion,
-                            tokenId,
-                            authSessionId,
-                            requireAuthSession = true
-                        )
-                    ) return false
-                    if (userRepo.getById(userId) == null) return false
-                    if (userRepo.getSuspendedUntil(userId) > 0L) return false
-                    return true
-                }
+                // 一条 SQL 同时给出「还能不能用 + 为什么不能用」，watchdog 与入站帧共用。
+                suspend fun sessionGuard(): WsSessionGuard = authTokenRepo.checkWsSession(
+                    userId = userId,
+                    tokenVersion = tokenVersion,
+                    tokenId = tokenId,
+                    authSessionId = authSessionId,
+                    accessExpiresAtMs = accessExpiresAtMs,
+                )
                 // 空闲连接也必须复检：仅依赖入站帧会让只收推送的 socket 永不过期
                 authWatchdog = launch {
                     while (isActive) {
@@ -194,22 +194,9 @@ fun Application.configureSockets(
                         // 8.50 修复 M1：watchdog 循环体包 runCatching——DB 瞬时故障不得取消
                         // 整条 WS 连接（原无 catch，子协程异常取消父 Job → 全站重连风暴）
                         try {
-                            if (!sessionStillAllowed()) {
-                                val reason = when {
-                                    accessExpiresAtMs > 0L && accessExpiresAtMs <= System.currentTimeMillis() -> "会话已过期"
-                                    userRepo.getById(userId) == null -> "账号已注销"
-                                    userRepo.getSuspendedUntil(userId) > 0L -> {
-                                        wsRestrictionMessage(userRepo.getSuspendedUntil(userId), "账号已被临时封禁")
-                                    }
-                                    else -> "会话已失效"
-                                }
-                                // access token 到期是可恢复状态：客户端刷新后重连即可，不得视为永久登出。
-                                // 1008 被客户端当作「永久鉴权死亡 → purge 加密库 + 强制登出」，
-                                // 因此过期必须用可恢复关闭码（1013 TRY_AGAIN_LATER），吊销/封禁/踢线仍用 1008。
-                                val isExpired = accessExpiresAtMs > 0L && accessExpiresAtMs <= System.currentTimeMillis()
-                                val closeCode = if (isExpired) CloseReason.Codes.TRY_AGAIN_LATER
-                                else CloseReason.Codes.VIOLATED_POLICY
-                                close(CloseReason(closeCode, reason))
+                            val guard = sessionGuard()
+                            if (guard.verdict != WsSessionVerdict.ALLOWED) {
+                                close(wsCloseReason(guard))
                                 break
                             }
                         } catch (e: CancellationException) {
@@ -225,20 +212,9 @@ fun Application.configureSockets(
                         val now = System.currentTimeMillis()
                         if (now - lastAuthRecheckAt >= 30_000L) {
                             lastAuthRecheckAt = now
-                            if (!sessionStillAllowed()) {
-                                val reason = when {
-                                    accessExpiresAtMs > 0L && accessExpiresAtMs <= now -> "会话已过期"
-                                    userRepo.getById(userId) == null -> "账号已注销"
-                                    userRepo.getSuspendedUntil(userId) > 0L -> {
-                                        wsRestrictionMessage(userRepo.getSuspendedUntil(userId), "账号已被临时封禁")
-                                    }
-                                    else -> "会话已失效"
-                                }
-                                // 与 watchdog 一致：access token 到期用可恢复码（客户端刷新重连），其余用 1008
-                                val isExpired = accessExpiresAtMs > 0L && accessExpiresAtMs <= now
-                                val closeCode = if (isExpired) CloseReason.Codes.TRY_AGAIN_LATER
-                                else CloseReason.Codes.VIOLATED_POLICY
-                                close(CloseReason(closeCode, reason))
+                            val guard = sessionGuard()
+                            if (guard.verdict != WsSessionVerdict.ALLOWED) {
+                                close(wsCloseReason(guard))
                                 break
                             }
                         }

@@ -4,6 +4,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.DirectChatPairs
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.UserResponse
 import com.maodouchat.server.service.normalizedEmail
 import com.maodouchat.server.service.toPrivateUser
@@ -18,10 +19,9 @@ import org.jetbrains.exposed.sql.lowerCase
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun UserRepository.getById(userId: String): UserResponse? {
-    return transaction {
+suspend fun UserRepository.getById(userId: String): UserResponse? {
+    return serverTransaction {
         Users.selectAll().where { Users.id eq userId }.firstOrNull()
             ?.takeIf { it[Users.deletedAt] == null }
             ?.toPrivateUser()
@@ -30,8 +30,8 @@ fun UserRepository.getById(userId: String): UserResponse? {
 
 
 /** 当前用户公开形态（含 lastSeen 精确值，8.32 一致性：/api/users/me/public 不再返回私有字段）。 */
-fun UserRepository.getPublicMe(userId: String): UserResponse? {
-    return transaction {
+suspend fun UserRepository.getPublicMe(userId: String): UserResponse? {
+    return serverTransaction {
         Users.selectAll().where { Users.id eq userId }.firstOrNull()
             ?.takeIf { it[Users.deletedAt] == null }
             ?.toPublicUser(lastSeenVisible = true)
@@ -43,11 +43,11 @@ fun UserRepository.getPublicMe(userId: String): UserResponse? {
  * 查看用户公开资料。viewer 与 target 双向拉黑时返回 null（404）。
  * lastSeen 仅在 viewer 与 target 存在 1:1 会话时返回（8.30 隐私修复）。
  */
-fun UserRepository.getPublicById(userId: String, viewerId: String? = null): UserResponse? {
-    return transaction {
-        val row = Users.selectAll().where { Users.id eq userId }.firstOrNull() ?: return@transaction null
+suspend fun UserRepository.getPublicById(userId: String, viewerId: String? = null): UserResponse? {
+    return serverTransaction {
+        val row = Users.selectAll().where { Users.id eq userId }.firstOrNull() ?: return@serverTransaction null
         if (viewerId != null && viewerId != userId && userId in blockedUserIdsInTx(viewerId)) {
-            return@transaction null
+            return@serverTransaction null
         }
         val lastSeenVisible = viewerId != null && viewerId != userId && hasDirectChatInTx(viewerId, userId)
         row.toPublicUser(lastSeenVisible = lastSeenVisible)
@@ -56,8 +56,8 @@ fun UserRepository.getPublicById(userId: String, viewerId: String? = null): User
 
 
 /** 可搜索用户目录（过滤双向拉黑，8.30 隐私修复）。 */
-fun UserRepository.getAll(limit: Int = 100, offset: Int = 0, viewerId: String? = null): List<UserResponse> {
-    return transaction {
+suspend fun UserRepository.getAll(limit: Int = 100, offset: Int = 0, viewerId: String? = null): List<UserResponse> {
+    return serverTransaction {
         val blocked = viewerId?.let { blockedUserIdsInTx(it) } ?: emptySet()
         val base = Users.selectAll().where { Users.searchable eq true }
         val query = if (blocked.isEmpty()) base else base.andWhere { Users.id notInList blocked }
@@ -78,14 +78,14 @@ fun UserRepository.getAll(limit: Int = 100, offset: Int = 0, viewerId: String? =
  * 按邮箱加好友是正当功能，所以不能直接去掉匹配，而是把它限制在「用户已经知道
  * 完整地址」的形态上：`a@` 这类前缀扫描不再命中 email 列。
  */
-fun UserRepository.searchUsers(keyword: String, excludeUserId: String? = null, limit: Int = 30, viewerId: String? = null): List<UserResponse> {
+suspend fun UserRepository.searchUsers(keyword: String, excludeUserId: String? = null, limit: Int = 30, viewerId: String? = null): List<UserResponse> {
     val trimmed = keyword.trim()
     if (trimmed.isBlank()) return emptyList()
     val emailQueryAllowed = run {
         val at = trimmed.indexOf('@')
         at >= 3 && at < trimmed.length - 1
     }
-    return transaction {
+    return serverTransaction {
         val escaped = trimmed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         val pattern = "%${escaped.lowercase()}%"
         val baseQuery = Users.selectAll().where {
@@ -108,8 +108,8 @@ fun UserRepository.searchUsers(keyword: String, excludeUserId: String? = null, l
 }
 
 
-fun UserRepository.getByEmail(email: String): UserResponse? {
-    return transaction {
+suspend fun UserRepository.getByEmail(email: String): UserResponse? {
+    return serverTransaction {
         Users.selectAll().where { Users.email eq email.normalizedEmail() }.firstOrNull()
             ?.takeIf { it[Users.deletedAt] == null }
             ?.toPrivateUser()

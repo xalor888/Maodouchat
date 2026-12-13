@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 // 动态帖子读取簇：feed 流、单条与作者聚合查询（原 FeedPostQueries 扩展按域拆出，零行为改动）。
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.PostComments
 import com.maodouchat.server.db.PostLikes
 import com.maodouchat.server.db.Posts
@@ -9,6 +10,7 @@ import com.maodouchat.server.db.Users
 import com.maodouchat.server.model.PostResponse
 import com.maodouchat.server.repository.PostJson
 import com.maodouchat.server.repository.VisibilityPolicy
+import kotlinx.coroutines.Dispatchers
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -21,16 +23,15 @@ import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun FeedQueryService.getFeed(
+suspend fun FeedQueryService.getFeed(
     currentUserId: String,
     limit: Int = 20,
     before: Long? = null,
     beforeId: String? = null
 ): List<PostResponse> {
     val boundedLimit = limit.coerceIn(1, 50) // BUG 3.2 fix: 仓库层也限制上限
-    return transaction {
+    return serverTransaction {
         val contactIds = SocialGraphService.contactIds(currentUserId)
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
         // 分批拉取：每次拉 boundedLimit*3 条候选，过滤可见后取 boundedLimit 条；
@@ -94,33 +95,35 @@ fun FeedQueryService.getFeed(
 }
 
 
-fun FeedQueryService.getPostById(postId: String, currentUserId: String): PostResponse? {
-    return transaction {
-        val contactIds = SocialGraphService.contactIds(currentUserId)
-        val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
-        val row = (Posts innerJoin Users)
-            .selectAll()
-            .where { Posts.id eq postId }
-            .firstOrNull()
-            ?.takeIf { it.isPostVisibleTo(currentUserId, contactIds, blockedUserIds) } ?: return@transaction null
-        // 单条路径同样走聚合路径（1 条 IN 查询比 3 条 count()/empty() 快）
-        val meta = batchAggregatePostMeta(listOf(postId), currentUserId, blockedUserIds)
-        row.toPostResponse(currentUserId, meta)
-    }
+suspend fun FeedQueryService.getPostById(postId: String, currentUserId: String): PostResponse? =
+    serverTransaction { getPostByIdInTx(postId, currentUserId) }
+
+/** 已在事务内时复用（PostCommandWrite 写完后回读），避免嵌套开事务。 */
+internal fun FeedQueryService.getPostByIdInTx(postId: String, currentUserId: String): PostResponse? {
+    val contactIds = SocialGraphService.contactIds(currentUserId)
+    val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
+    val row = (Posts innerJoin Users)
+        .selectAll()
+        .where { Posts.id eq postId }
+        .firstOrNull()
+        ?.takeIf { it.isPostVisibleTo(currentUserId, contactIds, blockedUserIds) } ?: return null
+    // 单条路径同样走聚合路径（1 条 IN 查询比 3 条 count()/empty() 快）
+    val meta = batchAggregatePostMeta(listOf(postId), currentUserId, blockedUserIds)
+    return row.toPostResponse(currentUserId, meta)
 }
 
 
-fun FeedQueryService.getPostsByAuthor(
+suspend fun FeedQueryService.getPostsByAuthor(
     currentUserId: String,
     authorId: String,
     limit: Int = 30,
     before: Long? = null,
     beforeId: String? = null
 ): List<PostResponse> {
-    return transaction {
+    return serverTransaction {
         val contactIds = SocialGraphService.contactIds(currentUserId)
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
-        if (currentUserId != authorId && authorId in blockedUserIds) return@transaction emptyList()
+        if (currentUserId != authorId && authorId in blockedUserIds) return@serverTransaction emptyList()
         val baseQuery = (Posts innerJoin Users)
             .selectAll()
             .where { Posts.authorId eq authorId }
@@ -145,7 +148,7 @@ fun FeedQueryService.getPostsByAuthor(
             .orderBy(Posts.createdAt to SortOrder.DESC, Posts.id to SortOrder.DESC)
             .limit(limit.coerceIn(1, 120))
             .toList()
-        if (posts.isEmpty()) return@transaction emptyList()
+        if (posts.isEmpty()) return@serverTransaction emptyList()
         val visibleIds = posts.map { it[Posts.id] }
         val meta = batchAggregatePostMeta(visibleIds, currentUserId, blockedUserIds)
         posts.map { it.toPostResponse(currentUserId, meta) }

@@ -15,6 +15,7 @@ import com.maodouchat.server.db.ServiceMessageReactions
 import com.maodouchat.server.db.StarMessages
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.deleteMessagingV2ParticipantStateInTx
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
@@ -23,37 +24,36 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import java.util.UUID
 
-fun BotRepository.setEnabled(botId: String, ownerUserId: String, enabled: Boolean): BotDto? {
+suspend fun BotRepository.setEnabled(botId: String, ownerUserId: String, enabled: Boolean): BotDto? {
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         val owner = Users.selectAll().where { Users.id eq ownerUserId }.forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@transaction null
+            ?: return@serverTransaction null
+        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@serverTransaction null
         val updated = BotApps.update({
             (BotApps.id eq botId) and (BotApps.ownerUserId eq ownerUserId)
         }) {
             it[BotApps.enabled] = enabled
             it[updatedAt] = now
         }
-        if (updated != 1) return@transaction null
+        if (updated != 1) return@serverTransaction null
         BotApps.selectAll().where { BotApps.id eq botId }.first().toDto()
     }
 }
 
 
-fun BotRepository.delete(botId: String, ownerUserId: String): Boolean {
-    return transaction {
+suspend fun BotRepository.delete(botId: String, ownerUserId: String): Boolean {
+    return serverTransaction {
         val owner = Users.selectAll().where { Users.id eq ownerUserId }.forUpdate().firstOrNull()
-            ?: return@transaction false
-        if (owner[Users.deletedAt] != null) return@transaction false
-        if (owner[Users.suspendedUntil] > System.currentTimeMillis()) return@transaction false
+            ?: return@serverTransaction false
+        if (owner[Users.deletedAt] != null) return@serverTransaction false
+        if (owner[Users.suspendedUntil] > System.currentTimeMillis()) return@serverTransaction false
         BotApps.selectAll().where {
             (BotApps.id eq botId) and (BotApps.ownerUserId eq ownerUserId)
-        }.forUpdate().firstOrNull() ?: return@transaction false
+        }.forUpdate().firstOrNull() ?: return@serverTransaction false
         val chatIds = ChatParticipants.select(ChatParticipants.chatId)
             .where { ChatParticipants.userId eq botId }
             .map { it[ChatParticipants.chatId] }
@@ -136,7 +136,7 @@ fun BotRepository.delete(botId: String, ownerUserId: String): Boolean {
         if (BotApps.deleteWhere {
                 (BotApps.id eq botId) and (BotApps.ownerUserId eq ownerUserId)
             } != 1
-        ) return@transaction false
+        ) return@serverTransaction false
         // Keep a tombstone so historical v2 sender attribution remains stable.
         Users.update({ Users.id eq botId }) {
             it[Users.name] = "deleted-bot"

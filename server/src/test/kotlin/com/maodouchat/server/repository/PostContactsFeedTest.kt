@@ -44,7 +44,7 @@ class PostContactsFeedTest {
             }
         }
 
-        val feed = PostRepository().getFeed("u1", limit = 50)
+        val feed = kotlinx.coroutines.runBlocking { PostRepository().getFeed("u1", limit = 50) }
         assertEquals(listOf("post_friend"), feed.map { it.id })
     }
 
@@ -79,7 +79,7 @@ class PostContactsFeedTest {
             }
         }
 
-        val feed = PostRepository().getFeed("u1", limit = 50)
+        val feed = kotlinx.coroutines.runBlocking { PostRepository().getFeed("u1", limit = 50) }
         assertTrue(feed.none { it.id == "post_group_member" })
     }
 

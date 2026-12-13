@@ -117,7 +117,7 @@ internal fun Route.configureModeratorReviewActionRoutes(
                                     deleted
                                 }
                                 "COMMENT" -> {
-                                    val commentPostId = postRepo.getCommentPostId(pending.targetId)
+                                    val commentPostId = postRepo.getCommentPostIdInTx(pending.targetId)
                                     val deleted = postRepo.deleteCommentForModeration(pending.targetId)
                                     if (deleted) broadcastCommentsChangedFor = commentPostId
                                     deleted

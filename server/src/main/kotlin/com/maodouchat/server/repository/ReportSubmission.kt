@@ -57,7 +57,7 @@ fun ReportWorkflow.createReport(reporterId: String, request: CreateReportRequest
                     val exists = Posts.selectAll().where { Posts.id eq targetId }.firstOrNull() != null
                     if (!exists) return@transaction CreateResult.Failure("动态不存在")
                     // 8.38：不可见的动态不得举报（PRIVATE/被拉黑），防止对被拉黑用户刷审核负载
-                    if (!com.maodouchat.server.repository.PostRepository().canView(targetId, reporterId)) {
+                    if (!com.maodouchat.server.repository.PostVisibility.canViewInTransaction(targetId, reporterId, lockPost = false)) {
                         return@transaction CreateResult.Failure("无权举报该动态")
                     }
                     normalizedChatId = null
@@ -67,7 +67,7 @@ fun ReportWorkflow.createReport(reporterId: String, request: CreateReportRequest
                     val comment = PostComments.selectAll().where { PostComments.id eq targetId }.firstOrNull()
                         ?: return@transaction CreateResult.Failure("评论不存在")
                     val postId = comment[PostComments.postId]
-                    if (!com.maodouchat.server.repository.PostRepository().canView(postId, reporterId)) {
+                    if (!com.maodouchat.server.repository.PostVisibility.canViewInTransaction(postId, reporterId, lockPost = false)) {
                         return@transaction CreateResult.Failure("无权举报该评论")
                     }
                     normalizedChatId = null

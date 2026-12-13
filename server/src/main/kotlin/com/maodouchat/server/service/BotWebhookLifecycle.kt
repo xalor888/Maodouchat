@@ -12,18 +12,24 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /** Register an application lifecycle and return the token required to stop it. */
-internal fun BotWebhookService.start(): Long = synchronized(this) {
-    val lifecycleId = nextLifecycleId()
-    activeLifecycleIds += lifecycleId
-    lifecycleState = LifecycleState.RUNNING
-    if (runtime?.scope?.coroutineContext?.get(Job)?.isActive != true) {
-        runtime?.close()
-        runtime = newRuntime()
+internal fun BotWebhookService.start(): Long {
+    val lifecycleId = synchronized(this) {
+        val id = nextLifecycleId()
+        activeLifecycleIds += id
+        lifecycleState = LifecycleState.RUNNING
+        if (runtime?.scope?.coroutineContext?.get(Job)?.isActive != true) {
+            runtime?.close()
+            runtime = newRuntime()
+        }
+        id
     }
-    replayStalePending()
-    lifecycleId
+    // 应用装配（Application.configureRouting）不是协程上下文：start() 保留同步签名，
+    // 仅把启动时的历史 PENDING 重放用 runBlocking 执行，语义与原先的阻塞事务一致。
+    runBlocking { replayStalePending() }
+    return lifecycleId
 }
 
 /** Unregister one application lifecycle; the final shutdown cancels in-flight delivery. */

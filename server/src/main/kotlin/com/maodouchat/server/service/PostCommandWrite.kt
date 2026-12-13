@@ -54,7 +54,7 @@ internal fun PostCommandService.createPost(authorId: String, content: String, im
                     throw conflict
                 }
             }
-            feedQueryService.getPostById(postId, authorId)!!
+            feedQueryService.getPostByIdInTx(postId, authorId)!!
         }
         filenames.forEach { filename -> cacheImageClaim(filename, created.id) }
         created
@@ -78,7 +78,7 @@ internal fun PostCommandService.updatePost(postId: String, requesterId: String, 
             it[Posts.editedAt] = now
         }
         if (updated != 1) return@transaction null
-        feedQueryService.getPostById(postId, requesterId)
+        feedQueryService.getPostByIdInTx(postId, requesterId)
     }
 }
 

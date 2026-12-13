@@ -5,6 +5,7 @@ import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.ChatResponse
 import com.maodouchat.server.model.ChatType
@@ -18,25 +19,30 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** B12：群邀请链接 token 快照（替代 Bot 路由内联 Chats.selectAll 事务）。 */
-fun ConversationQueryRepository.getGroupInviteTokenState(chatId: String): GroupInviteState? = transaction {
-    Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()?.let { row ->
-        GroupInviteState(
-            token = row[Chats.groupInviteToken].orEmpty(),
-            expiresAt = row[Chats.groupInviteExpiresAt],
-            maxUses = row[Chats.groupInviteMaxUses],
-            usedCount = row[Chats.groupInviteUseCount],
-            changed = false,
-        )
+suspend fun ConversationQueryRepository.getGroupInviteTokenState(chatId: String): GroupInviteState? =
+    serverTransaction {
+        Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()?.let { row ->
+            GroupInviteState(
+                token = row[Chats.groupInviteToken].orEmpty(),
+                expiresAt = row[Chats.groupInviteExpiresAt],
+                maxUses = row[Chats.groupInviteMaxUses],
+                usedCount = row[Chats.groupInviteUseCount],
+                changed = false,
+            )
+        }
     }
-}
 
 
-fun ConversationQueryRepository.getById(chatId: String, viewerId: String = ""): ChatResponse? = transaction {
+suspend fun ConversationQueryRepository.getById(chatId: String, viewerId: String = ""): ChatResponse? =
+    serverTransaction { getByIdInTx(chatId, viewerId) }
+
+
+/** [getById] 的事务内实现；[getForParticipant] 复用它，保证成员门控与读模型仍在同一事务里。 */
+private fun ConversationQueryRepository.getByIdInTx(chatId: String, viewerId: String): ChatResponse? {
     val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-        ?: return@transaction null
+        ?: return null
     val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
     val participants = (ChatParticipants innerJoin Users)
         .selectAll()
@@ -44,7 +50,7 @@ fun ConversationQueryRepository.getById(chatId: String, viewerId: String = ""): 
         .filterNot { it[Users.id] in blocked }
         .map { toUserResponse(it) }
 
-    ChatResponse(
+    return ChatResponse(
         id = chatId,
         participants = participants,
         lastMessage = "",
@@ -64,38 +70,40 @@ fun ConversationQueryRepository.getById(chatId: String, viewerId: String = ""): 
 
 
 /** Membership gate and read-model construction share one transaction to avoid check/read races. */
-fun ConversationQueryRepository.getForParticipant(chatId: String, userId: String): ChatResponse? = transaction {
-    val member = ChatParticipants.select(ChatParticipants.userId)
-        .where {
-            (ChatParticipants.chatId eq chatId) and
-                (ChatParticipants.userId eq userId)
-        }
-        .limit(1)
-        .any()
-    if (!member) return@transaction null
-    getById(chatId, userId)
-}
+suspend fun ConversationQueryRepository.getForParticipant(chatId: String, userId: String): ChatResponse? =
+    serverTransaction {
+        val member = ChatParticipants.select(ChatParticipants.userId)
+            .where {
+                (ChatParticipants.chatId eq chatId) and
+                    (ChatParticipants.userId eq userId)
+            }
+            .limit(1)
+            .any()
+        if (!member) return@serverTransaction null
+        getByIdInTx(chatId, userId)
+    }
 
 
-fun ConversationQueryRepository.findDirectBetween(userId1: String, userId2: String): ChatResponse? {
+suspend fun ConversationQueryRepository.findDirectBetween(userId1: String, userId2: String): ChatResponse? {
     val conversation = ConversationCreationRepository().findDirect(userId1, userId2) ?: return null
     return getById(conversation.id, userId1)
 }
 
 
-fun ConversationQueryRepository.shareConversation(userId1: String, userId2: String): Boolean = transaction {
-    val first = ChatParticipants.select(ChatParticipants.chatId)
-        .where { ChatParticipants.userId eq userId1 }
-        .mapTo(hashSetOf()) { it[ChatParticipants.chatId] }
-    if (first.isEmpty()) return@transaction false
-    ChatParticipants.select(ChatParticipants.chatId)
-        .where {
-            (ChatParticipants.userId eq userId2) and
-                (ChatParticipants.chatId inList first)
-        }
-        .limit(1)
-        .any()
-}
+suspend fun ConversationQueryRepository.shareConversation(userId1: String, userId2: String): Boolean =
+    serverTransaction {
+        val first = ChatParticipants.select(ChatParticipants.chatId)
+            .where { ChatParticipants.userId eq userId1 }
+            .mapTo(hashSetOf()) { it[ChatParticipants.chatId] }
+        if (first.isEmpty()) return@serverTransaction false
+        ChatParticipants.select(ChatParticipants.chatId)
+            .where {
+                (ChatParticipants.userId eq userId2) and
+                    (ChatParticipants.chatId inList first)
+            }
+            .limit(1)
+            .any()
+    }
 
 
 private fun ConversationQueryRepository.latestMessageTimeInTx(chatId: String, blocked: Set<String>): Long {

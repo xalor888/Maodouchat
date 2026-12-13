@@ -146,6 +146,10 @@ internal fun AccountLifecycleService.tearDownEmptyChat(chatId: String): List<Str
     }
     GroupPkRounds.deleteWhere { GroupPkRounds.chatId eq chatId }
     BotCommandLogs.deleteWhere { BotCommandLogs.chatId eq chatId }
+    // FK: group_invitations.chat_id -> chats.id。这里必须与
+    // ConversationStateDeletion.deleteConversation() 保持同一清理集合：漏掉它时
+    // 「群主注销 + 群里有待处理邀请」会让 DELETE FROM chats 撞外键，整个注销回滚。
+    GroupInvitations.deleteWhere { GroupInvitations.chatId eq chatId }
     // FK: direct_chat_pairs / secret_chat_pairs -> chats.id
     DirectChatPairs.deleteWhere { DirectChatPairs.chatId eq chatId }
     SecretChatPairs.deleteWhere { SecretChatPairs.chatId eq chatId }

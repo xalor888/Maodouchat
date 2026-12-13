@@ -5,6 +5,7 @@ import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.StarMessages
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.StarredMessageReference
@@ -18,42 +19,41 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** Per-user message controls backed only by immutable v2 transport metadata. */
 class StarMessageRepository {
 
-    fun toggleStar(
+    suspend fun toggleStar(
         userId: String,
         messageId: String,
         requireBotDeliverable: Boolean = false,
     ): Boolean? = try {
-        transaction {
+        serverTransaction {
             if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(userId, System.currentTimeMillis())) {
-                return@transaction null
+                return@serverTransaction null
             }
             val message = MessagingV2Messages.selectAll()
                 .where { MessagingV2Messages.id eq messageId }
                 .forUpdate()
                 .firstOrNull()
-                ?: return@transaction null
+                ?: return@serverTransaction null
             val chatId = message[MessagingV2Messages.conversationId]
             val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-                ?: return@transaction null
+                ?: return@serverTransaction null
             val isMember = ChatParticipants.selectAll().where {
                 (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq userId)
             }.firstOrNull() != null
-            if (!isMember || chat[Chats.chatType] == ChatType.SECRET) return@transaction null
+            if (!isMember || chat[Chats.chatType] == ChatType.SECRET) return@serverTransaction null
 
             val existing = StarMessages.selectAll().where {
                 (StarMessages.userId eq userId) and (StarMessages.messageId eq messageId)
             }.forUpdate().firstOrNull()
             if (message[MessagingV2Messages.recordClass] != MessagingV2RecordClass.MESSAGE) {
-                if (existing == null) return@transaction null
+                if (existing == null) return@serverTransaction null
                 StarMessages.deleteWhere {
                     (StarMessages.userId eq userId) and (StarMessages.messageId eq messageId)
                 }
-                return@transaction false
+                return@serverTransaction false
             }
             if (existing != null) {
                 StarMessages.deleteWhere {
@@ -71,7 +71,7 @@ class StarMessageRepository {
         }
     } catch (error: Exception) {
         if (!isUniqueViolation(error)) throw error
-        transaction {
+        serverTransaction {
             StarMessages.selectAll().where {
                 (StarMessages.userId eq userId) and (StarMessages.messageId eq messageId)
             }.firstOrNull() != null
@@ -79,13 +79,13 @@ class StarMessageRepository {
     }
 
     /** Returns identifiers only. Decrypted bodies remain in each authorized device's Room database. */
-    fun getStarredMessages(userId: String, chatId: String? = null): List<StarredMessageReference> = transaction {
+    suspend fun getStarredMessages(userId: String, chatId: String? = null): List<StarredMessageReference> = serverTransaction {
         val starredRows = StarMessages.selectAll()
             .where { StarMessages.userId eq userId }
             .orderBy(StarMessages.starredAt to SortOrder.DESC)
             .limit(MAX_STARRED_RETURN)
             .map { it[StarMessages.messageId] to it[StarMessages.starredAt] }
-        if (starredRows.isEmpty()) return@transaction emptyList()
+        if (starredRows.isEmpty()) return@serverTransaction emptyList()
 
         val blockedByMe = BlockedUsers.selectAll()
             .where { BlockedUsers.blockerId eq userId }
@@ -97,7 +97,7 @@ class StarMessageRepository {
         val secretChatIds = Chats.select(Chats.id)
             .where { Chats.chatType eq ChatType.SECRET }
             .mapTo(linkedSetOf()) { it[Chats.id] }
-        if (chatId != null && chatId in secretChatIds) return@transaction emptyList()
+        if (chatId != null && chatId in secretChatIds) return@serverTransaction emptyList()
 
         val ids = starredRows.map { it.first }
         var condition = (MessagingV2Messages.id inList ids) and
