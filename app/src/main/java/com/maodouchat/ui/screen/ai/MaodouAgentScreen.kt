@@ -71,7 +71,7 @@ fun MaodouAgentScreen(onBack: () -> Unit) {
                 ) {
                     itemsIndexed(visibleMessages, key = { index, message -> agentMessageKey(index, message) }) { _, message ->
                         if (message.role == "tool") {
-                            AgentToolStatusCard(message)
+                            AgentToolCallRow(message)
                         } else {
                             AgentMessageRow(message)
                         }

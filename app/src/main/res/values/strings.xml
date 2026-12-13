@@ -1851,8 +1851,11 @@
     <string name="ai_session_started">已开启新会话</string>
     <string name="ai_copied">已复制到剪贴板</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
-    <string name="ai_tool_running">工具执行：%1$s（%2$s）</string>
     <string name="ai_tool_internal">内部指令</string>
+    <string name="ai_tool_status_success">已完成</string>
+    <string name="ai_tool_status_failure">失败</string>
+    <string name="ai_tool_status_rejected">已拒绝</string>
+    <string name="ai_tool_retry_hint">可以让我换个方式重试</string>
     <string name="ai_welcome_title">毛豆智能助理</string>
     <string name="ai_welcome_desc">端侧驱动的私人 AI 助手。支持聊天消息摘要、智能回复改写、本地文件检索以及多模态图片识别，数据绝不出境。</string>
     <string name="ai_welcome_suggestion_summary">总结今天所有未读群消息</string>

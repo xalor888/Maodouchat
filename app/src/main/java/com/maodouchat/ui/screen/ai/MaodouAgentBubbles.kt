@@ -69,31 +69,6 @@ internal fun AgentAssistantAvatar() {
 }
 
 @Composable
-internal fun AgentToolStatusCard(message: AgentChatMessage) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Surface(
-            shape = RoundedCornerShape(MaodouDesign.Radius.control),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.ai_tool_running,
-                    message.toolName ?: stringResource(R.string.ai_tool_internal),
-                    message.content.take(80)
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = LocalChatPalette.current.textSecondary,
-                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.xs)
-            )
-        }
-    }
-}
-
-@Composable
 internal fun AgentMessageRow(message: AgentChatMessage) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
