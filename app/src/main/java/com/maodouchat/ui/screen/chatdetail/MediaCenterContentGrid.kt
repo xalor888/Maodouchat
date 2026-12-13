@@ -29,8 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
@@ -66,7 +66,7 @@ internal fun MediaGrid(
         }
     }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(112.dp),
+        columns = GridCells.Fixed(MEDIA_GRID_COLUMNS),
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense),
         modifier = Modifier.fillMaxSize().padding(MaodouDesign.Spacing.dense)
@@ -79,6 +79,7 @@ internal fun MediaGrid(
             Box(
                 modifier = Modifier
                     .aspectRatio(1f)
+                    .testTag(MEDIA_GRID_ITEM_TAG)
                     .clip(MaodouDesign.DesignShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .combinedClickable(
@@ -137,3 +138,15 @@ internal fun openLocalContent(context: Context, rawUri: String, mimeType: String
     }.isSuccess
     if (!opened) Toast.makeText(context, R.string.chat_open_file_failed, Toast.LENGTH_SHORT).show()
 }
+
+/**
+ * 窄屏固定 3 列：TG 的媒体网格列数由 `SharedConfig.mediaColumnsCount` 决定，
+ * 默认 3（`messenger/SharedConfig.java:349`、`:666`），写入
+ * `SharedMediaLayout.mediaColumnsCount[]`（`ui/Components/SharedMediaLayout.java:808`、`:1733`）
+ * 后再 `setSpanCount`（`:7191`、`:7474`）。旧实现的 `GridCells.Adaptive(112dp)` 在 411dp
+ * 屏上也是 3 列，但会在平板/折叠屏上悄悄变成 4–6 列，与 TG 默认不一致。
+ */
+internal const val MEDIA_GRID_COLUMNS = 3
+
+/** 网格单元 testTag：几何守卫按它量列宽，和生产代码无耦合。 */
+internal const val MEDIA_GRID_ITEM_TAG = "mediaGridItem"

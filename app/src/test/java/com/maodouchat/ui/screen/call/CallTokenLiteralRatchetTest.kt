@@ -30,7 +30,9 @@ class CallTokenLiteralRatchetTest {
 
     private val numericDp = Regex("""\b\d+(?:\.\d+)?\.dp\b""")
 
-    private val frozenNumericDpCount = 8
+    // 2026-12-08 第 17 轮：通话页头像 112dp、控制键间距 56dp、标题间距 18dp
+    // 分别迁到 Size.callPeerAvatar / Spacing.sectionGap / Spacing.lg，8 → 5。
+    private val frozenNumericDpCount = 5
 
     @Test
     fun `call screen numeric dp literals can only shrink`() {

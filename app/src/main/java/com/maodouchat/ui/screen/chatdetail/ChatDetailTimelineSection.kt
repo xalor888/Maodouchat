@@ -82,6 +82,82 @@ internal fun BoxScope.ChatDetailTimelineSection(
     onOpenProfile: ((String) -> Unit)?,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val contactCardTapHint = stringResource(R.string.chat_contact_card_tap_hint)
+    // 1.47：群聊回复自动 @ 发送者。原来写在 item 内部，需要读 state.inputText，
+    // 于是整条时间线都持有了输入文本；提到这里后行内不再依赖输入态。
+    // 注意：回调被 remember 到行里，所以这里必须读**实时值**（下面的 rememberUpdatedState），
+    // 否则会永久捕获首帧的 state（草稿/群标记都过期）。
+    val latestState = androidx.compose.runtime.rememberUpdatedState(state)
+    val latestResolveSenderName = androidx.compose.runtime.rememberUpdatedState(resolveSenderName)
+    val latestOnOpenProfile = androidx.compose.runtime.rememberUpdatedState(onOpenProfile)
+    val mentionSenderOnReply: (Message) -> Unit = { message ->
+        targets.replyTarget = message
+        val liveState = latestState.value
+        if (liveState.chatIsGroup && message.senderId != liveState.currentUserId) {
+            val senderName = latestResolveSenderName.value(message, false)
+            if (!senderName.isNullOrBlank()) {
+                val mentionToken = "@$senderName"
+                val currentText = liveState.inputText
+                if (!currentText.contains(mentionToken)) {
+                    val base = currentText.trimEnd()
+                    viewModel.onInputChange(if (base.isEmpty()) "$mentionToken " else "$base $mentionToken ")
+                }
+            }
+        }
+    }
+    // 行回调只收一次：现场新建的 lambda 每次重组都是新实例，会让行无法跳过。
+    // `remember` 的 key 只放真正会变的东西；回调内部读到的状态在点击时才取值。
+    val rowCallbacks = androidx.compose.runtime.remember(
+        viewModel,
+        targets,
+        messageActions,
+        drafts,
+        media,
+        bubbleBounds,
+        aiSafety,
+        onOpenProfile,
+        chatClipboardTranscriptLabel,
+    ) {
+        ChatDetailTimelineCallbacks(
+            jumpToMessage = viewModel::jumpToMessage,
+            onBubblePlaced = { id, bounds -> bubbleBounds[id] = bounds },
+            onBubbleRemoved = { id -> bubbleBounds.remove(id) },
+            onShowFullscreenImage = { media.fullScreenImage = it },
+            onShowFullscreenVideo = { media.fullScreenVideo = it },
+            onCopyTranscript = { transcript ->
+                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardTranscriptLabel, transcript))
+                Toast.makeText(context, context.getString(R.string.chat_transcript_copied), Toast.LENGTH_SHORT).show()
+            },
+            onReplyWithMention = { msg -> mentionSenderOnReply(msg) },
+            onDismissSafetyForMessage = { id -> aiSafety.dismissSafetyForMessage(context, id) },
+            onToggleSelection = { ids -> drafts.selectedMessageIds = ids },
+            onRetryMessage = { msg -> messageActions.messageToRetry = msg },
+            onMessageActions = { msg -> messageActions.messageToActions = msg },
+            onOpenProfile = { userId ->
+                val openProfile = latestOnOpenProfile.value
+                if (openProfile != null) {
+                    openProfile(userId)
+                } else {
+                    Toast.makeText(context, contactCardTapHint, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onShowReadReceipts = { msg -> messageActions.messageForReadReceipts = msg },
+            onRequestOpenFile = viewModel::requestOpenFile,
+            onPauseFileTransfer = viewModel::pauseFileTransfer,
+            onResumeFileTransfer = viewModel::resumeFileTransfer,
+            onCancelFileTransfer = viewModel::cancelFileTransfer,
+            onRequestMediaAttachment = viewModel::requestMediaAttachment,
+            onRequestVoiceTranscript = viewModel::requestVoiceTranscription,
+            onSetMessageReaction = viewModel::setMessageReaction,
+            onVotePoll = viewModel::votePoll,
+            onRevealSpoilerMedia = viewModel::revealSpoilerMedia,
+            onMarkViewOnceOpened = viewModel::markViewOnceOpened,
+            onSendBotCallback = viewModel::sendBotCallback,
+            onLoadReadReceipts = viewModel::loadReadReceipts,
+            resolveSenderName = { msg, isOwn -> latestResolveSenderName.value(msg, isOwn) },
+        )
+    }
     // 双栏右栏可能窄于窗口：气泡最大宽取「父宽」而不是窗口宽（TG ChatMessageCell.java:7401）。
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalChatBubbleParentWidth provides maxWidth) {
@@ -103,38 +179,20 @@ internal fun BoxScope.ChatDetailTimelineSection(
         ChatDetailTimelineItem(
             index = index,
             item = item,
-            state = state,
-            listState = listState,
-            motion = motion,
-            allItems = reversedChatItems,
-            selectedMessageIds = drafts.selectedMessageIds,
-            messageSelectionMode = messageSelectionMode,
-            animatingMessageId = particles.animatingMessageId,
-            searchResults = searchResults,
-            searchIndex = search.searchIndex,
-            showSearchBar = search.showSearchBar,
-            localSafetyEnabled = aiSafety.localSafetyEnabled,
-            navigationHighlightMessageId = targets.navigationHighlightMessageId,
-            dismissedSafetyMessageIds = aiSafety.dismissedSafetyMessageIds,
-            messagesById = messagesById,
-            resolveSenderName = { msg, isOwn -> resolveSenderName(msg, isOwn) },
-            viewModel = viewModel,
-            onBubblePlaced = { id, bounds -> bubbleBounds[id] = bounds },
-            onBubbleRemoved = { id -> bubbleBounds.remove(id) },
-            onShowFullscreenImage = { media.fullScreenImage = it },
-            onShowFullscreenVideo = { media.fullScreenVideo = it },
-            onCopyTranscript = { transcript ->
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardTranscriptLabel, transcript))
-                Toast.makeText(context, context.getString(R.string.chat_transcript_copied), Toast.LENGTH_SHORT).show()
-            },
-            onReplyTo = { msg -> targets.replyTarget = msg },
-            onDismissSafetyForMessage = { id -> aiSafety.dismissSafetyForMessage(context, id) },
-            onToggleSelection = { drafts.selectedMessageIds = it },
-            onRetryMessage = { msg -> messageActions.messageToRetry = msg },
-            onMessageActions = { msg -> messageActions.messageToActions = msg },
-            onOpenProfile = { userId -> onOpenProfile?.invoke(userId) },
-            onShowReadReceipts = { msg -> messageActions.messageForReadReceipts = msg },
+            inputs = ChatDetailTimelineRowInputs.from(
+                state = state,
+                messageSelectionMode = messageSelectionMode,
+                animatingMessageId = particles.animatingMessageId,
+                searchHitMessageId = searchResults.getOrNull(search.searchIndex)?.id,
+                navigationHighlightMessageId = targets.navigationHighlightMessageId,
+                localSafetyEnabled = aiSafety.localSafetyEnabled,
+                dismissedSafetyMessageIds = aiSafety.dismissedSafetyMessageIds,
+                messagesById = messagesById,
+                allItems = reversedChatItems,
+                motion = motion,
+            ),
+            selection = drafts.selection,
+            callbacks = rowCallbacks,
         )
     }
     if (state.isLoadingOlderMessages) {
