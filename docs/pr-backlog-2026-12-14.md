@@ -36,9 +36,28 @@ $ curl -s -o /dev/null -w '%{http_code}\n' https://repo.maven.apache.org/maven2/
 200
 ```
 
-**没有改 CI、没有改仓库源、没有开修 CI 的 PR。** attempt 2 直接绿了，说明是 Maven Central
-对共享 runner 出口 IP 的短时限流，重跑即恢复。真要防复发，那是「给 Gradle 加仓库重试/镜像」
-的独立议题，与这次 429 不是同一件事，不应混进这轮。
+**没有改 CI、没有改仓库源、没有开修 CI 的 PR。** attempt 2 直接绿了，说明失败是 Maven Central
+对共享 runner 出口 IP 的限流，重跑即恢复。
+
+### 补记：同一天又复现了两次（这条改变了判断）
+
+写这份文档时新开的 PR #2491，**首跑 Server job 又在同一步撞了同一个 429**（run `49140265552`，
+`Compile and test server` 13s 失败）：
+
+```
+> Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.5.0/kotlin-gradle-plugins-bom-2.5.0.pom'.
+  > Received status code 429 from server: Too Many Requests
+BUILD FAILED in 13s
+```
+
+`gh run rerun --failed` 后 attempt 2 四门全绿（Server 23m09s）。加上 main 那次，**24 小时内
+同一依赖、同一仓库、同一 job 已复现 2 次（都是 rerun 即好）**。
+
+所以更准确的说法是：**不是「偶发一次」，而是「可重复触发、重跑可恢复」的外部限流**。
+它不阻塞合并（rerun 就绿），但会稳定吃掉一轮 CI 时间。真要治，是「给 Gradle 的
+`pluginManagement` / `dependencyResolutionManagement` 加仓库重试与镜像」的独立改动，
+需要同时覆盖根构建与 `server/` 这个独立构建；与本次「清点 PR」不是同一件事，
+**没有塞进这个 PR**。
 
 ## 1. 第 2 步：58 个 open PR 的合并计划
 
@@ -167,5 +186,5 @@ $ git grep -n -i -E "9e5dcff0|ralph|自动化|无人值守|进度推进" -- . ':
 
 ## 4. 本轮做了什么、没做什么
 
-- 做了：核实 main attempt 2 全绿；清点 58 个 open PR；用真实 `git merge` 模拟得出前 29 个的干净顺序与第 30 个的冲突点；核对 #2471–#2481 的祖先关系；检索并修正 3 处过期表述。
+- 做了：核实 main attempt 2 全绿；清点 58 个 open PR；用真实 `git merge` 模拟得出前 29 个的干净顺序与第 30 个的冲突点；核对 #2471–#2481 的祖先关系；检索并修正 3 处过期表述；把 PR #2491 自身首跑的 429 复现补记为「可重复触发、重跑可恢复」。
 - 没做：**没有合并任何 PR**、**没有碰 Orca automation**、**没有起循环/worker**、**没有改 CI 仓库源**、**没有动 `app/lint-baseline.xml` 与 `ClientArchitectureTest.frozenHotspotLineCaps`**。
