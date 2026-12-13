@@ -287,10 +287,17 @@ class LocalAiProtocolCodecTest {
         assertEquals("list_chats", encoded.getJSONObject(2).getString("name"))
         val unnamed = LocalAiProtocolCodec.chatCompletionsBody(
             provider,
-            listOf(AgentChatMessage(role = "tool", content = "res", toolCallId = "c9")),
+            listOf(
+                AgentChatMessage(
+                    role = "assistant",
+                    content = "",
+                    toolCalls = listOf(AgentToolCall("c9", "list_chats", "{}"))
+                ),
+                AgentChatMessage(role = "tool", content = "res", toolCallId = "c9")
+            ),
             null, stream = false
         )
-        assertFalse(unnamed.getJSONArray("messages").getJSONObject(0).has("name"))
+        assertFalse(unnamed.getJSONArray("messages").getJSONObject(1).has("name"))
     }
 
     @Test
