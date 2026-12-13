@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.AgentChatMessage
+import com.maodouchat.navigation.AppLinkOpener
+import com.maodouchat.ui.component.MarkdownMessageContent
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -124,12 +126,21 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
             modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
         ) {
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
-                Text(
-                    text = message.content,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 22.sp
-                )
+                if (mine) {
+                    Text(
+                        text = message.content,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        lineHeight = 22.sp
+                    )
+                } else {
+                    MarkdownMessageContent(
+                        text = message.content,
+                        isOwnMessage = false,
+                        horizontalCodeScroll = true,
+                        onLinkClick = { url -> AppLinkOpener.openUserFacingUrl(context, url) }
+                    )
+                }
 
                 if (!mine && message.content.isNotBlank()) {
                     Spacer(Modifier.height(MaodouDesign.Spacing.tight))
