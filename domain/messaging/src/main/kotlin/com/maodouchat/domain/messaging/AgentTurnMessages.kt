@@ -22,8 +22,14 @@ object AgentTurnMessages {
             role = "system",
             content = agentSystemPrompt(now, styleHint)
         )
-        working += history.takeLast(provider.clampedHistoryLimit())
+        // 先按条数粗筛（保留原有 historyMessageLimit 语义），再按 token 预算按「轮」裁剪：
+        // 长会话里单条工具结果就能撑爆上下文，只按条数截断会直接撞 400。
+        val byCount = history.takeLast(provider.clampedHistoryLimit())
             .filter { it.role != "system" }
+        val window = AgentSessionHistory
+            .trim(byCount, AgentSessionHistory.budgetFor(provider))
+            .messages
+        working += window
         working += AgentChatMessage(role = "user", content = userText.take(4_000))
         return working
     }
