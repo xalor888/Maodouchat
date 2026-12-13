@@ -11,6 +11,7 @@ import com.maodouchat.server.plugins.configureSockets
 import com.maodouchat.server.plugins.configureStatusPages
 import com.maodouchat.server.plugins.configurePollRouting
 import com.maodouchat.server.plugins.configureAdminEnhanceRouting
+import com.maodouchat.server.plugins.configureAiMcpRouting
 import com.maodouchat.server.plugins.configureSecretSurfaceRouting
 import com.maodouchat.server.plugins.configureMessagingV2Routing
 import com.maodouchat.server.plugins.startRateLimitStatsSampler
@@ -177,6 +178,8 @@ fun main() {
             userRepo = userRepo,
             messagingV2Repository = messagingV2Repository
         )
+        // AI 化：内置工具按 MCP 规范暴露在 /v1/mcp（access token 鉴权，只读工具）。
+        configureAiMcpRouting(userRepo = userRepo, postRepo = postRepo)
         // 8.31 运维修复：限流采样器注册优雅关闭（退出瞬间不再执行 DB 写）；
         // Hikari 连接池在 start 返回后显式关闭。
         environment.monitor.subscribe(io.ktor.server.application.ApplicationStopped) {
