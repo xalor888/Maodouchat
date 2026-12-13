@@ -9,6 +9,7 @@ import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.local.entity.toDomain
 import com.maodouchat.domain.messaging.AiContextMessage
 import com.maodouchat.util.RuntimeFlags
+import com.maodouchat.ai.agent.AgentReadableScopes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -38,6 +39,10 @@ object AiEmotionReply {
         database: AppDatabase,
         chatId: String
     ): Result<String> {
+        // 密聊 / 未解锁 PIN 会话不读正文、不做情绪检测，直接失败（调用方回退为空）。
+        if (AgentReadableScopes.forDatabase(database).blocksChat(chatId)) {
+            return Result.failure(IllegalStateException("chat is not readable by AI"))
+        }
         val messages = withContext(Dispatchers.IO) {
             // 9.231：按会话查询——此前「全库最新 200 条后 filter chatId」在活跃大库下
             // 目标会话不在最新窗口时取不到上下文，情绪检测与回复生成失真（同 8.48 分类器修复）

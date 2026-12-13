@@ -8,8 +8,8 @@ import com.maodouchat.domain.messaging.AgentReadPreviewPolicy
 // Agent 工具执行簇：通知中心只读查询。从 AgentTaskReadTools 按读子簇拆出，函数体逐字一致。
 internal object AgentTaskNotificationReads {
     internal suspend fun listNotifications(ports: AgentToolPorts, limit: Int): String {
-        val blocked = AgentMessagingReadGates.blockedChatIds(ports)
-        val secretPeers = AgentMessagingReadGates.secretPeerIds(ports)
+        val scope = AgentReadableScopes.forUser(ports)
+        if (scope.degraded) return AgentReadEmptyPolicy.noNotifications()
         val items = ports.notificationCenter.items.value
             .filter { item ->
                 AgentNotificationFilterPolicy.isVisible(
@@ -17,8 +17,8 @@ internal object AgentTaskNotificationReads {
                     callerId = item.extra["callerId"].orEmpty(),
                     mergeKey = item.mergeKey,
                     deeplink = item.deeplink,
-                    blockedChatIds = blocked,
-                    secretPeerIds = secretPeers,
+                    blockedChatIds = scope.blockedChatIds(),
+                    secretPeerIds = scope.secretPeerIds,
                 )
             }
             .take(AgentNotificationFilterPolicy.notificationsLimit(limit))

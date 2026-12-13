@@ -7,6 +7,7 @@ import com.maodouchat.domain.messaging.LocalStats
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.local.entity.toDomain
 import com.maodouchat.data.repository.AiProfileRepository
+import com.maodouchat.ai.agent.AgentReadableScopes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -23,6 +24,9 @@ internal object AiProfileBuild {
         database: AppDatabase,
         chatId: String
     ): ConversationProfile {
+        if (isOutOfScope(database, chatId)) {
+            return ConversationProfile(chatId = chatId, local = LocalStats())
+        }
         val stats = withContext(Dispatchers.IO) {
             // 9.231：按会话查询——此前「全库最新 800 条后 filter chatId」在活跃大库下
             // 目标会话不在最新窗口时统计失真（同 8.48 分类器修复）
@@ -51,6 +55,9 @@ internal object AiProfileBuild {
         }
         return profile
     }
+
+    internal suspend fun isOutOfScope(database: AppDatabase, chatId: String): Boolean =
+        AgentReadableScopes.forDatabase(database).blocksChat(chatId)
 
     private val json = Json { ignoreUnknownKeys = true }
 }

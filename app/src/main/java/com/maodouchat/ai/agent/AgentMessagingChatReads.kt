@@ -7,25 +7,19 @@ import com.maodouchat.domain.messaging.AgentMessageLinePolicy
 import com.maodouchat.domain.messaging.AgentReadEmptyLinePolicy
 import com.maodouchat.domain.messaging.AgentReadGatePolicy
 import com.maodouchat.domain.messaging.AgentReadPreviewPolicy
-import com.maodouchat.domain.messaging.AgentSecretGatePolicy
 import com.maodouchat.domain.messaging.AgentToolPolicy
-import com.maodouchat.security.ChatLockSession
 
 // 会话只读查询：列表、详情、历史（门闩复用 AgentMessagingReadGates）。
 internal object AgentMessagingChatReads {
         internal suspend fun listChats(ports: AgentToolPorts, query: String?): String {
-            val all = ports.database.chatDao().getAllChatsDirect()
+            val snapshot = AgentReadableScopes.snapshot(ports.database)
+            val all = snapshot.chats
+            val secret = snapshot.scope.secretChatIds
+            val locked = snapshot.scope.lockedChatIds
             val q = AgentChatListPolicy.normalizeQuery(query)
-            val locked = ports.database.chatLockDao().listLockedChatIds().toHashSet()
-            val secret = ports.database.chatDao().listSecretChatIds().toHashSet()
             val lines = all.asSequence()
                 .filter { chat ->
-                    if (!AgentSecretGatePolicy.includeInChatList(
-                            isSecret = chat.id in secret,
-                            isLocked = chat.id in locked,
-                            unlocked = ChatLockSession.isUnlocked(chat.id)
-                        )
-                    ) return@filter false
+                    if (!snapshot.scope.allowsChat(chat.id)) return@filter false
                     AgentChatListPolicy.matchesQuery(chat.groupName, chat.lastMessage, q)
                 }
                 .take(AgentToolPolicy.MAX_LIST_CHATS)

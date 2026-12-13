@@ -9,6 +9,8 @@ object AgentReadGatePolicy {
 
     fun secretChatError(): String = "Error: secret chats cannot be accessed by AI"
 
+    fun readScopeUnavailableError(): String = "Error: chat read scope unavailable"
+
     fun chatNotFoundError(): String = "Error: chat not found"
 
     fun blankQueryError(): String = "Error: query required"

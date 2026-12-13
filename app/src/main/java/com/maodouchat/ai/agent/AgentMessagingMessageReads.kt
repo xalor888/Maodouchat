@@ -5,11 +5,9 @@ import com.maodouchat.domain.messaging.AgentMessageLinePolicy
 import com.maodouchat.domain.messaging.AgentPinnedLinePolicy
 import com.maodouchat.domain.messaging.AgentReadEmptyLinePolicy
 import com.maodouchat.domain.messaging.AgentReadGatePolicy
-import com.maodouchat.domain.messaging.AgentSecretGatePolicy
 import com.maodouchat.domain.messaging.AgentToolHostPolicy
 import com.maodouchat.domain.messaging.AiPromptSafetyPolicy
 import com.maodouchat.network.ApiService
-import com.maodouchat.security.ChatLockSession
 
 // 消息只读查询：搜索、星标、置顶。
 internal object AgentMessagingMessageReads {
@@ -19,16 +17,9 @@ internal object AgentMessagingMessageReads {
             val hits = MessageSearchRepository(ports.database)
                 .search(q, AgentMessageLinePolicy.searchLimit(limit))
             if (hits.isEmpty()) return AgentReadEmptyLinePolicy.NO_MATCHES
-            val locked = ports.database.chatLockDao().listLockedChatIds().toHashSet()
-            val secret = ports.database.chatDao().listSecretChatIds().toHashSet()
+            val scope = AgentReadableScopes.forUser(ports)
             return hits
-                .filter { hit ->
-                    AgentSecretGatePolicy.includeInChatList(
-                        isSecret = hit.chatId in secret,
-                        isLocked = hit.chatId in locked,
-                        unlocked = ChatLockSession.isUnlocked(hit.chatId)
-                    )
-                }
+                .filter { hit -> scope.allowsChat(hit.chatId) }
                 .joinToString("\n") { hit ->
                     AgentMessageLinePolicy.searchHitLine(hit.chatId, hit.messageId, hit.searchableText)
                 }
@@ -38,16 +29,9 @@ internal object AgentMessagingMessageReads {
         internal suspend fun listStarred(ports: AgentToolPorts, limit: Int): String {
             val rows = ports.database.messageDao().getStarredMessages(AgentMessageLinePolicy.starredLimit(limit))
             if (rows.isEmpty()) return AgentReadEmptyLinePolicy.NO_STARRED_MESSAGES
-            val locked = ports.database.chatLockDao().listLockedChatIds().toHashSet()
-            val secret = ports.database.chatDao().listSecretChatIds().toHashSet()
+            val scope = AgentReadableScopes.forUser(ports)
             return rows
-                .filter { msg ->
-                    AgentSecretGatePolicy.includeInChatList(
-                        isSecret = msg.chatId in secret,
-                        isLocked = msg.chatId in locked,
-                        unlocked = ChatLockSession.isUnlocked(msg.chatId)
-                    )
-                }
+                .filter { msg -> scope.allowsChat(msg.chatId) }
                 .joinToString("\n") { msg ->
                     AgentMessageLinePolicy.starredLine(msg.chatId, msg.id, msg.content)
                 }
