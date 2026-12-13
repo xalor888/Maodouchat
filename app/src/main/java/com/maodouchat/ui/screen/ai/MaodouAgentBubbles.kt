@@ -48,6 +48,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.navigation.AppLinkOpener
 import com.maodouchat.ui.component.MarkdownMessageContent
@@ -238,6 +239,11 @@ private fun AgentStreamingBubbleText(
         color = bodyColor,
         lineHeight = 22.sp
     )
+}
+
+@Composable
+internal fun AgentStreamingBubbleLive() {
+    AgentStreamingBubble(MaodouAgentService.streamingText)
 }
 
 @Composable

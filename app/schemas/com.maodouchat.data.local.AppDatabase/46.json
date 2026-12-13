@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 46,
-    "identityHash": "812fd1318bb82794bed19212d89a8848",
+    "identityHash": "36d0884e7a4467239274837e6761b228",
     "entities": [
       {
         "tableName": "users",
@@ -2694,11 +2694,100 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_pending_approvals_ownerUserId_expiresAt` ON `${TABLE_NAME}` (`ownerUserId`, `expiresAt`)"
           }
         ]
+      },
+      {
+        "tableName": "agent_tool_receipts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUserId` TEXT NOT NULL, `turnKey` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `callId` TEXT NOT NULL, `toolName` TEXT NOT NULL, `argumentsJson` TEXT NOT NULL, `result` TEXT NOT NULL, `state` TEXT NOT NULL, `executedAt` INTEGER NOT NULL, PRIMARY KEY(`ownerUserId`, `turnKey`, `fingerprint`))",
+        "fields": [
+          {
+            "fieldPath": "ownerUserId",
+            "columnName": "ownerUserId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "turnKey",
+            "columnName": "turnKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fingerprint",
+            "columnName": "fingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "callId",
+            "columnName": "callId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "toolName",
+            "columnName": "toolName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "argumentsJson",
+            "columnName": "argumentsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "result",
+            "columnName": "result",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "executedAt",
+            "columnName": "executedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ownerUserId",
+            "turnKey",
+            "fingerprint"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_agent_tool_receipts_ownerUserId",
+            "unique": false,
+            "columnNames": [
+              "ownerUserId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_receipts_ownerUserId` ON `${TABLE_NAME}` (`ownerUserId`)"
+          },
+          {
+            "name": "index_agent_tool_receipts_ownerUserId_turnKey",
+            "unique": false,
+            "columnNames": [
+              "ownerUserId",
+              "turnKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_agent_tool_receipts_ownerUserId_turnKey` ON `${TABLE_NAME}` (`ownerUserId`, `turnKey`)"
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '812fd1318bb82794bed19212d89a8848')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '36d0884e7a4467239274837e6761b228')"
     ]
   }
 }
