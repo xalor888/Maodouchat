@@ -13,11 +13,18 @@ object LocalAiResponsesEncode {
         tools: List<Map<String, Any?>>?,
         stream: Boolean
     ): JSONObject {
+        // Responses 的 `input` 只接受 user/assistant/function_call/function_call_output；
+        // system 必须走顶层 `instructions`，混进 input 会被上游拒绝。
+        val instructions = messages
+            .filter { it.role == "system" }
+            .joinToString("\n") { it.content }
+            .trim()
         val body = JSONObject()
             .put("model", provider.model)
             .put("stream", stream && tools.isNullOrEmpty())
             .put("input", encodeResponsesInput(messages))
             .put("max_output_tokens", provider.clampedMaxTokens())
+        if (instructions.isNotBlank()) body.put("instructions", instructions)
         provider.temperature?.let { body.put("temperature", it.coerceIn(0.0, 2.0)) }
         provider.topP?.let { body.put("top_p", it.coerceIn(0.0, 1.0)) }
         if (!tools.isNullOrEmpty()) {
@@ -30,7 +37,7 @@ object LocalAiResponsesEncode {
 
     private fun encodeResponsesInput(messages: List<AgentChatMessage>): JSONArray {
         val array = JSONArray()
-        messages.forEach { m ->
+        messages.filter { it.role != "system" }.forEach { m ->
             when (m.role) {
                 "tool" -> array.put(
                     JSONObject()
