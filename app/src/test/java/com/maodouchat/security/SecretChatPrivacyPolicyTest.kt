@@ -237,7 +237,8 @@ class SecretChatPrivacyPolicyTest {
                 PrivacyAction.EXPORT,
                 PrivacyAction.AI,
                 PrivacyAction.SCREENSHOT,
-                PrivacyAction.NOTIFICATION_PREVIEW
+                PrivacyAction.NOTIFICATION_PREVIEW,
+                PrivacyAction.PLAY_RECEIPT
             ),
             PrivacyAction.values().toList()
         )

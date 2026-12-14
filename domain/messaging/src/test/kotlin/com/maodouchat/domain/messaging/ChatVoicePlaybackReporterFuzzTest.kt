@@ -53,6 +53,7 @@ class ChatVoicePlaybackReporterFuzzTest {
                 chatId = { chatId },
                 playingMessageIds = playingIds,
                 sessionMayContinue = { sessionActive },
+                privacyCapabilities = { ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false) },
                 enqueuePlayReceipt = { conversationId, messageId, groupRevision ->
                     if (messageId in failIds) throw RuntimeException("boom $messageId")
                     enqueued += Triple(conversationId, messageId, groupRevision)

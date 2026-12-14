@@ -399,14 +399,14 @@ internal class ChatDetailDeps(
         scope = host.viewModelScope,
         currentUserId = { host.currentUserId },
         currentState = host._uiState::value,
-        activeChatId = { host.activeChatId },
-        chatId = { host.chatId },
+        activeChatId = { host.activeChatId }, chatId = { host.chatId },
         playingMessageIds = com.maodouchat.util.VoicePlayer.state
             .filter { it.isPlaying && it.messageId != null }
             .mapNotNull { it.messageId },
         sessionMayContinue = { ownerUserId ->
             com.maodouchat.security.BackgroundSessionGate.mayContinue(expectedUserId = ownerUserId)
         },
+        privacyCapabilities = { chatId -> com.maodouchat.security.SecretChatCapabilities.forChatOrNull(chatId) },
         enqueuePlayReceipt = { conversationId, messageId, groupRevision ->
             com.maodouchat.chatdetail.ChatDetailAccess.messagingOutbox.enqueuePlayReceipt(
                 conversationId = conversationId,
