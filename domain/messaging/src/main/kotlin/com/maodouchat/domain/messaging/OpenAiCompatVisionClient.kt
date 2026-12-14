@@ -44,8 +44,10 @@ object OpenAiCompatVisionClient {
             .addHeader("Content-Type", "application/json")
             .post(body.toString().toRequestBody(OpenAiCompatHttp.jsonMedia))
         OpenAiCompatHttp.applyAuth(requestBuilder, provider)
+        val call = OpenAiCompatHttp.clientFor(provider, httpClient).newCall(requestBuilder.build())
+        val cancelOnStop = cancelCallOnCoroutineCancellation(call)
         try {
-            OpenAiCompatHttp.clientFor(provider, httpClient).newCall(requestBuilder.build()).execute().use { response ->
+            OpenAiCompatHttp.executeCancellable(call).use { response ->
                 currentCoroutineContext().ensureActive()
                 val payload = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
@@ -58,7 +60,10 @@ object OpenAiCompatVisionClient {
         } catch (cancel: kotlinx.coroutines.CancellationException) {
             throw cancel
         } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
             LocalAiCompletion.Error(error.message ?: error.javaClass.simpleName)
+        } finally {
+            cancelOnStop.dispose()
         }
     }
 
