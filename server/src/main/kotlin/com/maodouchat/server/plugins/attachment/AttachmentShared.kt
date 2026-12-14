@@ -1,5 +1,7 @@
 package com.maodouchat.server.plugins
 
+import com.maodouchat.server.repository.EncryptedAttachmentRepository
+import com.maodouchat.server.service.BlobStore
 import java.security.MessageDigest
 
 // 两簇共用的 SHA-256 小工具（private→internal，零行为改动）。
@@ -11,3 +13,11 @@ internal fun ByteArray.sha256Hex(): String = sha256ThreadLocal.get().apply { res
     .joinToString("") { "%02x".format(it) }
 // SHA-256 十六进制校验：三处 handler 每次请求都在内联里编译一次，提到文件级复用。
 internal val sha256HexRegex = Regex("^[a-f0-9]{64}$")
+
+/**
+ * 清理未提交附件时才允许删 Blob：COMMITTED 行会让 `removeUncommitted` 返回 false，
+ * 此时必须保留密文（提交/过期竞态下 DB 仍是 COMMITTED，误删会让消息永久不可下载）。
+ */
+internal fun EncryptedAttachmentRepository.removeUncommittedAndDeleteBlob(id: String, userId: String) {
+    if (removeUncommitted(id, userId)) BlobStore.delete(id)
+}

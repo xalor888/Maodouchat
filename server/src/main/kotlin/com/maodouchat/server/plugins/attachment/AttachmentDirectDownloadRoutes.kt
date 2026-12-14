@@ -34,12 +34,6 @@ internal fun Route.configureAttachmentDirectDownloadRoutes(
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("附件不存在"))
                 return@get
             }
-            if (record.expiresAt != null && record.expiresAt <= System.currentTimeMillis()) {
-                encryptedAttachmentRepo.removeUncommitted(attachmentId, record.uploaderId)
-                BlobStore.delete(attachmentId)
-                call.respond(HttpStatusCode.Gone, ErrorResponse("附件已过期"))
-                return@get
-            }
             if (record.status != AttachmentStatus.COMMITTED.dbValue) {
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("附件尚未关联消息"))
                 return@get
@@ -63,6 +57,12 @@ internal fun Route.configureAttachmentDirectDownloadRoutes(
                     call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权下载该附件"))
                     return@get
                 }
+            }
+            // 授权/绑定全部通过后才处理上传 TTL；且只有 removeUncommitted 真正删掉未提交行时才删 Blob。
+            if (record.expiresAt != null && record.expiresAt <= System.currentTimeMillis()) {
+                encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(attachmentId, record.uploaderId)
+                call.respond(HttpStatusCode.Gone, ErrorResponse("附件已过期"))
+                return@get
             }
             val file = BlobStore.resolve(attachmentId)
             if (file == null || file.length() != record.cipherSize) {

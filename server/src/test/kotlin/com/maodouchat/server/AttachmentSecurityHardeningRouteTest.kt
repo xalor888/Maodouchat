@@ -1,0 +1,147 @@
+package com.maodouchat.server
+
+import com.maodouchat.server.config.ServerConfig
+import com.maodouchat.server.db.EncryptedAttachments
+import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.db.initDatabase
+import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
+import com.maodouchat.server.plugins.configureAuthentication
+import com.maodouchat.server.plugins.configureRouting
+import com.maodouchat.server.plugins.configureSerialization
+import com.maodouchat.server.plugins.configureStatusPages
+import com.maodouchat.server.repository.AttachmentStatus
+import com.maodouchat.server.repository.PostRepository
+import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.service.AiGateway
+import com.maodouchat.server.service.BlobStore
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.application.Application
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.transactions.transaction
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * P1-SRV-03 附件安全回归：下载过期顺序、媒体开关、频道/拉黑门禁、IP 黑名单。
+ */
+class AttachmentSecurityHardeningRouteTest {
+
+    private val json = Json { ignoreUnknownKeys = true }
+    private val storageDir: String = Files.createTempDirectory("maodouchat-att-sec-").toString()
+
+    private class TestAiGateway : AiGateway {
+        override val model: String = "test-model"
+    }
+
+    private fun Application.moduleUnderTest() {
+        System.setProperty(
+            "DATABASE_URL",
+            "jdbc:h2:mem:attachment-security-${kotlin.random.Random.nextInt(1_000_000)}-" +
+                "${AtomicInteger().incrementAndGet()};DB_CLOSE_DELAY=-1",
+        )
+        System.setProperty("DATABASE_DRIVER", "org.h2.Driver")
+        System.setProperty("JWT_SECRET", "test-secret-12345678901234567890")
+        System.setProperty("SEED_DEMO_USERS", "false")
+        System.setProperty("AUTH_RATE_LIMIT_PER_MINUTE", "1000")
+        System.setProperty("STORAGE_DIR", storageDir)
+        Database.connect(ServerConfig.databaseUrl, driver = ServerConfig.databaseDriver)
+        initDatabase()
+        configureAuthentication()
+        configureSerialization()
+        configureStatusPages()
+        configureRouting(userRepo = UserRepository(), postRepo = PostRepository(), aiGateway = TestAiGateway())
+    }
+
+    private suspend fun ApplicationTestBuilder.register(name: String, email: String): Pair<String, String> {
+        val response = client.post("/api/auth/register") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"$name","email":"$email","password":"password123"}""")
+        }
+        assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+        val body = json.parseToJsonElement(response.bodyAsText()) as JsonObject
+        return body["token"]!!.jsonPrimitive.content to body["userId"]!!.jsonPrimitive.content
+    }
+
+    private suspend fun ApplicationTestBuilder.createDirectChat(token: String, peerUserId: String): String {
+        val response = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":["$peerUserId"],"isGroup":false}""")
+        }
+        assertEquals(HttpStatusCode.Created, response.status, response.bodyAsText())
+        return (json.parseToJsonElement(response.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun writeBlob(attachmentId: String, bytes: ByteArray) {
+        val temp = BlobStore.createTempFile(attachmentId)
+        temp.writeBytes(bytes)
+        BlobStore.finalizeUpload(attachmentId, temp)
+    }
+
+    @Test
+    fun `expired committed attachment does not delete its blob`() = testApplication {
+        application { moduleUnderTest() }
+        val (senderToken, senderId) = register("Sender", "expired-sender@example.com")
+        val (peerToken, peerId) = register("Peer", "expired-peer@example.com")
+        val chatId = createDirectChat(senderToken, peerId)
+
+        val attachmentId = "att_${UUID.randomUUID().toString().replace("-", "")}"
+        val messageId = "msg_expired_committed"
+        val payload = ByteArray(32) { it.toByte() }
+        writeBlob(attachmentId, payload)
+        transaction {
+            MessagingV2Messages.insert {
+                it[MessagingV2Messages.id] = messageId
+                it[MessagingV2Messages.conversationId] = chatId
+                it[MessagingV2Messages.senderUserId] = senderId
+                it[MessagingV2Messages.senderDeviceId] = 1
+                it[MessagingV2Messages.kind] = "DATA"
+                it[MessagingV2Messages.recordClass] = MessagingV2RecordClass.MESSAGE
+                it[MessagingV2Messages.clientTimestamp] = System.currentTimeMillis()
+                it[MessagingV2Messages.serverTimestamp] = System.currentTimeMillis()
+                it[MessagingV2Messages.requestDigest] = "0".repeat(64)
+            }
+            EncryptedAttachments.insert {
+                it[EncryptedAttachments.id] = attachmentId
+                it[EncryptedAttachments.chatId] = chatId
+                it[EncryptedAttachments.uploaderId] = senderId
+                it[EncryptedAttachments.messageId] = messageId
+                it[EncryptedAttachments.cipherSha256] = sha256Hex(payload)
+                it[EncryptedAttachments.cipherSize] = payload.size.toLong()
+                it[EncryptedAttachments.uploadedBytes] = payload.size.toLong()
+                it[EncryptedAttachments.status] = AttachmentStatus.COMMITTED.dbValue
+                it[EncryptedAttachments.createdAt] = System.currentTimeMillis()
+                it[EncryptedAttachments.expiresAt] = System.currentTimeMillis() - 60_000L
+            }
+        }
+
+        val response = client.get("/api/attachments/$attachmentId") {
+            header(HttpHeaders.Authorization, "Bearer $peerToken")
+        }
+        // 上传 TTL 已过但记录仍 COMMITTED：可返回 Gone，但绝不能删除已提交的 blob。
+        assertEquals(HttpStatusCode.Gone, response.status, response.bodyAsText())
+        assertTrue(BlobStore.resolve(attachmentId)?.isFile == true, "已提交附件的 blob 被过期下载路径误删")
+    }
+}

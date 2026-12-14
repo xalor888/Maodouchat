@@ -87,8 +87,7 @@ internal fun Route.configureAttachmentUploadSessionCreateRoutes(
             session.replacedIds.forEach(BlobStore::delete)
             val refreshed = reconcileAttachmentUpload(session.record, encryptedAttachmentRepo, userId)
             if (refreshed == null) {
-                encryptedAttachmentRepo.removeUncommitted(session.record.id, userId)
-                BlobStore.delete(session.record.id)
+                encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(session.record.id, userId)
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("附件总哈希校验失败"))
                 return@post
             }
