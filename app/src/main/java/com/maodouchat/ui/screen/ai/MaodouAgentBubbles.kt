@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -195,10 +196,7 @@ internal fun AgentStreamingBubble(text: String) {
             modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
         ) {
             // 流式光标：末尾跟一个闪烁的竖条，明确「还在写」而不是「卡住了」。
-            // 改前把 alpha 拼进 AnnotatedString 的 SpanStyle：每帧（600ms 往复，60fps）都会
-            // 重建整段文本并重新排版。现在文本是纯 String，光标在 draw 阶段按 caret 矩形画，
-            // 动画值只在 draw lambda 里读——每帧只重画，不重组、不重排。
-            val cursorAlpha = rememberInfiniteTransition(label = "streamCursor").animateFloat(
+            val cursorAlpha by rememberInfiniteTransition(label = "streamCursor").animateFloat(
                 initialValue = 0.15f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -221,7 +219,7 @@ internal fun AgentStreamingBubble(text: String) {
                         val layout = textLayout ?: return@drawWithContent
                         val caret = layout.getCursorRect(text.length)
                         drawRect(
-                            color = body.copy(alpha = cursorAlpha.value),
+                            color = body.copy(alpha = cursorAlpha),
                             topLeft = caret.topLeft,
                             size = Size(MaodouDesign.Size.streamingCursorWidth.toPx(), caret.height)
                         )
@@ -232,17 +230,14 @@ internal fun AgentStreamingBubble(text: String) {
     }
 }
 
-/**
- * 流式气泡自己读文本，父级只订阅「是否在流式」。
- *
- * 改前 `MaodouAgentScreen` 直接读 `streamingText.value` 并把它当参数传进来：
- * 每个 token 都让整屏重组（LazyColumn 内容 lambda、所有可见项、key 计算）。
- * 现在读取点下沉到这一个节点，其余部分只在流式开始/结束时重组一次。
- */
+@Composable
+internal fun AgentStreamingBubble(textState: State<String>) {
+    AgentStreamingBubble(textState.value)
+}
+
 @Composable
 internal fun AgentStreamingBubbleLive() {
-    val text = MaodouAgentService.streamingText.value
-    AgentStreamingBubble(text)
+    AgentStreamingBubble(MaodouAgentService.streamingText)
 }
 
 @Composable
@@ -278,3 +273,4 @@ internal fun AgentThinkingIndicator() {
         }
     }
 }
+

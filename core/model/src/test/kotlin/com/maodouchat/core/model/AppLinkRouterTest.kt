@@ -287,6 +287,17 @@ class AppLinkRouterTest {
     }
 
     @Test
+    fun legacyCenterDeeplinkAiTasksRejectsPathologicalChatId() {
+        assertNull(AppLinkRouter.parseLegacyCenterDeeplink("maodouchat:ai_tasks:bad/chat#frag"))
+        assertNull(AppLinkRouter.parseLegacyCenterDeeplink("maodouchat:ai_tasks:"))
+        assertNull(
+            AppLinkRouter.parseNotificationExtras(
+                mapOf("open_ai_tasks_chat_id" to "bad/chat#frag"),
+            ),
+        )
+    }
+
+    @Test
     fun legacyCenterDeeplinkPostWithComment() {
         val post = AppLinkRouter.parseLegacyCenterDeeplink("maodouchat:post:p1?comment=cm2")
             as AppLinkDestination.PostDetail

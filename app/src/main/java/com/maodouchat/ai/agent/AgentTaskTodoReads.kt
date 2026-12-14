@@ -13,7 +13,14 @@ internal object AgentTaskTodoReads {
             .take(AgentTaskReadLimitPolicy.taskResultLimit(limit))
         if (tasks.isEmpty()) return AgentReadEmptyPolicy.noTasks()
         return tasks.joinToString("\n") { task ->
-            AgentTaskLinePolicy.taskLine(task.id, task.chatId, task.title, task.isCompleted, task.dueText)
+            AgentTaskLinePolicy.taskLine(
+                task.id,
+                task.chatId,
+                task.title,
+                task.isCompleted,
+                task.dueText,
+                dueResolved = task.dueAt != null,
+            )
         }
     }
 }

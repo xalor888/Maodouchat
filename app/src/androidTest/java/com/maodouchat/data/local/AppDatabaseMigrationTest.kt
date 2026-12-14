@@ -809,6 +809,188 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate43To44CreatesAgentToolAuditTable() {
+        helper.createDatabase(AUDIT_TEST_DB, 43).close()
+
+        val database = helper.runMigrationsAndValidate(
+            AUDIT_TEST_DB,
+            44,
+            true,
+            DatabaseMigrationsV43.MIGRATION_43_44,
+        )
+        try {
+            assertTableColumns(
+                database,
+                "agent_tool_audit",
+                listOf(
+                    Triple("id", "INTEGER", true),
+                    Triple("ownerUserId", "TEXT", true),
+                    Triple("toolName", "TEXT", true),
+                    Triple("chatId", "TEXT", false),
+                    Triple("resultCount", "INTEGER", true),
+                    Triple("createdAt", "INTEGER", true),
+                ),
+                primaryKey = listOf("id"),
+            )
+            database.execSQL(
+                "INSERT INTO agent_tool_audit (ownerUserId, toolName, chatId, resultCount, createdAt) " +
+                    "VALUES ('u1', 'get_chat', 'c-1', 2, 10)",
+            )
+            database.query("SELECT toolName, resultCount FROM agent_tool_audit").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("get_chat", cursor.getString(0))
+                assertEquals(2, cursor.getInt(1))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun migrate44To45AddsAuditSessionIdAndPreservesRows() {
+        helper.createDatabase(AUDIT_SESSION_TEST_DB, 44).apply {
+            execSQL(
+                "INSERT INTO agent_tool_audit (ownerUserId, toolName, chatId, resultCount, createdAt) " +
+                    "VALUES ('u1', 'get_chat', 'c-1', 2, 10)",
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            AUDIT_SESSION_TEST_DB,
+            45,
+            true,
+            DatabaseMigrationsV43.MIGRATION_44_45,
+        )
+        try {
+            database.query("PRAGMA table_info(agent_tool_audit)").use { cursor ->
+                val columns = buildMap {
+                    while (cursor.moveToNext()) {
+                        put(
+                            cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                            cursor.getString(cursor.getColumnIndexOrThrow("type")),
+                        )
+                    }
+                }
+                assertEquals("TEXT", columns["sessionId"])
+            }
+            database.query("SELECT chatId, resultCount, sessionId FROM agent_tool_audit").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("c-1", cursor.getString(0))
+                assertEquals(2, cursor.getInt(1))
+                assertTrue(cursor.isNull(2))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun migrate45To46AddsPendingApprovalsAndAuditReason() {
+        helper.createDatabase(PENDING_APPROVAL_TEST_DB, 45).apply {
+            execSQL(
+                "INSERT INTO agent_tool_audit (ownerUserId, toolName, chatId, sessionId, resultCount, createdAt) " +
+                    "VALUES ('u1', 'get_chat', 'c-1', 's1', 2, 10)",
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            PENDING_APPROVAL_TEST_DB,
+            46,
+            true,
+            DatabaseMigrationsV45.MIGRATION_45_46,
+        )
+        try {
+            database.query("PRAGMA table_info(agent_tool_audit)").use { cursor ->
+                val columns = buildMap {
+                    while (cursor.moveToNext()) {
+                        put(
+                            cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                            cursor.getString(cursor.getColumnIndexOrThrow("type")),
+                        )
+                    }
+                }
+                assertEquals("TEXT", columns["reason"])
+            }
+            assertTableColumns(
+                database,
+                "agent_pending_approvals",
+                listOf(
+                    Triple("id", "TEXT", true),
+                    Triple("ownerUserId", "TEXT", true),
+                    Triple("sessionId", "TEXT", true),
+                    Triple("toolName", "TEXT", true),
+                    Triple("argsJson", "TEXT", true),
+                    Triple("createdAt", "INTEGER", true),
+                    Triple("expiresAt", "INTEGER", true),
+                ),
+                primaryKey = listOf("ownerUserId", "id"),
+            )
+            assertTableIndex(
+                database,
+                "index_agent_pending_approvals_ownerUserId_sessionId",
+                "agent_pending_approvals",
+                listOf("ownerUserId", "sessionId"),
+            )
+            database.execSQL(
+                "INSERT INTO agent_pending_approvals " +
+                    "(id, ownerUserId, sessionId, toolName, argsJson, createdAt, expiresAt) " +
+                    "VALUES ('call-1', 'u1', 's1', 'send_text_message', '{}', 10, 600010)",
+            )
+            database.query("SELECT toolName FROM agent_pending_approvals").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("send_text_message", cursor.getString(0))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun migrate42To46FullChainKeepsAllAiTables() {
+        helper.createDatabase(FULL_AI_CHAIN_TEST_DB, 42).apply {
+            execSQL(
+                """
+                INSERT INTO agent_sessions (ownerUserId, id, title, createdAt, messagesJson, sortOrder)
+                VALUES ('u1', 's1', 't', 7, '[]', 0)
+                """.trimIndent(),
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            FULL_AI_CHAIN_TEST_DB,
+            46,
+            true,
+            DatabaseMigrationsRecent.MIGRATION_42_43,
+            DatabaseMigrationsV43.MIGRATION_43_44,
+            DatabaseMigrationsV43.MIGRATION_44_45,
+            DatabaseMigrationsV45.MIGRATION_45_46,
+        )
+        try {
+            database.query(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN " +
+                    "('agent_tool_receipts','agent_tool_audit','agent_pending_approvals') ORDER BY name",
+            ).use { cursor ->
+                val names = buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+                assertEquals(
+                    listOf("agent_pending_approvals", "agent_tool_audit", "agent_tool_receipts"),
+                    names,
+                )
+            }
+            database.query("SELECT id FROM agent_sessions WHERE ownerUserId = 'u1'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("s1", cursor.getString(0))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     /** PRAGMA table_info 逐列核对：列名、声明类型、NOT NULL、复合主键位置。 */
     private fun assertTableColumns(
         db: androidx.sqlite.db.SupportSQLiteDatabase,
@@ -874,5 +1056,9 @@ class AppDatabaseMigrationTest {
         const val LOCAL_AI_TEST_DB = "migration-40-41-local-ai"
         const val META_JSON_TEST_DB = "migration-41-42-meta-json"
         const val TOOL_RECEIPT_TEST_DB = "migration-42-43-tool-receipts"
+        const val AUDIT_TEST_DB = "migration-43-44-agent-tool-audit"
+        const val AUDIT_SESSION_TEST_DB = "migration-44-45-audit-session"
+        const val PENDING_APPROVAL_TEST_DB = "migration-45-46-pending-approval"
+        const val FULL_AI_CHAIN_TEST_DB = "migration-42-46-full-ai-chain"
     }
 }

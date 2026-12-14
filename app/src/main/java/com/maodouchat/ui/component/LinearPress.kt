@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -94,7 +95,9 @@ fun LinearActionButton(
         }
     ) {
         Row(
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier
+                .heightIn(min = MaodouDesign.Size.minTouchTarget)
+                .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {

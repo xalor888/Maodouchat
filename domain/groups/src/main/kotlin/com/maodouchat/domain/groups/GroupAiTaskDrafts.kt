@@ -1,5 +1,7 @@
 package com.maodouchat.domain.groups
 
+import com.maodouchat.core.model.AiGroupTask
+
 // 任务草稿消毒：标题必填、字段截断、最多保留 30 个；空列表不可保存。原逻辑逐字搬入。
 internal object GroupAiTaskDrafts {
     const val MAX_TASKS_PER_SAVE = 30
@@ -15,7 +17,7 @@ internal object GroupAiTaskDrafts {
                 else TaskDraft(
                     title = title,
                     owner = task.owner?.trim()?.take(100)?.takeIf { it.isNotEmpty() },
-                    dueText = task.dueText?.trim()?.take(120)?.takeIf { it.isNotEmpty() },
+                    dueText = task.dueText?.trim()?.take(AiGroupTask.MAX_DUE_TEXT_CHARS)?.takeIf { it.isNotEmpty() },
                     dueAt = task.dueAt?.takeIf { it > 0L }
                 )
             }

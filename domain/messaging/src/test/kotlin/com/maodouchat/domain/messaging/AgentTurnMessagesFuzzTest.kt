@@ -287,7 +287,7 @@ class AgentTurnMessagesFuzzTest {
         val e1 = AgentTurnMessages.prefillApprovedCall(
             working, AgentToolCall("", "", "{}")
         ) { _, _ -> "" }
-        assertEquals(AgentTurnEvent.ToolFinished("", ""), e1)
+        assertEquals(AgentTurnEvent.ToolFinished("", "", ""), e1)
         assertEquals("", working[2].content)
         assertEquals("", working[2].toolCallId)
         // Newlines and tabs in the result survive untouched.

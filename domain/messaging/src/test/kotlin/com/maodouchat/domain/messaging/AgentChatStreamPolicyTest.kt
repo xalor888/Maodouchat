@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 class AgentChatStreamPolicyTest {
 
     @Test
-    fun `streams only when enabled with a delta sink and no tools`() {
+    fun `streams when enabled with a delta sink`() {
         assertTrue(AgentChatStreamPolicy.shouldStream(true, true, null))
         assertTrue(AgentChatStreamPolicy.shouldStream(true, true, emptyList<Any>()))
     }
@@ -23,9 +23,10 @@ class AgentChatStreamPolicyTest {
     }
 
     @Test
-    fun `no stream when tools are present`() {
-        assertFalse(
-            AgentChatStreamPolicy.shouldStream(true, true, listOf(mapOf("type" to "function"))),
-        )
+    fun `tools stream only on chat completions`() {
+        val tools = listOf(mapOf("type" to "function"))
+        assertFalse(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.OPENAI_RESPONSES))
+        assertFalse(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.ANTHROPIC_MESSAGES))
+        assertTrue(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.OPENAI_CHAT_COMPLETIONS))
     }
 }

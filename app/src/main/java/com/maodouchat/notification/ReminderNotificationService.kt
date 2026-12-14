@@ -38,12 +38,7 @@ object ReminderNotificationService {
         if (!NotificationInfrastructure.notificationOwnerMatches(context, expectedUserId)) return false
         NotificationInfrastructure.ensureChannels(context)
         if (!NotificationInfrastructure.canPostNotifications(context)) return false
-        val tapIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(NotificationIntents.EXTRA_OPEN_AI_TASKS_CHAT_ID, chatId)
-            data = NotificationSlotPolicy.aiTaskDataUri(taskId).toUri()
-        }
-        with(NotificationInfrastructure) { tapIntent.putNotificationOwner(expectedUserId) }
+        val tapIntent = aiTaskTapIntent(context, taskId, chatId, expectedUserId)
         val pendingIntent = PendingIntent.getActivity(
             context,
             NotificationSlotPolicy.aiTaskRequestCode(taskId),
@@ -100,6 +95,22 @@ object ReminderNotificationService {
             )
         }
         return true
+    }
+
+    /** 提醒点击 intent：唯一入口，测试直接断言携带的 chatId/taskId 与 owner。 */
+    internal fun aiTaskTapIntent(
+        context: Context,
+        taskId: String,
+        chatId: String,
+        expectedUserId: String,
+    ): Intent {
+        val tapIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(NotificationIntents.EXTRA_OPEN_AI_TASKS_CHAT_ID, chatId)
+            data = NotificationSlotPolicy.aiTaskDataUri(taskId).toUri()
+        }
+        with(NotificationInfrastructure) { tapIntent.putNotificationOwner(expectedUserId) }
+        return tapIntent
     }
 
     fun cancelAiTaskReminder(context: Context, taskId: String) {

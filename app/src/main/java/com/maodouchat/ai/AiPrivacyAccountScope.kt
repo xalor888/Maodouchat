@@ -20,7 +20,7 @@ internal object AiPrivacyAccountScope {
     }
 
     /** 升级后首次登录的账号继承原来的设备级同意状态。 */
-    private fun migrateLegacy(prefs: SharedPreferences, userId: String) {
+    internal fun migrateLegacy(prefs: SharedPreferences, userId: String) {
         val marker = AiPrivacyKeys.scopedKey(AiPrivacyKeys.MIGRATED, userId)
         if (prefs.getBoolean(marker, false)) return
         synchronized(migrationLock) {

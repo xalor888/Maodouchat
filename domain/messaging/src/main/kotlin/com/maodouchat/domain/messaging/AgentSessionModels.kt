@@ -4,7 +4,9 @@ import com.maodouchat.domain.messaging.AgentToolCall
 
 data class PendingAgentApproval(
     val call: AgentToolCall,
-    val preview: String
+    val preview: String,
+    /** 进程重建后读回的行：原审批凭证已随进程消失，只能拒绝、不能批准。 */
+    val restoredFromDisk: Boolean = false,
 )
 
 sealed interface AgentTurnEvent {
@@ -14,8 +16,8 @@ sealed interface AgentTurnEvent {
     data class ToolFinished(
         val name: String,
         val result: String,
-        /** 产生该结果的 `tool_call id`；回执台账以它为幂等键，旧调用点可省略。 */
-        val callId: String = ""
+        /** 产生这条结果的工具调用 id；写回 `messages` 时用于对应拒绝回执。 */
+        val toolCallId: String? = null,
     ) : AgentTurnEvent
     data class NeedsApproval(val pending: PendingAgentApproval) : AgentTurnEvent
     data class Failed(val message: String) : AgentTurnEvent

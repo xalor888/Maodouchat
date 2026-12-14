@@ -14,8 +14,11 @@ import com.maodouchat.domain.messaging.Approval
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
 
 // 轮次执行器：消息装配走 AgentTurnMessages，文本直连走 AgentTextCompletion。
 class AgentSessionEngine(
@@ -36,7 +39,7 @@ class AgentSessionEngine(
         approvedCall: AgentToolCall? = null,
         /** 轮次标识（会话 + 第几条用户消息）；回执按它分桶，跨轮不误判重复。 */
         turnKey: String = ""
-    ): Flow<AgentTurnEvent> = flow {
+    ): Flow<AgentTurnEvent> = channelFlow<AgentTurnEvent> {
         val working = AgentTurnMessages.base(provider, history, userText, styleHint)
         if (approvedCall != null) {
             val replayed = replaySideEffect(approvedCall, turnKey)
@@ -48,35 +51,33 @@ class AgentSessionEngine(
                     toolCallId = approvedCall.id,
                     toolName = approvedCall.name
                 )
-                emit(AgentTurnEvent.ToolFinished(approvedCall.name, replayed, approvedCall.id))
+                send(AgentTurnEvent.ToolFinished(approvedCall.name, replayed, approvedCall.id))
             } else {
-                emit(AgentTurnMessages.prefillApprovedCall(working, approvedCall) { name, args ->
-                    runWithReceipt(approvedCall, name, args, turnKey)
-                })
+                send(
+                    AgentTurnMessages.prefillApprovedCall(working, approvedCall) { name, args ->
+                        runWithReceipt(approvedCall, name, args, turnKey)
+                    }
+                )
             }
         }
         var rounds = 0
         while (rounds < AgentToolPolicy.MAX_TOOL_ROUNDS) {
             rounds++
-            when (
-                val result = complete(
-                    provider,
-                    working,
-                    AgentToolPolicy.openaiToolsJson(),
-                    null
-                )
-            ) {
+            val result = callModel(
+                provider, working.toList(), AgentToolPolicy.openaiToolsJson()
+            )
+            when (result) {
                 is LocalAiCompletion.Error -> {
-                    emit(AgentTurnEvent.Failed(result.message))
-                    return@flow
+                    send(AgentTurnEvent.Failed(result.message))
+                    return@channelFlow
                 }
                 is LocalAiCompletion.Text -> {
                     val text = AiPromptSafetyPolicy.annotateIfPrivilegedHallucination(
                         result.content.trim(),
                         AgentTurnMessagePolicy.PRIVILEGED_HALLUCINATION_NOTE
                     )
-                    emit(AgentTurnEvent.AssistantFinal(text))
-                    return@flow
+                    send(AgentTurnEvent.AssistantFinal(text))
+                    return@channelFlow
                 }
                 is LocalAiCompletion.Tools -> {
                     working += AgentChatMessage(
@@ -95,8 +96,7 @@ class AgentSessionEngine(
                             )
                             continue
                         }
-                        // 副作用工具以 callId 为幂等键：恢复/重放时已有回执就直接回放，
-                        // 绝不再执行一遍（发消息、删好友这种不能重复）。
+                        // 恢复/重放时已有回执就直接回放，绝不再执行副作用工具。
                         replaySideEffect(call, turnKey)?.let { replayed ->
                             working += AgentChatMessage(
                                 role = "tool",
@@ -104,7 +104,7 @@ class AgentSessionEngine(
                                 toolCallId = call.id,
                                 toolName = call.name
                             )
-                            emit(AgentTurnEvent.ToolFinished(call.name, replayed, call.id))
+                            send(AgentTurnEvent.ToolFinished(call.name, replayed, call.id))
                             continue
                         }
                         val args = AgentToolArgs.parseArgs(call.argumentsJson)
@@ -119,12 +119,12 @@ class AgentSessionEngine(
                             }
                             Approval.NEED_USER -> {
                                 recordAwaitingApproval(call, turnKey)
-                                emit(
+                                send(
                                     AgentTurnEvent.NeedsApproval(
                                         PendingAgentApproval(call, AgentToolPreview.preview(call.name, AgentToolArgs.parseArgs(call.argumentsJson)) ?: AgentToolHostPolicy.previewFallback(call.name, call.argumentsJson))
                                     )
                                 )
-                                return@flow
+                                return@channelFlow
                             }
                             Approval.ALLOW -> {
                                 if (call.name == AgentToolHostPolicy.REWRITE_TOOL_NAME) {
@@ -135,9 +135,9 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, rewritten, call.id))
+                                    send(AgentTurnEvent.ToolFinished(call.name, rewritten, call.id))
                                 } else {
-                                    emit(AgentTurnEvent.ToolStarted(call.name))
+                                    send(AgentTurnEvent.ToolStarted(call.name))
                                     val toolResult = runWithReceipt(call, call.name, call.argumentsJson, turnKey)
                                     working += AgentChatMessage(
                                         role = "tool",
@@ -145,7 +145,7 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    emit(AgentTurnEvent.ToolFinished(call.name, toolResult, call.id))
+                                    send(AgentTurnEvent.ToolFinished(call.name, toolResult, call.id))
                                 }
                             }
                         }
@@ -153,7 +153,7 @@ class AgentSessionEngine(
                 }
             }
         }
-        emit(AgentTurnEvent.Failed(AgentTurnMessagePolicy.TOO_MANY_ROUNDS))
+        send(AgentTurnEvent.Failed(AgentTurnMessagePolicy.TOO_MANY_ROUNDS))
     }
 
     /**
@@ -234,5 +234,32 @@ class AgentSessionEngine(
             )
         )
         return result
+    }
+
+    /**
+     * 一次模型请求完成一轮：带完整工具表，同时给增量回调。
+     * Chat Completions 的 SSE 已拼 tool_calls，带工具也能流式；provider 关闭流或
+     * Responses/Anthropic 带工具时由完整层回落整段。
+     */
+    private suspend fun kotlinx.coroutines.channels.ProducerScope<AgentTurnEvent>.callModel(
+        provider: LocalAiProvider,
+        working: List<AgentChatMessage>,
+        tools: List<Map<String, Any?>>
+    ): LocalAiCompletion = coroutineScope {
+        val deltas = Channel<String>(Channel.UNLIMITED)
+        val consumer = launch {
+            for (delta in deltas) {
+                send(AgentTurnEvent.TextDelta(delta))
+            }
+        }
+        val result = try {
+            complete(provider, working, tools) { delta ->
+                if (delta.isNotEmpty()) deltas.trySend(delta)
+            }
+        } finally {
+            deltas.close()
+        }
+        consumer.join()
+        result
     }
 }

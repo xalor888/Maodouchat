@@ -6,5 +6,8 @@ object AgentCompletionTextPolicy {
 
     fun capUserContent(content: String): String = content.take(MAX_USER_CONTENT_CHARS)
 
+    /** 显式预算入口：未读摘要用自己的 12k 单次预算，其余调用继续用 8k 默认值。 */
+    fun capUserContent(content: String, maxChars: Int): String = content.take(maxChars.coerceAtLeast(0))
+
     fun trimResult(content: String): String = content.trim()
 }

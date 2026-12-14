@@ -22,13 +22,12 @@ fun chatCompletionsBody(
 ): JSONObject {
     val body = JSONObject()
         .put("model", provider.model)
-        .put("stream", stream && tools.isNullOrEmpty())
+        .put("stream", stream)
         .put("messages", encodeChatMessages(messages))
     applySampling(body, provider)
     if (!tools.isNullOrEmpty()) {
         body.put("tools", JSONArray(tools.map { LocalAiProtocolCodec.toJson(it) }))
         body.put("tool_choice", "auto")
-        body.put("stream", false)
     }
     return body
 }

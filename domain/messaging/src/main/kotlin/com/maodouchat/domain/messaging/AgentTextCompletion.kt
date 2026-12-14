@@ -20,6 +20,7 @@ object AgentTextCompletion {
         instruction: String,
         userContent: String,
         onDelta: ((String) -> Unit)? = null,
+        maxContentChars: Int = AgentCompletionTextPolicy.MAX_USER_CONTENT_CHARS,
         complete: suspend (
             LocalAiProvider,
             List<AgentChatMessage>,
@@ -29,7 +30,10 @@ object AgentTextCompletion {
     ): Result<String> {
         val messages = listOf(
             AgentChatMessage(role = "system", content = instruction),
-            AgentChatMessage(role = "user", content = AgentCompletionTextPolicy.capUserContent(userContent))
+            AgentChatMessage(
+                role = "user",
+                content = AgentCompletionTextPolicy.capUserContent(userContent, maxContentChars)
+            )
         )
         return AgentCompletionResultPolicy.toResult(complete(provider, messages, null, onDelta))
     }
@@ -39,11 +43,20 @@ object AgentTextCompletion {
         instruction: String,
         userContent: String,
         onDelta: ((String) -> Unit)? = null,
+        maxContentChars: Int = AgentCompletionTextPolicy.MAX_USER_CONTENT_CHARS,
         httpClient: OkHttpClient
-    ): Result<String> =
-        completeText(provider, instruction, userContent, onDelta) { p, messages, tools, delta ->
-            OpenAiCompatClient.complete(p, messages, tools, delta, httpClient)
-        }
+    ): Result<String> {
+        val messages = listOf(
+            AgentChatMessage(role = "system", content = instruction),
+            AgentChatMessage(
+                role = "user",
+                content = AgentCompletionTextPolicy.capUserContent(userContent, maxContentChars)
+            )
+        )
+        return AgentCompletionResultPolicy.toResult(
+            OpenAiCompatClient.complete(provider, messages, null, onDelta, httpClient)
+        )
+    }
 
     suspend fun rewriteViaModel(
         provider: LocalAiProvider,
@@ -59,11 +72,11 @@ object AgentTextCompletion {
         if (text.isBlank()) return AgentCompletionResultPolicy.blankTextError()
         val mode = normalizeAiRewriteMode(args["mode"])
         return completeText(
-            provider,
-            AgentTextTaskPolicy.rewriteBaseInstruction(mode, args["targetLanguage"]),
-            text,
-            null,
-            complete
+            provider = provider,
+            instruction = AgentTextTaskPolicy.rewriteBaseInstruction(mode, args["targetLanguage"]),
+            userContent = text,
+            onDelta = null,
+            complete = complete,
         ).getOrElse { it.message ?: AgentCompletionResultPolicy.rewriteFailedFallback() }
     }
 

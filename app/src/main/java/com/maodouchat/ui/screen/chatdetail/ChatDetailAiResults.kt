@@ -5,6 +5,7 @@ import com.maodouchat.util.RuntimeFlags
 import androidx.lifecycle.viewModelScope
 import com.maodouchat.R
 import com.maodouchat.ai.AiPrivacyPreferences
+import com.maodouchat.core.model.AiGroupTask
 import com.maodouchat.core.model.AiSummaryScope
 import com.maodouchat.domain.messaging.summaryScopeFromCacheKey
 import com.maodouchat.core.model.AiSummaryHistoryUi
@@ -174,33 +175,10 @@ fun ChatDetailViewModel.saveGroupAiTasks() {
         val state = _uiState.value
         val targetChatId = activeChatId.takeIf(String::isNotBlank) ?: return
         if (state.isSavingGroupAiTasks || state.groupAiTasksSaved) return
-        val drafts = GroupAiSharePolicy.sanitizeTasks(
-            state.groupAiTasks.map {
-                TaskDraft(
-                    title = it.title,
-                    owner = it.owner,
-                    dueText = it.dueText,
-                    dueAt = it.dueAt
-                )
-            }
-        )
-        if (drafts.isEmpty()) return
-
         val sourceQuery = state.groupAiQuestion.trim().take(600)
         val now = System.currentTimeMillis()
-        val entities = drafts.map { task ->
-            AiTaskEntity(
-                id = "ai_task_${UUID.randomUUID()}",
-                chatId = targetChatId,
-                sourceQuery = sourceQuery,
-                title = task.title,
-                owner = task.owner,
-                dueText = task.dueText,
-                dueAt = task.dueAt,
-                createdAt = now,
-                updatedAt = now
-            )
-        }
+        val entities = groupAiTaskEntities(targetChatId, sourceQuery, state.groupAiTasks, now)
+        if (entities.isEmpty()) return
 
         _uiState.update {
             it.copy(isSavingGroupAiTasks = true, groupAiTaskSaveError = null)
@@ -330,4 +308,39 @@ fun ChatDetailViewModel.setAiEnabledForChat(enabled: Boolean) {
                 throw error
             }
         }
+}
+
+/**
+ * 群助手待办 → 落库实体：与保存按钮、AI 工具共用同一条
+ * `sanitizeTasks` 消毒口径；抽出仅为让真实 Room 测试覆盖生产映射本身。
+ */
+internal fun groupAiTaskEntities(
+    targetChatId: String,
+    sourceQuery: String,
+    tasks: List<AiGroupTask>,
+    now: Long,
+): List<AiTaskEntity> {
+    val drafts = GroupAiSharePolicy.sanitizeTasks(
+        tasks.map {
+            TaskDraft(
+                title = it.title,
+                owner = it.owner,
+                dueText = it.dueText,
+                dueAt = it.dueAt,
+            )
+        }
+    )
+    return drafts.map { task ->
+        AiTaskEntity(
+            id = "ai_task_${UUID.randomUUID()}",
+            chatId = targetChatId,
+            sourceQuery = sourceQuery,
+            title = task.title,
+            owner = task.owner,
+            dueText = task.dueText,
+            dueAt = task.dueAt,
+            createdAt = now,
+            updatedAt = now,
+        )
+    }
 }

@@ -31,4 +31,17 @@ class AiTaskReminderNotifyRetryPolicyTest {
         assertEquals(3, AiTaskReminderNotifyRetryPolicy.MAX_NOTIFY_RETRIES)
         assertEquals(900_000L, AiTaskReminderNotifyRetryPolicy.RETRY_DELAY_MS)
     }
+
+    @Test
+    fun `exhausted retries stop rescheduling`() {
+        val retryAts = mutableListOf<Long>()
+        var retries = 0
+        while (AiTaskReminderNotifyRetryPolicy.shouldRetryNotify(retries)) {
+            retryAts += AiTaskReminderNotifyRetryPolicy.nextRetryAt(1_000_000L)
+            retries++
+        }
+
+        assertEquals(3, retryAts.size)
+        assertFalse(AiTaskReminderNotifyRetryPolicy.shouldRetryNotify(3))
+    }
 }

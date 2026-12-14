@@ -63,6 +63,14 @@ object AgentTextTaskPolicy {
             "summary", "decisions", "tasks", "timeline", "risks" -> mode.trim().lowercase()
             else -> "answer"
         }
-        return "用本机已解密的群聊上下文回答。模式=$safeMode。用户问题：${query.trim().take(700)}"
+        // tasks 模式要求模型用制表符把时间原文附在标题后，解析侧才能把「时间约定」
+        // 落成 dueText/dueAt；其他模式的提示词保持逐字不变。
+        val taskFormat = if (safeMode == "tasks") {
+            "只列待办，每行一条；有截止时间的在标题后用一个制表符附上消息里的时间原文，不要改写时间。"
+        } else {
+            ""
+        }
+        return "用本机已解密的群聊上下文回答。模式=$safeMode。$taskFormat" +
+            "用户问题：${query.trim().take(700)}"
     }
 }

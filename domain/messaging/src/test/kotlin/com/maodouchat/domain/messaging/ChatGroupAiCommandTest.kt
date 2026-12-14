@@ -2,6 +2,7 @@ package com.maodouchat.domain.messaging
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ChatGroupAiCommandTest {
@@ -119,8 +120,8 @@ class ChatGroupAiCommandTest {
     @Test
     fun parseTasksSplitsLinesAndStripsBullets() {
         val tasks = parseGroupAiTasks("- 买牛奶\n* 开会\n• 写报告\n\n纯文本行", "tasks")
-        // 行首符号剥掉后留一个空格，这是 app 侧旧行为，逐字保留。
-        assertEquals(listOf(" 买牛奶", " 开会", " 写报告", "纯文本行"), tasks.map { it.title })
+        // 行首符号剥掉后统一去空白：标题不允许带多余前后空白。
+        assertEquals(listOf("买牛奶", "开会", "写报告", "纯文本行"), tasks.map { it.title })
     }
 
     @Test
@@ -138,6 +139,38 @@ class ChatGroupAiCommandTest {
         assertEquals("任务30", tasks.last().title)
         val long = parseGroupAiTasks("x".repeat(400), "tasks")
         assertEquals(300, long.single().title.length)
+    }
+
+    @Test
+    fun parseTasksSplitsTrailingTabIntoDueTextAndResolvedDueAt() {
+        val task = parseGroupAiTasks("买牛奶\t明天下午3点", "tasks").single()
+        assertEquals("买牛奶", task.title)
+        assertEquals("明天下午3点", task.dueText)
+        assertNotNull(task.dueAt)
+    }
+
+    @Test
+    fun parseTasksWithoutTabKeepsBlankDueAndTrimsTitleWhitespace() {
+        val task = parseGroupAiTasks("  -   买牛奶   ", "tasks").single()
+        assertEquals("买牛奶", task.title)
+        assertNull(task.dueText)
+        assertNull(task.dueAt)
+    }
+
+    @Test
+    fun parseTasksSplitsAtTheLastTabAndKeepsUnresolvableRawDue() {
+        val task = parseGroupAiTasks("报告\t明天\t看情况", "tasks").single()
+        assertEquals("报告\t明天", task.title)
+        assertEquals("看情况", task.dueText)
+        assertNull(task.dueAt)
+    }
+
+    @Test
+    fun parseTasksCapsDueTextAtOneHundredTwentyChars() {
+        val raw = "明天".repeat(100)
+        val task = parseGroupAiTasks("买菜\t$raw", "tasks").single()
+        assertEquals("买菜", task.title)
+        assertEquals(120, task.dueText!!.length)
     }
 
     @Test

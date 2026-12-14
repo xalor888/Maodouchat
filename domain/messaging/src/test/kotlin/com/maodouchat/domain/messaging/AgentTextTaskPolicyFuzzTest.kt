@@ -302,7 +302,13 @@ private fun textGroupOracle(mode: String, query: String): String {
     for (c in GROUP_MODES_ORACLE) {
         if (equalsOracle(m, c)) { safe = m; break }
     }
-    return "用本机已解密的群聊上下文回答。模式=" + safe + "。用户问题：" + takeOracle(trimOracle(query), 700)
+    val taskFormat = if (safe == "tasks") {
+        "只列待办，每行一条；有截止时间的在标题后用一个制表符附上消息里的时间原文，不要改写时间。"
+    } else {
+        ""
+    }
+    return "用本机已解密的群聊上下文回答。模式=" + safe + "。" + taskFormat +
+        "用户问题：" + takeOracle(trimOracle(query), 700)
 }
 
 private val TEXT_MODES = arrayOf(

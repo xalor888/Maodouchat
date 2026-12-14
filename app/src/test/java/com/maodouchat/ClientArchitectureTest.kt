@@ -466,20 +466,12 @@ class ClientArchitectureTest {
         // 历史注释 KDoc（209 → 194），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 58,
         // 2026-11-30：MD3 换血新增 GlassPrimitives（玻璃 primitive 簇）进入前 20——按实测值纳管。
-        // 2026-12-07：删掉零调用点的 GlassCapsule（58 行，含 indication=null 死点击分支）→ 456，
-        // 上限同步收紧（两份 map 一起改）。
-        // 2026-12-07（第 5 轮渲染）：GlassTopBar 下沉到 draw 阶段时整块搬进同包 GlassTopBar.kt
-        // （226 行母文件；新文件 306 行未进前 20 不纳管），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/theme/GlassPrimitives.kt" to 226,
-        // 2026-12-07（第 5 轮渲染）：GlassPrimitives 452 → 226 后窗口后移，SignalProtocol（419）
-        // 滑进前 20——按判据纳管，上限=实测行数（两份 map 一起加；新条目 G165 自动跳过）。
-        "com/maodouchat/crypto/SignalProtocol.kt" to 419,
         // G358：SettingsViewModel 拆分后窗口前移——SettingsGeneral 进入前 20，按实测值纳管。
         // 2026-10-08：行组件簇搬出同包 GeneralSettingsRows.kt（873 → 342 纯搬移；
         // 修 CI 时补 setValue import 并清掉 18 个闲置 import → 324；
         // 新文件 583 行未进前 20，不纳管），两处同步收紧。
         // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
-        // 2026-12-08（第 15 轮）：聊天外观组（壁纸/气泡/字号/左滑动作）抽到 SettingsGeneralChatAppearance（278 → 256 纯搬移），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 256,
         // 2026-10-08：SettingsGeneral 拆小（873→342）后挤进前 20——按实测值纳入监管
         // （先纳管，后续再拆；新条目无历史基线，G165 自动跳过）。
@@ -557,12 +549,6 @@ class ClientArchitectureTest {
         // （1050 → 749，纯搬移；死 import 同步清理），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
-        // 2026-12-07：群玩文案解析链（170 行 × 156 次 parse）→ MessagePlayLabel（672 → 501，
-        // 纯搬移 + 首字符闸门），上限同步收紧（两份 map 一起改）。
-        // 2026-12-07：第 10 轮渲染——阅后即焚倒计时/表情回应改条件调用（501 → 498，
-        // 少两个冷组合 scope），上限同步收紧（两份 map 一起改）。
-        // 2026-12-08：第 11 轮渲染——安全提示条 → BubbleSafetyBanner（纯搬移，条件调用，
-        // 普通消息成本不变；498 → 473），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/component/TextMessageBubble.kt" to 473,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
@@ -615,7 +601,8 @@ class ClientArchitectureTest {
         // AiTaskRowCluster（807 → 580，纯搬移；AiTaskFilter 提为 internal；openTaskInCalendar 提为 internal，删文件尾悬空 @Composable），
         // 2026-10-08：状态簇（AiTasksUiState + AiTaskFilter）→ AiTasksUiState.kt、ViewModel 簇 → AiTasksViewModel.kt，
         // 界面簇留守（AiTasksScreen + AiTaskSummary），580 → 303，纯搬移；上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 303,
+        // 第 20 轮：打开待办页只清托盘（不再取消未来作业），LaunchedEffect 收缩 2 行，303 → 301，上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 301,
         // 2026-10-08：VM 簇（枚举/data/VM/RecentSearches）搬出同包 GlobalSearchViewModel.kt
         // （502 行，未进前 20 不纳管）+ UseKtx 收尾（两处 .edit().apply() → edit{}）+ 删 9 个死 import，
         // 纯搬移，上限同步收紧（两份 map 一起改）。
@@ -698,11 +685,11 @@ class ClientArchitectureTest {
         // （TopBar/引导页/消息气泡簇/审批卡/输入条，618 → 124 纯搬移；新文件均未进前 20，
         // 滑入前 20 的 GroupPlayClassicDelegates（605）早已纳管），上限同步收紧。
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
-        // 2026-12-07：流式 token 不再让整屏重组（过滤下沉 + contentType + 稳定 key），
-        // transcript 列表抽到 AgentTranscriptList（121 → 111，纯搬移），上限同步收紧（两处）。
-        // 2026-12-07（第 5 轮渲染）：流式订阅抽到 AgentStreamingState（111 → 104，纯搬移），
-        // 上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 104,
+        // 2026-12-08：收件箱接线下沉到 AgentContentPane、错误横幅抽 AgentErrorBanner（109 → 96），上限同步收紧（两处）。
+        // 2026-12-08（第 19 轮）：「查看待办」回调复用 closingInboxFirst 组合子，关面板+跳转压成 2 行（96 → 94），上限同步收紧（两处）。
+        // 2026-12-08（第 22 轮）：审批卡+输入栏收进 AgentApprovalBottomStack、滚动副作用抽 AgentScrollToLatestEffect（94 → 76），上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
+        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 438,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -711,7 +698,10 @@ class ClientArchitectureTest {
         // 2026-11-30：CallScreen 四态重做，玻璃控件与音频路由/群网格抽到 CallScreenControls.kt（451 → 336 纯搬移+纯删行），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
+        // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），同文件净删 1 行保持 451。
         "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // G164b：掉出前 20 仍留表，只许降。
+        "com/maodouchat/crypto/SignalProtocol.kt" to 419,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
         // GroupPlayClassicDelegates（605）/ GroupPlayPolicy（600）离场，VoicePlayer（422）/
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
@@ -809,13 +799,8 @@ class ClientArchitectureTest {
             "com/maodouchat/ui/screen/chatdetail/ChatDetailAiGeneration.kt" to 312,
                 "com/maodouchat/ui/screen/settings/SettingsAccountSecurity.kt" to 58,
             // 2026-11-30：MD3 换血新增 GlassPrimitives 进入前 20——按实测值纳管（两份 map 一起加）。
-            // 2026-12-07：GlassCapsule 死代码删除后收紧（两份 map 一起改）。
-            // 2026-12-07（第 5 轮渲染）：GlassTopBar 搬进 GlassTopBar.kt 后收紧（两份 map 一起改）。
             "com/maodouchat/ui/theme/GlassPrimitives.kt" to 226,
-            // 2026-12-07（第 5 轮渲染）：窗口后移后 SignalProtocol 进入前 20，按实测值纳管（两份 map 一起加）。
-            "com/maodouchat/crypto/SignalProtocol.kt" to 419,
             // 2026-10-17：删闲置 import（324 → 323 纯删行），上限同步收紧（两份 map 一起改）。
-            // 2026-12-08（第 15 轮）：聊天外观组抽到 SettingsGeneralChatAppearance（278 → 256 纯搬移）。
             "com/maodouchat/ui/screen/settings/SettingsGeneral.kt" to 256,
             // 2026-10-17：群编辑/邀请二维码两个纯委托抽出 GroupDetailScreenDelegates（671 → 655 纯搬移），上限同步收紧（两份 map 一起改）。
             // 2026-10-18：成员/审计/候选三条搜索过滤派生链抽出 GroupDetailSearchDerived（655 → 597 纯搬移+单使用点内联），上限同步收紧（两份 map 一起改）。
@@ -880,12 +865,6 @@ class ClientArchitectureTest {
         // （1050 → 749，纯搬移；死 import 同步清理），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
-        // 2026-12-07：群玩文案解析链（170 行 × 156 次 parse）→ MessagePlayLabel（672 → 501，
-        // 纯搬移 + 首字符闸门），上限同步收紧（两份 map 一起改）。
-        // 2026-12-07：第 10 轮渲染——阅后即焚倒计时/表情回应改条件调用（501 → 498，
-        // 少两个冷组合 scope），上限同步收紧（两份 map 一起改）。
-        // 2026-12-08：第 11 轮渲染——安全提示条 → BubbleSafetyBanner（纯搬移，条件调用，
-        // 普通消息成本不变；498 → 473），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/component/TextMessageBubble.kt" to 473,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
@@ -938,7 +917,8 @@ class ClientArchitectureTest {
         // AiTaskRowCluster（807 → 580，纯搬移；AiTaskFilter 提为 internal；openTaskInCalendar 提为 internal，删文件尾悬空 @Composable），
         // 2026-10-08：状态簇（AiTasksUiState + AiTaskFilter）→ AiTasksUiState.kt、ViewModel 簇 → AiTasksViewModel.kt，
         // 界面簇留守（AiTasksScreen + AiTaskSummary），580 → 303，纯搬移；上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 303,
+        // 第 20 轮：打开待办页只清托盘（不再取消未来作业），LaunchedEffect 收缩 2 行，303 → 301，上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/chatdetail/AiTasksScreen.kt" to 301,
         // 2026-10-17：highlightedText 抽出 GlobalSearchHighlight.kt（483 → 475，纯搬移；
         // 2 个随迁 import 在母文件变闲置一并删除），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：节簇抽出 GlobalSearchSections.kt（475 → 353，纯搬移；
@@ -1007,9 +987,10 @@ class ClientArchitectureTest {
         // （TopBar/引导页/消息气泡簇/审批卡/输入条，618 → 124 纯搬移；新文件均未进前 20，
         // 滑入前 20 的 GroupPlayClassicDelegates（605）早已纳管），上限同步收紧。
         // 2026-10-16：BallState 提顶层加 1 行 import、删模板 KDoc 4 行（124 → 121），上限同步收紧（两处）。
-        // 2026-12-07：transcript 列表抽到 AgentTranscriptList（121 → 111，纯搬移），上限同步收紧（两处）。
-        // 2026-12-07（第 5 轮渲染）：流式订阅抽到 AgentStreamingState（111 → 104），上限同步收紧（两处）。
-        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 104,
+        // 2026-12-08：收件箱接线下沉到 AgentContentPane、错误横幅抽 AgentErrorBanner（109 → 96），上限同步收紧（两处）。
+        // 2026-12-08（第 19 轮）：「查看待办」回调复用 closingInboxFirst 组合子，关面板+跳转压成 2 行（96 → 94），上限同步收紧（两处）。
+        "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
+        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 438,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -1017,7 +998,10 @@ class ClientArchitectureTest {
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
+        // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），同文件净删 1 行保持 451。
         "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // G164b：掉出前 20 仍留表，只许降。
+        "com/maodouchat/crypto/SignalProtocol.kt" to 419,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
         // GroupPlayClassicDelegates（605）/ GroupPlayPolicy（600）离场，VoicePlayer（422）/
         // ContactsCreateAndScroll（435）滑进前 20——按判据纳入监管（两份 map 一起加；
@@ -1943,12 +1927,11 @@ class ClientArchitectureTest {
     fun `the source-text gate inventory is pinned`() {
         val expected = setOf(
             "app/src/test/java/com/maodouchat/ClientArchitectureTest.kt",
+            "app/src/test/java/com/maodouchat/regression/GlassCapsuleDeadCodeTest.kt",
             "server/src/test/kotlin/com/maodouchat/server/architecture/ServerArchitectureTest.kt",
             "server/src/test/kotlin/com/maodouchat/server/messaging/MessagingInvariantTraceabilityTest.kt",
             // 第五份拷贝，本身不是门禁（G167b/G216b 的零引用棘轮），但受 copy-consistency 管辖
             "app/src/test/java/com/maodouchat/util/GroupPlayPolicyTest.kt",
-            // 2026-12-07：GlassCapsule 死代码门禁（源码文本断言），同样复用同一份 stripComments。
-            "app/src/test/java/com/maodouchat/regression/GlassCapsuleDeadCodeTest.kt",
         )
         val actual = mutableSetOf<String>()
         // app 侧与 server 侧分两个根扫——server/ 是独立 Gradle 构建

@@ -1,7 +1,7 @@
 // Fuzz / random-oracle tests for AgentChatStreamPolicy (checklist line 931,
 // 75th block). Test-only, zero production changes. The oracle is
 // hand-written: plain string building with the exact templates
-// read from the production file. shouldStream is streamEnabled && hasDelta && tools.isNullOrEmpty() -- null counts as empty, a non-empty tool list vetoes.
+// read from the production file. shouldStream is streamEnabled && hasDelta && (tools are empty or protocol is chat completions).
 package com.maodouchat.domain.messaging
 
 import kotlin.random.Random
@@ -241,16 +241,26 @@ private fun trimEndSlashOracle(s: String): String {
 // ---------- AgentChatStreamPolicy oracle ----------
 
 // toolsState: 0 = null, 1 = empty list, 2 = non-empty list.
-private fun streamOracle(enabled: Boolean, hasDelta: Boolean, toolsState: Int): Boolean =
-    enabled && hasDelta && toolsState != 2
+// protocolState: 0 = chat completions (tool_calls supported in SSE), 1 = responses, 2 = anthropic.
+private fun streamOracle(enabled: Boolean, hasDelta: Boolean, toolsState: Int, protocolState: Int): Boolean =
+    enabled && hasDelta && (toolsState != 2 || protocolState == 0)
 
 private fun genStreamTools(rnd: Random): Int = rnd.nextInt(3)
+
+private fun genStreamProtocol(rnd: Random): Int = rnd.nextInt(3)
 
 private fun streamToolsList(state: Int): List<String>? =
     when (state) {
         0 -> null
         1 -> emptyList()
         else -> listOf("tool")
+    }
+
+private fun streamProtocol(state: Int): LocalAiProtocol =
+    when (state) {
+        0 -> LocalAiProtocol.OPENAI_CHAT_COMPLETIONS
+        1 -> LocalAiProtocol.OPENAI_RESPONSES
+        else -> LocalAiProtocol.ANTHROPIC_MESSAGES
     }
 
     @Test
@@ -260,23 +270,30 @@ private fun streamToolsList(state: Int): List<String>? =
             val enabled = rnd.nextBoolean()
             val hasDelta = rnd.nextBoolean()
             val state = genStreamTools(rnd)
+            val protocolState = genStreamProtocol(rnd)
             assertEquals(
-                streamOracle(enabled, hasDelta, state),
-                AgentChatStreamPolicy.shouldStream(enabled, hasDelta, streamToolsList(state))
+                streamOracle(enabled, hasDelta, state, protocolState),
+                AgentChatStreamPolicy.shouldStream(
+                    enabled, hasDelta, streamToolsList(state), streamProtocol(protocolState)
+                )
             )
         }
     }
 
     @Test
     fun streamGrid() {
-        // Exhaustive: all 8 flag combinations x null/empty/non-empty.
+        // Exhaustive: 2 flags x null/empty/non-empty tools x 3 protocols.
         for (enabled in listOf(false, true)) {
             for (hasDelta in listOf(false, true)) {
                 for (state in 0..2) {
-                    assertEquals(
-                        streamOracle(enabled, hasDelta, state),
-                        AgentChatStreamPolicy.shouldStream(enabled, hasDelta, streamToolsList(state))
-                    )
+                    for (protocolState in 0..2) {
+                        assertEquals(
+                            streamOracle(enabled, hasDelta, state, protocolState),
+                            AgentChatStreamPolicy.shouldStream(
+                                enabled, hasDelta, streamToolsList(state), streamProtocol(protocolState)
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -292,14 +309,22 @@ private fun streamToolsList(state: Int): List<String>? =
             true,
             AgentChatStreamPolicy.shouldStream(true, true, emptyList<String>())
         )
-        // A non-empty tool list vetoes even with both flags true.
+        // A non-empty tool list streams on chat completions but vetoes the other protocols.
         assertEquals(
-            false,
+            true,
             AgentChatStreamPolicy.shouldStream(true, true, listOf("search"))
         )
         assertEquals(
             false,
-            AgentChatStreamPolicy.shouldStream(true, true, listOf("a", "b"))
+            AgentChatStreamPolicy.shouldStream(
+                true, true, listOf("a", "b"), LocalAiProtocol.OPENAI_RESPONSES
+            )
+        )
+        assertEquals(
+            false,
+            AgentChatStreamPolicy.shouldStream(
+                true, true, listOf("a", "b"), LocalAiProtocol.ANTHROPIC_MESSAGES
+            )
         )
         // Either flag false vetoes, whatever the tools are.
         assertEquals(

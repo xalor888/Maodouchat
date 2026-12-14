@@ -1,104 +1,76 @@
 package com.maodouchat.ui.screen.ai
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.ai.agent.MaodouAiInbox
+import com.maodouchat.ai.agent.MaodouInboxExtract
+import com.maodouchat.ai.agent.MaodouUnreadDigest
 import com.maodouchat.core.model.BallState
-import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
-fun MaodouAgentScreen(onBack: () -> Unit) {
+fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { MaodouAgentService.init(context) }
-
-    val messages = MaodouAgentService.messages
+    val messages = MaodouAgentService.messages; val expiredNotice = rememberExpiredApprovalNotice()
     val pending = MaodouAgentService.pendingApproval.value
+    val inbox = MaodouAiInbox.state.value
+    val digest = MaodouUnreadDigest.state.value
+    val extract = MaodouInboxExtract.state.value
+    val handled = MaodouInboxExtract.handled.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
-    val streamingActive = rememberStreamingActive()
-    val visibleMessages = rememberAgentVisibleMessages(messages)
-    val listState = rememberLazyListState()
-    // 只在「新增了一条消息 / 流式气泡刚出现」时滚到底；逐 token 重启
-    // animateScrollToItem 会把同一条动画反复打断，滚动观感抖动且每帧都有额外布局。
-    LaunchedEffect(visibleMessages.size, streamingActive) {
-        val total = visibleMessages.size + if (streamingActive) 1 else 0
-        if (total > 0) listState.animateScrollToItem(total - 1)
-    }
+    val hasStreaming = MaodouAgentService.hasStreaming.value; val listState = rememberLazyListState()
+    AgentScrollToLatestEffect(listState, messages.size, hasStreaming, pending != null)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .imePadding()
-            .navigationBarsPadding()
     ) {
-        AgentTopBar(running = running, onBack = onBack)
+        AgentTopBar(
+            running = running,
+            onBack = onBack,
+            onOpenInbox = { MaodouAiInbox.open(context) },
+        )
 
-        Box(
+        AgentContentPane(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-        ) {
-            if (visibleMessages.isEmpty() && !streamingActive) {
-                AgentWelcomePane { query -> MaodouAgentService.send(context, query) }
-            } else {
-                AgentTranscriptList(
-                    messages = visibleMessages,
-                    streamingActive = streamingActive,
-                    running = running,
-                    listState = listState,
-                )
-            }
-        }
+                .fillMaxWidth(),
+            inbox = inbox,
+            digest = digest,
+            extract = extract,
+            handledKeys = handled,
+            messages = messages,
+            hasStreaming = hasStreaming, streamingText = MaodouAgentService.streamingText,
+            running = running,
+            listState = listState,
+            onPrompt = { query -> MaodouAgentService.send(context, query) },
+            onOpenChat = onOpenChat.closingInboxFirst(),
+            onOpenAiTasks = onOpenAiTasks.closingInboxFirst(),
+        )
 
-        AnimatedVisibility(
-            visible = error != null,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = error.orEmpty(),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
-                )
-            }
-        }
-
-        if (pending != null) {
-            AgentApprovalCard(
+        if (!inbox.open) {
+            AgentApprovalBottomStack(
                 pending = pending,
+                expiredNotice = expiredNotice.visible,
+                running = running,
+                error = error,
                 onApprove = { MaodouAgentService.approvePending(context) },
-                onReject = { MaodouAgentService.rejectPending(context) }
+                onReject = { MaodouAgentService.rejectPending(context) },
+                onDismissExpiredNotice = expiredNotice::dismiss,
+                onSend = { MaodouAgentService.send(context, it) },
+                onStop = { MaodouAgentService.cancelTurn() },
             )
         }
-
-        AgentInputBar(
-            running = running,
-            hasPending = pending != null,
-            onSend = { MaodouAgentService.send(context, it) }, onStop = { MaodouAgentService.cancelTurn() },
-        )
     }
 }
