@@ -1,0 +1,13 @@
+# ---- daemon wake-up while app foreground ----
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Starting service: Intent { cmp=com.maodouchat/.push.PushDaemonService }
+daemon pid=17150
+$ adb logcat -d --pid=17150 | grep -E 'MaodouchatApp|PushKeepAlive|SQLite|MessagingV2Runtime'
+12-14 12:33:48.178 I/MaodouchatApp(17150): skip bootstrap in com.maodouchat:pushdaemon
+12-14 12:33:48.221 I/PushKeepAlive(17150): daemon restarting keepalive service
+$ adb shell dumpsys activity services com.maodouchat | grep -E "PushKeepAliveService|isForeground|startRequested"
+  * ServiceRecord{e26abf9 u0 com.maodouchat/.push.PushKeepAliveService c:com.maodouchat}
+    intent={cmp=com.maodouchat/.push.PushKeepAliveService}
+    infoAllowStartForeground=[callingPackage: com.maodouchat; callingUid: 10249; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.maodouchat/.push.PushKeepAliveService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=1262570582 types=0x00000001 foregroundNoti=Notification(channel=push_keepalive shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE|SILENT color=0x00000000 vis=PRIVATE)
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=4

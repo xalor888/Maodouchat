@@ -4,7 +4,6 @@ import com.maodouchat.core.model.IncomingCallWake
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.OpenContactsRequest
 import com.maodouchat.core.model.OpenMissedCallsRequest
-import com.maodouchat.core.model.SessionScopedEvent
 import com.maodouchat.core.realtime.WebSocketEventBridge
 import com.maodouchat.domain.conversation.AttachmentFinalizedEvent
 import com.maodouchat.domain.conversation.ChatMessageSentEvent
@@ -46,21 +45,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-
-/**
- * 会话过期事件消费：世代不符则消费丢弃并返回 true（调用方直接 return），
- * 否则返回 false 继续处理。收敛各收集器逐字相同的守卫样板。
- */
-fun <T : SessionScopedEvent> consumeIfStale(
-    req: T,
-    consume: (T) -> Unit,
-): Boolean {
-    if (req.sessionGeneration != MaodouchatApp.currentSessionGeneration()) {
-        consume(req)
-        return true
-    }
-    return false
-}
 
 /**
  * Application 类 — 全局初始化
@@ -244,6 +228,11 @@ class MaodouchatApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val processName = currentProcessName()
+        if (!shouldRunAppBootstrap(processName, packageName)) {
+            android.util.Log.i("MaodouchatApp", "skip bootstrap in $processName")
+            return
+        }
         instance = this
         // 进程在通话中被系统杀死后，AudioManager 的 MODE_IN_COMMUNICATION 不会自动复位，
         // 会污染后续所有通话/系统音频。启动早期主动复位（此时本进程无活动通话）。
