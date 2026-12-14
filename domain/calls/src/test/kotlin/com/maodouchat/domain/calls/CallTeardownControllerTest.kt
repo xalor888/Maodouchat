@@ -75,6 +75,8 @@ class CallTeardownControllerTest {
         var clearedGroupOffers = 0
         var foregroundStops = 0
         val writtenLogs = mutableListOf<State>()
+        var logOwnerUserId = "owner-1"
+        val logOwnersAtWrite = mutableListOf<String>()
         val gateway = RecordingGateway()
         val session = RecordingSession()
         val gate = CallSessionGate()
@@ -95,6 +97,7 @@ class CallTeardownControllerTest {
             setEndingCall = { ending = it },
             activeCallId = { callId },
             setActiveCallId = { callId = it },
+            setCallLogOwnerUserId = { logOwnerUserId = it },
             activeGroupId = { groupId },
             setActiveGroupId = { groupId = it },
             meshGroupMemberIds = { meshMembers },
@@ -169,7 +172,10 @@ class CallTeardownControllerTest {
             ),
             cancelIncomingCall = { cancelledIncoming += it },
             finishTelecomConnection = { finishedTelecom += it },
-            writeCallLog = { writtenLogs += it },
+            writeCallLog = {
+                writtenLogs += it
+                logOwnersAtWrite += logOwnerUserId
+            },
         )
     }
 
@@ -211,6 +217,8 @@ class CallTeardownControllerTest {
         assertEquals(1, f.clearedOutbound)
         assertEquals(1, f.foregroundStops)
         assertEquals(listOf(State.ANSWERED), f.writtenLogs)
+        assertEquals(listOf("owner-1"), f.logOwnersAtWrite)
+        assertEquals("", f.logOwnerUserId)
         assertEquals(listOf("c1"), f.gateway.hangUps)
     }
 

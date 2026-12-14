@@ -19,6 +19,7 @@ class CallTeardownController(
     private val setEndingCall: (Boolean) -> Unit,
     private val activeCallId: () -> String,
     private val setActiveCallId: (String) -> Unit,
+    private val setCallLogOwnerUserId: (String) -> Unit,
     private val activeGroupId: () -> String,
     private val setActiveGroupId: (String) -> Unit,
     private val meshGroupMemberIds: () -> List<String>,
@@ -104,6 +105,7 @@ class CallTeardownController(
         setActiveGroupId("")
         setMeshGroupMemberIds(emptyList())
         setActiveCallId("")
+        setCallLogOwnerUserId("")
         setActiveCallSession(0L)
         callSessionMachine.finish(activeDomainSession())
         setActiveDomainSession(0L)

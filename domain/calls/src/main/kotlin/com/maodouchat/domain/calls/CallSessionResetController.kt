@@ -31,6 +31,8 @@ class CallSessionResetController(
         setActiveCallId(newCallId())
         setActiveGroupId(chatId)
         setMeshGroupMemberIds((remoteMembers + selfUserId).sorted())
+        // 8.55：群呼同样在开始时快照发起账号，作为通话记录写入的 expectedUserId 守卫
+        setCallLogOwnerUserId(selfUserId)
         return session
     }
 

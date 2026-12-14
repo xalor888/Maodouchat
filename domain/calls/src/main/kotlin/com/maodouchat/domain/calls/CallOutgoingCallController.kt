@@ -149,6 +149,39 @@ class CallOutgoingCallController(
 
     fun startGroupCall(chatId: String, memberIds: List<String>, type: CallType) {
         if (currentState().callState != CallState.IDLE) return
+        if (!callsEnabled()) {
+            updateState {
+                it.copy(
+                    contactId = chatId,
+                    contactName = text(CallOutgoingCallMessage.GROUP_CALL, emptyArray()),
+                    callType = type,
+                    callState = CallState.DISCONNECTED,
+                    isIncoming = false,
+                    isGroupCall = true,
+                    isInitializing = false,
+                    errorMessage = text(CallOutgoingCallMessage.CALLS_DISABLED, emptyArray())
+                )
+            }
+            return
+        }
+        if (!callTypeEnabled(type)) {
+            updateState {
+                it.copy(
+                    contactId = chatId,
+                    contactName = text(CallOutgoingCallMessage.GROUP_CALL, emptyArray()),
+                    callType = type,
+                    callState = CallState.DISCONNECTED,
+                    isIncoming = false,
+                    isGroupCall = true,
+                    isInitializing = false,
+                    errorMessage = text(
+                        if (type == CallType.VIDEO) CallOutgoingCallMessage.VIDEO_CALL_DISABLED else CallOutgoingCallMessage.VOICE_CALL_DISABLED,
+                        emptyArray()
+                    )
+                )
+            }
+            return
+        }
         val selfUserId = currentOwnerUserId()
         val remoteMembers = memberIds.filter { it.isNotBlank() && it != selfUserId }.distinct()
         if (remoteMembers.isEmpty()) return
