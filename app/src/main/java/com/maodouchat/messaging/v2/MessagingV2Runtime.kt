@@ -37,10 +37,15 @@ class MessagingV2Runtime(
     private val messageStore = LocalMessageStore(app.database.messageDao(), app.database)
     private val dao = app.database.messagingV2Dao()
     /** M02：domain 端口 `outbox` 状态流。 */
-    override val outbox = combine(
-        dao.observePendingOutboxCount(tokenManager.getUserId().orEmpty()),
-        dao.observeRetryingOutboxCount(tokenManager.getUserId().orEmpty()),
-    ) { pending, retrying -> OutboxState(pendingCount = pending, retryingCount = retrying) }
+    override val outbox = sessionScopedFlow(
+        contexts = tokenManager.sessionContexts,
+        emptyValue = OutboxState(pendingCount = 0, retryingCount = 0),
+    ) { ownerUserId ->
+        combine(
+            dao.observePendingOutboxCount(ownerUserId),
+            dao.observeRetryingOutboxCount(ownerUserId),
+        ) { pending, retrying -> OutboxState(pendingCount = pending, retryingCount = retrying) }
+    }
     val outboxWriter = MessagingV2Outbox(
         database = app.database,
         dao = app.database.messagingV2Dao(),
@@ -208,7 +213,11 @@ class MessagingV2Runtime(
     }
 
     /** M02：死信计数观测流（poison/dead-letter 排障观测入口）。 */
-    val deadLetterCount = dao.observeDeadLetterCount(tokenManager.getUserId().orEmpty())
+    val deadLetterCount = sessionScopedFlow(
+        contexts = tokenManager.sessionContexts,
+        emptyValue = 0,
+        source = dao::observeDeadLetterCount,
+    )
 
     /**
      * Pauses both receive and send convergence while destructive conversation state is removed.
