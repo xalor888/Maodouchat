@@ -8,6 +8,8 @@ object AgentTurnMessagePolicy {
 
     const val TOOL_DENIED: String = "Error: tool denied"
 
+    const val APPROVAL_REQUIRED: String = "该操作未获用户批准，已停止执行"
+
     const val TOO_MANY_ROUNDS: String = "工具轮次过多，已停止"
 
     const val PRIVILEGED_HALLUCINATION_NOTE: String =

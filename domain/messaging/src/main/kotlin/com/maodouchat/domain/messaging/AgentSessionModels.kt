@@ -7,6 +7,8 @@ data class PendingAgentApproval(
     val preview: String,
     /** 进程重建后读回的行：原审批凭证已随进程消失，只能拒绝、不能批准。 */
     val restoredFromDisk: Boolean = false,
+    /** 一次性审批凭证：resume 时由引擎核销，直接构造引擎无法伪造。 */
+    val token: AgentApprovalToken? = null
 )
 
 sealed interface AgentTurnEvent {

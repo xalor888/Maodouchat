@@ -111,12 +111,14 @@ class AgentToolReceiptResumeTest {
             },
             receipts = ledger
         )
+        val call = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
         engine.runTurn(
             provider,
             emptyList(),
             "发一句",
             null,
-            approvedCall = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
         assertEquals(1, executed)
         val receipt = ledger.receiptFor("send_text_message", """{"chatId":"chat-1","text":"hi"}""")
@@ -145,12 +147,14 @@ class AgentToolReceiptResumeTest {
             },
             receipts = ledger
         )
+        val call = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
         val events = engine.runTurn(
             provider,
             emptyList(),
             "发一句",
             null,
-            approvedCall = AgentToolCall("c1", "send_text_message", """{"chatId":"chat-1","text":"hi"}""")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
         assertEquals(0, executed)
         val finished = events.filterIsInstance<AgentTurnEvent.ToolFinished>().single()
@@ -178,12 +182,14 @@ class AgentToolReceiptResumeTest {
             },
             receipts = ledger
         )
+        val call = AgentToolCall("c1", "send_text_message", "{}")
         val events = engine.runTurn(
             provider,
             emptyList(),
             "发一句",
             null,
-            approvedCall = AgentToolCall("c1", "send_text_message", "{}")
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
         assertEquals(0, executed, "结果未知的副作用工具不能重跑")
         val finished = events.filterIsInstance<AgentTurnEvent.ToolFinished>().single()

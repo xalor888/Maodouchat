@@ -8,6 +8,8 @@ import com.maodouchat.MaodouchatApp
 import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.ai.AiWritingStylePreferences
 import com.maodouchat.core.model.BallState
+import com.maodouchat.domain.messaging.AgentApprovalRegistry
+import com.maodouchat.domain.messaging.AgentApprovalToken
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.domain.messaging.AgentFailureRetryPolicy
 import com.maodouchat.domain.messaging.AgentRetryState
@@ -220,12 +222,13 @@ object MaodouAgentService {
         }
         MaodouAgentApprovalPersistence.recordApproved(context, pending)
         retryState.recordApprovedCall(pending.call)
-        runEngine(context, provider, approvedCall = pending.call)
+        runEngine(context, provider, approvedCall = pending.call, approvalToken = pending.token)
     }
 
     fun rejectPending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
+        AgentApprovalRegistry.revoke(pending.token)
         currentSessionId.value?.let {
             pendingBySession.remove(it)
             runningSessions.remove(it)
@@ -287,6 +290,7 @@ object MaodouAgentService {
     fun cancelTurn() {
         turnJob?.cancel()
         turnJob = null
+        AgentApprovalRegistry.revoke(pendingApproval.value?.token)
         val id = currentSessionId.value.orEmpty()
         runningSessions.remove(id)
         pendingBySession.remove(id)
@@ -330,7 +334,12 @@ object MaodouAgentService {
         streamingBuffer.clear()
     }
 
-    private fun runEngine(context: Context, provider: LocalAiProvider, approvedCall: AgentToolCall?) {
+    private fun runEngine(
+        context: Context,
+        provider: LocalAiProvider,
+        approvedCall: AgentToolCall?,
+        approvalToken: AgentApprovalToken? = null
+    ) {
         turnJob?.cancel()
         ballState.value = BallState.RUNNING
         errorMessage.value = null
@@ -363,6 +372,7 @@ object MaodouAgentService {
                     styleHint = style,
                     approvedCall = approvedCall,
                     turnKey = turnKey,
+                    approvalToken = approvalToken,
                 ).collect { event ->
                     withContext(Dispatchers.Main) { sink.onEvent(event) }
                 }

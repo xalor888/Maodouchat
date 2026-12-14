@@ -127,7 +127,8 @@ class AgentFailureRetryPolicyTest {
             history = history,
             userText = "发一句",
             styleHint = null,
-            approvedCall = call
+            approvedCall = call,
+            approvalToken = AgentApprovalRegistry.issue(call)
         ).toList()
 
         assertEquals(0, executed, "已执行过的副作用工具重试时不能再执行")

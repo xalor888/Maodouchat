@@ -47,7 +47,9 @@ class AgentSessionEngine(
         styleHint: String?,
         approvedCall: AgentToolCall? = null,
         /** 轮次标识（会话 + 第几条用户消息）；回执按它分桶，跨轮不误判重复。 */
-        turnKey: String = ""
+        turnKey: String = "",
+        /** 审批凭证：只有引擎在 NEED_USER 时签发，构造器 internal，直接造引擎绕不过去。 */
+        approvalToken: AgentApprovalToken? = null
     ): Flow<AgentTurnEvent> = channelFlow<AgentTurnEvent> {
         // 审批后继续同一轮时，历史末尾已经有那条带 tool_calls 的 assistant 行：
         // 不能再补一条用户消息，也不能再补一条 assistant 行（会撞重复 tool_call id）。
@@ -57,6 +59,24 @@ class AgentSessionEngine(
             AgentTurnMessages.base(provider, history, userText, styleHint)
         }
         if (approvedCall != null) {
+            val approval = AgentToolPolicy.approvalFor(
+                approvedCall.name,
+                AgentToolArgs.parseArgs(approvedCall.argumentsJson)
+            )
+            // 只读工具本来就不需要审批；写/发送必须有引擎签发、绑定本次调用且未用过的凭证；
+            // 目录里不存在的工具始终拒绝（凭证也救不回来）。
+            val allowed = when (approval) {
+                Approval.ALLOW -> true
+                Approval.NEED_USER -> AgentApprovalRegistry.consume(approvalToken, approvedCall)
+                Approval.DENY -> {
+                    AgentApprovalRegistry.revoke(approvalToken)
+                    false
+                }
+            }
+            if (!allowed) {
+                send(AgentTurnEvent.Failed(AgentTurnMessagePolicy.APPROVAL_REQUIRED))
+                return@channelFlow
+            }
             val replayed = replaySideEffect(approvedCall, turnKey)
             if (replayed != null) {
                 working += AgentChatMessage(role = "assistant", content = "", toolCalls = listOf(approvedCall))
@@ -195,9 +215,15 @@ class AgentSessionEngine(
                             }
                             Approval.NEED_USER -> {
                                 recordAwaitingApproval(call, turnKey)
+                                val token = AgentApprovalRegistry.issue(call)
                                 send(
                                     AgentTurnEvent.NeedsApproval(
-                                        PendingAgentApproval(call, AgentToolPreview.preview(call.name, AgentToolArgs.parseArgs(call.argumentsJson)) ?: AgentToolHostPolicy.previewFallback(call.name, call.argumentsJson))
+                                        PendingAgentApproval(
+                                            call,
+                                            AgentToolPreview.preview(call.name, AgentToolArgs.parseArgs(call.argumentsJson))
+                                                ?: AgentToolHostPolicy.previewFallback(call.name, call.argumentsJson),
+                                            token = token,
+                                        )
                                     )
                                 )
                                 return@channelFlow
