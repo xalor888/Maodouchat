@@ -94,4 +94,32 @@ class AiReadScopeGateTest {
             "这些 AI 文件按会话读消息但没有过 AgentReadableScopes：$offenders",
         )
     }
+
+    /**
+     * 缓存与派生数据也算「按会话读」：画像缓存、周报缓存、分类缓存、归档建议缓存
+     * 都可能在会话加锁/转密聊之后继续被读取，所以同样必须过总闸。
+     */
+    @Test
+    fun `per-chat cache reads must pass through the scope entry`() {
+        val forbidden = listOf(
+            "getProfile(",
+            "getChatClasses(",
+            "getWeeklyReport(",
+            "listWeeklyReports(",
+            "listArchiveSuggestions(",
+            "getStarredMessages(",
+            "getImageMessages(",
+        )
+        val offenders = ktFiles()
+            .filter { file ->
+                val text = body(file)
+                forbidden.any { text.contains(it) } && !text.contains("AgentReadableScopes.")
+            }
+            .map(::relative)
+
+        assertTrue(
+            offenders.isEmpty(),
+            "这些 AI 文件按会话读缓存但没有过 AgentReadableScopes：$offenders",
+        )
+    }
 }

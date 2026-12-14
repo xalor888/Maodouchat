@@ -4,6 +4,8 @@ import android.content.Context
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.repository.AiProfileRepository
 import com.maodouchat.domain.conversation.ArchiveSuggestion
+import com.maodouchat.domain.messaging.AgentReadableScope
+import com.maodouchat.ai.agent.AgentReadableScopes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -33,11 +35,25 @@ object AiArchiveSuggestion {
         return suggestions
     }
 
-    /** 读取上次计算并落库的建议（仅本地）。 */
-    suspend fun cached(context: Context): List<ArchiveSuggestion> =
-        withContext(Dispatchers.IO) {
+    /**
+     * 读取上次计算并落库的建议（仅本地）。
+     *
+     * 落库时的锁状态可能已经变化（会话后来被加锁/改成密聊），所以读缓存也要
+     * 按当前可取集合过滤，否则列表会把锁住会话的归档理由继续展示出去。
+     */
+    suspend fun cached(context: Context, database: AppDatabase): List<ArchiveSuggestion> {
+        val scope = AgentReadableScopes.forDatabase(database)
+        if (scope.degraded) return emptyList()
+        val rows = withContext(Dispatchers.IO) {
             AiProfileRepository.getInstance(context).listArchiveSuggestions().map { row ->
                 ArchiveSuggestion(row.chatId, row.score, row.reason)
             }
         }
+        return filterReadable(rows, scope)
+    }
+
+    internal fun filterReadable(
+        rows: List<ArchiveSuggestion>,
+        scope: AgentReadableScope
+    ): List<ArchiveSuggestion> = rows.filter { scope.allowsChat(it.chatId) }
 }
