@@ -21,10 +21,14 @@ object CallSignalingAdmissionPolicy {
         incomingSequence: Long = 0L,
         lastAcceptedCursor: Cursor? = null,
     ): Decision {
-        if (!CallReliabilityPolicy.shouldAcceptSignal(isGroupCall, expectedContactId, fromUserId)) {
-            return Decision.DROP
-        }
         val normalized = CallReliabilityPolicy.normalizeSignalingType(signalType)
+        if (!CallReliabilityPolicy.shouldAcceptSignal(isGroupCall, expectedContactId, fromUserId)) {
+            return if (!isGroupCall && normalized == "offer" && fromUserId.isNotBlank()) {
+                Decision.BUSY_REJECT
+            } else {
+                Decision.DROP
+            }
+        }
         if (!GroupCallPolicy.shouldAcceptMetadata(
                 activeGroupId,
                 incomingGroupId,

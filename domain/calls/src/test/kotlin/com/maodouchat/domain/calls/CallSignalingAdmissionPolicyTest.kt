@@ -8,17 +8,126 @@ class CallSignalingAdmissionPolicyTest {
     @Test
     fun `direct call drops foreign sender`() {
         assertEquals(
-            Decision.DROP,
+            Decision.BUSY_REJECT,
             CallSignalingAdmissionPolicy.admit(
                 isGroupCall = false,
-                expectedContactId = "a",
-                fromUserId = "b",
-                activeCallId = "call-1",
-                incomingCallId = "call-1",
+                expectedContactId = "b",
+                fromUserId = "c",
+                activeCallId = "call-b",
+                incomingCallId = "call-c",
                 activeGroupId = "",
                 incomingGroupId = "",
                 activeMembers = emptyList(),
                 incomingMembers = emptyList(),
+                signalType = "offer",
+            ),
+        )
+        // 信号类型先归一化再判定：大小写/空白包裹的 offer 同样忙拒绝。
+        assertEquals(
+            Decision.BUSY_REJECT,
+            CallSignalingAdmissionPolicy.admit(
+                isGroupCall = false,
+                expectedContactId = "b",
+                fromUserId = "c",
+                activeCallId = "call-b",
+                incomingCallId = "call-c",
+                activeGroupId = "",
+                incomingGroupId = "",
+                activeMembers = emptyList(),
+                incomingMembers = emptyList(),
+                signalType = " OFFER ",
+            ),
+        )
+    }
+
+    @Test
+    fun `direct call drops foreign non-offer signals and blank sender`() {
+        for (type in listOf("answer", "ice-candidate", "hang-up", "busy", "reject")) {
+            assertEquals(
+                "type=$type",
+                Decision.DROP,
+                CallSignalingAdmissionPolicy.admit(
+                    isGroupCall = false,
+                    expectedContactId = "b",
+                    fromUserId = "c",
+                    activeCallId = "call-b",
+                    incomingCallId = "call-c",
+                    activeGroupId = "",
+                    incomingGroupId = "",
+                    activeMembers = emptyList(),
+                    incomingMembers = emptyList(),
+                    signalType = type,
+                ),
+            )
+        }
+        // 空/空白发送者不被当成第三方忙拒绝。
+        for (sender in listOf("", "  ")) {
+            assertEquals(
+                "sender=$sender",
+                Decision.DROP,
+                CallSignalingAdmissionPolicy.admit(
+                    isGroupCall = false,
+                    expectedContactId = "b",
+                    fromUserId = sender,
+                    activeCallId = "call-b",
+                    incomingCallId = "call-c",
+                    activeGroupId = "",
+                    incomingGroupId = "",
+                    activeMembers = emptyList(),
+                    incomingMembers = emptyList(),
+                    signalType = "offer",
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `group call third party offer keeps existing semantics`() {
+        // 群聊不新增第一道门的忙拒绝：群内第三方 offer 元数据与 callId 匹配时仍放行。
+        assertEquals(
+            Decision.ACCEPT,
+            CallSignalingAdmissionPolicy.admit(
+                isGroupCall = true,
+                expectedContactId = "b",
+                fromUserId = "c",
+                activeCallId = "call-g",
+                incomingCallId = "call-g",
+                activeGroupId = "g1",
+                incomingGroupId = "g1",
+                activeMembers = listOf("a", "b", "c"),
+                incomingMembers = listOf("c", "b", "a"),
+                signalType = "offer",
+            ),
+        )
+        // 后续群元数据分支保持原行为：不匹配的 offer 仍忙拒绝。
+        assertEquals(
+            Decision.BUSY_REJECT,
+            CallSignalingAdmissionPolicy.admit(
+                isGroupCall = true,
+                expectedContactId = "b",
+                fromUserId = "c",
+                activeCallId = "call-g",
+                incomingCallId = "call-g",
+                activeGroupId = "g1",
+                incomingGroupId = "g2",
+                activeMembers = listOf("a", "b", "c"),
+                incomingMembers = listOf("a", "b", "c"),
+                signalType = "offer",
+            ),
+        )
+        // 群聊空发送者仍静默丢弃，不因群聊而回忙拒绝。
+        assertEquals(
+            Decision.DROP,
+            CallSignalingAdmissionPolicy.admit(
+                isGroupCall = true,
+                expectedContactId = "b",
+                fromUserId = "",
+                activeCallId = "call-g",
+                incomingCallId = "call-g",
+                activeGroupId = "g1",
+                incomingGroupId = "g1",
+                activeMembers = listOf("a", "b", "c"),
+                incomingMembers = listOf("a", "b", "c"),
                 signalType = "offer",
             ),
         )
@@ -475,7 +584,23 @@ class CallSignalingAdmissionPolicyTest {
 
     @Test
     fun `切换账号后旧联系人来信被丢弃`() {
-        // expectedContactId 跟随当前账号：换账号后旧联系人的 sender 不再可信。
+        // expectedContactId 跟随当前账号：换账号后旧联系人的 sender 不再可信，
+        // offer 不放行并回忙拒绝，非 offer 仍静默丢弃。
+        assertEquals(
+            Decision.BUSY_REJECT,
+            CallSignalingAdmissionPolicy.admit(
+                isGroupCall = false,
+                expectedContactId = "b",
+                fromUserId = "a",
+                activeCallId = "",
+                incomingCallId = "call-9",
+                activeGroupId = "",
+                incomingGroupId = "",
+                activeMembers = emptyList(),
+                incomingMembers = emptyList(),
+                signalType = "offer",
+            ),
+        )
         assertEquals(
             Decision.DROP,
             CallSignalingAdmissionPolicy.admit(
@@ -488,7 +613,7 @@ class CallSignalingAdmissionPolicyTest {
                 incomingGroupId = "",
                 activeMembers = emptyList(),
                 incomingMembers = emptyList(),
-                signalType = "offer",
+                signalType = "answer",
             ),
         )
         assertEquals(
