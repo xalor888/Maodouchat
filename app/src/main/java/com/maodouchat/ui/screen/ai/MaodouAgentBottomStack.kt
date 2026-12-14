@@ -54,6 +54,7 @@ internal fun AgentApprovalBottomStack(
     onDismissExpiredNotice: () -> Unit = {},
     onSend: (String) -> Unit,
     onStop: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     imeInsets: WindowInsets = WindowInsets.ime,
     navigationBarInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
@@ -75,6 +76,7 @@ internal fun AgentApprovalBottomStack(
                     retryable = MaodouAgentService.errorRetryable.value,
                     onRetry = { MaodouAgentService.retry(context) },
                     onDismiss = { MaodouAgentService.dismissError() },
+                    onOpenSettings = onOpenSettings,
                 )
             }
             if (pending != null) {

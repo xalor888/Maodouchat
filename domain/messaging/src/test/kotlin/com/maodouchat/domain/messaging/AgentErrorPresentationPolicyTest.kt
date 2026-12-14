@@ -89,4 +89,25 @@ class AgentErrorPresentationPolicyTest {
             AgentErrorPresentationPolicy.classify("402 Payment Required"),
         )
     }
+
+    @Test
+    fun `only configuration failures offer the settings action`() {
+        listOf(
+            AgentErrorPresentationPolicy.Kind.DISABLED,
+            AgentErrorPresentationPolicy.Kind.PROVIDER_MISSING,
+            AgentErrorPresentationPolicy.Kind.AUTH,
+        ).forEach { kind ->
+            assertEquals(true, AgentErrorPresentationPolicy.offersSettingsAction(kind))
+        }
+        listOf(
+            AgentErrorPresentationPolicy.Kind.RATE_LIMITED,
+            AgentErrorPresentationPolicy.Kind.TIMEOUT,
+            AgentErrorPresentationPolicy.Kind.NETWORK,
+            AgentErrorPresentationPolicy.Kind.SERVER,
+            AgentErrorPresentationPolicy.Kind.UPSTREAM,
+            AgentErrorPresentationPolicy.Kind.UNKNOWN,
+        ).forEach { kind ->
+            assertEquals(false, AgentErrorPresentationPolicy.offersSettingsAction(kind))
+        }
+    }
 }

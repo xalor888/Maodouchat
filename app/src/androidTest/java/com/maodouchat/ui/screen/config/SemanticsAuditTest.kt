@@ -364,7 +364,7 @@ class SemanticsAuditTest {
     @Test
     fun maodouAgentScreenSemanticsAreClean() {
         compose.setContent {
-            com.maodouchat.ui.screen.ai.MaodouAgentScreen(onBack = {})
+            com.maodouchat.ui.screen.ai.MaodouAgentScreen(onBack = {}, onOpenSettings = {})
         }
         // 实测 8 个可点击（返回 + 输入/发送 + 建议 chips 等）；阈值取下界 6。
         assertClean("maodouagent", minClickables = 6, minHeadings = 1)

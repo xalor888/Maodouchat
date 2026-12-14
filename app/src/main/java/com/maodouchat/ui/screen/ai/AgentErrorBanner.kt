@@ -15,14 +15,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.maodouchat.R
+import com.maodouchat.domain.messaging.AgentErrorPresentationPolicy
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
  * 失败横幅：可重试的失败给出「重试」按钮，不可重试的明说重试没用。
  *
- * 之前所有失败只有一句通用错误，用户既不知道再点一次有没有用，也不知道重试会不会
- * 把已发出的消息再发一遍。文案只说「已执行过的操作不会重复执行」，语义由
- * AgentFailureRetryPolicy + 引擎的 callId 去重保证。
+ * 配置类错误（未开启 / 未配置 / Key 无效）优先给「去配置」入口，第一次使用
+ * 不必自己猜设置藏在哪；其余按 AgentFailureRetryPolicy 的可重试性展示。
  */
 @Composable
 internal fun AgentErrorBanner(
@@ -31,7 +31,12 @@ internal fun AgentErrorBanner(
     retryable: Boolean,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
+    val offersSettings = onOpenSettings != null &&
+        AgentErrorPresentationPolicy.offersSettingsAction(
+            AgentErrorPresentationPolicy.classify(message)
+        )
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         modifier = Modifier.fillMaxWidth()
@@ -61,7 +66,11 @@ internal fun AgentErrorBanner(
                     .weight(1f)
                     .semantics { contentDescription = message }
             )
-            if (retryable) {
+            if (offersSettings) {
+                TextButton(onClick = onOpenSettings) {
+                    Text(stringResource(R.string.ai_setup_needed_action))
+                }
+            } else if (retryable) {
                 TextButton(
                     onClick = onRetry,
                     modifier = Modifier.semantics {

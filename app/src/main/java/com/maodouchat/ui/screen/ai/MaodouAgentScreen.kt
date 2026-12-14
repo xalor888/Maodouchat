@@ -22,8 +22,7 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
     AgentScreenBootstrap(context)
     val messages = MaodouAgentService.messages; val expiredNotice = rememberExpiredApprovalNotice()
     val pending = MaodouAgentService.pendingApproval.value; val inbox = MaodouAiInbox.state.value
-    val digest = MaodouUnreadDigest.state.value
-    val extract = MaodouInboxExtract.state.value
+    val digest = MaodouUnreadDigest.state.value; val extract = MaodouInboxExtract.state.value
     val handled = MaodouInboxExtract.handled.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
@@ -70,6 +69,7 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
                 onDismissExpiredNotice = expiredNotice::dismiss,
                 onSend = { AgentMessageActions.submit(context, it) },
                 onStop = { MaodouAgentService.cancelTurn() },
+                onOpenSettings = onOpenSettings,
             )
         }
     }

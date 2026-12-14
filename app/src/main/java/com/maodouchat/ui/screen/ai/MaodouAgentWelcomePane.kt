@@ -27,6 +27,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.maodouchat.R
 import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.ai.agent.LocalAiProviderStore
@@ -51,6 +56,12 @@ internal fun AgentWelcomePane(
     onOpenSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    var configured by remember { mutableStateOf(true) }
+    // 从设置页返回时重新检查：用户刚配好端点/Key，回来就能直接提问。
+    LifecycleResumeEffect(context) {
+        configured = runCatching { LocalAiProviderStore.isConfigured(context) }.getOrDefault(true)
+        onPauseOrDispose { }
+    }
     val showOnboarding = AgentOnboardingPolicy.shouldShow(
         configured = LocalAiProviderStore.isConfigured(context),
         enabled = AiPrivacyPreferences.userEnabled(context),
@@ -64,7 +75,6 @@ internal fun AgentWelcomePane(
         R.string.ai_welcome_suggestion_files to R.string.ai_query_files,
         R.string.ai_welcome_suggestion_privacy to R.string.ai_query_privacy
     )
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -117,6 +127,37 @@ internal fun AgentWelcomePane(
             modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md),
             lineHeight = 20.sp
         )
+
+        if (!configured) {
+            Spacer(Modifier.height(MaodouDesign.Spacing.lg))
+            Surface(
+                shape = RoundedCornerShape(MaodouDesign.Radius.md),
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = MaodouDesign.Spacing.lg,
+                        vertical = MaodouDesign.Spacing.md
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.ai_setup_needed_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.ai_setup_needed_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    TextButton(onClick = onOpenSettings) {
+                        Text(stringResource(R.string.ai_setup_needed_action))
+                    }
+                }
+            }
+        }
 
         Spacer(Modifier.height(MaodouDesign.Spacing.xl))
 

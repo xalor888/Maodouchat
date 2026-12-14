@@ -1950,6 +1950,9 @@
     <string name="ai_session_delete_confirm">删除</string>
     <string name="ai_session_deleted">会话已删除</string>
     <string name="ai_session_delete_busy">正在生成或等待审批，暂时不能删除</string>
+    <string name="ai_setup_needed_title">还没有可用的模型</string>
+    <string name="ai_setup_needed_body">先配置接口地址、模型名和 Key。聊天内容只在本机与模型端点之间传输，不经毛豆服务器。</string>
+    <string name="ai_setup_needed_action">去配置</string>
     <string name="ai_copied">已复制到剪贴板</string>
     <string name="ai_message_actions">消息操作</string>
     <string name="ai_message_quote">引用</string>
