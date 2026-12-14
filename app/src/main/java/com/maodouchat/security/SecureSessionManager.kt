@@ -246,8 +246,7 @@ class SecureSessionManager(
             try {
                 com.maodouchat.util.MessageReminderScheduler.cancelAll(context)
                 accountUserId?.takeIf { it.isNotBlank() }?.let { uid ->
-                    database.messageReminderDao().deleteForUserBlocking(uid)
-                    database.voicePlayedDao().deleteForUserBlocking(uid)
+                    database.messageReminderDao().deleteForUserBlocking(uid); database.voicePlayedDao().deleteForUserBlocking(uid)
                     com.maodouchat.ai.agent.MaodouAgentAccountCleanup.clearForUser(context, uid)
                 }
             } catch (error: kotlinx.coroutines.CancellationException) {
