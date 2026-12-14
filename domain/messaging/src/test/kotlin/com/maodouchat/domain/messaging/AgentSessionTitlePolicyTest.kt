@@ -33,4 +33,12 @@ class AgentSessionTitlePolicyTest {
         val messages = listOf(AgentChatMessage(role = "user", content = ""))
         assertEquals("", AgentSessionTitlePolicy.deriveTitle(messages, "新对话"))
     }
+
+    @Test
+    fun `default title detection only matches the untouched placeholder`() {
+        assertEquals(true, AgentSessionTitlePolicy.isDefaultTitle(AgentSessionTitlePolicy.DEFAULT_TITLE))
+        assertEquals(false, AgentSessionTitlePolicy.isDefaultTitle("新对话 "))
+        assertEquals(false, AgentSessionTitlePolicy.isDefaultTitle("New chat"))
+        assertEquals(false, AgentSessionTitlePolicy.isDefaultTitle(""))
+    }
 }

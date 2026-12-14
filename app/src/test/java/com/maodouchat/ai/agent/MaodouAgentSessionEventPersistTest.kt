@@ -365,8 +365,8 @@ class MaodouAgentSessionEventPersistTest {
         assertEquals(listOf("user", "assistant", "tool"), stored!!.map { it.role })
         assertEquals("工具结果", stored[2].content)
         assertEquals(
-            "turn 结束前必须把 user、tool、Failed 三笔写全部落完",
-            3,
+            "turn 结束前必须把 user、assistant(tool_calls)、tool、Failed 四笔写全部落完",
+            4,
             writesDone.get(),
         )
     }

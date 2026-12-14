@@ -21,9 +21,9 @@ internal class MaodouAgentPersistence(
 ) {
     private val writeQueue = AgentSessionWriteQueue(
         scopeProvider = persistScope,
-        writer = { appContext, session -> LocalAiProviderStore.saveSession(appContext, session) },
+        writer = { appContext, session -> LocalAiSessionStorage.saveSession(appContext, session) },
         replaceAllWriter = { appContext, allSessions ->
-            LocalAiProviderStore.saveSessions(appContext, allSessions)
+            LocalAiSessionStorage.saveSessions(appContext, allSessions)
         },
     )
 

@@ -7,6 +7,7 @@ import com.maodouchat.data.local.entity.toEntity
 import com.maodouchat.data.local.entity.toModel
 import com.maodouchat.domain.messaging.AgentSession
 import com.maodouchat.domain.messaging.AgentSessionCodec
+import com.maodouchat.domain.messaging.AgentSessionTitlePolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Callable
@@ -90,6 +91,21 @@ internal object LocalAiSessionStorage {
         }
     }
 
+    /** 重命名：只改 titleOverride，不动自动标题与消息，也不会把会话顶到最前。 */
+    fun renameSession(context: Context, id: String, title: String): Boolean {
+        val trimmed = title.trim().take(AgentSessionTitlePolicy.MAX_CUSTOM_TITLE_CHARS)
+        if (trimmed.isEmpty()) return false
+        val ownerUserId = ownerProvider(context)
+        if (ownerUserId.isBlank()) return false
+        migrate(context, ownerUserId)
+        return runCatching {
+            LocalAiRoomAccess.onDb {
+                databaseProvider(context).agentSessionDao()
+                    .updateTitleOverrideBlocking(ownerUserId, id, trimmed) > 0
+            }
+        }.getOrDefault(false)
+    }
+
     internal fun parseSessions(raw: String): List<AgentSession> =
         AgentSessionCodec.parseSessions(raw)
 
@@ -130,8 +146,14 @@ internal object LocalAiSessionStorage {
     private fun writeSessions(context: Context, ownerUserId: String, sessions: List<AgentSession>): Boolean =
         runCatching {
             LocalAiRoomAccess.onDb {
-                databaseProvider(context).agentSessionDao()
-                    .replaceAllBlocking(ownerUserId, sessions.mapIndexed { index, s -> s.toEntity(ownerUserId, index) })
+                val dao = databaseProvider(context).agentSessionDao()
+                val rows = AgentSessionRows.build(
+                    existing = dao.sessionsForOwnerBlocking(ownerUserId),
+                    sessions = sessions,
+                    ownerUserId = ownerUserId,
+                    now = System.currentTimeMillis()
+                )
+                dao.replaceAllBlocking(ownerUserId, rows)
             }
             writeProbe?.invoke(false, true)
             LocalAiStorePrefs.prefs(context)?.edit {

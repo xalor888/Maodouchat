@@ -162,7 +162,9 @@ internal fun AgentScrollToLatestEffect(
     }
     LaunchedEffect(messageCount, hasStreaming, pendingApproval) {
         val total = messageCount + if (hasStreaming) 1 else 0
-        val follow = AgentAutoScrollPolicy.shouldFollow(
+        // 审批卡出现是要用户立刻处理的阻塞态：此时强制把待确认动作滚进视野；
+        // 普通新消息/流式增量才按「原本在底部且未上滑」的判据跟随。
+        val follow = pendingApproval || AgentAutoScrollPolicy.shouldFollow(
             lastVisibleIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0,
             totalItems = listState.layoutInfo.totalItemsCount,
             userScrollPaused = userScrollPaused,

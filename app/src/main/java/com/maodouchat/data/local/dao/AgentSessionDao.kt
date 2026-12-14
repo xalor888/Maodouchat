@@ -41,6 +41,9 @@ interface AgentSessionDao {
     @Query("DELETE FROM agent_sessions WHERE ownerUserId = :ownerUserId AND id = :id")
     fun deleteSessionBlocking(ownerUserId: String, id: String): Int
 
+    @Query("UPDATE agent_sessions SET titleOverride = :title WHERE ownerUserId = :ownerUserId AND id = :id")
+    fun updateTitleOverrideBlocking(ownerUserId: String, id: String, title: String): Int
+
     @Transaction
     fun replaceAllBlocking(ownerUserId: String, entities: List<AgentSessionEntity>) {
         deleteForUserBlocking(ownerUserId)

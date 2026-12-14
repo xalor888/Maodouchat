@@ -207,4 +207,14 @@ internal object DatabaseMigrationsRecent {
         }
     }
 
+    // v47：AI 会话列表需要按最近消息排序（updatedAt），以及不破坏自动标题的重命名列。
+    // 原分支占的是 v42→v43；main 的 v43 已被工具回执台账占用，合流时顺延到 v46→v47。
+    val MIGRATION_46_47 = object : Migration(46, 47) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE agent_sessions ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE agent_sessions ADD COLUMN titleOverride TEXT NOT NULL DEFAULT ''")
+            db.execSQL("UPDATE agent_sessions SET updatedAt = createdAt WHERE updatedAt = 0")
+        }
+    }
+
 }

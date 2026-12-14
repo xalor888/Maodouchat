@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
@@ -43,18 +44,24 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.ai.agent.MaodouAgentSessionDeletion
+import com.maodouchat.ai.agent.MaodouAgentSessionController
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AgentTopBar(running: Boolean, onBack: () -> Unit, onOpenInbox: () -> Unit = {}) {
+internal fun AgentTopBar(
+    running: Boolean,
+    onBack: () -> Unit,
+    onOpenInbox: () -> Unit = {},
+) {
     val context = LocalContext.current
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
     val sessionDeletedMessage = stringResource(R.string.ai_session_deleted)
     val sessionDeleteBusyMessage = stringResource(R.string.ai_session_delete_busy)
     var menuOpen by remember { mutableStateOf(false) }
+    var showSessions by remember { mutableStateOf(false) }
     var showAudit by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
     TopAppBar(
@@ -110,6 +117,16 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit, onOpenInbox: () -
             }
         },
         actions = {
+            IconButton(
+                onClick = { showSessions = true },
+                modifier = Modifier.linearPressEffect()
+            ) {
+                Icon(
+                    Icons.Outlined.History,
+                    contentDescription = stringResource(R.string.ai_session_list_open),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             IconButton(
                 onClick = {
                     MaodouAgentService.newSession(context)
@@ -168,6 +185,20 @@ internal fun AgentTopBar(running: Boolean, onBack: () -> Unit, onOpenInbox: () -
 
     if (showAudit) {
         AgentToolAuditDialog(onDismiss = { showAudit = false })
+    }
+    if (showSessions) {
+        AgentSessionSheet(
+            onDismiss = { showSessions = false },
+            onSelect = { MaodouAgentSessionController.switchSession(context, it) },
+            onNewSession = {
+                MaodouAgentSessionController.newSession(context)
+                Toast.makeText(context, sessionStartedMessage, Toast.LENGTH_SHORT).show()
+            },
+            onRename = { id, title ->
+                MaodouAgentSessionController.renameSession(context, id, title) != null
+            },
+            onDelete = { id -> MaodouAgentSessionController.deleteSession(context, id) },
+        )
     }
     if (showDelete) {
         AgentDeleteSessionDialog(
