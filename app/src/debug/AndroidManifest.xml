@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- P0-22 设备测试宿主：只有声明 supportsPictureInPicture 的 Activity 才能下发 PiP 参数。 -->
+        <activity
+            android:name=".call.TestPipActivity"
+            android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden" />
+    </application>
+</manifest>

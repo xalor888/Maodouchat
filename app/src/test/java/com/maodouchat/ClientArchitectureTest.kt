@@ -595,7 +595,8 @@ class ClientArchitectureTest {
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 459,
         // 拆小后 MainActivity（497）滑进前 20——按实测值纳入监管（两份 map 一起加）。
-        "com/maodouchat/MainActivity.kt" to 497,
+        // 2026-12-14：PiP 路由判定与参数构建抽到 CallPictureInPicture.kt（497 → 486 纯搬移+删行），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/MainActivity.kt" to 486,
         "com/maodouchat/ui/screen/chatdetail/GroupDetailViewModel.kt" to 262,
         // 2026-10-08：AI 任务行组件簇（筛选条/任务行/元信息/空状态 + 日历助手）搬出同包
         // AiTaskRowCluster（807 → 580，纯搬移；AiTaskFilter 提为 internal；openTaskInCalendar 提为 internal，删文件尾悬空 @Composable），
@@ -697,7 +698,8 @@ class ClientArchitectureTest {
         // 2026-10-19：本轮 feed 头部搜索筛选簇 + 尾部对话框簇抽出（ExploreFeedScreen 532 → 421）后
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-11-30：CallScreen 四态重做，玻璃控件与音频路由/群网格抽到 CallScreenControls.kt（451 → 336 纯搬移+纯删行），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
+        // 2026-12-14：显式 PiP 入口复用 CallPictureInPicture.kt（336 → 322 纯搬移+删行），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/call/CallScreen.kt" to 322,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），同文件净删 1 行保持 451。
         "com/maodouchat/security/SecureSessionManager.kt" to 451,
@@ -912,7 +914,8 @@ class ClientArchitectureTest {
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 459,
         // 拆小后 MainActivity（497）滑进前 20——按实测值纳入监管（两份 map 一起加）。
-        "com/maodouchat/MainActivity.kt" to 497,
+        // 2026-12-14：PiP 路由判定与参数构建抽到 CallPictureInPicture.kt（497 → 486 纯搬移+删行），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/MainActivity.kt" to 486,
         "com/maodouchat/ui/screen/chatdetail/GroupDetailViewModel.kt" to 262,
         // 2026-10-08：AI 任务行组件簇（筛选条/任务行/元信息/空状态 + 日历助手）搬出同包
         // AiTaskRowCluster（807 → 580，纯搬移；AiTaskFilter 提为 internal；openTaskInCalendar 提为 internal，删文件尾悬空 @Composable），
@@ -998,7 +1001,8 @@ class ClientArchitectureTest {
         "com/maodouchat/network/ApiService.kt" to 460,
         // 2026-10-19：本轮 feed 头部搜索筛选簇 + 尾部对话框簇抽出（ExploreFeedScreen 532 → 421）后
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/ui/screen/call/CallScreen.kt" to 336,
+        // 2026-12-14：显式 PiP 入口复用 CallPictureInPicture.kt（336 → 322 纯搬移+删行），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ui/screen/call/CallScreen.kt" to 322,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），同文件净删 1 行保持 451。
         "com/maodouchat/security/SecureSessionManager.kt" to 451,

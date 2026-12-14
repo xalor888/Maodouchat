@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.call.CallScreenPictureInPictureLifecycle
+import com.maodouchat.call.enterCallPictureInPicture
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.CallAudioRoute
 import com.maodouchat.domain.calls.CallState
@@ -93,6 +95,7 @@ fun CallScreen(
     var isMuted by rememberSaveable { mutableStateOf(false) }
     var isVideoOff by rememberSaveable { mutableStateOf(false) }
     var showAudioRoutes by rememberSaveable { mutableStateOf(false) }
+    CallScreenPictureInPictureLifecycle()
 
     // 只在呼叫建立前运行；系统关闭动画后保持静态。
     val pulseScale by rememberMotionPulse(
@@ -208,24 +211,7 @@ fun CallScreen(
                 onToggleVideo = { isVideoOff = !it; onToggleVideo(it) },
                 onSwitchCamera = onSwitchCamera,
                 onOpenAudioRoutes = { showAudioRoutes = true },
-                onMinimize = {
-                    val activity = context as? android.app.Activity
-                    if (activity != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-                        activity.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
-                    ) {
-                        runCatching {
-                            val builder = android.app.PictureInPictureParams.Builder()
-                                .setAspectRatio(android.util.Rational(16, 9))
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                                // 同 MainActivity：lint 建议 autoEnter + sourceRectHint（本按钮为显式入口）
-                                val rect = android.graphics.Rect()
-                                activity.window.decorView.getGlobalVisibleRect(rect)
-                                builder.setAutoEnterEnabled(true).setSourceRectHint(rect)
-                            }
-                            activity.enterPictureInPictureMode(builder.build())
-                        }
-                    }
-                },
+                onMinimize = { (context as? android.app.Activity)?.enterCallPictureInPicture() },
                 onAccept = onAccept,
                 onHangUp = onHangUp
             )

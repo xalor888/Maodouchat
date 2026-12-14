@@ -31,6 +31,9 @@ import com.maodouchat.navigation.Routes
 import com.maodouchat.domain.conversation.toDestination
 import com.maodouchat.ui.theme.MaodouchatTheme
 import com.maodouchat.call.CallSystemIntegration
+import com.maodouchat.call.CallPictureInPicturePolicy
+import com.maodouchat.call.CallPictureInPictureRouteEffect
+import com.maodouchat.call.enterCallPictureInPicture
 import com.maodouchat.network.TokenManager
 
 import com.maodouchat.util.AppLocaleManager
@@ -243,6 +246,7 @@ class MainActivity : FragmentActivity() {
         } ?: routePattern
         // 8.48：记录当前路由供 onUserLeaveHint 判断是否在通话（进 PiP 的前提）
         currentNavRoute = filledRoute ?: routePattern
+        CallPictureInPictureRouteEffect(filledRoute ?: routePattern)
         // 首帧渲染完成后通知系统，让 startup 指标更准确
         LaunchedEffect(Unit) {
             com.maodouchat.perf.StartupTracer.mark("firstFrame")
@@ -352,25 +356,10 @@ class MainActivity : FragmentActivity() {
     // 8.48：通话中画中画（PiP）——按 HOME 时若在通话路由，进入 PiP 小窗保持通话可见
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val route = currentNavRoute
-        val inCall = route == Routes.CALL || route == Routes.INCOMING_CALL
-        if (inCall && isInPictureInPictureMode) return
-        if (inCall && packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-            runCatching {
-                val builder = android.app.PictureInPictureParams.Builder()
-                    .setAspectRatio(android.util.Rational(16, 9))
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // lint（PictureInPictureIssue）：targetSdk 31+ 建议 autoEnter + sourceRectHint——
-                    // 前者让系统后续的 HOME 离开自动进 PiP（更顺滑），后者给转场动画源矩形；
-                    // 本次仍显式 enter（本方法在离开时兜底，isInPictureInPictureMode 守卫防重入）。
-                    val rect = android.graphics.Rect()
-                    window.decorView.getGlobalVisibleRect(rect)
-                    builder.setAutoEnterEnabled(true).setSourceRectHint(rect)
-                }
-                enterPictureInPictureMode(builder.build())
-            }
-        }
+        if (!CallPictureInPicturePolicy.isCallRoute(route)) return
+        if (isInPictureInPictureMode) return
+        enterCallPictureInPicture()
     }
 
     private fun consumeNotificationIntent(intent: Intent) {
