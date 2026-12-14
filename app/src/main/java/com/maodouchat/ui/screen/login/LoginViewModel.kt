@@ -312,6 +312,9 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                         // 8.49 修复：Signal 就绪后置位登录成功——后置步骤（推送注册/提醒调度/
                         // 附件对账）失败不再吞掉 isLoggedIn，把已生效的会话留在登录页
                         _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
+                        // P0-09：删库重建后可能留下已创建但未 start 的 runtime；登录钩子兜底。
+                        runCatching { LoginAccess.ensureMessagingRuntimeStarted() }
+                            .onFailure { android.util.Log.w("LoginViewModel", "v2 runtime start after login failed", it) }
                         // 8.49：后置步骤各自 best-effort，异常不再中断（isLoggedIn 已置位）
                         runCatching { PushRegistrationManager.refreshRegistration(getApplication()) }
                             .onFailure { android.util.Log.w("LoginViewModel", "push registration after login failed", it) }
