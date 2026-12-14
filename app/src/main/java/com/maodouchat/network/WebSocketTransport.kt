@@ -66,6 +66,21 @@ internal object WebSocketTransport : RealtimeTransport {
     private var shouldReconnect = false
 
     private var reconnectJob: Job? = null
+    private val refreshCoordinator = WebSocketRefreshReconnectCoordinator(
+        scope = { scope },
+        shouldReconnect = { shouldReconnect },
+        currentAccessToken = { authToken.get() },
+        refreshAccessToken = { failedToken ->
+            ApiService.refreshAccessTokenForCurrentSession(failedToken)
+        },
+        isSessionAlive = { TokenManager.getInstanceOrNull()?.isLoggedIn() == true },
+        onRefreshedToken = { refreshed ->
+            authToken.set(refreshed)
+            scheduleReconnect()
+        },
+        onRefreshFailureRetry = { delayMs -> scheduleReconnectWithBaseDelay(delayMs) },
+        onSessionDead = { shouldReconnect = false },
+    )
     // 9.3xx：应用层心跳——最近一次收到任何帧（含 PONG）的时刻；心跳协程据此判定死连接
     private val lastTrafficAt = java.util.concurrent.atomic.AtomicLong(0L)
     private var heartbeatJob: Job? = null
@@ -137,6 +152,7 @@ internal object WebSocketTransport : RealtimeTransport {
         // 自动重连路径（scheduleReconnect）传 isReconnect=true 不重置，否则每次重连都会把计数器
         // 清零，永远达不到 MAX_RECONNECT_ATTEMPTS，导致可恢复错误（如 DNS 抖动）无限重连耗电。
         if (!isReconnect) {
+            refreshCoordinator.cancel()
             reconnectAttempts.set(0)
             reconnectDelayMs.set(INITIAL_RECONNECT_DELAY_MS)
         }
@@ -183,6 +199,7 @@ internal object WebSocketTransport : RealtimeTransport {
                     }
                 }
                 reconnectJob?.cancel()
+                refreshCoordinator.resetBackoff()
                 // 9.3xx：连接看门狗完成使命；启动应用层心跳（Ideaura 式保活）
                 connectWatchdogJob?.cancel()
                 startHeartbeat(session)
@@ -295,27 +312,7 @@ internal object WebSocketTransport : RealtimeTransport {
      * WS callback threads refresh asynchronously so OkHttp readers are never blocked.
      * Refresh failure stops reconnect unless the current account still owns a live session.
      */
-    private fun refreshTokenThenReconnect() {
-        if (!shouldReconnect || reconnectJob?.isActive == true) return
-        scope.launch {
-            val refreshed = try {
-                com.maodouchat.network.ApiService.refreshAccessTokenForCurrentSession()
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                null
-            }
-            if (refreshed != null && refreshed.isNotBlank()) {
-                authToken.set(refreshed)
-                scheduleReconnect()
-            } else if (TokenManager.getInstanceOrNull()?.isLoggedIn() == true) {
-                // Refresh failed on a live session (offline / 5xx). Keep retrying.
-                scheduleReconnect()
-            } else {
-                shouldReconnect = false
-            }
-        }
-    }
+    private fun refreshTokenThenReconnect() = refreshCoordinator.refreshThenReconnect()
 
     /**
      * 9.3xx：Ideaura 式应用层心跳。
@@ -396,7 +393,7 @@ internal object WebSocketTransport : RealtimeTransport {
                 val stale = expiresAt > 0L && expiresAt <= System.currentTimeMillis() + 60_000L
                 if (stale) {
                     val refreshed = try {
-                        com.maodouchat.network.ApiService.refreshAccessTokenForCurrentSession()
+                        ApiService.refreshAccessTokenForCurrentSession(token)
                     } catch (error: kotlinx.coroutines.CancellationException) {
                         throw error
                     } catch (_: Exception) {
@@ -435,6 +432,7 @@ internal object WebSocketTransport : RealtimeTransport {
         sessionGate.invalidate()
         // 取消整个 parent Job 使所有重连子协程在下一挂起点退出，避免孤立协程继续调用 connect()
         connectionParent.cancel()
+        refreshCoordinator.cancel()
         reconnectJob = null
         heartbeatJob?.cancel()
         heartbeatJob = null
