@@ -105,7 +105,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `bound session with a different identity gets an identity mismatch and keeps its session`() {
+    fun `bound session with a different identity keeps both session and slot binding`() {
         setupDb()
         insertSession(id = "bound-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -121,8 +121,85 @@ class SignalKeyUploadRepositoryTest {
         transaction {
             val session = AuthSessions.selectAll().where { AuthSessions.id eq "bound-session" }.single()
             assertNull(session[AuthSessions.revokedAt])
-            assertNull(session[AuthSessions.signalDeviceId], "槽位绑定必须释放，客户端才能换槽自愈")
+            assertEquals(7, session[AuthSessions.signalDeviceId], "已确认会话的槽位绑定不得被冲突清空")
         }
+    }
+
+    @Test
+    fun `bound session on a stale slot reports the real slot instead of rebinding blindly`() {
+        setupDb()
+        insertSession(id = "rebind-session", deviceId = 7)
+        val repository = SignalKeyRepository()
+        val identity = newIdentity()
+        assertEquals(
+            UploadKeyPackageResult.UPLOADED,
+            upload(repository, "rebind-session", 7, identity),
+        )
+
+        // 同一枚身份、新的本地槽位：服务端必须告知真实绑定槽位，不能把旧绑定释放后
+        // 改绑到调用方带来的槽位（那会留下重复/PENDING 设备）。
+        assertEquals(
+            UploadKeyPackageResult.SessionSlotMismatch(boundDeviceId = 7),
+            upload(repository, "rebind-session", 9, identity),
+        )
+        transaction {
+            val session = AuthSessions.selectAll().where { AuthSessions.id eq "rebind-session" }.single()
+            assertEquals(7, session[AuthSessions.signalDeviceId], "返回绑定槽位时不得提前释放")
+        }
+
+        // 客户端按服务端返回的 7 重试；绑定不变，上传成功。
+        assertEquals(
+            UploadKeyPackageResult.UPLOADED,
+            upload(repository, "rebind-session", 7, identity),
+        )
+        transaction {
+            val session = AuthSessions.selectAll().where { AuthSessions.id eq "rebind-session" }.single()
+            assertEquals(7, session[AuthSessions.signalDeviceId])
+        }
+    }
+
+    @Test
+    fun `bound session on another slot with a different identity keeps its confirmed binding`() {
+        setupDb()
+        insertSession(id = "bound-other-slot", deviceId = 7)
+        val repository = SignalKeyRepository()
+        assertEquals(
+            UploadKeyPackageResult.UPLOADED,
+            upload(repository, "bound-other-slot", 7, newIdentity()),
+        )
+
+        assertEquals(
+            UploadKeyPackageResult.DEVICE_IDENTITY_MISMATCH,
+            upload(repository, "bound-other-slot", 9, newIdentity()),
+        )
+        transaction {
+            val session = AuthSessions.selectAll().where { AuthSessions.id eq "bound-other-slot" }.single()
+            assertEquals(7, session[AuthSessions.signalDeviceId], "冲突方失败，不得把正常会话改绑到新槽位")
+            assertNull(
+                SignalKeys.selectAll().where {
+                    (SignalKeys.userId eq USER_ID) and
+                        (SignalKeys.deviceId eq 9) and
+                        (SignalKeys.keyType eq "identity_key")
+                }.firstOrNull(),
+                "被拒绝的上传不得写入新槽位身份",
+            )
+        }
+    }
+
+    @Test
+    fun `revoked auth session upload returns a distinct session revoked result`() {
+        setupDb()
+        insertSession(id = "revoked-session", deviceId = 7)
+        transaction {
+            AuthSessions.update({ AuthSessions.id eq "revoked-session" }) {
+                it[revokedAt] = System.currentTimeMillis()
+            }
+        }
+
+        assertEquals(
+            UploadKeyPackageResult.SESSION_REVOKED,
+            upload(SignalKeyRepository(), "revoked-session", 7, newIdentity()),
+        )
     }
 
     @Test

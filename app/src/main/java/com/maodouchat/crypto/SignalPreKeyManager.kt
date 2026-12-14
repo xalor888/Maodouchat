@@ -149,7 +149,7 @@ internal class SignalPreKeyManager(
     suspend fun publishRuntimeKeyPackage(token: String, expectedUserId: String): Boolean {
         if (context.currentUserId != expectedUserId || !context.localCryptoReady) return false
         val result = try {
-            deviceIdCoordinator.uploadKeysWithDeviceIdRecovery(token) {
+            deviceIdCoordinator.uploadKeysWithDeviceIdRecovery(token) { deviceId ->
                 val store = context.protocolStore as? PersistentSignalProtocolStore
                 SignalKeyExchange.uploadKeys(
                     token = token,
@@ -157,7 +157,7 @@ internal class SignalPreKeyManager(
                     signedPreKey = context.signedPreKey,
                     preKeys = store?.remainingPreKeys().orEmpty(),
                     registrationId = context.registrationId,
-                    deviceId = context.localDeviceId
+                    deviceId = deviceId
                 )
             }
         } catch (error: kotlinx.coroutines.CancellationException) {

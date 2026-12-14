@@ -166,7 +166,7 @@ class SignalAccountBootstrapper internal constructor(
             if (accountId != null && context.currentUserId != accountId) {
                 throw kotlinx.coroutines.CancellationException("signal_init_account_changed")
             }
-            deviceIdCoordinator.uploadKeysWithDeviceIdRecovery(token) {
+            deviceIdCoordinator.uploadKeysWithDeviceIdRecovery(token) { deviceId ->
                 val store = context.protocolStore as? PersistentSignalProtocolStore
                 SignalKeyExchange.uploadKeys(
                     token = token,
@@ -174,7 +174,7 @@ class SignalAccountBootstrapper internal constructor(
                     signedPreKey = context.signedPreKey,
                     preKeys = store?.remainingPreKeys().orEmpty(),
                     registrationId = context.registrationId,
-                    deviceId = context.localDeviceId
+                    deviceId = deviceId
                 )
             }.getOrThrow()
             context.preKeyPublicationPending = false

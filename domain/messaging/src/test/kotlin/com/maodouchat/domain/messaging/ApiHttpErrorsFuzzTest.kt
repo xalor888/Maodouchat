@@ -51,6 +51,7 @@ private fun apiExceptionFromHttpOracle(
         statusCode = statusCode,
         serverMessage = error?.error,
         serverCode = error?.code,
+        boundDeviceId = error?.boundDeviceId,
         retryAfterSeconds = parseRetryAfterSecondsOracle(body, retryAfterHeader)
     )
 }

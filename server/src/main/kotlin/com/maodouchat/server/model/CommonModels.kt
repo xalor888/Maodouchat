@@ -10,7 +10,9 @@ data class ErrorResponse(
     val error: String,
     val code: String? = null,
     val retryAfterSeconds: Long? = null,
-    val messageId: String? = null
+    val messageId: String? = null,
+    /** Present on DEVICE_SESSION_SLOT_MISMATCH: the slot owned by the authenticated session. */
+    val boundDeviceId: Int? = null,
 )
 
 

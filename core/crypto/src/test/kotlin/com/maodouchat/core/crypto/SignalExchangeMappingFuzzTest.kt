@@ -125,8 +125,11 @@ internal fun buildThrowable187(d: ExDesc187): Throwable {
     val cause = d.cause?.let { buildThrowable187(it) }
     val t: Throwable = when (d.kind) {
         "signal" -> SignalExchangeException(
-            SignalExchangeFailure.valueOf(d.failure ?: "UNEXPECTED"),
-            d.statusCode, d.serverMessage, d.serverCode, cause
+            failure = SignalExchangeFailure.valueOf(d.failure ?: "UNEXPECTED"),
+            statusCode = d.statusCode,
+            serverMessage = d.serverMessage,
+            serverCode = d.serverCode,
+            cause = cause,
         )
         "api" -> ApiException(
             ApiFailureKind.valueOf(d.failure ?: "UNEXPECTED"),

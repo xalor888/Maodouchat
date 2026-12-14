@@ -18,14 +18,17 @@ import kotlin.concurrent.withLock
  */
 internal class SignalDeviceIdCoordinator(
     private val context: SignalProtocolContext,
-    private val keyUploader: (suspend (token: String) -> Result<Unit>)? = null
+    private val keyUploader: (suspend (token: String, deviceId: Int) -> Result<Unit>)? = null
 ) : DeviceIdMigrationCoordinator {
+
+    internal var verifyPublication: suspend (String) -> Result<Unit> = { verifyCurrentDevicePublication(it) }
+    internal var occupiedDeviceIdsFetcher: suspend (String) -> Result<Set<Int>> = { fetchOccupiedDeviceIds(it) }
 
     override suspend fun recoverFromConflict(token: String?): Boolean {
         if (token.isNullOrBlank()) return false
-        return uploadKeysWithDeviceIdRecovery(token) {
+        return uploadKeysWithDeviceIdRecovery(token) { deviceId ->
             if (keyUploader != null) {
-                keyUploader.invoke(token)
+                keyUploader.invoke(token, deviceId)
             } else {
                 val store = context.protocolStore as? PersistentSignalProtocolStore
                 SignalKeyExchange.uploadKeys(
@@ -34,7 +37,7 @@ internal class SignalDeviceIdCoordinator(
                     signedPreKey = context.signedPreKey,
                     preKeys = store?.remainingPreKeys().orEmpty(),
                     registrationId = context.registrationId,
-                    deviceId = context.localDeviceId
+                    deviceId = deviceId
                 )
             }
         }.isSuccess
@@ -86,17 +89,21 @@ internal class SignalDeviceIdCoordinator(
 
     suspend fun uploadKeysWithDeviceIdRecovery(
         token: String,
-        uploadAction: suspend () -> Result<Unit>
+        uploadAction: suspend (deviceId: Int) -> Result<Unit>
     ): Result<Unit> {
         var lastResult: Result<Unit> = Result.failure(IllegalStateException("device registration not attempted"))
         var migrationStarted = false
         val attemptedDeviceIds = linkedSetOf(context.localDeviceId)
         var occupiedDeviceIds: Set<Int> = emptySet()
+        var candidateDeviceId = context.localDeviceId
 
         for (attempt in 0 until SignalProtocolConstants.MAX_DEVICE_ID_ALLOCATION_ATTEMPTS) {
-            lastResult = uploadAction()
+            lastResult = uploadAction(candidateDeviceId)
             if (lastResult.isSuccess) {
-                verifyCurrentDevicePublication(token).getOrThrow()
+                if (candidateDeviceId != context.localDeviceId) {
+                    commitDeviceIdAfterUpload(context.localDeviceId, candidateDeviceId)
+                }
+                verifyPublication(token).getOrThrow()
                 if (context.deviceIdMigrationOccurred) {
                     markSessionsForDeviceIdMigration()
                     maybeClearDeviceIdMigrationMarker()
@@ -105,14 +112,30 @@ internal class SignalDeviceIdCoordinator(
             }
 
             val error = lastResult.exceptionOrNull()
+            val boundDeviceId = SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                error,
+                candidateDeviceId,
+                attemptedDeviceIds,
+                attempt,
+                SignalProtocolConstants.MAX_DEVICE_ID_ALLOCATION_ATTEMPTS,
+            )
+            if (boundDeviceId != null) {
+                candidateDeviceId = boundDeviceId
+                attemptedDeviceIds += boundDeviceId
+                Log.w(
+                    SignalProtocolConstants.TAG,
+                    "Server reported session slot $boundDeviceId; reconciling the local device id",
+                )
+                continue
+            }
             if (!migrationStarted) {
                 if (SignalDeviceIdRecoveryPolicy.shouldRetry(error, attempt, SignalProtocolConstants.MAX_DEVICE_ID_ALLOCATION_ATTEMPTS) &&
                     SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(context.identityRestoredFromStore, error)
                 ) {
-                    val previousDeviceId = context.localDeviceId
+                    val previousDeviceId = candidateDeviceId
                     val replacement = allocateRecoveryDeviceId(previousDeviceId, attemptedDeviceIds, occupiedDeviceIds)
                     if (replacement == null) return lastResult
-                    switchLocalDeviceIdForRecovery(previousDeviceId, replacement)
+                    candidateDeviceId = replacement
                     attemptedDeviceIds += replacement
                     Log.w(SignalProtocolConstants.TAG, "Signal device id collision for $previousDeviceId; retrying as $replacement")
                     continue
@@ -128,7 +151,7 @@ internal class SignalDeviceIdCoordinator(
                     return lastResult
                 }
                 migrationStarted = true
-                occupiedDeviceIds = fetchOccupiedDeviceIds(token).getOrElse { fetchError ->
+                occupiedDeviceIds = occupiedDeviceIdsFetcher(token).getOrElse { fetchError ->
                     return Result.failure(
                         IdentityRecoveryFailedException(fetchError)
                     )
@@ -144,12 +167,12 @@ internal class SignalDeviceIdCoordinator(
                 )
             }
 
-            val previousDeviceId = context.localDeviceId
+            val previousDeviceId = candidateDeviceId
             val replacement = allocateRecoveryDeviceId(previousDeviceId, attemptedDeviceIds, occupiedDeviceIds)
                 ?: return Result.failure(
                     IdentityRecoveryFailedException(error)
                 )
-            switchLocalDeviceIdForRecovery(previousDeviceId, replacement)
+            candidateDeviceId = replacement
             attemptedDeviceIds += replacement
             Log.w(SignalProtocolConstants.TAG, "Signal identity mismatch at $previousDeviceId; retrying unchanged identity as $replacement")
         }
@@ -257,7 +280,7 @@ internal class SignalDeviceIdCoordinator(
         }
     }
 
-    private suspend fun switchLocalDeviceIdForRecovery(
+    private suspend fun commitDeviceIdAfterUpload(
         previousDeviceId: Int,
         replacement: Int,
     ) {

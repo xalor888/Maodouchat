@@ -13,5 +13,7 @@ class ApiException(
     val requestMayHaveReachedServer: Boolean = true,
     /** Server-provided Retry-After / body retryAfterSeconds when present. */
     val retryAfterSeconds: Long? = null,
+    /** Present on DEVICE_SESSION_SLOT_MISMATCH: the slot owned by the authenticated session. */
+    val boundDeviceId: Int? = null,
     cause: Throwable? = null
 ) : Exception(serverMessage, cause)

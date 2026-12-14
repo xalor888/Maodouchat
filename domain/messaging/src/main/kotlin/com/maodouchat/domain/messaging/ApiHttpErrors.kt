@@ -19,6 +19,7 @@ object ApiHttpErrors {
             statusCode = statusCode,
             serverMessage = error?.error,
             serverCode = error?.code,
+            boundDeviceId = error?.boundDeviceId,
             retryAfterSeconds = ApiErrorBodyPolicy.parseRetryAfterSeconds(body, retryAfterHeader)
         )
     }
