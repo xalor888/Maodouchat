@@ -2,9 +2,11 @@ package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.User
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -37,6 +39,7 @@ class ChatModerationControllerTest {
     private class FakeModerationGateway : ChatModerationGateway {
         var blocked: List<String> = listOf("u2")
         var blockResult: Result<Unit> = Result.success(Unit)
+        var blockError: Throwable? = null
         var unblockResult: Result<Unit> = Result.success(Unit)
         var reportResult: Result<Unit> = Result.success(Unit)
         val calls = mutableListOf<String>()
@@ -48,6 +51,7 @@ class ChatModerationControllerTest {
 
         override suspend fun blockUser(token: String, userId: String): Result<Unit> {
             calls += "block:$token:$userId"
+            blockError?.let { throw it }
             return blockResult
         }
 
@@ -74,6 +78,12 @@ class ChatModerationControllerTest {
         initial: ChatDetailUiState = ChatDetailUiState(contact = User("u2", "Bob")),
         val dispatcher: TestDispatcher,
     ) {
+        val uncaught = mutableListOf<Throwable>()
+        private val scope = CoroutineScope(
+            SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, error ->
+                uncaught += error
+            }
+        )
         var live: ChatDetailUiState = initial
         var ownerId: String = "u1"
         var tokenValue: String = "tok"
@@ -85,7 +95,7 @@ class ChatModerationControllerTest {
         val controller = ChatModerationController(
             moderationGateway = gateway,
             moderationEnabled = { moderationEnabledValue },
-            scope = CoroutineScope(dispatcher),
+            scope = scope,
             ownerUserId = { ownerId },
             token = { tokenValue },
             activeChatId = { activeChatId },
@@ -233,5 +243,33 @@ class ChatModerationControllerTest {
 
         assertFalse(h.live.isReporting)
         assertEquals("boom", h.live.groupEncryptionWarning)
+    }
+
+    @Test
+    fun `report message inactive session clears reporting and warns failure`() = runTest(dispatcher) {
+        val h = harness()
+        h.sessionActiveValue = false
+
+        h.controller.reportMessage(messageId = "m1", reason = "spam")
+        assertTrue(h.live.isReporting)
+        advanceUntilIdle()
+
+        assertFalse(h.live.isReporting)
+        assertEquals("[CHAT_REPORT_FAILED]", h.live.groupEncryptionWarning)
+        assertTrue(h.gateway.calls.isEmpty())
+        assertTrue(h.uncaught.isEmpty())
+    }
+
+    @Test
+    fun `block thrown exception clears flag and keeps error message`() = runTest(dispatcher) {
+        val h = harness()
+        h.gateway.blockError = IllegalStateException("boom")
+
+        h.controller.blockContact()
+        advanceUntilIdle()
+
+        assertFalse(h.live.isBlockingContact)
+        assertEquals("boom", h.live.groupEncryptionWarning)
+        assertTrue(h.uncaught.isEmpty())
     }
 }

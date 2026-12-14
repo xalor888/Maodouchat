@@ -47,21 +47,35 @@ class ChatModerationController(
             updateState { it.copy(isBlockingContact = true, groupEncryptionWarning = null) }
             try {
                 if (!sessionActive(owner)) {
-                    updateState { it.copy(isBlockingContact = false) }
+                    updateState {
+                        it.copy(
+                            isBlockingContact = false,
+                            groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCK_FAILED),
+                        )
+                    }
                     return@launch
                 }
                 moderationGateway.blockUser(token(), contactId).fold(
                     onSuccess = {
-                        if (!sessionActive(owner)) return@fold
-                        updateState {
-                            it.copy(
-                                isContactBlocked = true,
-                                isBlockingContact = false,
-                                groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCKED_USER_STATUS, it.contact.displayName),
-                            )
+                        if (sessionActive(owner)) {
+                            updateState {
+                                it.copy(
+                                    isContactBlocked = true,
+                                    isBlockingContact = false,
+                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCKED_USER_STATUS, it.contact.displayName),
+                                )
+                            }
+                        } else {
+                            updateState {
+                                it.copy(
+                                    isBlockingContact = false,
+                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCK_FAILED),
+                                )
+                            }
                         }
                     },
                     onFailure = { error ->
+                        if (error is CancellationException) throw error
                         updateState {
                             it.copy(
                                 isBlockingContact = false,
@@ -71,8 +85,18 @@ class ChatModerationController(
                     },
                 )
             } catch (error: CancellationException) {
-                updateState { it.copy(isBlockingContact = false) }
                 throw error
+            } catch (error: Exception) {
+                updateState {
+                    it.copy(
+                        isBlockingContact = false,
+                        groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_BLOCK_FAILED),
+                    )
+                }
+            } finally {
+                if (currentState().isBlockingContact) {
+                    updateState { it.copy(isBlockingContact = false) }
+                }
             }
         }
     }
@@ -90,21 +114,35 @@ class ChatModerationController(
             updateState { it.copy(isBlockingContact = true, groupEncryptionWarning = null) }
             try {
                 if (!sessionActive(owner)) {
-                    updateState { it.copy(isBlockingContact = false) }
+                    updateState {
+                        it.copy(
+                            isBlockingContact = false,
+                            groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCK_FAILED),
+                        )
+                    }
                     return@launch
                 }
                 moderationGateway.unblockUser(token(), contactId).fold(
                     onSuccess = {
-                        if (!sessionActive(owner)) return@fold
-                        updateState {
-                            it.copy(
-                                isContactBlocked = false,
-                                isBlockingContact = false,
-                                groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCKED_USER_STATUS, it.contact.displayName),
-                            )
+                        if (sessionActive(owner)) {
+                            updateState {
+                                it.copy(
+                                    isContactBlocked = false,
+                                    isBlockingContact = false,
+                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCKED_USER_STATUS, it.contact.displayName),
+                                )
+                            }
+                        } else {
+                            updateState {
+                                it.copy(
+                                    isBlockingContact = false,
+                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCK_FAILED),
+                                )
+                            }
                         }
                     },
                     onFailure = { error ->
+                        if (error is CancellationException) throw error
                         updateState {
                             it.copy(
                                 isBlockingContact = false,
@@ -114,8 +152,18 @@ class ChatModerationController(
                     },
                 )
             } catch (error: CancellationException) {
-                updateState { it.copy(isBlockingContact = false) }
                 throw error
+            } catch (error: Exception) {
+                updateState {
+                    it.copy(
+                        isBlockingContact = false,
+                        groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_UNBLOCK_FAILED),
+                    )
+                }
+            } finally {
+                if (currentState().isBlockingContact) {
+                    updateState { it.copy(isBlockingContact = false) }
+                }
             }
         }
     }
@@ -165,29 +213,62 @@ class ChatModerationController(
         if (currentState().isReporting) return
         updateState { it.copy(isReporting = true) }
         scope.launch {
-            if (!sessionActive(owner)) return@launch
-            moderationGateway.createReport(
-                token = token(),
-                targetType = "MESSAGE",
-                targetId = messageId,
-                chatId = activeChatId().takeIf { it.isNotBlank() },
-                messageId = messageId,
-                reason = reason,
-                description = description,
-            ).fold(
-                onSuccess = {
-                    updateState { it.copy(isReporting = false) }
-                    if (sessionActive(owner)) warn(ChatModerationMessage.CHAT_REPORT_SUBMITTED)
-                },
-                onFailure = { error ->
+            try {
+                if (!sessionActive(owner)) {
                     updateState {
                         it.copy(
-                            groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_REPORT_FAILED),
                             isReporting = false,
+                            groupEncryptionWarning = string(ChatModerationMessage.CHAT_REPORT_FAILED),
                         )
                     }
-                },
-            )
+                    return@launch
+                }
+                moderationGateway.createReport(
+                    token = token(),
+                    targetType = "MESSAGE",
+                    targetId = messageId,
+                    chatId = activeChatId().takeIf { it.isNotBlank() },
+                    messageId = messageId,
+                    reason = reason,
+                    description = description,
+                ).fold(
+                    onSuccess = {
+                        if (sessionActive(owner)) {
+                            updateState { it.copy(isReporting = false) }
+                            warn(ChatModerationMessage.CHAT_REPORT_SUBMITTED)
+                        } else {
+                            updateState {
+                                it.copy(
+                                    isReporting = false,
+                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_REPORT_FAILED),
+                                )
+                            }
+                        }
+                    },
+                    onFailure = { error ->
+                        if (error is CancellationException) throw error
+                        updateState {
+                            it.copy(
+                                groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_REPORT_FAILED),
+                                isReporting = false,
+                            )
+                        }
+                    },
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                updateState {
+                    it.copy(
+                        groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_REPORT_FAILED),
+                        isReporting = false,
+                    )
+                }
+            } finally {
+                if (currentState().isReporting) {
+                    updateState { it.copy(isReporting = false) }
+                }
+            }
         }
     }
 

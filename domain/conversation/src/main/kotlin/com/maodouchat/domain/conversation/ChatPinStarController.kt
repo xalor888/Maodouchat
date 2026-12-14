@@ -178,7 +178,12 @@ class ChatPinStarController(
                             successCount += 1
                             currentPins = response.pins
                         },
-                        onFailure = {},
+                        onFailure = { error ->
+                            if (error is CancellationException) throw error
+                            updateState {
+                                it.copy(groupEncryptionWarning = string(PinStarMessage.PIN_FAILED))
+                            }
+                        },
                     )
                 }
             } catch (error: CancellationException) {
@@ -227,6 +232,7 @@ class ChatPinStarController(
         val optimistic = original.copy(starred = !original.starred)
         replaceMessage(optimistic)
         scope.launch {
+            var serverConfirmed = false
             try {
                 if (!sessionActive(owner)) {
                     replaceMessage(original, string(PinStarMessage.SESSION_EXPIRED))
@@ -236,18 +242,19 @@ class ChatPinStarController(
                     onSuccess = { response ->
                         if (!sessionActive(owner)) return@fold
                         val updated = original.copy(starred = response.starred)
+                        serverConfirmed = true
                         replaceMessage(
                             updated,
                             string(if (response.starred) PinStarMessage.STARRED else PinStarMessage.UNSTARRED),
                         )
-                        withContext(Dispatchers.IO) { persistMessage(updated) }
+                        persistConfirmedStar(updated)
                     },
                     onFailure = { error ->
                         replaceMessage(original, error.message ?: string(PinStarMessage.STAR_FAILED))
                     },
                 )
             } catch (error: CancellationException) {
-                replaceMessage(original)
+                if (!serverConfirmed) replaceMessage(original)
                 throw error
             }
         }
@@ -269,6 +276,7 @@ class ChatPinStarController(
         }
         scope.launch {
             var failed = 0
+            var persistenceFailed = false
             try {
                 for (message in targets) {
                     if (!sessionActive(owner)) {
@@ -279,7 +287,9 @@ class ChatPinStarController(
                         onSuccess = { response ->
                             val updated = message.copy(starred = response.starred)
                             replaceMessage(updated)
-                            withContext(Dispatchers.IO) { persistMessage(updated) }
+                            if (!persistConfirmedStar(updated)) {
+                                persistenceFailed = true
+                            }
                         },
                         onFailure = {
                             failed++
@@ -290,13 +300,24 @@ class ChatPinStarController(
             } catch (error: CancellationException) {
                 throw error
             }
-            warn(if (failed == 0) {
+            warn(if (failed == 0 && !persistenceFailed) {
                 if (shouldStar) PinStarMessage.STARRED else PinStarMessage.UNSTARRED
             } else {
                 PinStarMessage.STAR_FAILED
             })
         }
     }
+
+    private suspend fun persistConfirmedStar(message: Message): Boolean =
+        try {
+            withContext(Dispatchers.IO) { persistMessage(message) }
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            warn(PinStarMessage.STAR_FAILED)
+            false
+        }
 
     private fun canStar(): Boolean {
         if (!messageStarringEnabled()) {
