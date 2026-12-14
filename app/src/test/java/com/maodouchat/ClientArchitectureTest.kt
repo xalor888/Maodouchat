@@ -513,7 +513,7 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/call/CallViewModel.kt" to 441,
                 // 2026-10-19：LikersDialog 抽出同包 ExploreLikersDialog（590 → 532 纯搬移），上限同步收紧（两份 map 一起改）。
                 // 2026-12-01：Mochi 封装迁移（392 → 411）+ 三处空态抽成 ExploreFeedEmptyStates（411 → 383，纯搬移），上限同步收紧（两份 map 一起改）。
-"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 383,
+"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 382,
         // G126：以下七个文件此前**没有任何行数门禁**（其中 ChatDetailMiscDialogs.kt 是
         // G108 我自己拆出来的——拆完不纳管，等于给新热点留了门）。纳入后 app 内
         // 1100+ 行源文件全部在监。
@@ -528,7 +528,7 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/settings/SettingsViewModel.kt" to 291,
         // 2026-10-16：explore+contacts 闲置 import 清理（ExploreFeedScreen 638 → 590、ContactsListScreen 666 → 645），两处上限同步收紧。
         // 2026-10-19：尾部 8 个对话框簇抽出同包 ContactsDialogs（645 → 474 纯搬移；AlertDialog/TextField 随迁后在母文件变闲置一并删除；另收尾部 9 空行为 2），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 348,
+        "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 343,
         // 2026-11-11：会话列表加载与未接来电动作簇迁入 :domain:conversation，ChatListViewModel
         // 只改接线与 import（423 → 466）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-11-11：设置开关簇迁入 :domain:conversation，接线改动 + 4 处纯格式折行对冲（466 → 465），上限同步收紧（两份 map 一起改）。
@@ -722,7 +722,6 @@ class ClientArchitectureTest {
         // 上限=实测行数（两份 map 一起改）。
         "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
                 // 2026-11-30：Mochi 封装迁移（291 → 298）+ 新建群/新建频道弹窗抽出 ContactsCreateDialogs（298 → 87，纯搬移），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 86,
     )
 
     @Test
@@ -843,7 +842,7 @@ class ClientArchitectureTest {
             "com/maodouchat/ui/screen/call/CallViewModel.kt" to 441,
                     // 2026-10-19：LikersDialog 抽出同包 ExploreLikersDialog（590 → 532 纯搬移），上限同步收紧（两份 map 一起改）。
                 // 2026-12-01：Mochi 封装迁移（392 → 411）+ 三处空态抽成 ExploreFeedEmptyStates（411 → 383，纯搬移），上限同步收紧（两份 map 一起改）。
-"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 383,
+"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 382,
         // G126：以下七个文件此前**没有任何行数门禁**（其中 ChatDetailMiscDialogs.kt 是
             // G108 我自己拆出来的——拆完不纳管，等于给新热点留了门）。纳入后 app 内
             // 1100+ 行源文件全部在监。
@@ -857,7 +856,7 @@ class ClientArchitectureTest {
             "com/maodouchat/ui/screen/settings/SettingsViewModel.kt" to 291,
                 // 2026-10-16：explore+contacts 闲置 import 清理（ExploreFeedScreen 638 → 590、ContactsListScreen 666 → 645），两处上限同步收紧。
                 // 2026-10-19：尾部 8 个对话框簇抽出同包 ContactsDialogs（645 → 474 纯搬移），上限同步收紧。
-                "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 348,
+                "com/maodouchat/ui/screen/contacts/ContactsListScreen.kt" to 343,
                 // 2026-11-11：会话列表加载与未接来电动作簇迁入 :domain:conversation，ChatListViewModel
                 // 只改接线与 import（423 → 466）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
                 // 2026-11-11：设置开关簇迁入 :domain:conversation，接线改动 + 4 处纯格式折行对冲（466 → 465），上限同步收紧（两份 map 一起改）。
@@ -1032,7 +1031,6 @@ class ClientArchitectureTest {
         // 上限=实测行数（两份 map 一起改）。
         "com/maodouchat/messaging/v2/MessagingV2Outbox.kt" to 422,
                 // 2026-11-30：Mochi 封装迁移（291 → 298）+ 新建群/新建频道弹窗抽出 ContactsCreateDialogs（298 → 87，纯搬移），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/contacts/ContactsCreateAndScroll.kt" to 86,
                 )
         assertEquals(currentCaps, frozenHotspotLineCaps, "热点文件上限被改动了——收紧可以，放宽不行")
     }

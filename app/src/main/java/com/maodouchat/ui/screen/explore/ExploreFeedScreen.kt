@@ -38,7 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -201,14 +201,14 @@ fun ExploreScreen(
         containerColor = Color.Transparent,
         floatingActionButton = {
             if (showScrollToTop) {
-                SmallFloatingActionButton(
+                ExtendedFloatingActionButton(
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    icon = { Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = null) },
+                    text = { Text(stringResource(R.string.explore_new_content)) },
                     modifier = Modifier.navigationBarsPadding().padding(bottom = bottomPadding - MaodouDesign.Spacing.sectionGap)
-                ) {
-                    Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.explore_back_to_top))
-                }
+                )
             }
         }
     ) { padding ->
@@ -375,7 +375,6 @@ fun ExploreScreen(
 
     ExploreFeedDialogs(uiState = uiState, viewModel = viewModel, onOpenAuthor = onOpenAuthor)
 }
-
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 private fun ExploreScreenPreview() {

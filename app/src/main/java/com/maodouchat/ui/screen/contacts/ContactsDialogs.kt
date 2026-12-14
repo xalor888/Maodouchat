@@ -46,8 +46,10 @@ internal fun ContactsDialogs(
     onFriendRequestTargetChange: (User?) -> Unit,
 ) {
     var reportTarget by remember { mutableStateOf<User?>(null) }
-    val primaryMessage = state.errorMessage ?: state.infoMessage
-    val dialogMessage = if (state.errorMessage != null) {
+    // 列表为空时的加载失败由列表内联错误态接管（带重试），这里只弹有联系人时的操作错误与信息提示。
+    val showErrorDialog = state.errorMessage != null && state.contacts.isNotEmpty()
+    val primaryMessage = if (showErrorDialog) state.errorMessage else state.infoMessage
+    val dialogMessage = if (showErrorDialog) {
         UserFacingErrorPolicy.sanitizeDisplayedCopy(
             primaryMessage,
             stringResource(R.string.error_operation_failed)
@@ -60,14 +62,7 @@ internal fun ContactsDialogs(
             onDismissRequest = { viewModel.clearError() },
             title = stringResource(R.string.contacts_notice),
             message = message,
-            // 8.52 UX：加载失败且列表为空时提供「重试」（否则确认后落入无入口的空列表）
-            dismissButton = if (state.errorMessage != null && state.contacts.isEmpty()) {
-                {
-                    TextButton(onClick = { viewModel.reloadContacts() }) {
-                        Text(stringResource(R.string.chat_load_failed_retry), color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            } else null,
+            dismissButton = null,
             confirmButton = {
                 TextButton(onClick = { viewModel.clearError() }) {
                     Text(stringResource(R.string.chat_acknowledge), color = MaterialTheme.colorScheme.primary)

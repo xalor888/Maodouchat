@@ -25,7 +25,8 @@ class ContactsTokenLiteralRatchetTest {
         // 口径为 contacts/**/*.kt 全文计数。
         // 2026-12-05 token 收敛：0.5 → Spacing.halfDp，44 → Size.composerButton，
         // 320 → Size.dialogHalfHeight，18 → Spacing.auditContentVertical；实测 5。
+        // 2026-12-15 通讯录重做：索引条 136/88/44 与列表 0.dp 改走 MaodouDesign 令牌；实测 2。
         // only down：只许下调，新增 +1 就红。
-        assertEquals(5, literalCount, "contacts 硬编码 dp 只许下调：实际=$literalCount，棘轮=5")
+        assertEquals(2, literalCount, "contacts 硬编码 dp 只许下调：实际=$literalCount，棘轮=2")
     }
 }

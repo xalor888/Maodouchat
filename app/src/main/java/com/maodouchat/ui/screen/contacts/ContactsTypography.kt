@@ -11,8 +11,8 @@ import androidx.compose.ui.unit.sp
  * `TG:文件:行号`，由 `ContactsTypographyTest` 断言。
  */
 
-/** 联系人姓名：15sp Bold（TG `UserCell.java:485` 的 `15` + `:191` 的 `bold()`）。 */
-internal val ContactsNameStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp)
+/** 联系人姓名：16sp SemiBold（Murexide 通讯录 `ContactItemRow` 的 titleMedium 口径）。 */
+internal val ContactsNameStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
 
 /** 联系人副标题：13sp（TG `UserCell.java:487` 的 `13`）。 */
 internal val ContactsSubtitleStyle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Normal, lineHeight = 18.sp)

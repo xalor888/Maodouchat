@@ -1,17 +1,23 @@
 package com.maodouchat.ui.screen.contacts
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onParent
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.maodouchat.R
 import com.maodouchat.core.model.User
 import com.maodouchat.ui.theme.MaodouDesign
 import org.junit.Assert.assertEquals
@@ -22,15 +28,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 联系人行几何守卫（表 1 E 组）。
- *
- * TG 依据（v13.4.4，`reference/Telegram`）：
- * - `ui/Adapters/ContactsAdapter.java:478` 建 `UserCell` 时调 `setCallCellStyle(58)`；
- * - `:562` 在默认时间排序下把头像 padding 覆盖为 `setAvatarPadding(7, 1)`；
- * - 于是 `ui/Cells/UserCell.java:490` 的头像为 44×44、左缘 dp(8 + padding)，
- *   实际 padding = 7 → 左缘 14、上缘 6；
- * - 文本列 `ui/Cells/UserCell.java:250` 为 dp(64 + 7 + 1) = 72；
- * - 行高 `ui/Cells/UserCell.java:501` 的 `callCellStyle ? 56 : 58`。
+ * 联系人行几何守卫（通讯录重做口径）：
+ * 行高 68dp、头像 48dp 位于左 16 / 上 10、文本列起点 76dp、分隔线缩进 76dp
+ * （16 行边距 + 48 头像 + 12 间距）、右侧发消息/通话快捷图标可点。
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,11 +40,19 @@ class ContactRowGeometryTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun setRow() {
+    private fun setRow(onOpenChat: () -> Unit = {}, onVoiceCall: () -> Unit = {}) {
         compose.setContent {
             MaterialTheme {
-                Box(Modifier.width(360.dp).testTag(ROW_TAG)) {
-                    ContactItem(user = User(id = "u1", name = "Alice", isOnline = true), onClick = {})
+                Box(Modifier.width(360.dp)) {
+                    Column {
+                        ContactItem(
+                            user = User(id = "u1", name = "Alice", isOnline = true),
+                            onClick = {},
+                            onOpenChat = onOpenChat,
+                            onVoiceCall = onVoiceCall
+                        )
+                        ContactDivider()
+                    }
                 }
             }
         }
@@ -52,33 +60,45 @@ class ContactRowGeometryTest {
     }
 
     @Test
-    fun `contact row is 56dp with a 44dp avatar at 14,6`() {
+    fun `contact row is 68dp with a 48dp avatar at 16_10`() {
         setRow()
-        val row = compose.onNodeWithTag(ROW_TAG).getUnclippedBoundsInRoot()
-        assertEquals("行高", 56f, (row.bottom - row.top).value, 0.5f)
+        val row = compose.onNodeWithTag(ContactRowTestTag).getUnclippedBoundsInRoot()
+        assertEquals("行高", 68f, (row.bottom - row.top).value, 0.5f)
 
-        // 头像没有 contentDescription（首字母分支），用首字母文本的父节点取头像容器。
         val avatar = compose.onNodeWithText("A", useUnmergedTree = true)
             .onParent()
             .getUnclippedBoundsInRoot()
-        assertEquals("头像左边距", 14f, avatar.left.value, 0.5f)
-        assertEquals("头像上边距", 6f, avatar.top.value, 0.5f)
-        assertEquals("头像直径", 44f, (avatar.right - avatar.left).value, 0.5f)
+        assertEquals("头像左边距", 16f, avatar.left.value, 0.5f)
+        assertEquals("头像上边距", 10f, avatar.top.value, 0.5f)
+        assertEquals("头像直径", 48f, (avatar.right - avatar.left).value, 0.5f)
     }
 
     @Test
-    fun `text column starts at 72dp`() {
+    fun `text column starts at 76dp and divider is indented to 76dp`() {
         setRow()
         val name = compose.onNodeWithText("Alice", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertEquals("文本列起点", 72f, name.left.value, 0.5f)
+        assertEquals("文本列起点", 76f, name.left.value, 0.5f)
+
+        val divider = compose.onNodeWithTag(ContactRowDividerTestTag).getUnclippedBoundsInRoot()
+        assertEquals("分隔线缩进", 76f, divider.left.value, 0.5f)
     }
 
     @Test
-    fun `avatar token matches the TG callCellStyle size`() {
-        assertEquals(44f, MaodouDesign.Size.contactRowAvatar.value, 0.01f)
+    fun `quick message and call icons fire their callbacks`() {
+        var chat = 0
+        var call = 0
+        setRow(onOpenChat = { chat++ }, onVoiceCall = { call++ })
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        compose.onNodeWithContentDescription(context.getString(R.string.contacts_quick_message)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.contacts_quick_call)).performClick()
+        assertEquals("发消息快捷图标点击次数", 1, chat)
+        assertEquals("通话快捷图标点击次数", 1, call)
     }
 
-    private companion object {
-        const val ROW_TAG = "contactRow"
+    @Test
+    fun `avatar token matches the 48dp contact row spec`() {
+        assertEquals(48f, MaodouDesign.Size.contactRowAvatar.value, 0.01f)
+        assertEquals(68f, MaodouDesign.Size.contactListRowHeight.value, 0.01f)
     }
 }

@@ -1,12 +1,9 @@
 package com.maodouchat.ui.screen.contacts
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -16,7 +13,6 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,8 +47,6 @@ import com.maodouchat.domain.contacts.ContactsIndexPolicy
 import com.maodouchat.domain.contacts.FriendRequestFilterPolicy
 import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
-import com.maodouchat.ui.component.SearchBar
-import com.maodouchat.ui.component.ShimmerContactRow
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
@@ -62,7 +56,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 通讯录页面（Material 3 + Liquid Glass + 2x2 快捷网格 + 索引对齐与申请实时同步）
+ * 通讯录页面：搜索入口 + 好友请求徽标 + 我的二维码卡片 + 字母分组吸顶与索引条。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +64,7 @@ fun ContactsScreen(
     onChatCreated: (String) -> Unit = {},
     onOpenScan: () -> Unit = {},
     onOpenMyQrCode: () -> Unit = {},
+    onVoiceCall: (contactId: String, contactName: String) -> Unit = { _, _ -> },
     onPendingBadgeCountChange: (Int) -> Unit = {},
     scrollToTopTrigger: Long = 0L,
     viewModel: ContactsViewModel = viewModel()
@@ -120,9 +115,19 @@ fun ContactsScreen(
 
     val searchFocusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    fun focusAddContactSearch() = scope.launch {
-        delay(50)
-        runCatching { searchFocusRequester.requestFocus() }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    val requestQuery = state.searchQuery.trim()
+    val searchActive = searchExpanded || state.searchQuery.isNotEmpty()
+    fun focusAddContactSearch() {
+        searchExpanded = true
+        scope.launch {
+            delay(50)
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
+    fun collapseSearch() {
+        searchExpanded = false
+        viewModel.onSearchQueryChange("")
     }
 
     LaunchedEffect(state.createdChatId) {
@@ -132,7 +137,6 @@ fun ContactsScreen(
         }
     }
 
-    val requestQuery = state.searchQuery.trim()
     val visibleIncoming = remember(state.incomingRequests, requestQuery, handledRequestIds) {
         FriendRequestFilterPolicy.filter(state.incomingRequests, requestQuery)
             .filterNot { it.id in handledRequestIds }
@@ -169,11 +173,12 @@ fun ContactsScreen(
             bucket.takeIf { it in grouped }
         }
         if (targetKey != null) {
+            // 首字母之前固定有 2 行呈现块：top_entries（好友请求/我的二维码）+ quick_actions。
             val fixedCount = ContactsIndexPolicy.leadingFixedItemCount(
                 incomingCount = visibleIncoming.size,
                 outgoingCount = visibleOutgoing.size,
                 groupInviteCount = visibleInvites.size,
-                trailingActionRows = 1
+                trailingActionRows = 2
             )
             val index = ContactsIndexPolicy.letterListIndex(
                 orderedLetters = grouped.keys.toList(),
@@ -215,34 +220,19 @@ fun ContactsScreen(
             }
         ) { padding ->
             Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-                SearchBar(
-                    value = state.searchQuery,
-                    onValueChange = { viewModel.onSearchQueryChange(it) },
-                    placeholder = stringResource(R.string.contacts_search_placeholder),
+                ContactsSearchSection(
+                    expanded = searchActive,
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onSearchQueryChange(it) },
+                    onExpand = { focusAddContactSearch() },
                     focusRequester = searchFocusRequester,
-                    modifier = Modifier.padding(horizontal = com.maodouchat.ui.theme.MaodouDesign.Spacing.lg, vertical = com.maodouchat.ui.theme.MaodouDesign.Elevation.floating)
+                    showOnlineFilter = requestQuery.length < 2 && state.contacts.isNotEmpty(),
+                    onlineOnly = state.onlineOnly,
+                    onToggleOnlineOnly = { viewModel.setOnlineOnly(!state.onlineOnly) }
                 )
 
-                if (requestQuery.length < 2 && state.contacts.isNotEmpty()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(com.maodouchat.ui.theme.MaodouDesign.Spacing.compact),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = com.maodouchat.ui.theme.MaodouDesign.Spacing.lg, vertical = com.maodouchat.ui.theme.MaodouDesign.Spacing.xxs)
-                    ) {
-                        // 在线人数只在折叠大标题的副标题里出现一次；这里再写一遍会让同一屏
-                        // 出现两个「在线 N」文本节点（读屏重复、按文本查找撞节点）。
-                        FilterChip(
-                            selected = state.onlineOnly,
-                            onClick = { viewModel.setOnlineOnly(!state.onlineOnly) },
-                            label = { Text(stringResource(R.string.contacts_filter_online_only)) }
-                        )
-                    }
-                }
-
                 when {
-                    state.isLoading -> Column(modifier = Modifier.fillMaxSize()) {
-                        repeat(10) { ShimmerContactRow() }
-                    }
+                    state.isLoading -> ContactsLoadingSkeleton(modifier = Modifier.fillMaxSize())
                     requestQuery.length >= 2 -> SearchResultList(
                         results = state.searchResults,
                         isSearching = state.isSearching,
@@ -252,7 +242,7 @@ fun ContactsScreen(
                         pendingOutgoingIds = remember(state.outgoingRequests) { state.outgoingRequests.map { it.user.id }.toSet() },
                         onOpenChat = { viewModel.createDirectChat(it) },
                         onAddFriend = { friendRequestTarget = it },
-                        onClearSearch = { viewModel.onSearchQueryChange("") }
+                        onClearSearch = { collapseSearch() }
                     )
                     else -> ContactsMainListArea(
                         state = state,
@@ -302,9 +292,10 @@ fun ContactsScreen(
                         onNewGroup = { showGroupDialog = true },
                         onOpenScan = onOpenScan,
                         onOpenMyQrCode = onOpenMyQrCode,
-                        onClearSearch = { viewModel.onSearchQueryChange("") },
+                        onClearSearch = { collapseSearch() },
                         onShowAllOnline = { viewModel.setOnlineOnly(false) },
                         onOpenContactChat = { viewModel.createDirectChat(it) },
+                        onVoiceCallContact = { user -> onVoiceCall(user.id, user.displayName) },
                         onLongClickContact = { contactActionTarget = it },
                         modifier = Modifier.weight(1f)
                     )
@@ -319,7 +310,11 @@ fun ContactsScreen(
                 modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(com.maodouchat.ui.theme.MaodouDesign.Size.controlDense), strokeWidth = com.maodouchat.ui.theme.MaodouDesign.Spacing.dense, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(
+                    modifier = Modifier.size(MaodouDesign.Size.controlDense),
+                    strokeWidth = MaodouDesign.Spacing.dense,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
 

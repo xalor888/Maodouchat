@@ -106,6 +106,9 @@
     <string name="contacts_search">Search</string>
     <string name="contacts_start_group">Start group chat</string>
     <string name="contacts_search_placeholder">Search username to add a contact</string>
+    <string name="contacts_quick_message">Message</string>
+    <string name="contacts_quick_call">Call</string>
+    <string name="contacts_my_qr_card_subtitle">Share your QR code so friends can add you</string>
     <string name="contacts_add_contact">Add contact</string>
     <string name="contacts_new_group">New group</string>
     <string name="contacts_empty">No contacts found</string>
@@ -188,6 +191,8 @@
     <string name="explore_copied">Post copied</string>
     <string name="explore_composer_draft_restored">Restored your unpublished draft</string>
     <string name="explore_back_to_top">Back to latest</string>
+    <string name="explore_new_content">New posts</string>
+    <string name="explore_loading_more">Loading…</string>
     <string name="explore_publish_failed">Could not publish</string>
     <string name="explore_delete_failed">Could not delete the post</string>
     <string name="explore_edit_failed">Could not edit the post</string>

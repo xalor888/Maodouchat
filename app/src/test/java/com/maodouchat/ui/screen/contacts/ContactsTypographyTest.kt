@@ -65,9 +65,9 @@ class ContactsTypographyTest {
     @OptIn(ExperimentalFoundationApi::class)
     @Test
     fun `contact typography matches TG UserCell and LetterSectionCell`() {
-        assertEquals(15f, ContactsNameStyle.fontSize.value, 0.01f)
-        assertEquals(FontWeight.Bold, ContactsNameStyle.fontWeight)
-        assertEquals(20f, ContactsNameStyle.lineHeight.value, 0.01f)
+        assertEquals(16f, ContactsNameStyle.fontSize.value, 0.01f)
+        assertEquals(FontWeight.SemiBold, ContactsNameStyle.fontWeight)
+        assertEquals(22f, ContactsNameStyle.lineHeight.value, 0.01f)
 
         assertEquals(13f, ContactsSubtitleStyle.fontSize.value, 0.01f)
         assertEquals(FontWeight.Normal, ContactsSubtitleStyle.fontWeight)
@@ -83,7 +83,7 @@ class ContactsTypographyTest {
     @Test
     fun `contact screens use styles instead of fontSize literals`() {
         val forbidden = Regex("""fontSize\s*=""")
-        val offenders = listOf("ContactsCreateAndScroll.kt", "ContactsMainContent.kt")
+        val offenders = listOf("ContactsRow.kt", "ContactsMainContent.kt")
             .filter { forbidden.containsMatchIn(File(contactsDir, it).readText()) }
         assertTrue("联系人两屏 still has fontSize literals: $offenders", offenders.isEmpty())
     }
@@ -117,8 +117,7 @@ class ContactsTypographyTest {
         assertEquals("字母条段高", 56f, (header.bottom - header.top).value, 0.5f)
 
         val visibleRows = listState.layoutInfo.visibleItemsInfo.count { it.key.toString().startsWith("user-") }
-        // 改前（13sp / 无固定段高，实测 27.67dp）与改后（22sp / 56dp）都是 10 行：
-        // 640dp 里最后一行仍露出 24dp，段高增加只把可视窗口整体下移，没有明显变差。
-        assertEquals("640dp 首屏可见联系人行数", 10, visibleRows)
+        // 56dp 段高 + 68dp 联系人行（重做后几何）在 640dp 首屏实测 8 行。
+        assertEquals("640dp 首屏可见联系人行数", 8, visibleRows)
     }
 }
