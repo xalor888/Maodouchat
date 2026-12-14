@@ -103,7 +103,7 @@ object MaodouAgentService {
     }
     internal var persistScope: () -> CoroutineScope? = defaultPersistScope
 
-    private val turnRouting = MaodouAgentTurnRouting(
+    internal val turnRouting = MaodouAgentTurnRouting(
         sessions = sessions,
         messages = messages,
         currentSessionId = { currentSessionId.value },
@@ -116,10 +116,29 @@ object MaodouAgentService {
         persistScope = { persistScope() },
     )
 
-    private val streamingBuffer = AgentStreamingBuffer(
+    internal val streamingBuffer = AgentStreamingBuffer(
         streamingText = streamingText,
         hasStreaming = hasStreaming,
     )
+
+    /**
+     * 流式文本、待审批、运行态都按会话分桶。
+     *
+     * 之前它们是全局单值：在 A 里发问后切到 B，A 的 turnJob 继续往 B 的列表写 token
+     * 和最终回复，既串台又把 A 的内容并进 B。现在每个事件都带着自己的 turnSessionId。
+     */
+    internal val streamingBySession = mutableMapOf<String, String>()
+    internal val pendingBySession = mutableMapOf<String, PendingAgentApproval>()
+    internal val errorBySession = mutableMapOf<String, String>()
+    internal val runningSessions = mutableSetOf<String>()
+
+    /** 测试用：清空按会话分桶的临时态，避免用例之间互相污染。 */
+    internal fun resetSessionScopedState() {
+        streamingBySession.clear()
+        pendingBySession.clear()
+        errorBySession.clear()
+        runningSessions.clear()
+    }
 
     fun init(context: Context) {
         overlayMode.value = LocalAiProviderStore.overlayMode(context)
@@ -150,11 +169,19 @@ object MaodouAgentService {
         currentSessionId.value = id
         messages.clear()
         messages.addAll(sessions.firstOrNull { it.id == id }?.messages.orEmpty())
-        pendingApproval.value = null
+        // 切回运行中的会话：把它自己的流式缓冲、待审批、错误原样还原，
+        // 不把别的会话的临时态带进来。
+        val buffered = streamingBySession[id].orEmpty()
+        if (buffered.isEmpty()) streamingBuffer.clear() else streamingBuffer.seed(buffered)
+        pendingApproval.value = pendingBySession[id]
+        errorMessage.value = errorBySession[id]
         expiredApprovalNotice.value = false
-        streamingBuffer.clear()
-        ballState.value = BallState.IDLE
-        restorePendingApproval(context)
+        if (pendingApproval.value == null) restorePendingApproval(context)
+        ballState.value = when {
+            id in runningSessions -> BallState.RUNNING
+            pendingApproval.value != null -> BallState.PENDING_APPROVAL
+            else -> BallState.IDLE
+        }
     }
 
     fun send(context: Context, text: String) {
@@ -184,6 +211,7 @@ object MaodouAgentService {
             return
         }
         pendingApproval.value = null
+        currentSessionId.value?.let { pendingBySession.remove(it) }
         val provider = LocalAiProviderStore.activeProvider(context)
         if (provider == null || provider.apiKey.isBlank()) {
             ballState.value = BallState.IDLE
@@ -198,6 +226,11 @@ object MaodouAgentService {
     fun rejectPending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
+        currentSessionId.value?.let {
+            pendingBySession.remove(it)
+            runningSessions.remove(it)
+            streamingBySession.remove(it)
+        }
         settleRejected(context, pending)
         ballState.value = BallState.IDLE
     }
@@ -246,7 +279,7 @@ object MaodouAgentService {
         errorRetryable.value = false
     }
 
-    private fun failWith(message: String) {
+    internal fun failWith(message: String) {
         errorMessage.value = message
         errorRetryable.value = AgentFailureRetryPolicy.classify(message).retryable
     }
@@ -254,6 +287,10 @@ object MaodouAgentService {
     fun cancelTurn() {
         turnJob?.cancel()
         turnJob = null
+        val id = currentSessionId.value.orEmpty()
+        runningSessions.remove(id)
+        pendingBySession.remove(id)
+        streamingBySession.remove(id)
         ballState.value = BallState.IDLE
         pendingApproval.value = null
         streamingBuffer.clear()
@@ -305,8 +342,14 @@ object MaodouAgentService {
         val history = messages.toList().filter { it.role != "system" }
         val scope = turnScope() ?: app.applicationScope
         val turnSessionId = currentSessionId.value
+        if (turnSessionId != null) {
+            runningSessions.add(turnSessionId)
+            errorBySession.remove(turnSessionId)
+            streamingBySession.remove(turnSessionId)
+        }
         val turnKey = AgentToolReceiptRoomStore.turnKeyFor(turnSessionId.orEmpty(), history)
         val receiptStore = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
+        val sink = MaodouAgentEventSink(this, context, turnSessionId)
         turnJob = scope.launch {
             try {
                 AgentSessionEngine(
@@ -321,74 +364,7 @@ object MaodouAgentService {
                     approvedCall = approvedCall,
                     turnKey = turnKey,
                 ).collect { event ->
-                    withContext(Dispatchers.Main) {
-                    when (event) {
-                        is AgentTurnEvent.TextDelta -> streamingBuffer.append(event.text)
-                        is AgentTurnEvent.AssistantFinal -> {
-                            turnRouting.append(turnSessionId, AgentChatMessage(role = "assistant", content = event.text))
-                            streamingBuffer.clear()
-                            if (currentSessionId.value == turnSessionId) {
-                                ballState.value = BallState.IDLE
-                            }
-                            persistence.persistSuspendFor(context, turnSessionId)
-                        }
-                        is AgentTurnEvent.ToolStarted -> {
-                            // 审批前就把 assistant(tool_calls) 落盘：暂停/重启后结果行才能配对，
-                            // 否则回放时是孤立 tool 行，三协议都直接 400。
-                            val recorded = turnRouting.edit(turnSessionId) { rows ->
-                                AgentTranscript.toolRequested(
-                                    rows,
-                                    AgentToolCall(
-                                        id = event.callId,
-                                        name = event.name,
-                                        argumentsJson = event.argumentsJson,
-                                    ),
-                                )
-                            }
-                            if (recorded) persistence.persistAsyncFor(context, turnSessionId)
-                        }
-                        is AgentTurnEvent.ToolFinished -> {
-                            val recorded = turnRouting.edit(turnSessionId) { rows ->
-                                AgentTranscript.toolFinished(
-                                    rows,
-                                    name = event.name,
-                                    result = AgentServiceMessagePolicy.toolResultStored(event.result),
-                                    callId = event.toolCallId.orEmpty(),
-                                    argumentsJson = event.argumentsJson,
-                                )
-                            }
-                            // 工具回执立刻入队：下一轮模型输出前进程被杀，恢复后也能看到「已执行」。
-                            if (recorded) persistence.persistAsyncFor(context, turnSessionId)
-                        }
-                        is AgentTurnEvent.NeedsApproval -> {
-                            streamingBuffer.flush()
-                            MaodouAgentApprovalPersistence.persist(
-                                appOrNull(context),
-                                event.pending,
-                                sessionId = turnSessionId,
-                            )
-                            if (currentSessionId.value == turnSessionId) {
-                                pendingApproval.value = event.pending
-                                ballState.value = BallState.PENDING_APPROVAL
-                            }
-                            // 审批卡之前的工具回执必须一起落盘，否则恢复后上下文断裂。
-                            persistence.persistAsyncFor(context, turnSessionId)
-                        }
-                        is AgentTurnEvent.Failed -> {
-                            // 失败前已流式生成的部分文本也算本轮内容：转成 assistant 行再落盘。
-                            val partial = streamingBuffer.currentText()
-                            if (partial.isNotBlank()) {
-                                turnRouting.append(turnSessionId, AgentChatMessage(role = "assistant", content = partial))
-                            }
-                            streamingBuffer.clear()
-                            if (currentSessionId.value == turnSessionId) {
-                                failWith(event.message)
-                                ballState.value = BallState.IDLE
-                            }
-                            persistence.persistAsyncFor(context, turnSessionId)
-                        }
-                    }
-                    }
+                    withContext(Dispatchers.Main) { sink.onEvent(event) }
                 }
             } finally {
                 // turn 收尾前把队列清空：最后一个事件可能只是 ToolFinished/Failed，

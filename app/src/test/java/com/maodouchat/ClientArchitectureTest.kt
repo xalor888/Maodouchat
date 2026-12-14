@@ -691,7 +691,7 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
         // 2026-12-14：合流 #2431/#2438 后把落盘簇拆到 MaodouAgentPersistence、拒绝回执拆到
         // MaodouAgentReceipts（500 → 430），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 430,
+        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 406,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -994,7 +994,7 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
         // 2026-12-14：合流 #2431/#2438 后把落盘簇拆到 MaodouAgentPersistence、拒绝回执拆到
         // MaodouAgentReceipts（500 → 430），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 430,
+        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 406,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
