@@ -13,10 +13,21 @@ object AttachmentTransferStateMachine {
     fun canTransition(from: TransferStatus, to: TransferStatus): Boolean = when (from) {
         TransferStatus.PREPARING -> to in setOf(TransferStatus.UPLOADING, TransferStatus.FAILED, TransferStatus.CANCELLED)
         TransferStatus.UPLOADING -> to in setOf(TransferStatus.PAUSED, TransferStatus.FINALIZING, TransferStatus.FAILED, TransferStatus.CANCELLED)
-        TransferStatus.PAUSED -> to in setOf(TransferStatus.UPLOADING, TransferStatus.FAILED, TransferStatus.CANCELLED)
+        TransferStatus.PAUSED -> to in setOf(
+            TransferStatus.UPLOADING,
+            // 上传已在暂停竞态中完成时，DAO 的 markReady/retryCompletedUpload 会把 PAUSED
+            // 直接固化为 READY 并继续 finalize；暂停只作用于上传阶段。
+            TransferStatus.FINALIZING,
+            TransferStatus.FAILED,
+            TransferStatus.CANCELLED,
+        )
         TransferStatus.FINALIZING -> to in setOf(TransferStatus.COMMITTED, TransferStatus.FAILED)
         TransferStatus.COMMITTED -> false
-        TransferStatus.FAILED -> to == TransferStatus.PREPARING // 重试从准备开始
+        TransferStatus.FAILED -> to in setOf(
+            TransferStatus.PREPARING, // 未完成上传的重试从准备开始
+            TransferStatus.FINALIZING, // 已完成上传时 worker 的 PROMOTE_AND_FINALIZE 直接 finalize
+            TransferStatus.CANCELLED, // 失败任务仍可由用户取消
+        )
         TransferStatus.CANCELLED -> false
     }
 

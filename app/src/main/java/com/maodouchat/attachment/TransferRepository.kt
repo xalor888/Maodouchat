@@ -1,15 +1,19 @@
 package com.maodouchat.attachment
 
 import android.content.Context
+import android.util.Log
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.data.local.dao.AttachmentTransferDao
 import com.maodouchat.data.local.entity.AttachmentTransferEntity
 import com.maodouchat.domain.messaging.AttachmentTransfer
 import com.maodouchat.domain.messaging.AttachmentTransferStatusPolicy
+import com.maodouchat.domain.messaging.AttachmentTransferStateMachine
 import com.maodouchat.domain.messaging.TransferRepository
 import com.maodouchat.domain.messaging.TransferStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+private const val TAG = "RoomTransferRepository"
 
 /**
  * M07: 基于 Room [AttachmentTransferDao] 的传输仓储实现，供域服务和 Controller 消费。
@@ -17,6 +21,7 @@ import kotlinx.coroutines.flow.map
 class RoomTransferRepository(
     private val context: Context,
     private val dao: AttachmentTransferDao,
+    private val onInvalidTransition: (String) -> Unit = { message -> Log.w(TAG, message) },
 ) : TransferRepository {
 
     constructor(app: MaodouchatApp) : this(app, app.database.attachmentTransferDao())
@@ -38,12 +43,20 @@ class RoomTransferRepository(
     }
 
     override suspend fun updateStatus(transferId: String, ownerUserId: String, status: TransferStatus): Boolean {
+        val existing = dao.get(transferId, ownerUserId)
+            ?: return status == TransferStatus.COMMITTED
+        val current = AttachmentTransferStatusPolicy.transferStatusFromState(existing.state)
+        if (!AttachmentTransferStateMachine.canTransition(current, status)) {
+            onInvalidTransition(
+                "attachment transfer transition rejected: id=$transferId " +
+                    "${existing.state}->$status (from=$current)"
+            )
+            return false
+        }
         val entityState = AttachmentTransferStatusPolicy.transferStateFromStatus(status)
         if (entityState == null) {
-            if (status == TransferStatus.COMMITTED) return true
-            return cancel(transferId, ownerUserId)
+            return if (status == TransferStatus.COMMITTED) true else cancel(transferId, ownerUserId)
         }
-        val existing = dao.get(transferId, ownerUserId) ?: return false
         dao.upsert(existing.copy(state = entityState, updatedAt = System.currentTimeMillis()))
         return true
     }

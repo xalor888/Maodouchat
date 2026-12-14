@@ -22,8 +22,11 @@ class AttachmentTransferStateMachineTest {
     }
 
     @Test
-    fun `failure can retry from preparing`() {
+    fun `failure can retry from preparing or finalize an already uploaded file`() {
         assertTrue(AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.PREPARING))
+        assertTrue(AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.FINALIZING))
+        assertTrue(AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.CANCELLED))
+        // 未完成上传的失败仍必须重新走 PREPARING，不能直接跳回 UPLOADING
         assertFalse(AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.UPLOADING))
     }
 
@@ -46,7 +49,12 @@ class AttachmentTransferStateMachineTest {
 
     @Test
     fun `cancel is reachable before finalizing starts`() {
-        listOf(TransferStatus.PREPARING, TransferStatus.UPLOADING, TransferStatus.PAUSED).forEach { from ->
+        listOf(
+            TransferStatus.PREPARING,
+            TransferStatus.UPLOADING,
+            TransferStatus.PAUSED,
+            TransferStatus.FAILED,
+        ).forEach { from ->
             assertTrue(AttachmentTransferStateMachine.canTransition(from, TransferStatus.CANCELLED), from.name)
         }
         // finalize 一旦开始就只能成功或失败，不再接受取消
@@ -54,13 +62,28 @@ class AttachmentTransferStateMachineTest {
     }
 
     @Test
-    fun `failed retry always restarts from preparing`() {
-        TransferStatus.entries
-            .filter { it != TransferStatus.PREPARING }
-            .forEach { next ->
-                assertFalse(AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, next), next.name)
-            }
-        assertTrue(AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.PREPARING))
+    fun `failed only exits to preparing finalizing or cancelled`() {
+        val allowed = setOf(
+            TransferStatus.PREPARING,
+            TransferStatus.FINALIZING,
+            TransferStatus.CANCELLED,
+        )
+        TransferStatus.entries.forEach { next ->
+            assertEquals(
+                next in allowed,
+                AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, next),
+                next.name,
+            )
+        }
+    }
+
+    @Test
+    fun `paused upload that already completed may finalize`() {
+        // PAUSED 只暂停上传；上传已在暂停竞态中完成时，DAO 的 markReady/retryCompletedUpload
+        // 会把 PAUSED 直接固化为 READY 并继续 finalize，因此这条转移必须放行。
+        assertTrue(AttachmentTransferStateMachine.canTransition(TransferStatus.PAUSED, TransferStatus.FINALIZING))
+        assertTrue(AttachmentTransferStateMachine.canTransition(TransferStatus.PAUSED, TransferStatus.UPLOADING))
+        assertFalse(AttachmentTransferStateMachine.canTransition(TransferStatus.PAUSED, TransferStatus.COMMITTED))
     }
 
     @Test
