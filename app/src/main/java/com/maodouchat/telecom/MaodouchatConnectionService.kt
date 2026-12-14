@@ -162,6 +162,7 @@ internal class MaodouchatConnection(
         if (finished) return
         answered = true
         mainHandler.removeCallbacks(ringTimeoutRunnable)
+        Log.i("MaodouConn", "markAnswered: cancelled ring timeout callId=$callId")
         runCatching { setActive() }
     }
 
