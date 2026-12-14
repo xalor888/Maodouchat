@@ -21,6 +21,7 @@ private val JSON_MEDIA get() = ApiService.JSON_MEDIA
 private suspend fun <T> send(request: Request, serializer: kotlinx.serialization.KSerializer<T>): Result<T> = ApiService.send(request, serializer)
 private suspend fun executeStreamingWithRefresh(request: Request): Response = ApiService.executeStreamingWithRefresh(request)
 private fun parseError(body: String): String? = ApiService.parseError(body)
+private const val MAX_POST_IMAGE_BYTES = 25L * 1024L * 1024L
 
 override suspend fun downloadEncryptedAttachment(
     token: String,
@@ -88,18 +89,35 @@ override suspend fun downloadPostImage(token: String, imageUrl: String, target: 
     try {
         target.parentFile?.mkdirs()
         target.delete()
-        val request = Request.Builder()
+        val requestBuilder = Request.Builder()
             .url(imageUrl)
-            .addHeader("Authorization", "Bearer $token")
             .get()
-            .build()
-        executeStreamingWithRefresh(request).use { response ->
+        if (token.isNotBlank() && MediaDownloadOriginPolicy.shouldAttachBearer(imageUrl, ApiConfig.BASE_URL)) {
+            requestBuilder.addHeader("Authorization", "Bearer $token")
+        }
+        executeStreamingWithRefresh(requestBuilder.build()).use { response ->
             if (!response.isSuccessful) {
                 throw ApiException(ApiFailureKind.HTTP, response.code, parseError(response.body?.string().orEmpty()))
             }
             val body = response.body ?: throw ApiException(ApiFailureKind.INVALID_RESPONSE, serverMessage = "post_image_body_missing")
+            if (body.contentLength() > MAX_POST_IMAGE_BYTES) {
+                throw ApiException(ApiFailureKind.INVALID_RESPONSE, serverMessage = "post_image_too_large")
+            }
+            var copied = 0L
             body.byteStream().use { input ->
-                java.io.FileOutputStream(target).use { output -> input.copyTo(output) }
+                java.io.FileOutputStream(target).use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        copied += read
+                        if (copied > MAX_POST_IMAGE_BYTES) {
+                            throw ApiException(ApiFailureKind.INVALID_RESPONSE, serverMessage = "post_image_too_large")
+                        }
+                        output.write(buffer, 0, read)
+                    }
+                }
             }
         }
         if (!target.exists() || target.length() == 0L) {
