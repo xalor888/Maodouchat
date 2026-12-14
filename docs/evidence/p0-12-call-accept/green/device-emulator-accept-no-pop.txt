@@ -1,0 +1,26 @@
+# P0-12 emulator real incoming call + app accept
+$ adb shell dumpsys telecom (before accept)
+Call id=TC@1, state=RINGING, tpac=ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, prop=[self_mng], voip=true
+
+$ adb shell uiautomator (ringing)
+text="Alice Chen"
+text="Incoming call…"
+content-desc="Accept"
+
+$ adb shell input tap <Accept>; sleep 5
+topResumedActivity=com.maodouchat/.MainActivity
+text="Alice Chen"
+content-desc="Hang up"
+(no Chats/Search — route did not pop)
+
+$ sleep 10 more; uiautomator again
+
+$ adb logcat excerpt
+12-14 15:42:57.282 I/WebRtcNativeLibraryLoader( 8798): downloading WebRTC native lib abi=arm64-v8a url=http://10.0.2.2:8080/api/webrtc/lib/arm64-v8a
+12-14 15:43:07.457 I/WebRtcNativeLibraryLoader( 8798): WebRTC native lib saved 11541096 bytes sha256=4e9d2df81f7db6d184a9d0024e6f9825c6325c3ee54a8d61ef657f02ef8d85e7
+12-14 15:43:07.715 I/WebRtcNativeLibraryLoader( 8798): WebRTC native library loaded abi=arm64-v8a bytes=11541096 sha256=4e9d2df81f7db6d184a9d0024e6f9825c6325c3ee54a8d61ef657f02ef8d85e7
+12-14 15:43:08.137 I/org.webrtc.Logging( 8798): PeerConnectionFactory: PeerConnectionFactory was initialized without an injected Loggable. Any existing Loggable will be deleted.
+12-14 15:43:08.294 I/org.webrtc.Logging( 8798): PeerConnectionFactory: onNetworkThreadReady
+12-14 15:43:08.294 I/org.webrtc.Logging( 8798): PeerConnectionFactory: onSignalingThreadReady
+12-14 15:43:08.294 I/org.webrtc.Logging( 8798): PeerConnectionFactory: onWorkerThreadReady
+12-14 15:43:09.563 W/WindowOnBackDispatcher( 8798): sendCancelIfRunning: isInProgress=false callback=androidx.navigationevent.OnBackInvokedInput$createOnBackAnimationCallback$1@c4a2dc1

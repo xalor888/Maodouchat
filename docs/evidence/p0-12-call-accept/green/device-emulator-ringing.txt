@@ -1,0 +1,9 @@
+# real incoming call — ringing state
+    [Call id=TC@3, state=RINGING, tpac=ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{0}, cmgr=ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{0}, handle=sip:**********, vidst=A, childs(0), has_parent(false), cap=[ VTrtx], prop=[ self_mng]], voip=true
+    [Call id=TC@3, state=RINGING, tpac=ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{0}, cmgr=ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{0}, handle=sip:**********, vidst=A, childs(0), has_parent(false), cap=[ VTrtx], prop=[ self_mng]], voip=true
+        ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}
+      [[X] PhoneAccount: ComponentInfo{com.maodouchat.matrix/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{0} Capabilities: SelfManaged  Audio Routes: BESW Schemes: sip  Extras: null GroupId: *** SC Restrictions: [NONE]]
+      [[X] PhoneAccount: ComponentInfo{com.maodouchat/com.maodouchat.telecom.MaodouchatConnectionService}, ***, UserHandle{0} Capabilities: SelfManaged  Audio Routes: BESW Schemes: sip  Extras: null GroupId: *** SC Restrictions: [NONE]]
+        connectionService: com.maodouchat/.telecom.MaodouchatConnectionService
+        connectionService: com.maodouchat/.telecom.MaodouchatConnectionService
+        connectionService: com.maodouchat/.telecom.MaodouchatConnectionService
