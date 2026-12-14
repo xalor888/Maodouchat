@@ -72,6 +72,7 @@ internal fun AgentTopBar(
     var showAudit by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
     var showClear by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     val messages = MaodouAgentService.messages
     val clearDoneMessage = stringResource(R.string.ai_clear_history_done)
     val exportEmptyMessage = stringResource(R.string.ai_export_empty)
@@ -219,6 +220,13 @@ internal fun AgentTopBar(
                             exportConversation()
                         }
                     )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.agent_settings_title)) },
+                        onClick = {
+                            menuOpen = false
+                            showSettings = true
+                        }
+                    )
                 }
             }
         },
@@ -231,6 +239,9 @@ internal fun AgentTopBar(
 
     if (showAudit) {
         AgentToolAuditDialog(onDismiss = { showAudit = false })
+    }
+    if (showSettings) {
+        AgentSettingsDialog(onDismiss = { showSettings = false })
     }
     if (showClear) {
         AlertDialog(

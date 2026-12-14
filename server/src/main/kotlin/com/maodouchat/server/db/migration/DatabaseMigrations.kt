@@ -124,5 +124,28 @@ internal object DatabaseMigrations {
                 addChatMemberLimitColumn()
             }
         },
+        object : DatabaseMigration {
+            override val version = 9
+            override val description = "Add ai_user_settings for non-secret AI settings sync"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新实例仍由 AiUserSettings 表定义直接建表。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS ai_user_settings (
+                        user_id VARCHAR(50) NOT NULL,
+                        model VARCHAR(200) NOT NULL DEFAULT '',
+                        temperature DOUBLE PRECISION NULL,
+                        top_p DOUBLE PRECISION NULL,
+                        max_tokens INTEGER NOT NULL DEFAULT 4096,
+                        system_prompt TEXT NOT NULL DEFAULT '',
+                        updated_at BIGINT NOT NULL DEFAULT 0,
+                        CONSTRAINT pk_ai_user_settings PRIMARY KEY (user_id)
+                    )
+                    """.trimIndent()
+                )
+            }
+        },
     )
 }

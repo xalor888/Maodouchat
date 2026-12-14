@@ -19,7 +19,7 @@ import com.maodouchat.core.model.BallState
 @Composable
 fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { MaodouAgentService.init(context) }
+    AgentScreenBootstrap(context)
     val messages = MaodouAgentService.messages; val expiredNotice = rememberExpiredApprovalNotice()
     val pending = MaodouAgentService.pendingApproval.value
     val inbox = MaodouAiInbox.state.value
