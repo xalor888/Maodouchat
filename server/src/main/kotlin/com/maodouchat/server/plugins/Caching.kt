@@ -15,23 +15,28 @@ val CachingPlugin = createApplicationPlugin(name = "MaodouchatCaching") {
 
     // Default TTLs per route prefix
     routeTtls["/api/public/status"] = 30_000L          // 30s
-    routeTtls["/api/developer/capabilities"] = 300_000L // 5min
-    routeTtls["/api/developer/health"] = 60_000L        // 1min
     routeTtls["/assets/"] = 86_400_000L                 // 24h for static assets
     routeTtls["/admin/assets/"] = 3_600_000L            // 1h for admin assets
 
+    // 带鉴权的开发者接口含 botId / webhookUrl / pendingUpdates 等私有元数据；
+    // 共享代理/CDN 不得缓存或跨用户复用，无论请求是否携带凭据都固定 private, no-store。
+    val privateCachePrefixes = listOf("/api/developer")
+
     // 8.47 安全修复：ETag/304 短路只允许发生在「无需鉴权的公共/静态路径」。
-    // `/api/developer/*` 配置了缓存 TTL，但 GET 在 authenticateDeveloperBot 执行前就被
-    // 插件 304 短路——任何无 token 客户端携带匹配 If-None-Match 即可探测受保护端点
-    //（绕过鉴权、泄露端点存在性/活跃性）。Cache-Control 头仍照发，304 判定收窄到白名单。
+    // 开发者端点的 GET 在 authenticateDeveloperBot 执行前就会经过本插件，因此既不能
+    // 走公共 Cache-Control，也不能被 If-None-Match 304 短路探测。
     val publicConditionalPaths = listOf("/api/public/status", "/assets/", "/admin/assets/")
 
     onCall { call ->
         val path = call.request.path()
         val ttl = findMatchingTtl(path, routeTtls)
+        val isPrivateCache = privateCachePrefixes.any { isWithinPathPrefix(path, it) }
 
         // Set Cache-Control header for matched routes
-        if (ttl != null && ttl > 0) {
+        if (isPrivateCache) {
+            call.response.header(HttpHeaders.CacheControl, "private, no-store")
+            call.response.header(HttpHeaders.Vary, "Authorization, X-Bot-Token")
+        } else if (ttl != null && ttl > 0) {
             val maxAge = (ttl / 1000).toInt()
             val directive = if (ttl <= 60_000L) {
                 "public, max-age=$maxAge"
@@ -42,7 +47,8 @@ val CachingPlugin = createApplicationPlugin(name = "MaodouchatCaching") {
         }
 
         // ETag handling for GET requests with cache (public paths only — never short-circuit auth)
-        val isPublicConditional = publicConditionalPaths.any { path.startsWith(it) || path == it.removeSuffix("/") }
+        val isPublicConditional = !isPrivateCache &&
+            publicConditionalPaths.any { path.startsWith(it) || path == it.removeSuffix("/") }
         if (call.request.local.method.value == "GET" && ttl != null && ttl > 0 && isPublicConditional) {
             val ifNoneMatch = call.request.headers[HttpHeaders.IfNoneMatch]
             // Avoid division by zero when ttl == 1; fall back to raw millisecond bucket.
@@ -58,6 +64,10 @@ val CachingPlugin = createApplicationPlugin(name = "MaodouchatCaching") {
         }
     }
 }
+
+/** `/api/developer` 及其子路径命中私有缓存策略；`/api/developer-account` 不命中。 */
+private fun isWithinPathPrefix(path: String, prefix: String): Boolean =
+    path == prefix || path.startsWith("$prefix/")
 
 /**
  * Find the TTL for a given path by matching route prefixes.

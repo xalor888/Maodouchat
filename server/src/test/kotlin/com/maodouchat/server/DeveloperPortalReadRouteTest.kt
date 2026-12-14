@@ -1,6 +1,7 @@
 package com.maodouchat.server
 
 import com.maodouchat.server.plugins.configureAuthentication
+import com.maodouchat.server.plugins.CachingPlugin
 import com.maodouchat.server.plugins.configureDeveloperRouting
 import com.maodouchat.server.plugins.configureRouting
 import com.maodouchat.server.plugins.configureSerialization
@@ -60,6 +61,7 @@ class DeveloperPortalReadRouteTest {
         configureAuthentication()
         configureSerialization()
         configureStatusPages()
+        install(CachingPlugin)
         val signalingRepo = com.maodouchat.server.repository.SignalingRepository()
         val callInviteRateLimiter = CallInviteRateLimiter()
         configureSockets(userRepo, signalingRepo = signalingRepo, callInviteRateLimiter = callInviteRateLimiter)
@@ -296,5 +298,34 @@ class DeveloperPortalReadRouteTest {
         assertEquals(1L, bot["totalCommands"]!!.jsonPrimitive.content.toLong(), "health 的命令数必须与表一致")
         assertTrue(body["status"]!!.jsonPrimitive.content in setOf("healthy", "degraded"))
         assertTrue(body["server"]!!.jsonObject["serverTime"]!!.jsonPrimitive.content.toLong() > 0L)
+    }
+
+    @Test
+    fun `developer endpoints keep private no-store headers with and without credentials`() = testApplication {
+        application { moduleUnderTest() }
+        val devToken = client.devLogin("alex@example.com")
+        val botId = client.createBot(devToken, "g57cache")
+
+        listOf("/api/developer/health?bot_id=$botId", "/api/developer/capabilities").forEach { path ->
+            val authorized = client.get(path) {
+                header(HttpHeaders.Authorization, "Bearer $devToken")
+            }
+            assertEquals(HttpStatusCode.OK, authorized.status, authorized.bodyAsText())
+            assertEquals("private, no-store", authorized.headers[HttpHeaders.CacheControl], "$path authorized")
+            assertEquals(
+                "Authorization, X-Bot-Token",
+                authorized.headers[HttpHeaders.Vary],
+                "$path authorized",
+            )
+
+            val anonymous = client.get(path)
+            assertEquals(HttpStatusCode.Unauthorized, anonymous.status, anonymous.bodyAsText())
+            assertEquals("private, no-store", anonymous.headers[HttpHeaders.CacheControl], "$path anonymous")
+            assertEquals(
+                "Authorization, X-Bot-Token",
+                anonymous.headers[HttpHeaders.Vary],
+                "$path anonymous",
+            )
+        }
     }
 }
