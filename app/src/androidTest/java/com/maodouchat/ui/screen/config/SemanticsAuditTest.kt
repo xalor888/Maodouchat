@@ -1093,9 +1093,9 @@ class SemanticsAuditTest {
                 onDismiss = {},
             )
         }
-        // 实测 14 个可点击（图片/阅后即焚/剧透/剪贴板/视频/文件/拍照/语音/位置/实时位置/
-        // 定时/短语/名片/静音）；阈值取下界 10。
-        assertClean("chatdetail-attach", minClickables = 10, minHeadings = 0)
+        // 2026-12-14：附件面板改为 2×4（最多 8 个入口），实测 8 个可点击；
+        // 仅收紧该项节点数下界到实测值，48dp/标签等检查保持不变。
+        assertClean("chatdetail-attach", minClickables = 8, minHeadings = 0)
     }
 
     // ---------- 聊天详情深水区（五）：转发选择器（多选 → 转发的下一步） ----------

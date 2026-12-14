@@ -793,6 +793,7 @@
     <string name="chat_file_transfer_cancel">取消传输</string>
     <string name="chat_file_transfer_control_failed">无法更新传输状态，请稍后重试</string>
     <string name="chat_message_placeholder">消息</string>
+    <string name="chat_composer_remaining">剩余 %1$d 字</string>
     <string name="chat_emoji">表情</string>
     <string name="chat_emoji_search_hint">搜索表情（中/英关键词）</string>
     <string name="chat_emoji_recent">最近使用</string>

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.BotCommandItem
 import com.maodouchat.core.model.Chat
+import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.User
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -131,6 +132,11 @@ internal fun ComposerPane(
     onSendContactCard: (userId: String, displayName: String) -> Unit = { _, _ -> },
     botCommands: List<BotCommandItem> = emptyList(),
     composerState: ComposerState = rememberComposerState(),
+    editMessage: Message? = null,
+    editDraft: String = "",
+    onEditDraftChange: (String) -> Unit = {},
+    onSaveEdit: () -> Unit = {},
+    onCancelEdit: () -> Unit = {},
 ) {
     var showAttachMenu by composerState.attachMenu
     var showExpressionPanel by composerState.expressionPanel
@@ -144,11 +150,14 @@ internal fun ComposerPane(
     var pendingEmojiInsert by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val attachmentDisabledText = disabledAttachmentMessage ?: stringResource(R.string.chat_attachment_unsupported)
-    val mentionQuery = remember(value, isGroupChat) {
+    val effectiveValue = if (editMessage != null) editDraft else value
+    val effectiveOnValueChange: (String) -> Unit = if (editMessage != null) onEditDraftChange else onValueChange
+    val effectiveOnSend: () -> Unit = if (editMessage != null) onSaveEdit else onSend
+    val mentionQuery = remember(effectiveValue, isGroupChat) {
         if (RuntimeFlags.isEnabled(context, RuntimeFlags.MENTIONS) &&
-            MentionPolicy.shouldShowPicker(value, isGroupChat)
+            MentionPolicy.shouldShowPicker(effectiveValue, isGroupChat)
         ) {
-            MentionPolicy.activeQuery(value)
+            MentionPolicy.activeQuery(effectiveValue)
         } else null
     }
     val mentionCandidates = remember(mentionQuery, mentionParticipants, currentUserId) {
@@ -216,11 +225,18 @@ internal fun ComposerPane(
             onClearSuggestions = onClearAiSuggestions,
         )
 
+        if (editMessage != null) {
+            ComposerEditingStrip(
+                originalPreview = editMessage.parsedContent(),
+                onCancel = onCancelEdit,
+            )
+        }
+
         // 附件菜单（带动画）
         // G96：输入框覆盖层编排（126 行）抽到 ChatDetailComposerOverlays.kt，纯搬移不改判断。
         ChatDetailComposerOverlays(
-            value = value,
-            onValueChange = onValueChange,
+            value = effectiveValue,
+            onValueChange = effectiveOnValueChange,
             onInsertEmoji = { pendingEmojiInsert = it },
             isGroupChat = isGroupChat,
             isChannelChat = isChannelChat,
@@ -275,7 +291,7 @@ internal fun ComposerPane(
             onScheduleSend = onScheduleSend,
             onToggleSilentSend = onToggleSilentSend,
             onSendContactCard = onSendContactCard,
-            onSend = onSend,
+            onSend = effectiveOnSend,
             onRewrite = onAiRewrite,
             onSuggestReplies = onAiSuggestReplies,
             onSummarize = onAiSummarize,
@@ -290,8 +306,8 @@ internal fun ComposerPane(
         )
         // G97：主操作行（81 行）抽到 ChatDetailComposerMainRow.kt，纯搬移不改判断。
         ChatDetailComposerMainRow(
-            value = value,
-            onValueChange = onValueChange,
+            value = effectiveValue,
+            onValueChange = effectiveOnValueChange,
             pendingInsert = pendingEmojiInsert,
             onInsertConsumed = { pendingEmojiInsert = null },
             isGroupChat = isGroupChat,
@@ -326,7 +342,7 @@ internal fun ComposerPane(
             onRecordCancel = onRecordCancel,
             onScheduleSend = onScheduleSend,
             onToggleSilentSend = onToggleSilentSend,
-            onSend = onSend,
+            onSend = effectiveOnSend,
             onRewrite = onAiRewrite,
             onSuggestReplies = onAiSuggestReplies,
             onSummarize = onAiSummarize,

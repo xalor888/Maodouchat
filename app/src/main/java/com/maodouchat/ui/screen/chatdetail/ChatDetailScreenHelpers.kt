@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,15 +67,17 @@ internal fun formatDateTime(context: Context, timestamp: Long): String =
 internal fun AttachMenuItem(
     icon: ImageVector,
     label: String,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
-    onDisabledClick: () -> Unit = {}
+    onDisabledClick: () -> Unit = {},
 ) {
     val itemColor = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
     val itemAlpha = if (enabled) 0.10f else 0.05f
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
+            .testTag(ChatAttachItemTestTag)
             // W35a：宽度交给内容自适应——原先写死 56dp，英文标签（"Send view once"）
             // 在 labelSmall 下要约 85dp，于是全部被省略号截断。min 56dp 保住单字
             // 标签（中文「图片」「文件」）的九宫格列宽，上限交给 Text 的 widthIn。
@@ -87,12 +90,12 @@ internal fun AttachMenuItem(
                 .size(MaodouDesign.Size.controlTile)
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = itemAlpha), MaodouDesign.DesignShapes.control)
         ) {
-            Icon(icon, contentDescription = label, tint = itemColor, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+            Icon(icon, contentDescription = label, tint = itemColor, modifier = Modifier.size(MaodouDesign.Size.iconMedium))
         }
         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = itemColor,
             // 两行才截断：单行时英文标签几乎全部放不下。
             maxLines = 2,
@@ -101,6 +104,8 @@ internal fun AttachMenuItem(
         )
     }
 }
+
+internal const val ChatAttachItemTestTag = "chatAttachItem"
 
 @Composable
 internal fun messageSafetyWarning(text: String, enabled: Boolean): String? {

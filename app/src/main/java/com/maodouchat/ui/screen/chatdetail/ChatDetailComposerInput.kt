@@ -137,7 +137,7 @@ internal fun ChatDetailComposerInput(
                         onValueChange(it.text)
                     },
                     singleLine = enterToSend,
-                    maxLines = if (enterToSend) 1 else 4,
+                    maxLines = if (enterToSend) 1 else 6,
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface
@@ -155,7 +155,10 @@ internal fun ChatDetailComposerInput(
             }
             if (lengthWarning != ComposerLengthWarning.NONE) {
                 Text(
-                    text = "${fieldValue.text.length}/${ComposerLengthPolicy.MAX_LENGTH}",
+                    text = stringResource(
+                        R.string.chat_composer_remaining,
+                        (ComposerLengthPolicy.MAX_LENGTH - fieldValue.text.length).coerceAtLeast(0),
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (lengthWarning == ComposerLengthWarning.NEAR_LIMIT) UnreadRed else hintColor,
                     modifier = Modifier.padding(start = MaodouDesign.Spacing.tight),
