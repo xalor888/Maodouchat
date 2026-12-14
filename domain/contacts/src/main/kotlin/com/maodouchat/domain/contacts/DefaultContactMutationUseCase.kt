@@ -13,7 +13,7 @@ import kotlinx.coroutines.CancellationException
  */
 class DefaultContactMutationUseCase(
     private val sessionProvider: () -> Pair<String?, String?>,
-    private val isOwnerSessionCurrent: (expectedUserId: String, liveToken: String, liveUserId: String) -> Boolean,
+    private val sessionGate: ContactsSessionGate,
     private val setNicknameLocal: suspend (userId: String, nickname: String) -> Unit,
     private val removeFriendApi: suspend (token: String, friendUserId: String) -> Result<Unit>,
     private val blockUserApi: suspend (token: String, targetUserId: String) -> Result<Unit>,
@@ -55,15 +55,15 @@ class DefaultContactMutationUseCase(
             return Result.failure(IllegalStateException("Session expired or user not logged in"))
         }
 
-        if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+        if (!sessionGate.sessionMayContinue(ownerUserId)) {
             return Result.failure(IllegalStateException("Session validation failed"))
         }
 
         return try {
             val apiResult = removeFriendApi(token, targetId)
 
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            // API 返回后、写好友缓存前复检实时会话（含登出清库）。
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during remove friend"))
             }
 
@@ -98,15 +98,14 @@ class DefaultContactMutationUseCase(
             return Result.failure(IllegalArgumentException("Cannot block yourself"))
         }
 
-        if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+        if (!sessionGate.sessionMayContinue(ownerUserId)) {
             return Result.failure(IllegalStateException("Session validation failed"))
         }
 
         return try {
             val apiResult = blockUserApi(token, targetId)
 
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during block user"))
             }
 
@@ -137,15 +136,14 @@ class DefaultContactMutationUseCase(
             return Result.failure(IllegalStateException("Session expired or user not logged in"))
         }
 
-        if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+        if (!sessionGate.sessionMayContinue(ownerUserId)) {
             return Result.failure(IllegalStateException("Session validation failed"))
         }
 
         return try {
             val apiResult = unblockUserApi(token, targetId)
 
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during unblock user"))
             }
 

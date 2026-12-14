@@ -4,6 +4,7 @@ import android.content.Context
 import com.maodouchat.data.local.dao.UserDao
 import com.maodouchat.data.repository.FriendCacheStore
 import com.maodouchat.domain.contacts.ContactsNotificationKind
+import com.maodouchat.domain.contacts.ContactsSessionGate
 import com.maodouchat.domain.contacts.DefaultContactsRealtimeSyncCoordinator
 import com.maodouchat.security.BackgroundSessionGate
 
@@ -23,8 +24,8 @@ internal fun createAndroidContactsRealtimeSyncCoordinator(
         )
     },
     addFriendToCache = { friendId, ownerUserId -> FriendCacheStore.add(context, friendId, ownerUserId) },
-    sessionMayContinue = { owner, token, userId ->
-        BackgroundSessionGate.mayContinue(expectedUserId = owner, liveToken = token, liveUserId = userId)
+    sessionGate = ContactsSessionGate { expectedOwnerUserId ->
+        BackgroundSessionGate.mayContinue(expectedUserId = expectedOwnerUserId)
     },
     onNotificationCenterItem = onNotificationCenterItem,
 )
