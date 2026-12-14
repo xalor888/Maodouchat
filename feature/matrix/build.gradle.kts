@@ -14,6 +14,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Debug/test builds can point at a local homeserver without making
         // localhost the default for a normal (release) build:
         //   -PMAODOU_MATRIX_HOMESERVER=http://127.0.0.1:18008
@@ -70,4 +71,8 @@ dependencies {
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     // Android's org.json is a stub in JVM unit tests; use the real implementation.
     testImplementation("org.json:json:20240303")
+
+    androidTestImplementation("androidx.test:runner:1.5.2")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
@@ -52,9 +53,12 @@ fun MatrixRoomListScreen(
     rooms: List<MatrixRoomSummary>,
     userId: String,
     syncStatus: String,
+    backendLabel: String,
     isLoading: Boolean,
     onRefresh: () -> Unit,
     onOpenRoom: (MatrixRoomSummary) -> Unit,
+    onCreateRoom: () -> Unit,
+    onVerify: () -> Unit,
     onLogout: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -78,10 +82,13 @@ fun MatrixRoomListScreen(
                     )
                 }
                 Text(
-                    text = syncStatus,
+                        text = "$backendLabel · $syncStatus",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                    IconButton(onClick = onCreateRoom, enabled = !isLoading) {
+                        Icon(Icons.Filled.Add, contentDescription = "新建加密房间")
+                    }
                 IconButton(onClick = onRefresh, enabled = !isLoading) {
                     if (isLoading) {
                         CircularProgressIndicator(
@@ -92,6 +99,14 @@ fun MatrixRoomListScreen(
                         Icon(Icons.Filled.Refresh, contentDescription = "刷新")
                     }
                 }
+                Text(
+                    text = "验证",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clickable(onClick = onVerify)
+                        .padding(horizontal = MatrixDesign.Spacing.sm),
+                )
                 Text(
                     text = "退出",
                     style = MaterialTheme.typography.labelLarge,

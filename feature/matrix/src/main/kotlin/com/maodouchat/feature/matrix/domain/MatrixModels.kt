@@ -24,7 +24,17 @@ data class MatrixRoomSummary(
     val unreadCount: Long = 0,
     val isDirect: Boolean = false,
     val isEncrypted: Boolean = false,
+    val isInvited: Boolean = false,
 )
+
+enum class MatrixMessageKind {
+    TEXT,
+    NOTICE,
+    IMAGE,
+    FILE,
+    ENCRYPTED,
+    OTHER,
+}
 
 data class MatrixMessage(
     val eventId: String,
@@ -35,9 +45,45 @@ data class MatrixMessage(
     val timestamp: Long,
     val isOwn: Boolean,
     val sendState: SendState = SendState.SENT,
+    val kind: MatrixMessageKind = MatrixMessageKind.TEXT,
+    val mediaUrl: String? = null,
+    val fileName: String? = null,
+    val mimeType: String? = null,
+    val mediaWidth: Int? = null,
+    val mediaHeight: Int? = null,
+    val mediaSize: Long? = null,
+    val isEncryptedRoom: Boolean = false,
+    val decryptionFailed: Boolean = false,
 ) {
     enum class SendState { SENDING, SENT, FAILED }
 }
+
+enum class MatrixSyncBackend { SDK, HTTP_FALLBACK }
+
+enum class MatrixSyncState {
+    IDLE,
+    SYNCING,
+    OFFLINE,
+    ERROR,
+}
+
+/** A file that has already been copied into app-owned storage and is ready to upload. */
+data class MatrixAttachment(
+    val path: String,
+    val fileName: String,
+    val mimeType: String,
+    val size: Long,
+    val width: Int? = null,
+    val height: Int? = null,
+    val kind: Kind = Kind.FILE,
+) {
+    enum class Kind { IMAGE, FILE }
+}
+
+data class MatrixCreateRoomResult(
+    val roomId: String,
+    val encrypted: Boolean,
+)
 
 sealed interface MatrixLoginResult {
     data class Success(
@@ -45,6 +91,11 @@ sealed interface MatrixLoginResult {
         val backend: String = "REST",
     ) : MatrixLoginResult
     data class Failure(val reason: String, val cause: Throwable? = null) : MatrixLoginResult
+}
+
+sealed interface MatrixSdkResult<out T> {
+    data class Success<T>(val value: T) : MatrixSdkResult<T>
+    data class Failure(val reason: String, val cause: Throwable? = null) : MatrixSdkResult<Nothing>
 }
 
 /**

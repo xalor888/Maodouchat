@@ -162,7 +162,7 @@ fun MatrixLoginScreen(
                 }
                 Spacer(modifier = Modifier.height(MatrixDesign.Spacing.xl))
                 Text(
-                    text = "第一阶段只验证登录、同步、房间列表与文本消息。",
+                    text = "第二阶段：Rust SDK 同步、端到端加密、图片/文件与本地通知。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
