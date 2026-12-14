@@ -67,17 +67,23 @@ class CallSignalingAdmissionPolicyFuzzTest {
         lastAcceptedCursor = if (random.nextInt(4) == 0) null else randomCursor(),
     )
 
-    // 决策树的逐字复述：发送者 → 群元数据 → callId → 游标；只在
-    // 元数据/callId 失败且类型归一化为 offer 时忙拒绝，其余失败静默丢弃。
+    // 决策树的逐字复述：发送者 → 群元数据 → callId → 游标；发送者门失败时，
+    // 单聊第三方非空 offer 忙拒绝，其余失败与元数据/callId 失败同样只在
+    // 类型归一化为 offer 时忙拒绝，其余静默丢弃。
     // lowercase() 与生产用同一调用，locale 行为一致，不另行"修正"。
+    private fun senderOk(input: Input): Boolean =
+        input.fromUserId.isNotBlank() &&
+            (input.isGroupCall || input.expectedContactId.isBlank() || input.expectedContactId == input.fromUserId)
+
     private fun oracleAdmit(input: Input): Decision {
-        if (input.fromUserId.isBlank()) return Decision.DROP
-        if (!input.isGroupCall && input.expectedContactId.isNotBlank() &&
-            input.expectedContactId != input.fromUserId
-        ) {
-            return Decision.DROP
-        }
         val normalized = input.signalType.trim().lowercase()
+        if (!senderOk(input)) {
+            return if (!input.isGroupCall && normalized == "offer" && input.fromUserId.isNotBlank()) {
+                Decision.BUSY_REJECT
+            } else {
+                Decision.DROP
+            }
+        }
         val metadataOk = input.activeGroupId.isBlank() || input.incomingGroupId.isBlank() ||
             (input.activeGroupId == input.incomingGroupId &&
                 input.activeMembers.toSet() == input.incomingMembers.toSet())
@@ -160,22 +166,17 @@ class CallSignalingAdmissionPolicyFuzzTest {
     }
 
     @Test
-    fun `busy reject implies offer and a later gate failed`() {
+    fun `busy reject implies offer and a failed gate`() {
         repeat(200) {
             val input = randomInput()
             if (actual(input) != Decision.BUSY_REJECT) return@repeat
             assertEquals("offer", input.signalType.trim().lowercase(), "input=$input")
             assertTrue(input.fromUserId.isNotBlank(), "input=$input")
-            assertTrue(
-                input.isGroupCall || input.expectedContactId.isBlank() ||
-                    input.expectedContactId == input.fromUserId,
-                "input=$input",
-            )
             val metadataOk = input.activeGroupId.isBlank() || input.incomingGroupId.isBlank() ||
                 (input.activeGroupId == input.incomingGroupId &&
                     input.activeMembers.toSet() == input.incomingMembers.toSet())
             val callIdOk = input.activeCallId.isBlank() || input.activeCallId == input.incomingCallId
-            assertTrue(!metadataOk || !callIdOk, "input=$input")
+            assertTrue(!senderOk(input) || !metadataOk || !callIdOk, "input=$input")
         }
     }
 
@@ -517,7 +518,7 @@ class CallSignalingAdmissionPolicyFuzzTest {
     }
 
     @Test
-    fun `sender gate precedes busy reject`() {
+    fun `blank sender drops while foreign direct offer is busy rejected`() {
         repeat(50) {
             val blankSender = randomInput().copy(
                 isGroupCall = false,
@@ -534,7 +535,7 @@ class CallSignalingAdmissionPolicyFuzzTest {
             )
             assertEquals(Decision.DROP, actual(blankSender), "input=$blankSender")
             val foreignSender = blankSender.copy(fromUserId = "b")
-            assertEquals(Decision.DROP, actual(foreignSender), "input=$foreignSender")
+            assertEquals(Decision.BUSY_REJECT, actual(foreignSender), "input=$foreignSender")
         }
     }
 

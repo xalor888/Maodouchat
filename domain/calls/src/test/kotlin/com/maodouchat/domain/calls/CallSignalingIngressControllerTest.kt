@@ -388,6 +388,25 @@ class CallSignalingIngressControllerTest {
     }
 
     @Test
+    fun wsOfferFromThirdPartyDuringDirectCallSendsBusySignal() = runTest {
+        val f = Fixture(this)
+        f.state = CallUiState(contactId = "c1", callState = CallState.CONNECTED)
+        f.callId = "call-1"
+        val c = f.controller()
+        c.observeSignaling()
+        runCurrent()
+        f.events.tryEmit(
+            signaling("offer", fromUserId = "c2", callId = "call-2", payload = "v=0"),
+        )
+        advanceTimeBy(100)
+        runCurrent()
+        c.stop()
+        advanceUntilIdle()
+        assertTrue(f.prepared.isEmpty())
+        assertTrue(f.gateway.webSocketCalls.any { it.first == "c2" && it.second == "busy" })
+    }
+
+    @Test
     fun wsSignalFromUnexpectedPeerIsDropped() = runTest {
         val f = Fixture(this)
         f.state = CallUiState(contactId = "c1", callState = CallState.CONNECTED)
