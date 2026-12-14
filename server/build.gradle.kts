@@ -62,7 +62,7 @@ dependencies {
     implementation("com.auth0:java-jwt:4.6.2")
 
     // Verify device-approval signatures made by Signal identity keys.
-    implementation("org.signal:libsignal-client:0.41.0")
+    implementation("org.signal:libsignal-client:0.86.5")
 
     // 9.303：WebRTC 原生库仅用于构建期提取 .so（GET /api/webrtc/lib/{abi} 自服下载）。
     // 此前 .so 靠 scripts/webrtc-sync-native.sh 手工同步到 resources 且被 gitignore/dockerignore
@@ -83,7 +83,7 @@ dependencies {
     implementation("ch.qos.logback:logback-classic:1.6.8")
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
