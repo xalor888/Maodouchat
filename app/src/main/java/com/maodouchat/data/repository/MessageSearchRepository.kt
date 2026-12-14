@@ -13,6 +13,8 @@ import com.maodouchat.domain.messaging.WireEnvelopePreviewPolicy
 import com.maodouchat.domain.messaging.MessageSearchContentHash
 import com.maodouchat.domain.messaging.MessageSearchTokenizer
 import com.maodouchat.domain.messaging.SearchIndexStalePolicy
+import com.maodouchat.security.ChatLockSession
+import kotlinx.coroutines.CancellationException
 
 class MessageSearchRepository(private val database: AppDatabase) {
     private val messageDao = database.messageDao()
@@ -56,6 +58,7 @@ class MessageSearchRepository(private val database: AppDatabase) {
         var lastTs = -1L
         var lastId = ""
         val secretChatIds = chatDao.listSecretChatIds().toSet()
+        val lockedChatIds = database.chatLockDao().listLockedChatIds().toSet()
         val pageSize = 500
         while (true) {
             val batch = messageDao.getSearchableMessagesAfterCursor(lastTs, lastId, pageSize)
@@ -66,7 +69,8 @@ class MessageSearchRepository(private val database: AppDatabase) {
                 if (indexMessage(
                         entity.toDomain(),
                         knownFingerprint = batchFingerprints[entity.id],
-                        secretChatIds = secretChatIds
+                        secretChatIds = secretChatIds,
+                        lockedChatIds = lockedChatIds
                     )
                 ) changed++
             }
@@ -85,14 +89,16 @@ class MessageSearchRepository(private val database: AppDatabase) {
     suspend fun indexMessage(
         message: Message,
         knownFingerprint: MessageSearchFingerprint? = null,
-        secretChatIds: Set<String>? = null
+        secretChatIds: Set<String>? = null,
+        lockedChatIds: Set<String>? = null
     ): Boolean {
         // 密聊明文永不进全局搜索：任何入口都先删除该会话已有索引，再拒绝写入。
         val isSecretChat = secretChatIds?.contains(message.chatId)
             ?: (message.chatId.isNotBlank() && chatDao.isSecretChat(message.chatId))
+        val isLocked = !isSecretChat && isChatLocked(message.chatId, lockedChatIds)
         val caps = com.maodouchat.domain.messaging.ConversationPrivacyCapabilities(
             isSecretChat = isSecretChat,
-            isLocked = false
+            isLocked = isLocked
         )
         if (!com.maodouchat.domain.messaging.ConversationPrivacyPolicy.allows(caps, com.maodouchat.domain.messaging.PrivacyAction.SEARCH)) {
             searchDao.deleteDocument(message.id)
@@ -131,6 +137,20 @@ class MessageSearchRepository(private val database: AppDatabase) {
         }
         searchDao.replaceDocument(document, tokens)
         return true
+    }
+
+    private suspend fun isChatLocked(chatId: String, lockedChatIds: Set<String>?): Boolean {
+        if (chatId.isBlank()) return true
+        return try {
+            val pinConfigured = lockedChatIds?.contains(chatId)
+                ?: (database.chatLockDao().get(chatId) != null)
+            pinConfigured && !ChatLockSession.isUnlocked(chatId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // PIN 状态不可读时按锁定处理：索引里已有明文时宁删勿留。
+            true
+        }
     }
 
     suspend fun search(query: String, limit: Int = 80): List<MessageSearchDocumentEntity> {

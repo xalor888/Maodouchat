@@ -4,6 +4,7 @@ import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.local.dao.MessageDao
 import com.maodouchat.data.local.dao.MessageSearchDao
 import com.maodouchat.data.local.dao.ChatDao
+import com.maodouchat.data.local.dao.ChatLockDao
 import com.maodouchat.data.local.entity.MessageEntity
 import com.maodouchat.data.local.entity.MessageSearchDocumentEntity
 import com.maodouchat.data.local.entity.MessageSearchFingerprint
@@ -25,9 +26,11 @@ class MessageSearchTypeRepairTest {
         val messageDao = mockk<MessageDao>()
         val searchDao = mockk<MessageSearchDao>()
         val chatDao = mockk<ChatDao>()
+        val chatLockDao = mockk<ChatLockDao>()
         every { database.messageDao() } returns messageDao
         every { database.messageSearchDao() } returns searchDao
         every { database.chatDao() } returns chatDao
+        every { database.chatLockDao() } returns chatLockDao
 
         val message = MessageEntity(
             id = "markdown-1",
@@ -42,6 +45,7 @@ class MessageSearchTypeRepairTest {
         coEvery { searchDao.hasMessageTypeMismatch() } returns true
         coEvery { searchDao.deleteDocumentsNotInSearchableTypes(any()) } returns Unit
         coEvery { chatDao.listSecretChatIds() } returns emptyList()
+        coEvery { chatLockDao.listLockedChatIds() } returns emptyList()
         coEvery {
             messageDao.getSearchableMessagesAfterCursor(-1L, "", any())
         } returns listOf(message)
