@@ -141,8 +141,8 @@ fun NavGraphBuilder.callDestinations(navController: NavHostController) {
         )
     }
 
-    composable(Routes.INCOMING_CALL) {
-        IncomingCallRoute(navController = navController)
+    composable(Routes.INCOMING_CALL) { backStackEntry ->
+        IncomingCallRoute(navController = navController, entryId = backStackEntry.id)
     }
 
     // 1.29：通话记录
