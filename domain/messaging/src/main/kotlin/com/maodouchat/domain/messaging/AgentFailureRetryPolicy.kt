@@ -34,6 +34,9 @@ object AgentFailureRetryPolicy {
         AgentErrorPresentationPolicy.Kind.AUTH,
         AgentErrorPresentationPolicy.Kind.DISABLED,
         AgentErrorPresentationPolicy.Kind.PROVIDER_MISSING,
+        // 原样重试仍是同一个超长上下文 / 同一份额度，必须先改输入或充值。
+        AgentErrorPresentationPolicy.Kind.CONTENT_TOO_LONG,
+        AgentErrorPresentationPolicy.Kind.QUOTA,
         AgentErrorPresentationPolicy.Kind.UNKNOWN -> false
     }
 
@@ -46,6 +49,8 @@ object AgentFailureRetryPolicy {
         AgentErrorPresentationPolicy.Kind.AUTH -> "鉴权失败"
         AgentErrorPresentationPolicy.Kind.DISABLED -> "AI 未开启"
         AgentErrorPresentationPolicy.Kind.PROVIDER_MISSING -> "未配置模型"
+        AgentErrorPresentationPolicy.Kind.CONTENT_TOO_LONG -> "内容超出模型上下文"
+        AgentErrorPresentationPolicy.Kind.QUOTA -> "模型额度不足"
         AgentErrorPresentationPolicy.Kind.UNKNOWN -> "未知错误"
     }
 

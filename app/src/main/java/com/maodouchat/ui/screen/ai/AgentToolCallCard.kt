@@ -52,6 +52,12 @@ internal fun AgentToolCallCard(
     argumentsJson: String = ""
 ) {
     val status = AgentToolCardPolicy.statusOf(message)
+    val labelRes = AgentToolLabelRes.of(message.toolName)
+    val toolLabel = if (labelRes != 0) {
+        stringResource(labelRes)
+    } else {
+        AgentToolCardPolicy.toolLabel(message).ifBlank { stringResource(R.string.ai_tool_internal) }
+    }
     val accent = when (status) {
         AgentToolCardPolicy.Status.SUCCESS -> MaterialTheme.colorScheme.primary
         AgentToolCardPolicy.Status.FAILURE -> MaterialTheme.colorScheme.error
@@ -80,8 +86,7 @@ internal fun AgentToolCallCard(
                     )
                     Spacer(Modifier.width(MaodouDesign.Spacing.tight))
                     Text(
-                        text = AgentToolCardPolicy.toolLabel(message)
-                            .ifBlank { stringResource(R.string.ai_tool_internal) },
+                        text = toolLabel,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = accent,
@@ -112,7 +117,12 @@ internal fun AgentToolCallCard(
 
                 Spacer(Modifier.size(MaodouDesign.Spacing.tight))
                 Text(
-                    text = AgentToolCardPolicy.resultPreview(message),
+                    // 宿主工具的 Error: 回执是给模型看的，英文原文不进气泡。
+                    text = if (status == AgentToolCardPolicy.Status.FAILURE) {
+                        stringResource(R.string.ai_tool_failed, toolLabel)
+                    } else {
+                        AgentToolCardPolicy.resultPreview(message)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (status == AgentToolCardPolicy.Status.FAILURE) accent else MaterialTheme.colorScheme.onSurface,
                     maxLines = 4,

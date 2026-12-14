@@ -14,6 +14,8 @@ object AgentErrorPresentationPolicy {
         DISABLED,
         PROVIDER_MISSING,
         AUTH,
+        CONTENT_TOO_LONG,
+        QUOTA,
         RATE_LIMITED,
         TIMEOUT,
         NETWORK,
@@ -31,6 +33,33 @@ object AgentErrorPresentationPolicy {
             hasStatus(text, "401", "403") ||
                 containsAny(text, "unauthorized", "forbidden", "invalid api key", "invalid_api_key", "authentication") ->
                 Kind.AUTH
+            hasStatus(text, "413") ||
+                containsAny(
+                    text,
+                    "context_length_exceeded",
+                    "maximum context length",
+                    "context window",
+                    "prompt is too long",
+                    "input is too long",
+                    "too many tokens",
+                    "request too large",
+                    "payload too large",
+                    "content too large",
+                    "reduce the length"
+                ) ->
+                Kind.CONTENT_TOO_LONG
+            hasStatus(text, "402") ||
+                containsAny(
+                    text,
+                    "insufficient_quota",
+                    "quota exceeded",
+                    "exceeded your current quota",
+                    "payment required",
+                    "billing",
+                    "no credit",
+                    "credit balance"
+                ) ->
+                Kind.QUOTA
             hasStatus(text, "429") || containsAny(text, "rate limit", "rate_limit", "too many requests") ->
                 Kind.RATE_LIMITED
             containsAny(text, "timeout", "timed out", "socket timeout", "read timed") ->
