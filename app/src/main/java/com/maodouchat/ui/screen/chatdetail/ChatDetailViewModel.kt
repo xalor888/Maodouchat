@@ -611,7 +611,6 @@ class ChatDetailViewModel(
      */
     override fun onCleared() {
         sessionTeardownController.onCleared()
-        super.onCleared()
     }
 
     internal fun String.isSenderKeyMessage(): Boolean = signalProtocol.isSenderKeyEnvelope(this)
