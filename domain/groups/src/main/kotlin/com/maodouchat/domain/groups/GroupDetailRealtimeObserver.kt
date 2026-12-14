@@ -3,6 +3,7 @@ package com.maodouchat.domain.groups
 import com.maodouchat.core.model.GroupMessagingCoordinator
 import com.maodouchat.core.model.resolveUserVisibility
 import com.maodouchat.core.realtime.RealtimeDomainEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ class GroupDetailRealtimeObserver(
     private val onRevisionReload: () -> Unit,
     private val eventsFlow: Flow<RealtimeDomainEvent>?,
     private val sessionActive: (String) -> Boolean,
+    private val logWarning: (String, Throwable?) -> Unit,
     private val applyRealtimeVisibility: suspend (
         userId: String,
         isOnline: Boolean,
@@ -43,78 +45,90 @@ class GroupDetailRealtimeObserver(
                 ) {
                     return@collect
                 }
-                if (event is RealtimeDomainEvent.Presence) {
-                    if (event.onlineRevoked || event.statusRevoked) {
-                        // 函数类型值不接受具名实参：按声明顺序位置传参。
-                        applyRealtimeVisibility(
-                            event.userId,
-                            event.isOnline,
-                            event.onlineRevoked,
-                            event.statusRevoked,
-                        )
-                    }
-                    updateState { state ->
-                        state.copy(
-                            members = state.members.map { member ->
-                                if (member.userId != event.userId) {
-                                    member
-                                } else {
-                                    val visibility = resolveUserVisibility(
-                                        currentIsOnline = member.isOnline,
-                                        currentStatus = "",
-                                        currentLastSeen = 0L,
-                                        eventIsOnline = event.isOnline,
-                                        eventLastSeen = event.lastSeen,
-                                        onlineRevoked = event.onlineRevoked,
-                                        statusRevoked = event.statusRevoked
-                                    )
-                                    member.copy(
-                                        isOnline = visibility.isOnline
-                                    )
-                                }
-                            },
-                            candidates = state.candidates.map { candidate ->
-                                if (candidate.id != event.userId) {
-                                    candidate
-                                } else {
-                                    val visibility = resolveUserVisibility(
-                                        currentIsOnline = candidate.isOnline,
-                                        currentStatus = candidate.status,
-                                        currentLastSeen = candidate.lastSeen,
-                                        eventIsOnline = event.isOnline,
-                                        eventLastSeen = event.lastSeen,
-                                        onlineRevoked = event.onlineRevoked,
-                                        statusRevoked = event.statusRevoked
-                                    )
-                                    candidate.copy(
-                                        isOnline = visibility.isOnline,
-                                        status = visibility.status,
-                                        lastSeen = visibility.lastSeen
-                                    )
-                                }
-                            }
-                        )
-                    }
+                try {
+                    handleEvent(event, revisionOwnerUserId)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    // 单个事件失败不能终止整条实时流。visibility 已落库但 UI 投影失败时，
+                    // 下一次加载会重建；SenderKey 已失效但 reload 失败时，后续 Revision/重进详情会补加载，
+                    // 不回滚已失效 key（宁可多失效一次，也不能继续用旧 key）。
+                    logWarning("Failed to apply group detail event ${event::class.simpleName}", error)
                 }
-                if (event is RealtimeDomainEvent.GroupRevision && event.chatId == chatId()) {
-                    if (event.memberRevision > currentState().memberRevision) {
-                        withContext(ioDispatcher) {
-                            if (!sessionActive(revisionOwnerUserId)) {
-                                return@withContext
-                            }
-                            groupMessagingCoordinator.invalidateSenderKey(
-                                chatId(),
-                                revisionOwnerUserId,
-                                event.memberRevision,
+            }
+        }
+    }
+
+    private suspend fun handleEvent(event: RealtimeDomainEvent, revisionOwnerUserId: String) {
+        if (event is RealtimeDomainEvent.Presence) {
+            if (event.onlineRevoked || event.statusRevoked) {
+                withContext(ioDispatcher) {
+                    if (!sessionActive(revisionOwnerUserId)) return@withContext
+                    // 函数类型值不接受具名实参：按声明顺序位置传参。
+                    applyRealtimeVisibility(
+                        event.userId,
+                        event.isOnline,
+                        event.onlineRevoked,
+                        event.statusRevoked,
+                    )
+                }
+            }
+            updateState { state ->
+                state.copy(
+                    members = state.members.map { member ->
+                        if (member.userId != event.userId) {
+                            member
+                        } else {
+                            val visibility = resolveUserVisibility(
+                                currentIsOnline = member.isOnline,
+                                currentStatus = "",
+                                currentLastSeen = 0L,
+                                eventIsOnline = event.isOnline,
+                                eventLastSeen = event.lastSeen,
+                                onlineRevoked = event.onlineRevoked,
+                                statusRevoked = event.statusRevoked
+                            )
+                            member.copy(
+                                isOnline = visibility.isOnline
+                            )
+                        }
+                    },
+                    candidates = state.candidates.map { candidate ->
+                        if (candidate.id != event.userId) {
+                            candidate
+                        } else {
+                            val visibility = resolveUserVisibility(
+                                currentIsOnline = candidate.isOnline,
+                                currentStatus = candidate.status,
+                                currentLastSeen = candidate.lastSeen,
+                                eventIsOnline = event.isOnline,
+                                eventLastSeen = event.lastSeen,
+                                onlineRevoked = event.onlineRevoked,
+                                statusRevoked = event.statusRevoked
+                            )
+                            candidate.copy(
+                                isOnline = visibility.isOnline,
+                                status = visibility.status,
+                                lastSeen = visibility.lastSeen
                             )
                         }
                     }
-                    if (!sessionActive(revisionOwnerUserId)) {
-                        return@collect
-                    }
-                    onRevisionReload()
+                )
+            }
+        }
+        if (event is RealtimeDomainEvent.GroupRevision && event.chatId == chatId()) {
+            if (event.memberRevision > currentState().memberRevision) {
+                withContext(ioDispatcher) {
+                    if (!sessionActive(revisionOwnerUserId)) return@withContext
+                    groupMessagingCoordinator.invalidateSenderKey(
+                        chatId(),
+                        revisionOwnerUserId,
+                        event.memberRevision,
+                    )
                 }
             }
+            if (!sessionActive(revisionOwnerUserId)) return
+            onRevisionReload()
         }
     }
 }

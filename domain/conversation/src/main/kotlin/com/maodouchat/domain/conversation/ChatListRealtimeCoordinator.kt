@@ -150,82 +150,96 @@ class ChatListRealtimeCoordinator(
                 // Logout disconnects WS but buffered events may still drain; drop if session gone.
                 if (!isOwnerSessionCurrent(realtimeSession)) return@collect
                 val liveUserId = realtimeOwnerUserId
-                when (event) {
-                    is RealtimeDomainEvent.AdminNotice -> {
-                        val title = event.title.ifBlank { adminBroadcastDefaultTitle }
-                        val projection = buildAdminBroadcastProjection(
-                            title = title,
-                            body = event.text,
-                            timestamp = event.timestamp,
-                            senderLabel = adminBroadcastSenderLabel,
-                        )
-                        if (projection != null) {
-                            try {
-                                addNotification(projection.item, liveUserId)
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (error: Exception) {
-                                logWarning("Failed to store admin broadcast", error)
-                            }
-                            if (!sessionActive(liveUserId)) return@collect
-                            setRealtimeBanner(projection.bannerText)
-                        }
+                try {
+                    handleRealtimeEvent(event, liveUserId, realtimeSession)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    // 单个事件失败不能终止整条实时流。Room 写成功后 UI 投影失败时保留已落库结果，
+                    // 下一次列表加载/重连会重建投影；不做半写回滚，避免把新状态覆盖回旧值。
+                    logWarning("Failed to apply realtime event ${event::class.simpleName}", error)
+                }
+            }
+        }
+    }
+
+    private suspend fun handleRealtimeEvent(
+        event: RealtimeDomainEvent,
+        liveUserId: String,
+        realtimeSession: OwnerSessionSnapshot,
+    ) {
+        when (event) {
+            is RealtimeDomainEvent.AdminNotice -> {
+                val title = event.title.ifBlank { adminBroadcastDefaultTitle }
+                val projection = buildAdminBroadcastProjection(
+                    title = title,
+                    body = event.text,
+                    timestamp = event.timestamp,
+                    senderLabel = adminBroadcastSenderLabel,
+                )
+                if (projection != null) {
+                    try {
+                        addNotification(projection.item, liveUserId)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        logWarning("Failed to store admin broadcast", error)
                     }
-                    is RealtimeDomainEvent.GroupRevision -> {
-                        // Membership bursts (join/leave/kick) often arrive in clusters.
-                        onRequestLoadChats(Trigger.GROUP_REVISION)
+                    if (!sessionActive(liveUserId)) return
+                    setRealtimeBanner(projection.bannerText)
+                }
+            }
+            is RealtimeDomainEvent.GroupRevision -> {
+                // Membership bursts (join/leave/kick) often arrive in clusters.
+                onRequestLoadChats(Trigger.GROUP_REVISION)
+            }
+            is RealtimeDomainEvent.ConnectionStateChanged -> {
+                when (event.state) {
+                    RealtimeConnectionState.CONNECTED -> {
+                        disconnectBannerJob?.cancel()
+                        disconnectBannerJob = null
+                        setRealtimeBanner(null)
+                        // Immediate silent: keep previous rows, don't flash isLoading.
+                        onRequestLoadChats(Trigger.RECONNECT)
+                        // 9.3xx：断线窗口补拉（Ideaura 式）——重连后立即同步各会话增量，
+                        // 否则断线期间的消息要等 15 分钟周期任务或手动打开聊天才出现。
+                        onRequestBacklogSync()
                     }
-                    is RealtimeDomainEvent.ConnectionStateChanged -> {
-                        when (event.state) {
-                            RealtimeConnectionState.CONNECTED -> {
-                                disconnectBannerJob?.cancel()
-                                disconnectBannerJob = null
-                                setRealtimeBanner(null)
-                                // Immediate silent: keep previous rows, don't flash isLoading.
-                                onRequestLoadChats(Trigger.RECONNECT)
-                                // 9.3xx：断线窗口补拉（Ideaura 式）——重连后立即同步各会话增量，
-                                // 否则断线期间的消息要等 15 分钟周期任务或手动打开聊天才出现。
-                                onRequestBacklogSync()
-                            }
-                            RealtimeConnectionState.DISCONNECTED,
-                            RealtimeConnectionState.FAILED -> {
-                                scheduleDisconnectBanner()
-                            }
-                            else -> Unit
-                        }
-                    }
-                    is RealtimeDomainEvent.Presence -> {
-                        // Collector already blank-checks token/userId; re-check so buffered events
-                        // after switch do not paint previous-owner online dots onto the new list.
-                        if (!sessionActive(liveUserId)) {
-                            return@collect
-                        }
-                        if (event.onlineRevoked || event.statusRevoked) {
-                            withOwnerRoomWrite(realtimeSession) {
-                                applyRealtimeVisibility(
-                                    event.userId,
-                                    event.isOnline,
-                                    event.onlineRevoked,
-                                    event.statusRevoked,
-                                    nowMillis(),
-                                )
-                            }
-                        }
-                        if (!sessionActive(liveUserId)) return@collect
-                        updateChats { chats ->
-                            applyPresenceProjection(
-                                chats = chats,
-                                userId = event.userId,
-                                eventIsOnline = event.isOnline,
-                                eventLastSeen = event.lastSeen,
-                                onlineRevoked = event.onlineRevoked,
-                                statusRevoked = event.statusRevoked,
-                            )
-                        }
+                    RealtimeConnectionState.DISCONNECTED,
+                    RealtimeConnectionState.FAILED -> {
+                        scheduleDisconnectBanner()
                     }
                     else -> Unit
                 }
             }
+            is RealtimeDomainEvent.Presence -> {
+                // Collector already blank-checks token/userId; re-check so buffered events
+                // after switch do not paint previous-owner online dots onto the new list.
+                if (!sessionActive(liveUserId)) return
+                if (event.onlineRevoked || event.statusRevoked) {
+                    withOwnerRoomWrite(realtimeSession) {
+                        applyRealtimeVisibility(
+                            event.userId,
+                            event.isOnline,
+                            event.onlineRevoked,
+                            event.statusRevoked,
+                            nowMillis(),
+                        )
+                    }
+                }
+                if (!sessionActive(liveUserId)) return
+                updateChats { chats ->
+                    applyPresenceProjection(
+                        chats = chats,
+                        userId = event.userId,
+                        eventIsOnline = event.isOnline,
+                        eventLastSeen = event.lastSeen,
+                        onlineRevoked = event.onlineRevoked,
+                        statusRevoked = event.statusRevoked,
+                    )
+                }
+            }
+            else -> Unit
         }
     }
 }

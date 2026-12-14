@@ -34,6 +34,8 @@ class GroupDetailRealtimeObserverTest {
     ) {
         var live: GroupDetailUiState = initial
         var sessionActiveFlag = sessionActive
+        var failNextVisibility = false
+        val warnings = mutableListOf<String>()
         val visibilityCalls = mutableListOf<String>()
         val invalidated = mutableListOf<Triple<String, String, Long?>>()
         var reloads = 0
@@ -59,7 +61,14 @@ class GroupDetailRealtimeObserverTest {
             onRevisionReload = { reloads++ },
             eventsFlow = events,
             sessionActive = { _ -> sessionActiveFlag },
-            applyRealtimeVisibility = { userId, _, _, _ -> visibilityCalls += userId },
+            logWarning = { message, _ -> warnings += message },
+            applyRealtimeVisibility = { userId, _, _, _ ->
+                if (failNextVisibility) {
+                    failNextVisibility = false
+                    throw IllegalStateException("injected visibility write failure")
+                }
+                visibilityCalls += userId
+            },
             ioDispatcher = dispatcher,
         )
 
@@ -155,5 +164,20 @@ class GroupDetailRealtimeObserverTest {
         h.observer.start()
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(0, h.reloads)
+    }
+
+    @Test
+    fun `visibility failure is logged and later events are still processed`() = runTest(dispatcher) {
+        val h = Harness(dispatcher, backgroundScope)
+        h.observer.start()
+        dispatcher.scheduler.advanceUntilIdle()
+        h.failNextVisibility = true
+
+        h.emit(RealtimeDomainEvent.Presence(userId = "u1", isOnline = true, onlineRevoked = true))
+        assertEquals(1, h.warnings.size, "失败事件必须被记录")
+
+        h.emit(RealtimeDomainEvent.GroupRevision(chatId = "chat1", memberRevision = 7, reason = "join"))
+        assertEquals(1, h.reloads, "一次事件异常后收集器必须继续处理后续事件")
+        assertEquals(listOf(Triple<String, String, Long?>("owner1", "chat1", 7L)), h.invalidated)
     }
 }

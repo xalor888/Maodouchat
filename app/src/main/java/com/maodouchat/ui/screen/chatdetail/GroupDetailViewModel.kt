@@ -99,10 +99,10 @@ class GroupDetailViewModel(
             onRevisionReload = { load() },
             eventsFlow = com.maodouchat.session.AppRuntime.realtimeDispatcherOrNull(getApplication())?.allEvents,
             sessionActive = { userId -> com.maodouchat.security.BackgroundSessionGate.mayContinue(expectedUserId = userId) },
+            logWarning = { message, error -> android.util.Log.w("GroupDetailRealtime", message, error) },
             applyRealtimeVisibility = { userId, isOnline, onlineRevoked, statusRevoked -> com.maodouchat.data.repository.AppRepositories.users.applyRealtimeVisibility(userId, isOnline, onlineRevoked, statusRevoked) },
         )
     }
-
     private val loader: GroupDetailLoader by lazy {
         GroupDetailLoader(
             scope = viewModelScope,
