@@ -28,6 +28,7 @@ internal class AgentSessionWriteQueue(
         val done: CompletableDeferred<Unit>,
         /** 新会话首次落盘要带整份快照做一次全量重排；回复走单行增量时为 null。 */
         val allSessions: List<AgentSession>?,
+        val canWrite: () -> Boolean,
     )
 
     private val queue = Channel<Write>(Channel.UNLIMITED)
@@ -43,10 +44,11 @@ internal class AgentSessionWriteQueue(
         context: Context,
         session: AgentSession,
         allSessions: List<AgentSession>? = null,
+        canWrite: () -> Boolean = { true },
     ): CompletableDeferred<Unit> {
         val done = CompletableDeferred<Unit>()
         pending.incrementAndGet()
-        val sent = queue.trySend(Write(context.applicationContext, session, done, allSessions))
+        val sent = queue.trySend(Write(context.applicationContext, session, done, allSessions, canWrite))
         if (sent.isFailure) {
             completeOneWrite()
             done.complete(Unit)
@@ -98,6 +100,7 @@ internal class AgentSessionWriteQueue(
             loopJob = scope.launch {
                 for (write in queue) {
                     runCatching {
+                        if (!write.canWrite()) return@runCatching
                         if (write.allSessions != null) {
                             replaceAllWriter(write.appContext, write.allSessions)
                         } else {

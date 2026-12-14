@@ -693,8 +693,8 @@ class ClientArchitectureTest {
         // 2026-12-08（第 19 轮）：「查看待办」回调复用 closingInboxFirst 组合子，关面板+跳转压成 2 行（96 → 94），上限同步收紧（两处）。
         // 2026-12-08（第 22 轮）：审批卡+输入栏收进 AgentApprovalBottomStack、滚动副作用抽 AgentScrollToLatestEffect（94 → 76），上限同步收紧（两处）。
         "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
-        // 2026-12-14：合入 P0-08 账号门禁，单轮执行器与账号守卫分别抽出后 438 → 410，上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 410,
+        // 2026-12-14：合入 P0-08 账号门禁，单轮执行器与账号守卫分别抽出后 438 → 409，上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 409,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,
@@ -1000,8 +1000,8 @@ class ClientArchitectureTest {
         // 2026-12-08：收件箱接线下沉到 AgentContentPane、错误横幅抽 AgentErrorBanner（109 → 96），上限同步收紧（两处）。
         // 2026-12-08（第 19 轮）：「查看待办」回调复用 closingInboxFirst 组合子，关面板+跳转压成 2 行（96 → 94），上限同步收紧（两处）。
         "com/maodouchat/ui/screen/ai/MaodouAgentScreen.kt" to 76,
-        // 2026-12-14：合入 P0-08 账号门禁，单轮执行器与账号守卫分别抽出后 438 → 410，上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 410,
+        // 2026-12-14：合入 P0-08 账号门禁，单轮执行器与账号守卫分别抽出后 438 → 409，上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/ai/agent/MaodouAgentService.kt" to 409,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         "com/maodouchat/network/ApiService.kt" to 460,

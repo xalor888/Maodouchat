@@ -31,8 +31,13 @@ internal class MaodouAgentAccountGuard(
     }
 
     inner class Gate(private val expectedOwnerUserId: String, private val capturedEpoch: Long) {
+        /**
+         * 没有会话 owner 的本地落盘（测试/登录前）不按 userId 拦，只受 epoch 约束；
+         * 有 owner 时仍必须与实时会话一致。
+         */
         fun mayContinue(): Boolean =
-            capturedEpoch == epoch.get() && BackgroundSessionGate.mayContinue(expectedOwnerUserId)
+            capturedEpoch == epoch.get() &&
+                (expectedOwnerUserId.isBlank() || BackgroundSessionGate.mayContinue(expectedOwnerUserId))
     }
 }
 

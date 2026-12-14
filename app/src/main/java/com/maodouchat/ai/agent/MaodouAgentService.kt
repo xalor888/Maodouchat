@@ -111,6 +111,7 @@ object MaodouAgentService {
         currentSessionId = currentSessionId,
         turnRouting = turnRouting,
         persistScope = { persistScope() },
+        accountGate = { accountGuard.capture() },
     )
 
     internal val streamingBuffer = AgentStreamingBuffer(
@@ -311,8 +312,6 @@ object MaodouAgentService {
 
     private fun appContextOrNull(): Context? =
         runCatching { MaodouchatApp.instance }.getOrNull()
-
-    private fun appOrNull(context: Context): Context = context.applicationContext
 
     /** 读回本会话未过期审批；参数损坏的行已被丢弃，过期行顺手写 expired 审计。 */
     private fun restorePendingApproval(context: Context) {
