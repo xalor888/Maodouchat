@@ -211,10 +211,11 @@ class SecureSessionManager(
                 // 读取已清空的本地库）；下次登录/启动由 MainActivity.onCreate 重新注册
                 WorkManager.getInstance(context).cancelUniqueWork("maodouchat_backlog_sync")
                 WorkManager.getInstance(context).cancelUniqueWork("secret_surface_watchdog")
+                DisappearingMessageDestructionWorker.cancelAll(context)
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.w(TAG, "Failed to cancel periodic workers during local purge", error)
+                Log.w(TAG, "Failed to cancel background work during local purge", error)
             }
             try {
                 accountUserId?.takeIf { it.isNotBlank() }?.let { ownerUserId ->
@@ -300,8 +301,7 @@ class SecureSessionManager(
                 if (destroyEncryptedDatabase) {
                     com.maodouchat.util.MediaCache.cleanupReturningBytes(context)
                 }
-                // 8.40：密聊明文媒体目录整目录擦除——clearAllSurfaces 只删「当前活跃 surface」
-                // 的会话，进程被杀后残留密聊明文会无限期留在磁盘
+                // 8.40：密聊明文媒体目录整目录擦除（换卡路径的 clearAllSurfaces 同样全量清）
                 com.maodouchat.util.MediaCache.deleteAllSecretChatMedia(context)
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error

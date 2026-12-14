@@ -28,9 +28,11 @@ class DisappearingMessageDestructionWorker(
         val expectedOwnerId = inputData.getString(KEY_OWNER_USER_ID)
         val liveUserId = TokenManager.getInstance(app).getUserId()
 
-        // 账号隔离校验：如果指定了 ownerUserId 且与当前登录账号不一致，则不执行清理，避免跨账号误操作
-        if (!expectedOwnerId.isNullOrBlank() && liveUserId != null && expectedOwnerId != liveUserId) {
-            Log.w(TAG, "Worker ownerUserId mismatch ($expectedOwnerId vs $liveUserId), skipping")
+        // 账号隔离：登出后 liveUserId 为空必须早退；指定 owner 与当前账号不一致也不执行。
+        if (!DisappearingMessageDestructionPolicy.shouldScan(expectedOwnerId, liveUserId)) {
+            if (!liveUserId.isNullOrBlank() && !expectedOwnerId.isNullOrBlank()) {
+                Log.w(TAG, "Worker ownerUserId mismatch ($expectedOwnerId vs $liveUserId), skipping")
+            }
             return Result.success()
         }
 
@@ -51,6 +53,7 @@ class DisappearingMessageDestructionWorker(
     companion object {
         private const val TAG = "DisappearingDestruction"
         private const val WORK_PREFIX = "disappearing_destruction"
+        internal const val TAG_ALL = "disappearing_messages"
         const val KEY_CHAT_ID = "chat_id"
         const val KEY_OWNER_USER_ID = "owner_user_id"
 
@@ -70,7 +73,7 @@ class DisappearingMessageDestructionWorker(
             val request = OneTimeWorkRequestBuilder<DisappearingMessageDestructionWorker>()
                 .setInitialDelay(safeDelay, TimeUnit.MILLISECONDS)
                 .setInputData(data)
-                .addTag("disappearing_messages")
+                .addTag(TAG_ALL)
                 .build()
 
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
@@ -88,5 +91,17 @@ class DisappearingMessageDestructionWorker(
             }
             WorkManager.getInstance(context.applicationContext).cancelUniqueWork(uniqueName)
         }
+
+        /** 登出/换号：取消全部账号的到期销毁任务，避免下一个账号启动后误跑旧任务。 */
+        fun cancelAll(context: Context) {
+            WorkManager.getInstance(context.applicationContext).cancelAllWorkByTag(TAG_ALL)
+        }
+    }
+}
+
+internal object DisappearingMessageDestructionPolicy {
+    fun shouldScan(expectedOwnerId: String?, liveUserId: String?): Boolean {
+        if (liveUserId.isNullOrBlank()) return false
+        return expectedOwnerId.isNullOrBlank() || expectedOwnerId == liveUserId
     }
 }

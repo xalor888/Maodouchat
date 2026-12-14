@@ -37,6 +37,7 @@ class DefaultSecretConversationController(
     private val database: AppDatabase,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val nowMillis: () -> Long = System::currentTimeMillis,
 ) : SecretConversationController {
 
     private val secretChatIds = CopyOnWriteArraySet<String>()
@@ -152,15 +153,19 @@ class DefaultSecretConversationController(
         val nextState = SecretChatStateMachine.onRead(SecretChatState.ACTIVE, hasTimer = true)
         if (nextState != SecretChatState.ARMED) return@withContext
 
-        val now = System.currentTimeMillis()
+        val now = nowMillis()
         val expiresAt = now + timer * 1000L
         val affected = database.messageDao().armMessagesOnRead(conversationId, expiresAt)
         if (affected > 0) {
             Log.d(TAG, "Armed $affected disappearing messages for $conversationId (expires in ${timer}s)")
+            // REPLACE 以本次 now 重新计时会把旧消息的销毁越推越晚；始终按该会话当前
+            // 最早 expiresAt 排程，持续收消息也只会把 worker 固定到最早那条。
+            val earliestExpiry = database.messageDao().getEarliestExpiryForChat(conversationId, now)
+            val deadline = earliestExpiry?.takeIf { it > now } ?: expiresAt
             val ownerUserId = TokenManager.getInstance(context.applicationContext).getUserId()
             DisappearingMessageDestructionWorker.schedule(
                 context = context,
-                delayMs = timer * 1000L,
+                delayMs = (deadline - now).coerceAtLeast(0L),
                 chatId = conversationId,
                 ownerUserId = ownerUserId
             )

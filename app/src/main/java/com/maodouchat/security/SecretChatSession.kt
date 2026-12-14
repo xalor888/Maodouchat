@@ -1,8 +1,12 @@
 package com.maodouchat.security
 
 import android.content.Context
+import android.util.Log
 import com.maodouchat.domain.conversation.SecretChatSurfacePolicy
+import com.maodouchat.MaodouchatApp
 import com.maodouchat.util.MediaCache
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 // 进程级密聊 surface id 集合：纯记账已迁入 :domain:conversation 的
 // SecretChatSurfacePolicy，这里只留带 Context 的磁盘/索引清除。
@@ -19,14 +23,19 @@ object SecretChatSession {
 
     fun clearAllSurfaces(context: Context? = null) {
         if (context != null) {
-            SecretChatSurfacePolicy.activeSecretSurfaceChatIds().forEach { chatId ->
-                MediaCache.deleteSecretChatMedia(context, chatId)
-                // 清理该密聊会话的搜索索引（存量残留 + SIM 变更紧急清除）
+            // 换卡/登出必须按库里的全部 SECRET 会话擦，而不是只擦当前活跃 surface：
+            // 进程被杀后 activeSurfaceChatIds 为空，旧实现会把磁盘明文媒体与搜索索引留在原账号。
+            MediaCache.deleteAllSecretChatMedia(context)
+            val app = context.applicationContext as? MaodouchatApp
+            if (app != null) {
                 runCatching {
-                    kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                        com.maodouchat.MaodouchatApp.instance.database.messageSearchDao().deleteChatIndex(chatId)
+                    runBlocking(Dispatchers.IO) {
+                        val secretChatIds = app.database.chatDao().listSecretChatIds()
+                        secretChatIds.forEach { chatId ->
+                            app.database.messageSearchDao().deleteChatIndex(chatId)
+                        }
                     }
-                }
+                }.onFailure { Log.w(TAG, "Failed to clear secret chat search indexes", it) }
             }
         }
         SecretChatSurfacePolicy.clearSurfaceMarkers()
@@ -45,4 +54,6 @@ object SecretChatSession {
 
     fun activeSecretSurfaceChatIds(): Set<String> =
         SecretChatSurfacePolicy.activeSecretSurfaceChatIds()
+
+    private const val TAG = "SecretChatSession"
 }
