@@ -239,9 +239,15 @@ class ChatListLoadCoordinator(
                 throw error
             } catch (error: Exception) {
                 logWarning("loadChats failed", error)
-                if (requestId != loadChatsRequestId) throw error
-                val chats = runCatching { getAllChats().firstOrNull() ?: emptyList() }
-                    .getOrDefault(emptyList())
+                if (requestId != loadChatsRequestId) return@launch
+                val chats = try {
+                    getAllChats().firstOrNull() ?: emptyList()
+                } catch (cancellation: CancellationException) {
+                    if (requestId == loadChatsRequestId) finishIfCurrent()
+                    throw cancellation
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 finishIfCurrent(
                     errorMessage = error.message?.takeIf { message -> message.isNotBlank() }
                         ?: text(refreshFailedCachedMessageRes),
