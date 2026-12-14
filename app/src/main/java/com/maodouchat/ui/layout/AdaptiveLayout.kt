@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
-import com.maodouchat.ui.theme.Divider
+import androidx.compose.material3.MaterialTheme
 
 /**
  * B5 平板双栏布局（AdaptiveLayout）。
@@ -221,7 +221,7 @@ private fun AdaptiveDivider(
         modifier = Modifier
             .width(dividerWidth)
             .fillMaxHeight()
-            .background(Divider)
+            .background(MaterialTheme.colorScheme.outlineVariant)
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { onReset() })
             }

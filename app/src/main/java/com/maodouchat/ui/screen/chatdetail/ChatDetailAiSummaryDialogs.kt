@@ -52,11 +52,9 @@ import com.maodouchat.core.model.AiSummaryHistoryUi
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.Secondary
-import com.maodouchat.ui.theme.TextHint
 
 /** AI 摘要对话框：摘要范围/历史。所需输入全经参数传入。 */
 @Composable
@@ -141,7 +139,7 @@ internal fun AiSummaryScopeDialog(
                         Icon(
                             icon,
                             contentDescription = null,
-                            tint = if (enabled) Primary else TextHint,
+                            tint = if (enabled) Primary else LocalChatPalette.current.textHint,
                             modifier = Modifier.size(MaodouDesign.Size.iconAction)
                         )
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
@@ -149,7 +147,7 @@ internal fun AiSummaryScopeDialog(
                             Text(
                                 scope.localizedLabel(),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (enabled) OnSurface else TextHint
+                                color = if (enabled) MaterialTheme.colorScheme.onSurface else LocalChatPalette.current.textHint
                             )
                             Text(
                                 description,
@@ -228,8 +226,8 @@ internal fun AiSummaryHistoryDialog(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = Primary,
                                 unfocusedBorderColor = Outline,
-                                focusedTextColor = OnSurface,
-                                unfocusedTextColor = OnSurface,
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                                 cursorColor = Primary
                             )
                         )

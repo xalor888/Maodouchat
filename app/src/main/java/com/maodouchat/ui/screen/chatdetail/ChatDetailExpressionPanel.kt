@@ -27,7 +27,6 @@ import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.TextSecondary
 
 
@@ -85,7 +84,7 @@ internal fun ExpressionPanel(
                 }
             }
             IconButton(onClick = onGifClick, enabled = stickersEnabled) {
-                Icon(Icons.Outlined.GifBox, contentDescription = stringResource(R.string.chat_select_gif), tint = if (stickersEnabled) Primary else TextHint)
+                Icon(Icons.Outlined.GifBox, contentDescription = stringResource(R.string.chat_select_gif), tint = if (stickersEnabled) Primary else LocalChatPalette.current.textHint)
             }
         }
 

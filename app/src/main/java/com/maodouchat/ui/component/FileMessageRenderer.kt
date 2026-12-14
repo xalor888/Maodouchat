@@ -41,9 +41,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.UnreadRed
 
 /** File renderer driven only by mapped presentation data and UI callbacks. */
@@ -135,14 +133,14 @@ internal fun FileMessageRenderer(
                         Text(
                             fileName,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface,
+                            color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             fileDetails,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint,
+                            color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -152,7 +150,7 @@ internal fun FileMessageRenderer(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (transferState == AttachmentTransferState.FAILED) {
                                     if (isOwnMessage) Color.White else UnreadRed
-                                } else if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint,
+                                } else if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

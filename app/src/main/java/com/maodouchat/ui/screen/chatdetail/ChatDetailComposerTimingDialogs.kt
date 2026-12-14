@@ -37,7 +37,6 @@ import com.maodouchat.domain.messaging.quietHoursPresetLabelKind
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextSecondary
 
@@ -72,7 +71,7 @@ internal fun ChatQuietHoursDialog(
                                 MaodouDesign.DesignShapes.chip
                             )
                     ) {
-                        Text(stringResource(quietHoursPresetLabelRes(preset)), color = if (selected) Primary else OnSurface, modifier = Modifier.fillMaxWidth())
+                        Text(stringResource(quietHoursPresetLabelRes(preset)), color = if (selected) Primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
                     }
                 }
                 if (enabled) {
@@ -149,7 +148,7 @@ internal fun DisappearingMessagesDialog(
                         Text(
                             text = disappearSecondsLabel(seconds),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (selected) Primary else OnSurface,
+                            color = if (selected) Primary else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         if (selected) {

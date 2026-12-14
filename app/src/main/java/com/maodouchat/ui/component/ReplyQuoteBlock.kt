@@ -31,7 +31,6 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.TextHint
 
 /**
  * 回复引用块：左侧强调竖线 + 作者名 + 最多两行原文。
@@ -47,7 +46,7 @@ internal fun ReplyQuoteBlock(
 ) {
     val palette = LocalChatPalette.current
     val primaryText = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
-    val secondaryText = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+    val secondaryText = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
     val containerColor = if (isOwnMessage) {
         // 与气泡本体同透明度：0.55 的底色叠在浅色会话背景上会接近白绿，
         // 白色作者/摘要文字对比度不足；0.9 与发送气泡一致，白字可读。

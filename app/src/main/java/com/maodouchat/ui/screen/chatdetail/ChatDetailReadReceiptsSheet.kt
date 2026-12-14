@@ -69,12 +69,10 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.OnlineGreen
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.Secondary
-import com.maodouchat.ui.theme.TextHint
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,8 +170,8 @@ internal fun ChatDetailReadReceiptsSheet(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Primary,
                             unfocusedBorderColor = Outline,
-                            focusedTextColor = OnSurface,
-                            unfocusedTextColor = OnSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                             cursorColor = Primary
                         )
                     )
@@ -219,7 +217,7 @@ internal fun ChatDetailReadReceiptsSheet(
                                 Text(
                                     text = receipt.readAt?.let { stringResource(R.string.chat_read_at, formatDateTime(context, it)) } ?: stringResource(R.string.chat_unread),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (receipt.readAt != null) Primary else TextHint
+                                    color = if (receipt.readAt != null) Primary else LocalChatPalette.current.textHint
                                 )
                             }
                             Box(

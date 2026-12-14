@@ -47,10 +47,8 @@ import com.maodouchat.domain.conversation.chatSearchScopeKind
 import com.maodouchat.domain.conversation.chatSearchWindowKind
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.Secondary
-import com.maodouchat.ui.theme.TextHint
 
 @Composable
 internal fun ChatSearchBar(
@@ -106,8 +104,8 @@ internal fun ChatSearchBar(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     cursorColor = Primary,
-                    focusedTextColor = OnSurface,
-                    unfocusedTextColor = OnSurface
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                 )
             )
             if (aiEnabled && mode == ChatSearchMode.SEMANTIC) {
@@ -122,7 +120,7 @@ internal fun ChatSearchBar(
                         Icon(
                             Icons.Outlined.AutoAwesome,
                             contentDescription = stringResource(R.string.chat_semantic_search_action),
-                            tint = if (canSearch) Primary else TextHint
+                            tint = if (canSearch) Primary else LocalChatPalette.current.textHint
                         )
                     }
                 }

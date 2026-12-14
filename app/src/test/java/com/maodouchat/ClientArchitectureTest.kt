@@ -550,7 +550,8 @@ class ClientArchitectureTest {
         // （1050 → 749，纯搬移；死 import 同步清理），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 473,
+        // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（473 → 471）。
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 471,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 277,
@@ -595,7 +596,8 @@ class ClientArchitectureTest {
         // 2026-10-19：长按操作弹层按主题拆出复制/分享、AI 入口、消息管理三簇文件（523 → 176 纯搬移），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt" to 155,
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
-        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 459,
+        // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（459 → 457）。
+        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 457,
         // 2026-12-14：气泡连发分组/状态行接线后 ChatMessageRow（415 → 430）挤进前 20——
         // 按实测值纳管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 424,
@@ -877,7 +879,8 @@ class ClientArchitectureTest {
         // （1050 → 749，纯搬移；死 import 同步清理），上限同步收紧（两份 map 一起改）。
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 473,
+        // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（473 → 471）。
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 471,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 277,
@@ -922,7 +925,8 @@ class ClientArchitectureTest {
         // 2026-10-19：长按操作弹层按主题拆出复制/分享、AI 入口、消息管理三簇文件（523 → 176 纯搬移），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt" to 155,
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
-        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 459,
+        // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（459 → 457）。
+        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 457,
         // 2026-12-14：气泡连发分组/状态行接线后 ChatMessageRow（415 → 430）挤进前 20——
         // 按实测值纳管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 424,

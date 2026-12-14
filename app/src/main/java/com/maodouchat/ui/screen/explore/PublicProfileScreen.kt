@@ -60,7 +60,6 @@ import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.component.mochi.MaodouToastHost
 import com.maodouchat.ui.component.mochi.rememberMaodouToastState
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.TextHint
 
 /**
  * 外部用户详情页 — 类似 t.me 的个人主页
@@ -317,7 +316,7 @@ private fun ProfileContentView(
         Text(
             statusText,
             style = MaterialTheme.typography.labelMedium,
-            color = if (profile.isOnline) MaterialTheme.colorScheme.primary else TextHint
+            color = if (profile.isOnline) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textHint
         )
 
         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xl))

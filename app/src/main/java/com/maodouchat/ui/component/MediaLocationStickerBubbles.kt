@@ -46,9 +46,7 @@ import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.domain.messaging.LiveLocationPolicy
 import java.util.Locale
@@ -151,14 +149,14 @@ internal fun LocationBubble(
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = if (isOwnMessage) Color.White else Primary, modifier = Modifier.size(42.dp))
                 }
                 Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = 9.dp)) {
-                    Text(displayLocationLabel, style = MaterialTheme.typography.bodyLarge, color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(displayLocationLabel, style = MaterialTheme.typography.bodyLarge, color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         String.format(Locale.US, "%.5f, %.5f", payload.latitude, payload.longitude),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
                     )
                     payload.accuracyMeters?.let {
-                        Text(stringResource(R.string.message_location_accuracy, it.toInt().coerceAtLeast(1)), style = MaterialTheme.typography.labelSmall, color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint)
+                        Text(stringResource(R.string.message_location_accuracy, it.toInt().coerceAtLeast(1)), style = MaterialTheme.typography.labelSmall, color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint)
                     }
                 }
             }
