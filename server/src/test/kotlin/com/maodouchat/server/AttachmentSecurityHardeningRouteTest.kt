@@ -199,4 +199,69 @@ class AttachmentSecurityHardeningRouteTest {
         }
         assertEquals(HttpStatusCode.Forbidden, chunk.status, chunk.bodyAsText())
     }
+
+    @Test
+    fun `attachment uploads enforce channel owner and direct block policy`() = testApplication {
+        application { moduleUnderTest() }
+        val payload = ByteArray(32) { it.toByte() }
+        val hash = sha256Hex(payload)
+
+        val (ownerToken, _) = register("ChannelOwner", "channel-owner@example.com")
+        val (memberToken, memberId) = register("ChannelMember", "channel-member@example.com")
+        val channel = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"participantIds":["$memberId"],"isGroup":true,"groupName":"Readonly","chatType":"CHANNEL"}"""
+            )
+        }
+        assertEquals(HttpStatusCode.Created, channel.status, channel.bodyAsText())
+        val channelId = (json.parseToJsonElement(channel.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
+
+        val memberSession = client.post("/api/attachment-uploads") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"chatId":"$channelId","messageId":"msg_channel_member","cipherSha256":"$hash","cipherSize":32}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, memberSession.status, memberSession.bodyAsText())
+
+        val memberDirect = client.post("/api/attachments?chatId=$channelId&messageId=msg_channel_direct") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            header(com.maodouchat.server.plugins.ATTACHMENT_HASH_HEADER, hash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(payload)
+        }
+        assertEquals(HttpStatusCode.Forbidden, memberDirect.status, memberDirect.bodyAsText())
+
+        // 对照：频道 OWNER 仍可创建上传会话。
+        val ownerSession = client.post("/api/attachment-uploads") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"chatId":"$channelId","messageId":"msg_channel_owner","cipherSha256":"$hash","cipherSize":32}""")
+        }
+        assertEquals(HttpStatusCode.Created, ownerSession.status, ownerSession.bodyAsText())
+
+        val (blockerToken, _) = register("Blocker", "blocker@example.com")
+        val (blockedToken, blockedId) = register("Blocked", "blocked@example.com")
+        val directChatId = createDirectChat(blockerToken, blockedId)
+        val block = client.post("/api/users/block/$blockedId") {
+            header(HttpHeaders.Authorization, "Bearer $blockerToken")
+        }
+        assertEquals(HttpStatusCode.OK, block.status, block.bodyAsText())
+
+        val blockedSession = client.post("/api/attachment-uploads") {
+            header(HttpHeaders.Authorization, "Bearer $blockedToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"chatId":"$directChatId","messageId":"msg_blocked","cipherSha256":"$hash","cipherSize":32}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, blockedSession.status, blockedSession.bodyAsText())
+
+        val blockedDirect = client.post("/api/attachments?chatId=$directChatId&messageId=msg_blocked_direct") {
+            header(HttpHeaders.Authorization, "Bearer $blockedToken")
+            header(com.maodouchat.server.plugins.ATTACHMENT_HASH_HEADER, hash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(payload)
+        }
+        assertEquals(HttpStatusCode.Forbidden, blockedDirect.status, blockedDirect.bodyAsText())
+    }
 }

@@ -5,15 +5,18 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.EncryptedAttachments
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.repository.AttachmentMessageAlreadyUsedException
 import com.maodouchat.server.repository.AttachmentNotAllowedException
 import com.maodouchat.server.repository.AttachmentQuotaExceededException
 import com.maodouchat.server.repository.AttachmentStatus
 import com.maodouchat.server.repository.AttachmentUploadSession
 import com.maodouchat.server.repository.EncryptedAttachmentRecord
+import com.maodouchat.server.repository.ROLE_OWNER
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
@@ -53,6 +56,7 @@ fun UploadSessionService.createReplacingPending(
     ) {
         throw AttachmentNotAllowedException("muted")
     }
+    requireAttachmentUploadPolicyInTx(chat, participantRow, chatId, uploaderId)
     if (MessagingV2Messages.selectAll().where { MessagingV2Messages.id eq pendingMessageId }.limit(1).firstOrNull() != null) {
         throw AttachmentMessageAlreadyUsedException()
     }
@@ -119,6 +123,7 @@ fun UploadSessionService.createUploadSession(
     ) {
         throw AttachmentNotAllowedException("muted")
     }
+    requireAttachmentUploadPolicyInTx(chat, participantRow, chatId, uploaderId)
     if (MessagingV2Messages.selectAll().where { MessagingV2Messages.id eq pendingMessageId }.limit(1).firstOrNull() != null) {
         throw AttachmentMessageAlreadyUsedException()
     }
@@ -189,6 +194,26 @@ fun UploadSessionService.createUploadSession(
         replacedIds = replacedIds,
         reused = false
     )
+}
+
+/** 与 MessageAdmissionPolicy 一致：CHANNEL 仅 OWNER 可写；1:1 任一方拉黑即拒绝。 */
+private fun requireAttachmentUploadPolicyInTx(
+    chat: ResultRow,
+    participantRow: ResultRow,
+    chatId: String,
+    uploaderId: String,
+) {
+    if (chat[Chats.chatType] == ChatType.CHANNEL && participantRow[ChatParticipants.role] != ROLE_OWNER) {
+        throw AttachmentNotAllowedException("channel_read_only")
+    }
+    if (!chat[Chats.isGroup]) {
+        val peerIds = ChatParticipants.select(ChatParticipants.userId)
+            .where { (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId neq uploaderId) }
+            .map { it[ChatParticipants.userId] }
+        if (BlockService().blockedEitherWayIdsInTx(uploaderId, peerIds).isNotEmpty()) {
+            throw AttachmentNotAllowedException("blocked")
+        }
+    }
 }
 
 private fun ResultRow.toRecord() = EncryptedAttachmentRecord(

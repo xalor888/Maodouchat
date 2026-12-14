@@ -1,6 +1,10 @@
 package com.maodouchat.server.plugins
 
+import com.maodouchat.server.model.ChatType
+import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.EncryptedAttachmentRepository
+import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.repository.isBlockedEitherWay
 import com.maodouchat.server.service.BlobStore
 import java.security.MessageDigest
 
@@ -20,4 +24,26 @@ internal val sha256HexRegex = Regex("^[a-f0-9]{64}$")
  */
 internal fun EncryptedAttachmentRepository.removeUncommittedAndDeleteBlob(id: String, userId: String) {
     if (removeUncommitted(id, userId)) BlobStore.delete(id)
+}
+
+/**
+ * 常规客户端附件上传门禁，与消息发送保持一致：
+ * - CHANNEL 只读：仅 OWNER 可上传；
+ * - 1:1（含密聊）：任一方拉黑即拒绝。
+ */
+internal suspend fun isAttachmentUploadForbidden(
+    userRepo: UserRepository,
+    conversationParticipantRepo: ConversationParticipantRepository,
+    chatId: String,
+    userId: String,
+    isGroup: Boolean,
+    chatType: String?,
+): Boolean {
+    if (chatType == ChatType.CHANNEL) {
+        return !conversationParticipantRepo.isChannelOwner(chatId, userId)
+    }
+    if (isGroup) return false
+    return conversationParticipantRepo.participantIds(chatId)
+        .filter { it != userId }
+        .any { userRepo.isBlockedEitherWay(userId, it) }
 }

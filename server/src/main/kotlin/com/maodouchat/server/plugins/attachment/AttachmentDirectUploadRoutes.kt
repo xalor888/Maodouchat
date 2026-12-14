@@ -43,7 +43,12 @@ internal fun Route.configureAttachmentDirectUploadRoutes(
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权向该聊天上传附件"))
                 return@post
             }
-            if (conversationQueryRepo.getById(chatId)?.isGroup == true && conversationParticipantRepo.isMuted(chatId, userId)) {
+            val chat = conversationQueryRepo.getById(chatId)
+            if (isAttachmentUploadForbidden(userRepo, conversationParticipantRepo, chatId, userId, chat?.isGroup == true, chat?.chatType)) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权向该聊天上传附件"))
+                return@post
+            }
+            if (chat?.isGroup == true && conversationParticipantRepo.isMuted(chatId, userId)) {
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("你已被禁言，暂时无法上传附件"))
                 return@post
             }
