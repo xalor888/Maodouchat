@@ -35,16 +35,19 @@ class UserRepository(private val userDao: UserDao) {
      */
     suspend fun insertUsers(users: List<User>) {
         if (users.isEmpty()) return
-        // 合并时保留本地已有的 avatar/email/在线态/状态：聊天列表同步下发的参与者
-        // UserDto 通常不含这些字段（null/空），若直接覆盖会把已缓存的头像、实时在线态清掉。
-        // 仅当入站确实携带非空值时才更新（全量资料刷新路径不受影响）。
+        // 权威用户资料同步：在线态与 lastSeen 跟随服务端（离线态可覆盖本地在线态），
+        // 空 nickname/avatar/email/status 仍保留本地已有值。
         // 9.213：批量预查替代逐条 getUserById（N+1），分批 500 规避绑定变量上限。
         val existingById = HashMap<String, com.maodouchat.data.local.entity.UserEntity>(users.size)
         users.map { it.id }.chunked(500).forEach { chunk ->
             userDao.getUsersByIds(chunk).forEach { existingById[it.id] = it }
         }
         val merged = users.map { incoming ->
-            UserMergePolicy.merge(incoming, existingById[incoming.id]?.toDomain()).toEntity()
+            UserMergePolicy.merge(
+                incoming,
+                existingById[incoming.id]?.toDomain(),
+                authoritative = true,
+            ).toEntity()
         }
         userDao.insertUsers(merged)
     }

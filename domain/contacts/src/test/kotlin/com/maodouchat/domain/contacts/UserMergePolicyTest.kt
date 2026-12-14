@@ -68,6 +68,37 @@ class UserMergePolicyTest {
     }
 
     @Test
+    fun `non authoritative offline incoming keeps existing online`() {
+        val incoming = user(isOnline = false)
+        val existing = user(isOnline = true)
+        val merged = UserMergePolicy.merge(incoming, existing, authoritative = false)
+        assertEquals(true, merged.isOnline)
+    }
+
+    @Test
+    fun `authoritative offline incoming clears existing online`() {
+        val incoming = user(isOnline = false, lastSeen = 0)
+        val existing = user(isOnline = true, lastSeen = 700L)
+        val merged = UserMergePolicy.merge(incoming, existing, authoritative = true)
+        assertEquals(false, merged.isOnline)
+        assertEquals(700L, merged.lastSeen)
+    }
+
+    @Test
+    fun `authoritative incoming lastSeen wins when positive`() {
+        val incoming = user(lastSeen = 1234L)
+        val existing = user(lastSeen = 700L)
+        assertEquals(1234L, UserMergePolicy.merge(incoming, existing, authoritative = true).lastSeen)
+    }
+
+    @Test
+    fun `authoritative incoming zero lastSeen keeps existing`() {
+        val incoming = user(lastSeen = 0L)
+        val existing = user(lastSeen = 700L)
+        assertEquals(700L, UserMergePolicy.merge(incoming, existing, authoritative = true).lastSeen)
+    }
+
+    @Test
     fun `id and name always come from incoming`() {
         val incoming = user(id = "u2", name = "Bo")
         val existing = user(id = "u1", name = "Ada")

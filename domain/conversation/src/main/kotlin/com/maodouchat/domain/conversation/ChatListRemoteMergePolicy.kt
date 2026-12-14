@@ -17,8 +17,18 @@ object ChatListRemoteMergePolicy {
         currentUserId: String,
         isActiveChat: Boolean,
     ): Chat {
-        val participants = dto.participants.map {
-            User(it.id, it.name, it.avatar, it.email, it.isOnline, it.status)
+        val localParticipants = local?.participants.orEmpty().associateBy { it.id }
+        val participants = dto.participants.map { participant ->
+            User(
+                id = participant.id,
+                name = participant.name,
+                avatar = participant.avatar,
+                email = participant.email,
+                isOnline = participant.isOnline,
+                status = participant.status,
+                nickname = localParticipants[participant.id]?.nickname,
+                lastSeen = participant.lastSeen,
+            )
         }
         val mergedUnread = ChatListUnreadPolicy.mergeUnreadCount(
             serverUnread = dto.unreadCount,

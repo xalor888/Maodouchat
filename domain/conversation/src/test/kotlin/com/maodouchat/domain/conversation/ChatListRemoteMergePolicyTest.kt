@@ -3,6 +3,7 @@ package com.maodouchat.domain.conversation
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.core.model.User
 import com.maodouchat.core.model.UserDto
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +57,60 @@ class ChatListRemoteMergePolicyTest {
         assertEquals(150, merged.settingsUpdatedAt)
         assertEquals(listOf("u2"), merged.participants.map { it.id })
         assertEquals(MessageType.TEXT, merged.lastMessageType)
+    }
+
+    @Test
+    fun mergesParticipantNicknameFromLocalAndLastSeenFromDto() {
+        val dto = ChatDto(
+            id = "c1",
+            participants = listOf(
+                UserDto(
+                    id = "u2",
+                    name = "Server Name",
+                    avatar = "a.png",
+                    email = "u2@x.me",
+                    isOnline = true,
+                    status = "busy",
+                    lastSeen = 555L,
+                ),
+            ),
+        )
+        val local = Chat(
+            id = "c1",
+            participants = listOf(
+                User(
+                    id = "u2",
+                    name = "Old Name",
+                    nickname = "小名",
+                    lastSeen = 111L,
+                ),
+            ),
+        )
+
+        val merged = ChatListRemoteMergePolicy.mergeRemoteChat(
+            dto = dto,
+            local = local,
+            currentUserId = "me",
+            isActiveChat = false,
+        )
+
+        val participant = merged.participants.single()
+        assertEquals("小名", participant.nickname)
+        assertEquals(555L, participant.lastSeen)
+        assertEquals("Server Name", participant.name)
+        assertEquals("a.png", participant.avatar)
+        assertEquals("u2@x.me", participant.email)
+        assertTrue(participant.isOnline)
+        assertEquals("busy", participant.status)
+
+        val withoutLocal = ChatListRemoteMergePolicy.mergeRemoteChat(
+            dto = dto,
+            local = null,
+            currentUserId = "me",
+            isActiveChat = false,
+        )
+        assertNull(withoutLocal.participants.single().nickname)
+        assertEquals(555L, withoutLocal.participants.single().lastSeen)
     }
 
     @Test
