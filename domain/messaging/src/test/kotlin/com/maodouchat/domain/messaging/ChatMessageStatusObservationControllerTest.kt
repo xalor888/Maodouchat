@@ -6,6 +6,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.core.model.User
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,6 +50,7 @@ class ChatMessageStatusObservationControllerTest {
     private class Harness(
         initial: ChatDetailUiState,
         private val dispatcher: CoroutineDispatcher,
+        val pendingReceipts: RecordingPendingReadReceiptStore = RecordingPendingReadReceiptStore(),
     ) {
         val uiState = MutableStateFlow(initial)
         val scopeJob = Job()
@@ -67,6 +69,9 @@ class ChatMessageStatusObservationControllerTest {
         var activeChatId: String? = "c1"
         var sessionMayContinue: Boolean = true
         var enqueueFails: Boolean = false
+        var ownerUserId: String = "owner-1"
+        var enqueueCalls: Int = 0
+        val enqueuedReceiptIds = mutableSetOf<String>()
 
         // 采集器永不结束：settle 只等其余子协程。
         private var collector: Job? = null
@@ -75,13 +80,14 @@ class ChatMessageStatusObservationControllerTest {
             val c = ChatMessageStatusObservationController(
                 uiState = uiState,
                 scope = scope,
-                ownerUserId = { "owner-1" },
+                ownerUserId = { ownerUserId },
                 activeChatId = { "c1" },
                 chatId = "c1",
                 updateState = { transform -> uiState.update(transform) },
                 getLastMessagesSeen = { lastSeen },
                 setLastMessagesSeen = { lastSeen = it },
                 readSeenMessages = seen,
+                pendingReadReceipts = pendingReceipts,
                 setPendingReadWatermarkMessageId = { pendingWatermark = it },
                 getMarkReadJob = { markReadJob },
                 setMarkReadJob = { markReadJob = it },
@@ -93,8 +99,12 @@ class ChatMessageStatusObservationControllerTest {
                 markAllRead = { markedAllRead += it },
                 sessionMayContinue = { sessionMayContinue },
                 enqueueReadReceipt = { conversationId, throughMessageId, groupRevision ->
+                    println("ENQ harness=${System.identityHashCode(this)} $conversationId/$throughMessageId")
+                    enqueueCalls++
                     if (enqueueFails) throw RuntimeException("boom")
+                    enqueuedReceiptIds += receiptMessageId("READ_RECEIPT", throughMessageId, ownerUserId, 1)
                     receipts += Triple(conversationId, throughMessageId, groupRevision)
+                    println("ENQ done receipts=${receipts.size}")
                 },
                 emitChatRead = { emittedReads += it },
                 logWarning = { message, error -> warnings += message to error },
@@ -110,6 +120,30 @@ class ChatMessageStatusObservationControllerTest {
     }
 
     private data class Tuple4<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+
+    private class RecordingPendingReadReceiptStore : PendingReadReceiptStore {
+        val rows = mutableMapOf<Pair<String, String>, PendingReadReceipt>()
+        var failNextClear: Boolean = false
+
+        override suspend fun load(ownerUserId: String, chatId: String): PendingReadReceipt? =
+            rows[ownerUserId to chatId]
+
+        override suspend fun save(receipt: PendingReadReceipt) {
+            rows[receipt.ownerUserId to receipt.chatId] = receipt
+        }
+
+        override suspend fun clear(ownerUserId: String, chatId: String, watermarkMessageId: String) {
+            if (failNextClear) {
+                failNextClear = false
+                throw IOException("clear failed")
+            }
+            val key = ownerUserId to chatId
+            if (rows[key]?.watermarkMessageId == watermarkMessageId) rows.remove(key)
+        }
+
+        fun get(ownerUserId: String, chatId: String): PendingReadReceipt? =
+            rows[ownerUserId to chatId]
+    }
 
     private fun state(
         messages: List<Message> = listOf(message()),
@@ -202,4 +236,45 @@ class ChatMessageStatusObservationControllerTest {
         assertTrue(harness.receipts.isEmpty())
         assertTrue(harness.emittedReads.isEmpty())
     }
+
+    @Test
+    fun failedEnqueuePersistsWatermarkForLaterRetry() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply { enqueueFails = true }
+        harness.controller()
+        advanceTimeBy(600)
+        runCurrent()
+        harness.settle()
+
+        assertEquals(1, harness.warnings.size)
+        assertEquals("m1", harness.pendingReceipts.get("owner-1", "c1")?.watermarkMessageId)
+        assertEquals(MessageStatus.READ, harness.uiState.value.messages.single().status)
+        assertTrue(harness.receipts.isEmpty())
+    }
+
+    @Test
+    fun successfulReceiptIsNotReenqueuedOnLaterStateUpdates() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher)
+        harness.controller()
+        runCurrent()
+        advanceTimeBy(600)
+        runCurrent()
+        harness.settle()
+        assertEquals(1, harness.receipts.size)
+
+        harness.uiState.update { it.copy(isLoading = true) }
+        runCurrent()
+        advanceTimeBy(600)
+        runCurrent()
+        harness.settle()
+        harness.uiState.update { it.copy(isLoading = false) }
+        runCurrent()
+        advanceTimeBy(600)
+        runCurrent()
+        harness.settle()
+
+        assertEquals(1, harness.receipts.size)
+        assertEquals(1, harness.enqueueCalls)
+        assertNull(harness.pendingReceipts.get("owner-1", "c1"))
+    }
+
 }

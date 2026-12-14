@@ -47,6 +47,7 @@ class ChatSessionTeardownControllerTest {
         var markReadJobCancelled = false
         val drafts = mutableListOf<Triple<String, String, String>>()
         val receipts = mutableListOf<Triple<String, String, Long?>>()
+        val clearedPendingReceipts = mutableListOf<Triple<String, String, String>>()
         val releasedLeases = mutableListOf<Lease>()
         val warnings = mutableListOf<Pair<String, Throwable?>>()
         var draftsEnabled = true
@@ -90,6 +91,9 @@ class ChatSessionTeardownControllerTest {
             enqueueReadReceipt = { conversationId, throughMessageId, groupRevision ->
                 if (enqueueFails) throw RuntimeException("boom")
                 receipts += Triple(conversationId, throughMessageId, groupRevision)
+            },
+            clearPendingReadReceipt = { owner, chatId, watermark ->
+                clearedPendingReceipts += Triple(owner, chatId, watermark)
             },
             logWarning = { message, error -> warnings += message to error },
         )
@@ -183,6 +187,7 @@ class ChatSessionTeardownControllerTest {
         harness.controller().onCleared()
         harness.settle()
         assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m9", null)), harness.receipts)
+        assertEquals(listOf<Triple<String, String, String>>(Triple("owner-1", "c1", "m9")), harness.clearedPendingReceipts)
         assertEquals(1, harness.releasedLeases.size)
         assertTrue(harness.readSeenCleared)
         assertTrue(harness.markReadJobCancelled)
@@ -195,6 +200,7 @@ class ChatSessionTeardownControllerTest {
         harness.controller().onCleared()
         harness.settle()
         assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m9", 7L)), harness.receipts)
+        assertEquals(listOf<Triple<String, String, String>>(Triple("owner-1", "c1", "m9")), harness.clearedPendingReceipts)
     }
 
     @Test
@@ -228,6 +234,7 @@ class ChatSessionTeardownControllerTest {
         harness.controller().onCleared()
         harness.settle()
         assertTrue(harness.receipts.isEmpty())
+        assertTrue(harness.clearedPendingReceipts.isEmpty())
         assertEquals(1, harness.warnings.size)
         assertEquals("final v2 read receipt enqueue failed", harness.warnings[0].first)
     }

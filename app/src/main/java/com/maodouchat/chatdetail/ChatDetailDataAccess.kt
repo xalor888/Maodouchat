@@ -136,6 +136,11 @@ object ChatDetailDataAccess {
     internal fun readReceiptSource() =
         com.maodouchat.data.local.RoomReadReceiptSource(MaodouchatApp.instance.database.messagingV2Dao())
 
+    internal fun pendingReadReceiptStore() =
+        com.maodouchat.data.local.RoomPendingReadReceiptStore(
+            MaodouchatApp.instance.database.pendingReadReceiptDao(),
+        )
+
     suspend fun applyRealtimeVisibility(
         userId: String,
         isOnline: Boolean,
