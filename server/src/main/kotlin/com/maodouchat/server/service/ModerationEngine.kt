@@ -42,7 +42,7 @@ object ModerationEngine {
         val bounded = content.trim().take(AiContentModerationPolicy.MAX_INPUT_CHARS)
         if (bounded.isEmpty()) return null
         val raw = try {
-            gateway.classifyContent(source, bounded)
+            gateway.classifyContent(userId, source, bounded)
         } catch (error: Exception) {
             log.warn("AI content classify threw source={} user={}", source, userId, error)
             return null

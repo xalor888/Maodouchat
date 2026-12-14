@@ -17,7 +17,8 @@ import kotlinx.serialization.json.Json
 interface AiGateway {
     val model: String
 
-    suspend fun classifyContent(source: String, text: String): AiGatewayResult<String> =
+    /** [userId] 是内容作者的真实 Users.id，AI 用量审计按该外键落库。 */
+    suspend fun classifyContent(userId: String, source: String, text: String): AiGatewayResult<String> =
         AiGatewayResult.Success(
             """{"verdict":"ALLOW","category":"ok","reason":""}""",
             model
@@ -54,7 +55,7 @@ class AiGatewayService(
         explicitNulls = false
     }
 
-    override suspend fun classifyContent(source: String, text: String): AiGatewayResult<String> {
+    override suspend fun classifyContent(userId: String, source: String, text: String): AiGatewayResult<String> {
         val bounded = text.trim().take(AiContentModerationPolicy.MAX_INPUT_CHARS)
         if (bounded.isEmpty()) {
             return AiGatewayResult.Success(
@@ -64,7 +65,8 @@ class AiGatewayService(
         }
         return createResponse(
             developerMessage = AiContentModerationPolicy.developerPrompt(),
-            userMessage = "source=${source.take(20)}\n$bounded"
+            userMessage = "source=${source.take(20)}\n$bounded",
+            auditUserId = userId
         )
     }
 
