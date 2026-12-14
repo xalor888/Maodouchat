@@ -9,6 +9,7 @@ import com.maodouchat.core.model.mergeMessageVersions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,7 @@ class ChatComposerSendControllerTest {
     private fun fakeFacade(
         staged: MutableList<Message> = mutableListOf(),
         stageError: Throwable? = null,
+        convergence: MutableList<Pair<String, Throwable>> = mutableListOf(),
     ) = ChatOutgoingFacade(
         getCachedConversation = { chat },
         fetchConversations = { listOf(chat) },
@@ -72,6 +74,7 @@ class ChatComposerSendControllerTest {
             staged += message
         },
         persistFailedMessage = {},
+        onConvergenceWarning = { message, error -> convergence += message to error },
     )
 
     private class Harness(
@@ -82,6 +85,7 @@ class ChatComposerSendControllerTest {
         val botInbox: MutableList<List<Any?>> = mutableListOf(),
         val clearedDrafts: MutableList<Unit> = mutableListOf(),
         val warnings: MutableList<Pair<String, Throwable?>> = mutableListOf(),
+        val convergence: MutableList<Pair<String, Throwable>> = mutableListOf(),
     )
 
     private fun Harness.controller(
@@ -89,6 +93,7 @@ class ChatComposerSendControllerTest {
         stageError: Throwable? = null,
         token: String = "tok",
         requireSilentSend: Boolean = true,
+        botInboxError: Throwable? = null,
     ) = ChatComposerSendController(
         scope = scope,
         ownerUserId = { "owner-1" },
@@ -110,8 +115,9 @@ class ChatComposerSendControllerTest {
         clearDraft = { clearedDrafts += Unit },
         maybeForwardBotInbox = { liveToken, chatId, plaintext, isGroup, peerId ->
             botInbox += listOf(liveToken, chatId, plaintext, isGroup, peerId)
+            if (botInboxError != null) throw botInboxError
         },
-        outgoingFacade = fakeFacade(staged, stageError),
+        outgoingFacade = fakeFacade(staged, stageError, convergence),
         mentionsEnabled = { true },
         logWarning = { message, error -> warnings += message to error },
         sendInFlightRes = inFlightRes,
@@ -230,6 +236,31 @@ class ChatComposerSendControllerTest {
             listOf(listOf<Any?>("tok", "c1", "hi", false, "u2")),
             harness.botInbox,
         )
+    }
+
+    @Test
+    fun sendMessagePostCommitSideEffectFailureKeepsBubbleUnfailed() = runTest(dispatcher) {
+        val harness = Harness(state())
+        val controller = harness.controller(
+            backgroundScope,
+            botInboxError = IllegalStateException("bot inbox down"),
+        )
+
+        val sent = controller.sendMessage(
+            onDurableCommit = { harness.commits += Unit },
+            onDurableFailure = { harness.failures += Unit },
+        )
+
+        assertTrue(sent)
+        assertEquals(1, harness.current.messages.size)
+        assertEquals(MessageStatus.SENDING, harness.current.messages[0].status)
+        assertFalse(harness.current.isSending)
+        assertNull(harness.current.groupEncryptionWarning)
+        assertEquals(1, harness.commits.size)
+        assertEquals(0, harness.failures.size)
+        assertEquals(1, harness.staged.size)
+        assertEquals(1, harness.convergence.size)
+        assertTrue(harness.convergence.single().first.contains("afterDurableCommit"))
     }
 
     @Test
