@@ -55,6 +55,7 @@ import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.UserFacingErrorPolicy
+import com.maodouchat.util.RuntimeFlags
 
 @SuppressLint("LocalContextGetResourceValueCall") // 资源字符串在回调内读取，非组合作用域；lint 无法区分（同 ChatDetailRoute）
 @Composable
@@ -125,9 +126,19 @@ internal fun BoxScope.ChatDetailTimelineSection(
             onShowFullscreenImage = { media.fullScreenImage = it },
             onShowFullscreenVideo = { media.fullScreenVideo = it },
             onCopyTranscript = { transcript ->
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardTranscriptLabel, transcript))
-                Toast.makeText(context, context.getString(R.string.chat_transcript_copied), Toast.LENGTH_SHORT).show()
+                // P0-02：密聊 + SECRET_COPY_BLOCK 时转写文本不得进入剪贴板。
+                val liveState = latestState.value
+                if (!SecretChatUiPrivacyPolicy.canCopyContent(
+                        isSecretChat = liveState.isSecretChat == true,
+                        copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
+                    )
+                ) {
+                    Toast.makeText(context, context.getString(R.string.secret_chat_copy_blocked), Toast.LENGTH_SHORT).show()
+                } else {
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardTranscriptLabel, transcript))
+                    Toast.makeText(context, context.getString(R.string.chat_transcript_copied), Toast.LENGTH_SHORT).show()
+                }
             },
             onReplyWithMention = { msg -> mentionSenderOnReply(msg) },
             onDismissSafetyForMessage = { id -> aiSafety.dismissSafetyForMessage(context, id) },
