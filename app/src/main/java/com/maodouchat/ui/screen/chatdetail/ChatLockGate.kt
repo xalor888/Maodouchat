@@ -52,10 +52,16 @@ fun ChatLockGate(
     // P0-02：PIN 输入表面由 ChatLockGate 自己统一兜底 FLAG_SECURE。
     // 任何宿主页面（ChatDetail / MediaCenter / AiTasks / Starred）只要组合本门闩即自动受保护。
     val context = LocalContext.current
-    DisposableEffect(Unit) {
+    DisposableEffect(context) {
         val activity = context.findActivity() as? com.maodouchat.MainActivity
         activity?.notifyChatLockSurfaceChanged(true)
+        // MainActivity 的路由 LaunchedEffect 在进入 chat_detail 时会把 onChatLockSurface 复位为
+        // false（只按密聊路由重算）。下一帧再钉一次，确保 PIN 表面最终处于 FLAG_SECURE。
+        val decorView = activity?.window?.decorView
+        val reassert = Runnable { activity?.notifyChatLockSurfaceChanged(true) }
+        decorView?.post(reassert)
         onDispose {
+            decorView?.removeCallbacks(reassert)
             activity?.notifyChatLockSurfaceChanged(false)
         }
     }
