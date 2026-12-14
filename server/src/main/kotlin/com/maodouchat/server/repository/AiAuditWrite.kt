@@ -43,7 +43,13 @@ fun AiRepository.recordAudit(
             }
         }
     } catch (auditError: Exception) {
-        logger.warn("recordAudit failed (best-effort): {}", auditError.message)
+        logger.warn(
+            "recordAudit failed (best-effort): feature={} model={} userId={} error={}",
+            feature.take(40),
+            model?.take(80),
+            userId.take(50),
+            auditError.message
+        )
     }
 }
 

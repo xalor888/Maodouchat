@@ -18,13 +18,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import com.maodouchat.server.repository.recordAudit
+import org.slf4j.LoggerFactory
 
 @Serializable
 internal data class OpenAiInputMessage(val role: String, val content: JsonElement)
 
+private val logger = LoggerFactory.getLogger("AiGatewayRequest")
+
 internal suspend fun AiGatewayService.createResponse(
     developerMessage: String,
-    userMessage: String
+    userMessage: String,
+    auditUserId: String
 ): AiGatewayResult<String> {
     val apiKey = apiKeyProvider().trim()
     if (apiKey.isBlank()) return NotConfigured
@@ -36,7 +40,12 @@ internal suspend fun AiGatewayService.createResponse(
     val maxAttempts = if (retryEnabled) AiGatewayService.MAX_RETRIES + 1 else 1
     var last: AiGatewayResult<String> = UpstreamError(0, "no attempt")
     for (attempt in 0 until maxAttempts) {
-        val result = performRequest(modelProvider(), input, AiGatewayService.MAX_OUTPUT_TOKENS)
+        val result = performRequest(
+            model = modelProvider(),
+            input = input,
+            maxOutputTokens = AiGatewayService.MAX_OUTPUT_TOKENS,
+            auditUserId = auditUserId
+        )
         last = result
         when {
             result is AiGatewayResult.Success -> return result
@@ -53,7 +62,8 @@ internal suspend fun AiGatewayService.createResponse(
 internal suspend fun AiGatewayService.performRequest(
     model: String,
     input: List<OpenAiInputMessage>,
-    maxOutputTokens: Int
+    maxOutputTokens: Int,
+    auditUserId: String
 ): AiGatewayResult<String> {
     if (!withContext(Dispatchers.IO) {
             llmSemaphore.tryAcquire(AiGatewayService.LLM_ACQUIRE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -98,7 +108,7 @@ internal suspend fun AiGatewayService.performRequest(
             )
             runCatching {
                 auditRepository.recordAudit(
-                    userId = "moderation",
+                    userId = auditUserId,
                     chatId = null,
                     feature = "MODERATE_CONTENT",
                     model = model,
@@ -106,6 +116,14 @@ internal suspend fun AiGatewayService.performRequest(
                     inputChars = estimateInputChars(input),
                     inputTokens = result.inputTokens,
                     outputTokens = result.outputTokens
+                )
+            }.exceptionOrNull()?.let { error ->
+                logger.warn(
+                    "AI audit write failed feature={} model={} userId={}",
+                    "MODERATE_CONTENT",
+                    model,
+                    auditUserId,
+                    error
                 )
             }
             result
