@@ -1,6 +1,7 @@
 package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.Chat
+import com.maodouchat.core.model.ChatSettingsResponse
 import com.maodouchat.core.session.OwnerSessionSnapshot
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -117,6 +118,10 @@ private fun unbProd202b(c: UnbCase202b): String {
         enqueueReadReceipt = { _, _, _ -> },
         cancelMessageNotification = {},
         hasSession = { true },
+        updateChatSettingsRemote = { chatId, _ ->
+            Result.success(ChatSettingsResponse(chatId, 0, false, false, false, 0L))
+        },
+        logWarning = { _, _ -> },
     )
     for (op in c.ops) {
         val before = effects.size

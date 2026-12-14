@@ -52,6 +52,8 @@ object ChatListRemoteMergePolicy {
                 serverMarked = mergedSettings.markedUnread,
                 localMarked = local?.markedUnread,
                 isActiveChat = false,
+                localSettingsUpdatedAt = local?.settingsUpdatedAt ?: 0L,
+                serverSettingsUpdatedAt = dto.settingsUpdatedAt,
             )
         }
         return Chat(

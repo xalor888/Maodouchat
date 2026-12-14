@@ -17,7 +17,8 @@ import kotlin.test.assertNull
  * - 未读：active 恒 0；local 为空取 server（钳 ≥0）；local 已读 0 且未手动标未读、
  *   本地尾时间 > 0 且 server 尾不更新 → 守 0；其余取 server/local 较大者；
  * - 设置：local.settingsUpdatedAt 严格更新才赢，否则 server 快照（等值取 server）；
- * - 标记：active 恒 false；local 为空取合并后设置里的 marked；local 乐观 true 未上 server 时保留；
+ * - 标记：active 恒 false；local 为空取合并后设置里的 marked；local 乐观 true 只在本地时钟
+ *   不早于服务端时保留（双无时钟时保守保留）；
  * - 参与者：群聊全留保序；单聊滤掉 currentUserId，滤空则回落全量；
  * - id / lastMessage / lastMessageTime / 群元数据 / chatType / 消失秒数全部透传 dto，
  *   lastMessageType 走 MessageType.fromWire（未知串回 TEXT，永不抛）。
@@ -95,8 +96,9 @@ class ChatListRemoteMergePolicyFuzzTest {
     ): Boolean {
         if (isActiveChat) return false
         val localMarked = local?.markedUnread ?: return settingsMarked
-        if (localMarked && !settingsMarked) return true
-        return settingsMarked
+        if (!localMarked || settingsMarked) return settingsMarked
+        if (local.settingsUpdatedAt == 0L && dto.settingsUpdatedAt == 0L) return true
+        return local.settingsUpdatedAt >= dto.settingsUpdatedAt
     }
 
     private fun assertMergedMatchesOracle(
