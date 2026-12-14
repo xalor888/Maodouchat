@@ -306,13 +306,13 @@ object ApiService :
     /**
      * WebSocket 重连专用：为当前会话刷新 access token。
      * 复用 executeWithRefresh 同一套 refresh 机制（并发互斥 + 内存/落盘兜底）；
-     * 成功返回新 token，会话已死/网络失败返回 null（WS 保持重试，REST 401 路径负责兜底清库）。
+     * 成功返回新 token，会话已死/网络失败返回 null（WS 保持重试，REST 401 兜底清库）；[failedAccessToken] 必须来自被拒绝请求，否则本地 diskExp 未过期时会复用旧 JWT。
      */
-    suspend fun refreshAccessTokenForCurrentSession(): String? {
+    suspend fun refreshAccessTokenForCurrentSession(failedAccessToken: String?): String? {
         val manager = tokenManager ?: return null
         val userId = manager.getUserId() ?: return null
         if (manager.getUserId() != userId) return null
-        return when (val outcome = refreshAccessToken(expectedUserId = userId)) {
+        return when (val outcome = refreshAccessToken(failedAccessToken = failedAccessToken, expectedUserId = userId)) {
             is RefreshOutcome.Success -> outcome.token
             else -> null
         }

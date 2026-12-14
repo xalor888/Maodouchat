@@ -622,7 +622,7 @@ class ClientArchitectureTest {
         // 2026-11-28：1008 关闭原因分类策略迁入 :core:realtime 的 WebSocketCloseReasonPolicy，
         // 675 → 653 纯搬移，上限同步收紧（两份 map 一起改）。
         "com/maodouchat/network/WebSocketClient.kt" to 100,
-        "com/maodouchat/network/WebSocketTransport.kt" to 653,
+        "com/maodouchat/network/WebSocketTransport.kt" to 651,
         // Markdown 瘦身第一批：行内扫描器 → MarkdownInlineParser（块级解析留守 MarkdownParser）
         // 拆分后挤进前 20 的文件：按判据纳管，上限=实测行数。
         "com/maodouchat/ui/component/MarkdownInlineParser.kt" to 834,
@@ -931,7 +931,7 @@ class ClientArchitectureTest {
         // 2026-11-28：1008 关闭原因分类策略迁入 :core:realtime 的 WebSocketCloseReasonPolicy，
         // 675 → 653 纯搬移，上限同步收紧（两份 map 一起改）。
         "com/maodouchat/network/WebSocketClient.kt" to 100,
-        "com/maodouchat/network/WebSocketTransport.kt" to 653,
+        "com/maodouchat/network/WebSocketTransport.kt" to 651,
         // Markdown 瘦身第一批：行内扫描器 → MarkdownInlineParser（块级解析留守 MarkdownParser）
         // 拆分后挤进前 20 的文件：按判据纳管，上限=实测行数。
         "com/maodouchat/ui/component/MarkdownInlineParser.kt" to 834,
