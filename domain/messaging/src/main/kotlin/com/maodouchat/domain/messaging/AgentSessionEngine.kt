@@ -96,6 +96,17 @@ class AgentSessionEngine(
                             )
                             continue
                         }
+                        // 恢复/重放时已有回执就直接回放，绝不再执行副作用工具。
+                        replaySideEffect(call, turnKey)?.let { replayed ->
+                            working += AgentChatMessage(
+                                role = "tool",
+                                content = replayed,
+                                toolCallId = call.id,
+                                toolName = call.name
+                            )
+                            send(AgentTurnEvent.ToolFinished(call.name, replayed, call.id))
+                            continue
+                        }
                         val args = AgentToolArgs.parseArgs(call.argumentsJson)
                         when (AgentToolPolicy.approvalFor(call.name, args)) {
                             Approval.DENY -> {
