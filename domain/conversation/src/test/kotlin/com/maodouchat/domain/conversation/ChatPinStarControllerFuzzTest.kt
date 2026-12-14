@@ -377,7 +377,12 @@ private fun pinBatch203a(
                 }
                 currentPins = gwPins.toList()
             }
-            1 -> Unit
+            1 -> apply(
+                msgsIn,
+                pinsIn,
+                true,
+                pinText203a("PIN_FAILED", emptyList()),
+            )
             else -> {
                 apply(msgsIn, pinsIn, false, "boom")
                 thrown = true

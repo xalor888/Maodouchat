@@ -144,6 +144,7 @@ private fun modOracle204a(c: ModCase204a): String {
                     snap("ST")
                     if (!c.sessionActive) {
                         blocking = false
+                        warn = modText204a("CHAT_BLOCK_FAILED", emptyList())
                         snap("ST")
                     } else {
                         when (op.gw) {
@@ -162,7 +163,9 @@ private fun modOracle204a(c: ModCase204a): String {
                                 snap("ST")
                             }
                             else -> {
-                                effects += "THROW:RuntimeException"
+                                blocking = false
+                                warn = "boom"
+                                snap("ST")
                             }
                         }
                     }
@@ -181,6 +184,7 @@ private fun modOracle204a(c: ModCase204a): String {
                     snap("ST")
                     if (!c.sessionActive) {
                         blocking = false
+                        warn = modText204a("CHAT_UNBLOCK_FAILED", emptyList())
                         snap("ST")
                     } else {
                         when (op.gw) {
@@ -199,7 +203,9 @@ private fun modOracle204a(c: ModCase204a): String {
                                 snap("ST")
                             }
                             else -> {
-                                effects += "THROW:RuntimeException"
+                                blocking = false
+                                warn = "boom"
+                                snap("ST")
                             }
                         }
                     }
@@ -242,7 +248,9 @@ private fun modOracle204a(c: ModCase204a): String {
                     reporting = true
                     snap("ST")
                     if (!c.sessionActive) {
-                        // fall through to FIN（isReporting 保持 true）
+                        reporting = false
+                        warn = modText204a("CHAT_REPORT_FAILED", emptyList())
+                        snap("ST")
                     } else {
                         when (op.gw) {
                             0 -> {
@@ -261,7 +269,9 @@ private fun modOracle204a(c: ModCase204a): String {
                                 snap("ST")
                             }
                             else -> {
-                                effects += "THROW:RuntimeException"
+                                warn = "boom"
+                                reporting = false
+                                snap("ST")
                             }
                         }
                     }
