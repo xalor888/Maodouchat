@@ -1971,6 +1971,12 @@
     <string name="ai_session_deleted">Chat deleted</string>
     <string name="ai_session_delete_busy">Generating or waiting for approval — try again later</string>
     <string name="ai_copied">Copied to clipboard</string>
+    <string name="ai_message_actions">Message actions</string>
+    <string name="ai_message_quote">Quote</string>
+    <string name="ai_message_regenerate">Regenerate</string>
+    <string name="ai_message_edit_resend">Edit and resend</string>
+    <string name="ai_message_editing">Editing this message</string>
+    <string name="ai_message_action_busy">Wait for the current reply before changing messages</string>
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <!-- Tool cards only appear after ToolFinished; this is a completed-step summary. -->
     <string name="ai_tool_running">Tool: %1$s (%2$s)</string>

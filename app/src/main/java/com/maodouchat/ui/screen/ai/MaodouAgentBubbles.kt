@@ -28,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -87,11 +89,13 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
     // 在组合作用域里读资源：lint 的 LocalContextGetResourceValueCall 禁止在回调里 getString
     val copiedMessage = stringResource(R.string.ai_copied)
     val deleteLabel = stringResource(R.string.ai_message_delete)
+    val actionsLabel = stringResource(R.string.ai_message_actions)
     val deletedToast = stringResource(R.string.ai_message_deleted)
     val busyToast = stringResource(R.string.ai_message_delete_busy)
-    val canDelete = MaodouAgentService.ballState.value != BallState.RUNNING &&
-        MaodouAgentService.ballState.value != BallState.PENDING_APPROVAL
+    val busyActionToast = stringResource(R.string.ai_message_action_busy)
+    val canAct = !AgentMessageActions.busy
     var confirming by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val mine = message.role == "user"
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -117,11 +121,11 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
             modifier = Modifier
                 .widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
                 .then(
-                    if (canDelete) {
+                    if (canAct) {
                         Modifier.combinedClickable(
                             onClick = {},
-                            onLongClickLabel = deleteLabel,
-                            onLongClick = { confirming = true }
+                            onLongClickLabel = actionsLabel,
+                            onLongClick = { menuOpen = true }
                         )
                     } else {
                         Modifier
@@ -175,6 +179,44 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                 }
             }
         }
+    }
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        if (message.content.isNotBlank()) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ai_message_quote)) },
+                onClick = {
+                    menuOpen = false
+                    AgentMessageActions.quote(message)
+                }
+            )
+        }
+        if (message.role == "assistant") {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ai_message_regenerate)) },
+                onClick = {
+                    menuOpen = false
+                    if (!AgentMessageActions.regenerate(context, message)) {
+                        Toast.makeText(context, busyActionToast, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
+        }
+        if (mine) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ai_message_edit_resend)) },
+                onClick = {
+                    menuOpen = false
+                    AgentMessageActions.editResend(message)
+                }
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(deleteLabel) },
+            onClick = {
+                menuOpen = false
+                confirming = true
+            }
+        )
     }
     if (confirming) {
         AgentMessageDeleteDialog(

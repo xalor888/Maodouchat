@@ -68,7 +68,7 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
                 onApprove = { MaodouAgentService.approvePending(context) },
                 onReject = { MaodouAgentService.rejectPending(context) },
                 onDismissExpiredNotice = expiredNotice::dismiss,
-                onSend = { MaodouAgentService.send(context, it) },
+                onSend = { AgentMessageActions.submit(context, it) },
                 onStop = { MaodouAgentService.cancelTurn() },
             )
         }

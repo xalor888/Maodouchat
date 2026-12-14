@@ -1946,6 +1946,12 @@
     <string name="ai_session_deleted">会话已删除</string>
     <string name="ai_session_delete_busy">正在生成或等待审批，暂时不能删除</string>
     <string name="ai_copied">已复制到剪贴板</string>
+    <string name="ai_message_actions">消息操作</string>
+    <string name="ai_message_quote">引用</string>
+    <string name="ai_message_regenerate">重新生成</string>
+    <string name="ai_message_edit_resend">编辑并重发</string>
+    <string name="ai_message_editing">正在编辑这条消息</string>
+    <string name="ai_message_action_busy">正在生成回复，稍后再操作消息</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
     <!-- 工具卡只在 ToolFinished 后出现；这里是完成态摘要，不是运行中指示。 -->
     <string name="ai_tool_running">工具：%1$s（%2$s）</string>
