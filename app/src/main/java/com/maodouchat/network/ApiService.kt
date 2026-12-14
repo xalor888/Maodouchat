@@ -439,22 +439,21 @@ object ApiService :
 
     /** 阻塞 OkHttp 调用统一切到 IO 线程，避免从 Main 调度器调用时 NetworkOnMainThreadException。 */
     internal suspend fun executeForText(req: Request, errorPrefix: String): Result<String> =
-        withContext(Dispatchers.IO) {
-            try {
-                // 8.61：带 Authorization 的请求走 executeWithRefresh——401 自动刷新 + 触发 tokenExpired，
-                // 避免 TOTP/密封发件人证书等端点绕过刷新（会话 15min 过期后停留页面呈假登录态且错误原文透出）
-                val result = if (req.header("Authorization").isNullOrBlank()) {
-                    executeRequest(req)
-                } else {
-                    executeWithRefresh(req)
-                }
-                if (!result.isSuccessful) error("${errorPrefix}_${result.code}:${result.body}")
-                Result.success(result.body)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Result.failure(error)
+        executeForText(req, errorPrefix) { request ->
+            // 8.61：带 Authorization 的请求走 executeWithRefresh——401 自动刷新 + 触发 tokenExpired，
+            // 避免 TOTP/密封发件人证书等端点绕过刷新（会话 15min 过期后停留页面呈假登录态且错误原文透出）
+            if (request.header("Authorization").isNullOrBlank()) {
+                executeRequest(request)
+            } else {
+                executeWithRefresh(request)
             }
         }
+
+    /** 纯映射入口：HTTP 非 2xx 统一转 [ApiHttpErrors.apiExceptionFromHttp]，不再直抛原始 body。 */
+    internal suspend fun executeForText(
+        req: Request,
+        errorPrefix: String,
+        execute: suspend (Request) -> HttpResult,
+    ): Result<String> = ApiTextRequests.execute(req, errorPrefix, execute)
 
 }

@@ -698,7 +698,8 @@ class ClientArchitectureTest {
         "com/maodouchat/ai/agent/MaodouAgentService.kt" to 409,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/network/ApiService.kt" to 460,
+        // 2026-12-14：executeForText 错误映射抽到 ApiTextRequests.kt（460 → 459 纯搬移），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/network/ApiService.kt" to 459,
         // 2026-10-19：本轮 feed 头部搜索筛选簇 + 尾部对话框簇抽出（ExploreFeedScreen 532 → 421）后
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-11-30：CallScreen 四态重做，玻璃控件与音频路由/群网格抽到 CallScreenControls.kt（451 → 336 纯搬移+纯删行），上限同步收紧（两份 map 一起改）。
@@ -1006,7 +1007,7 @@ class ClientArchitectureTest {
         "com/maodouchat/ai/agent/MaodouAgentService.kt" to 409,
         // 2026-10-19：SettingsAccountSecurityScreen 拆小（737 → 346）掉出前 20，
         // ApiService（461 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
-        "com/maodouchat/network/ApiService.kt" to 460,
+        "com/maodouchat/network/ApiService.kt" to 459,
         // 2026-10-19：本轮 feed 头部搜索筛选簇 + 尾部对话框簇抽出（ExploreFeedScreen 532 → 421）后
         // CallScreen（451 行）被挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-12-14：显式 PiP 入口复用 CallPictureInPicture.kt（336 → 322 纯搬移+删行），上限同步收紧（两份 map 一起改）。
