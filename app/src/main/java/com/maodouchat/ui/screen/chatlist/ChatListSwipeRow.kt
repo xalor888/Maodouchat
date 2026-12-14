@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.core.model.Chat
+import com.maodouchat.domain.conversation.ChatListIdentityChangePolicy
 import com.maodouchat.ui.component.SwipeableChatItem
 import com.maodouchat.ui.theme.MotionSettings
 import com.maodouchat.util.ChatListLeftSwipeAction
@@ -73,7 +74,11 @@ internal fun LazyItemScope.ChatListSwipeRow(
             searchQuery = state.searchQuery,
             isLocked = chat.id in state.lockedChatIds,
             isSecret = chat.id in state.secretChatIds,
-            identityChanged = !chat.isGroup && chat.participants.firstOrNull()?.id in state.identityChangedUserIds,
+            identityChanged = ChatListIdentityChangePolicy.isPeerIdentityChanged(
+                chat = chat,
+                ownerUserId = state.currentUserId,
+                identityChangedUserIds = state.identityChangedUserIds,
+            ),
             isDeleting = chat.id in state.deletingChatIds,
             isSelecting = state.selectionMode,
             isSelected = chat.id in state.selectedChatIds,
