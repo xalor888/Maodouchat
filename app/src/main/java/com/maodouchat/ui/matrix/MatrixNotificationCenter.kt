@@ -92,7 +92,11 @@ object MatrixNotificationCenter {
             appForeground = MatrixRuntimeHooks.appForeground,
             openRoomId = MatrixRuntimeHooks.openRoomId,
             seenEventIds = emptySet(),
-            previewEnabled = NotificationPreferences.previewEnabled(context),
+            // 与主应用一致：App 锁开启时通知正文同样脱敏，不只是看预览开关。
+            previewEnabled = !NotificationInfrastructure.shouldHideSensitiveDetails(
+                context,
+                NotificationPreferences.previewEnabled(context),
+            ),
             labels = notificationLabels(context),
         ) ?: return
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -138,11 +142,17 @@ object MatrixNotificationCenter {
             .setSilent(
                 merged.muted || !NotificationSoundPolicy.traySoundAllowed(
                     appInForeground = MatrixRuntimeHooks.appForeground,
-                    preferenceSoundEnabled = NotificationPreferences.soundEnabled(context),
+                    // 主应用还叠加服务端通知声音开关（RuntimeFlags.NOTIFICATION_SOUND），
+                    // Matrix 侧同样走 effectiveSoundEnabled，避免管理员关掉后仍然响。
+                    preferenceSoundEnabled = NotificationInfrastructure.effectiveSoundEnabled(
+                        context,
+                        NotificationPreferences.soundEnabled(context),
+                    ),
                 ),
             )
             .build()
-        manager.notify(content.roomId.hashCode(), notification)
+        // 与主应用 safeNotify 一致：权限在检查与投递之间被撤销时不崩进程。
+        runCatching { manager.notify(content.roomId.hashCode(), notification) }
     }
 
     fun foregroundNotification(context: Context): android.app.Notification =
