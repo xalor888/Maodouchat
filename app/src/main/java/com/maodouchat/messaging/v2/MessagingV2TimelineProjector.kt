@@ -7,6 +7,7 @@ import com.maodouchat.core.model.MessagingV2AuthoritativeMutation
 import com.maodouchat.domain.messaging.ContentPayloadCodec
 import com.maodouchat.domain.messaging.MessagingV2Content
 import com.maodouchat.crypto.SessionCipherOccupancy
+import com.maodouchat.data.local.entity.ChatEntity
 import com.maodouchat.data.local.entity.MessagingV2InboxEntity
 import com.maodouchat.core.model.Message
 import com.maodouchat.data.repository.LocalMessageStore
@@ -70,14 +71,16 @@ internal class MessagingV2TimelineProjector(
             openChatDetailId = MaodouchatApp.openChatDetailId,
         )
         val inserted = app.database.withTransaction {
+            val chatDao = app.database.chatDao()
             if (
                 app.database.messagingV2Dao().isMessageTerminal(owner, projected.id) ||
                 app.database.messageDao().getMessageById(projected.id) != null
             ) {
                 false
             } else {
+                chatDao.insertChatIfMissing(placeholderChat(envelope, projected, owner))
                 messageStore.insertMessage(projected)
-                app.database.chatDao().projectMessageArrival(
+                chatDao.projectMessageArrival(
                     chatId = projected.chatId,
                     content = projected.content,
                     messageType = projected.type.name,
@@ -92,5 +95,32 @@ internal class MessagingV2TimelineProjector(
         MaodouchatApp.emitChatListPreviewRefresh(envelope.conversationId)
         if (arrival.shouldAttemptNotification) notifier.notify(projected)
         if (arrival.shouldSendDeliveryReceipt) sendDeliveryReceipt(envelope)
+    }
+
+    /**
+     * 首条入站消息可能先于 /api/chats 到达本端。chats 行只是临时父行：INSERT OR IGNORE
+     * 保证不覆盖已有的完整元数据，下一次会话列表同步会用服务端快照补齐参与者/群名。
+     */
+    private fun placeholderChat(
+        envelope: MessagingV2InboxEntity,
+        projected: Message,
+        owner: String,
+    ): ChatEntity {
+        val chatType = when {
+            envelope.conversationId.startsWith("s_") -> "SECRET"
+            envelope.groupRevision != null -> "GROUP"
+            else -> "DIRECT"
+        }
+        val participantIds = listOf(owner, projected.senderId)
+            .filter(String::isNotBlank)
+            .distinct()
+            .joinToString(",")
+        return ChatEntity(
+            id = projected.chatId,
+            isGroup = chatType != "DIRECT" && chatType != "SECRET",
+            chatType = chatType,
+            participantIds = participantIds,
+            lastMessageTime = 0L,
+        )
     }
 }
