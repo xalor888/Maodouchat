@@ -15,9 +15,11 @@ import com.maodouchat.network.TokenManager
 
 import com.maodouchat.domain.messaging.DisappearingMessagePolicy
 import com.maodouchat.util.MediaCache
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,40 +44,50 @@ class DefaultSecretConversationController(
 
     private val secretChatIds = CopyOnWriteArraySet<String>()
     private val lockedChatIds = CopyOnWriteArraySet<String>()
-    @Volatile private var isInitialized = false
+    @Volatile private var secretChatsLoaded = false
+    @Volatile private var lockedChatsLoaded = false
+    private val protectedCapabilities = ConversationPrivacyCapabilities(
+        isSecretChat = true,
+        isLocked = true,
+    )
 
-    init {
-        scope.launch(ioDispatcher) {
+    private val initJob: Job = scope.launch(ioDispatcher) {
+        try {
+            secretChatIds.addAll(database.chatDao().listSecretChatIds())
+            lockedChatIds.addAll(database.chatLockDao().listLockedChatIds())
+            secretChatsLoaded = true
+            lockedChatsLoaded = true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed initial load of secret/locked chats", e)
+        }
+
+        launch {
             try {
-                secretChatIds.addAll(database.chatDao().listSecretChatIds())
-                lockedChatIds.addAll(database.chatLockDao().listLockedChatIds())
-                isInitialized = true
+                database.chatDao().observeSecretChatIds().collectLatest { list ->
+                    secretChatIds.clear()
+                    secretChatIds.addAll(list)
+                    secretChatsLoaded = true
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
-                Log.w(TAG, "Failed initial load of secret/locked chats", e)
+                Log.w(TAG, "Secret chat observer failed", e)
             }
+        }
 
-            launch {
-                try {
-                    database.chatDao().observeSecretChatIds().collectLatest { list ->
-                        secretChatIds.clear()
-                        secretChatIds.addAll(list)
-                        isInitialized = true
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Secret chat observer failed", e)
+        launch {
+            try {
+                database.chatLockDao().observeLockedChatIds().collectLatest { list ->
+                    lockedChatIds.clear()
+                    lockedChatIds.addAll(list)
+                    lockedChatsLoaded = true
                 }
-            }
-
-            launch {
-                try {
-                    database.chatLockDao().observeLockedChatIds().collectLatest { list ->
-                        lockedChatIds.clear()
-                        lockedChatIds.addAll(list)
-                        isInitialized = true
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Chat lock observer failed", e)
-                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                Log.w(TAG, "Chat lock observer failed", e)
             }
         }
     }
@@ -84,54 +96,45 @@ class DefaultSecretConversationController(
         if (conversationId.isBlank()) {
             return ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false)
         }
-        var lookupFailed = false
-        val isSecret = if (isInitialized) {
-            secretChatIds.contains(conversationId)
-        } else {
-            try {
-                database.chatDao().isSecretChatBlocking(conversationId)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Secret capability lookup failed for $conversationId", e)
-                lookupFailed = true
-                true
-            }
-        }
-        val isPinConfigured = if (isInitialized) {
-            lockedChatIds.contains(conversationId)
-        } else {
-            try {
-                database.chatLockDao().isChatLockedBlocking(conversationId)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "PIN capability lookup failed for $conversationId", e)
-                lookupFailed = true
-                true
-            }
-        }
-        // 数据库查询异常时按锁定处理（宁拒绝勿放行）：不能把未知 PIN 状态当成未锁。
-        val isLocked = lookupFailed || (isPinConfigured && !ChatLockSession.isUnlocked(conversationId))
-        return ConversationPrivacyCapabilities(isSecretChat = isSecret, isLocked = isLocked)
+        // 主线程同步入口只读进程内缓存：缓存未就绪时 fail-closed，绝不在这里同步查 Room。
+        if (!cacheReady()) return protectedCapabilities
+        return cachedCapabilities(conversationId)
     }
 
     suspend fun getCapabilities(conversationId: String): ConversationPrivacyCapabilities = withContext(ioDispatcher) {
         if (conversationId.isBlank()) {
             return@withContext ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false)
         }
-        val isSecret = if (isInitialized) {
-            secretChatIds.contains(conversationId)
-        } else {
-            database.chatDao().isSecretChat(conversationId)
+        if (cacheReady()) return@withContext cachedCapabilities(conversationId)
+        try {
+            val isSecret = database.chatDao().isSecretChat(conversationId)
+            val isPinConfigured = database.chatLockDao().get(conversationId) != null
+            val isLocked = isPinConfigured && !ChatLockSession.isUnlocked(conversationId)
+            ConversationPrivacyCapabilities(isSecretChat = isSecret, isLocked = isLocked)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Log.w(TAG, "Capability lookup failed for $conversationId", e)
+            protectedCapabilities
         }
-        val isPinConfigured = if (isInitialized) {
-            lockedChatIds.contains(conversationId)
-        } else {
-            database.chatLockDao().get(conversationId) != null
-        }
+    }
+
+    private fun cacheReady(): Boolean = secretChatsLoaded && lockedChatsLoaded
+
+    private fun cachedCapabilities(conversationId: String): ConversationPrivacyCapabilities {
+        val isSecret = secretChatIds.contains(conversationId)
+        val isPinConfigured = lockedChatIds.contains(conversationId)
         val isLocked = isPinConfigured && !ChatLockSession.isUnlocked(conversationId)
-        ConversationPrivacyCapabilities(isSecretChat = isSecret, isLocked = isLocked)
+        return ConversationPrivacyCapabilities(isSecretChat = isSecret, isLocked = isLocked)
+    }
+
+    /** 删库重建/换号时取消旧收集器；旧 controller 不再持有任何活动 Flow 订阅。 */
+    fun dispose() {
+        initJob.cancel()
+        secretChatsLoaded = false
+        lockedChatsLoaded = false
+        secretChatIds.clear()
+        lockedChatIds.clear()
     }
 
     fun isAllowed(conversationId: String, action: PrivacyAction): Boolean {
@@ -185,6 +188,8 @@ class DefaultSecretConversationController(
         // 3. 彻底清除搜索索引（明文 token 与 document）
         try {
             database.messageSearchDao().deleteChatIndex(conversationId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.w(TAG, "Failed to delete search index for $conversationId", e)
         }
@@ -192,6 +197,8 @@ class DefaultSecretConversationController(
         // 4. 清理通知中心条目与系统通知
         try {
             (context.applicationContext as? MaodouchatApp)?.notificationCenter?.removeChatItems(conversationId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.w(TAG, "Failed to remove notification items for $conversationId", e)
         }
@@ -205,6 +212,8 @@ class DefaultSecretConversationController(
         // 6. 移除本机 TTL 心跳记录
         try {
             database.secretChatDao().remove(conversationId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.w(TAG, "Failed to remove secret chat heartbeat row for $conversationId", e)
         }
@@ -234,6 +243,8 @@ class DefaultSecretConversationController(
         expiredIds.forEach { id ->
             try {
                 database.messageSearchDao().deleteDocument(id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to delete search index for expired message $id", e)
             }
@@ -242,6 +253,8 @@ class DefaultSecretConversationController(
         // 清理通知中心
         try {
             (context.applicationContext as? MaodouchatApp)?.notificationCenter?.deleteItemsForMessages(expiredIds)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.w(TAG, "Failed to clear notification items for expired messages", e)
         }

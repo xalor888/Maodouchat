@@ -40,6 +40,7 @@ internal fun MaodouchatApp.rebuildLocalStorageLifecycle() {
             _signalProtocol = null
             _secureSessionManager = null
             _imageOcrAutoIndexer = null
+            _secretConversationController?.dispose()
             _secretConversationController = null
             sendFacadeCache.clear()
             repositoryCache.clear()

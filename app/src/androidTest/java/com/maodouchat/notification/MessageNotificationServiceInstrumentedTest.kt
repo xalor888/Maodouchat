@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.maodouchat.MainActivity
+import com.maodouchat.MaodouchatApp
+import com.maodouchat.data.local.entity.ChatEntity
 import com.maodouchat.domain.conversation.NotificationTarget
 import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
@@ -47,6 +49,7 @@ class MessageNotificationServiceInstrumentedTest {
 
     private val createdActivities = mutableListOf<Class<*>>()
     private var lastMainActivity: MainActivity? = null
+    private val seededChatIds = mutableListOf<String>()
 
 
     private fun readNotificationTarget(activity: MainActivity): NotificationTarget? = try {
@@ -93,6 +96,13 @@ class MessageNotificationServiceInstrumentedTest {
     fun tearDown() {
         usedTags.forEach { tag -> runCatching { NotificationManagerCompat.from(context).cancel(tag, NOTIFY_ID) } }
         usedTags.clear()
+        runBlocking {
+            val app = context.applicationContext as MaodouchatApp
+            seededChatIds.forEach { chatId ->
+                app.database.chatDao().deleteChatById(chatId)
+            }
+        }
+        seededChatIds.clear()
         stopServiceAndWait()
         lastMainActivity?.finish()
         (context.applicationContext as Application).unregisterActivityLifecycleCallbacks(lifecycleProbe)
@@ -103,6 +113,9 @@ class MessageNotificationServiceInstrumentedTest {
     @Test
     fun postsTappableNotificationWithOwnerAndChatIdAndTapLaunchesMainActivity() {
         seedLoggedIn(OWNER)
+        // P1-PRIV-04：capabilities 在缓存未就绪时 fail-closed（按密聊/锁定处理），
+        // UI 通知只应针对本地已加载的真实会话；先落一行非锁定会话，再等能力缓存确认。
+        seedLoadedNonLockedChat(CHAT_ID)
         ensureForegroundExemption()
 
         showMessage(chatId = CHAT_ID, senderName = "Alice", preview = "hello world")
@@ -218,6 +231,23 @@ class MessageNotificationServiceInstrumentedTest {
             refreshTokenExpiresAt = now + 30L * 24 * 3_600_000L,
         )
         check(saved) { "测试前置失败：会话未写入 TokenManager" }
+    }
+
+    /** 落一行真实非锁定会话，等到 fail-closed 缓存确认它非密聊/未锁，再走通知路径。 */
+    private fun seedLoadedNonLockedChat(chatId: String) {
+        val app = context.applicationContext as MaodouchatApp
+        runBlocking {
+            app.database.chatLockDao().remove(chatId)
+            app.database.chatDao().insertChats(listOf(ChatEntity(id = chatId, chatType = "DIRECT")))
+        }
+        seededChatIds += chatId
+        assertTrue(
+            "测试前置：非锁定会话必须被能力缓存确认",
+            awaitUntil {
+                val caps = app.secretConversationController.capabilities(chatId)
+                !caps.isSecretChat && !caps.isLocked
+            },
+        )
     }
 
     /** 给进程挂前台服务以获得后台拉起 Activity 的豁免（BAL），同 Widget 测试的实测结论。 */
