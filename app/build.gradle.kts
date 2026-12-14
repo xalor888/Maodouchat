@@ -363,7 +363,7 @@ dependencies {
     // 且代码中未使用任何 sqlite-ktx Kotlin 扩展函数
 
     // Signal Protocol (libsignal Android AAR includes JNI libraries)
-    implementation("org.signal:libsignal-android:0.86.5")
+    implementation("org.signal:libsignal-android:0.41.0")
 
     // WebRTC (Google's prebuilt) -- 原生库在 :feature_call 动态特性模块中打包
     implementation("io.getstream:stream-webrtc-android:1.3.10")
