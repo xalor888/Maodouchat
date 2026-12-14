@@ -26,7 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,7 +90,7 @@ fun TypingPresence(
             val dotColor = MaterialTheme.colorScheme.primary
             if (motion.animationsEnabled) {
                 val transition = rememberInfiniteTransition(label = "typingPresence")
-                val phase by transition.animateFloat(
+                val phase: State<Float> = transition.animateFloat(
                     initialValue = 0f,
                     targetValue = (2 * Math.PI).toFloat(),
                     animationSpec = infiniteRepeatable(
@@ -102,23 +102,7 @@ fun TypingPresence(
                     ),
                     label = "typingPresencePhase"
                 )
-                repeat(3) { index ->
-                    val sinVal = kotlin.math.sin(phase - index * 0.85f).coerceIn(-1f, 1f)
-                    val norm = (sinVal + 1f) / 2f
-                    Box(
-                        modifier = Modifier
-                            .size(6.5.dp)
-                            .graphicsLayer {
-                                translationY = -norm * 4.5.dp.toPx()
-                                val s = 0.8f + 0.35f * norm
-                                scaleX = s
-                                scaleY = s
-                                alpha = 0.4f + 0.6f * norm
-                            }
-                            .clip(CircleShape)
-                            .background(dotColor)
-                    )
-                }
+                repeat(3) { index -> TypingDot(phase = phase, index = index, dotColor = dotColor) }
             } else {
                 repeat(3) {
                     Box(
@@ -132,4 +116,31 @@ fun TypingPresence(
             }
         }
     }
+}
+
+/**
+ * 单个跳动圆点：相位只在 `graphicsLayer` 的 lambda 里读，动画每帧只更新 layer，
+ * 不触发组合（改前整组 30 帧重组 145 个 scope）。
+ */
+@Composable
+private fun TypingDot(
+    phase: State<Float>,
+    index: Int,
+    dotColor: androidx.compose.ui.graphics.Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(6.5.dp)
+            .graphicsLayer {
+                val sinVal = kotlin.math.sin(phase.value - index * 0.85f).coerceIn(-1f, 1f)
+                val norm = (sinVal + 1f) / 2f
+                translationY = -norm * 4.5.dp.toPx()
+                val s = 0.8f + 0.35f * norm
+                scaleX = s
+                scaleY = s
+                alpha = 0.4f + 0.6f * norm
+            }
+            .clip(CircleShape)
+            .background(dotColor)
+    )
 }

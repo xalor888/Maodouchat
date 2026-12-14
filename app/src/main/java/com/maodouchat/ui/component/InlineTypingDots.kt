@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,7 @@ fun InlineTypingDots(
     ) {
         if (motion.animationsEnabled) {
             val transition = rememberInfiniteTransition(label = "inlineTyping")
-            val phase by transition.animateFloat(
+            val phase: State<Float> = transition.animateFloat(
                 initialValue = 0f,
                 targetValue = (2 * Math.PI).toFloat(),
                 animationSpec = infiniteRepeatable(
@@ -52,22 +52,7 @@ fun InlineTypingDots(
                 ),
                 label = "inlineTypingPhase"
             )
-            repeat(3) { index ->
-                val sinVal = sin(phase - index * 0.85f).coerceIn(-1f, 1f)
-                val norm = (sinVal + 1f) / 2f
-                val s = 0.5f + 0.5f * norm
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .graphicsLayer {
-                            scaleX = s
-                            scaleY = s
-                            alpha = 0.4f + 0.6f * norm
-                            translationY = -norm * 2f
-                        }
-                        .background(resolvedDotColor, CircleShape)
-                )
-            }
+            repeat(3) { index -> InlineTypingDot(phase = phase, index = index, dotColor = resolvedDotColor) }
         } else {
             repeat(3) {
                 Box(
@@ -79,4 +64,30 @@ fun InlineTypingDots(
             }
         }
     }
+}
+
+/**
+ * 相位只在 `graphicsLayer` 的 lambda 里读：30 帧动画只更新 layer，不进组合
+ * （改前 145 个 scope）。
+ */
+@Composable
+private fun InlineTypingDot(
+    phase: State<Float>,
+    index: Int,
+    dotColor: Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(4.dp)
+            .graphicsLayer {
+                val sinVal = sin(phase.value - index * 0.85f).coerceIn(-1f, 1f)
+                val norm = (sinVal + 1f) / 2f
+                val s = 0.5f + 0.5f * norm
+                scaleX = s
+                scaleY = s
+                alpha = 0.4f + 0.6f * norm
+                translationY = -norm * 2f
+            }
+            .background(dotColor, CircleShape)
+    )
 }
