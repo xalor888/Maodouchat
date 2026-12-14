@@ -1,0 +1,56 @@
+# 消息气泡重做（对标 Murexide）— 数值与截图
+
+分支：`xalor888/md-bubble-ui`，base `origin/main` @ `2ac701ceb`。
+
+## 数值对比
+
+| 项目 | 改前 | 改后 | 来源 |
+|---|---:|---:|---|
+| 组首上沿（对方左上 / 自己右上） | 15dp | 15dp | `BubbleShapes` 主题值 |
+| 组中同侧贴近角 | 3dp（且首尾判定反向） | **6dp** | `MaodouDesign.Radius.xs` |
+| 组尾下沿（对方左下 / 自己右下） | 3dp | **15dp** | `BubbleShapes` 主题值 |
+| 组内相邻气泡垂直间距 | 2dp（1dp+1dp） | **0dp** | `bubbleVerticalPaddingFor` |
+| 跨组相邻气泡垂直间距 | 7dp（5dp+1dp+1dp） | **4dp**（2dp+2dp） | `MaodouDesign.Spacing.xxs` |
+| 头像与气泡水平间距 | 8dp | **4dp** | `MaodouDesign.Spacing.xs` |
+| 引用块左侧竖线 | 2dp | **3dp** | `MaodouDesign.Stroke.actionProgress` |
+| 引用块圆角 | 8dp | **6dp** | `MaodouDesign.Radius.xs` |
+| 引用块内边距 | 8dp × 4dp | 8dp × 4dp | `Spacing.sm` / `Spacing.xs` |
+| 引用块取色 | 固定 primary | **7 色稳定哈希**（`telegramSenderAccent`） | 按发送者名 |
+| 时间 / 状态图标 | 时间内嵌，状态在气泡外 | **同气泡 footer：时间 + 状态图标** | 五种气泡统一 |
+| 失败重试 | 长按重试 | **失败图标可点重试** | `onStatusClick` → `onLongPress` |
+| 入场动效 | 两条 `Animatable` + tween | **单一 `graphicsLayer` + spring** | `ChatMessageRow` |
+
+连发窗口：同一发送者、**2 分钟**、同一天；换人 / 跨天 / 回复消息首条断开。
+
+## 硬编码 dp 棘轮
+
+```text
+chatdetail/**            21 -> 17  （-4）
+六个气泡文件            4 -> 4    （新增 0）
+```
+
+## 截图
+
+Robolectric NATIVE 绘制（`BubbleScreenshotEvidenceTest` / baseline worktree 同源测试）：
+
+| 改前 | 改后 |
+|---|---|
+| `before/01-conversation.png` | `after/01-conversation.png` |
+| `before/02-image-file-bubbles.png` | `after/03-image-file-bubbles.png` |
+| `before/03-light-conversation.png` | `after/04-light-conversation.png` |
+| `before/04-device-before.png`（真机 `68d27120`） | 设备侧 after 阻塞，见下 |
+
+## 设备阻塞（如实记录）
+
+- 物理机 `68d27120`：MIUI 16KB 兼容弹窗、Sogou IME 建议条吞输入、切后台时被
+  其他应用（QQ/Matrix）抢占；只稳定拿到改前真机截图。
+- 模拟器 `emulator-5558`：多次出现整屏黑、`Real-time connection unavailable` 重连循环，
+  无法稳定复现同一段对话。
+- 因此改后证据使用 Robolectric NATIVE 真实 Compose 绘制；未声称设备侧已验证。
+
+## 回归测试
+
+- `BubbleGroupingRenderTest`：三条连发只有首条大圆角 / 跨 2 分钟断开 /
+  回复首条断开 / 引用块名字与两行截断 / 失败图标可点重试 / 组内 0dp、跨组 4dp。
+- `BubbleGeometryParityTest`：15dp / 6dp / 15dp 三档圆角。
+- `BubbleShapeReuseTest`：形状按「主题 + 本人 + 组首尾」复用。
