@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 // 动态评论单查簇：按 id 查询与评论 DTO 组装（原 FeedCommentQueries 扩展按域拆出，零行为改动）。
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.CommentLikes
 import com.maodouchat.server.db.PostComments
 import com.maodouchat.server.db.Users
@@ -15,22 +16,32 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import kotlinx.coroutines.Dispatchers
 
-fun FeedQueryService.getCommentAuthorId(commentId: String): String? {
-    return transaction {
+suspend fun FeedQueryService.getCommentAuthorId(commentId: String): String? =
+    serverTransaction {
         PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.authorId)
     }
-}
 
-fun FeedQueryService.getCommentPostId(commentId: String): String? {
-    return transaction {
+suspend fun FeedQueryService.getCommentPostId(commentId: String): String? =
+    serverTransaction {
         PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.postId)
     }
+
+/** 已在事务内时复用（举报处置回调的业务动作在事务里跑），避免嵌套开事务。 */
+internal fun FeedQueryService.getCommentPostIdInTx(commentId: String): String? =
+    PostComments.selectAll().where { PostComments.id eq commentId }.firstOrNull()?.get(PostComments.postId)
+
+internal suspend fun FeedQueryService.getCommentById(
+    commentId: String,
+    currentUserId: String,
+    blockedUserIds: Set<String> = emptySet()
+): PostCommentResponse? = serverTransaction {
+    getCommentByIdInTx(commentId, currentUserId, blockedUserIds)
 }
 
-
-internal fun FeedQueryService.getCommentById(
+/** 已在事务内时复用（加评论/改评论后回读），避免嵌套开事务。 */
+internal fun FeedQueryService.getCommentByIdInTx(
     commentId: String,
     currentUserId: String,
     blockedUserIds: Set<String> = emptySet()
@@ -49,12 +60,11 @@ internal fun FeedQueryService.getCommentById(
 }
 
 
-fun FeedQueryService.getComment(commentId: String, currentUserId: String): PostCommentResponse? {
-    return transaction {
+suspend fun FeedQueryService.getComment(commentId: String, currentUserId: String): PostCommentResponse? =
+    serverTransaction {
         val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(currentUserId)
-        getCommentById(commentId, currentUserId, blockedUserIds)
+        getCommentByIdInTx(commentId, currentUserId, blockedUserIds)
     }
-}
 
 
 internal fun ResultRow.toCommentResponse(currentUserId: String): PostCommentResponse {

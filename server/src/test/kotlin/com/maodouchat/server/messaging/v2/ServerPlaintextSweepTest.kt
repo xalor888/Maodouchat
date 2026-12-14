@@ -22,6 +22,7 @@ import org.jetbrains.exposed.sql.update
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -132,14 +133,16 @@ class ServerPlaintextSweepTest {
         //
         // 它证明的只有「扫描器不是恒空」这一件事。它**不能**被用来论证人类消息的
         // Signal 加密正确性、整库无明文、或日志/备份安全——那些是另外的证据面。
-        val result = ServiceMessageRepository().publish(
-            id = "sweep-service-message",
-            chatId = "group-1",
-            botUserId = "bot_helper",
-            content = botPlaintextSentinel,
-            timestamp = 9_000L,
-            recipientUserIds = setOf("alice", "bob"),
-        )
+        val result = runBlocking {
+            ServiceMessageRepository().publish(
+                id = "sweep-service-message",
+                chatId = "group-1",
+                botUserId = "bot_helper",
+                content = botPlaintextSentinel,
+                timestamp = 9_000L,
+                recipientUserIds = setOf("alice", "bob"),
+            )
+        }
         assertTrue(result is Published, "bot 发布应当成功：$result")
 
         val hits = sweep(botPlaintextSentinel)

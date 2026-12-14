@@ -40,7 +40,9 @@ class ChatExportControllerTest {
         var ownerId: String? = "user_me"
         var token: String? = "valid_token"
         var sessionMayContinue = true
-        var secretCaps: ConversationPrivacyCapabilities? = null
+        // 默认给出「能力快照可用且普通未锁」的会话；null 专门用于验证 fail-closed。
+        var secretCaps: ConversationPrivacyCapabilities? =
+            ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false)
         var recentMessages: List<Message> = emptyList()
         var recentThrows: Exception? = null
         val recentCalls = mutableListOf<Pair<String, Int>>()
@@ -600,6 +602,101 @@ class ChatExportControllerTest {
 
         assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
         assertTrue(harness.recentCalls.isEmpty())
+    }
+
+    @Test
+    fun exportChatHistory_blocksPinLockedChatBeforeReadingMessages() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply {
+            secretCaps = ConversationPrivacyCapabilities(isSecretChat = false, isLocked = true)
+            recentMessages = listOf(message("m1"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
+        assertTrue(harness.recentCalls.isEmpty())
+        assertEquals(0, harness.writeCalls)
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun exportChatHistory_blocksNormalChatWhenCapabilitiesUnavailable() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply {
+            secretCaps = null
+            recentMessages = listOf(message("m1"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
+        assertTrue(harness.recentCalls.isEmpty())
+        assertEquals(0, harness.writeCalls)
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun exportChatHistory_blocksSecretChatWhenCapabilitiesUnavailable() = runTest(dispatcher) {
+        val harness = Harness(
+            state(chat = Chat(id = "c_secret", isGroup = false, chatType = "SECRET"), isSecretChat = true),
+            dispatcher
+        ).apply {
+            secretCaps = null
+            recentMessages = listOf(message("m_sec", content = "Secret content"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
+        assertTrue(harness.recentCalls.isEmpty())
+        assertEquals(0, harness.writeCalls)
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun secretChatWithNullCapabilitiesBlocksHistoryFileAndJson() = runTest(dispatcher) {
+        val secretChat = Chat(id = "c_secret", isGroup = false, chatType = "SECRET")
+        val harness = Harness(
+            state(chat = secretChat, messages = listOf(message("m_sec", content = "Secret content")), isSecretChat = true),
+            dispatcher
+        ).apply {
+            secretCaps = null
+            recentMessages = listOf(message("m_sec", content = "Secret content"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        assertEquals("{}", harness.controller().exportChatAsJson())
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals(0, harness.writeCalls)
+        assertTrue(harness.recentCalls.isEmpty())
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun exportChatAsJson_returnsEmptyWhenCapabilitiesUnavailable() {
+        val harness = Harness(
+            state(messages = listOf(message("m1", content = "should not leak"))),
+            dispatcher
+        ).apply { secretCaps = null }
+
+        assertEquals("{}", harness.controller().exportChatAsJson())
+    }
+
+    @Test
+    fun exportChatAsJson_returnsEmptyForPinLockedChat() {
+        val harness = Harness(
+            state(messages = listOf(message("m1", content = "should not leak"))),
+            dispatcher
+        ).apply { secretCaps = ConversationPrivacyCapabilities(isSecretChat = false, isLocked = true) }
+
+        assertEquals("{}", harness.controller().exportChatAsJson())
     }
 
     @Test

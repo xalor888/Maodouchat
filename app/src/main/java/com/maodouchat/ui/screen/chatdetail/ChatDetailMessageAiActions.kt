@@ -58,7 +58,7 @@ internal fun ChatDetailMessageAiActions(
                             onMessageToTranslate(message)
                             onMessageToActions(null)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = MessageActionSheetRowModifier
                     ) {
                         Text(
                             stringResource(if (busy) R.string.chat_translating else R.string.chat_translate),
@@ -79,7 +79,7 @@ internal fun ChatDetailMessageAiActions(
                             viewModel.requestVoiceTranscription(message.id)
                             onMessageToActions(null)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = MessageActionSheetRowModifier
                     ) {
                         Text(
                             stringResource(if (busy) R.string.chat_transcribing else R.string.chat_transcribe),
@@ -100,7 +100,7 @@ internal fun ChatDetailMessageAiActions(
                             onMessageToAnalyzeImage(message)
                             onMessageToActions(null)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = MessageActionSheetRowModifier
                     ) {
                         Text(
                             stringResource(if (busy) R.string.chat_ai_image_analyzing else R.string.chat_ai_image_action),
@@ -121,7 +121,7 @@ internal fun ChatDetailMessageAiActions(
                             onMessageToAnalyzeFile(message)
                             onMessageToActions(null)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = MessageActionSheetRowModifier
                     ) {
                         Text(
                             stringResource(if (busy) R.string.chat_ai_file_analyzing else R.string.chat_ai_file_action),

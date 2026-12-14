@@ -40,6 +40,7 @@ import com.maodouchat.server.repository.listChatPks
 import com.maodouchat.server.repository.listChatPollSnapshots
 import com.maodouchat.server.repository.listChatPolls
 import com.maodouchat.server.repository.listForUser
+import kotlinx.coroutines.runBlocking
 import com.maodouchat.server.repository.myCheckin
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -266,28 +267,32 @@ class GroupPlayBlockedVisibilityTest {
         assertEquals(1, pkForU1.rightCount)
         assertEquals(1, pkForU1.totalVoters)
 
-        val polls = PollRepository.listChatPolls("g1", "u1", 100)
-        assertEquals(listOf("poll_1"), polls.map { it.id })
-        assertEquals(listOf(0, 1), polls.single().counts)
-        assertEquals(1, polls.single().totalVoters)
-        assertNull(PollRepository.getPoll("poll_2", "u1"))
+        runBlocking {
+            val polls = PollRepository.listChatPolls("g1", "u1", 100)
+            assertEquals(listOf("poll_1"), polls.map { it.id })
+            assertEquals(listOf(0, 1), polls.single().counts)
+            assertEquals(1, polls.single().totalVoters)
+            assertNull(PollRepository.getPoll("poll_2", "u1"))
 
-        val snapshots = PollRepository.listChatPollSnapshots("g1", 100, viewerId = "u1")
-        assertEquals(listOf("poll_1"), snapshots.map { it.id })
-        assertEquals(listOf(0, 1), snapshots.single().counts)
-        assertEquals(1, snapshots.single().totalVoters)
+            val snapshots = PollRepository.listChatPollSnapshots("g1", 100, viewerId = "u1")
+            assertEquals(listOf("poll_1"), snapshots.map { it.id })
+            assertEquals(listOf(0, 1), snapshots.single().counts)
+            assertEquals(1, snapshots.single().totalVoters)
+        }
 
-        val ranking = GroupCheckinRepository.checkinRanking("g1", 100, viewerId = "u1")
-        assertEquals(listOf("u3", "u1"), ranking.map { it.userId })
+        runBlocking {
+            val ranking = GroupCheckinRepository.checkinRanking("g1", 100, viewerId = "u1")
+            assertEquals(listOf("u3", "u1"), ranking.map { it.userId })
 
-        val mine = GroupCheckinRepository.myCheckin("g1", "u1")!!
-        assertEquals(2, mine.todayCount)
-        assertEquals(1, mine.todayRank)
-        val u2ForU3 = GroupCheckinRepository.checkinForViewer("g1", "u2", "u3")!!
-        assertEquals(3, u2ForU3.todayCount)
-        assertNull(GroupCheckinRepository.checkinForViewer("g1", "u2", "u1"))
+            val mine = GroupCheckinRepository.myCheckin("g1", "u1")!!
+            assertEquals(2, mine.todayCount)
+            assertEquals(1, mine.todayRank)
+            val u2ForU3 = GroupCheckinRepository.checkinForViewer("g1", "u2", "u3")!!
+            assertEquals(3, u2ForU3.todayCount)
+            assertNull(GroupCheckinRepository.checkinForViewer("g1", "u2", "u1"))
+        }
 
-        val members = ConversationParticipantRepository().groupMembers("g1", viewerId = "u1")
+        val members = runBlocking { ConversationParticipantRepository().groupMembers("g1", viewerId = "u1") }
         assertEquals(setOf("u1", "u3"), members.map { it.userId }.toSet())
 
         val audit = GroupAuditRepository().list("g1", 100, 0, viewerId = "u1")
@@ -295,9 +300,9 @@ class GroupPlayBlockedVisibilityTest {
         val auditFirstPage = GroupAuditRepository().list("g1", 1, 0, viewerId = "u1")
         assertEquals(listOf("gal_2"), auditFirstPage.map { it.id })
 
-        val chat = ConversationQueryRepository().getById("g1", viewerId = "u1")!!
+        val chat = runBlocking { ConversationQueryRepository().getById("g1", viewerId = "u1") }!!
         assertEquals(setOf("u1", "u3"), chat.participants.map { it.id }.toSet())
-        val chatList = ConversationQueryRepository().listForUser("u1")
+        val chatList = runBlocking { ConversationQueryRepository().listForUser("u1") }
         assertEquals(setOf("u1", "u3"), chatList.single().participants.map { it.id }.toSet())
 
         assertFailsWith<IllegalArgumentException> {
@@ -332,7 +337,9 @@ class GroupPlayBlockedVisibilityTest {
         val inviteJoin = requireNotNull(
             GroupInvitationRepository().consumeToken("invite-token-00000000000000000000000000", "u2", maxMembers = 100)
         ) { "join should succeed" }
-        val inviteChat = requireNotNull(ConversationQueryRepository().getById(inviteJoin.chatId, viewerId = "u2"))
+        val inviteChat = requireNotNull(
+            runBlocking { ConversationQueryRepository().getById(inviteJoin.chatId, viewerId = "u2") }
+        )
         assertEquals("", inviteChat.lastMessage)
         assertEquals(setOf("u2", "u3"), inviteChat.participants.map { it.id }.toSet())
 

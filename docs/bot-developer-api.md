@@ -31,6 +31,8 @@
 - 配置 / 查询 webhook 信息：`webhook` 相关路由  
 - 签名：2026-07-20 起支持签名校验（详见服务端 webhook 中间件）  
 - 也可用长轮询 `getUpdates` 风格接口（若已启用）
+- 服务端 outbox 保留策略：`DELIVERED` 7 天、`DEAD` 30 天、`PENDING` 永不清理，
+  详见 `docs/bot-webhook-outbox-retention.md`
 
 ### 身份
 

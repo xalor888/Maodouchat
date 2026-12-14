@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +40,44 @@ internal val LocalBubbleGroupEdge = compositionLocalOf { true }
 
 internal fun bubbleMaxWidthFor(parentWidth: Dp, screenHeight: Dp): Dp =
     minOf(parentWidth, screenHeight) - BubbleHorizontalGutter
+
+// ─── bubbleTextHorizontalPadding ───
+/**
+ * 气泡正文左右内边距：TG `ui/Cells/ChatMessageCell.java:13856-13860`。
+ *
+ * - 本人：`dp(11)`；
+ * - 对方组尾（带贴近角）：`dp(17)`；对方组中（上/下都贴）：`dp(11)`；
+ * - 再叠加 `getExtraTextX()`（`ChatMessageCell.java:12313-12324`）：
+ *   `bubbleRadius >= 15` 加 2dp，`>= 11` 加 1dp。
+ *
+ * 垂直方向 TG 是固定 `dp(8)`（`:13881` `textY = dp(8)`），与 MD 现有 8dp 一致，不参与派生。
+ */
+internal fun bubbleTextHorizontalPadding(
+    isOwnMessage: Boolean,
+    isGroupEdge: Boolean,
+    bubbleRadius: Dp,
+): Dp {
+    val base = if (!isOwnMessage && isGroupEdge) {
+        MaodouDesign.BubbleText.insetTail
+    } else {
+        MaodouDesign.BubbleText.inset
+    }
+    val extra = when {
+        bubbleRadius >= MaodouDesign.BubbleText.radiusHighThreshold -> MaodouDesign.BubbleText.radiusExtraHigh
+        bubbleRadius >= MaodouDesign.BubbleText.radiusMidThreshold -> MaodouDesign.BubbleText.radiusExtraMid
+        else -> Dp.Hairline
+    }
+    return base + extra
+}
+
+/** 组合作用域内取当前主题圆角档位，缓存派生结果。 */
+@Composable
+internal fun rememberBubbleTextHorizontalPadding(isOwnMessage: Boolean, isGroupEdge: Boolean): Dp {
+    val radius = com.maodouchat.ui.theme.LocalBubbleShapes.current.radius
+    return remember(radius, isOwnMessage, isGroupEdge) {
+        bubbleTextHorizontalPadding(isOwnMessage, isGroupEdge, radius)
+    }
+}
 
 // ─── resolveBubbleMaxWidth ───
 /**
@@ -96,11 +135,20 @@ internal fun bubbleShapeFor(
     }
 }
 
+/**
+ * 气泡圆角形状。
+ *
+ * 改前每次调用都 `RoundedCornerShape(…)` 现建（外加一个 `CornerSize`），而同一个气泡
+ * 在一次组合里会被调用 1~3 次（clip + border + 背景各一处），滚动时每帧都重建。
+ * 形状只由「发送方形状 + 是否本人 + 是否分组边缘」决定，所以按这三者缓存。
+ */
 @Composable
 internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): androidx.compose.ui.graphics.Shape {
-    val base = if (isOwnMessage) com.maodouchat.ui.theme.LocalBubbleShapes.current.sent
-    else com.maodouchat.ui.theme.LocalBubbleShapes.current.received
-    return bubbleShapeFor(base, isOwnMessage, isGroupEdge)
+    val shapes = com.maodouchat.ui.theme.LocalBubbleShapes.current
+    return remember(shapes, isOwnMessage, isGroupEdge) {
+        val base = if (isOwnMessage) shapes.sent else shapes.received
+        bubbleShapeFor(base, isOwnMessage, isGroupEdge)
+    }
 }
 
 /** 输入框上方的「回复某条消息」提示条 */

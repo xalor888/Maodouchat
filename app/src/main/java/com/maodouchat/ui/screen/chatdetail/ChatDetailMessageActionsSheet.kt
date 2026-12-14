@@ -91,7 +91,7 @@ internal fun ChatDetailMessageActionsSheet(
                             onSelectedMessageIds(setOf(message.id))
                             onMessageToActions(null)
                         },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)
+                        modifier = MessageActionSheetRowModifier
                     ) { Text(stringResource(R.string.chat_select_message), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
                     if (isMessageReplyable(message.type)) {
                         TextButton(
@@ -99,7 +99,7 @@ internal fun ChatDetailMessageActionsSheet(
                                 onReplyTarget(message)
                                 onMessageToActions(null)
                             },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)
+                            modifier = MessageActionSheetRowModifier
                         ) { Text(stringResource(R.string.message_reply), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
                     }
                     ChatDetailMessageCopyActions(
@@ -146,7 +146,7 @@ internal fun ChatDetailMessageActionsSheet(
                         onMessageToDelete = onMessageToDelete,
                         onMessageToActions = onMessageToActions,
                     )
-    TextButton(onClick = onMessageToActionsDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = MaodouDesign.Size.minTouchTarget)) {
+    TextButton(onClick = onMessageToActionsDismiss, modifier = MessageActionSheetRowModifier) {
                         Text(stringResource(R.string.common_cancel), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.textSecondary)
                     }
                     Spacer(modifier = Modifier.navigationBarsPadding())

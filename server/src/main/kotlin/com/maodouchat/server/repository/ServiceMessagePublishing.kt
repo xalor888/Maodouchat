@@ -6,6 +6,7 @@ import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.ServiceMessages
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.MessageResponse
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -20,30 +21,30 @@ import org.jetbrains.exposed.sql.update
  * [publish]. New server-authored messages must use [publish] so plaintext
  * storage and V2 mailbox rows commit together.
  */
-fun ServiceMessageRepository.insert(
+suspend fun ServiceMessageRepository.insert(
     id: String,
     chatId: String,
     botUserId: String,
     content: String,
     timestamp: Long,
     type: String = "TEXT",
-): Boolean = transaction {
+): Boolean = serverTransaction {
     val bot = BotApps.selectAll().where {
         (BotApps.id eq botUserId) and (BotApps.enabled eq true)
-    }.forUpdate().firstOrNull() ?: return@transaction false
+    }.forUpdate().firstOrNull() ?: return@serverTransaction false
     if (!BotRepository.isOwnerDeliverable(bot[BotApps.ownerUserId], System.currentTimeMillis())) {
-        return@transaction false
+        return@serverTransaction false
     }
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction false
-    if (chat[Chats.chatType] == ChatType.SECRET) return@transaction false
+        ?: return@serverTransaction false
+    if (chat[Chats.chatType] == ChatType.SECRET) return@serverTransaction false
     ChatParticipants.selectAll().where {
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq botUserId)
-    }.forUpdate().firstOrNull() ?: return@transaction false
+    }.forUpdate().firstOrNull() ?: return@serverTransaction false
     val normalizedType = type.take(20).ifBlank { "TEXT" }
-    if (normalizedType in NON_STORABLE_TYPES) return@transaction false
+    if (normalizedType in NON_STORABLE_TYPES) return@serverTransaction false
     if (ServiceMessages.selectAll().where { ServiceMessages.id eq id }.firstOrNull() != null) {
-        return@transaction false
+        return@serverTransaction false
     }
     val cleanContent = stripInlineMetaPreservingTrailing(content).take(MAX_CONTENT_LENGTH)
     ServiceMessages.insert {
@@ -70,7 +71,7 @@ fun ServiceMessageRepository.insert(
  * rows. The recipient set is intentionally supplied by the caller because
  * block policy remains route-specific.
  */
-fun ServiceMessageRepository.publish(
+suspend fun ServiceMessageRepository.publish(
     id: String,
     chatId: String,
     botUserId: String,
@@ -78,9 +79,9 @@ fun ServiceMessageRepository.publish(
     timestamp: Long,
     type: String = "TEXT",
     recipientUserIds: Set<String>,
-): PublishResult = transaction {
+): PublishResult = serverTransaction {
     val message = insertServiceMessageInTransaction(id, chatId, botUserId, content, timestamp, type)
-        ?: return@transaction Rejected
+        ?: return@serverTransaction Rejected
     val mailbox = messagingV2Repository.enqueueServiceMessageInTransaction(message, recipientUserIds)
     Published(message, mailbox)
 }

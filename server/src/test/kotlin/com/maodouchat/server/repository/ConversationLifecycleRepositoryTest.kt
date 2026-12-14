@@ -10,6 +10,7 @@ import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.insertMessagingV2MessageFixture
 import com.maodouchat.server.model.ChatType
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -96,7 +97,7 @@ class ConversationLifecycleRepositoryTest {
         assertTrue(outcome.conversationDeleted)
         assertEquals(2, outcome.memberRevisionAfter)
         assertEquals(setOf("owner", "member"), outcome.recipientsBefore.toSet())
-        assertNull(ConversationQueryRepository().getById(channel.id))
+        assertNull(runBlocking { ConversationQueryRepository().getById(channel.id) })
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.maodouchat.server.plugins.configureSockets
 import com.maodouchat.server.plugins.configureStatusPages
 import com.maodouchat.server.plugins.configurePollRouting
 import com.maodouchat.server.plugins.configureAdminEnhanceRouting
+import com.maodouchat.server.plugins.configureAiMcpRouting
 import com.maodouchat.server.plugins.configureSecretSurfaceRouting
 import com.maodouchat.server.plugins.configureMessagingV2Routing
 import com.maodouchat.server.plugins.startRateLimitStatsSampler
@@ -74,6 +75,8 @@ fun main() {
 
     // B01：schema expand/backfill/contract 全部经版本化 migration；不再启动期单独建表。
     runDatabaseMigrations()
+    // 冷启动预热运行时配置快照：后台协程读一次 SystemSettings，首个请求不等待 DB。
+    com.maodouchat.server.service.RuntimeConfigService.ensureStarted()
 
     // B06：mailbox retention——进程内定时批处理（单实例部署；多实例 lease 属迁移框架后续）。
     // 每小时触发一次，单轮最多 20 批 × 500 行，失败只记日志不影响服务。
@@ -177,6 +180,8 @@ fun main() {
             userRepo = userRepo,
             messagingV2Repository = messagingV2Repository
         )
+        // AI 化：内置工具按 MCP 规范暴露在 /v1/mcp（access token 鉴权，只读工具）。
+        configureAiMcpRouting(userRepo = userRepo, postRepo = postRepo)
         // 8.31 运维修复：限流采样器注册优雅关闭（退出瞬间不再执行 DB 写）；
         // Hikari 连接池在 start 返回后显式关闭。
         environment.monitor.subscribe(io.ktor.server.application.ApplicationStopped) {

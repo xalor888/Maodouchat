@@ -235,6 +235,10 @@ internal fun InfoRow(label: String, value: String) {
     MaodouListRow(
         title = label,
         value = value,
+        // 设置二级页单行项 50dp：TG `ui/Cells/TextSettingsCell.java:124` 的
+        // `setMeasuredDimension(..., dp(50) + needDivider)`。Mochi 行默认 52dp，
+        // 这里显式收口（离 64dp 的 TextCheckCell value 行仍有 14dp 余量）。
+        modifier = Modifier.height(MaodouDesign.Size.listRowMinHeight),
         chevron = false,
     )
 }

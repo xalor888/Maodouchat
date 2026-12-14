@@ -2,7 +2,7 @@ package com.maodouchat.util
 
 import android.content.Context
 import androidx.core.content.edit
-import com.maodouchat.network.TokenManager
+import com.maodouchat.session.CurrentSession
 
 /**
  * 链接预览开关：按账号隔离；默认开启；未登录时视为关闭（不发起外网请求）。
@@ -17,15 +17,15 @@ object LinkPreviewPreferences {
         private set
 
     fun isEnabled(context: Context): Boolean {
-        val userId = TokenManager.getInstance(context.applicationContext).getUserId()
-            ?.takeIf { it.isNotBlank() } ?: return false
+        // 身份统一走 CurrentSession（进程内唯一读取点）：直接读 TokenManager 会让这里在
+        // Robolectric 里无法用假登录态，也会绕过会话门禁。
+        val userId = CurrentSession.ownerUserId().takeIf { it.isNotBlank() } ?: return false
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getBoolean(key(userId), true)
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
-        val userId = TokenManager.getInstance(context.applicationContext).getUserId()
-            ?.takeIf { it.isNotBlank() } ?: return
+        val userId = CurrentSession.ownerUserId().takeIf { it.isNotBlank() } ?: return
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit {
             putBoolean(key(userId), enabled)

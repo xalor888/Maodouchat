@@ -45,6 +45,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.LocalLiquidGlassBlur
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.glassSurface
+import com.maodouchat.ui.theme.shouldSkipBackdropSampling
 
 /**
  * Murexide 聊天页顶栏：状态栏下三块悬浮玻璃（返回 / 标题 / 操作）。
@@ -96,9 +97,11 @@ fun FloatingGlassTopBar(
 
     val backdrop = liquidBackdrop
     val glassSurfaceColor = topBarColor.copy(alpha = 0.78f)
+    // 顶栏本身可能就画在某个 layerBackdrop 采样层里（例如嵌套页面），对祖先层采样会递归。
+    val skipSampling = shouldSkipBackdropSampling(backdrop)
 
     fun Modifier.glassControl(shape: Shape): Modifier =
-        if (backdrop != null) {
+        if (backdrop != null && !skipSampling) {
             drawBackdrop(
                 backdrop = backdrop,
                 shape = { shape },

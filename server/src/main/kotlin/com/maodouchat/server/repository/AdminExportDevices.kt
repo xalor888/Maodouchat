@@ -7,7 +7,7 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
 data class DeviceSequenceRow(
     val userId: String,
@@ -17,7 +17,7 @@ data class DeviceSequenceRow(
     val lastEventAt: Long,
 )
 
-fun AdminExportRepository.deviceSequences(userId: String?): List<DeviceSequenceRow> = transaction {
+suspend fun AdminExportRepository.deviceSequences(userId: String?): List<DeviceSequenceRow> = serverTransaction {
     val q = DeviceEventSequences.selectAll()
     (if (userId != null) q.andWhere { DeviceEventSequences.userId eq userId } else q)
         .orderBy(DeviceEventSequences.userId to SortOrder.ASC)
@@ -45,7 +45,7 @@ data class DeviceAnomalyRow(
     val detail: String?,
 )
 
-fun AdminExportRepository.deviceAnomalies(userId: String?, status: String?, limit: Int, offset: Long): List<DeviceAnomalyRow> = transaction {
+suspend fun AdminExportRepository.deviceAnomalies(userId: String?, status: String?, limit: Int, offset: Long): List<DeviceAnomalyRow> = serverTransaction {
     val q = DeviceEventConsistencyLog.selectAll()
     val filtered = when {
         userId != null && status != null -> q.andWhere {
@@ -76,7 +76,7 @@ fun AdminExportRepository.deviceAnomalies(userId: String?, status: String?, limi
         }
 }
 
-fun AdminExportRepository.deviceAnomalyCount(userId: String?): Long = transaction {
+suspend fun AdminExportRepository.deviceAnomalyCount(userId: String?): Long = serverTransaction {
     val q = DeviceEventConsistencyLog.selectAll()
     (if (userId != null) q.andWhere { DeviceEventConsistencyLog.userId eq userId } else q).count()
 }

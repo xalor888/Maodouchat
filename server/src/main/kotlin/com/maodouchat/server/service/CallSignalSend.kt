@@ -8,7 +8,7 @@ import com.maodouchat.server.repository.storeMonotonic
 import io.ktor.http.HttpStatusCode
 
 // 通话信令发送/挂断：校验 → 顺序准入（含预检）→ 邀请限流 → 单调落库；终端信令同事务清旧信令并撤销会话级 TURN。
-fun CallSignalingService.send(request: SendSignalRequest, fromUserId: String): SendOutcome {
+suspend fun CallSignalingService.send(request: SendSignalRequest, fromUserId: String): SendOutcome {
     val rejected = validate(request, fromUserId)
     if (rejected != null) return rejected
     // 预检只用于「旧信令不消耗邀请配额」；真正的准入在 storeMonotonic 的事务内原子完成。
@@ -50,7 +50,7 @@ fun CallSignalingService.send(request: SendSignalRequest, fromUserId: String): S
     return Stored(request)
 }
 
-fun CallSignalingService.hangUp(request: SendSignalRequest, userId: String): SendOutcome {
+suspend fun CallSignalingService.hangUp(request: SendSignalRequest, userId: String): SendOutcome {
     val rejected = validate(request, userId)
     if (rejected != null) return rejected
     val stale = rejectIfStale(request, userId)

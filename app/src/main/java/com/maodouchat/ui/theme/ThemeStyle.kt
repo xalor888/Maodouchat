@@ -25,22 +25,35 @@ val ACCENT_OPTIONS = listOf(
 fun accentFor(id: String, dark: Boolean): Color? =
     ACCENT_OPTIONS.firstOrNull { it.id == id }?.let { if (dark) it.dark else it.light }
 
-/** 气泡圆角风格（TG 式自定义）：尾角小圆角 / TG 全圆 / 大圆角。 */
-data class BubbleShapes(val sent: androidx.compose.ui.graphics.Shape, val received: androidx.compose.ui.graphics.Shape)
+/**
+ * 气泡圆角风格（TG 式自定义）：尾角小圆角 / TG 全圆 / 大圆角。
+ *
+ * [radius] 是这一档实际绘制的圆角：正文内边距按它派生档位（TG
+ * `ChatMessageCell.java:12313-12324` 用 `SharedConfig.bubbleRadius` 判 15/11 两档；
+ * MD 没有独立的标称值，直接用绘制值）。
+ */
+data class BubbleShapes(
+    val sent: androidx.compose.ui.graphics.Shape,
+    val received: androidx.compose.ui.graphics.Shape,
+    val radius: androidx.compose.ui.unit.Dp = 15.dp,
+)
 
 val BUBBLE_SHAPE_DEFAULT = BubbleShapes(
     // TG：SharedConfig.java:320 bubbleRadius 默认 17，ChatMessageCell.java:11002-11003
     // 取 rad = dp(bubbleRadius - 2) = dp(15) —— 这里对齐 15dp
     sent = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
-    received = androidx.compose.foundation.shape.RoundedCornerShape(15.dp)
+    received = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
+    radius = 15.dp,
 )
 val BUBBLE_SHAPE_TG = BubbleShapes(
     sent = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-    received = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    received = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+    radius = 14.dp,
 )
 val BUBBLE_SHAPE_ROUND = BubbleShapes(
     sent = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-    received = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    received = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+    radius = 22.dp,
 )
 
 fun bubbleShapesFor(styleId: String, family: ThemeFamily = ThemeFamily.MAODOU): BubbleShapes {

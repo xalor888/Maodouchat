@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
@@ -93,7 +94,24 @@ internal class ChatDetailDraftState(
 ) {
     var editDraft by mutableStateOf(editDraft)
     var fileQuestionDraft by mutableStateOf(fileQuestionDraft)
-    var selectedMessageIds by mutableStateOf(selectedMessageIds)
+    private val selectedMessageIdsState = mutableStateOf(selectedMessageIds)
+
+    /**
+     * 选择集的**只读句柄**：身份跨重组不变，行内可以拿它建按 id 的 `derivedStateOf`，
+     * 让「选中一行」只重组新旧两行，而不是所有可见行（第 10 轮，见
+     * `docs/render-performance.md` §11）。
+     *
+     * 之前选择集作为 `ChatDetailTimelineRowInputs` 的字段在 item lambda 里被读，
+     * 切换选中态会让每个可见 item 的 lambda 失效并整行重组。
+     */
+    val selection: State<Set<String>> get() = selectedMessageIdsState
+
+    var selectedMessageIds: Set<String>
+        get() = selectedMessageIdsState.value
+        set(value) {
+            selectedMessageIdsState.value = value
+        }
+
     var showDateJumpDialog by mutableStateOf(showDateJumpDialog)
 
     /** 取消编辑时清草稿（取消后还留着上一次的正文是明显的错误行为）。 */

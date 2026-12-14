@@ -1,8 +1,11 @@
 package com.maodouchat.ai
 
 import android.content.Context
+import com.maodouchat.ai.agent.AgentReadableScopes
+import com.maodouchat.core.model.Message
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.local.entity.toDomain
+import com.maodouchat.domain.messaging.AgentReadableScope
 import com.maodouchat.domain.messaging.ImageOcrPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -11,6 +14,20 @@ import kotlinx.coroutines.withContext
 
 // 轮次扫描：拉取候选图片消息，逐张过门禁后交给识别簇。
 object ImageOcrScan {
+
+    /**
+     * 本轮可取集合；null 表示密聊/PIN 事实取不到，整轮放弃。
+     *
+     * 旧实现读 `chat_locks` 失败会回落成空集合，等于把锁住的会话当普通会话：
+     * 图片会被下载、上传识别、文本落进可搜索索引——是「读到内容」而不只是「拿不到」。
+     * 现在事实不可得即整轮中止（宁可 OCR 不跑，也不越界）。
+     */
+    internal suspend fun readableScope(database: AppDatabase): AgentReadableScope? =
+        AgentReadableScopes.forDatabase(database).takeUnless { it.degraded }
+
+    internal fun eligible(message: Message, scope: AgentReadableScope): Boolean =
+        scope.allowsChat(message.chatId) && !ImageOcrPolicy.isAlreadyIndexed(message)
+
     suspend fun scanOnce(
         context: Context,
         database: AppDatabase,
@@ -20,16 +37,7 @@ object ImageOcrScan {
         val candidates = withContext(Dispatchers.IO) {
             database.messageDao().getImageMessages(ImageOcrPolicy.OCR_SCAN_WINDOW).map { it.toDomain() }
         }
-        val secretChatIds = secretChatIds(database) ?: return 0
-        val lockedChatIds = withContext(Dispatchers.IO) {
-            try {
-                database.chatLockDao().listLockedChatIds().toSet()
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                emptySet()
-            }
-        }
+        val scope = readableScope(database) ?: return 0
         var processed = 0
         var succeeded = 0
         for (message in candidates) {
@@ -39,24 +47,10 @@ object ImageOcrScan {
             if (!ImageOcrGates.sessionGate(ownerUserId)) return succeeded
             if (processed >= ImageOcrPolicy.OCR_IMAGES_PER_RUN) break
             // 秘聊 / 未解锁 PIN 会话的图片不自动 OCR：识别文本不应进入可搜索索引。
-            if (message.chatId in secretChatIds) continue
-            if (message.chatId in lockedChatIds &&
-                !com.maodouchat.security.ChatLockSession.isUnlocked(message.chatId)
-            ) continue
-            if (ImageOcrPolicy.isAlreadyIndexed(message)) continue
+            if (!eligible(message, scope)) continue
             processed++
             if (ImageOcrRecognition.ocrAndPersist(context, database, message, token, ownerUserId)) succeeded++
         }
         return succeeded
-    }
-
-    private suspend fun secretChatIds(database: AppDatabase): Set<String>? = withContext(Dispatchers.IO) {
-        try {
-            database.chatDao().listSecretChatIds().toSet()
-        } catch (error: kotlinx.coroutines.CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            null
-        }
     }
 }

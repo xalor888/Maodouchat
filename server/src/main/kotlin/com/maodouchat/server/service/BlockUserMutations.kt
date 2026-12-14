@@ -4,6 +4,7 @@ import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.FriendRequests
 import com.maodouchat.server.db.Friendships
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
@@ -12,15 +13,14 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 // 拉黑写操作：单向拉黑/解除，拉黑时顺带清理好友关系并取消双向待处理好友请求。
-fun BlockService.blockUser(blockerId: String, blockedId: String): Boolean {
+suspend fun BlockService.blockUser(blockerId: String, blockedId: String): Boolean {
     if (blockerId.isBlank() || blockedId.isBlank() || blockerId == blockedId) return false
-    return transaction {
+    return serverTransaction {
         val users = lockUserPair(blockerId, blockedId)
-        if (users.size != 2 || users.any { it[Users.deletedAt] != null }) return@transaction false
+        if (users.size != 2 || users.any { it[Users.deletedAt] != null }) return@serverTransaction false
         val existing = BlockedUsers.selectAll().where {
             (BlockedUsers.blockerId eq blockerId) and (BlockedUsers.blockedId eq blockedId)
         }
@@ -48,8 +48,8 @@ fun BlockService.blockUser(blockerId: String, blockedId: String): Boolean {
     }
 }
 
-fun BlockService.unblockUser(blockerId: String, blockedId: String) {
-    transaction {
+suspend fun BlockService.unblockUser(blockerId: String, blockedId: String) {
+    serverTransaction {
         lockUserPair(blockerId, blockedId)
         BlockedUsers.deleteWhere {
             (BlockedUsers.blockerId eq blockerId) and (BlockedUsers.blockedId eq blockedId)

@@ -14,5 +14,5 @@ object AgentServiceMessagePolicy {
     fun rejectTool(name: String): String = "用户拒绝了 $name"
 
     fun toolResultStored(result: String): String =
-        result.take(MAX_STORED_TOOL_RESULT_CHARS)
+        AgentToolResultClip.apply(result, MAX_STORED_TOOL_RESULT_CHARS)
 }

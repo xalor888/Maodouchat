@@ -5,7 +5,6 @@
  */
 package com.maodouchat.ui.component
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -117,14 +116,13 @@ fun LiquidBottomTabs(
             ) {
                 tabs.forEachIndexed { index, item ->
                     val selected = index == selectedIndex
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        label = "tabContentColor"
-                    )
+                    // 选中色瞬切：颜色动画在组合期读值会让整个 tab 项逐帧重组（见
+                    // BottomNavSwitchRecompositionTest）。底栏 tint 与 Telegram 一致，瞬时切换。
+                    val contentColor = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -173,14 +171,11 @@ fun LiquidBottomTabs(
     ) { index, selected, _ ->
         val item = tabs[index]
         val inherited = LocalContentColor.current
-        val contentColor by animateColorAsState(
-            targetValue = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                inherited
-            },
-            label = "liquid tab content"
-        )
+        val contentColor = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            inherited
+        }
         LiquidTabItemContent(
             item = item,
             selected = selected,

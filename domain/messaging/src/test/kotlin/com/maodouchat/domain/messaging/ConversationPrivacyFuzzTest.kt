@@ -8,8 +8,9 @@ import kotlin.test.assertEquals
 
 // Conversation privacy gating restated by hand. Ground truth, read
 // from the production files:
-//   - allows: SEARCH needs a non-secret, unlocked conversation; every
-//     other action only needs a non-secret conversation.
+//   - allows: every action needs a non-secret, unlocked conversation.
+//     A PIN-configured conversation that is not unlocked in this process
+//     denies SEARCH/FORWARD/EXPORT/AI/SCREENSHOT/NOTIFICATION_PREVIEW alike.
 //   - Secret chat machine: ACTIVE --read+timer--> ARMED, ARMED
 //     --expiry--> EXPIRING, any state --destroy--> DESTROYED; all
 //     other transitions leave the state alone.
@@ -18,7 +19,7 @@ import kotlin.test.assertEquals
 internal fun allowsOracle182(secret: Boolean, locked: Boolean, action: String): Boolean =
     when (action) {
         "SEARCH" -> !secret && !locked
-        "FORWARD", "EXPORT", "AI", "SCREENSHOT", "NOTIFICATION_PREVIEW" -> !secret
+        "FORWARD", "EXPORT", "AI", "SCREENSHOT", "NOTIFICATION_PREVIEW" -> !secret && !locked
         else -> error("unknown action $action")
     }
 

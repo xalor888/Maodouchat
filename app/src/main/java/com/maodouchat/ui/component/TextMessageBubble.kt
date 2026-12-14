@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
+import com.maodouchat.domain.messaging.LinkPreviewPolicy
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatBubbleColor
@@ -185,7 +186,7 @@ internal fun TextBubble(
                         if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.9f)
                         else palette.chatBubbleReceived
                     )
-                    .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.sm)
+                    .padding(horizontal = rememberBubbleTextHorizontalPadding(isOwnMessage, isGroupEdge), vertical = MaodouDesign.Spacing.sm)
             ) {
                 if (isAiAssisted) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -247,178 +248,7 @@ internal fun TextBubble(
                     )
                     return@Column
                 }
-                val playLabel = run {
-                    GroupPlayPolicy.parseDice(parsedBody)?.let { (sides, value) -> return@run "Dice $value / $sides" }
-                    GroupPlayPolicy.parseRps(parsedBody)?.let { return@run "RPS: ${it}" }
-                    GroupPlayPolicy.parseLuckyDraw(parsedBody)?.let { (picker, target) -> return@run "Lucky: $picker -> $target" }
-                    if (parsedBody.startsWith(GroupPlayPolicy.CHECKIN_PREFIX)) { return@run parsedBody.removePrefix(GroupPlayPolicy.CHECKIN_PREFIX).substringAfter('|', parsedBody) }
-                    if (parsedBody.startsWith(GroupPlayPolicy.TRUTH_PREFIX)) { return@run "Truth: " + parsedBody.removePrefix(GroupPlayPolicy.TRUTH_PREFIX).substringAfter('|', parsedBody) }
-                    if (parsedBody.startsWith(GroupPlayPolicy.ANON_PREFIX)) { return@run "Anon: " + parsedBody.removePrefix(GroupPlayPolicy.ANON_PREFIX).substringAfter('|', parsedBody) }
-                    GroupPlayPolicy.parseReactionRace(parsedBody)?.let { (token, label) -> return@run "Race $token: $label" }
-                    GroupPlayPolicy.parseNumberBomb(parsedBody)?.let { (max, _, label) -> return@run "Bomb 1-$max: $label" }
-                    if (parsedBody.startsWith(GroupPlayPolicy.WORD_PREFIX)) { return@run parsedBody.removePrefix(GroupPlayPolicy.WORD_PREFIX).substringAfter('|', parsedBody) }
-                    GroupPlayPolicy.parseWouldYouRather(parsedBody)?.let { (a, b, _) -> return@run "Would you rather: $a  OR  $b" }
-                    if (parsedBody.startsWith(GroupPlayPolicy.EMOJI_RAIN_PREFIX)) { return@run parsedBody.removePrefix(GroupPlayPolicy.EMOJI_RAIN_PREFIX).substringAfter('|', parsedBody) }
-                    GroupPlayPolicy.parseTwoTruthsOneLie(parsedBody)?.let { items -> return@run "Two truths & one lie: " + items.joinToString(" / ") }
-                    if (parsedBody.startsWith(GroupPlayPolicy.QUIZ_PREFIX)) {
-                        // 9.224：走 parseQuiz 拿到 unesc 后的题目（直接 substringBefore 会残留转义符）
-                        val q = GroupPlayPolicy.parseQuiz(parsedBody)?.first
-                            ?: parsedBody.removePrefix(GroupPlayPolicy.QUIZ_PREFIX).substringBefore('|')
-                        return@run "Quiz: $q"
-                    }
-                    GroupPlayPolicy.parseCharades(parsedBody)?.let { return@run "Charades: ${it}" }
-                    GroupPlayPolicy.parseNumberGuess(parsedBody)?.let { (_, max) -> return@run "Number guess 1..$max" }
-                    GroupPlayPolicy.parseRiddle(parsedBody)?.let { (q, _) -> return@run "Riddle: $q" }
-                    GroupPlayPolicy.parseImpostor(parsedBody)?.let { return@run "Impostor game started" }
-                    GroupPlayPolicy.parseEmojiStory(parsedBody)?.let { return@run "Emoji story: ${it}" }
-                    GroupPlayPolicy.parseSimon(parsedBody)?.let { return@run "Simon: ${it}" }
-                    GroupPlayPolicy.parseHotOrNot(parsedBody)?.let { return@run "Hot or not: ${it}" }
-                    GroupPlayPolicy.parseAlphabet(parsedBody)?.let { return@run "Alphabet ${it}" }
-                    GroupPlayPolicy.parseTrivia(parsedBody)?.let { (q, _) -> return@run "Trivia: $q" }
-                    GroupPlayPolicy.parseSpeedChallenge(parsedBody)?.let { return@run "Speed ${it}s" }
-                    GroupPlayPolicy.parseFortune(parsedBody)?.let { return@run "Fortune: ${it}" }
-                    GroupPlayPolicy.parseEmojiQuiz(parsedBody)?.let { (p, _) -> return@run "Emoji quiz: $p" }
-                    GroupPlayPolicy.parseChainReact(parsedBody)?.let { return@run "Chain: ${it}" }
-                    GroupPlayPolicy.parseDebate(parsedBody)?.let { return@run "Debate: ${it}" }
-                    GroupPlayPolicy.parseMirror(parsedBody)?.let { return@run "Mirror: ${it}" }
-                    GroupPlayPolicy.parseHideSeek(parsedBody)?.let { return@run "Hide&Seek: ${it}" }
-                    GroupPlayPolicy.parseToast(parsedBody)?.let { return@run "Roast: ${it}" }
-                    GroupPlayPolicy.parseHotPotato(parsedBody)?.let { return@run "Hot potato ${it}s" }
-                    GroupPlayPolicy.parseWordHint(parsedBody)?.let { (h, _) -> return@run "Word hint: $h" }
-                    GroupPlayPolicy.parseSpyfall(parsedBody)?.let { return@run "Spyfall @ ${it}" }
-                    GroupPlayPolicy.parseAcrostic(parsedBody)?.let { return@run "Acrostic: ${it}" }
-                    GroupPlayPolicy.parseEmojiTranslate(parsedBody)?.let { (p, _) -> return@run "Emoji TR: $p" }
-                    GroupPlayPolicy.parseTwentyQuestions(parsedBody)?.let { return@run "20Q: ${it}" }
-                    GroupPlayPolicy.parseRhyme(parsedBody)?.let { return@run "Rhyme: ${it}" }
-                    GroupPlayPolicy.parseOddOneOut(parsedBody)?.let { (o, _) -> return@run "Odd one: $o" }
-                    GroupPlayPolicy.parseCategories(parsedBody)?.let { return@run "Categories: ${it}" }
-                    GroupPlayPolicy.parsePasswordGame(parsedBody)?.let { return@run "Password game: ${it}" }
-                    GroupPlayPolicy.parseTimeCapsule(parsedBody)?.let { return@run "Capsule: ${it}" }
-                    GroupPlayPolicy.parseTaboo(parsedBody)?.let { return@run "Taboo: ${it.substringBefore('|')}" }
-                    GroupPlayPolicy.parseLightning(parsedBody)?.let { return@run "Lightning: ${it}" }
-                    GroupPlayPolicy.parseTwoWords(parsedBody)?.let { return@run "Two words: ${it}" }
-                    GroupPlayPolicy.parseWhisper(parsedBody)?.let { return@run "Whisper: ${it}" }
-                    GroupPlayPolicy.parseEmojiDuel(parsedBody)?.let { return@run "Emoji duel: ${it}" }
-                    GroupPlayPolicy.parseCountdownRace(parsedBody)?.let { return@run "Race ${it}s" }
-                    GroupPlayPolicy.parseRapidFire(parsedBody)?.let { return@run "Rapid: ${it}" }
-                    GroupPlayPolicy.parseEmojiMemory(parsedBody)?.let { return@run "Memory: ${it}" }
-                    GroupPlayPolicy.parseGeoGuess(parsedBody)?.let { return@run "Geo: ${it}" }
-                    GroupPlayPolicy.parseOneWord(parsedBody)?.let { return@run "One word: ${it}" }
-                    GroupPlayPolicy.parseSpeedMath(parsedBody)?.let { return@run "Math: ${it}" }
-                    GroupPlayPolicy.parseStorySeed(parsedBody)?.let { return@run "Story: ${it}" }
-                    GroupPlayPolicy.parseWould2(parsedBody)?.let { (a, b) -> return@run "Would you: $a OR $b" }
-                    GroupPlayPolicy.parseEmojiOnly(parsedBody)?.let { return@run "Emoji only: ${it}" }
-                    GroupPlayPolicy.parseBlindDraw(parsedBody)?.let { return@run "Blind draw" }
-                    GroupPlayPolicy.parseAlphabetRace(parsedBody)?.let { return@run "Alphabet: ${it}" }
-                    GroupPlayPolicy.parseSilentMovie(parsedBody)?.let { return@run "Silent movie: ${it}" }
-                    GroupPlayPolicy.parseColorWord(parsedBody)?.let { return@run "Color word: ${it}" }
-                    GroupPlayPolicy.parseDebateFlash(parsedBody)?.let { return@run "Debate: ${it}" }
-                    GroupPlayPolicy.parseEmojiStory(parsedBody)?.let { return@run "Emoji story: ${it}" }
-                    GroupPlayPolicy.parseQuickPoll(parsedBody)?.let { return@run "Quick poll: ${it}" }
-                    GroupPlayPolicy.parseMirrorEcho(parsedBody)?.let { return@run "Mirror: ${it}" }
-                    GroupPlayPolicy.parseSyncClap(parsedBody)?.let { return@run "Sync clap x${it}" }
-                    GroupPlayPolicy.parseFactOrFiction(parsedBody)?.let { return@run "Fact?: ${it}" }
-                    GroupPlayPolicy.parseImpulseDraw(parsedBody)?.let { return@run "Impulse: ${it}" }
-                    GroupPlayPolicy.parseWordScramble(parsedBody)?.let { return@run "Scramble: ${it}" }
-                    GroupPlayPolicy.parseReactionDuel(parsedBody)?.let { return@run "React duel: ${it}" }
-                    GroupPlayPolicy.parseCodeBreaker(parsedBody)?.let { return@run "Code breaker" }
-                    GroupPlayPolicy.parseSillyLaw(parsedBody)?.let { return@run "Law: ${it}" }
-                    GroupPlayPolicy.parseEmojiMath(parsedBody)?.let { return@run "Emoji math: ${it}" }
-                    GroupPlayPolicy.parsePinTheMood(parsedBody)?.let { return@run "Mood pin: ${it}" }
-                    GroupPlayPolicy.parseRevokeRush(parsedBody)?.let { return@run "Revoke rush ${it}" }
-                    GroupPlayPolicy.parseSecretSignal(parsedBody)?.let { return@run "Signal: ${it}" }
-                    GroupPlayPolicy.parseMoodMeter(parsedBody)?.let { return@run "Mood meter: ${it}" }
-                    GroupPlayPolicy.parseFocusSprint(parsedBody)?.let { return@run "Focus sprint ${it}" }
-                    GroupPlayPolicy.parseGratitudeRound(parsedBody)?.let { return@run "Gratitude: ${it}" }
-                    GroupPlayPolicy.parseIdeaRelay(parsedBody)?.let { return@run "Idea relay: ${it}" }
-                    GroupPlayPolicy.parseTempoTap(parsedBody)?.let { return@run "Tempo tap ${it}" }
-                    GroupPlayPolicy.parseTranslateRelay(parsedBody)?.let { return@run "Translate: ${it}" }
-                    GroupPlayPolicy.parseInviteRace(parsedBody)?.let { return@run "Invite race: ${it}" }
-                    GroupPlayPolicy.parseMentionMayhem(parsedBody)?.let { return@run "Mention mayhem: ${it}" }
-                    GroupPlayPolicy.parseLinkHunt(parsedBody)?.let { return@run "Link hunt: ${it}" }
-                    GroupPlayPolicy.parseNudgeDash(parsedBody)?.let { return@run "Nudge dash: ${it}" }
-                    GroupPlayPolicy.parseCodeCheck(parsedBody)?.let { return@run "Code check: ${it}" }
-                    GroupPlayPolicy.parseTrustSprint(parsedBody)?.let { return@run "Trust sprint: ${it}" }
-                    GroupPlayPolicy.parseQrQuest(parsedBody)?.let { return@run "QR quest: ${it}" }
-                    GroupPlayPolicy.parseContactSwap(parsedBody)?.let { return@run "Contact swap: ${it}" }
-                    GroupPlayPolicy.parseScanSprint(parsedBody)?.let { return@run "Scan sprint: ${it}" }
-                    GroupPlayPolicy.parseSpoilerRace(parsedBody)?.let { return@run "Spoiler race: ${it}" }
-                    GroupPlayPolicy.parseBlurBattle(parsedBody)?.let { return@run "Blur battle: ${it}" }
-                    GroupPlayPolicy.parseDownloadDash(parsedBody)?.let { return@run "Download dash: ${it}" }
-                    GroupPlayPolicy.parsePinDrop(parsedBody)?.let { return@run "Pin drop: ${it}" }
-                    GroupPlayPolicy.parseFileRelay(parsedBody)?.let { return@run "File relay: ${it}" }
-                    GroupPlayPolicy.parseMapDash(parsedBody)?.let { return@run "Map dash: ${it}" }
-                    GroupPlayPolicy.parseVaultLock(parsedBody)?.let { return@run "Vault lock: ${it}" }
-                    GroupPlayPolicy.parseWatermarkHunt(parsedBody)?.let { return@run "Watermark hunt: ${it}" }
-                    GroupPlayPolicy.parseSecureSprint(parsedBody)?.let { return@run "Secure sprint: ${it}" }
-                    GroupPlayPolicy.parsePhotoRace(parsedBody)?.let { return@run "Photo race: ${it}" }
-                    GroupPlayPolicy.parseClipDash(parsedBody)?.let { return@run "Clip dash: ${it}" }
-                    GroupPlayPolicy.parseFrameHunt(parsedBody)?.let { return@run "Frame hunt: ${it}" }
-                    GroupPlayPolicy.parseSummaryCircle(parsedBody)?.let { return@run "Summary circle: ${it}" }
-                    GroupPlayPolicy.parseRewriteRelay(parsedBody)?.let { return@run "Rewrite relay: ${it}" }
-                    GroupPlayPolicy.parsePromptSprint(parsedBody)?.let { return@run "Prompt sprint: ${it}"
-                    }
-                    GroupPlayPolicy.parseSuggestCircle(parsedBody)?.let { return@run "Suggest circle: " + it }
-                    GroupPlayPolicy.parseVoiceRace(parsedBody)?.let { return@run "Voice race: " + it }
-                    GroupPlayPolicy.parseReplySprint(parsedBody)?.let { return@run "Reply sprint: " + it
-                    }
-                    GroupPlayPolicy.parsePixelQuest(parsedBody)?.let { return@run "Pixel quest: " + it }
-                    GroupPlayPolicy.parseAssistCircle(parsedBody)?.let { return@run "Assist circle: " + it }
-                    GroupPlayPolicy.parseDecisionDash(parsedBody)?.let { return@run "Decision dash: " + it
-                    }
-                    GroupPlayPolicy.parseDocHunt(parsedBody)?.let { return@run "Doc hunt: " + it }
-                    GroupPlayPolicy.parseMeaningRace(parsedBody)?.let { return@run "Meaning race: " + it }
-                    GroupPlayPolicy.parseInsightSprint(parsedBody)?.let { return@run "Insight sprint: " + it }
-                    GroupPlayPolicy.parseGifRelay(parsedBody)?.let { return@run "Gif relay: " + it }
-                    GroupPlayPolicy.parseMarkHunt(parsedBody)?.let { return@run "Mark hunt: " + it }
-                    GroupPlayPolicy.parseLeakSprint(parsedBody)?.let { return@run "Leak sprint: " + it }
-                    GroupPlayPolicy.parseVoiceRing(parsedBody)?.let { return@run "Voice ring: " + it }
-                    GroupPlayPolicy.parseVideoStage(parsedBody)?.let { return@run "Video stage: " + it }
-                    GroupPlayPolicy.parseRingDash(parsedBody)?.let { return@run "Ring dash: " + it }
-                    GroupPlayPolicy.parseWallPick(parsedBody)?.let { return@run "Wall pick: " + it }
-                    GroupPlayPolicy.parseFontRace(parsedBody)?.let { return@run "Font race: " + it }
-                    GroupPlayPolicy.parseThemeSprint(parsedBody)?.let { return@run "Theme sprint: " + it }
-                    GroupPlayPolicy.parseUnreadRush(parsedBody)?.let { return@run "Unread rush: " + it }
-                    GroupPlayPolicy.parseRingChoir(parsedBody)?.let { return@run "Ring choir: " + it }
-                    GroupPlayPolicy.parseAlertSprint(parsedBody)?.let { return@run "Alert sprint: " + it }
-                    GroupPlayPolicy.parseSoundWave(parsedBody)?.let { return@run "Sound wave: " + it }
-                    GroupPlayPolicy.parsePreviewMask(parsedBody)?.let { return@run "Preview mask: " + it }
-                    GroupPlayPolicy.parseBeepDash(parsedBody)?.let { return@run "Beep dash: " + it }
-                    GroupPlayPolicy.parsePushRace(parsedBody)?.let { return@run "Push race: " + it }
-                    GroupPlayPolicy.parseRemindCircle(parsedBody)?.let { return@run "Remind circle: " + it }
-                    GroupPlayPolicy.parseWakeSprint(parsedBody)?.let { return@run "Wake sprint: " + it }
-                    GroupPlayPolicy.parseQuietHour(parsedBody)?.let { return@run "Quiet hour: " + it }
-                    GroupPlayPolicy.parseOfflineHint(parsedBody)?.let { return@run "Offline hint: " + it }
-                    GroupPlayPolicy.parseFallbackDash(parsedBody)?.let { return@run "Fallback dash: " + it }
-                    GroupPlayPolicy.parseClickBeat(parsedBody)?.let { return@run "Click beat: " + it }
-                    GroupPlayPolicy.parseBuzzRelay(parsedBody)?.let { return@run "Buzz relay: " + it }
-                    GroupPlayPolicy.parseFeelSprint(parsedBody)?.let { return@run "Feel sprint: " + it }
-                    GroupPlayPolicy.parseSlideRace(parsedBody)?.let { return@run "Slide race: " + it }
-                    GroupPlayPolicy.parseFadeCircle(parsedBody)?.let { return@run "Fade circle: " + it }
-                    GroupPlayPolicy.parseSpringDash(parsedBody)?.let { return@run "Spring dash: " + it }
-                    GroupPlayPolicy.parseSnapGuard(parsedBody)?.let { return@run "Snap guard: " + it }
-                    GroupPlayPolicy.parseRecentsHide(parsedBody)?.let { return@run "Recents hide: " + it }
-                    GroupPlayPolicy.parseShieldSprint(parsedBody)?.let { return@run "Shield sprint: " + it }
-                    GroupPlayPolicy.parseCopyLock(parsedBody)?.let { return@run "Copy lock: " + it }
-                    GroupPlayPolicy.parseExportSeal(parsedBody)?.let { return@run "Export seal: " + it }
-                    GroupPlayPolicy.parseLeakWall(parsedBody)?.let { return@run "Leak wall: " + it }
-                    GroupPlayPolicy.parseForwardSeal(parsedBody)?.let { return@run "Forward seal: " + it }
-                    GroupPlayPolicy.parseChatExportLock(parsedBody)?.let { return@run "Chat export lock: " + it }
-                    GroupPlayPolicy.parseVaultFence(parsedBody)?.let { return@run "Vault fence: " + it }
-                    GroupPlayPolicy.parseSealSprint(parsedBody)?.let { return@run "Seal sprint: " + it }
-                    GroupPlayPolicy.parsePqxdhDash(parsedBody)?.let { return@run "PQXDH dash: " + it }
-                    GroupPlayPolicy.parseCertRelay(parsedBody)?.let { return@run "Cert relay: " + it }
-                    GroupPlayPolicy.parseMarkSprint(parsedBody)?.let { return@run "Mark sprint: " + it }
-                    GroupPlayPolicy.parseFadeTimer(parsedBody)?.let { return@run "Fade timer: " + it }
-                    GroupPlayPolicy.parseStampRelay(parsedBody)?.let { return@run "Stamp relay: " + it }
-                    GroupPlayPolicy.parseLinkLock(parsedBody)?.let { return@run "Link lock: " + it }
-                    GroupPlayPolicy.parsePreviewMute(parsedBody)?.let { return@run "Preview mute: " + it }
-                    GroupPlayPolicy.parseUrlFence(parsedBody)?.let { return@run "URL fence: " + it }
-                    GroupPlayPolicy.parseNotifMask(parsedBody)?.let { return@run "Notif mask: " + it }
-                    GroupPlayPolicy.parseListBlur(parsedBody)?.let { return@run "List blur: " + it }
-                    GroupPlayPolicy.parseTraySeal(parsedBody)?.let { return@run "Tray seal: " + it }
-                    null
-                }
+                val playLabel = MessagePlayLabel.of(displayBody)
                 if (playLabel != null) {
                     Text(
                         text = playLabel,
@@ -491,14 +321,19 @@ internal fun TextBubble(
                 }
             }
 
-            LinkPreviewSlot(
-                messageContent = displayBody,
-                isOwnMessage = isOwnMessage,
-                secretChat = !secretChatId.isNullOrBlank(),
-                modifier = Modifier
-                    .padding(top = MaodouDesign.Spacing.xs)
-                    .widthIn(max = bubbleMaxWidth)
-            )
+            // 没有 URL 的消息不必为 LinkPreviewSlot 付一个冷组合 scope（它函数体第一段就是
+            // `url == null` 早退）。这里只做「一定没有候选 URL」的快速判定；真正的解析仍在
+            // 槽内按用户偏好 / 密聊开关重算，行为不变。
+            if (remember(displayBody) { hasLinkPreviewCandidate(displayBody) }) {
+                LinkPreviewSlot(
+                    messageContent = displayBody,
+                    isOwnMessage = isOwnMessage,
+                    secretChat = !secretChatId.isNullOrBlank(),
+                    modifier = Modifier
+                        .padding(top = MaodouDesign.Spacing.xs)
+                        .widthIn(max = bubbleMaxWidth)
+                )
+            }
 
             if (isTranslating || !translationText.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
@@ -523,52 +358,12 @@ internal fun TextBubble(
             }
 
             if (!safetyWarning.isNullOrBlank()) {
-                val dismissInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                val dismissPressed by dismissInteractionSource.collectIsPressedAsState()
-                val dismissScale by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (dismissPressed) 0.9f else 1f,
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 480f),
-                    label = "safetyDismissScale"
+                BubbleSafetyBanner(
+                    safetyWarning = safetyWarning,
+                    isOwnMessage = isOwnMessage,
+                    onDismissSafety = onDismissSafety,
+                    maxWidth = bubbleMaxWidth,
                 )
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .widthIn(max = bubbleMaxWidth)
-                        .clip(RoundedCornerShape(MaodouDesign.Radius.bubbleCard))
-                        .background(Error.copy(alpha = if (isOwnMessage) 0.18f else 0.10f))
-                        .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
-                    )
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        Text(
-                            text = safetyWarning,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
-                        )
-                        if (onDismissSafety != null) {
-                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
-                            Text(
-                                text = stringResource(R.string.chat_safety_dismiss),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .graphicsLayer { scaleX = dismissScale; scaleY = dismissScale }
-                                    .clickable(
-                                        interactionSource = dismissInteractionSource,
-                                        indication = androidx.compose.material3.ripple(),
-                                        onClick = onDismissSafety
-                                    )
-                            )
-                        }
-                    }
-                }
             }
 
             // @ 提示（"@我"）
@@ -627,7 +422,8 @@ internal fun TextBubble(
                         color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
                     )
                 }
-                DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
+                // 条件调用：普通消息不该为倒计时的冷组合 scope 买单（§12）。
+                if (hasDisappearCountdown(message.expiresAt)) DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
                 if (message.editedAt != null) {
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                     Text(
@@ -662,11 +458,16 @@ internal fun TextBubble(
                 )
             }
         }
-        ReactionSummaryRow(
-            message = message,
-            currentUserId = currentUserId,
-            isOwnMessage = isOwnMessage,
-            onReactionClick = onReactionClick
-        )
+        // 条件调用：没有表情回应时不组合（每次调用都是一个冷组合 scope，§12）。
+        if (message.reactions.isNotEmpty()) ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)
     }
 }
+
+/**
+ * 正文里是否可能存在链接预览。
+ *
+ * 与 [LinkPreviewSlot] 函数体里的 `url == null` 早退同一口径（同一份 [LinkPreviewPolicy.firstHttpUrl]），
+ * 用来把整个槽的调用变成条件调用——没有 URL 的消息不必为它付一个冷组合 scope。
+ */
+internal fun hasLinkPreviewCandidate(body: String): Boolean =
+    LinkPreviewPolicy.firstHttpUrl(body) != null

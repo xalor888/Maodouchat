@@ -45,6 +45,15 @@ object LinkPreviewRepository {
 
     fun cached(url: String): Preview? = cache[url]
 
+    /**
+     * 仅测试用：预置一条已解析好的预览，避免单测里真的发网络请求。
+     * 走与 [fetch] 相同的 `sanitizeUrl` 归一化，保证键一致。
+     */
+    internal fun seedForTest(url: String, preview: Preview) {
+        val safe = LinkPreviewPolicy.sanitizeUrl(url) ?: return
+        cache[safe] = preview
+    }
+
     fun clear() {
         generation.incrementAndGet()
         cache.clear()

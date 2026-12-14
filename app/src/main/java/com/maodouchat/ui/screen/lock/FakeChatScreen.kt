@@ -204,21 +204,6 @@ private fun FakeChatTopBar(onUnlockRequest: () -> Unit, modifier: Modifier = Mod
     }
 }
 
-private data class FakeMessage(val text: String, val isMine: Boolean, val time: String)
-
-// 9.282：示例对话去客服腔——改为真实朋友间的日常对话，降低「一眼假」感
-private val fakeMessages = listOf(
-    FakeMessage("晚上打球不？老地方", false, "18:02"),
-    FakeMessage("几点", true, "18:05"),
-    FakeMessage("七点半，老周说他也能来", false, "18:05"),
-    FakeMessage("行，那我下班直接过去", true, "18:06"),
-    FakeMessage("带瓶水就行，场地我订好了", false, "18:07"),
-    FakeMessage("对了上次那个视频你存了吗", true, "18:09"),
-    FakeMessage("存了，回去发你", false, "18:10"),
-    FakeMessage("ok", true, "18:10"),
-    FakeMessage("晚上见", false, "18:11"),
-)
-
 @Composable
 private fun ColumnScope.FakeMessageList() {
     val listState = rememberLazyListState()
@@ -232,7 +217,11 @@ private fun ColumnScope.FakeMessageList() {
         contentPadding = PaddingValues(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)
     ) {
-        items(fakeMessages, key = { it.hashCode() }) { message ->
+        items(
+            fakeMessages,
+            key = ::fakeMessageKey,
+            contentType = ::fakeMessageContentType,
+        ) { message ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = if (message.isMine) Arrangement.End else Arrangement.Start

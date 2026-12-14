@@ -66,6 +66,7 @@ import com.maodouchat.ui.screen.chatlist.MainQuickTarget
 import com.maodouchat.ui.screen.chatlist.TabQuickMenuOverlay
 import com.maodouchat.ui.theme.LocalBackdropLayerScope
 import com.maodouchat.ui.theme.LocalLiquidGlassBackdrop
+import com.maodouchat.ui.theme.ProvideSampledBackdropScope
 import com.maodouchat.ui.theme.LocalLiquidGlassEnabled
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MotionTokens
@@ -250,22 +251,26 @@ internal fun MainContainer(navController: NavHostController) {
                         .nestedScroll(dockNestedScrollConnection)
                         .layerBackdrop(liquidBackdrop)
                 ) {
-                    MainTabPager(
-                        pagerState = pagerState,
-                        saveableStateHolder = saveableStateHolder,
-                        navController = navController,
-                        selectedTab = selectedTab,
-                        onSelectedTabChange = { selectedTab = it },
-                        onChatClick = onChatClick,
-                        scrollToTopTriggers = scrollToTopTriggers,
-                        onNavigateToTab = { selectOrScrollTop(it) },
-                        onSelectionModeChange = { chatSelectionMode = it },
-                        onPendingBadgeCountChange = { contactsBadgeCount = it },
-                        openMissedCallsRequest = openMissedCallsRequest,
-                        userScrollEnabled = selectedTab < MainTab.SETTINGS && !chatSelectionMode,
-                        dockFadeAlpha = if (collapsibleDock && !reserveDockSpace) dockProgress else 0f,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    // 登记 liquidBackdrop 为祖先采样层：页内（如设置页 GlassScaffold）再建
+                    // 子采样层时，子层才知道不能再回头采样这一层。
+                    ProvideSampledBackdropScope(liquidBackdrop) {
+                        MainTabPager(
+                            pagerState = pagerState,
+                            saveableStateHolder = saveableStateHolder,
+                            navController = navController,
+                            selectedTab = selectedTab,
+                            onSelectedTabChange = { selectedTab = it },
+                            onChatClick = onChatClick,
+                            scrollToTopTriggers = scrollToTopTriggers,
+                            onNavigateToTab = { selectOrScrollTop(it) },
+                            onSelectionModeChange = { chatSelectionMode = it },
+                            onPendingBadgeCountChange = { contactsBadgeCount = it },
+                            openMissedCallsRequest = openMissedCallsRequest,
+                            userScrollEnabled = selectedTab < MainTab.SETTINGS && !chatSelectionMode,
+                            dockFadeAlpha = if (collapsibleDock && !reserveDockSpace) dockProgress else 0f,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
 
                 TabQuickMenuOverlay(
@@ -318,6 +323,7 @@ internal fun MainContainer(navController: NavHostController) {
                 onTabSelected = { selectOrScrollTop(it) },
                 contactsBadgeCount = contactsBadgeCount,
                 listPane = {
+                    ProvideSampledBackdropScope(liquidBackdrop) {
                     MainTabPager(
                         pagerState = pagerState,
                         saveableStateHolder = saveableStateHolder,
@@ -338,6 +344,7 @@ internal fun MainContainer(navController: NavHostController) {
                             .fillMaxSize()
                             .layerBackdrop(liquidBackdrop),
                     )
+                    }
                 },
                 detailPane = {
                     TwoPaneDetailHost(

@@ -6,6 +6,7 @@ import com.maodouchat.server.db.GroupPollVotes
 import com.maodouchat.server.db.GroupPolls
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -80,14 +81,16 @@ class PollSnapshotMyVotesTest {
             }
         }
 
-        val mine = PollRepository.listChatPollSnapshots("g1", 30, viewerId = "u1").single()
-        assertEquals("u2", mine.creatorId)
-        assertEquals(listOf(0, 2), mine.myVotes)
-        assertEquals(listOf(1, 1, 1), mine.counts)
-        assertEquals(2, mine.totalVoters)
+        runBlocking {
+            val mine = PollRepository.listChatPollSnapshots("g1", 30, viewerId = "u1").single()
+            assertEquals("u2", mine.creatorId)
+            assertEquals(listOf(0, 2), mine.myVotes)
+            assertEquals(listOf(1, 1, 1), mine.counts)
+            assertEquals(2, mine.totalVoters)
 
-        val anonymousViewer = PollRepository.listChatPollSnapshots("g1", 30, viewerId = null).single()
-        assertTrue(anonymousViewer.myVotes.isEmpty())
-        assertEquals("u2", anonymousViewer.creatorId)
+            val anonymousViewer = PollRepository.listChatPollSnapshots("g1", 30, viewerId = null).single()
+            assertTrue(anonymousViewer.myVotes.isEmpty())
+            assertEquals("u2", anonymousViewer.creatorId)
+        }
     }
 }

@@ -10,6 +10,7 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.junit.jupiter.api.AfterEach
+import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -79,7 +80,7 @@ class GroupCheckinRepositoryTest {
             }
         }
 
-        val mine = GroupCheckinRepository.myCheckin("g1", "u1")!!
+        val mine = runBlocking { GroupCheckinRepository.myCheckin("g1", "u1") }!!
         assertFalse(mine.alreadyCheckedIn)
         assertEquals(0, mine.todayRank)
         assertEquals(1, mine.todayCount)

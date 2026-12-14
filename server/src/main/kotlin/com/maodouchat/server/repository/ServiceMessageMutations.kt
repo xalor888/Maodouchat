@@ -9,6 +9,7 @@ import com.maodouchat.server.db.PinnedMessages
 import com.maodouchat.server.db.ServiceMessageReactions
 import com.maodouchat.server.db.ServiceMessages
 import com.maodouchat.server.db.StarMessages
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.MessageReactionResponse
 import com.maodouchat.server.model.MessageResponse
@@ -20,22 +21,21 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun ServiceMessageRepository.editOwn(messageId: String, botUserId: String, newContent: String, editedAt: Long): MessageResponse? =
-    transaction {
+suspend fun ServiceMessageRepository.editOwn(messageId: String, botUserId: String, newContent: String, editedAt: Long): MessageResponse? =
+    serverTransaction {
         if (!BotRepository.isBotDeliverableInTx(botUserId, System.currentTimeMillis())) {
-            return@transaction null
+            return@serverTransaction null
         }
         val message = ServiceMessages.selectAll().where {
             (ServiceMessages.id eq messageId) and ServiceMessages.deletedAt.isNull()
-        }.forUpdate().firstOrNull() ?: return@transaction null
-        if (message[ServiceMessages.senderId] != botUserId) return@transaction null
+        }.forUpdate().firstOrNull() ?: return@serverTransaction null
+        if (message[ServiceMessages.senderId] != botUserId) return@serverTransaction null
         val chatId = message[ServiceMessages.chatId]
         ChatParticipants.selectAll().where {
             (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq botUserId)
-        }.forUpdate().firstOrNull() ?: return@transaction null
+        }.forUpdate().firstOrNull() ?: return@serverTransaction null
         val clean = stripInlineMetaPreservingTrailing(newContent).take(MAX_CONTENT_LENGTH)
         ServiceMessages.update({ ServiceMessages.id eq messageId }) {
             it[content] = clean
@@ -45,18 +45,18 @@ fun ServiceMessageRepository.editOwn(messageId: String, botUserId: String, newCo
     }
 
 
-fun ServiceMessageRepository.deleteOwn(messageId: String, botUserId: String): MessageResponse? = transaction {
+suspend fun ServiceMessageRepository.deleteOwn(messageId: String, botUserId: String): MessageResponse? = serverTransaction {
     if (!BotRepository.isBotDeliverableInTx(botUserId, System.currentTimeMillis())) {
-        return@transaction null
+        return@serverTransaction null
     }
     val message = ServiceMessages.selectAll().where {
         (ServiceMessages.id eq messageId) and ServiceMessages.deletedAt.isNull()
-    }.forUpdate().firstOrNull() ?: return@transaction null
-    if (message[ServiceMessages.senderId] != botUserId) return@transaction null
+    }.forUpdate().firstOrNull() ?: return@serverTransaction null
+    if (message[ServiceMessages.senderId] != botUserId) return@serverTransaction null
     val chatId = message[ServiceMessages.chatId]
     ChatParticipants.selectAll().where {
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq botUserId)
-    }.forUpdate().firstOrNull() ?: return@transaction null
+    }.forUpdate().firstOrNull() ?: return@serverTransaction null
     ServiceMessages.update({ ServiceMessages.id eq messageId }) {
         it[deletedAt] = System.currentTimeMillis()
         it[content] = ""
@@ -74,19 +74,19 @@ fun ServiceMessageRepository.deleteOwn(messageId: String, botUserId: String): Me
 }
 
 
-fun ServiceMessageRepository.setReaction(messageId: String, botUserId: String, emoji: String): List<MessageReactionResponse>? = try {
-    transaction {
+suspend fun ServiceMessageRepository.setReaction(messageId: String, botUserId: String, emoji: String): List<MessageReactionResponse>? = try {
+    serverTransaction {
         if (!BotRepository.isBotDeliverableInTx(botUserId, System.currentTimeMillis())) {
-            return@transaction null
+            return@serverTransaction null
         }
         val message = MessagingV2Messages.selectAll().where {
             (MessagingV2Messages.id eq messageId) and
                 (MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE)
-        }.firstOrNull() ?: return@transaction null
+        }.firstOrNull() ?: return@serverTransaction null
         val chatId = message[MessagingV2Messages.conversationId]
         ChatParticipants.selectAll().where {
             (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq botUserId)
-        }.forUpdate().firstOrNull() ?: return@transaction null
+        }.forUpdate().firstOrNull() ?: return@serverTransaction null
         val existing = ServiceMessageReactions.selectAll().where {
             (ServiceMessageReactions.messageId eq messageId) and
                 (ServiceMessageReactions.botUserId eq botUserId)
@@ -112,5 +112,5 @@ fun ServiceMessageRepository.setReaction(messageId: String, botUserId: String, e
     }
 } catch (error: Exception) {
     if (!isUniqueViolation(error)) throw error
-    transaction { reactionsInTx(messageId) }
+    serverTransaction { reactionsInTx(messageId) }
 }

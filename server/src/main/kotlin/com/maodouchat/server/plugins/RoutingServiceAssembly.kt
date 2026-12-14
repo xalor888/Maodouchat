@@ -3,6 +3,7 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.ConversationCommandService
+import com.maodouchat.server.service.ConversationQueryService
 import com.maodouchat.server.service.ConversationCreationService
 import com.maodouchat.server.service.GroupInvitationService
 import com.maodouchat.server.service.GroupMembershipService
@@ -38,6 +39,7 @@ internal class RoutingServiceAssembly(
     val conversationCommandService: ConversationCommandService,
     val conversationParticipantRepo: ConversationParticipantRepository,
     val conversationQueryRepo: ConversationQueryRepository,
+    val conversationQueryService: ConversationQueryService,
     val groupAuditRepo: GroupAuditRepository,
     val groupMediaReferenceRepo: GroupMediaReferenceRepository,
     val mediaReferenceService: MediaReferenceService,
@@ -85,6 +87,7 @@ internal fun buildRoutingServiceAssembly(
     )
     val conversationParticipantRepo = ConversationParticipantRepository()
     val conversationQueryRepo = ConversationQueryRepository()
+    val conversationQueryService = ConversationQueryService(conversationQueryRepo)
     val groupAuditRepo = GroupAuditRepository()
     val groupMediaReferenceRepo = GroupMediaReferenceRepository()
     val mediaReferenceService = MediaReferenceService(encryptedAttachmentRepo, groupMediaReferenceRepo)
@@ -123,6 +126,7 @@ internal fun buildRoutingServiceAssembly(
         conversationCommandService = conversationCommandService,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
+        conversationQueryService = conversationQueryService,
         groupAuditRepo = groupAuditRepo,
         groupMediaReferenceRepo = groupMediaReferenceRepo,
         mediaReferenceService = mediaReferenceService,

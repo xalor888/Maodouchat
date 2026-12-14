@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +45,11 @@ import com.maodouchat.domain.calls.CallAudioRoute
 import com.maodouchat.domain.calls.CallState
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.ui.theme.MaodouDesign
+
+/** 通话页按钮探针：几何测试用（`CallScreenGeometryTest`）。 */
+internal const val CallControlMuteTestTag = "callControlMute"
+internal const val CallHangUpTestTag = "callHangUp"
+internal const val CallAcceptTestTag = "callAccept"
 
 /**
  * 通话页底部控制区。
@@ -110,14 +116,15 @@ internal fun CallControls(
 @Composable
 private fun IncomingActions(onAccept: () -> Unit, onHangUp: () -> Unit) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(56.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sectionGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CallFab(
             onClick = onAccept,
             containerColor = Color(0xFF34C759),
-            size = MaodouDesign.Size.lockAvatar,
-            label = stringResource(R.string.call_accept)
+            size = MaodouDesign.Size.callAcceptDeclineButton,
+            label = stringResource(R.string.call_accept),
+            testTag = CallAcceptTestTag
         ) {
             Icon(
                 Icons.Filled.Call,
@@ -129,8 +136,9 @@ private fun IncomingActions(onAccept: () -> Unit, onHangUp: () -> Unit) {
         CallFab(
             onClick = onHangUp,
             containerColor = UnreadRed,
-            size = MaodouDesign.Size.lockAvatar,
-            label = stringResource(R.string.call_hang_up)
+            size = MaodouDesign.Size.callAcceptDeclineButton,
+            label = stringResource(R.string.call_hang_up),
+            testTag = CallHangUpTestTag
         ) {
             Icon(
                 Icons.Filled.CallEnd,
@@ -164,7 +172,8 @@ private fun ConnectedActions(
             CallFab(
                 onClick = { onToggleMute(!isMuted) },
                 containerColor = if (isMuted) Color.White else GlassControl,
-                label = stringResource(if (isMuted) R.string.call_unmute else R.string.call_mute)
+                label = stringResource(if (isMuted) R.string.call_unmute else R.string.call_mute),
+                testTag = CallControlMuteTestTag
             ) {
                 Icon(
                     if (isMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
@@ -264,8 +273,9 @@ private fun ConnectedActions(
         CallFab(
             onClick = onHangUp,
             containerColor = UnreadRed,
-            size = MaodouDesign.Size.lockAvatar,
-            label = stringResource(R.string.call_hang_up)
+            size = MaodouDesign.Size.callEndButton,
+            label = stringResource(R.string.call_hang_up),
+            testTag = CallHangUpTestTag
         ) {
             Icon(
                 Icons.Filled.CallEnd,
@@ -282,8 +292,9 @@ private fun HangUpOnly(onHangUp: () -> Unit) {
     CallFab(
         onClick = onHangUp,
         containerColor = UnreadRed,
-        size = MaodouDesign.Size.lockAvatar,
-        label = stringResource(R.string.call_hang_up)
+        size = MaodouDesign.Size.callEndButton,
+        label = stringResource(R.string.call_hang_up),
+        testTag = CallHangUpTestTag
     ) {
         Icon(
             Icons.Filled.CallEnd,
@@ -308,12 +319,16 @@ private fun CallFab(
     onClick: () -> Unit,
     containerColor: Color,
     label: String,
-    size: androidx.compose.ui.unit.Dp = MaodouDesign.Size.primaryButtonHeight,
+    // 通话中控制键 53.5dp：TG `ui/Components/voip/VoIpSwitchLayout.java:256` 的 ITEM_SIZE 52
+    // 加上帧的 1.5dp（`:57`、`:151`）。改前用 M3 的 primaryButtonHeight 56dp。
+    size: androidx.compose.ui.unit.Dp = MaodouDesign.Size.callControlButton,
+    testTag: String? = null,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = Modifier
             .size(size)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .clip(CircleShape)
             .background(containerColor)
             .clickable(onClick = onClick, role = Role.Button)

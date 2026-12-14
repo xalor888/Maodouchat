@@ -132,6 +132,21 @@ src_sample="$(psql_db "$src_db" -tAc "SELECT ciphertext FROM messages WHERE id='
 dst_sample="$(psql_db "$scratch_db" -tAc "SELECT ciphertext FROM messages WHERE id='m1'" 2>/dev/null || echo missing)"
 [[ "$src_sample" == "$dst_sample" && -n "$src_sample" ]] && ok "messages.m1 内容一致" || bad "messages.m1 内容不一致"
 
+# 逐表内容哈希：行数相同不代表内容相同（恢复出全 NULL/串行错位也照样「行数一致」）。
+# 用 md5(string_agg(整行文本 ORDER BY 整行文本)) 做与行序无关的整表指纹。
+step "逐表内容哈希比对（源库 vs 恢复库）"
+for table in "${TABLES[@]}"; do
+  src_hash="$(psql_db "$src_db" -tAc \
+    "SELECT md5(COALESCE(string_agg(t::text, '|' ORDER BY t::text), '')) FROM $table t")"
+  dst_hash="$(psql_db "$scratch_db" -tAc \
+    "SELECT md5(COALESCE(string_agg(t::text, '|' ORDER BY t::text), '')) FROM $table t" 2>/dev/null || echo missing)"
+  if [[ "$src_hash" == "$dst_hash" && -n "$src_hash" ]]; then
+    ok "$table: 内容哈希一致（${src_hash:0:12}…）"
+  else
+    bad "$table: 内容哈希不一致（源库 ${src_hash:0:12}… / 恢复库 ${dst_hash:0:12}…）"
+  fi
+done
+
 src_fk="$(psql_db "$src_db" -tAc "SELECT count(*) FROM pg_constraint WHERE contype='f' AND conrelid='messages'::regclass")"
 dst_fk="$(psql_db "$scratch_db" -tAc "SELECT count(*) FROM pg_constraint WHERE contype='f' AND conrelid='messages'::regclass" 2>/dev/null || echo missing)"
 [[ "$src_fk" == "$dst_fk" && "$src_fk" != "0" ]] && ok "messages 外键数量一致（${src_fk}）" || bad "外键数量不一致：源库 $src_fk / 恢复库 $dst_fk"

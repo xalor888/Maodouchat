@@ -5,7 +5,7 @@ import com.maodouchat.server.db.Chats
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
 /** 群投票守卫簇：成员名单（WS fanout）与群/成员/禁言校验。 */
 
@@ -13,28 +13,28 @@ import org.jetbrains.exposed.sql.transactions.transaction
  * 群成员名单（用于 WS fanout）。与 [isMemberInTransaction]
  * 一致：仅返回 ChatParticipants 中的真实成员，避免对已退群成员推送。
  */
-fun PollRepository.memberIds(chatId: String): List<String> {
+suspend fun PollRepository.memberIds(chatId: String): List<String> {
     if (chatId.isBlank()) return emptyList()
-    return transaction {
+    return serverTransaction {
         ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }
             .map { it[ChatParticipants.userId] }
     }
 }
 
 /** 校验 chatId 是群聊。 */
-fun PollRepository.isGroupChat(chatId: String): Boolean = transaction {
+suspend fun PollRepository.isGroupChat(chatId: String): Boolean = serverTransaction {
     Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()?.get(Chats.isGroup) == true
 }
 
 /** 校验 userId 是 chatId 的成员。 */
-fun PollRepository.isMember(chatId: String, userId: String): Boolean = transaction {
+suspend fun PollRepository.isMember(chatId: String, userId: String): Boolean = serverTransaction {
     ChatParticipants.selectAll().where {
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq userId)
     }.count() > 0
 }
 
 /** 校验 userId 在 chatId 中是否处于禁言期。 */
-fun PollRepository.isMuted(chatId: String, userId: String, now: Long = System.currentTimeMillis()): Boolean = transaction {
+suspend fun PollRepository.isMuted(chatId: String, userId: String, now: Long = System.currentTimeMillis()): Boolean = serverTransaction {
     val mutedUntil = ChatParticipants.selectAll()
         .where {
             (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq userId)

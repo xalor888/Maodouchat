@@ -16,7 +16,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 开发者门户：综合健康检查。 */
 fun DeveloperAnalyticsRepository.health(botId: String): DeveloperHealthResponse = transaction {
-    val bot = BotRepository.get(botId)
+    val bot = BotRepository.getInTx(botId)
     val webhookHealthy = runCatching {
         bot != null && bot.enabled && !bot.webhookUrl.isNullOrBlank()
     }.getOrDefault(false)
@@ -30,7 +30,7 @@ fun DeveloperAnalyticsRepository.health(botId: String): DeveloperHealthResponse 
         enabled = bot?.enabled ?: false,
         webhookConfigured = !bot?.webhookUrl.isNullOrBlank(),
         webhookUrl = bot?.webhookUrl?.take(80),
-        pendingUpdates = BotRepository.countPendingUpdates(botId),
+        pendingUpdates = BotRepository.countPendingUpdatesInTx(botId),
         totalCommands = commandCount,
     )
 

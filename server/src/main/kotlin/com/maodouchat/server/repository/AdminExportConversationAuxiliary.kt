@@ -13,13 +13,13 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
 /** 按 kind 聚合的持久化传输统计（只统计 MESSAGE 类，绝不导出消息体）。 */
 data class MessageStats(val byKind: List<List<Any?>>, val total: Long)
 
 /** 置顶消息元数据 only — no message bodies / E2EE plaintext。 */
-fun AdminExportRepository.pinnedMessages(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.pinnedMessages(limit: Int): List<List<Any?>> = serverTransaction {
     PinnedMessages.selectAll()
         .andWhere {
             PinnedMessages.chatId notInSubQuery (
@@ -39,7 +39,7 @@ fun AdminExportRepository.pinnedMessages(limit: Int): List<List<Any?>> = transac
 }
 
 /** 邀请元数据 only — no message bodies；token 只给前 12 位。 */
-fun AdminExportRepository.groupInvites(limit: Int): List<List<Any?>> = transaction {
+suspend fun AdminExportRepository.groupInvites(limit: Int): List<List<Any?>> = serverTransaction {
     Chats.selectAll()
         .where { Chats.groupInviteToken.isNotNull() }
         .limit(limit)
@@ -54,8 +54,8 @@ fun AdminExportRepository.groupInvites(limit: Int): List<List<Any?>> = transacti
         }
 }
 
-fun AdminExportRepository.messageStats(): MessageStats {
-    val byKind = transaction {
+suspend fun AdminExportRepository.messageStats(): MessageStats {
+    val byKind = serverTransaction {
         MessagingV2Messages
             .slice(MessagingV2Messages.kind, MessagingV2Messages.kind.count())
             .selectAll()
@@ -70,7 +70,7 @@ fun AdminExportRepository.messageStats(): MessageStats {
                 )
             }
     }
-    val total = transaction {
+    val total = serverTransaction {
         MessagingV2Messages.selectAll().where {
             MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE
         }.count()

@@ -56,7 +56,7 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_copy), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         // 1.73：复制带发送者（引用/记录用，格式「发送者: 内容」）
         TextButton(
@@ -72,7 +72,7 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_copy_with_sender), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         // 1.160：复制带发送者与时间（格式「MM-dd HH:mm 发送者: 内容」）
         TextButton(
@@ -89,7 +89,7 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_copy_with_sender_time), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         // 1.169：分享消息到系统其他应用（密聊与复制同款门控，防外泄）
         if (isMessageCopyable(message.type, isSecretChat = state.isSecretChat == true, copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK))) {
@@ -135,7 +135,7 @@ internal fun ChatDetailMessageCopyActions(
                 }
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_share_message), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         }
         // 0.71：Markdown 消息提供「复制为纯文本」（剥离 **、# 等标记）
@@ -152,7 +152,7 @@ internal fun ChatDetailMessageCopyActions(
                     Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = MessageActionSheetRowModifier
             ) { Text(stringResource(R.string.chat_copy_plain), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         }
         // 1.84：名片消息复制干净文本（不含 [contactUser:...] 标记）
@@ -165,7 +165,7 @@ internal fun ChatDetailMessageCopyActions(
                     Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = MessageActionSheetRowModifier
             ) { Text(stringResource(R.string.chat_copy_contact_card), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         }
         // 0.97：消息分享到系统（ACTION_SEND 文本分享）
@@ -183,7 +183,7 @@ internal fun ChatDetailMessageCopyActions(
                 }
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_share), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         if (!displayedTranslation.isNullOrBlank()) {
             TextButton(
@@ -193,7 +193,7 @@ internal fun ChatDetailMessageCopyActions(
                     Toast.makeText(context, chatTranslationCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = MessageActionSheetRowModifier
             ) { Text(stringResource(R.string.chat_copy_translation), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         }
     }
@@ -205,7 +205,7 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatTranscriptCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_copy_transcript), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     // 1.299：复制消息 ID（反查排障；ID 本身不涉密，密聊也可用）
@@ -216,6 +216,6 @@ internal fun ChatDetailMessageCopyActions(
             Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
             onMessageToActions(null)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = MessageActionSheetRowModifier
     ) { Text(stringResource(R.string.chat_copy_message_id), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
 }

@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -118,17 +119,30 @@ internal fun ChatListUnreadBadge(
     }
 }
 
+/**
+ * 会话行的时间戳文本。
+ *
+ * 名字里的 `remember` 以前名不副实：它每次重组都新建 2~4 个 `Calendar` 和 1 个
+ * `SimpleDateFormat`（后者内部还要建 `DecimalFormat`/`DigitList`），而滚动时每个可见行
+ * 都会重组。现在按「时间戳 + 语言 + 昨天标签」缓存；只要这三者不变就复用上一次的字符串。
+ *
+ * 缓存键不含「当前时间」，所以跨零点不会自己刷新——这与改前行为一致（改前也是每次重组
+ * 用 `System.currentTimeMillis()` 现算，滚动中同样不会触发整表重算），但行内不会因为
+ * 无关重组反复做日历/格式化分配。
+ */
 @Composable
 internal fun rememberFormattedChatTime(timestampMs: Long): String {
     if (timestampMs <= 0L) return ""
     val locale = java.util.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
     val yesterdayLabel = stringResource(R.string.chat_yesterday)
-    return formatChatListTime(
-        ts = timestampMs,
-        nowMs = System.currentTimeMillis(),
-        locale = locale,
-        yesterdayLabel = yesterdayLabel
-    )
+    return remember(timestampMs, locale, yesterdayLabel) {
+        formatChatListTime(
+            ts = timestampMs,
+            nowMs = System.currentTimeMillis(),
+            locale = locale,
+            yesterdayLabel = yesterdayLabel
+        )
+    }
 }
 
 /**
