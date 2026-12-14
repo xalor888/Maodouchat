@@ -1,5 +1,7 @@
 package com.maodouchat.domain.groups
 
+// 证据用改动：验证 CI 的 Server 路径门控在仅改 domain/groups 的 PR 上跳过 Server。不合并。
+
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.ChatDto
