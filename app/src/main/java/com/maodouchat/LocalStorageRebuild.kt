@@ -41,6 +41,7 @@ internal fun MaodouchatApp.rebuildLocalStorageLifecycle() {
             _secureSessionManager = null
             _imageOcrAutoIndexer = null
             _secretConversationController = null
+            sendFacadeCache.clear()
             repositoryCache.clear()
         },
         openDatabase = {

@@ -172,25 +172,25 @@ class MaodouchatApp : Application() {
             }
         }
 
-    val conversationCommandFacade: com.maodouchat.domain.messaging.DefaultConversationCommandFacade
-        get() = com.maodouchat.domain.messaging.DefaultConversationCommandFacade(
-            gateway = com.maodouchat.messaging.v2.MessagingV2MessageGateway(
-                database = database,
-                messageStore = com.maodouchat.data.repository.LocalMessageStore(database.messageDao(), database),
-                outbox = messagingV2Outbox,
-            ),
-            resolveChat = { chatId -> database.chatDao().getChatById(chatId)?.toDomain() },
-            getMessage = { messageId -> database.messageDao().getMessageById(messageId)?.toDomain() },
-            ownerUserId = { TokenManager.getInstance(this).getUserId().orEmpty() },
+    // 发送门面只保留一个 App 作用域实例：主聊天、Agent、快捷回复共用同一份
+    // 持久化幂等台账；删库重建时由 sendFacadeCache.clear() 丢弃旧库引用。
+    internal val sendFacadeCache by lazy {
+        com.maodouchat.AppSendFacadeCache(
+            app = this,
+            databaseProvider = { database },
+            outboxProvider = { messagingV2Outbox },
+            secretConversationController = { secretConversationController },
+            currentUserId = { TokenManager.getInstance(this).getUserId().orEmpty() },
         )
+    }
+
+    val conversationCommandFacade: com.maodouchat.domain.messaging.DefaultConversationCommandFacade
+        get() =
+            sendFacadeCache.conversationCommandFacade
 
     val quickReplyUseCase: com.maodouchat.domain.messaging.QuickReplyUseCase
-        get() = com.maodouchat.quickreply.DefaultQuickReplyUseCase(
-            context = this,
-            commandFacade = conversationCommandFacade,
-            secretConversationController = secretConversationController,
-            tokenManager = TokenManager.getInstance(this),
-        )
+        get() =
+            sendFacadeCache.quickReplyUseCase
 
     val conversationReadReceiptCoordinator: com.maodouchat.conversation.ConversationReadReceiptCoordinator
         get() = com.maodouchat.conversation.DefaultConversationReadReceiptCoordinator(

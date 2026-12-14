@@ -31,6 +31,8 @@ object ChatDetailAccess {
 
     val messagingOutbox get() = MaodouchatApp.instance.messagingV2Outbox
 
+    internal fun conversationCommandFacade() = MaodouchatApp.instance.conversationCommandFacade
+
     internal val messagingMutationEvents get() = MaodouchatApp.instance.messagingV2MutationEvents
 
     // 会话本地状态协调器的装配入口：工厂要 app 本体，ui 侧不再自己做转型。
