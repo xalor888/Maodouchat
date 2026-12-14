@@ -382,8 +382,9 @@ private fun substringBeforeOracle(s: String, delim: Char): String {
 // Hand-written reimplementation of
 // AttachmentTransferStatusPolicy.transferStatusFromState /
 // transferStateFromStatus / AttachmentTransferStateMachine.
-// canTransition: the 7x7 state machine (FAILED retries via
-// PREPARING, COMMITTED/CANCELLED terminal). The maps are
+// canTransition: the 7x7 state machine (FAILED may retry via PREPARING,
+// promote an uploaded file to FINALIZING, or be cancelled; PAUSED may
+// finalize after a completed upload; COMMITTED/CANCELLED terminal). The maps are
 // hand-written here, never the production calls.
 private fun transferStatusFromStateOracle(state: String): TransferStatus =
     when (state) {
@@ -413,11 +414,13 @@ private fun canTransitionOracle(from: TransferStatus, to: TransferStatus): Boole
             to == TransferStatus.FINALIZING || to == TransferStatus.FAILED ||
             to == TransferStatus.CANCELLED
         TransferStatus.PAUSED -> to == TransferStatus.UPLOADING ||
-            to == TransferStatus.FAILED || to == TransferStatus.CANCELLED
+            to == TransferStatus.FINALIZING || to == TransferStatus.FAILED ||
+            to == TransferStatus.CANCELLED
         TransferStatus.FINALIZING -> to == TransferStatus.COMMITTED ||
             to == TransferStatus.FAILED
         TransferStatus.COMMITTED -> false
-        TransferStatus.FAILED -> to == TransferStatus.PREPARING
+        TransferStatus.FAILED -> to == TransferStatus.PREPARING ||
+            to == TransferStatus.FINALIZING || to == TransferStatus.CANCELLED
         TransferStatus.CANCELLED -> false
     }
 
@@ -546,15 +549,28 @@ private fun genTransferStatus(rnd: Random): TransferStatus =
                 )
             )
         }
-        // Transitions: FAILED retries via PREPARING only; terminal
-        // states go nowhere; PREPARING cannot jump to FINALIZING.
+        // Transitions: FAILED may retry, promote to finalize, or cancel;
+        // PAUSED may finalize a completed upload; terminal states go nowhere;
+        // PREPARING cannot jump to FINALIZING.
         assertEquals(
             true,
             AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.PREPARING)
         )
         assertEquals(
+            true,
+            AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.FINALIZING)
+        )
+        assertEquals(
+            true,
+            AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.CANCELLED)
+        )
+        assertEquals(
             false,
             AttachmentTransferStateMachine.canTransition(TransferStatus.FAILED, TransferStatus.UPLOADING)
+        )
+        assertEquals(
+            true,
+            AttachmentTransferStateMachine.canTransition(TransferStatus.PAUSED, TransferStatus.FINALIZING)
         )
         assertEquals(
             false,
