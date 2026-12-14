@@ -77,7 +77,7 @@ class ChatListViewModel private constructor(
     /** 清空指定会话的本地明文（保留会话/PIN/草稿/同步游标）。不清游标，避免重拉密文 Duplicate。 */
     fun clearLocalChatHistory(chatId: String) = localCleanupCoordinator.clearLocalChatHistory(chatId)
 
-    private val _uiState = MutableStateFlow(ChatListUiState())
+    private val _uiState = MutableStateFlow(ChatListUiState(currentUserId = ownerSessionGuard.currentUserIdStr))
     val uiState: StateFlow<ChatListUiState> = _uiState.asStateFlow()
 
     private val badgeCoordinator = ChatListBadgeCoordinator(

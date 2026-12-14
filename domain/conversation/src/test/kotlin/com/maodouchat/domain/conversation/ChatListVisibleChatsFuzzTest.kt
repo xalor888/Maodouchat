@@ -69,19 +69,24 @@ internal fun filterVisibleChatsOracle156(
         }
     }
     val matched = if (searchQuery.isBlank()) folderFiltered else folderFiltered.filter { chat ->
-        val name = chat.groupName
-            ?: chat.participants.firstOrNull()?.displayName
-            ?: chat.participants.firstOrNull()?.name
+        val secretChat = chat.isSecret || chat.id in secretChatIds
+        // Fuzz 用例不传 currentUserId（空串），与生产默认参数一致：无用户 id 为空串。
+        val participantsExceptSelf = chat.participants.filterNot { it.id == "" }
+        fun User.matchesName(query: String): Boolean =
+            displayName.contains(query, ignoreCase = true) ||
+                name.contains(query, ignoreCase = true) ||
+                (nickname?.contains(query, ignoreCase = true) == true)
+        val title = chat.groupName?.takeIf { it.isNotBlank() }
+            ?: participantsExceptSelf.firstOrNull()?.displayName
             ?: ""
-        val nameHit = name.contains(searchQuery, ignoreCase = true) ||
-            chat.participants.any { user ->
-                user.displayName.contains(searchQuery, ignoreCase = true) ||
-                    user.name.contains(searchQuery, ignoreCase = true) ||
-                    (user.nickname?.contains(searchQuery, ignoreCase = true) == true) ||
-                    user.email.contains(searchQuery, ignoreCase = true)
-            }
-        if (chat.id in lockedChatIds) return@filter nameHit
-        nameHit ||
+        val nameHit = title.contains(searchQuery, ignoreCase = true) ||
+            participantsExceptSelf.any { it.matchesName(searchQuery) }
+        // 密聊只允许标题/昵称命中；正文、草稿、FTS 与邮箱一律不参与。
+        if (secretChat) return@filter nameHit
+        val publicNameHit = nameHit ||
+            participantsExceptSelf.any { it.email.contains(searchQuery, ignoreCase = true) }
+        if (chat.id in lockedChatIds) return@filter publicNameHit
+        publicNameHit ||
             chat.lastMessage.contains(searchQuery, ignoreCase = true) ||
             drafts[chat.id]?.text?.contains(searchQuery, ignoreCase = true) == true ||
             chat.id in messageMatchedChatIds
