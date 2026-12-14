@@ -89,6 +89,12 @@ Messages 的流事件形状不同（Anthropic 是 `content_block_start` / `conte
 整段请求（`AgentChatStreamPolicy` 只在 `OPENAI_CHAT_COMPLETIONS` 放行带工具流式），
 不带工具的最终文本轮可以流式。这里不假装支持 Anthropic 流式 tool_calls。
 
+P0-20（2026-12-14）补上了这两类 provider 的文本流解析：`LocalAiSseCodec` 现在认
+Anthropic 的 `content_block_delta` / `message_stop` 与 Responses 的
+`response.output_text.delta` / `response.completed`，并支持 `tool_use` /
+`function_call` 事件的增量拼接（单测覆盖）。带工具的轮次仍按上面的策略回落整段，
+本次没有改 `AgentChatStreamPolicy` 或协议编码。
+
 ## 6. 守卫与红绿证据
 
 ### 6.1 先红（第 26 轮实现上跑）

@@ -27,18 +27,167 @@ fun parseSseLine(line: String): SseDeltaParts? {
     if (!trimmed.startsWith("data:")) return null
     val data = trimmed.removePrefix("data:").trim()
     if (data == "[DONE]" || data.isBlank()) return null
-    return runCatching {
-        val obj = JSONObject(data)
+    return runCatching { ssePartsFor(JSONObject(data)) }.getOrNull()
+}
+
+/**
+ * 按事件来源分派：
+ * - Chat Completions：`choices[0].delta`（保持原样）
+ * - Anthropic Messages：`content_block_start/delta` 的 text/thinking/tool_use
+ * - OpenAI Responses：`response.output_text.delta` / `function_call_arguments.*`
+ *
+ * 未知形状仍走旧的嵌套 delta 文本回落，避免既有网关的兼容分支回归。
+ */
+private fun ssePartsFor(obj: JSONObject): SseDeltaParts {
+    if (obj.has("choices")) {
         val choiceDelta = obj.optJSONArray("choices")
             ?.optJSONObject(0)
             ?.optJSONObject("delta")
         val visible = sseDeltaParts(choiceDelta)
-        if (visible.content.isEmpty() && visible.reasoning.isEmpty() && visible.toolCallDeltas.isEmpty()) {
+        return if (visible.content.isEmpty() && visible.reasoning.isEmpty() && visible.toolCallDeltas.isEmpty()) {
             SseDeltaParts(content = sseFallbackText(obj))
         } else {
             visible
         }
-    }.getOrNull()
+    }
+    anthropicSseParts(obj)?.let { return it }
+    responsesSseParts(obj)?.let { return it }
+    return SseDeltaParts(content = sseFallbackText(obj))
+}
+
+private fun anthropicSseParts(obj: JSONObject): SseDeltaParts? =
+    when (obj.optString("type")) {
+        "content_block_start" -> anthropicBlockStart(obj)
+        "content_block_delta" -> anthropicBlockDelta(obj)
+        "content_block_stop", "message_start", "message_delta", "message_stop", "ping" ->
+            SseDeltaParts()
+        else -> null
+    }
+
+private fun anthropicBlockStart(obj: JSONObject): SseDeltaParts {
+    val block = obj.optJSONObject("content_block") ?: return SseDeltaParts()
+    return when (block.optString("type")) {
+        "tool_use" -> {
+            val input = block.opt("input")
+            val arguments = when (input) {
+                is JSONObject -> input.takeIf { it.length() > 0 }?.toString()
+                is JSONArray -> input.takeIf { it.length() > 0 }?.toString()
+                is String -> input.takeIf { it.isNotBlank() }
+                else -> null
+            }
+            SseDeltaParts(
+                toolCallDeltas = listOf(
+                    SseToolCallDelta(
+                        index = obj.optInt("index", 0),
+                        id = block.optString("id").takeIf { it.isNotBlank() },
+                        name = block.optString("name").takeIf { it.isNotBlank() },
+                        arguments = arguments,
+                        replaceArguments = arguments != null
+                    )
+                )
+            )
+        }
+        "text" -> SseDeltaParts(content = block.opt("text") as? String ?: "")
+        "thinking" -> SseDeltaParts(reasoning = block.opt("thinking") as? String ?: "")
+        else -> SseDeltaParts()
+    }
+}
+
+private fun anthropicBlockDelta(obj: JSONObject): SseDeltaParts {
+    val delta = obj.optJSONObject("delta") ?: return SseDeltaParts()
+    val index = obj.optInt("index", 0)
+    return when (delta.optString("type")) {
+        "text_delta" -> SseDeltaParts(content = delta.opt("text") as? String ?: "")
+        "thinking_delta" -> SseDeltaParts(reasoning = delta.opt("thinking") as? String ?: "")
+        "input_json_delta" -> {
+            val partial = delta.opt("partial_json") as? String ?: ""
+            SseDeltaParts(
+                toolCallDeltas = if (partial.isEmpty()) {
+                    emptyList()
+                } else {
+                    listOf(SseToolCallDelta(index = index, arguments = partial))
+                }
+            )
+        }
+        // 事件缺 delta.type 时按字段名兜底。
+        else -> SseDeltaParts(
+            content = delta.opt("text") as? String ?: "",
+            reasoning = delta.opt("thinking") as? String ?: "",
+            toolCallDeltas = (delta.opt("partial_json") as? String)
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { listOf(SseToolCallDelta(index = index, arguments = it)) }
+                .orEmpty()
+        )
+    }
+}
+
+private fun responsesSseParts(obj: JSONObject): SseDeltaParts? {
+    val type = obj.optString("type")
+    if (!type.startsWith("response.")) return null
+    return when (type) {
+        "response.output_text.delta" ->
+            SseDeltaParts(content = obj.opt("delta") as? String ?: "")
+        "response.function_call_arguments.delta" ->
+            SseDeltaParts(
+                toolCallDeltas = (obj.opt("delta") as? String)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let {
+                        listOf(
+                            SseToolCallDelta(index = obj.optInt("output_index", 0), arguments = it)
+                        )
+                    }
+                    .orEmpty()
+            )
+        "response.function_call_arguments.done" ->
+            SseDeltaParts(
+                toolCallDeltas = (obj.opt("arguments") as? String)
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let {
+                        listOf(
+                            SseToolCallDelta(
+                                index = obj.optInt("output_index", 0),
+                                arguments = it,
+                                replaceArguments = true
+                            )
+                        )
+                    }
+                    .orEmpty()
+            )
+        "response.output_item.added", "response.output_item.done" -> {
+            val item = obj.optJSONObject("item") ?: return SseDeltaParts()
+            responsesToolItem(
+                index = obj.optInt("output_index", 0),
+                item = item,
+                replaceArguments = type == "response.output_item.done"
+            )
+        }
+        // response.output_text.done / response.completed 里的整段文本只用于收尾，
+        // 文本已经通过 output_text.delta 增量回调，不能再拼一遍。
+        else -> SseDeltaParts()
+    }
+}
+
+private fun responsesToolItem(
+    index: Int,
+    item: JSONObject,
+    replaceArguments: Boolean
+): SseDeltaParts {
+    if (item.optString("type") !in setOf("function_call", "tool_call")) return SseDeltaParts()
+    val arguments = (item.opt("arguments") as? String)?.takeIf { it.isNotBlank() }
+    return SseDeltaParts(
+        toolCallDeltas = listOf(
+            SseToolCallDelta(
+                index = index,
+                id = (item.opt("call_id") as? String)?.takeIf { it.isNotBlank() }
+                    ?: (item.opt("id") as? String)?.takeIf { it.isNotBlank() },
+                name = (item.opt("name") as? String)?.takeIf { it.isNotBlank() }
+                    ?: (item.optJSONObject("function")?.opt("name") as? String)
+                        ?.takeIf { it.isNotBlank() },
+                arguments = arguments,
+                replaceArguments = replaceArguments && arguments != null
+            )
+        )
+    )
 }
 
 private fun sseFallbackText(obj: JSONObject): String =
@@ -100,7 +249,7 @@ internal class SseChatAccumulator(
             streamError = message
             return SseDeltaParts()
         }
-        val parsed = parseSseLine(line) ?: return null
+        val parsed = ssePartsFor(obj)
         if (parsed.content.isNotEmpty()) {
             contentBuilder.append(parsed.content)
             onDelta(parsed.content)
@@ -115,7 +264,10 @@ internal class SseChatAccumulator(
         val builder = toolCalls.getOrPut(delta.index) { ToolCallBuilder() }
         delta.id?.takeIf { it.isNotBlank() }?.let { builder.id = it }
         delta.name?.takeIf { it.isNotBlank() }?.let { builder.name = it }
-        delta.arguments?.let { builder.arguments.append(it) }
+        delta.arguments?.let {
+            if (delta.replaceArguments) builder.arguments.clear()
+            builder.arguments.append(it)
+        }
     }
 
     fun result(): LocalAiCompletion {
@@ -160,7 +312,9 @@ internal class SseChatAccumulator(
 
 /** 从 SSE 帧里取上游错误原因；没有错误返回 null。 */
 private fun sseErrorMessage(obj: JSONObject): String? {
-    val error = obj.optJSONObject("error") ?: return null
+    val error = obj.optJSONObject("error")
+        ?: obj.optJSONObject("response")?.optJSONObject("error")
+        ?: return null
     val message = error.optString("message").ifBlank {
         error.optString("type").ifBlank { error.toString() }
     }
