@@ -129,7 +129,8 @@ object WebRtcNativeLibraryLoader {
     private fun download(target: File) {
         val abi = WebRtcNativeDownloadPolicy.requestAbi(Build.SUPPORTED_ABIS)
         val downloadUrl = "${ApiConfig.BASE_URL}$SERVER_ROUTE/$abi"
-        if (!WebRtcNativeDownloadPolicy.isOriginTrusted(downloadUrl, runtimeHost = ApiConfig.BASE_URL.substringAfter("://", "").substringBefore('/').substringBefore(':').trim())) {
+        val runtimeHost = WebRtcNativeDownloadPolicy.trustedRuntimeHost(ApiConfig.BASE_URL)
+        if (!WebRtcNativeDownloadPolicy.isOriginTrusted(downloadUrl, runtimeHost = runtimeHost)) {
             throw SecurityException("untrusted_webrtc_download_origin")
         }
         Log.i(TAG, "downloading WebRTC native lib abi=$abi url=$downloadUrl")
@@ -145,6 +146,10 @@ object WebRtcNativeLibraryLoader {
             .get()
             .build()
         httpClient.newCall(request).execute().use { response ->
+            val finalUrl = response.request.url.toString()
+            if (!WebRtcNativeDownloadPolicy.isOriginTrusted(finalUrl, runtimeHost = runtimeHost)) {
+                throw SecurityException("untrusted_webrtc_download_redirect")
+            }
             if (!response.isSuccessful) {
                 throw IllegalStateException("download_failed_http_${response.code}")
             }
