@@ -2395,6 +2395,10 @@
     <string name="notification_channel_calls_description">Incoming and missed calls</string>
     <string name="notification_channel_ai_tasks">AI task reminders</string>
     <string name="notification_channel_ai_tasks_description">Due reminders for encrypted AI tasks on this device</string>
+    <string name="notification_channel_app_updates">App updates</string>
+    <string name="notification_channel_app_updates_description">Install prompts after a new version finishes downloading</string>
+    <string name="app_update_downloaded_title">Update downloaded</string>
+    <string name="app_update_downloaded_body">Tap to install the new version</string>
     <string name="notification_ai_task_title">AI task due</string>
     <string name="notification_ai_task_due">An AI task is due</string>
     <string name="notification_ai_task_group_summary">AI task reminders</string>
