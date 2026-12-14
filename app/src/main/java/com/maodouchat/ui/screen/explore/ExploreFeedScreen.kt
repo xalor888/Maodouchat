@@ -200,12 +200,13 @@ fun ExploreScreen(
         },
         containerColor = Color.Transparent,
         floatingActionButton = {
+            // 可见文案「新内容」、无障碍标签「回到最新」描述同一浮钮的实际行为。
             if (showScrollToTop) {
                 ExtendedFloatingActionButton(
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    icon = { Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = null) },
+                    icon = { Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.explore_back_to_top)) },
                     text = { Text(stringResource(R.string.explore_new_content)) },
                     modifier = Modifier.navigationBarsPadding().padding(bottom = bottomPadding - MaodouDesign.Spacing.sectionGap)
                 )
@@ -215,9 +216,7 @@ fun ExploreScreen(
         PullToRefreshLayout(
             isRefreshing = uiState.isLoading,
             onRefresh = { viewModel.refresh() },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
+            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())
         ) {
             LazyColumn(
                 state = listState,

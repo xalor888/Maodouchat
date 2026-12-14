@@ -513,7 +513,7 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/call/CallViewModel.kt" to 441,
                 // 2026-10-19：LikersDialog 抽出同包 ExploreLikersDialog（590 → 532 纯搬移），上限同步收紧（两份 map 一起改）。
                 // 2026-12-01：Mochi 封装迁移（392 → 411）+ 三处空态抽成 ExploreFeedEmptyStates（411 → 383，纯搬移），上限同步收紧（两份 map 一起改）。
-"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 382,
+"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 381,
         // G126：以下七个文件此前**没有任何行数门禁**（其中 ChatDetailMiscDialogs.kt 是
         // G108 我自己拆出来的——拆完不纳管，等于给新热点留了门）。纳入后 app 内
         // 1100+ 行源文件全部在监。
@@ -842,7 +842,7 @@ class ClientArchitectureTest {
             "com/maodouchat/ui/screen/call/CallViewModel.kt" to 441,
                     // 2026-10-19：LikersDialog 抽出同包 ExploreLikersDialog（590 → 532 纯搬移），上限同步收紧（两份 map 一起改）。
                 // 2026-12-01：Mochi 封装迁移（392 → 411）+ 三处空态抽成 ExploreFeedEmptyStates（411 → 383，纯搬移），上限同步收紧（两份 map 一起改）。
-"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 382,
+"com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 381,
         // G126：以下七个文件此前**没有任何行数门禁**（其中 ChatDetailMiscDialogs.kt 是
             // G108 我自己拆出来的——拆完不纳管，等于给新热点留了门）。纳入后 app 内
             // 1100+ 行源文件全部在监。
