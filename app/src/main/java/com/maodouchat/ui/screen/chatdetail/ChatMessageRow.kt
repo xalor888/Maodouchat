@@ -69,7 +69,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun ChatMessageRow(
     state: ChatMessageRowState,
-    groupPosition: BubbleGroupPosition = BubbleGroupPosition.Solo,
     onImageClick: (Message) -> Unit,
     onVideoClick: (Message) -> Unit,
     onReply: (Message) -> Unit,
@@ -81,6 +80,7 @@ internal fun ChatMessageRow(
     onCancelFileTransfer: (String) -> Unit,
     onRequestMediaAttachment: (String) -> Unit,
     modifier: Modifier = Modifier,
+    groupPosition: BubbleGroupPosition = BubbleGroupPosition.Solo,
     onRequestVoiceTranscript: ((String) -> Unit)? = null,
     onCopyVoiceTranscript: ((String) -> Unit)? = null,
     onDismissSafety: (() -> Unit)?,

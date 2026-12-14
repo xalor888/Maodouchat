@@ -75,7 +75,7 @@ class BubbleScreenshotEvidenceTest {
     )
 
     @androidx.compose.runtime.Composable
-    private fun row(
+    private fun BubbleRow(
         message: Message,
         position: BubbleGroupPosition,
         isOwn: Boolean,
@@ -138,11 +138,11 @@ class BubbleScreenshotEvidenceTest {
                             .fillMaxSize()
                             .background(Color(0xFF0F172A)),
                     ) {
-                        row(incoming, BubbleGroupPosition(true, true), isOwn = false)
-                        row(own1, BubbleGroupPosition(true, false), isOwn = true)
-                        row(own2, BubbleGroupPosition(false, false), isOwn = true)
-                        row(own3, BubbleGroupPosition(false, true), isOwn = true)
-                        row(
+                        BubbleRow(incoming, BubbleGroupPosition(true, true), isOwn = false)
+                        BubbleRow(own1, BubbleGroupPosition(true, false), isOwn = true)
+                        BubbleRow(own2, BubbleGroupPosition(false, false), isOwn = true)
+                        BubbleRow(own3, BubbleGroupPosition(false, true), isOwn = true)
+                        BubbleRow(
                             reply,
                             BubbleGroupPosition(true, true),
                             isOwn = true,
@@ -152,7 +152,7 @@ class BubbleScreenshotEvidenceTest {
                                     "and never push the bubble wider than the screen.",
                             ),
                         )
-                        row(failed, BubbleGroupPosition(true, true), isOwn = true)
+                        BubbleRow(failed, BubbleGroupPosition(true, true), isOwn = true)
                     }
                 }
             }
@@ -171,7 +171,7 @@ class BubbleScreenshotEvidenceTest {
                             .fillMaxSize()
                             .background(Color(0xFF0F172A)),
                     ) {
-                        row(
+                        BubbleRow(
                             message("r1", "Quoted reply", "u1"),
                             BubbleGroupPosition.Solo,
                             isOwn = true,
@@ -258,9 +258,9 @@ class BubbleScreenshotEvidenceTest {
                             .fillMaxSize()
                             .background(Color(0xFFF2F4F7)),
                     ) {
-                        row(message("l1", "Hey Alex", "u3"), BubbleGroupPosition.Solo, isOwn = false)
-                        row(message("l2", "I'm good", "u1"), BubbleGroupPosition(true, false), isOwn = true)
-                        row(message("l3", "How are you?", "u1"), BubbleGroupPosition(false, true), isOwn = true)
+                        BubbleRow(message("l1", "Hey Alex", "u3"), BubbleGroupPosition.Solo, isOwn = false)
+                        BubbleRow(message("l2", "I'm good", "u1"), BubbleGroupPosition(true, false), isOwn = true)
+                        BubbleRow(message("l3", "How are you?", "u1"), BubbleGroupPosition(false, true), isOwn = true)
                     }
                 }
             }
