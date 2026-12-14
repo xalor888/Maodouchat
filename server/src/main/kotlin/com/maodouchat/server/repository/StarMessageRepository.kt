@@ -13,7 +13,8 @@ import com.maodouchat.server.service.isUniqueViolation
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInSubQuery
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.innerJoin
@@ -87,33 +88,26 @@ class StarMessageRepository {
             .map { it[StarMessages.messageId] to it[StarMessages.starredAt] }
         if (starredRows.isEmpty()) return@serverTransaction emptyList()
 
-        val blockedByMe = BlockedUsers.selectAll()
-            .where { BlockedUsers.blockerId eq userId }
-            .mapTo(linkedSetOf()) { it[BlockedUsers.blockedId] }
-        val blockedMe = BlockedUsers.selectAll()
-            .where { BlockedUsers.blockedId eq userId }
-            .mapTo(linkedSetOf()) { it[BlockedUsers.blockerId] }
-        val blockedSenders = blockedByMe + blockedMe
-        val secretChatIds = Chats.select(Chats.id)
-            .where { Chats.chatType eq ChatType.SECRET }
-            .mapTo(linkedSetOf()) { it[Chats.id] }
-        if (chatId != null && chatId in secretChatIds) return@serverTransaction emptyList()
-
         val ids = starredRows.map { it.first }
         var condition = (MessagingV2Messages.id inList ids) and
             (MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE) and
-            (ChatParticipants.userId eq userId)
+            (ChatParticipants.userId eq userId) and
+            (Chats.chatType neq ChatType.SECRET) and
+            (MessagingV2Messages.senderUserId notInSubQuery BlockedUsers
+                .select(BlockedUsers.blockedId)
+                .where { BlockedUsers.blockerId eq userId }) and
+            (MessagingV2Messages.senderUserId notInSubQuery BlockedUsers
+                .select(BlockedUsers.blockerId)
+                .where { BlockedUsers.blockedId eq userId })
         if (chatId != null) condition = condition and (MessagingV2Messages.conversationId eq chatId)
-        if (secretChatIds.isNotEmpty()) {
-            condition = condition and (MessagingV2Messages.conversationId notInList secretChatIds.toList())
-        }
-        if (blockedSenders.isNotEmpty()) {
-            condition = condition and (MessagingV2Messages.senderUserId notInList blockedSenders.toList())
-        }
         val membershipJoin = MessagingV2Messages.innerJoin(
             ChatParticipants,
             { MessagingV2Messages.conversationId },
             { ChatParticipants.chatId },
+        ).innerJoin(
+            Chats,
+            { MessagingV2Messages.conversationId },
+            { Chats.id },
         )
         val metadataById = membershipJoin.selectAll().where { condition }.associate { row ->
             row[MessagingV2Messages.id] to row[MessagingV2Messages.conversationId]

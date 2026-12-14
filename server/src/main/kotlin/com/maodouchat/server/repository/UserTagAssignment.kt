@@ -10,9 +10,9 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
-import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.batchInsert
 import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
@@ -25,27 +25,31 @@ suspend fun UserTagRepository.listUsersByTag(
     limit: Int,
     offset: Long
 ): List<AssignmentRow> = serverTransaction {
-    val matchingUserIds = if (query?.isNotBlank() == true) {
-        val escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        Users.selectAll().where {
-            (Users.name like "%$escaped%") or (Users.email like "%$escaped%")
-        }.map { it[Users.id] }.toSet()
-    } else null
-    if (matchingUserIds != null && matchingUserIds.isEmpty()) return@serverTransaction emptyList()
-    UserTagAssignments.selectAll().where {
+    val hasQuery = query?.isNotBlank() == true
+    val escaped = query
+        ?.replace("\\", "\\\\")
+        ?.replace("%", "\\%")
+        ?.replace("_", "\\_")
+    val condition = if (hasQuery) {
+        (UserTagAssignments.tagId eq tagId) and
+            ((Users.name like "%$escaped%") or (Users.email like "%$escaped%"))
+    } else {
         UserTagAssignments.tagId eq tagId
-    }.let { q ->
-        if (matchingUserIds != null && matchingUserIds.isNotEmpty()) {
-            q.andWhere { UserTagAssignments.userId inList matchingUserIds }
-        } else q
-    }.orderBy(
+    }
+    UserTagAssignments.innerJoin(
+        Users,
+        { UserTagAssignments.userId },
+        { Users.id },
+    ).selectAll().where { condition }.orderBy(
         UserTagAssignments.createdAt to SortOrder.DESC,
         UserTagAssignments.tagId to SortOrder.DESC,
         UserTagAssignments.userId to SortOrder.DESC
     )
-        .limit(limit, offset)
+        .limit(limit.coerceIn(1, MAX_TAG_USER_PAGE), offset.coerceAtLeast(0))
         .map { it.toAssignmentRow() }
 }
+
+private const val MAX_TAG_USER_PAGE = 200
 
 suspend fun UserTagRepository.assignTags(
     userId: String,
