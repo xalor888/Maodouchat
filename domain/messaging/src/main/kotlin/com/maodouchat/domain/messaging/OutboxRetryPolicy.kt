@@ -1,7 +1,5 @@
 package com.maodouchat.domain.messaging
 
-import com.maodouchat.core.model.ApiException
-
 /**
  * 发件箱失败后的重试决策。纯逻辑：调用方按返回结果落库改状态，
  * 这里不碰 DAO、不碰时钟。状态字符串仍由 app 侧的实体常量承载，
@@ -22,6 +20,7 @@ object OutboxRetryPolicy {
         attempts: Int,
         now: Long,
     ): Decision {
+        val serverCode = OutboxFailurePolicy.serverCode(error)
         val target =
             if (failedWhilePreparing || OutboxFailurePolicy.needsFreshEncryption(error)) {
                 RetryTarget.RE_ENCRYPT
@@ -34,8 +33,7 @@ object OutboxRetryPolicy {
                 // 数据消息立刻重试即可，指数退避只会无谓拖住一次本可成功的群发。
                 now
             } else if (
-                error is ApiException &&
-                OutboxGiveUpPolicy.isRecoverableCoverageGap(error.serverCode) &&
+                OutboxGiveUpPolicy.isRecoverableCoverageGap(serverCode) &&
                 attempts >= OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS
             ) {
                 // 8 次快速重加密仍未覆盖到对方设备：转入等待设备态，每 15 分钟复查。
@@ -48,14 +46,13 @@ object OutboxRetryPolicy {
         return Decision(
             target = target,
             nextAttemptAt = nextAttemptAt,
-            errorCode = coverageAwareErrorCode(error),
+            errorCode = coverageAwareErrorCode(error, serverCode),
         )
     }
 
-    private fun coverageAwareErrorCode(error: Throwable): String =
+    private fun coverageAwareErrorCode(error: Throwable, serverCode: String?): String =
         if (
-            error is ApiException &&
-            OutboxGiveUpPolicy.isRecoverableCoverageGap(error.serverCode)
+            OutboxGiveUpPolicy.isRecoverableCoverageGap(serverCode)
         ) {
             // 用服务端稳定码落库，而不是截断后的异常文本（后者还会带上服务端中文说明），
             // 这样 UI 与 DAO 都能精确识别「等待设备」。

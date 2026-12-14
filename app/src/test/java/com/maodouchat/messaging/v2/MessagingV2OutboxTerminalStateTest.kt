@@ -3,6 +3,8 @@ package com.maodouchat.messaging.v2
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.maodouchat.core.crypto.SignalExchangeException
+import com.maodouchat.core.crypto.SignalExchangeFailure
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.EncryptedDeviceEnvelopeRequestV2
@@ -272,6 +274,76 @@ class MessagingV2OutboxTerminalStateTest {
     }
 
     @Test
+    fun `authentication 401 keeps the outbox row and sending state`() = runTest {
+        seedSendingMessage()
+        failWith(apiError(401))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        val row = outboxOf()
+        assertNotNull(row, "401 只能暂停发送等 token 刷新/重登，绝不能删除 outbox 行")
+        assertEquals(MessagingV2OutboxState.RETRY_SEND, row.state)
+        assertEquals(1, row.attempts)
+        assertEquals(MessageStatus.SENDING.name, statusOf(), "401 不能把消息打成 FAILED")
+    }
+
+    @Test
+    fun `authentication 401 pauses the rest of the current flush`() = runTest {
+        seedSendingMessage()
+        val followers = seedFollowerSendingMessages(count = 1)
+        failWith(apiError(401))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        val follower = outboxOf(requireNotNull(followers.singleOrNull()))
+        assertNotNull(follower, "同一个失效 token 下不能继续消耗后续排队消息")
+        assertEquals(MessagingV2OutboxState.READY, follower.state)
+        assertEquals(0, follower.attempts)
+    }
+
+    @Test
+    fun `recoverable 409 conflicts keep every message queued`() = runTest {
+        listOf(
+            "DEVICE_NOT_READY",
+            "DEVICE_IDENTITY_MISMATCH",
+            "ATTACHMENT_NOT_READY",
+        ).forEachIndexed { index, code ->
+            val messageId = "conflict-$index"
+            seedSendingMessage(messageId = messageId)
+            failWith(apiError(409, code))
+
+            coordinator().flush(TOKEN, OWNER)
+
+            val row = outboxOf(messageId)
+            assertNotNull(row, "409 $code 可恢复，第一次失败后 outbox 行必须保留")
+            assertEquals(MessagingV2OutboxState.RETRY_SEND, row.state)
+            assertEquals(1, row.attempts)
+            assertEquals(MessageStatus.SENDING.name, statusOf(messageId))
+        }
+    }
+
+    @Test
+    fun `nested signal exchange coverage gap still re-encrypts and stores the stable code`() = runTest {
+        seedSendingMessage()
+        failWith(
+            SignalExchangeException(
+                failure = SignalExchangeFailure.HTTP,
+                statusCode = 400,
+                serverCode = "DEVICE_COVERAGE_MISMATCH",
+                cause = apiError(400),
+            ),
+        )
+
+        coordinator().flush(TOKEN, OWNER)
+
+        val row = outboxOf()
+        assertNotNull(row, "嵌套在 SignalExchangeException 里的覆盖缺口仍是可恢复的")
+        assertEquals(MessagingV2OutboxState.RETRY_PREPARE, row.state, "必须重新加密，不能原样重发")
+        assertEquals(OutboxGiveUpPolicy.DEVICE_COVERAGE_MISMATCH, row.lastErrorCode)
+        assertEquals(MessageStatus.SENDING.name, statusOf())
+    }
+
+    @Test
     fun `permanent 404 while preparing also gives up immediately`() = runTest {
         database.chatDao().insertChats(listOf(ChatEntity(id = CHAT_ID)))
         database.messageDao().insertMessage(
@@ -515,6 +587,17 @@ class MessagingV2OutboxTerminalStateTest {
         coordinator().flush(TOKEN, OWNER)
 
         assertNull(outboxOf(), "超过 24 小时的消息再重试没有意义，直接放弃")
+        assertEquals(MessageStatus.FAILED.name, statusOf())
+    }
+
+    @Test
+    fun `aged outbox row still gives up when the failure is 401`() = runTest {
+        seedSendingMessage(createdAt = now - OutboxGiveUpPolicy.MAX_AGE_MS)
+        failWith(apiError(401))
+
+        coordinator().flush(TOKEN, OWNER)
+
+        assertNull(outboxOf(), "401 可无限等待刷新，但 24h 绝对年龄兜底仍必须生效")
         assertEquals(MessageStatus.FAILED.name, statusOf())
     }
 

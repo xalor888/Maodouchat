@@ -1,5 +1,7 @@
 package com.maodouchat.domain.messaging
 
+import com.maodouchat.core.crypto.SignalExchangeException
+import com.maodouchat.core.crypto.SignalExchangeFailure
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import kotlin.test.Test
@@ -34,6 +36,36 @@ class OutboxFailurePolicyTest {
     fun `timeout and rate limit are transient`() {
         assertFalse(OutboxFailurePolicy.isPermanentFailure(httpError(408)))
         assertFalse(OutboxFailurePolicy.isPermanentFailure(httpError(429)))
+    }
+
+    @Test
+    fun `authentication failures must wait for token refresh instead of becoming permanent`() {
+        assertFalse(
+            OutboxFailurePolicy.isPermanentFailure(httpError(401)),
+            "401 只说明 access token 需要刷新或重登，不能把排队消息判死刑",
+        )
+    }
+
+    @Test
+    fun `recoverable conflict server codes are not permanent`() {
+        listOf(
+            "DEVICE_NOT_READY",
+            "DEVICE_IDENTITY_MISMATCH",
+            "ATTACHMENT_NOT_READY",
+        ).forEach { code ->
+            assertFalse(
+                OutboxFailurePolicy.isPermanentFailure(httpError(409, code)),
+                "HTTP 409 $code 会在设备/附件就绪后自愈，不得判永久失败",
+            )
+        }
+    }
+
+    @Test
+    fun `other conflict codes remain permanent`() {
+        assertTrue(
+            OutboxFailurePolicy.isPermanentFailure(httpError(409, "MESSAGE_REJECTED")),
+            "不是所有 409 都可恢复；未知冲突仍应按永久失败处理",
+        )
     }
 
     @Test
@@ -105,6 +137,25 @@ class OutboxFailurePolicyTest {
     fun `coverage or revision mismatch needs fresh encryption`() {
         assertTrue(OutboxFailurePolicy.needsFreshEncryption(apiError("DEVICE_COVERAGE_MISMATCH")))
         assertTrue(OutboxFailurePolicy.needsFreshEncryption(apiError("GROUP_REVISION_MISMATCH")))
+    }
+
+    @Test
+    fun `wrapped signal exchange errors still expose their server code`() {
+        val wrapped = SignalExchangeException(
+            failure = SignalExchangeFailure.HTTP,
+            statusCode = 409,
+            serverCode = "DEVICE_COVERAGE_MISMATCH",
+        )
+
+        assertTrue(
+            OutboxFailurePolicy.needsFreshEncryption(wrapped),
+            "SignalExchangeException 自带的稳定错误码也要参与覆盖缺口判定",
+        )
+        val nested = IllegalStateException("outer", wrapped)
+        assertTrue(
+            OutboxFailurePolicy.needsFreshEncryption(nested),
+            "ApiException/SignalExchangeException 无论嵌套几层都必须解包",
+        )
     }
 
     @Test
