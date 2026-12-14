@@ -266,7 +266,11 @@ internal fun MainContainer(navController: NavHostController) {
                             onSelectionModeChange = { chatSelectionMode = it },
                             onPendingBadgeCountChange = { contactsBadgeCount = it },
                             openMissedCallsRequest = openMissedCallsRequest,
-                            userScrollEnabled = selectedTab < MainTab.SETTINGS && !chatSelectionMode,
+                            userScrollEnabled = mainTabPagerUserScrollEnabled(
+                                pagerState = pagerState,
+                                selectedTab = selectedTab,
+                                chatSelectionMode = chatSelectionMode,
+                            ),
                             dockFadeAlpha = if (collapsibleDock && !reserveDockSpace) dockProgress else 0f,
                             modifier = Modifier.fillMaxSize(),
                         )
