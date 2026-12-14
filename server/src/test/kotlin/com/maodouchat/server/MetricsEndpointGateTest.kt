@@ -22,6 +22,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /**
  * `/health/metrics` 与 `/api/status` 的匿名暴露面（G328c）。
@@ -104,5 +109,40 @@ class MetricsEndpointGateTest {
         assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
         val body = response.bodyAsText()
         assertFalse(body.contains("\"env\""), "匿名状态端点不得暴露 APP_ENV：$body")
+    }
+
+    @Test
+    fun `metrics gauges expose onlineUsers as a numeric key without the misplaced registry key`() = testApplication {
+        application { moduleUnderTest() }
+        System.setProperty("METRICS_TOKEN", "metrics-token-1234567890")
+        try {
+            val ok = client.get("/health/metrics") {
+                header(HttpHeaders.Authorization, "Bearer metrics-token-1234567890")
+            }
+            assertEquals(HttpStatusCode.OK, ok.status, ok.bodyAsText())
+            val gauges = Json.parseToJsonElement(ok.bodyAsText()).jsonObject["gauges"]!!.jsonObject
+            assertFalse(
+                gauges.containsKey("ConnectionRegistry.onlineUsers"),
+                "gauges 不得再暴露错位键 ConnectionRegistry.onlineUsers：${ok.bodyAsText()}",
+            )
+            val onlineUsers = gauges["onlineUsers"]?.jsonPrimitive
+            assertTrue(
+                onlineUsers != null && !onlineUsers.isString && onlineUsers.longOrNull != null,
+                "gauges.onlineUsers 必须是数字：${ok.bodyAsText()}",
+            )
+        } finally {
+            System.clearProperty("METRICS_TOKEN")
+        }
+    }
+
+    @Test
+    fun `admin js has no residual reader of the misplaced registry gauge key`() {
+        val adminJs = javaClass.getResource("/admin/admin.js")?.openStream()?.use {
+            String(it.readBytes(), Charsets.UTF_8)
+        } ?: error("classpath 缺少 /admin/admin.js")
+        assertFalse(
+            adminJs.contains("ConnectionRegistry.onlineUsers"),
+            "admin.js 不得残留对错位键 ConnectionRegistry.onlineUsers 的读法",
+        )
     }
 }
