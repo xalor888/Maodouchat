@@ -19,7 +19,7 @@ class DefaultContactMutationUseCaseTest {
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.setNickname("friend-1", "Best Friend")
         assertTrue(result.isSuccess)
@@ -34,7 +34,7 @@ class DefaultContactMutationUseCaseTest {
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.blockUser("owner-1")
         assertTrue("Cannot block self", result.isFailure)
@@ -58,7 +58,7 @@ class DefaultContactMutationUseCaseTest {
             },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.removeFriend("friend-2")
         assertTrue(result.isSuccess)
@@ -81,7 +81,9 @@ class DefaultContactMutationUseCaseTest {
             },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { expected ->
+                currentAccount.first == expected && !currentAccount.second.isNullOrBlank()
+            })
 
         val result = useCase.removeFriend("friend-2")
         assertTrue(result.isFailure)
@@ -96,7 +98,7 @@ class DefaultContactMutationUseCaseTest {
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
         val blankResult = useCase.setNickname("   ", "x")
         assertTrue(blankResult.isFailure)
         assertTrue(blankResult.exceptionOrNull()?.message?.contains("User ID cannot be blank") == true)
@@ -107,7 +109,7 @@ class DefaultContactMutationUseCaseTest {
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
         val noSessionResult = noSessionCase.setNickname("friend-1", "x")
         assertTrue(noSessionResult.isFailure)
         assertTrue(noSessionResult.exceptionOrNull()?.message?.contains("Session expired") == true)
@@ -122,7 +124,7 @@ class DefaultContactMutationUseCaseTest {
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.setNickname("friend-1", "  Best Friend  ")
         assertTrue(result.isSuccess)
@@ -139,7 +141,7 @@ class DefaultContactMutationUseCaseTest {
             onUserBlocked = { _, _ -> blockedCallbackCalled.set(true) },
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.blockUser("spammer-1")
         assertTrue(result.isFailure)
@@ -161,7 +163,9 @@ class DefaultContactMutationUseCaseTest {
             onUserBlocked = { _, _ -> blockedCallbackCalled.set(true) },
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { expected ->
+                currentAccount.first == expected && !currentAccount.second.isNullOrBlank()
+            })
 
         val result = useCase.blockUser("spammer-1")
         assertTrue(result.isFailure)
@@ -181,7 +185,7 @@ class DefaultContactMutationUseCaseTest {
             },
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.unblockUser("spammer-1")
         assertTrue(result.isSuccess)
@@ -195,7 +199,7 @@ class DefaultContactMutationUseCaseTest {
             removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
             blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
             unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         var thrown: Throwable? = null
         try {
@@ -222,8 +226,8 @@ class DefaultContactMutationUseCaseTest {
             onFriendRemoved = { _, _ ->
                 removedCallbackCalled.set(true)
             },
-            isOwnerSessionCurrent = { expected, token, liveUserId ->
-                !purgeInProgress && !token.isNullOrBlank() && liveUserId == expected
+            sessionGate = { expected ->
+                !purgeInProgress && expected == "owner-1"
             })
 
         val result = useCase.removeFriend("friend-2")

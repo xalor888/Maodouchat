@@ -42,7 +42,7 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
                 visibilityCalls += VisibilityCall(userId, isOnline, onlineRevoked, statusRevoked, updatedAt)
             },
             addFriendToCache = { friendId, ownerUserId -> cachedFriends += friendId to ownerUserId },
-            sessionMayContinue = { _, _, _ -> gate },
+            sessionGate = { gate },
             nowMs = { now },
             onNotificationCenterItem = { id, kind, subtitle, message ->
                 notifications += Tuple4(id, kind, subtitle, message)
@@ -259,6 +259,8 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
         val releaseFirstWrite = CompletableDeferred<Unit>()
         val visibilityWrites = mutableListOf<String>()
         val gateChecks = AtomicInteger(0)
+        var liveUserId = "alice"
+        val liveToken = "token-alice"
 
         val coordinator = DefaultContactsRealtimeSyncCoordinator(
             applyRealtimeVisibility = { userId, _, _, _, _ ->
@@ -269,9 +271,14 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
                 }
             },
             addFriendToCache = { _, _ -> },
-            sessionMayContinue = { expected, token, liveUserId ->
-                gateChecks.incrementAndGet()
-                !token.isNullOrBlank() && !liveUserId.isNullOrBlank() && liveUserId == expected
+            sessionGate = { expected ->
+                val check = gateChecks.incrementAndGet()
+                val mayContinue = !liveToken.isNullOrBlank() && liveUserId == expected
+                if (check == 2) {
+                    // 第二条事件已过锁外门禁，但在拿到 syncMutex 前账号切换。
+                    liveUserId = "bob"
+                }
+                mayContinue
             },
             nowMs = { 1L },
         )

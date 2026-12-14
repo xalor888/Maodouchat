@@ -40,7 +40,7 @@ class DefaultFriendRequestUseCaseTest {
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
         val selfResult = useCase.sendFriendRequest("alice")
         assertTrue(selfResult.isFailure)
 
@@ -62,7 +62,7 @@ class DefaultFriendRequestUseCaseTest {
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         // 第一个请求正在进行中
         val firstJob = async { useCase.sendFriendRequest("bob") }
@@ -99,7 +99,7 @@ class DefaultFriendRequestUseCaseTest {
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.loadRequests()
         assertTrue(result.isSuccess)
@@ -125,7 +125,7 @@ class DefaultFriendRequestUseCaseTest {
             sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val acceptJob = async { useCase.acceptFriendRequest("req-123") }
         yield() // 让出事件循环，accept 进入 in-flight（同上）
@@ -150,7 +150,7 @@ class DefaultFriendRequestUseCaseTest {
             getIncomingRequestsApi = { _ -> error("unexpected getIncomingRequestsApi call") },
             getOutgoingRequestsApi = { _ -> error("unexpected getOutgoingRequestsApi call") },
             sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val acceptResult = useCase.acceptFriendRequest("req-123")
         assertTrue(acceptResult.isSuccess)
@@ -178,7 +178,7 @@ class DefaultFriendRequestUseCaseTest {
                 currentSession = "eve" to "token-eve"
                 Result.success(mockDto("req-x", "alice", "bob"))
             },
-            onFriendAccepted = {
+            onFriendAccepted = { _, _ ->
                 friendAcceptedCalled.set(true)
             },
             getIncomingRequestsApi = { _ -> error("unexpected getIncomingRequestsApi call") },
@@ -186,7 +186,9 @@ class DefaultFriendRequestUseCaseTest {
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { expected ->
+                currentSession.first == expected && !currentSession.second.isNullOrBlank()
+            })
 
         val sendResult = useCase.sendFriendRequest("bob")
         assertTrue("Switched account must abort result", sendResult.isFailure)
@@ -203,7 +205,7 @@ class DefaultFriendRequestUseCaseTest {
             sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val rejectResult = useCase.rejectFriendRequest("req-7")
         assertTrue(rejectResult.isSuccess)
@@ -223,7 +225,7 @@ class DefaultFriendRequestUseCaseTest {
             sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val cancelResult = useCase.cancelFriendRequest("req-8")
         assertTrue(cancelResult.isSuccess)
@@ -245,7 +247,7 @@ class DefaultFriendRequestUseCaseTest {
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.loadRequests()
         assertTrue(result.isSuccess)
@@ -269,7 +271,7 @@ class DefaultFriendRequestUseCaseTest {
             acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val result = useCase.sendFriendRequest("bob", "hey")
         assertTrue(result.isSuccess)
@@ -294,7 +296,7 @@ class DefaultFriendRequestUseCaseTest {
             sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            isOwnerSessionCurrent = { _, _, _ -> true })
+            sessionGate = { true })
 
         val results = useCase.batchAcceptFriendRequests(listOf("req-a", "req-a", "req-b"))
         assertEquals(2, results.size)
@@ -318,9 +320,9 @@ class DefaultFriendRequestUseCaseTest {
             },
             rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
             cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
-            onFriendAccepted = { friendAcceptedCalled.set(true) },
-            isOwnerSessionCurrent = { expected, token, liveUserId ->
-                !purgeInProgress && !token.isNullOrBlank() && liveUserId == expected
+            onFriendAccepted = { _, _ -> friendAcceptedCalled.set(true) },
+            sessionGate = { expected ->
+                !purgeInProgress && expected == "alice"
             })
 
         val result = useCase.acceptFriendRequest("req-purge")

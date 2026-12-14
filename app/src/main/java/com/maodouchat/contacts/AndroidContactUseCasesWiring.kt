@@ -1,6 +1,7 @@
 package com.maodouchat.contacts
 
 import android.app.Application
+import com.maodouchat.domain.contacts.ContactsSessionGate
 import com.maodouchat.domain.contacts.ContactMutationUseCase
 import com.maodouchat.domain.contacts.FriendRequestUseCase
 import com.maodouchat.data.repository.AppRepositories
@@ -25,12 +26,8 @@ internal fun createAndroidContactMutationUseCase(
     removeFriendApi = { token, id -> ApiService.removeFriend(token, id) },
     blockUserApi = { token, id -> ApiService.blockUser(token, id) },
     unblockUserApi = { token, id -> ApiService.unblockUser(token, id) },
-    isOwnerSessionCurrent = { expectedUserId, liveToken, liveUserId ->
-        BackgroundSessionGate.mayContinue(
-            expectedUserId = expectedUserId,
-            liveToken = liveToken,
-            liveUserId = liveUserId,
-        )
+    sessionGate = ContactsSessionGate { expectedOwnerUserId ->
+        BackgroundSessionGate.mayContinue(expectedUserId = expectedOwnerUserId)
     },
     onFriendRemoved = { ownerUserId, friendId ->
         FriendCacheStore.remove(application, friendId, ownerUserId)
@@ -53,15 +50,11 @@ internal fun createAndroidFriendRequestUseCase(
     acceptFriendRequestApi = { token, id -> ApiService.acceptFriendRequest(token, id) },
     rejectFriendRequestApi = { token, id -> ApiService.rejectFriendRequest(token, id) },
     cancelFriendRequestApi = { token, id -> ApiService.cancelFriendRequest(token, id) },
-    isOwnerSessionCurrent = { expectedUserId, liveToken, liveUserId ->
-        BackgroundSessionGate.mayContinue(
-            expectedUserId = expectedUserId,
-            liveToken = liveToken,
-            liveUserId = liveUserId,
-        )
+    sessionGate = ContactsSessionGate { expectedOwnerUserId ->
+        BackgroundSessionGate.mayContinue(expectedUserId = expectedOwnerUserId)
     },
-    onFriendAccepted = { newFriend ->
+    onFriendAccepted = { ownerUserId, newFriend ->
         AppRepositories.users.insertUsers(listOf(newFriend))
-        FriendCacheStore.add(application, newFriend.id, CurrentSession.ownerUserId())
+        FriendCacheStore.add(application, newFriend.id, ownerUserId)
     },
 )
