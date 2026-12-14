@@ -7,10 +7,13 @@ import com.maodouchat.core.model.ConversationCreationPort
 import com.maodouchat.core.model.GroupInvitationDto
 import com.maodouchat.core.model.GroupInviteAcceptResponse
 import com.maodouchat.core.model.User
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -53,17 +56,27 @@ class ContactsControllersTest {
         var searchResult: ContactsLoadResult = ContactsLoadResult(emptyList()),
     ) : ContactsRepository {
         var loadCalls = 0
+        var loadGate: CompletableDeferred<Unit>? = null
+        var observeCalls = 0
+        var observeSessions = mutableListOf<ContactsSession>()
+        var friendsFlow: ((ContactsSession) -> Flow<List<User>>)? = null
+        var isCurrentOverride: ((ContactsSession) -> Boolean)? = null
         val searchQueries = mutableListOf<String>()
 
         override fun currentSession() = session
 
-        override fun isCurrent(session: ContactsSession) = current
+        override fun isCurrent(session: ContactsSession) =
+            isCurrentOverride?.invoke(session) ?: current
 
-        override fun observeFriends(session: ContactsSession): Flow<List<User>> =
-            flowOf(friends)
+        override fun observeFriends(session: ContactsSession): Flow<List<User>> {
+            observeCalls += 1
+            observeSessions += session
+            return friendsFlow?.invoke(session) ?: flowOf(friends)
+        }
 
         override suspend fun loadFriends(session: ContactsSession): ContactsLoadResult {
             loadCalls += 1
+            loadGate?.await()
             return loadResult
         }
 
@@ -243,6 +256,83 @@ class ContactsControllersTest {
         assertEquals(friends, h.live.contacts)
         assertFalse(h.live.isLoading)
         assertEquals(null, h.live.errorMessage)
+    }
+
+    @Test
+    fun `stale session missing load does not overwrite new account state`() = runTest(dispatcher) {
+        val h = harness()
+        val oldGate = CompletableDeferred<Unit>()
+        val newGate = CompletableDeferred<Unit>()
+        h.repository.loadGate = oldGate
+        h.load.reloadContacts()
+        advanceUntilIdle()
+
+        val newContacts = listOf(user("new-1"))
+        h.repository.session = ContactsSession("other")
+        h.repository.isCurrentOverride = { it.ownerUserId == "other" }
+        h.repository.friends = newContacts
+        h.repository.loadResult = ContactsLoadResult(newContacts)
+        h.repository.loadGate = newGate
+        h.live = ContactsUiState(contacts = newContacts, isLoading = true)
+        h.load.reloadContacts()
+        advanceUntilIdle()
+
+        oldGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(null, h.live.errorMessage)
+        assertTrue(h.live.isLoading)
+        assertEquals(newContacts, h.live.contacts)
+
+        newGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(h.live.isLoading)
+        assertEquals(null, h.live.errorMessage)
+        assertEquals(newContacts, h.live.contacts)
+    }
+
+    @Test
+    fun `repeated reload keeps single friends stream for same session`() = runTest(dispatcher) {
+        val h = harness()
+        h.repository.loadResult = ContactsLoadResult(listOf(user("u1")))
+        h.load.reloadContacts()
+        advanceUntilIdle()
+        h.load.reloadContacts()
+        advanceUntilIdle()
+
+        assertEquals(2, h.repository.loadCalls)
+        assertEquals(1, h.repository.observeCalls)
+        assertEquals(listOf(ContactsSession("me")), h.repository.observeSessions)
+    }
+
+    @Test
+    fun `session change cancels old friends stream and starts new one`() = runTest(dispatcher) {
+        val h = harness()
+        val cancelled = mutableListOf<ContactsSession>()
+        h.repository.friendsFlow = { session ->
+            flow {
+                try {
+                    emit(listOf(user(session.ownerUserId)))
+                    awaitCancellation()
+                } finally {
+                    cancelled += session
+                }
+            }
+        }
+        h.repository.session = ContactsSession("a")
+        h.load.observeFriendsStream()
+        advanceUntilIdle()
+
+        h.repository.session = ContactsSession("b")
+        h.load.observeFriendsStream()
+        advanceUntilIdle()
+
+        assertEquals(listOf(ContactsSession("a")), cancelled)
+        assertEquals(
+            listOf(ContactsSession("a"), ContactsSession("b")),
+            h.repository.observeSessions,
+        )
     }
 
     @Test
