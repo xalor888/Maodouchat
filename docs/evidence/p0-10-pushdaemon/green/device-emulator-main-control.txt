@@ -1,0 +1,25 @@
+# ---- main process control ----
+$ adb logcat -c && am start MainActivity
+Starting: Intent { cmp=com.maodouchat/.MainActivity }
+main pid=16921
+$ adb shell ls -l /proc/16921/fd | grep -E 'maodouchat.db|sqlite|wal|shm'
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 100 -> /data/data/com.maodouchat/databases/maodouchat.db-shm
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 106 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 109 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 111 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 112 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 113 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 117 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 119 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 81 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 88 -> /dev/ashmem18e72acb-6dc0-4bea-ac7c-1be403bfee5e
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 92 -> /data/data/com.maodouchat/no_backup/androidx.work.workdb-wal
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 93 -> /data/data/com.maodouchat/no_backup/androidx.work.workdb-shm
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 95 -> /data/data/com.maodouchat/no_backup/androidx.work.workdb-wal
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 98 -> /data/data/com.maodouchat/databases/maodouchat.db
+lrwx------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 99 -> /data/data/com.maodouchat/databases/maodouchat.db-wal
+$ adb shell ps -A | grep maodouchat
+u0_a214      12548   465   16892240 127720 do_freezer_trap     0 S com.maodouchat.test
+u0_a249      16909   465   16861456 112404 do_freezer_trap     0 S com.maodouchat:pushdaemon
+u0_a249      16921   465   17152148 233180 do_epoll_wait       0 S com.maodouchat
+$ adb logcat -d --pid=16921 | grep -E 'MaodouchatApp|SQLite|MessagingV2Runtime|MainActivity|FATAL|AndroidRuntime' | head -40

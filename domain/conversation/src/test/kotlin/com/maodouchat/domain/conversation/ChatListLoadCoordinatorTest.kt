@@ -6,18 +6,24 @@ import com.maodouchat.core.model.MissedCall
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.ChatDto
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 
 /**
  * 从 app 侧随迁：`ChatListUiState` 经端口替换为本地 `ChatListLoadState` 持有，
@@ -370,6 +376,92 @@ class ChatListLoadCoordinatorTest {
         assertFalse(state.isLoading)
     }
 
+    @Test
+    fun staleThrownFailureDoesNotEscapeAfterNewerLoadSucceeds() = runTest(dispatcher) {
+        var state = ChatListLoadState()
+        val uncaught = mutableListOf<Throwable>()
+        val scope = CoroutineScope(
+            dispatcher + CoroutineExceptionHandler { _, error -> uncaught += error }
+        )
+        val firstStarted = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        var fetchCount = 0
+        val coordinator = buildCoordinator(
+            getState = { state },
+            updateState = { state = it(state) },
+            scope = scope,
+            fetchRemoteChats = {
+                val call = fetchCount++
+                if (call == 0) {
+                    firstStarted.complete(Unit)
+                    withContext(NonCancellable) {
+                        releaseFirst.await()
+                        throw IOException("stale network failure")
+                    }
+                } else {
+                    Result.success(listOf(ChatDto(id = "new", lastMessage = "new")))
+                }
+            },
+        )
+
+        coordinator.loadChats(showLoading = true)
+        runCurrent()
+        assertTrue(firstStarted.isCompleted)
+
+        coordinator.loadChats(showLoading = false)
+        runCurrent()
+        assertEquals(listOf("new"), state.chats.map { it.id })
+
+        releaseFirst.complete(Unit)
+        runCurrent()
+
+        assertEquals(emptyList(), uncaught, "过期请求的异常不应抛到 launch 顶层")
+        assertEquals(listOf("new"), state.chats.map { it.id })
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun cancellationDuringCachedFallbackIsRethrownInsteadOfSwallowed() = runTest(dispatcher) {
+        var state = ChatListLoadState(chats = listOf(Chat(id = "keep")))
+        val uncaught = mutableListOf<Throwable>()
+        val scope = CoroutineScope(
+            dispatcher + CoroutineExceptionHandler { _, error -> uncaught += error }
+        )
+        val coordinator = buildCoordinator(
+            getState = { state },
+            updateState = { state = it(state) },
+            scope = scope,
+            getAllChats = { throw CancellationException("cancelled during fallback") },
+            fetchRemoteChats = { throw IOException("offline") },
+        )
+
+        coordinator.loadChats(showLoading = true)
+        runCurrent()
+
+        assertEquals(null, state.errorMessage)
+        assertEquals(listOf("keep"), state.chats.map { it.id })
+        assertFalse(state.isLoading)
+        assertTrue(uncaught.isEmpty())
+    }
+
+    @Test
+    fun currentThrownFailureStillFallsBackToCachedChats() = runTest(dispatcher) {
+        var state = ChatListLoadState(chats = listOf(Chat(id = "keep")))
+        val coordinator = buildCoordinator(
+            getState = { state },
+            updateState = { state = it(state) },
+            getAllChats = { flowOf(listOf(Chat(id = "cached"))) },
+            fetchRemoteChats = { throw IOException("offline") },
+        )
+
+        coordinator.loadChats(showLoading = true)
+        runCurrent()
+
+        assertEquals(listOf("cached"), state.chats.map { it.id })
+        assertEquals("offline", state.errorMessage)
+        assertFalse(state.isLoading)
+    }
+
     private fun buildCoordinator(
         getState: () -> ChatListLoadState,
         updateState: ((ChatListLoadState) -> ChatListLoadState) -> Unit,
@@ -385,8 +477,9 @@ class ChatListLoadCoordinatorTest {
         currentOwnerUserId: () -> String = { "me" },
         sessionActive: (String) -> Boolean = { true },
         logWarning: (String, Throwable?) -> Unit = { _, _ -> },
+        scope: CoroutineScope? = null,
     ): ChatListLoadCoordinator = ChatListLoadCoordinator(
-        scope = CoroutineScope(dispatcher),
+        scope = scope ?: CoroutineScope(dispatcher),
         getState = getState,
         updateState = updateState,
         deletedChatIds = deletedChatIds,

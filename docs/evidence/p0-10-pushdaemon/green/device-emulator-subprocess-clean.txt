@@ -1,0 +1,12 @@
+# ---- clean :pushdaemon fd + per-pid log capture ----
+Starting service: Intent { cmp=com.maodouchat/.push.PushDaemonService }
+daemon pid=17070
+$ adb shell ps -A | grep maodouchat
+u0_a214      12548   465   16892240 127720 do_freezer_trap     0 S com.maodouchat.test
+u0_a249      16921   465   17085832 241244 do_epoll_wait       0 S com.maodouchat
+u0_a249      17070   465   16878848 232464 do_epoll_wait       0 S com.maodouchat:pushdaemon
+$ grep '/data/data/com.maodouchat/databases' /proc/17070/fd
+(no SQLCipher database fd in :pushdaemon)
+$ adb logcat -d --pid=17070 | grep -E 'MaodouchatApp|SQLite|MessagingV2Runtime|PushKeepAlive|PushDaemon'
+12-14 12:31:49.362 I/MaodouchatApp(17070): skip bootstrap in com.maodouchat:pushdaemon
+12-14 12:31:49.500 I/PushKeepAlive(17070): daemon restarting keepalive service
