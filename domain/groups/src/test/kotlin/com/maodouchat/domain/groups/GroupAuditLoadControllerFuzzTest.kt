@@ -144,19 +144,21 @@ private fun audOracle206b(c: AudCase206b): String {
         snap("ST")
         try {
             if (!sessActive(auditOwner)) {
-                isLoading = false
-                snap("ST")
+                if (isCurrentOwner(auditOwner)) {
+                    isLoading = false
+                    snap("ST")
+                }
             } else {
                 val off = offset
-                val page: List<GroupAuditLogDto> = when {
-                    c.tokenMode != 0 -> emptyList()
+                val result: Result<List<GroupAuditLogDto>> = when {
+                    c.tokenMode != 0 -> Result.failure(IllegalStateException("session_missing"))
                     op.gw == 0 -> {
                         effects += "CALL:gw:0"
-                        op.page.map { audToDto206b(it) }
+                        Result.success(op.page.map { audToDto206b(it) })
                     }
                     op.gw == 1 -> {
                         effects += "CALL:gw:1"
-                        emptyList()
+                        Result.failure(IllegalStateException("boom"))
                     }
                     op.gw == 3 -> {
                         effects += "CALL:gw:3"
@@ -171,19 +173,31 @@ private fun audOracle206b(c: AudCase206b): String {
                         throw RuntimeException("boom")
                     }
                 }
-                offset = off + page.size
-                if (!sessActive(auditOwner)) {
-                    // 直接返回：loading 保持 true，offset 已更新。
-                } else {
-                    if (page.isEmpty()) {
+                if (!isCurrentOwner(auditOwner) || !sessActive(auditOwner)) {
+                    if (isCurrentOwner(auditOwner)) {
                         isLoading = false
-                        hasMore = false
-                    } else {
-                        logs = (logs + page).distinctBy { it.id }
-                        isLoading = false
-                        hasMore = page.size >= 100
+                        snap("ST")
                     }
-                    snap("ST")
+                } else {
+                    result.fold(
+                        onSuccess = { page ->
+                            offset = off + page.size
+                            if (page.isEmpty()) {
+                                isLoading = false
+                                hasMore = false
+                            } else {
+                                logs = (logs + page).distinctBy { it.id }
+                                isLoading = false
+                                hasMore = page.size >= 100
+                            }
+                            snap("ST")
+                        },
+                        onFailure = { e ->
+                            isLoading = false
+                            message = e.message?.take(120)
+                            snap("ST")
+                        },
+                    )
                 }
             }
         } catch (e: CancellationException) {

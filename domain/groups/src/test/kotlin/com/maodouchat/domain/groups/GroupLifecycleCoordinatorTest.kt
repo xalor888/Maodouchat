@@ -61,17 +61,17 @@ class GroupLifecycleCoordinatorTest {
     }
 
     @Test
-    fun `session switch after commit skips remote refresh but still invalidates old owner`() = runTest {
+    fun `session switch after commit skips remote refresh and epoch invalidation`() = runTest {
         var active = true
         var fetchCalled = false
-        var invalidatedOwner = ""
+        var invalidateCalled = false
         val coordinator = coordinator(
             sessionActive = { active },
             fetchChat = { _, _ ->
                 fetchCalled = true
                 Result.success(null)
             },
-            invalidateEpoch = { _, owner, _ -> invalidatedOwner = owner },
+            invalidateEpoch = { _, _, _ -> invalidateCalled = true },
         )
 
         val result = coordinator.mutate("group-1", rotateSenderKey = true) {
@@ -81,7 +81,7 @@ class GroupLifecycleCoordinatorTest {
         assertTrue(result.committed)
         assertTrue(result.refreshError is GroupLifecycleSessionException)
         assertFalse(fetchCalled)
-        assertEquals("owner-1", invalidatedOwner)
+        assertFalse(invalidateCalled)
     }
 
     @Test
@@ -619,17 +619,13 @@ class GroupLifecycleCoordinatorTest {
     }
 
     @Test
-    fun `session switch after commit with rotation invalidates null revision`() = runTest {
+    fun `session switch after commit with rotation skips epoch invalidation`() = runTest {
         var active = true
-        var invalidatedOwner = ""
-        var invalidatedRevision: Long? = 99L
+        var invalidateCalled = false
         val coordinator = coordinator(
             sessionActive = { active },
             fetchChat = { _, _ -> Result.success(null) },
-            invalidateEpoch = { _, owner, revision ->
-                invalidatedOwner = owner
-                invalidatedRevision = revision
-            },
+            invalidateEpoch = { _, _, _ -> invalidateCalled = true },
         )
 
         val result = coordinator.mutate("group-1", rotateSenderKey = true) {
@@ -638,8 +634,7 @@ class GroupLifecycleCoordinatorTest {
 
         assertTrue(result.committed)
         assertTrue(result.refreshError is GroupLifecycleSessionException)
-        assertEquals("owner-1", invalidatedOwner)
-        assertNull(invalidatedRevision)
+        assertFalse(invalidateCalled)
         assertTrue(result.hasPostCommitWarning)
     }
 
@@ -862,7 +857,7 @@ class GroupLifecycleCoordinatorTest {
     }
 
     @Test
-    fun `session gate is checked twice on a successful round`() = runTest {
+    fun `session gate is checked again before epoch invalidation`() = runTest {
         var gateCalls = 0
         val coordinator = coordinator(
             sessionActive = { gateCalls++; true },
@@ -872,13 +867,13 @@ class GroupLifecycleCoordinatorTest {
         val result = coordinator.mutate("group-1", rotateSenderKey = true) {}
 
         assertTrue(result.committed)
-        assertEquals(2, gateCalls)
+        assertEquals(3, gateCalls)
         assertEquals(5L, result.refreshedChat?.memberRevision)
         assertFalse(result.hasPostCommitWarning)
     }
 
     @Test
-    fun `session switch after commit sets refresh error and still invalidates null revision`() = runTest {
+    fun `session switch after commit sets refresh error and skips invalidation`() = runTest {
         var gateCalls = 0
         var invalidatedRevision: Long? = 99L
         var fetchCalled = false
@@ -893,7 +888,29 @@ class GroupLifecycleCoordinatorTest {
         assertTrue(result.hasPostCommitWarning)
         assertEquals("group_mutation_session_changed_after_commit", result.refreshError?.message)
         assertFalse(fetchCalled)
-        assertNull(invalidatedRevision)
+        assertEquals(99L, invalidatedRevision)
+    }
+
+    @Test
+    fun `owner switch during refresh skips epoch invalidation`() = runTest {
+        var owner = "owner-1"
+        var invalidateCalled = false
+        val coordinator = GroupLifecycleCoordinator(
+            ownerUserId = { owner },
+            token = { "token-1" },
+            sessionActive = { expected -> expected == owner },
+            fetchChat = { _, _ ->
+                owner = "owner-2"
+                Result.success(ChatDto(id = "group-1", isGroup = true, memberRevision = 12L))
+            },
+            invalidateEpoch = { _, _, _ -> invalidateCalled = true },
+        )
+
+        val result = coordinator.mutate("group-1", rotateSenderKey = true) {}
+
+        assertTrue(result.committed)
+        assertFalse(invalidateCalled)
+        assertNull(result.refreshError)
     }
 
     @Test
