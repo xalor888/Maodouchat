@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
@@ -66,6 +67,50 @@ internal fun rememberDeferredBeyondViewportPages(): Int {
 }
 
 /**
+ * 主 pager 横滑开关：设置页锁手势只在 pager 实际停靠该页时生效。
+ *
+ * `selectedTab` 是导航状态，pager 动画被打断或同步延迟时可能与当前页不一致；
+ * 只按它判断会把别的页也锁死（C-08）。两者不一致时放开手势，避免永久锁死。
+ */
+internal fun mainTabPagerUserScrollEnabled(
+    pagerState: PagerState,
+    selectedTab: Int,
+    chatSelectionMode: Boolean,
+): Boolean {
+    if (chatSelectionMode) return false
+    val settledOnSettings = pagerState.settledPage == MainTab.SETTINGS
+    return !(settledOnSettings && selectedTab == MainTab.SETTINGS)
+}
+
+/**
+ * Tab ↔ pager 双向同步。
+ *
+ * 单独抽出来是为了让 Robolectric 能用轻量页内容驱动生产接线：真实 [MainTabPager]
+ * 的四页会拉起会话/联系人/设置整棵界面，测试无法组合。
+ */
+@Composable
+internal fun MainTabPagerTabSync(
+    pagerState: PagerState,
+    selectedTab: Int,
+    onSelectedTabChange: (Int) -> Unit,
+) {
+    val motion = LocalMotionSettings.current
+    LaunchedEffect(selectedTab) {
+        if (pagerState.currentPage != selectedTab) {
+            if (motion.animationsEnabled) pagerState.animateScrollToPage(selectedTab)
+            else pagerState.scrollToPage(selectedTab)
+        }
+    }
+    // LaunchedEffect(pagerState) 只启动一次；必须读最新 selectedTab，否则会永远拿初始值比较。
+    val currentSelectedTab by rememberUpdatedState(selectedTab)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (page != currentSelectedTab) onSelectedTabChange(page)
+        }
+    }
+}
+
+/**
  * 四个主 Tab 的横向 pager —— 手机与宽屏**共用同一份**实现。
  *
  * 手机档：pager 铺满全屏，用户可以左右滑动切 Tab；
@@ -92,20 +137,8 @@ internal fun MainTabPager(
     dockFadeAlpha: Float,
     modifier: Modifier = Modifier,
 ) {
-    val motion = LocalMotionSettings.current
-
     // Tab ↔ pager 双向同步。放在 pager 内部：pager 没被组合时不会去滚一个未挂载的 PagerState。
-    LaunchedEffect(selectedTab) {
-        if (pagerState.currentPage != selectedTab) {
-            if (motion.animationsEnabled) pagerState.animateScrollToPage(selectedTab)
-            else pagerState.scrollToPage(selectedTab)
-        }
-    }
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (page != selectedTab) onSelectedTabChange(page)
-        }
-    }
+    MainTabPagerTabSync(pagerState, selectedTab, onSelectedTabChange)
 
     HorizontalPager(
         state = pagerState,
