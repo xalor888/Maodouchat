@@ -62,7 +62,7 @@ dependencies {
     implementation("com.auth0:java-jwt:4.6.2")
 
     // Verify device-approval signatures made by Signal identity keys.
-    implementation("org.signal:libsignal-client:0.86.5")
+    implementation("org.signal:libsignal-client:0.41.0")
 
     // 9.303：WebRTC 原生库仅用于构建期提取 .so（GET /api/webrtc/lib/{abi} 自服下载）。
     // 此前 .so 靠 scripts/webrtc-sync-native.sh 手工同步到 resources 且被 gitignore/dockerignore
