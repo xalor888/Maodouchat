@@ -11,6 +11,7 @@ import com.maodouchat.server.model.AdminStorageResponse
 import com.maodouchat.server.model.OnlineUserAdminResponse
 import com.maodouchat.server.model.RankingEntryResponse
 import com.maodouchat.server.model.StorageBreakdownEntry
+import org.jetbrains.exposed.sql.JoinType
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -22,7 +23,12 @@ import org.jetbrains.exposed.sql.transactions.transaction
 
 fun OperationsQueryService.ranking(topN: Int): AdminRankingResponse = transaction {
     val msgCount = MessagingV2Messages.senderUserId.count()
-    val topMessagers = (MessagingV2Messages innerJoin Users)
+    val topMessagers = MessagingV2Messages.join(
+        Users,
+        JoinType.INNER,
+        MessagingV2Messages.senderUserId,
+        Users.id,
+    )
         .slice(MessagingV2Messages.senderUserId, Users.name, Users.avatar, msgCount)
         .selectAll()
         .where {
