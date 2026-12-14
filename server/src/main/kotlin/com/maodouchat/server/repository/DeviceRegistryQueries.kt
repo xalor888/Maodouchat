@@ -53,6 +53,34 @@ fun DeviceRegistry.isAuthSessionBoundToDevice(userId: String, authSessionId: Str
     }
 }
 
+/**
+ * Sealed-sender 签发门：返回当前 auth session 绑定且仍为 CONFIRMED 的设备号。
+ *
+ * 会话未绑定、已吊销、属于他人，设备越界、PENDING/REVOKED 或元数据缺失一律返回 null；
+ * 调用方必须 403 fail-closed，不得回退到 query 参数或默认设备号。
+ */
+fun DeviceRegistry.getConfirmedDeviceForAuthSession(userId: String, authSessionId: String): Int? {
+    if (userId.isBlank() || authSessionId.isBlank()) return null
+    return transaction {
+        val boundDeviceId = AuthSessions.select(AuthSessions.signalDeviceId)
+            .where {
+                (AuthSessions.id eq authSessionId) and
+                    (AuthSessions.userId eq userId) and
+                    AuthSessions.revokedAt.isNull()
+            }
+            .firstOrNull()
+            ?.get(AuthSessions.signalDeviceId)
+            ?.takeIf { it in 1..255 }
+            ?: return@transaction null
+        val confirmed = SignalDevices.select(SignalDevices.deviceId).where {
+            (SignalDevices.userId eq userId) and
+                (SignalDevices.deviceId eq boundDeviceId) and
+                (SignalDevices.status eq DEVICE_STATUS_CONFIRMED)
+        }.firstOrNull() != null
+        boundDeviceId.takeIf { confirmed }
+    }
+}
+
 fun DeviceRegistry.getDeviceIdForAuthSession(authSessionId: String): Int? = transaction {
     AuthSessions.selectAll()
         .where { AuthSessions.id eq authSessionId }
