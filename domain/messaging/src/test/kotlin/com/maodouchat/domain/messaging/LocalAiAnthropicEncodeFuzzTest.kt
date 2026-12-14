@@ -129,14 +129,13 @@ internal fun anthropicBodyOracle150(
     val body = LinkedHashMap<String, Any?>()
     body["model"] = provider.model
     body["max_tokens"] = clampedMaxTokensOracle150(provider.maxTokens)
-    body["stream"] = stream && tools.isNullOrEmpty()
+    body["stream"] = stream
     body["messages"] = encodeAnthropicMessagesOracle150(messages)
     if (system.isNotBlank()) body["system"] = system
     provider.temperature?.let { body["temperature"] = it.coerceIn(0.0, 1.0) }
     provider.topP?.let { body["top_p"] = it.coerceIn(0.0, 1.0) }
     if (!tools.isNullOrEmpty()) {
         body["tools"] = encodeAnthropicToolsOracle150(tools)
-        body["stream"] = false
     }
     return canon150(body)
 }
@@ -264,7 +263,7 @@ class LocalAiAnthropicEncodeFuzzTest {
             mapOf<String, Any?>("function" to mapOf("parameters" to null)),
         )
         assertEquals(
-            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":false,\"tools\":[{\"description\":\"d\",\"input_schema\":{\"a\":1},\"name\":\"f\"},{\"input_schema\":null,\"name\":\"g\"},{\"input_schema\":null}]}",
+            "{\"max_tokens\":4096,\"messages\":[],\"model\":\"m\",\"stream\":true,\"tools\":[{\"description\":\"d\",\"input_schema\":{\"a\":1},\"name\":\"f\"},{\"input_schema\":null,\"name\":\"g\"},{\"input_schema\":null}]}",
             prod(empty, emptyList(), tools, true),
         )
         // Oracle agrees with production on every pinned case above.

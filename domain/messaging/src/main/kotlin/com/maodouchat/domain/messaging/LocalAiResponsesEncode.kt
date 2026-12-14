@@ -21,7 +21,7 @@ object LocalAiResponsesEncode {
             .trim()
         val body = JSONObject()
             .put("model", provider.model)
-            .put("stream", stream && tools.isNullOrEmpty())
+            .put("stream", stream)
             .put("input", encodeResponsesInput(messages))
             .put("max_output_tokens", provider.clampedMaxTokens())
         if (instructions.isNotBlank()) body.put("instructions", instructions)
@@ -30,7 +30,6 @@ object LocalAiResponsesEncode {
         if (!tools.isNullOrEmpty()) {
             body.put("tools", encodeResponsesTools(tools))
             body.put("tool_choice", "auto")
-            body.put("stream", false)
         }
         return body
     }

@@ -77,7 +77,7 @@ internal fun responsesBodyOracle150(
 ): String {
     val body = LinkedHashMap<String, Any?>()
     body["model"] = provider.model
-    body["stream"] = stream && tools.isNullOrEmpty()
+    body["stream"] = stream
     body["input"] = encodeResponsesInputOracle150(messages)
     body["max_output_tokens"] = clampedMaxTokensOracle150(provider.maxTokens)
     val instructions = messages
@@ -90,7 +90,6 @@ internal fun responsesBodyOracle150(
     if (!tools.isNullOrEmpty()) {
         body["tools"] = encodeResponsesToolsOracle150(tools)
         body["tool_choice"] = "auto"
-        body["stream"] = false
     }
     return canon150(body)
 }
@@ -194,7 +193,7 @@ class LocalAiResponsesEncodeFuzzTest {
             mapOf<String, Any?>("function" to mapOf("parameters" to null)),
         )
         assertEquals(
-            "{\"input\":[],\"max_output_tokens\":4096,\"model\":\"m\",\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"description\":\"d\",\"name\":\"f\",\"parameters\":{\"a\":1},\"type\":\"function\"},{\"name\":\"g\",\"parameters\":null,\"type\":\"function\"},{\"parameters\":null,\"type\":\"function\"}]}",
+            "{\"input\":[],\"max_output_tokens\":4096,\"model\":\"m\",\"stream\":true,\"tool_choice\":\"auto\",\"tools\":[{\"description\":\"d\",\"name\":\"f\",\"parameters\":{\"a\":1},\"type\":\"function\"},{\"name\":\"g\",\"parameters\":null,\"type\":\"function\"},{\"parameters\":null,\"type\":\"function\"}]}",
             prod(empty, emptyList(), tools, true),
         )
         // Oracle agrees with production on every pinned case above.
