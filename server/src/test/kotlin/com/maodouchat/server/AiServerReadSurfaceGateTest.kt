@@ -37,14 +37,16 @@ import kotlin.test.assertTrue
 import org.jetbrains.exposed.sql.Database
 
 /**
- * 服务端 AI 读范围门禁（第 12 轮）。
+ * 服务端 AI 聊天读面门禁（第 12 轮）。
  *
  * 结论先行：服务端**没有** AI 会话读取接口。聊天推理早已下放到客户端自配模型，
- * `/api/ai/` 前缀（含 settings / summary-sync / semantic-search / audit）全部 404，
- * `/v1/mcp` 也从未落地。服务端仅剩 `AiGateway.classifyContent`，调用方只有
- * 动态/评论审核（`ModerationEngine`），看不到聊天消息。
+ * `/api/ai/` 前缀除 `settings`（只同步模型名/采样/系统提示词，不含会话正文）外，
+ * summary-sync / semantic-search / audit 等全部 404。服务端仅剩
+ * `AiGateway.classifyContent`，调用方只有动态/评论审核（`ModerationEngine`），
+ * 看不到聊天消息。MCP 端点由独立的标准只读 server 提供，由 `AiMcpRouteTest` 覆盖，
+ * 不计入本门禁。
  *
- * 这两条断言就是防回潮：以后谁把 AI 会话读接口或 MCP 端点加回服务端，测试先红。
+ * 这两条断言就是防回潮：以后谁把 AI 会话读接口加回服务端，测试先红。
  */
 class AiServerReadSurfaceGateTest {
 
@@ -89,13 +91,10 @@ class AiServerReadSurfaceGateTest {
     }
 
     @Test
-    fun `server exposes no AI chat read surface and no mcp endpoint`() = testApplication {
+    fun `server exposes no AI chat read surface`() = testApplication {
         application { moduleUnderTest() }
 
         val paths = listOf(
-            "/v1/mcp",
-            "/v1/mcp/tools",
-            "/api/ai/settings",
             "/api/ai/chat",
             "/api/ai/read",
             "/api/ai/history",
@@ -113,28 +112,36 @@ class AiServerReadSurfaceGateTest {
             }
             assertEquals(HttpStatusCode.NotFound, posted.status, "POST $path ${posted.bodyAsText()}")
         }
+        // 唯一例外：非敏感设置同步必须存在，但必须仍在 auth-jwt 后面，不能是公开读面。
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/ai/settings").status)
     }
 
     @Test
-    fun `server source never regrows AI chat reads or mcp routes`() {
-        val serverMain = run {
-            var dir: File? = File("").absoluteFile
-            while (dir != null && !File(dir, "settings.gradle.kts").exists()) dir = dir.parentFile
-            File(checkNotNull(dir), "server/src/main/kotlin")
-        }
+    fun `server source never regrows AI chat reads`() {
+        val serverMain = generateSequence(File("").absoluteFile) { it.parentFile }
+            .map { File(it, "server/src/main/kotlin") }
+            .firstOrNull { it.isDirectory }
+            ?: error("找不到 server/src/main/kotlin")
         val files = serverMain.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        val forbiddenRouteFragments = listOf("\"/v1/mcp", "\"/api/ai/")
-        val offenders = files.filter { file ->
-            val text = file.readText()
-            forbiddenRouteFragments.any { text.contains(it) }
+
+        // `/api/ai/` 只允许设置同步这一个文件，且该文件只允许 settings 这一条路径。
+        val allowedAiRouteFile = "com/maodouchat/server/plugins/AiSettingsRoutes.kt"
+        val aiRouteOffenders = files.filter { file ->
+            file.readText().contains("\"/api/ai/") &&
+                file.relativeTo(serverMain).invariantSeparatorsPath != allowedAiRouteFile
         }.map { it.relativeTo(serverMain).invariantSeparatorsPath }
-        assertTrue(offenders.isEmpty(), "服务端重新出现 AI 会话读/MCP 路由：$offenders")
+        assertTrue(aiRouteOffenders.isEmpty(), "服务端重新出现 AI 会话读路由：$aiRouteOffenders")
+        val settingsPaths = Regex("""\b(?:get|post|put|delete|patch)\s*\(\s*"([^"]+)"""")
+            .findAll(File(serverMain, allowedAiRouteFile).readText())
+            .map { it.groupValues[1] }
+            .toSet()
+        assertEquals(setOf("/api/ai/settings"), settingsPaths, "AI 路由只允许设置同步")
 
         // 服务端 AI 网关只服务动态/评论审核；聊天内容不得进入 classifyContent。
         val allowedClassifyCallers = setOf(
-            "com/maodouchat/server/plugins/SocialPostPublishRoutes.kt",
-            "com/maodouchat/server/plugins/SocialPostManageRoutes.kt",
-            "com/maodouchat/server/plugins/SocialPostCommentContentRoutes.kt",
+            "com/maodouchat/server/plugins/social/SocialPostPublishRoutes.kt",
+            "com/maodouchat/server/plugins/social/SocialPostManageRoutes.kt",
+            "com/maodouchat/server/plugins/social/SocialPostCommentContentRoutes.kt",
         )
         val classifyOffenders = files.filter { file ->
             file.readText().contains("ModerationEngine.combine(") &&

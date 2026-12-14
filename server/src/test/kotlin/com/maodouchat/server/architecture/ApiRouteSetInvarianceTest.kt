@@ -17,7 +17,7 @@ import kotlin.test.fail
  * （同模板在多文件出现时按集合去重）；`route("…")` 是分组不是端点，不计入。
  *
  * 已知盲区：`route("/api/admin") { get("/x") }` 这类**嵌套声明**只留下 `"/x"`，不以 `/api`
- * 开头，因此本测试看不到；跨文件嵌套同理。运行时真实 `/api` 端点是 567 条，本基线 330 条
+ * 开头，因此本测试看不到；跨文件嵌套同理。运行时真实 `/api` 端点是 569 条，本基线 332 条
  * 只覆盖字面量声明。完整覆盖面由 `ServerAuthzSurfaceRouteTest`（真实路由树枚举 + 冻结快照）
  * 负责，搬移路由时两个门禁都要绿。
  */
@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 330 条 `VERB path`。搬移路由文件（含 git mv 进子目录）后必须与之一致；
+         * 基线：当前实测 332 条 `VERB path`。搬移路由文件（含 git mv 进子目录）后必须与之一致；
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(

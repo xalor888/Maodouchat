@@ -1,5 +1,6 @@
 package com.maodouchat.domain.calls
 
+import java.net.URI
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,7 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * WebRtcNativeDownloadPolicy 四个纯函数的随机 oracle fuzz。
+ * WebRtcNativeDownloadPolicy 下载策略纯函数的随机 oracle fuzz。
  * oracle 按生产源码逐字转录；随机输入固定种子，可复现。
  */
 class WebRtcNativeDownloadPolicyFuzzTest {
@@ -39,24 +40,33 @@ class WebRtcNativeDownloadPolicyFuzzTest {
         }
     }
 
-    // ---- isOriginTrusted oracle：按生产源码逐字转录 ----
+    // ---- isOriginTrusted oracle：按 URI authority 规则逐字转录 ----
 
     private fun expectedTrusted(url: String, runtimeHost: String?): Boolean {
-        val trimmed = url.trim().lowercase()
-        if (trimmed.startsWith("http://10.0.2.2:") ||
-            trimmed.startsWith("http://localhost:") ||
-            trimmed.startsWith("http://127.0.0.1:")
+        val uri = try {
+            URI(url.trim())
+        } catch (_: Exception) {
+            return false
+        }
+        if (uri.rawUserInfo != null) return false
+        val authority = uri.rawAuthority ?: return false
+        if (authority.isEmpty() || authority.any { it.isWhitespace() || it == '\\' }) return false
+        val host = uri.host ?: return false
+        if (host.isEmpty() || host.any { it.isWhitespace() || it == '\\' }) return false
+        val normalizedHost = host.lowercase()
+        val scheme = uri.scheme?.lowercase() ?: return false
+        if (normalizedHost in setOf("10.0.2.2", "localhost", "127.0.0.1")) {
+            return scheme == "http" || scheme == "https"
+        }
+        if (scheme != "https") return false
+        if (normalizedHost == "chat.mdou.me" ||
+            normalizedHost == "mdou.me" ||
+            normalizedHost.endsWith(".mdou.me")
         ) {
             return true
         }
-        if (!trimmed.startsWith("https://")) return false
-        val host = url.substringAfter("://", "").substringBefore('/').substringBefore(':').trim()
-        val isOfficial = host.equals("chat.mdou.me", ignoreCase = true) ||
-            host.equals("mdou.me", ignoreCase = true) ||
-            host.endsWith(".mdou.me", ignoreCase = true)
-        if (isOfficial) return true
         val runtime = runtimeHost?.trim().orEmpty()
-        return runtime.isNotBlank() && host.equals(runtime, ignoreCase = true)
+        return runtime.isNotBlank() && normalizedHost == runtime.lowercase()
     }
 
     private fun randomUrl(): String {
@@ -96,6 +106,22 @@ class WebRtcNativeDownloadPolicyFuzzTest {
                 "url=<$url> runtimeHost=<$runtimeHost>"
             )
         }
+    }
+
+    @Test
+    fun trustedRuntimeHostRejectsAuthorityTricks() {
+        assertEquals(
+            "myserver.example",
+            WebRtcNativeDownloadPolicy.trustedRuntimeHost("https://myserver.example/api"),
+        )
+        assertEquals(
+            "127.0.0.1",
+            WebRtcNativeDownloadPolicy.trustedRuntimeHost("http://127.0.0.1:8080/"),
+        )
+        assertNull(WebRtcNativeDownloadPolicy.trustedRuntimeHost("https://chat.mdou.me@evil.com/api"))
+        assertNull(WebRtcNativeDownloadPolicy.trustedRuntimeHost("https://evil.com?.mdou.me"))
+        assertNull(WebRtcNativeDownloadPolicy.trustedRuntimeHost("https://evil.com#.mdou.me"))
+        assertNull(WebRtcNativeDownloadPolicy.trustedRuntimeHost("not a url"))
     }
 
     // ---- parseChecksum oracle：header 优先，否则 ETag 去 W/ 前缀/引号 ----

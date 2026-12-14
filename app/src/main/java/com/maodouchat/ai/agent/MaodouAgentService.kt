@@ -16,7 +16,6 @@ import com.maodouchat.domain.messaging.AgentRetryState
 import com.maodouchat.domain.messaging.AgentOverlayMode
 import com.maodouchat.domain.messaging.AgentServiceMessagePolicy
 import com.maodouchat.domain.messaging.AgentSession
-import com.maodouchat.domain.messaging.AgentSessionEngine
 import com.maodouchat.domain.messaging.AgentSessionTitlePolicy
 import com.maodouchat.domain.messaging.AgentTextCompletion
 import com.maodouchat.domain.messaging.AgentToolCall
@@ -25,8 +24,6 @@ import com.maodouchat.domain.messaging.AgentToolHostPolicy
 import com.maodouchat.domain.messaging.AgentToolPreview
 import com.maodouchat.domain.messaging.AgentToolReceiptPolicy
 import com.maodouchat.domain.messaging.AgentTranscript
-import com.maodouchat.domain.messaging.AgentTurnEvent
-import com.maodouchat.domain.messaging.AgentTurnMessagePolicy
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.OpenAiCompatClient
@@ -36,12 +33,7 @@ import com.maodouchat.network.HttpClients
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 object MaodouAgentService {
 
@@ -58,9 +50,12 @@ object MaodouAgentService {
     val errorRetryable = mutableStateOf(false)
     val overlayMode = mutableStateOf(AgentOverlayMode.DISABLED)
 
-    private var turnJob: Job? = null
-    private var lastUserText: String = ""
-    private val retryState = AgentRetryState()
+    @Volatile
+    internal var turnJob: Job? = null
+    @Volatile
+    internal var lastUserText: String = ""
+    internal val accountGuard = MaodouAgentAccountGuard { clearScopedStateForAccountChange() }
+    internal val retryState = AgentRetryState()
 
     internal typealias ModelComplete = suspend (
         LocalAiProvider,
@@ -143,6 +138,7 @@ object MaodouAgentService {
     }
 
     fun init(context: Context) {
+        accountGuard.begin()
         overlayMode.value = LocalAiProviderStore.overlayMode(context)
         if (sessions.isEmpty()) {
             sessions.clear()
@@ -152,6 +148,9 @@ object MaodouAgentService {
         }
         restorePendingApproval(context)
     }
+
+    /** 登出/换号唯一入口：取消在途轮次并把进程级 AI 状态全部归零；幂等。 */
+    fun resetForAccountChange() = accountGuard.reset()
 
     fun newSession(context: Context) {
         val session = AgentSession(
@@ -359,29 +358,24 @@ object MaodouAgentService {
         val turnKey = AgentToolReceiptRoomStore.turnKeyFor(turnSessionId.orEmpty(), history)
         val receiptStore = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
         val sink = MaodouAgentEventSink(this, context, turnSessionId)
-        turnJob = scope.launch {
-            try {
-                AgentSessionEngine(
-                    complete = modelComplete,
-                    executeTool = executeTool,
-                    receipts = receiptStore,
-                ).runTurn(
-                    provider = provider,
-                    history = AgentTurnMessagePolicy.dropDuplicateLastUser(history, lastUserText),
-                    userText = lastUserText,
-                    styleHint = style,
-                    approvedCall = approvedCall,
-                    turnKey = turnKey,
-                    approvalToken = approvalToken,
-                ).collect { event ->
-                    withContext(Dispatchers.Main) { sink.onEvent(event) }
-                }
-            } finally {
-                // turn 收尾前把队列清空：最后一个事件可能只是 ToolFinished/Failed，
-                // collect 结束不代表这笔写已经完成。
-                withContext(NonCancellable) { persistence.awaitIdle() }
-            }
-        }
+        val gate = accountGuard.capture()
+        turnJob = MaodouAgentTurnRunner(
+            provider = provider,
+            approvedCall = approvedCall,
+            approvalToken = approvalToken,
+            lastUserText = lastUserText,
+            history = history,
+            styleHint = style,
+            turnSessionId = turnSessionId,
+            turnKey = turnKey,
+            scope = scope,
+            complete = modelComplete,
+            executeTool = executeTool,
+            receipts = receiptStore,
+            sink = sink,
+            awaitWrites = { persistence.awaitIdle() },
+            canContinue = gate::mayContinue,
+        ).start()
     }
 
     private fun recordRejected(context: Context, call: AgentToolCall) =

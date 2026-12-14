@@ -13,6 +13,8 @@ import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
+import com.maodouchat.domain.messaging.SessionSnapshot
+import com.maodouchat.session.CurrentSession
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
@@ -77,6 +79,7 @@ class MaodouAgentApprovalEndToEndTest {
         MaodouAgentService.ballState.value = BallState.IDLE
         MaodouAgentService.errorMessage.value = null
         MaodouAgentService.turnScope = { CoroutineScope(UnconfinedTestDispatcher()) }
+        CurrentSession.override = { SessionSnapshot(token = "t-e2e", userId = owner) }
         mockkObject(LocalAiProviderStore)
         every { LocalAiProviderStore.activeProvider(any()) } returns provider
         every { LocalAiProviderStore.saveSessions(any(), any()) } returns Unit
@@ -96,6 +99,7 @@ class MaodouAgentApprovalEndToEndTest {
         MaodouAgentService.expiredApprovalNotice.value = false
         MaodouAgentService.ballState.value = BallState.IDLE
         MaodouAgentService.errorMessage.value = null
+        CurrentSession.override = null
         unmockkObject(LocalAiProviderStore)
         Dispatchers.resetMain()
         database.close()
