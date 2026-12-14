@@ -437,6 +437,5 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         lifecycleController.onCleared()
-        super.onCleared()
     }
 }

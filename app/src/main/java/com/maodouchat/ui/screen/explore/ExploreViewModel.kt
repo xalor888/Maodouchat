@@ -76,6 +76,5 @@ class ExploreViewModel @JvmOverloads constructor(
 
     override fun onCleared() {
         orchestrator.onCleared()
-        super.onCleared()
     }
 }
