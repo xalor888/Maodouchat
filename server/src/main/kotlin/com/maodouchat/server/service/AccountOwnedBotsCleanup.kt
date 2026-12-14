@@ -104,6 +104,7 @@ internal fun AccountLifecycleService.removeOwnedBots(ownerUserId: String, now: L
         }
     }
     BotUpdateInbox.deleteWhere { BotUpdateInbox.botId inList botIds }
+    BotWebhookOutbox.deleteWhere { BotWebhookOutbox.botId inList botIds }
     BotApps.deleteWhere {
         (BotApps.ownerUserId eq ownerUserId) and (BotApps.id inList botIds)
     }
