@@ -1,6 +1,7 @@
 # Maodouchat_Matrix 第二期
 
 分支：`Maodouchat_Matrix`（独立分支，未开 PR、未合并到 `main`）。
+提交：`ede99fd0bed656d843b7c1f7f531056c82ac90f8`（本文件与证据文件随该提交一起推送）。
 
 第二期把 Matrix 主链路从手写 HTTP 切到 `chat.schildi.rustcomponents:sdk-android:0.4.59` 的 Rust SDK，并补齐真实端到端加密、图片/文件、后台本地通知和同账号多设备解密。
 
@@ -32,7 +33,7 @@
 ```json
 {
   "type": "m.room.encrypted",
-  "sender": "@alice_959e92b2:mdmatrix.local",
+  "sender": "@alice_48f9d9d0:mdmatrix.local",
   "content": {
     "algorithm": "m.megolm.v1.aes-sha2",
     "ciphertext": "AwgAEoABEsJ9Jd7mPL168OduST0KDy4J5fktBQdSKBr0qwWE8ui+Bg23nFbb2OvbuC/LN7FBqi+1Wd490yXTagDTt4rLXkR23Ji/g8UsXnkQAxMrFde3XRpH/L0Z6IY5l+SyNBFp6A7qM3bD5Pz+xeUaRrEks1jC8XPPnKAYhhi5Wsr5nZn8A2LesOngKJc8zyC5/D3gIvZTU2jXlewbGrC0y1Rz2lpz89+FTYGXrS5m7YjcgIPy71mVnLA+9y3AqxJkEYfTXsaEVlUdrgQ",
@@ -51,9 +52,9 @@
 - `MatrixSameAccountVerificationTest` 用同一账号登录两个独立 store/device，A 建加密房并发送 `verified-hello-*`，B 的时间线解出明文；本次运行通过：
 
 ```text
-MATRIX_SAME_ACCOUNT_VERIFIED=user=@same_39c00188:mdmatrix.local
-  firstDevice=itd2ea4K
-  decrypted=[verified-hello-1797231030671]
+MATRIX_SAME_ACCOUNT_VERIFIED=user=@same_e4d9c32f:mdmatrix.local
+  firstDevice=zkiGDEER
+  decrypted=[verified-hello-1797232040705]
 ```
 
 - SAS 设备验证 UI 已实现（`MatrixVerificationDialog` + `SessionVerificationController`：请求、接受、SAS 表情/数字、确认、取消）。但 **Dendrite 0.15.2 上验证控制器拿不到 user identity**：`enableRecovery` 只到 `Incomplete`，随后 `getSessionVerificationController()` 抛 `Failed retrieving user identity`，所以同账号测试里 `same-account SAS verification completed=false`。
@@ -150,6 +151,13 @@ ANDROID_SERIAL=emulator-5560 \
 - `screenshots/05-notification.png` — 后台新消息本地通知（房间名 + 发送者 + 明文预览）。
 - `screenshots/06-notification-route.png` — 点击通知直接进入对应房间。
 - `screenshots/07-muted-notification.png` — 房间开启“免打扰”后，通知正文只显示“新消息”。
+
+原始证据文件：
+
+- `evidence-e2ee.xml` — 两账号加密房 androidTest 的 JUnit XML（1 test / 0 failed）。
+- `e2ee-evidence.json` — `MatrixE2eeLiveTest` 打印的线上原始事件 + 接收侧解密结果。
+- `evidence-same-account.xml` — 同账号多设备 androidTest 的 JUnit XML（1 test / 0 failed）。
+- `same-account-evidence.txt` — 同账号解密结果，以及 SAS 验证在 Dendrite 上的 `completed=false`。
 
 ## 4. 已知限制 / 下一步
 
