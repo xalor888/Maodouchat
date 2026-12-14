@@ -24,6 +24,10 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 // 轮次执行器：消息装配走 AgentTurnMessages，文本直连走 AgentTextCompletion。
 class AgentSessionEngine(
@@ -90,7 +94,10 @@ class AgentSessionEngine(
                 } else {
                     send(
                         AgentTurnMessages.prefillApprovedCall(working, approvedCall) { name, args ->
-                            runWithReceipt(approvedCall, name, args, turnKey)
+                            // 已开始执行的副作用工具必须跑完：半途中断会让“消息发没发出去”变成未知。
+                            withContext(NonCancellable) {
+                                runWithReceipt(approvedCall, name, args, turnKey)
+                            }
                         }
                     )
                 }
@@ -98,6 +105,8 @@ class AgentSessionEngine(
         }
         var rounds = 0
         while (rounds < AgentToolPolicy.MAX_TOOL_ROUNDS) {
+            // 停止后不要再发起新一轮模型调用。
+            currentCoroutineContext().ensureActive()
             rounds++
             val result = callModel(
                 provider, working.toList(), AgentToolPolicy.openaiToolsJson()
@@ -194,6 +203,8 @@ class AgentSessionEngine(
                                 return@channelFlow
                             }
                             Approval.ALLOW -> {
+                                // 停止后不再启动新的副作用工具。
+                                currentCoroutineContext().ensureActive()
                                 if (call.name == AgentToolHostPolicy.REWRITE_TOOL_NAME) {
                                     val rewritten = AgentTextCompletion.rewriteViaModel(provider, args, complete)
                                     working += AgentChatMessage(
@@ -368,9 +379,11 @@ class AgentSessionEngine(
     }
 
     /** 单个工具带超时执行：超时按普通工具结果回填，挂在原 call id 上，历史链不断。 */
-    private suspend fun runToolWithTimeout(call: AgentToolCall, turnKey: String): String {
+    private suspend fun runToolWithTimeout(call: AgentToolCall, turnKey: String): String =
+        // 超时仍由 withTimeout 自己取消；NonCancellable 只挡用户的“停止生成”。
+        withContext(NonCancellable) {
         val millis = AgentToolTimeoutPolicy.timeoutMillis(call.name)
-        return try {
+        try {
             withTimeout(millis) { runWithReceipt(call, call.name, call.argumentsJson, turnKey) }
         } catch (timeout: TimeoutCancellationException) {
             AgentToolTimeoutPolicy.timeoutResult(call.name, millis)
