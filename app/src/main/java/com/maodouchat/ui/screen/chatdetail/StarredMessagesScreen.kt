@@ -64,6 +64,7 @@ import com.maodouchat.domain.messaging.StarredMessageSearchPolicy
 import com.maodouchat.domain.messaging.StarredSearchQueryPolicy
 import com.maodouchat.domain.messaging.WireEnvelopePreviewPolicy
 import com.maodouchat.domain.messaging.forwardPreviewText
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.EmptyState
@@ -219,8 +220,12 @@ fun StarredMessagesScreen(
                                     ) {
                                         Toast.makeText(context, context.getString(R.string.secret_chat_copy_blocked), Toast.LENGTH_SHORT).show()
                                     } else {
-                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.settings_starred_messages), starredCopyPreview))
+                                        SensitiveClipboard.copyNonSensitive(
+                                            context = context,
+                                            label = context.getString(R.string.settings_starred_messages),
+                                            text = starredCopyPreview,
+                                            reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                                        )
                                         Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
                                     }
                                 },

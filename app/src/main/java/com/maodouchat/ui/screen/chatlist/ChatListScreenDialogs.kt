@@ -20,6 +20,7 @@ import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.conversation.ChatPeerPolicy
 import com.maodouchat.domain.conversation.SecretChatPolicy
 import com.maodouchat.domain.conversation.copyableName
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -139,8 +140,12 @@ internal fun ChatListScreenDialogs(
                 onClick = {
                     val name = chat.copyableName()
                     if (name.isNotBlank()) {
-                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(copyChatNameLabel, name))
+                        SensitiveClipboard.copyNonSensitive(
+                            context = context,
+                            label = copyChatNameLabel,
+                            text = name,
+                            reason = SensitiveClipboard.NonSensitiveReason.CHAT_NAME,
+                        )
                         toastState.show(copiedTip)
                     }
                     onMenuChatChange(null)
@@ -150,8 +155,12 @@ internal fun ChatListScreenDialogs(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_copy_chat_id)) },
                 onClick = {
-                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(copyChatIdLabel, chat.id))
+                    SensitiveClipboard.copyNonSensitive(
+                        context = context,
+                        label = copyChatIdLabel,
+                        text = chat.id,
+                        reason = SensitiveClipboard.NonSensitiveReason.MESSAGE_ID,
+                    )
                     toastState.show(copiedTip)
                     onMenuChatChange(null)
                 }

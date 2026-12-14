@@ -1,8 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
-import android.content.ClipData
 import android.annotation.SuppressLint
-import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -53,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.ExploreFeedPolicy
 import com.maodouchat.core.model.PostDto
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouButton
@@ -281,8 +280,12 @@ internal fun PostCard(
                     modifier = Modifier.maodouIconButton(onClick = {
                         val textToCopy = post.content.takeIf { it.isNotBlank() }
                             ?: if (post.imageUrls.isNotEmpty()) ctx.getString(R.string.explore_post_copied_image) else return@maodouIconButton
-                        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("post", textToCopy))
+                        SensitiveClipboard.copyNonSensitive(
+                            context = ctx,
+                            label = "post",
+                            text = textToCopy,
+                            reason = SensitiveClipboard.NonSensitiveReason.POST_CONTENT,
+                        )
                         Toast.makeText(ctx, ctx.getString(R.string.explore_post_copied), Toast.LENGTH_SHORT).show()
                     }),
                     contentAlignment = Alignment.Center

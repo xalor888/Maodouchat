@@ -20,6 +20,7 @@ import com.maodouchat.domain.groups.GroupAiSharePolicy
 import com.maodouchat.domain.messaging.WeeklyReport
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouDialog
 
 /**
@@ -74,9 +75,12 @@ internal fun ChatDetailAiDialogs(
 
     /** 剪贴板复制的公共收口（原先 6 处各写一遍，这里收成一个函数，行为不变）。 */
     val copyToClipboard: (String, String) -> Unit = { label, text ->
-        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
-            as android.content.ClipboardManager
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+        SensitiveClipboard.copyNonSensitive(
+            context = context,
+            label = label,
+            text = text,
+            reason = SensitiveClipboard.NonSensitiveReason.AI_MESSAGE,
+        )
         android.widget.Toast.makeText(context, chatCopiedMsg, android.widget.Toast.LENGTH_SHORT).show()
     }
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.security.SensitiveClipboard
 
 /**
  * G352：会话详情「下半区」弹窗簇从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）——
@@ -57,8 +58,12 @@ internal fun ChatDetailLowerDialogHost(
         visible = flows.showAnnouncementDialog, announcement = groupAnnouncementText,
         onCopy = {
             if (groupAnnouncementText.isNotBlank()) {
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.group_announcement_copy), groupAnnouncementText))
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = context.getString(R.string.group_announcement_copy),
+                    text = groupAnnouncementText,
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
             }
             flows.showAnnouncementDialog = false

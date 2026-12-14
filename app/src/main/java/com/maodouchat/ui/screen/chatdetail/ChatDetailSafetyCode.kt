@@ -44,6 +44,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.DeviceSafetyState
 import com.maodouchat.core.model.IdentityTrustState
 import com.maodouchat.domain.messaging.SafetyCodePolicy
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.domain.messaging.DeviceSafetyFilterPolicy
 import com.maodouchat.domain.messaging.IdentityTrustLabelKind
 import com.maodouchat.domain.messaging.identityTrustLabelKind
@@ -128,12 +129,10 @@ internal fun SafetyCodeDialog(
                     displayCode?.let { code ->
                         TextButton(
                             onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                clipboard.setPrimaryClip(
-                                    android.content.ClipData.newPlainText(
-                                        context.getString(R.string.chat_safety_code),
-                                        SafetyCodePolicy.formatForCopy(code).orEmpty()
-                                    )
+                                SensitiveClipboard.copySensitive(
+                                    context = context,
+                                    label = context.getString(R.string.chat_safety_code),
+                                    text = SafetyCodePolicy.formatForCopy(code).orEmpty(),
                                 )
                                 Toast.makeText(context, context.getString(R.string.chat_safety_code_copied), Toast.LENGTH_SHORT).show()
                             }
@@ -259,12 +258,10 @@ internal fun DeviceSafetyRow(
         } else {
             TextButton(
                 onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(
-                        android.content.ClipData.newPlainText(
-                            context.getString(R.string.chat_safety_code),
-                            SafetyCodePolicy.formatForCopy(displayCode).orEmpty()
-                        )
+                    SensitiveClipboard.copySensitive(
+                        context = context,
+                        label = context.getString(R.string.chat_safety_code),
+                        text = SafetyCodePolicy.formatForCopy(displayCode).orEmpty(),
                     )
                     Toast.makeText(context, context.getString(R.string.chat_safety_code_copied), Toast.LENGTH_SHORT).show()
                 }

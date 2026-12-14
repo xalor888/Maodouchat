@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.R
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.Message
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.domain.conversation.ChatSearchMode
 import com.maodouchat.domain.conversation.ChatSearchScope
 import com.maodouchat.domain.conversation.ChatSearchWindow
@@ -148,8 +149,12 @@ internal fun ChatDetailSelectionSection(
                 viewModel.togglePinMessages(messageIds = ids, shouldPin = shouldPin)
             },
             onCopied = { text ->
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardMessageLabel, text))
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = chatClipboardMessageLabel,
+                    text = text,
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
             },
             onCopyFailed = {

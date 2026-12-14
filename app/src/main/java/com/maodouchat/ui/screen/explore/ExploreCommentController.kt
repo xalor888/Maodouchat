@@ -1,8 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
 import android.app.Application
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
@@ -14,6 +12,7 @@ import com.maodouchat.domain.conversation.ExploreErrorDisplayPolicy
 import com.maodouchat.domain.conversation.ExploreCommentReplacePolicy
 import com.maodouchat.domain.conversation.ExploreOwnerPolicy
 import com.maodouchat.domain.messaging.DistinctMergePolicy
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.explore.usecase.CommentPostUseCase
 import com.maodouchat.explore.usecase.ToggleLikeUseCase
 import com.maodouchat.security.BackgroundSessionGate
@@ -369,8 +368,12 @@ internal class ExploreCommentController(
     }
 
     fun copyComment(comment: PostCommentDto) {
-        val clipboard = application.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("Comment", comment.content))
+        SensitiveClipboard.copyNonSensitive(
+            context = application,
+            label = "Comment",
+            text = comment.content,
+            reason = SensitiveClipboard.NonSensitiveReason.POST_CONTENT,
+        )
         updateState { it.copy(infoMessage = text(R.string.explore_comment_copied)) }
     }
 

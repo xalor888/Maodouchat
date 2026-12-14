@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.QrCode
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,8 +61,6 @@ fun AccountSecurityScreen(
     var showDeleteAccountDialog by remember(state.userId) { mutableStateOf(false) }
     var deletePassword by rememberSaveable(state.userId) { mutableStateOf("") }
     var showLogoutAllConfirm by remember(state.userId) { mutableStateOf(false) }
-    var showTotpSetupDialog by remember(state.userId) { mutableStateOf(false) }
-
     val e2eeReady = remember(state.userId) {
         val userId = state.userId
         userId.isNotBlank() && runCatching {
@@ -162,18 +159,6 @@ fun AccountSecurityScreen(
                     subtitle = stringResource(R.string.account_qr_hint),
                     leadingIcon = Icons.Outlined.QrCode,
                     onClick = onOpenMyQrCode,
-                )
-                MaodouListRow(
-                    title = stringResource(R.string.settings_two_factor),
-                    subtitle = stringResource(R.string.settings_two_factor_hint),
-                    leadingIcon = Icons.Outlined.Security,
-                    onClick = { showTotpSetupDialog = true },
-                )
-            }
-            if (showTotpSetupDialog) {
-                TotpSetupDialog(
-                    context = context,
-                    onDismiss = { showTotpSetupDialog = false },
                 )
             }
 

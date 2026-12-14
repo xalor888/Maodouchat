@@ -45,10 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +56,7 @@ import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.core.model.BallState
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.navigation.AppLinkOpener
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.MarkdownMessageContent
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -85,7 +84,6 @@ internal fun AgentAssistantAvatar() {
 @Composable
 internal fun AgentMessageRow(message: AgentChatMessage) {
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
     // 在组合作用域里读资源：lint 的 LocalContextGetResourceValueCall 禁止在回调里 getString
     val copiedMessage = stringResource(R.string.ai_copied)
     val deleteLabel = stringResource(R.string.ai_message_delete)
@@ -163,7 +161,12 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                                 .clip(CircleShape)
                                 .linearPressEffect()
                                 .clickable {
-                                    clipboardManager.setText(AnnotatedString(message.content))
+                                    SensitiveClipboard.copyNonSensitive(
+                                        context = context,
+                                        label = copiedMessage,
+                                        text = message.content,
+                                        reason = SensitiveClipboard.NonSensitiveReason.AI_MESSAGE,
+                                    )
                                     Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
                                 },
                             contentAlignment = Alignment.Center

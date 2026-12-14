@@ -42,10 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,6 +53,7 @@ import com.maodouchat.core.model.ExplorePublicProfilePolicy
 import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.core.model.PublicProfileData
 import com.maodouchat.data.repository.PublicServerInfoRepository
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
@@ -78,7 +77,6 @@ fun PublicProfileScreen(
     val context = LocalContext.current
     val toastState = rememberMaodouToastState()
     @Suppress("DEPRECATION")
-    val clipboard = LocalClipboardManager.current
 
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -185,8 +183,12 @@ fun PublicProfileScreen(
                         profile = loadedProfile,
                         onStartChat = { onStartChat(loadedProfile.id) },
                         onCopyLink = {
-                            @Suppress("DEPRECATION")
-                            clipboard.setText(AnnotatedString(profileLink))
+                            SensitiveClipboard.copyNonSensitive(
+                                context = context,
+                                label = context.getString(R.string.public_profile_link_copied),
+                                text = profileLink,
+                                reason = SensitiveClipboard.NonSensitiveReason.PROFILE_LINK,
+                            )
                             toastState.show(context.getString(R.string.public_profile_link_copied))
                         },
                         onShare = {

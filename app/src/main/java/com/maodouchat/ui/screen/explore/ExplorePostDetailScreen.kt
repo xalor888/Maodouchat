@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.security.SensitiveClipboard
 import kotlinx.coroutines.launch
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
@@ -241,8 +242,7 @@ fun PostDetailScreen(
                                         append(context.getString(R.string.explore_post_copied_image))
                                     }
                                 }.ifBlank { context.getString(R.string.explore_post_fallback) }
-                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.explore_post_fallback), textToCopy))
+                                SensitiveClipboard.copyNonSensitive(context, context.getString(R.string.explore_post_fallback), textToCopy, SensitiveClipboard.NonSensitiveReason.POST_CONTENT)
                                 Toast.makeText(context, context.getString(R.string.explore_copied), Toast.LENGTH_SHORT).show()
                             }) {
                                 Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.chat_copy), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))

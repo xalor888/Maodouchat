@@ -6,6 +6,7 @@ import com.maodouchat.domain.conversation.isMessageForwardable
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import com.maodouchat.core.model.Message
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.domain.messaging.ComposerLengthPolicy
@@ -66,8 +67,12 @@ internal fun ChatDetailMutationConfirmDialogs(
             isSecretChat = state.isSecretChat == true,
             onDismiss = { messageActions.messageToCopy = null },
             onCopy = {
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardMessageLabel, msg.parsedContent()))
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = chatClipboardMessageLabel,
+                    text = msg.parsedContent(),
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
             },
             onForward = {

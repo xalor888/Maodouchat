@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.core.model.Message
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.domain.conversation.UnreadBadgePolicy
 import com.maodouchat.domain.conversation.timelineContentType
 import com.maodouchat.perf.CoalescedScroller
@@ -135,8 +136,12 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 ) {
                     Toast.makeText(context, context.getString(R.string.secret_chat_copy_blocked), Toast.LENGTH_SHORT).show()
                 } else {
-                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardTranscriptLabel, transcript))
+                    SensitiveClipboard.copyNonSensitive(
+                        context = context,
+                        label = chatClipboardTranscriptLabel,
+                        text = transcript,
+                        reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                    )
                     Toast.makeText(context, context.getString(R.string.chat_transcript_copied), Toast.LENGTH_SHORT).show()
                 }
             },

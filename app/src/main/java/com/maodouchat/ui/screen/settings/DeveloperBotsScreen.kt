@@ -34,10 +34,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +45,7 @@ import com.maodouchat.domain.messaging.BotUi
 import com.maodouchat.domain.messaging.extractTokenOnce
 import com.maodouchat.domain.messaging.parseBots
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.CancellationException
@@ -60,7 +59,6 @@ import kotlinx.coroutines.withContext
 @SuppressLint("LocalContextGetResourceValueCall")
 fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val copiedLabel = stringResource(R.string.chat_copied)
     var bots by remember { mutableStateOf<List<BotUi>>(emptyList()) }
@@ -213,7 +211,7 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                             }
                             Text(tok, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = {
-                                clipboard.setText(AnnotatedString(tok))
+                                SensitiveClipboard.copySensitive(context, copiedLabel, tok)
                                 info = copiedLabel
                             }) {
                                 Text(stringResource(R.string.common_copy))

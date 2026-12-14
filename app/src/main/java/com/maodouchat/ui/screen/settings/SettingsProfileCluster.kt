@@ -44,13 +44,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouListCard
@@ -203,7 +203,6 @@ internal fun ProfileCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val clipboard = LocalClipboardManager.current
                     val idCopiedMsg = stringResource(R.string.profile_id_copied)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -215,7 +214,12 @@ internal fun ProfileCard(
                             // userId 为空时点按不复制（展示的仍是占位符「—」）。
                             .clickable {
                                 if (userId.isNotBlank()) {
-                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(userId))
+                                    SensitiveClipboard.copyNonSensitive(
+                                        context = context,
+                                        label = idCopiedMsg,
+                                        text = userId,
+                                        reason = SensitiveClipboard.NonSensitiveReason.ACCOUNT_ID,
+                                    )
                                     Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
                                 }
                             }
