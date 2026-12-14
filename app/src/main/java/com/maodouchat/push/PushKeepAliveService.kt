@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.maodouchat.MainActivity
 import com.maodouchat.R
@@ -26,6 +27,7 @@ import com.maodouchat.network.TokenManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -100,6 +102,11 @@ class PushKeepAliveService : Service() {
 
                 override fun onLost(network: Network) {
                     Log.i(TAG, "network lost")
+                    runCatching {
+                        connectivityManager?.bindProcessToNetwork(null)
+                    }.onFailure {
+                        Log.w(TAG, "clear process network binding failed", it)
+                    }
                 }
             }
             runCatching {
@@ -128,6 +135,13 @@ class PushKeepAliveService : Service() {
         }
         ensureTransport()
         return START_STICKY
+    }
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "foreground service timeout startId=$startId fgsType=$fgsType; stopping")
+        allowDaemonResurrection = false
+        stopSelf()
     }
 
     private fun ensureTransport() {
@@ -200,21 +214,55 @@ class PushKeepAliveService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         Log.i(TAG, "onDestroy")
-        pushTransport.stop()
-        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
-        runCatching { if (wifiLock?.isHeld == true) wifiLock?.release() }
-        networkCallback?.let { runCatching { connectivityManager?.unregisterNetworkCallback(it) } }
-        runCatching { connectivityManager?.bindProcessToNetwork(null) }
+        scope.cancel()
+        if (::pushTransport.isInitialized) {
+            runCatching { pushTransport.stop() }.onFailure {
+                Log.w(TAG, "push transport stop failed", it)
+            }
+        }
+        releaseResources()
         val shouldResurrect = allowDaemonResurrection &&
             !PushKeepAlive.suppressResurrection &&
             PushKeepAlivePolicy.shouldResurrectDaemon(
                 PushKeepAliveModeStore.mode(this),
                 !TokenManager.getInstance(this).getToken().isNullOrBlank(),
             )
+        allowDaemonResurrection = false
         if (shouldResurrect) {
-            runCatching { startService(Intent(this, PushDaemonService::class.java)) }
+            runCatching { startService(Intent(this, PushDaemonService::class.java)) }.onFailure {
+                Log.w(TAG, "start daemon resurrection failed", it)
+            }
         } else {
             Log.i(TAG, "skip daemon resurrection (logout/off/no token)")
+        }
+    }
+
+    private fun releaseResources() {
+        val wake = wakeLock
+        wakeLock = null
+        wake?.let {
+            runCatching { if (it.isHeld) it.release() }.onFailure { error ->
+                Log.w(TAG, "wake lock release failed", error)
+            }
+        }
+        val wifi = wifiLock
+        wifiLock = null
+        wifi?.let {
+            runCatching { if (it.isHeld) it.release() }.onFailure { error ->
+                Log.w(TAG, "wifi lock release failed", error)
+            }
+        }
+        val callback = networkCallback
+        networkCallback = null
+        val manager = connectivityManager
+        connectivityManager = null
+        callback?.let {
+            runCatching { manager?.unregisterNetworkCallback(it) }.onFailure { error ->
+                Log.w(TAG, "network callback unregister failed", error)
+            }
+        }
+        runCatching { manager?.bindProcessToNetwork(null) }.onFailure { error ->
+            Log.w(TAG, "process network unbind failed", error)
         }
     }
 
