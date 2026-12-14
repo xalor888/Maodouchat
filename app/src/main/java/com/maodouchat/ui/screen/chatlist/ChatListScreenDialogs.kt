@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -17,9 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
+import com.maodouchat.core.session.SensitiveAction
+import com.maodouchat.domain.conversation.ChatListMenuPolicy
 import com.maodouchat.domain.conversation.ChatPeerPolicy
 import com.maodouchat.domain.conversation.SecretChatPolicy
 import com.maodouchat.domain.conversation.copyableName
+import com.maodouchat.security.SensitiveActionGate
 import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -64,10 +68,18 @@ internal fun ChatListScreenDialogs(
     val copiedTip = stringResource(R.string.chat_copied)
     val copyChatIdLabel = stringResource(R.string.chat_copy_chat_id)
     val silentUntilSetTip = stringResource(R.string.chat_silent_until_set)
+    val sensitiveAuthTitle = stringResource(R.string.sensitive_auth_title)
+    val sensitiveAuthClearHistory = stringResource(R.string.sensitive_auth_clear_chat)
+    val sensitiveAuthFailed = stringResource(R.string.sensitive_auth_failed)
 
     menuChat?.let { menuSnapshot ->
         // 9.150：菜单文案与动作均以 state.chats 最新快照为准，避免长按瞬间的 Chat 快照在 WS 刷新后陈旧
         val chat = state.chats.firstOrNull { it.id == menuSnapshot.id } ?: menuSnapshot
+        // P1-PRIV-06：密聊 / PIN 锁定会话收敛菜单，禁止复制真实名称、查看真实资料、直接清空历史。
+        val menuVisibility = ChatListMenuPolicy.visibility(
+            isSecret = chat.id in state.secretChatIds,
+            isLocked = chat.id in state.lockedChatIds,
+        )
         // 第 16 轮：TG 长按菜单的顺序是「加入文件夹 → 标记已读 → 置顶 → 免打扰 → 删除」
         // （DialogsActivity.java:8660/8689/8809/8830/8844 的 addView 顺序），每项
         // setMinimumWidth(160)（:8656/:8680/:8758/:8819/:8839）。MD 保留 17 项超集，
@@ -124,33 +136,37 @@ internal fun ChatListScreenDialogs(
             if (state.drafts[chat.id]?.text?.isNotBlank() == true) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.chat_clear_draft)) }, onClick = { viewModel.clearChatDraft(chat.id); onMenuChatChange(null)})
             }
-            // 1.171：清空本地聊天记录（保留会话）
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.chat_clear_local_history), color = LocalChatPalette.current.unreadRed) },
-                onClick = { onClearHistoryChatChange(chat); onMenuChatChange(null)}
-            )
+            // 1.171：清空本地聊天记录（保留会话）——密聊 / PIN 会话不提供列表直清入口
+            if (menuVisibility.canClearHistory) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_clear_local_history), color = LocalChatPalette.current.unreadRed) },
+                    onClick = { onClearHistoryChatChange(chat); onMenuChatChange(null)}
+                )
+            }
             // 1.185：查看共享媒体
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_view_shared_media)) },
                 onClick = { onOpenMediaCenter(chat.id); onMenuChatChange(null)}
             )
-            // 1.223：复制会话名称
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.chat_copy_chat_name)) },
-                onClick = {
-                    val name = chat.copyableName()
-                    if (name.isNotBlank()) {
-                        SensitiveClipboard.copyNonSensitive(
-                            context = context,
-                            label = copyChatNameLabel,
-                            text = name,
-                            reason = SensitiveClipboard.NonSensitiveReason.CHAT_NAME,
-                        )
-                        toastState.show(copiedTip)
+            // 1.223：复制会话名称——密聊 / PIN 会话禁止复制真实姓名
+            if (menuVisibility.canCopyName) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_copy_chat_name)) },
+                    onClick = {
+                        val name = chat.copyableName()
+                        if (name.isNotBlank()) {
+                            SensitiveClipboard.copyNonSensitive(
+                                context = context,
+                                label = copyChatNameLabel,
+                                text = name,
+                                reason = SensitiveClipboard.NonSensitiveReason.CHAT_NAME,
+                            )
+                            toastState.show(copiedTip)
+                        }
+                        onMenuChatChange(null)
                     }
-                    onMenuChatChange(null)
-                }
-            )
+                )
+            }
             // 1.249：复制会话 ID（便于反馈/排查）
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_copy_chat_id)) },
@@ -165,18 +181,20 @@ internal fun ChatListScreenDialogs(
                     onMenuChatChange(null)
                 }
             )
-            // 1.251：查看资料（群聊进群详情，单聊进作者主页）
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.chat_view_profile)) },
-                onClick = {
-                    if (chat.isGroup || chat.isChannel) {
-                        onOpenGroupDetail(chat.id)
-                    } else {
-                        ChatPeerPolicy.peer(chat, com.maodouchat.session.CurrentSession.ownerUserId())?.id?.takeIf(String::isNotBlank)?.let(onOpenProfile)
+            // 1.251：查看资料（群聊进群详情，单聊进作者主页）——密聊 / PIN 会话禁止直达真实资料
+            if (menuVisibility.canViewProfile) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_view_profile)) },
+                    onClick = {
+                        if (chat.isGroup || chat.isChannel) {
+                            onOpenGroupDetail(chat.id)
+                        } else {
+                            ChatPeerPolicy.peer(chat, com.maodouchat.session.CurrentSession.ownerUserId())?.id?.takeIf(String::isNotBlank)?.let(onOpenProfile)
+                        }
+                        onMenuChatChange(null)
                     }
-                    onMenuChatChange(null)
-                }
-            )
+                )
+            }
             // 1.215：查看收藏
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_view_starred)) },
@@ -248,22 +266,53 @@ internal fun ChatListScreenDialogs(
         )
     }
 
-    // 1.171：清空本地聊天记录确认
+    // 1.171：清空本地聊天记录确认——P1-PRIV-06：密聊/PIN 会话不提供；其余会话须过 SensitiveActionGate
     clearHistoryChat?.let { chat ->
-        MaodouDialog(
-            onDismissRequest = { onClearHistoryChatChange(null)},
-            title = stringResource(R.string.chat_clear_local_history),
-            message = stringResource(R.string.chat_clear_local_history_confirm, chat.groupName?.takeIf(String::isNotBlank) ?: chat.participants.firstOrNull()?.displayName.orEmpty()),
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.clearLocalChatHistory(chat.id)
-                    onClearHistoryChatChange(null)
-                }) { Text(stringResource(R.string.chat_clear_history_yes), color = LocalChatPalette.current.unreadRed) }
-            },
-            dismissButton = {
-                TextButton(onClick = { onClearHistoryChatChange(null)}) {
-                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+        val canClearHistory = ChatListMenuPolicy.visibility(
+            isSecret = chat.id in state.secretChatIds,
+            isLocked = chat.id in state.lockedChatIds,
+        ).canClearHistory
+        if (!canClearHistory) {
+            LaunchedEffect(chat.id) { onClearHistoryChatChange(null) }
+        } else {
+            val clearHistoryGate = ChatListClearHistoryGate(
+                confirmSensitive = { onSuccess, onFailure ->
+                    SensitiveActionGate.confirm(
+                        context = context,
+                        action = SensitiveAction.CLEAR_CHAT_HISTORY,
+                        title = sensitiveAuthTitle,
+                        subtitle = sensitiveAuthClearHistory,
+                        onSuccess = onSuccess,
+                        onFailure = { msg ->
+                            toastState.show(msg?.takeIf { it.isNotBlank() } ?: sensitiveAuthFailed)
+                        },
+                    )
+                },
+                clearHistory = viewModel::clearLocalChatHistory,
+            )
+            MaodouDialog(
+                onDismissRequest = { onClearHistoryChatChange(null)},
+                title = stringResource(R.string.chat_clear_local_history),
+                message = stringResource(
+                    R.string.chat_clear_local_history_confirm,
+                    chat.groupName?.takeIf(String::isNotBlank)
+                        ?: ChatPeerPolicy.peer(chat, state.currentUserId)?.displayName.orEmpty(),
+                ),
+                confirmButton = {
+                    TextButton(onClick = {
+                        onClearHistoryChatChange(null)
+                        clearHistoryGate.request(
+                            chatId = chat.id,
+                            isSecret = chat.id in state.secretChatIds,
+                            isLocked = chat.id in state.lockedChatIds,
+                        )
+                    }) { Text(stringResource(R.string.chat_clear_history_yes), color = LocalChatPalette.current.unreadRed) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { onClearHistoryChatChange(null)}) {
+                        Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                    }
                 }
-            }
-        )
+            )
+        }
     }}
