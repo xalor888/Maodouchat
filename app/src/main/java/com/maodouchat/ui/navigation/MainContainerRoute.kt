@@ -227,7 +227,7 @@ internal fun MainContainer(navController: NavHostController) {
         // 点击会话：Expanded 走右栏（嵌套图），其余档走顶层全屏路由。
         val onChatClick: (String) -> Unit = { chatId ->
             if (widthClass.supportsTwoPane) {
-                detailNavController.navigate(Routes.chatDetailTwoPane(chatId)) { launchSingleTop = true }
+                detailNavController.navigateToTwoPaneChat(chatId)
             } else {
                 navController.navigate(Routes.chatDetail(chatId))
             }

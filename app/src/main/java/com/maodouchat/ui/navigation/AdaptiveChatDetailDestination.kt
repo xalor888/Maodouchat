@@ -26,6 +26,7 @@ import com.maodouchat.ui.layout.effectiveWidthClass
 @Composable
 internal fun AdaptiveChatDetailDestination(
     chatId: String,
+    messageId: String?,
     navController: NavHostController,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -33,8 +34,8 @@ internal fun AdaptiveChatDetailDestination(
         if (widthClass.supportsTwoPane) {
             val detailNavController = rememberNavController()
             // 每次进入宽屏分支都把当前会话放进右栏——旋转/分级切换后不会空着。
-            LaunchedEffect(chatId) {
-                detailNavController.navigate(Routes.chatDetailTwoPane(chatId)) { launchSingleTop = true }
+            LaunchedEffect(chatId, messageId) {
+                detailNavController.navigateToTwoPaneChat(chatId, messageId)
             }
             AdaptiveShell(
                 widthClass = widthClass,
@@ -44,7 +45,7 @@ internal fun AdaptiveChatDetailDestination(
                     ChatListPane(
                         navController = navController,
                         onChatSelected = { id ->
-                            detailNavController.navigate(Routes.chatDetailTwoPane(id)) { launchSingleTop = true }
+                            detailNavController.navigateToTwoPaneChat(id)
                         },
                         onNavigateToTab = { navController.navigate(Routes.MAIN) { launchSingleTop = true } },
                         modifier = Modifier.fillMaxSize(),
@@ -72,7 +73,7 @@ internal fun AdaptiveChatDetailDestination(
                     navController.navigate(Routes.call(contactId, contactName, "VIDEO"))
                 },
                 onOpenSecretChat = { secretChatId ->
-                    navController.navigate(Routes.chatDetail(secretChatId)) { launchSingleTop = true }
+                    navController.navigateToChatDetailReplacing(secretChatId)
                 },
                 onOpenGroupDetail = { id -> navController.navigate(Routes.groupDetail(id)) },
                 onOpenStarredMessages = { id -> navController.navigate(Routes.starredMessages(id)) },
