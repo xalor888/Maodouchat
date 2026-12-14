@@ -50,7 +50,10 @@ import kotlin.test.assertTrue
 class AttachmentSecurityHardeningRouteTest {
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val storageDir: String = Files.createTempDirectory("maodouchat-att-sec-").toString()
+
+    private companion object {
+        val storageDir: String = Files.createTempDirectory("maodouchat-att-sec-").toString()
+    }
 
     private class TestAiGateway : AiGateway {
         override val model: String = "test-model"

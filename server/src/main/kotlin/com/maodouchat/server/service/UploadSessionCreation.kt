@@ -51,7 +51,7 @@ fun UploadSessionService.createReplacingPending(
     }.forUpdate().firstOrNull()
         ?: throw AttachmentNotAllowedException("not_participant")
     if (chat[Chats.isGroup] &&
-        participantRow[ChatParticipants.role] != "OWNER" &&
+        participantRow[ChatParticipants.role] != ROLE_OWNER &&
         participantRow[ChatParticipants.mutedUntil] > System.currentTimeMillis()
     ) {
         throw AttachmentNotAllowedException("muted")
@@ -118,7 +118,7 @@ fun UploadSessionService.createUploadSession(
     }.forUpdate().firstOrNull()
         ?: throw AttachmentNotAllowedException("not_participant")
     if (chat[Chats.isGroup] &&
-        participantRow[ChatParticipants.role] != "OWNER" &&
+        participantRow[ChatParticipants.role] != ROLE_OWNER &&
         participantRow[ChatParticipants.mutedUntil] > System.currentTimeMillis()
     ) {
         throw AttachmentNotAllowedException("muted")
