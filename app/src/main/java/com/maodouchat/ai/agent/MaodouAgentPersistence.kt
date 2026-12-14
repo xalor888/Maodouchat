@@ -18,6 +18,7 @@ internal class MaodouAgentPersistence(
     private val currentSessionId: MutableState<String?>,
     private val turnRouting: MaodouAgentTurnRouting,
     persistScope: () -> kotlinx.coroutines.CoroutineScope?,
+    private val accountGate: () -> MaodouAgentAccountGuard.Gate,
 ) {
     private val writeQueue = AgentSessionWriteQueue(
         scopeProvider = persistScope,
@@ -77,5 +78,8 @@ internal class MaodouAgentPersistence(
         context: Context,
         session: AgentSession,
         allSessions: List<AgentSession>? = null,
-    ): CompletableDeferred<Unit> = writeQueue.enqueue(context, session, allSessions)
+    ): CompletableDeferred<Unit> {
+        val gate = accountGate()
+        return writeQueue.enqueue(context, session, allSessions, gate::mayContinue)
+    }
 }
