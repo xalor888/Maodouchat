@@ -7,7 +7,10 @@ import com.maodouchat.data.repository.AppRepositories
 import com.maodouchat.data.repository.ChatLockRepository
 import com.maodouchat.data.repository.NotificationCenterRepository
 import com.maodouchat.domain.messaging.SessionSnapshot
+import com.maodouchat.network.TokenManager
 import com.maodouchat.notification.NotificationCenterAccess
+import com.maodouchat.security.BackgroundSessionGate
+import com.maodouchat.security.ChatLockSession
 import com.maodouchat.security.SecretChatCapabilities
 import com.maodouchat.session.CurrentSession
 import io.mockk.coEvery
@@ -42,20 +45,26 @@ class AiTasksPrivacyP0Test {
     fun setUp() {
         Dispatchers.setMain(mainDispatcher)
         CurrentSession.override = { SessionSnapshot(token = "token-1", userId = "owner-1") }
+        ChatLockSession.clearAll()
         mockkObject(AppRepositories)
         mockkObject(NotificationCenterAccess)
+        mockkObject(BackgroundSessionGate)
         mockkObject(SecretChatCapabilities)
+        mockkObject(TokenManager.Companion)
         every { AppRepositories.aiTasks(any()) } returns aiTaskRepository
         every { AppRepositories.chatLocks } returns chatLockRepository
         coEvery { AppRepositories.chatEntityOrNull(any()) } returns null
         coEvery { chatLockRepository.get(any()) } returns null
         every { NotificationCenterAccess.repository } returns notificationRepository
+        every { BackgroundSessionGate.mayContinue(any()) } returns true
+        every { TokenManager.getInstanceOrNull() } returns null
         every { aiTaskRepository.observeTasks(any()) } returns flowOf(emptyList())
     }
 
     @After
     fun tearDown() {
         CurrentSession.override = null
+        ChatLockSession.clearAll()
         Dispatchers.resetMain()
         unmockkAll()
     }
