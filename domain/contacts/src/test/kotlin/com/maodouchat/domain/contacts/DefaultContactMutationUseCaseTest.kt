@@ -205,4 +205,29 @@ class DefaultContactMutationUseCaseTest {
         }
         assertEquals("gone", (thrown as? CancellationException)?.message)
     }
+
+    @Test
+    fun removeFriend_purgeStartedDuringApi_skipsCacheRemoval() = runBlocking {
+        var purgeInProgress = false
+        val removedCallbackCalled = AtomicBoolean(false)
+        val useCase = DefaultContactMutationUseCase(
+            sessionProvider = { "owner-1" to "token-1" },
+            setNicknameLocal = { _, _ -> },
+            removeFriendApi = { _, _ ->
+                purgeInProgress = true
+                Result.success(Unit)
+            },
+            blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
+            unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
+            onFriendRemoved = { _, _ ->
+                removedCallbackCalled.set(true)
+            },
+            isOwnerSessionCurrent = { expected, token, liveUserId ->
+                !purgeInProgress && !token.isNullOrBlank() && liveUserId == expected
+            })
+
+        val result = useCase.removeFriend("friend-2")
+        assertTrue("清库期间不得把删除好友结果写回缓存", result.isFailure)
+        assertFalse(removedCallbackCalled.get())
+    }
 }

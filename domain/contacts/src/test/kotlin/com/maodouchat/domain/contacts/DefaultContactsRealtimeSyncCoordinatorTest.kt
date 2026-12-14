@@ -1,16 +1,21 @@
 package com.maodouchat.domain.contacts
 
 import com.maodouchat.core.realtime.RealtimeDomainEvent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultContactsRealtimeSyncCoordinatorTest {
@@ -246,5 +251,56 @@ class DefaultContactsRealtimeSyncCoordinatorTest {
         } finally {
             job.cancel()
         }
+    }
+
+    @Test
+    fun accountSwitchWhileBlockedOnWriteLock_dropsStaleEvent() = runBlocking {
+        val firstWriteStarted = CompletableDeferred<Unit>()
+        val releaseFirstWrite = CompletableDeferred<Unit>()
+        val visibilityWrites = mutableListOf<String>()
+        val gateChecks = AtomicInteger(0)
+
+        val coordinator = DefaultContactsRealtimeSyncCoordinator(
+            applyRealtimeVisibility = { userId, _, _, _, _ ->
+                visibilityWrites += userId
+                if (userId == "carol") {
+                    firstWriteStarted.complete(Unit)
+                    releaseFirstWrite.await()
+                }
+            },
+            addFriendToCache = { _, _ -> },
+            sessionMayContinue = { expected, token, liveUserId ->
+                gateChecks.incrementAndGet()
+                !token.isNullOrBlank() && !liveUserId.isNullOrBlank() && liveUserId == expected
+            },
+            nowMs = { 1L },
+        )
+
+        val first = launch(Dispatchers.Default) {
+            coordinator.handleEvent(
+                RealtimeDomainEvent.Presence(userId = "carol", isOnline = true),
+                expectedOwnerUserId = "alice",
+                currentToken = "token-alice",
+            )
+        }
+        firstWriteStarted.await()
+
+        // 第一条事件持锁挂起期间切号；第二条旧账号事件已在等锁。
+        val second = launch(Dispatchers.Default) {
+            coordinator.handleEvent(
+                RealtimeDomainEvent.Presence(userId = "dave", isOnline = true),
+                expectedOwnerUserId = "alice",
+                currentToken = "token-alice",
+            )
+        }
+        withTimeout(2_000) {
+            while (gateChecks.get() < 2) delay(1)
+        }
+
+        releaseFirstWrite.complete(Unit)
+        first.join()
+        second.join()
+
+        assertEquals("拿锁后必须复检会话", listOf("carol"), visibilityWrites)
     }
 }

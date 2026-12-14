@@ -302,4 +302,29 @@ class DefaultFriendRequestUseCaseTest {
         assertTrue(results["req-a"]?.isSuccess == true)
         assertTrue(results["req-b"]?.isSuccess == true)
     }
+
+    @Test
+    fun purgeStartedDuringAccept_doesNotDeliverAcceptedFriend() = runBlocking {
+        var purgeInProgress = false
+        val friendAcceptedCalled = AtomicBoolean(false)
+        val useCase = DefaultFriendRequestUseCase(
+            sessionProvider = { "alice" to "token-alice" },
+            getIncomingRequestsApi = { _ -> error("unexpected getIncomingRequestsApi call") },
+            getOutgoingRequestsApi = { _ -> error("unexpected getOutgoingRequestsApi call") },
+            sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
+            acceptFriendRequestApi = { _, _ ->
+                purgeInProgress = true
+                Result.success(mockDto("req-purge", "bob", "alice", status = "ACCEPTED"))
+            },
+            rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
+            cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
+            onFriendAccepted = { friendAcceptedCalled.set(true) },
+            isOwnerSessionCurrent = { expected, token, liveUserId ->
+                !purgeInProgress && !token.isNullOrBlank() && liveUserId == expected
+            })
+
+        val result = useCase.acceptFriendRequest("req-purge")
+        assertTrue("清库期间接受结果不得写回", result.isFailure)
+        assertFalse("清库期间不得插入好友到用户表/好友缓存", friendAcceptedCalled.get())
+    }
 }
