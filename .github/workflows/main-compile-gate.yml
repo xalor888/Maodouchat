@@ -1,0 +1,106 @@
+# 合并后编译守卫：只回答一个问题——main 每次推入「能不能编译过」。
+#
+# 背景：ci.yml 的 concurrency 是 `group: ci-${{ github.ref }}` + `cancel-in-progress: true`，
+# push 与 pull_request 共用同一个组。冲刺期每隔几分钟就合并一个 PR 到 main，每次合并都会
+# 取消前一个还没跑完的 main run。2026-12-14 实测最近 60 次 main CI 为 57 cancelled / 2 success，
+# 最后一次 success 停在 deee3d055（10:40Z），此后合并 25+ 个 PR 而 main 没有任何一次完整 CI，
+# 已两次靠人工撞出编译红（stagedIdempotencyMap 被删符号、server suspend 链）。
+#
+# 本 workflow 不修改 ci.yml：四门（Server / Android / Android Instrumented / Docker Compose
+# Config）的触发条件与判定语义完全不动。它只做「编译」这一件事，把门关上而不是替代现有 CI。
+#
+# concurrency 设计（核心）：
+#   group: main-compile-gate-${{ github.sha }}，cancel-in-progress: false
+#   - 组键是 commit 本身，后一次合并（新 sha）属于另一个组，不会取消前一次合并的 run；
+#     N 个待跑的 run 各自排队执行，而不是只剩最后一个能活。
+#   - 同一 commit 的手动 rerun 落在同一组，串行排队，cancel-in-progress: false 保证不互相取消，
+#     结论不会因为「又跑了一次」而丢。
+#   - 代价是多次快速合并会堆叠排队；编译-only 的 run 约十几分钟，这是刻意用「排队」换
+#     「每次合并都有确定结论」。
+name: Main Compile Gate
+
+on:
+  push:
+    branches:
+      - main
+  # 仅用于人工验证/重跑守卫本身；不参与 push / pull_request 触发，PR 上不会出现这个 workflow。
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-compile-gate-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx3g
+
+jobs:
+  compile:
+    name: Compile
+    runs-on: ubuntu-latest
+    # 编译-only。ci.yml 的 `Compile and test Android`（compileDebugKotlin + testDebugUnitTest）
+    # 实测约 20 分钟；这里去掉单测、lint、assemble 与 release dry-run，30 分钟足够覆盖
+    # 冷缓存下的 app 双编译 + server compileKotlin，也避免卡死的 run 长期占住队列。
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Record commit under test
+        run: |
+          echo "commit=$(git rev-parse HEAD)"
+          echo "event=${{ github.event_name }}"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # 与 ci.yml 的 android job 完全同一套定位方式（ubuntu-latest 预装 cmdline-tools，
+      # 不用 android-actions/setup-android@v4，原因见 ci.yml 里该步骤的注释）。
+      - name: Set up Android SDK
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          test -d "$sdk_root" || { echo "Android SDK root not found: $sdk_root" >&2; exit 1; }
+          cmdline_bin="$(find "$sdk_root/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -perm -u+x 2>/dev/null | head -n1 || true)"
+          if [ -z "$cmdline_bin" ]; then
+            echo "sdkmanager not found under $sdk_root/cmdline-tools" >&2
+            find "$sdk_root" -maxdepth 2 -type d >&2 || true
+            exit 1
+          fi
+          {
+            echo "ANDROID_SDK_ROOT=$sdk_root"
+            echo "ANDROID_HOME=$sdk_root"
+          } >> "$GITHUB_ENV"
+          {
+            echo "$(dirname "$cmdline_bin")"
+            echo "$sdk_root/platform-tools"
+          } >> "$GITHUB_PATH"
+          "$cmdline_bin" --version
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      # 不加 --offline：守卫的第一次运行必然是冷缓存，--offline 会让它因为「依赖没缓存」
+      # 而不是「代码编译不过」变红。依赖下载由 setup-gradle 的缓存承担，跑热之后很快。
+      - name: Compile app (debug + androidTest)
+        run: ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --no-daemon --console=plain
+
+      - name: Compile server
+        run: |
+          chmod +x ../gradlew
+          ../gradlew compileKotlin --no-daemon --console=plain
+        working-directory: server
