@@ -67,6 +67,9 @@ class InMemoryGroupMembershipStore : GroupMembershipStore {
     }
 
     override fun clear() {
+        // 先置空再移除：已派发给订阅者的 StateFlow 仍然持有旧快照，
+        // 只 clear map 会让旧账号群成员在订阅方继续可见。
+        flows.values.forEach { it.value = null }
         flows.clear()
     }
 }

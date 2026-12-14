@@ -71,11 +71,16 @@ class DisappearingMessageDestructionWorkerTest {
 
     @Test
     fun `logout purge is wired to cancel disappearing message work`() {
-        val source = File("src/main/java/com/maodouchat/security/SecureSessionManager.kt").readText()
+        val purgeSource = File("src/main/java/com/maodouchat/security/SecureSessionManager.kt").readText()
+        val teardownSource = File("src/main/java/com/maodouchat/security/SessionPurgeTeardown.kt").readText()
 
         assertTrue(
-            "登出/换号清理必须调用 DisappearingMessageDestructionWorker.cancelAll(context)",
-            source.contains("DisappearingMessageDestructionWorker.cancelAll(context)"),
+            "登出/换号清理必须经 SessionPurgeTeardown 取消后台 Worker",
+            purgeSource.contains("SessionPurgeTeardown.cancelWorkers("),
+        )
+        assertTrue(
+            "后台 Worker 取消必须包含 DisappearingMessageDestructionWorker.cancelAll(context)",
+            teardownSource.contains("DisappearingMessageDestructionWorker.cancelAll(context)"),
         )
     }
 }

@@ -323,6 +323,9 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                             .onFailure { android.util.Log.w("LoginViewModel", "push keepalive start failed", it) }
                         runCatching { AiTaskReminderScheduler.ensureScheduled(getApplication()) }
                             .onFailure { android.util.Log.w("LoginViewModel", "ai task reminder scheduling failed", it) }
+                        // P1-NOTIF-04：登出会取消周期 Worker，同进程重登必须重新注册（KEEP 幂等）。
+                        runCatching { com.maodouchat.session.LoginWorkerReschedule.schedule(getApplication()) }
+                            .onFailure { android.util.Log.w("LoginViewModel", "periodic worker reschedule after login failed", it) }
                         runCatching { com.maodouchat.attachment.AttachmentTransferCoordinator.reconcile(getApplication()) }
                             .onFailure { android.util.Log.w("LoginViewModel", "attachment reconcile after login failed", it) }
                         runCatching {
