@@ -1,17 +1,27 @@
 package com.maodouchat.feature.matrix.data
 
 import android.content.Context
+import com.maodouchat.feature.matrix.domain.MatrixAttachment
+import com.maodouchat.feature.matrix.domain.MatrixCreateRoomResult
 import com.maodouchat.feature.matrix.domain.MatrixLoginResult
 import com.maodouchat.feature.matrix.domain.MatrixMessage
 import com.maodouchat.feature.matrix.domain.MatrixRoomSummary
+import com.maodouchat.feature.matrix.domain.MatrixSdkResult
 import com.maodouchat.feature.matrix.domain.MatrixSession
 import com.maodouchat.feature.matrix.domain.MatrixSessionStore
+import com.maodouchat.feature.matrix.domain.MatrixSyncBackend
+import com.maodouchat.feature.matrix.domain.MatrixSyncState
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.matrix.rustcomponents.sdk.RoomNotificationMode
 
 /**
- * The five operations the first Matrix slice needs, kept independent from
- * Compose so the ViewModel stays small and the HTTP protocol stays testable.
+ * Feature-facing facade. The SDK is the primary path for sync, timelines,
+ * sending, encryption and media; [HttpMatrixApi] is kept as an explicit
+ * fallback for devices where the native library cannot start. The fallback
+ * cannot decrypt encrypted rooms and is labelled as such in the UI.
  */
 class MatrixRepository(
     private val context: Context,
@@ -21,12 +31,7 @@ class MatrixRepository(
 
     fun savedSession(): MatrixSession? = sessionStore.load()
 
-    fun savedSyncToken(): String? = sessionStore.loadSyncToken()
-
     suspend fun login(homeserverUrl: String, username: String, password: String): MatrixLoginResult {
-        // Prefer the real Matrix Rust SDK for authentication. If the native
-        // runtime is unavailable on a particular ABI, fall back to the
-        // Client-Server login endpoint so the feature still works.
         val native = withTimeoutOrNull(20_000) {
             runCatching { MatrixRustSdk.login(context, homeserverUrl, username, password) }.getOrNull()
         }
@@ -41,36 +46,88 @@ class MatrixRepository(
         return result
     }
 
-    suspend fun initialSync(session: MatrixSession): HttpMatrixApi.SyncResult =
-        api.sync(session = session, since = null, timeoutMs = 0)
+    suspend fun connect(session: MatrixSession): MatrixSdkResult<Unit> =
+        MatrixRustSdk.start(context, session)
 
-    /** One long-poll step. The caller passes the previous `next_batch`. */
-    suspend fun incrementalSync(
-        session: MatrixSession,
-        since: String,
-        timeoutMs: Long = 30_000,
-    ): HttpMatrixApi.SyncResult =
-        api.sync(session = session, since = since, timeoutMs = timeoutMs)
+    fun isSdkConnected(session: MatrixSession): Boolean =
+        MatrixRustSdk.currentSession() == session &&
+            MatrixRustSdk.syncState.value != MatrixSyncState.ERROR
 
-    suspend fun rooms(session: MatrixSession): List<MatrixRoomSummary> =
-        initialSync(session).rooms
+    fun sdkRooms() = MatrixRustSdk.rooms
 
-    suspend fun messages(session: MatrixSession, roomId: String): List<MatrixMessage> =
+    suspend fun httpRooms(session: MatrixSession): List<MatrixRoomSummary> = withContext(Dispatchers.IO) {
+        val result = api.sync(session = session, since = null, timeoutMs = 0)
+        sessionStore.saveSyncToken(result.nextBatch)
+        result.rooms
+    }
+
+    suspend fun openSdkTimeline(roomId: String): MatrixSdkResult<MatrixSdkTimeline> =
+        MatrixRustSdk.openTimeline(roomId)
+
+    suspend fun httpMessages(session: MatrixSession, roomId: String): List<MatrixMessage> =
         api.fetchMessages(session, roomId)
 
+    /** SDK sends return null; HTTP fallback returns the created message so it can be appended. */
     suspend fun sendText(
         session: MatrixSession,
         roomId: String,
         text: String,
-        transactionId: String = UUID.randomUUID().toString(),
-    ): MatrixMessage = api.sendTextMessage(session, roomId, text, transactionId)
+    ): MatrixSdkResult<MatrixMessage?> {
+        if (isSdkConnected(session)) {
+            return when (val result = MatrixRustSdk.sendText(roomId, text)) {
+                is MatrixSdkResult.Success -> MatrixSdkResult.Success(null)
+                is MatrixSdkResult.Failure -> result
+            }
+        }
+        return runCatching {
+            api.sendTextMessage(session, roomId, text, UUID.randomUUID().toString())
+        }.fold(
+            onSuccess = { MatrixSdkResult.Success(it) },
+            onFailure = { MatrixSdkResult.Failure(it.message ?: "发送失败", it) },
+        )
+    }
+
+    suspend fun sendAttachment(roomId: String, attachment: MatrixAttachment): MatrixSdkResult<Unit> =
+        MatrixRustSdk.sendAttachment(roomId, attachment)
+
+    suspend fun createEncryptedRoom(name: String, inviteUserId: String?): MatrixSdkResult<MatrixCreateRoomResult> =
+        MatrixRustSdk.createEncryptedRoom(name, inviteUserId)
+
+    suspend fun invite(roomId: String, userId: String): MatrixSdkResult<Unit> =
+        MatrixRustSdk.invite(roomId, userId)
+
+    suspend fun acceptInvite(roomId: String): MatrixSdkResult<Unit> =
+        MatrixRustSdk.acceptInvite(roomId)
+
+    suspend fun notificationMode(roomId: String): RoomNotificationMode =
+        MatrixRustSdk.notificationMode(roomId)
+
+    suspend fun setRoomNotificationMode(roomId: String, mode: RoomNotificationMode): MatrixSdkResult<Unit> =
+        MatrixRustSdk.setRoomNotificationMode(roomId, mode)
+
+    suspend fun thumbnail(url: String): ByteArray? = MatrixRustSdk.loadThumbnail(url)
+
+    suspend fun fullMedia(url: String): ByteArray? = MatrixRustSdk.loadMedia(url)
+
+    suspend fun requestDeviceVerification(): MatrixSdkResult<Unit> =
+        MatrixRustSdk.requestDeviceVerification()
+
+    suspend fun acceptVerification(): MatrixSdkResult<Unit> = MatrixRustSdk.acceptVerification()
+
+    suspend fun startSasVerification(): MatrixSdkResult<Unit> = MatrixRustSdk.startSasVerification()
+
+    suspend fun approveVerification(): MatrixSdkResult<Unit> = MatrixRustSdk.approveVerification()
+
+    suspend fun cancelVerification(): MatrixSdkResult<Unit> = MatrixRustSdk.cancelVerification()
+
+    fun verificationState() = MatrixRustSdk.verification
 
     suspend fun logout(session: MatrixSession) {
+        MatrixRustSdk.stop()
         api.logout(session)
         sessionStore.clear()
     }
 
-    fun persistSyncToken(token: String) {
-        sessionStore.saveSyncToken(token)
-    }
+    fun backendFor(session: MatrixSession): MatrixSyncBackend =
+        if (isSdkConnected(session)) MatrixSyncBackend.SDK else MatrixSyncBackend.HTTP_FALLBACK
 }

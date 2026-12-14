@@ -127,6 +127,7 @@
         <activity
             android:name=".ui.matrix.MatrixActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:label="Maodouchat Matrix"
             android:theme="@style/Theme.Maodouchat">
             <intent-filter>
@@ -134,6 +135,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Maodouchat_Matrix 第二期：后台保持 SDK 同步并产生本地通知。 -->
+        <service
+            android:name=".ui.matrix.MatrixSyncService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
