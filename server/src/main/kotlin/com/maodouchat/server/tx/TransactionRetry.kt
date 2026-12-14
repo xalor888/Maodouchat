@@ -1,6 +1,7 @@
-package com.maodouchat.server.db
+package com.maodouchat.server.tx
 
 import java.sql.SQLException
+import kotlinx.coroutines.delay
 
 /**
  * 事务串行化重试（B02 注销可重试编排器的第一步）。
@@ -36,3 +37,21 @@ fun isSerializationFailure(error: Throwable): Boolean {
 }
 
 private fun retryBackoffMs(attempt: Int): Long = 50L * (1L shl attempt.coerceAtMost(4))
+
+/**
+ * [withSerializationRetry] 的 suspend 变体：用于 `serverTransaction` 等挂起事务入口。
+ * 识别 deadlock/serialization 类错误后有限次退避重试，不吞业务错误。
+ */
+suspend fun <T> withSerializationRetrySuspend(maxAttempts: Int = 3, block: suspend () -> T): T {
+    require(maxAttempts >= 1)
+    var attempt = 0
+    while (true) {
+        try {
+            return block()
+        } catch (error: Exception) {
+            attempt++
+            if (attempt >= maxAttempts || !isSerializationFailure(error)) throw error
+            delay(retryBackoffMs(attempt))
+        }
+    }
+}

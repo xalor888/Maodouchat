@@ -4,7 +4,7 @@
 // The oracle is a hand-written restatement of the cause-chain walk:
 // a failure is retryable iff some SQLException in the chain carries
 // SQL state 40001 (H2 / PG serialization) or 40P01 (PG deadlock).
-package com.maodouchat.server.db
+package com.maodouchat.server.tx
 
 import java.sql.SQLException
 import java.util.concurrent.atomic.AtomicInteger
