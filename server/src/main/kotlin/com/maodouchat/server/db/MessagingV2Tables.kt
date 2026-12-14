@@ -60,8 +60,24 @@ object MessagingV2Envelopes : Table("messaging_v2_envelopes") {
     }
 }
 
+internal const val MESSAGING_V2_DELETE_CHUNK_SIZE = 1000
+
+/** 把 `IN (...)` 的参数切成有上限的批次；单个语句的参数数不得超过 PostgreSQL 驱动上限。 */
+internal fun <T> List<T>.chunkedForInClause(
+    chunkSize: Int = MESSAGING_V2_DELETE_CHUNK_SIZE,
+): List<List<T>> {
+    require(chunkSize > 0) { "chunkSize must be positive" }
+    return chunked(chunkSize)
+}
+
 /** Delete a conversation's durable transport rows before deleting the owning chat. */
-fun deleteMessagingV2ConversationInTx(conversationId: String) {
+fun deleteMessagingV2ConversationInTx(
+    conversationId: String,
+    chunkSize: Int = MESSAGING_V2_DELETE_CHUNK_SIZE,
+) {
+    require(chunkSize in 1..MESSAGING_V2_DELETE_CHUNK_SIZE) {
+        "chunkSize must be in 1..$MESSAGING_V2_DELETE_CHUNK_SIZE"
+    }
     // Service rows can exist without transport metadata (for example, after a
     // partially migrated Bot conversation), so they must not depend on messageIds.
     ServiceMessages.deleteWhere { ServiceMessages.chatId eq conversationId }
@@ -70,28 +86,39 @@ fun deleteMessagingV2ConversationInTx(conversationId: String) {
         .forUpdate()
         .map { it[MessagingV2Messages.id] }
     if (messageIds.isEmpty()) return
-    StarMessages.deleteWhere { StarMessages.messageId inList messageIds }
-    PinnedMessages.deleteWhere { PinnedMessages.messageId inList messageIds }
-    ServiceMessageReactions.deleteWhere { ServiceMessageReactions.messageId inList messageIds }
-    MessagingV2Envelopes.deleteWhere { MessagingV2Envelopes.messageId inList messageIds }
-    MessagingV2Messages.deleteWhere { MessagingV2Messages.id inList messageIds }
+    messageIds.chunkedForInClause(chunkSize).forEach { chunk ->
+        StarMessages.deleteWhere { StarMessages.messageId inList chunk }
+        PinnedMessages.deleteWhere { PinnedMessages.messageId inList chunk }
+        ServiceMessageReactions.deleteWhere { ServiceMessageReactions.messageId inList chunk }
+        MessagingV2Envelopes.deleteWhere { MessagingV2Envelopes.messageId inList chunk }
+        MessagingV2Messages.deleteWhere { MessagingV2Messages.id inList chunk }
+    }
 }
 
 /** Remove server-side mailbox and per-user controls when a participant leaves. */
-fun deleteMessagingV2ParticipantStateInTx(conversationId: String, userId: String) {
+fun deleteMessagingV2ParticipantStateInTx(
+    conversationId: String,
+    userId: String,
+    chunkSize: Int = MESSAGING_V2_DELETE_CHUNK_SIZE,
+) {
+    require(chunkSize in 1..MESSAGING_V2_DELETE_CHUNK_SIZE) {
+        "chunkSize must be in 1..$MESSAGING_V2_DELETE_CHUNK_SIZE"
+    }
     val messageIds = MessagingV2Messages.select(MessagingV2Messages.id)
         .where { MessagingV2Messages.conversationId eq conversationId }
         .map { it[MessagingV2Messages.id] }
     if (messageIds.isEmpty()) return
-    StarMessages.deleteWhere {
-        (StarMessages.messageId inList messageIds) and (StarMessages.userId eq userId)
-    }
-    ServiceMessageReactions.deleteWhere {
-        (ServiceMessageReactions.messageId inList messageIds) and
-            (ServiceMessageReactions.botUserId eq userId)
-    }
-    MessagingV2Envelopes.deleteWhere {
-        (MessagingV2Envelopes.messageId inList messageIds) and
-            (MessagingV2Envelopes.recipientUserId eq userId)
+    messageIds.chunkedForInClause(chunkSize).forEach { chunk ->
+        StarMessages.deleteWhere {
+            (StarMessages.messageId inList chunk) and (StarMessages.userId eq userId)
+        }
+        ServiceMessageReactions.deleteWhere {
+            (ServiceMessageReactions.messageId inList chunk) and
+                (ServiceMessageReactions.botUserId eq userId)
+        }
+        MessagingV2Envelopes.deleteWhere {
+            (MessagingV2Envelopes.messageId inList chunk) and
+                (MessagingV2Envelopes.recipientUserId eq userId)
+        }
     }
 }
