@@ -99,6 +99,7 @@ class ConversationPrivacyPolicyTest {
                 PrivacyAction.AI,
                 PrivacyAction.SCREENSHOT,
                 PrivacyAction.NOTIFICATION_PREVIEW,
+                PrivacyAction.PLAY_RECEIPT,
             ).forEach { action ->
                 assertEquals(
                     restExpected,

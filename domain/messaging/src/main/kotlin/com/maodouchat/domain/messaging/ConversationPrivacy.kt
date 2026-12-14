@@ -1,7 +1,7 @@
 package com.maodouchat.domain.messaging
 
 /** 隐私敏感操作（M10）。 */
-enum class PrivacyAction { SEARCH, FORWARD, EXPORT, AI, SCREENSHOT, NOTIFICATION_PREVIEW }
+enum class PrivacyAction { SEARCH, FORWARD, EXPORT, AI, SCREENSHOT, NOTIFICATION_PREVIEW, PLAY_RECEIPT }
 
 /** 会话隐私能力快照（M10）。 */
 data class ConversationPrivacyCapabilities(
@@ -23,7 +23,8 @@ object ConversationPrivacyPolicy {
         PrivacyAction.EXPORT,
         PrivacyAction.AI,
         PrivacyAction.SCREENSHOT,
-        PrivacyAction.NOTIFICATION_PREVIEW -> !caps.isSecretChat && !caps.isLocked
+        PrivacyAction.NOTIFICATION_PREVIEW,
+        PrivacyAction.PLAY_RECEIPT -> !caps.isSecretChat && !caps.isLocked
     }
 }
 

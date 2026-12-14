@@ -8,6 +8,7 @@ import com.maodouchat.core.model.User
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -44,10 +45,19 @@ class ChatVoicePlaybackReporterTest {
         var chat: Chat? = null,
         messages: List<Message> = emptyList(),
         var failEnqueue: Boolean = false,
+        var failFirstEnqueue: Boolean = false,
+        var enqueueError: Throwable? = null,
+        var capabilities: ConversationPrivacyCapabilities? =
+            ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false),
     ) {
         val scopeJob = Job()
         val scope = CoroutineScope(UnconfinedTestDispatcher() + scopeJob)
         var state = ChatDetailUiState(chat = chat, messages = messages)
+        private var failuresRemaining = when {
+            failEnqueue -> Int.MAX_VALUE
+            failFirstEnqueue -> 1
+            else -> 0
+        }
         // 回执在 Dispatchers.IO 上并发写入，普通 ArrayList 会丢元素。
         val enqueued = CopyOnWriteArrayList<Triple<String, String, Long?>>()
         val warnings = CopyOnWriteArrayList<Pair<String, Throwable?>>()
@@ -61,8 +71,13 @@ class ChatVoicePlaybackReporterTest {
                 chatId = { chatId },
                 playingMessageIds = playingIds,
                 sessionMayContinue = { sessionActive },
+                privacyCapabilities = { capabilities },
                 enqueuePlayReceipt = { conversationId, messageId, groupRevision ->
-                    if (failEnqueue) throw RuntimeException("boom")
+                    enqueueError?.let { throw it }
+                    if (failuresRemaining > 0) {
+                        failuresRemaining--
+                        throw RuntimeException("boom")
+                    }
                     enqueued += Triple(conversationId, messageId, groupRevision)
                 },
                 logWarning = { message, error -> warnings += message to error },
@@ -138,6 +153,30 @@ class ChatVoicePlaybackReporterTest {
     }
 
     @Test
+    fun `secret chat is not reported`() = runTest {
+        val harness = Harness(
+            chat = groupChat(),
+            messages = listOf(message("m1", "u2")),
+            capabilities = ConversationPrivacyCapabilities(isSecretChat = true, isLocked = false),
+        )
+        harness.reporter().markVoiceMessagePlayed("m1")
+        harness.settle()
+        assertTrue(harness.enqueued.isEmpty())
+    }
+
+    @Test
+    fun `locked chat is not reported`() = runTest {
+        val harness = Harness(
+            chat = groupChat(),
+            messages = listOf(message("m1", "u2")),
+            capabilities = ConversationPrivacyCapabilities(isSecretChat = false, isLocked = true),
+        )
+        harness.reporter().markVoiceMessagePlayed("m1")
+        harness.settle()
+        assertTrue(harness.enqueued.isEmpty())
+    }
+
+    @Test
     fun `blank active chat id falls back to constructor chat id`() = runTest {
         val harness = Harness(
             activeChatId = "",
@@ -162,6 +201,34 @@ class ChatVoicePlaybackReporterTest {
         assertTrue(harness.enqueued.isEmpty())
         assertEquals(1, harness.warnings.size)
         assertTrue(harness.warnings.single().first.startsWith("v2 play receipt enqueue failed: "))
+    }
+
+    @Test
+    fun `failed enqueue is retried on the next playback`() = runTest {
+        val harness = Harness(
+            chat = groupChat(),
+            messages = listOf(message("m1", "u2")),
+            failFirstEnqueue = true,
+        )
+        harness.reporter(playingIds = flowOf("m1", "mx", "m1")).observeVoicePlayback()
+        harness.settle()
+
+        assertEquals(listOf(Triple<String, String, Long?>("c1", "m1", 42L)), harness.enqueued)
+        assertEquals(1, harness.warnings.size)
+    }
+
+    @Test
+    fun `cancellation is not swallowed as a warning`() = runTest {
+        val harness = Harness(
+            chat = groupChat(),
+            messages = listOf(message("m1", "u2")),
+            enqueueError = CancellationException("gone"),
+        )
+        harness.reporter().markVoiceMessagePlayed("m1")
+        harness.settle()
+
+        assertTrue(harness.enqueued.isEmpty())
+        assertTrue(harness.warnings.isEmpty())
     }
 
     @Test
