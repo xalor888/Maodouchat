@@ -198,9 +198,9 @@ internal fun IncomingCallRoute(
         ).show()
     }
 
-    // 没有任何待接来电、且 ViewModel 也不在通话中，才是真正的空路由。
+    // 没有 live pending、没有待接听标记，且 ViewModel 也不在通话中，才是真正的空路由。
     // 接听后 pending 已消费但 callState 仍为 RINGING/CONNECTED，不得 pop。
-    if (incomingCall == null && callState.callState == CallState.IDLE) {
+    if (pending == null && !pendingAccept && callState.callState == CallState.IDLE) {
         LaunchedEffect(Unit) { navController.popBackStack() }
         return
     }

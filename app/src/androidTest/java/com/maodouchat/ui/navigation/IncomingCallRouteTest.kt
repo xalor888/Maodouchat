@@ -69,13 +69,34 @@ class IncomingCallRouteTest {
         compose.waitForIdle()
 
         assertEquals("接听必须真的触发 CallViewModel.answerCall", 1, fake.answerCount)
+        assertEquals("接听后 callState 必须进入 CONNECTED", CallState.CONNECTED, fake.uiState.value.callState)
         assertNull("接听后 pending 必须被消费", IncomingCallCoordinator.peekPending())
         assertEquals(
             "接听成功后不得 pop 来电路由（pop 会销毁 ViewModel 并挂断通话）",
             Routes.INCOMING_CALL,
             navController.currentDestination?.route,
         )
+        assertEquals("接听后不得自动挂断", 0, fake.hangUpCount)
         compose.onNodeWithContentDescription(str(R.string.call_hang_up)).assertIsDisplayed()
+    }
+
+    @Test
+    fun failedAcceptReturnsHomeAfterCallReturnsIdle() {
+        val fake = FakeController(answeredState = CallState.IDLE)
+        IncomingCallCoordinator.setPending(pendingCall())
+        launchRoute(fake)
+
+        compose.onNodeWithContentDescription(str(R.string.call_accept)).performClick()
+        compose.waitForIdle()
+
+        assertEquals("接听仍然必须调用 answerCall", 1, fake.answerCount)
+        assertEquals(CallState.IDLE, fake.uiState.value.callState)
+        assertNull(IncomingCallCoordinator.peekPending())
+        assertEquals(
+            "接听失败回 IDLE 且 pending 已消费后，应回到上一页",
+            HOME,
+            navController.currentDestination?.route,
+        )
     }
 
     @Test
@@ -121,7 +142,9 @@ class IncomingCallRouteTest {
         callId = "call-p0-12",
     )
 
-    private class FakeController : IncomingCallRouteController {
+    private class FakeController(
+        private val answeredState: CallState = CallState.CONNECTED,
+    ) : IncomingCallRouteController {
         private val state = MutableStateFlow(
             CallUiState(
                 contactId = "u1",
@@ -137,6 +160,8 @@ class IncomingCallRouteTest {
             private set
         var rejectCount = 0
             private set
+        var hangUpCount = 0
+            private set
 
         override fun prepareIncomingCall(
             contactId: String,
@@ -151,15 +176,17 @@ class IncomingCallRouteTest {
 
         override fun answerCall(contactId: String, contactName: String, callType: CallType, offerSdp: String) {
             answerCount++
-            // 对齐 CallViewModel.answerCall：同步把 isInitializing 打开，路由随后消费 pending。
-            state.value = state.value.copy(isInitializing = true)
+            // 对齐 CallViewModel.answerCall：接听后进入 CONNECTED（或接听失败回 IDLE）。
+            state.value = state.value.copy(callState = answeredState)
         }
 
         override fun rejectIncomingCall() {
             rejectCount++
         }
 
-        override fun hangUp() = Unit
+        override fun hangUp() {
+            hangUpCount++
+        }
     }
 
     private companion object {
