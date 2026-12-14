@@ -14,12 +14,23 @@ class ContactsLoadController(
     private val contactsController: ContactsController,
 ) {
     private var friendsJob: Job? = null
+    private var friendsSession: ContactsSession? = null
+    private var loadGeneration: Long = 0
 
     fun observeFriendsStream() {
-        val session = contactsController.currentSession() ?: return
+        val session = contactsController.currentSession()
+        if (session == null) {
+            friendsJob?.cancel()
+            friendsJob = null
+            friendsSession = null
+            return
+        }
+        if (friendsSession == session && friendsJob != null) return
         friendsJob?.cancel()
+        friendsSession = session
         friendsJob = scope.launch {
             contactsController.observeFriends(session).collect { friends ->
+                if (!contactsController.isCurrent(session)) return@collect
                 updateState { it.copy(contacts = friends) }
             }
         }
@@ -43,10 +54,16 @@ class ContactsLoadController(
             return
         }
         observeFriendsStream()
+        val generation = ++loadGeneration
         scope.launch {
             try {
                 val result = contactsController.loadFriends(session)
-                if (!contactsController.isCurrent(session) && !result.sessionMissing) return@launch
+                if (!contactsController.isCurrent(session)) {
+                    if (generation == loadGeneration) {
+                        updateState { it.copy(isLoading = false) }
+                    }
+                    return@launch
+                }
                 // failure 是 :core:model 公开 data class 的属性，跨模块不可智能转换，先取局部变量。
                 val failure = result.failure
                 updateState {
