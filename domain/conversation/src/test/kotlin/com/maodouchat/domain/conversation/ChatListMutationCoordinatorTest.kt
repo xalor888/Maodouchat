@@ -11,6 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,7 @@ class ChatListMutationCoordinatorTest {
         state: State,
         ownerId: String = "me",
         hasSession: Boolean = true,
-        mayContinue: Boolean = true,
+        mayContinue: () -> Boolean = { true },
         secretChatFeatureEnabled: () -> Boolean = { true },
         deletedChatIds: MutableSet<String> = mutableSetOf(),
         settingsInFlight: MutableSet<String> = mutableSetOf(),
@@ -47,6 +48,7 @@ class ChatListMutationCoordinatorTest {
         deleteChatRemote: suspend (String) -> Result<Unit> = { _ -> error("unexpected") },
         createChatRemote: suspend (List<String>, Boolean, String?, String?) -> Result<ChatDto> =
             { _, _, _, _ -> error("unexpected") },
+        touchSecretChat: suspend (String) -> Unit = {},
         cleanupLocalChat: suspend (String, ConversationLocalCleanupSession) -> Unit = { _, _ -> },
     ) = ChatListMutationCoordinator(
         scope = this,
@@ -65,12 +67,12 @@ class ChatListMutationCoordinatorTest {
         settingsInFlight = settingsInFlight,
         ownerUserId = { ownerId },
         hasSession = { hasSession },
-        sessionMayContinue = { mayContinue },
+        sessionMayContinue = { mayContinue() },
         cacheChats = cacheChats,
         updateChatSettingsRemote = updateChatSettingsRemote,
         deleteChatRemote = deleteChatRemote,
         createChatRemote = createChatRemote,
-        touchSecretChat = {},
+        touchSecretChat = touchSecretChat,
         cleanupLocalChat = cleanupLocalChat,
         cleanupSessionFor = { ConversationLocalCleanupSession(it, 1L) },
         onMuteApplied = {},
@@ -399,6 +401,90 @@ class ChatListMutationCoordinatorTest {
 
         assertEquals("s1", state.createdSecretChatId)
         assertEquals(listOf("s1"), cached.single().map { it.id })
+    }
+
+    @Test
+    fun startSecretChatSuccessAfterAccountSwitchDoesNotPersist() = runTest(dispatcher) {
+        val state = State(emptyList())
+        val gate = CompletableDeferred<Unit>()
+        var mayContinue = true
+        val cached = mutableListOf<List<Chat>>()
+        val touched = mutableListOf<String>()
+        val coordinator = buildCoordinator(
+            state = state,
+            mayContinue = { mayContinue },
+            cacheChats = { cached += it },
+            touchSecretChat = { touched += it },
+            createChatRemote = { _, _, _, _ ->
+                gate.await()
+                Result.success(ChatDto(id = "s1"))
+            },
+        )
+
+        coordinator.startSecretChatWithPeer("peer")
+        advanceUntilIdle()
+        mayContinue = false
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(cached.isEmpty())
+        assertTrue(touched.isEmpty())
+        assertNull(state.createdSecretChatId)
+        assertEquals("session-expired", state.errorMessage)
+    }
+
+    @Test
+    fun startSecretChatTouchCancellationPropagates() = runTest(dispatcher) {
+        val state = State(emptyList())
+        val cached = mutableListOf<List<Chat>>()
+        val coordinator = buildCoordinator(
+            state = state,
+            cacheChats = { cached += it },
+            createChatRemote = { _, _, _, _ -> Result.success(ChatDto(id = "s1")) },
+            touchSecretChat = { throw CancellationException("touch-cancelled") },
+        )
+
+        coordinator.startSecretChatWithPeer("peer")
+        advanceUntilIdle()
+
+        assertTrue(cached.isEmpty())
+        assertNull(state.createdSecretChatId)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun startSecretChatCacheCancellationPropagates() = runTest(dispatcher) {
+        val state = State(emptyList())
+        val touched = mutableListOf<String>()
+        val coordinator = buildCoordinator(
+            state = state,
+            cacheChats = { throw CancellationException("cache-cancelled") },
+            createChatRemote = { _, _, _, _ -> Result.success(ChatDto(id = "s1")) },
+            touchSecretChat = { touched += it },
+        )
+
+        coordinator.startSecretChatWithPeer("peer")
+        advanceUntilIdle()
+
+        assertEquals(listOf("s1"), touched)
+        assertNull(state.createdSecretChatId)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun startSecretChatUnknownFailureDoesNotShowRawMessage() = runTest(dispatcher) {
+        val state = State(emptyList())
+        val raw = "secret_chat_internal_error at java.sql.SQLException"
+        val coordinator = buildCoordinator(
+            state = state,
+            createChatRemote = { _, _, _, _ -> Result.failure(IllegalStateException(raw)) },
+        )
+
+        coordinator.startSecretChatWithPeer("peer")
+        advanceUntilIdle()
+
+        assertEquals("failed", state.errorMessage)
+        assertTrue(state.errorMessage != raw)
     }
 
     @Test

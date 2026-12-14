@@ -5,6 +5,7 @@ import com.maodouchat.core.model.ConversationLocalCleanupSession
 import com.maodouchat.core.model.UpdateChatSettingsRequest
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.core.model.User
 import com.maodouchat.core.model.ChatDto
 import kotlinx.coroutines.CancellationException
@@ -312,8 +313,18 @@ class ChatListMutationCoordinator(
             )
             result.fold(
                 onSuccess = { chat ->
-                    runCatching { touchSecretChat(chat.id) }
-                    runCatching {
+                    if (!sessionMayContinue(owner)) {
+                        showError(sessionExpiredText())
+                        return@fold
+                    }
+                    try {
+                        touchSecretChat(chat.id)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        logWarning("touchSecretChat failed for ${chat.id}", error)
+                    }
+                    try {
                         cacheChats(
                             listOf(
                                 Chat(
@@ -343,11 +354,16 @@ class ChatListMutationCoordinator(
                                 ),
                             ),
                         )
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        logWarning("cacheSecretChat failed for ${chat.id}", error)
                     }
                     setCreatedSecretChatId(chat.id)
                 },
                 onFailure = { error ->
-                    showError(error.message ?: secretChatStartFailedMessage())
+                    if (error is CancellationException) throw error
+                    showError(UserFacingErrorPolicy.resolve(error, secretChatStartFailedMessage()))
                 },
             )
         }

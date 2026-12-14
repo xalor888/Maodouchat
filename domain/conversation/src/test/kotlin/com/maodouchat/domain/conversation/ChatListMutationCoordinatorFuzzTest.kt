@@ -458,14 +458,25 @@ private fun mutOracle210b(c: MutCase210b): String {
         }
         when (val result = remoteCreate(op, op.peerId)) {
             is MutRemote210b.OkDto -> {
+                if (!sessionMayContinue()) {
+                    showError("T:SESSION_EXPIRED")
+                    return
+                }
                 effects += "CALL:touch:" + encStr210b(result.dto.id)
                 val mapped = mutMapDto210b(result.dto)
-                runCatching { cacheChats(listOf(mapped), op) }
+                try {
+                    cacheChats(listOf(mapped), op)
+                } catch (e: CancellationException) {
+                    return
+                } catch (e: Exception) {
+                    logWarning("cacheSecretChat failed for " + result.dto.id, e)
+                }
                 effects += "CALL:created:" + encStr210b(result.dto.id)
                 created = result.dto.id
             }
             is MutRemote210b.Fail -> {
-                showError(result.message ?: "T:SECRET_CHAT_START_FAILED")
+                if (result.name == "CancellationException") return
+                showError("T:SECRET_CHAT_START_FAILED")
             }
             else -> Unit
         }
