@@ -30,6 +30,16 @@ class ApiHttpErrorsTest {
     }
 
     @Test
+    fun `slot mismatch error preserves the bound device id`() {
+        val error = ApiHttpErrors.apiExceptionFromHttp(
+            409,
+            "{\"error\":\"slot mismatch\",\"code\":\"DEVICE_SESSION_SLOT_MISMATCH\",\"boundDeviceId\":7}",
+        )
+        assertEquals("DEVICE_SESSION_SLOT_MISMATCH", error.serverCode)
+        assertEquals(7, error.boundDeviceId)
+    }
+
+    @Test
     fun `session changed result is 409 with session changed body`() {
         val result = ApiHttpErrors.sessionChangedResult()
         assertEquals(409, result.code)

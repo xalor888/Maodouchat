@@ -45,19 +45,34 @@ fun SignalKeyRepository.uploadKeyPackage(
             .where { com.maodouchat.server.db.Users.id eq userId }
             .forUpdate()
             .firstOrNull()
-            ?: return@transaction UploadKeyPackageResult.SESSION_CONFLICT
+            ?: return@transaction UploadKeyPackageResult.SESSION_REVOKED
 
         val authSession = AuthSessions.selectAll().where {
             (AuthSessions.id eq authSessionId) and
                 (AuthSessions.userId eq userId)
         }.forUpdate().firstOrNull()
-            ?: return@transaction UploadKeyPackageResult.SESSION_CONFLICT
+            ?: return@transaction UploadKeyPackageResult.SESSION_REVOKED
         if (authSession[AuthSessions.revokedAt] != null) {
-            return@transaction UploadKeyPackageResult.SESSION_CONFLICT
+            return@transaction UploadKeyPackageResult.SESSION_REVOKED
         }
         val boundDeviceId = authSession[AuthSessions.signalDeviceId]
         if (boundDeviceId != null && boundDeviceId != deviceId) {
-            return@transaction UploadKeyPackageResult.SESSION_CONFLICT
+            val boundIdentity = SignalKeys.selectAll().where {
+                (SignalKeys.userId eq userId) and
+                    (SignalKeys.deviceId eq boundDeviceId) and
+                    (SignalKeys.keyType eq "identity_key")
+            }.firstOrNull()?.get(SignalKeys.keyData)
+            if (boundIdentity != null && boundIdentity != identityKey) {
+                recordIdentityMismatchAndEscalateSessionInTx(
+                    userId = userId,
+                    deviceId = boundDeviceId,
+                    authSessionId = authSessionId,
+                )
+                return@transaction UploadKeyPackageResult.DEVICE_IDENTITY_MISMATCH
+            }
+            // 返回真实绑定槽位，客户端据此纠正 localDeviceId 后原槽重试；
+            // 不在这里改绑到调用方随机带来的槽位（会留下重复/PENDING 设备）。
+            return@transaction UploadKeyPackageResult.SessionSlotMismatch(boundDeviceId)
         }
         val existingIdentity = SignalKeys.selectAll().where {
             (SignalKeys.userId eq userId) and
@@ -69,8 +84,9 @@ fun SignalKeyRepository.uploadKeyPackage(
         // 服务端已有的 identity **绝不覆盖**（这条安全保证与吊销与否无关），但也不再
         // 「一次就吊销会话」：吊销会堵死客户端的自愈路径（换槽重传用的还是那枚已吊销的
         // session），一次不一致会被放大成「整台设备登出 + 后续全部 401」的 401 风暴。
-        // 现在统一处理：审计 + 释放槽位绑定 + 连续计数（连续 N 次才吊销），
-        // 并回 **DEVICE_IDENTITY_MISMATCH**，让客户端走「换一个新槽位重传」的自愈路径。
+        // 现在统一处理：审计 + 连续计数（连续 N 次才吊销），并回
+        // **DEVICE_IDENTITY_MISMATCH**。已确认会话的槽位绑定保持不动；否则一次后台补 key
+        // 的冲突会把正常设备改绑到新 PENDING 槽，后续全部 v2 请求被 DEVICE_NOT_READY 挡住。
         if (existingIdentity != null && existingIdentity != identityKey) {
             recordIdentityMismatchAndEscalateSessionInTx(
                 userId = userId,

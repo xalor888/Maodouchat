@@ -88,8 +88,8 @@ private fun sdirCodeOracle148(chain: List<Pair<Char, String?>>): String? {
 }
 
 private fun sdirInvalidatesOracle148(chain: List<Pair<Char, String?>>): Boolean {
-    if (chain.firstOrNull()?.first == 'I') return true
-    // W26：DEVICE_SESSION_CONFLICT 不再清本地加密库（改走换槽自愈）。
+    // P0-01：只有服务端明确回 DEVICE_IDENTITY_MISMATCH 才清本地加密库；
+    // 会话冲突/吊销/绑定时即使包在 IdentityRecoveryFailedException 里也不清。
     return sdirCodeOracle148(chain) == "DEVICE_IDENTITY_MISMATCH"
 }
 
@@ -98,7 +98,6 @@ private fun sdirMarkerOracle148(value: String?): Boolean = value != null
 private fun sdirMayReallocOracle148(restored: Boolean, chain: List<Pair<Char, String?>>): Boolean =
     when (sdirCodeOracle148(chain)) {
         "DEVICE_IDENTITY_MISMATCH" -> true
-        "DEVICE_SESSION_CONFLICT" -> true
         "DEVICE_ID_CONFLICT" -> !restored
         else -> false
     }
@@ -112,10 +111,10 @@ private fun sdirShouldReallocOracle148(chain: List<Pair<Char, String?>>, restore
         maxAttempts > 0 &&
         attempt < maxAttempts - 1
 
-/** W26：换槽自愈覆盖身份不一致**与**会话槽位冲突两种码。 */
+/** P0-01：只有身份不一致才换槽；会话槽位冲突是会话问题，不随机换槽。 */
 private fun sdirShouldReallocSlotOracle148(chain: List<Pair<Char, String?>>, restored: Boolean, attempt: Int, maxAttempts: Int): Boolean =
     sdirMayReallocOracle148(restored, chain) &&
-        sdirCodeOracle148(chain) in setOf("DEVICE_IDENTITY_MISMATCH", "DEVICE_SESSION_CONFLICT") &&
+        sdirCodeOracle148(chain) == "DEVICE_IDENTITY_MISMATCH" &&
         attempt >= 0 &&
         maxAttempts > 0 &&
         attempt < maxAttempts - 1
@@ -124,12 +123,16 @@ private fun sdirShouldRetryMigOracle148(chain: List<Pair<Char, String?>>, attemp
     attempt >= 0 &&
         maxAttempts > 0 &&
         attempt < maxAttempts - 1 &&
-        sdirCodeOracle148(chain) in setOf("DEVICE_ID_CONFLICT", "DEVICE_IDENTITY_MISMATCH")
+        sdirCodeOracle148(chain) in setOf(
+            "DEVICE_ID_CONFLICT",
+            "DEVICE_IDENTITY_MISMATCH",
+        )
 
 // ---------- generators (mirrored by Oracle148 GEN, seed 148002) ----------
 
 private val SDIR_CODE_POOL148 = arrayOf<String?>(
     null, "DEVICE_ID_CONFLICT", "DEVICE_IDENTITY_MISMATCH", "DEVICE_SESSION_CONFLICT",
+    "DEVICE_SESSION_SLOT_MISMATCH", "SESSION_REVOKED",
     "OTHER", "", " device_id_conflict ", "DEVICE_ID_CONFLICT ", "device_id_conflict"
 )
 
@@ -158,10 +161,10 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
 
     @Test
     fun pinnedBoundaries() {
-        // invalidatesLocalCrypto: an IdentityRecoveryFailedException head
-        // invalidates even with no code; otherwise only the two codes do.
-        assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null)))
-        assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null, 'S' to "OTHER")))
+        // invalidatesLocalCrypto: only an explicit DEVICE_IDENTITY_MISMATCH code,
+        // even when wrapped in IdentityRecoveryFailedException.
+        assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null)))
+        assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null, 'S' to "OTHER")))
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
         // W26：会话槽位冲突不再清本地加密库——改走换槽自愈。
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('A' to "DEVICE_SESSION_CONFLICT")))
@@ -188,9 +191,9 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
         // restored identity pinned; anything else never moves.
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
-        // W26：会话槽位冲突也允许换槽。
-        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
-        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
+        // P0-01：旧会话槽位冲突没有释放绑定，绝不随机换槽。
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_ID_CONFLICT")))
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_ID_CONFLICT")))
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "OTHER")))

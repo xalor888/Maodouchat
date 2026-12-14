@@ -51,13 +51,20 @@ enum class ConfirmDeviceResult {
 
 /**
  * Full key package in one transaction so SPK + signature never diverge mid-upload.
- * @return the upload result, including session, device-ID, and identity conflicts.
+ *
+ * Session outcomes are deliberately distinct:
+ * - [SESSION_REVOKED]: the auth session is missing or revoked; the client must re-authenticate.
+ * - [SessionSlotMismatch]: the session is bound to another slot. The result carries that slot
+ *   so the client can reconcile its persisted device id instead of allocating a random slot.
+ * - [DEVICE_IDENTITY_MISMATCH]: the bound slot already belongs to another identity. The
+ *   existing audit/revocation threshold decides whether the session survives.
  */
-enum class UploadKeyPackageResult {
-    UPLOADED,
-    SESSION_CONFLICT,
-    DEVICE_ID_CONFLICT,
-    DEVICE_IDENTITY_MISMATCH,
-    INVALID_SIGNATURE,
-    INVALID_PRE_KEY,
+sealed interface UploadKeyPackageResult {
+    data object UPLOADED : UploadKeyPackageResult
+    data object SESSION_REVOKED : UploadKeyPackageResult
+    data class SessionSlotMismatch(val boundDeviceId: Int) : UploadKeyPackageResult
+    data object DEVICE_ID_CONFLICT : UploadKeyPackageResult
+    data object DEVICE_IDENTITY_MISMATCH : UploadKeyPackageResult
+    data object INVALID_SIGNATURE : UploadKeyPackageResult
+    data object INVALID_PRE_KEY : UploadKeyPackageResult
 }

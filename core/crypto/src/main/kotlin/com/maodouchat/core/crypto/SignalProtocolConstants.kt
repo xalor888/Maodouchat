@@ -23,7 +23,13 @@ object SignalProtocolConstants {
     const val MIN_DEVICE_ID = 1
     const val MIN_GENERATED_DEVICE_ID = 2
     const val MAX_DEVICE_ID = 255
-    const val MAX_DEVICE_ID_ALLOCATION_ATTEMPTS = 4
+    /**
+     * 单轮自愈最多上传两次（首次 + 一次重试）。
+     *
+     * 服务端对同一会话连续 3 次身份不一致才吊销；旧值 4 会让一次启动自愈
+     * 自己撞到吊销阈值。这里必须保持在 3 以下。
+     */
+    const val MAX_DEVICE_ID_ALLOCATION_ATTEMPTS = 2
     const val PRE_KEY_COUNT = 50
     /** PreKey 数量低于此阈值时触发运行时补充 */
     const val PRE_KEY_REPLENISH_THRESHOLD = 10

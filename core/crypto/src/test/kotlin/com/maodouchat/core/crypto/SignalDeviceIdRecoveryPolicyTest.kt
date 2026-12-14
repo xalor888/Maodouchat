@@ -63,17 +63,16 @@ class SignalDeviceIdRecoveryPolicyTest {
     }
 
     @Test
-    fun sessionConflictDoesNotWipeTheLocalCryptoButTheExhaustedMigrationDoes() {
+    fun sessionConflictAndItsExhaustionNeverWipeTheLocalCrypto() {
         val conflict = ApiException(
                 kind = ApiFailureKind.HTTP,
                 statusCode = 409,
                 serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_CONFLICT_CODE,
             ).toExchangeException()
 
-        // W26：会话槽位冲突改走**换槽**自愈，不再一刀切清掉整个本地加密库。
+        // 会话槽位冲突是会话/槽位问题，不是本地身份不可信：不换槽、也不清库。
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(conflict))
-        // 换槽耗尽之后才清（IdentityRecoveryFailedException）。
-        assertTrue(
+        assertFalse(
             SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(
                 IdentityRecoveryFailedException(conflict)
             )
@@ -122,7 +121,7 @@ class SignalDeviceIdRecoveryPolicyTest {
     }
 
     @Test
-    fun migrationOnlyRetriesAnotherOccupiedCandidateAndStopsOnSessionConflict() {
+    fun migrationRetriesAnotherOccupiedCandidateAndStopsOnLegacySessionConflict() {
         val collision = ApiException(
                 kind = ApiFailureKind.HTTP,
                 statusCode = 409,
@@ -135,7 +134,10 @@ class SignalDeviceIdRecoveryPolicyTest {
             ).toExchangeException()
 
         assertTrue(SignalDeviceIdRecoveryPolicy.shouldRetryMigrationCandidate(collision, 1, 4))
-        assertFalse(SignalDeviceIdRecoveryPolicy.shouldRetryMigrationCandidate(sessionConflict, 1, 4))
+        assertFalse(
+            "旧 DEVICE_SESSION_CONFLICT 没有释放绑定，迁移中也不能再随机换一个槽位",
+            SignalDeviceIdRecoveryPolicy.shouldRetryMigrationCandidate(sessionConflict, 1, 4),
+        )
     }
 
     @Test
@@ -347,17 +349,17 @@ class SignalDeviceIdRecoveryPolicyTest {
     }
 
     @Test
-    fun sessionConflictReallocatesDeviceId() {
+    fun sessionConflictNeverRandomlyReallocatesDeviceId() {
         val conflict = ApiException(
                 kind = ApiFailureKind.HTTP,
                 statusCode = 409,
                 serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_CONFLICT_CODE,
             ).toExchangeException()
 
-        // W26：会话槽位冲突现在允许换槽重传（服务端不再「一次就吊销会话」）。
-        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, conflict))
-        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, conflict))
-        assertTrue(
+        // P0-01：旧 DEVICE_SESSION_CONFLICT 没有释放旧绑定，随机换槽只会永远再冲突。
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, conflict))
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, conflict))
+        assertFalse(
             SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
                 conflict,
                 identityRestoredFromStore = false,
@@ -365,7 +367,7 @@ class SignalDeviceIdRecoveryPolicyTest {
                 maxAttempts = 4,
             )
         )
-        assertTrue(
+        assertFalse(
             SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
                 conflict,
                 identityRestoredFromStore = true,
@@ -381,6 +383,104 @@ class SignalDeviceIdRecoveryPolicyTest {
                 attempt = 3,
                 maxAttempts = 4,
             )
+        )
+    }
+
+    @Test
+    fun sessionSlotMismatchExposesTheBoundSlotButNeverReallocates() {
+        val mismatch = ApiException(
+                kind = ApiFailureKind.HTTP,
+                statusCode = 409,
+                serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_SLOT_MISMATCH_CODE,
+                boundDeviceId = 7,
+            ).toExchangeException()
+
+        assertEquals(7, SignalDeviceIdRecoveryPolicy.serverBoundDeviceId(mismatch))
+        assertEquals(
+            7,
+            SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                mismatch,
+                currentDeviceId = 9,
+                attemptedDeviceIds = setOf(9),
+                attempt = 0,
+                maxAttempts = 2,
+            ),
+        )
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, mismatch))
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, mismatch))
+        assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(mismatch))
+    }
+
+    @Test
+    fun boundSlotRetryRejectsExhaustedMalformedWrongOrAlreadyTriedSlots() {
+        val mismatch = ApiException(
+                kind = ApiFailureKind.HTTP,
+                statusCode = 409,
+                serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_SLOT_MISMATCH_CODE,
+                boundDeviceId = 7,
+            ).toExchangeException()
+        val missingId = ApiException(
+                kind = ApiFailureKind.HTTP,
+                statusCode = 409,
+                serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_SLOT_MISMATCH_CODE,
+            ).toExchangeException()
+        val outOfRange = ApiException(
+                kind = ApiFailureKind.HTTP,
+                statusCode = 409,
+                serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_SLOT_MISMATCH_CODE,
+                boundDeviceId = 0,
+            ).toExchangeException()
+
+        assertEquals(
+            null,
+            SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                mismatch, 9, setOf(9), attempt = 1, maxAttempts = 2,
+            ),
+        )
+        assertEquals(
+            null,
+            SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                missingId, 9, setOf(9), attempt = 0, maxAttempts = 2,
+            ),
+        )
+        assertEquals(
+            null,
+            SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                outOfRange, 9, setOf(9), attempt = 0, maxAttempts = 2,
+            ),
+        )
+        assertEquals(
+            null,
+            SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                mismatch, 7, setOf(7), attempt = 0, maxAttempts = 2,
+            ),
+        )
+        assertEquals(
+            null,
+            SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                mismatch, 9, setOf(9, 7), attempt = 0, maxAttempts = 2,
+            ),
+        )
+    }
+
+    @Test
+    fun revokedSessionRequiresReauthenticationAndKeepsLocalCrypto() {
+        val revoked = ApiException(
+                kind = ApiFailureKind.HTTP,
+                statusCode = 401,
+                serverCode = SignalDeviceIdRecoveryPolicy.SESSION_REVOKED_CODE,
+            ).toExchangeException()
+
+        assertTrue(SignalDeviceIdRecoveryPolicy.requiresReauthentication(revoked))
+        assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(revoked))
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, revoked))
+    }
+
+    @Test
+    fun deviceRecoveryBudgetStaysBelowServerRevocationThreshold() {
+        assertTrue(
+            "客户端单轮上传预算必须小于服务端 3 次身份不一致吊销阈值",
+            SignalProtocolConstants.MAX_DEVICE_ID_ALLOCATION_ATTEMPTS < 3,
         )
     }
 

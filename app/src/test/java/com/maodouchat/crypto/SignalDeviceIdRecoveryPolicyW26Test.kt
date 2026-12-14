@@ -5,34 +5,32 @@ import com.maodouchat.core.crypto.toExchangeException
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.IdentityRecoveryFailedException
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * W26：客户端侧「会话槽位冲突」必须走**换槽**自愈，而不是一刀切清掉本地加密库。
+ * P0-01：会话槽位冲突不再随机换槽，也不清本地加密库。
  *
- * 修复前：服务端在身份不一致时**吊销整枚会话**，客户端的换槽重传用的还是那枚已死的
- * 会话（服务端只会回 DEVICE_SESSION_CONFLICT），于是客户端清库重来——一次身份不一致
- * 被放大成「整台设备登出 + 后续全部 401」的 401 风暴。
- *
- * 修复后：服务端不再「一次就吊销」，槽位绑定被释放；客户端遇到 DEVICE_SESSION_CONFLICT
- * 会换一个槽位重传同一枚会话；**只有换槽耗尽**（IdentityRecoveryFailedException）才清本地
- * 加密库。
+ * 服务端把「已吊销」与「会话绑定在旧槽位」拆成不同结果：
+ * - SESSION_REVOKED：401，重新登录；
+ * - DEVICE_SESSION_SLOT_MISMATCH：409，带真实绑定槽位，客户端只对齐该槽位；
+ * - 旧 DEVICE_SESSION_CONFLICT：未释放旧绑定，绝不随机换槽。
  */
 class SignalDeviceIdRecoveryPolicyW26Test {
 
     @Test
-    fun sessionConflictMayReallocateTheSlot() {
+    fun legacySessionConflictNeverRandomlyReallocatesTheSlot() {
         val conflict = ApiException(
             kind = ApiFailureKind.HTTP,
             statusCode = 409,
             serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_CONFLICT_CODE,
         ).toExchangeException()
 
-        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, conflict))
-        assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, conflict))
-        assertTrue(
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, conflict))
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, conflict))
+        assertFalse(
             SignalDeviceIdRecoveryPolicy.shouldReallocateSlot(
                 conflict,
                 identityRestoredFromStore = false,
@@ -51,8 +49,8 @@ class SignalDeviceIdRecoveryPolicyW26Test {
         ).toExchangeException()
 
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(conflict))
-        // 只有换槽耗尽之后才清本地加密库。
-        assertTrue(
+        // 即使被包进恢复失败异常，也不能因为会话问题清掉本地身份/历史。
+        assertFalse(
             SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(
                 IdentityRecoveryFailedException(conflict)
             )
@@ -77,5 +75,29 @@ class SignalDeviceIdRecoveryPolicyW26Test {
         )
         // 身份不一致仍然是「本地身份已不可信」的信号：换槽耗尽时必须清。
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(mismatch))
+    }
+
+    @Test
+    fun slotMismatchAdoptsTheServerSlotAndDoesNotWipeLocalCrypto() {
+        val mismatch = ApiException(
+            kind = ApiFailureKind.HTTP,
+            statusCode = 409,
+            serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_SLOT_MISMATCH_CODE,
+            boundDeviceId = 7,
+        ).toExchangeException()
+
+        assertEquals(7, SignalDeviceIdRecoveryPolicy.serverBoundDeviceId(mismatch))
+        assertEquals(
+            7,
+            SignalDeviceIdRecoveryPolicy.boundDeviceIdForSlotRetry(
+                mismatch,
+                currentDeviceId = 9,
+                attemptedDeviceIds = setOf(9),
+                attempt = 0,
+                maxAttempts = 2,
+            ),
+        )
+        assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, mismatch))
+        assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(mismatch))
     }
 }

@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
  *
  * - 不一致一律检出 + 审计（`ACTION_MISMATCH`）；
  * - 服务端已有的 identity **绝不覆盖**；
- * - 单次不一致**不再吊销会话**，而是释放该会话的槽位绑定，让客户端能换一个槽位自愈；
+ * - 单次不一致**不再吊销会话**，也**不清空已确认会话的槽位绑定**；
  * - 同一会话**连续** N 次不一致（中间没有一次成功上传）才吊销（防劫持）。
  */
 class AuthSessionIdentityMismatchRevocationTest {
@@ -110,15 +110,12 @@ class AuthSessionIdentityMismatchRevocationTest {
         transaction {
             val row = AuthSessions.selectAll().where { AuthSessions.id eq session.sessionId }.single()
             assertNull(row[AuthSessions.revokedAt], "单次身份不一致不得吊销会话")
-            assertNull(
-                row[AuthSessions.signalDeviceId],
-                "槽位绑定必须释放，客户端才能换槽自愈",
-            )
+            assertEquals(1, row[AuthSessions.signalDeviceId], "冲突不得清空已确认会话的槽位绑定")
         }
     }
 
     @Test
-    fun `the same session can publish on a fresh slot after a mismatch without logging in again`() {
+    fun `a bound session stays on its confirmed slot after a mismatch`() {
         setupDb()
         val repo = SignalKeyRepository()
         val tokens = AuthTokenRepository()
@@ -134,10 +131,15 @@ class AuthSessionIdentityMismatchRevocationTest {
             upload(repo, session.sessionId, deviceId = 1, identity = newIdentity()),
         )
 
-        // 自愈路径：客户端换一个槽位，用**同一枚会话**重传 → 成功，不需要重新登录。
+        // 换槽请求必须被明确拒绝，并告知真实绑定槽位；不能把正常会话改绑到新槽位。
+        assertEquals(
+            UploadKeyPackageResult.SessionSlotMismatch(boundDeviceId = 1),
+            upload(repo, session.sessionId, deviceId = 9, identity = identity),
+        )
+        // 原槽位上的正确 identity 仍可成功发布，会话一直可用。
         assertEquals(
             UploadKeyPackageResult.UPLOADED,
-            upload(repo, session.sessionId, deviceId = 9, identity = identity),
+            upload(repo, session.sessionId, deviceId = 1, identity = identity),
         )
         val rotated = tokens.rotateIfEligible(session.token)
         assertTrue(rotated is RotateRefreshResult.Success, rotated.toString())
