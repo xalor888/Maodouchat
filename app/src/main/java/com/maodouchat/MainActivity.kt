@@ -276,7 +276,7 @@ class MainActivity : FragmentActivity() {
             windowPrivacyController.refreshWindowPrivacy()
             val isSecret = if (chatId != null) {
                 try {
-                    val caps = (application as MaodouchatApp).secretConversationController.capabilities(chatId)
+                    val caps = (application as MaodouchatApp).secretConversationController.getCapabilities(chatId)
                     !com.maodouchat.domain.messaging.ConversationPrivacyPolicy.allows(caps, com.maodouchat.domain.messaging.PrivacyAction.SCREENSHOT)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e

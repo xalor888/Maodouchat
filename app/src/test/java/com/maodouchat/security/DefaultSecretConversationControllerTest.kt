@@ -20,11 +20,13 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -304,54 +306,86 @@ class DefaultSecretConversationControllerTest {
     }
 
     @Test
-    fun `capabilities before init falls back to blocking dao reads`() = runTest {
+    fun `capabilities stay fail closed until caches load and release after`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val controllerScope = CoroutineScope(testDispatcher + Job())
         activeScope = controllerScope
         val controller = DefaultSecretConversationController(context, database, controllerScope, testDispatcher)
-        // Deliberately no advanceUntilIdle: init has not run, so blocking DAO reads are the fallback.
+        // 冷启动安全判定前：不能同步查 Room，也不能把未知状态当成非密聊。
+        val capsCold = controller.capabilities("normal-1")
+        assertTrue("缓存未就绪时按密聊处理", capsCold.isSecretChat)
+        assertTrue("缓存未就绪时按锁定处理", capsCold.isLocked)
+        verify(exactly = 0) { chatDao.isSecretChatBlocking(any()) }
+        verify(exactly = 0) { chatLockDao.isChatLockedBlocking(any()) }
 
-        val capsSecret = controller.capabilities("secret-1")
-        assertTrue(capsSecret.isSecretChat)
-        assertFalse(capsSecret.isLocked)
+        advanceUntilIdle()
 
-        val capsLocked = controller.capabilities("locked-1")
-        assertFalse(capsLocked.isSecretChat)
-        assertTrue(capsLocked.isLocked)
-
-        val capsNormal = controller.capabilities("normal-1")
-        assertFalse(capsNormal.isSecretChat)
-        assertFalse(capsNormal.isLocked)
+        // 安全判定完成后才允许撤掉乐观保护。
+        val capsReady = controller.capabilities("normal-1")
+        assertFalse(capsReady.isSecretChat)
+        assertFalse(capsReady.isLocked)
 
         controllerScope.cancel()
     }
 
     @Test
-    fun `capabilities fail closed when lock lookup throws`() = runTest {
+    fun `getCapabilities fail closed when lock lookup throws`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val controllerScope = CoroutineScope(testDispatcher + Job())
         activeScope = controllerScope
+        val initGate = CompletableDeferred<Unit>()
+        coEvery { chatDao.listSecretChatIds() } coAnswers { initGate.await(); listOf("secret-1") }
+        coEvery { chatLockDao.listLockedChatIds() } coAnswers { initGate.await(); listOf("locked-1") }
         val controller = DefaultSecretConversationController(context, database, controllerScope, testDispatcher)
-        every { chatLockDao.isChatLockedBlocking("db-error") } throws IllegalStateException("db unavailable")
+        coEvery { chatDao.isSecretChat("db-error") } returns false
+        coEvery { chatLockDao.get("db-error") } throws IllegalStateException("db unavailable")
 
-        val caps = controller.capabilities("db-error")
+        val caps = controller.getCapabilities("db-error")
 
+        assertTrue("查询失败时按密聊处理", caps.isSecretChat)
         assertTrue("PIN 状态查询失败时必须按锁定处理", caps.isLocked)
         controllerScope.cancel()
     }
 
     @Test
-    fun `capabilities fail closed when secret lookup throws`() = runTest {
+    fun `getCapabilities fail closed when secret lookup throws`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val controllerScope = CoroutineScope(testDispatcher + Job())
         activeScope = controllerScope
+        val initGate = CompletableDeferred<Unit>()
+        coEvery { chatDao.listSecretChatIds() } coAnswers { initGate.await(); listOf("secret-1") }
+        coEvery { chatLockDao.listLockedChatIds() } coAnswers { initGate.await(); listOf("locked-1") }
         val controller = DefaultSecretConversationController(context, database, controllerScope, testDispatcher)
-        every { chatDao.isSecretChatBlocking("secret-db-error") } throws IllegalStateException("db unavailable")
+        coEvery { chatDao.isSecretChat("secret-db-error") } throws IllegalStateException("db unavailable")
 
-        val caps = controller.capabilities("secret-db-error")
+        val caps = controller.getCapabilities("secret-db-error")
 
         assertTrue("密聊状态查询失败时按密聊处理", caps.isSecretChat)
         assertTrue("密聊状态查询失败时不得放行", caps.isLocked)
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun `dispose cancels both init collectors`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val controllerScope = CoroutineScope(testDispatcher + Job())
+        activeScope = controllerScope
+        val secretCompleted = CompletableDeferred<Unit>()
+        val lockedCompleted = CompletableDeferred<Unit>()
+        every { chatDao.observeSecretChatIds() } returns
+            MutableStateFlow(listOf("secret-1")).onCompletion { secretCompleted.complete(Unit) }
+        every { chatLockDao.observeLockedChatIds() } returns
+            MutableStateFlow(listOf("locked-1")).onCompletion { lockedCompleted.complete(Unit) }
+        val controller = DefaultSecretConversationController(context, database, controllerScope, testDispatcher)
+        advanceUntilIdle()
+        assertFalse(secretCompleted.isCompleted)
+        assertFalse(lockedCompleted.isCompleted)
+
+        controller.dispose()
+        advanceUntilIdle()
+
+        assertTrue("dispose 必须取消 secret 收集器", secretCompleted.isCompleted)
+        assertTrue("dispose 必须取消 locked 收集器", lockedCompleted.isCompleted)
         controllerScope.cancel()
     }
 
