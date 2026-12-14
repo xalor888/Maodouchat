@@ -58,6 +58,7 @@ class OutgoingMessageCoordinatorTest {
         val persisted = mutableListOf<Message>()
         var committed = false
         var failed = false
+        var afterCommitEffects = 0
         val coordinator = coordinator(
             sessionCurrent = false,
             persistFailed = persisted::add,
@@ -68,12 +69,15 @@ class OutgoingMessageCoordinatorTest {
                 command(),
                 onDurableCommit = { committed = true },
                 onDurableFailure = { failed = true },
+                afterDurableCommit = { _, _ -> afterCommitEffects += 1 },
             )
         }
 
         assertTrue(committed)
         assertEquals(false, failed)
         assertTrue(persisted.isEmpty())
+        // 换号判断必须早于后置副作用：旧账号的 bot inbox 转发不能执行。
+        assertEquals(0, afterCommitEffects)
     }
 
     @Test
@@ -148,28 +152,47 @@ class OutgoingMessageCoordinatorTest {
     }
 
     @Test
-    fun `post-commit projection failure is persisted with commit completed`() = runTest {
+    fun `post-commit projection failure keeps the sent message instead of failing it`() = runTest {
         val persisted = mutableListOf<Message>()
+        val convergence = mutableListOf<Pair<String, Throwable>>()
         var committed = false
         var failed = false
         val coordinator = coordinator(
             persistFailed = persisted::add,
+            convergence = convergence,
+        )
+        val sentCommand = command().copy(
+            optimisticMessage = command().optimisticMessage.copy(status = MessageStatus.SENT),
         )
 
         val result = coordinator.enqueue(
-            command(),
+            sentCommand,
             onDurableCommit = { committed = true },
             onDurableFailure = { failed = true },
             afterDurableCommit = { _, _ -> error("projection lost") },
         )
 
-        val failure = assertIs<OutgoingMessageResult.Failed>(result)
-        assertEquals(true, failure.durableCommitCompleted)
-        assertEquals(MessageStatus.FAILED, failure.message.status)
+        val staged = assertIs<OutgoingMessageResult.Staged>(result)
+        assertEquals(MessageStatus.SENT, staged.message.status)
+        assertEquals("c_resolved", staged.conversation.conversationId)
         assertTrue(committed)
-        // 落盘已完成：onDurableFailure 不触发，但失败投影仍要落库可恢复。
+        // 落盘已完成：后置副作用异常只能记 convergence warning，不能把消息改回 FAILED。
         assertEquals(false, failed)
-        assertEquals(listOf("c_resolved"), persisted.map(Message::chatId))
+        assertTrue(persisted.isEmpty())
+        assertEquals(1, convergence.size)
+        assertTrue(convergence.single().first.contains("afterDurableCommit"))
+    }
+
+    @Test
+    fun `cancellation while persisting a precommit failure propagates`() = runTest {
+        val coordinator = coordinator(
+            stage = { _, _, _, _ -> error("outbox unavailable") },
+            persistFailed = { throw CancellationException("scope gone") },
+        )
+
+        assertFailsWith<CancellationException> {
+            coordinator.enqueue(command())
+        }
     }
 
     @Test
@@ -194,7 +217,8 @@ class OutgoingMessageCoordinatorTest {
 
     @Test
     fun `a throwing commit callback is swallowed and the message still stages`() = runTest {
-        val coordinator = coordinator()
+        val convergence = mutableListOf<Pair<String, Throwable>>()
+        val coordinator = coordinator(convergence = convergence)
 
         val result = coordinator.enqueue(
             command(),
@@ -203,12 +227,15 @@ class OutgoingMessageCoordinatorTest {
 
         val staged = assertIs<OutgoingMessageResult.Staged>(result)
         assertEquals("c_resolved", staged.message.chatId)
+        assertEquals(1, convergence.size)
+        assertTrue(convergence.single().first.contains("onDurableCommit"))
     }
 
     private fun coordinator(
         stage: suspend (Message, Long?, String, MessageType) -> Unit = { _, _, _, _ -> },
         persistFailed: suspend (Message) -> Unit = {},
         sessionCurrent: Boolean = true,
+        convergence: MutableList<Pair<String, Throwable>> = mutableListOf(),
     ) = OutgoingMessageCoordinator(
         resolveConversation = {
             OutgoingConversationContext(
@@ -221,6 +248,7 @@ class OutgoingMessageCoordinatorTest {
         stageDurableMessage = stage,
         persistFailedMessage = persistFailed,
         isOwnerSessionCurrent = { sessionCurrent },
+        onConvergenceWarning = { message, error -> convergence += message to error },
     )
 
     private fun command() = OutgoingMessageCommand(

@@ -184,7 +184,7 @@ internal class ChatDetailDeps(
             hydrateConversation = host::hydrateOutgoingChat,
             stageDurableMessage = { message, groupRevision, body, type -> messageGateway.stageAndEnqueue(message, groupRevision, body, type) },
             retryDurableMessage = { message, groupRevision, body, type -> messageGateway.retry(message, groupRevision, body, type) },
-            persistFailedMessage = messageRepo::insertMessage,
+            persistFailedMessage = messageRepo::insertMessage, onConvergenceWarning = { message, error -> android.util.Log.w("ChatDetailViewModel", message, error) },
             currentOwnerUserId = { host.currentUserId },
             currentAuthToken = { host.token },
             findCachedDirectConversation = chatRepo::findCachedDirectChat,

@@ -78,7 +78,11 @@ private fun outOracle214c(c: OutCase214c): String {
     committed = true
     if (!c.useRetry) {
         effects += "COMMIT"
-        // onDurableCommit 的抛错被 runCatching 吞掉，不影响后续。
+        // onDurableCommit 的抛错只记 convergence warning，不影响后续。
+    }
+    // 换号判断早于 afterDurableCommit：旧账号的 bot inbox 转发不能执行。
+    if (!c.sessionCurrent) {
+        return "T:${encStr214c("outgoing_message_session_changed")};E:" + effects.joinToString(",")
     }
     if (!c.useRetry) {
         effects += "AFTER"
@@ -87,11 +91,8 @@ private fun outOracle214c(c: OutCase214c): String {
             if (c.afterKind == 2) {
                 return "T:${encStr214c(msg)};E:" + effects.joinToString(",")
             }
-            return failed(msg) + ";E:" + effects.joinToString(",")
+            // 提交后副作用异常只记 convergence warning，不再把消息改成 FAILED。
         }
-    }
-    if (!c.sessionCurrent) {
-        return "T:${encStr214c("outgoing_message_session_changed")};E:" + effects.joinToString(",")
     }
     return "S:${encStr214c(durable.id)}:${encStr214c(durable.chatId)}:${encStr214c(c.ctxId)}:${optLong214c(c.groupRevision)};E:" +
         effects.joinToString(",")

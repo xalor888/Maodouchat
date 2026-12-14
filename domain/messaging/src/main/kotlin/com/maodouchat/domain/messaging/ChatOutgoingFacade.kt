@@ -26,6 +26,7 @@ class ChatOutgoingFacade(
     stageDurableMessage: suspend (Message, Long?, String, MessageType) -> Unit,
     retryDurableMessage: suspend (Message, Long?, String, MessageType) -> Unit,
     persistFailedMessage: suspend (Message) -> Unit,
+    onConvergenceWarning: (String, Throwable) -> Unit = { _, _ -> },
     currentOwnerUserId: (() -> String)? = null,
     currentAuthToken: (() -> String)? = null,
     findCachedDirectConversation: (suspend (peerUserId: String) -> Chat?)? = null,
@@ -61,6 +62,7 @@ class ChatOutgoingFacade(
         retryDurableMessage = retryDurableMessage,
         persistFailedMessage = persistFailedMessage,
         isOwnerSessionCurrent = isOwnerSessionCurrent,
+        onConvergenceWarning = onConvergenceWarning,
     )
 
     suspend fun resolve(): Result<ResolvedOutgoingChat> = try {

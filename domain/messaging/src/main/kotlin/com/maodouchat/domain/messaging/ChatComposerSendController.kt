@@ -121,20 +121,16 @@ class ChatComposerSendController(
                     onDurableCommit = { onDurableCommit?.invoke() },
                     onDurableFailure = { onDurableFailure?.invoke() },
                     afterDurableCommit = { conversation, _ ->
-                        try {
-                            // 函数类型值不支持命名参数，按声明顺序传位置参数。
-                            maybeForwardBotInbox(
-                                token(),
-                                conversation.conversationId,
-                                plaintext,
-                                conversation.isGroup,
-                                conversation.peerUserId.orEmpty(),
-                            )
-                        } catch (error: kotlinx.coroutines.CancellationException) {
-                            throw error
-                        } catch (error: Exception) {
-                            logWarning("bot inbox follow-up failed", error)
-                        }
+                        // 函数类型值不支持命名参数，按声明顺序传位置参数。
+                        // 后置副作用异常由 OutgoingMessageCoordinator 记 convergence warning，
+                        // 不能再在调用方吞掉（更不能把已 durable 的消息标成 FAILED）。
+                        maybeForwardBotInbox(
+                            token(),
+                            conversation.conversationId,
+                            plaintext,
+                            conversation.isGroup,
+                            conversation.peerUserId.orEmpty(),
+                        )
                     },
                 )
             }
@@ -148,20 +144,29 @@ class ChatComposerSendController(
                     )
                 }
                 is OutgoingMessageResult.Failed -> {
-                    val warning = sendFailureMessage(result.error)
-                    updateState { state ->
-                        state.copy(
-                            messages = state.messages.map {
-                                if (it.id == result.message.id) result.message else it
-                            },
-                            isSending = false,
-                            groupEncryptionWarning = warning,
+                    if (result.durableCommitCompleted) {
+                        // durable 提交已成功：后置异常只记 convergence，气泡保持原状态，不能标红。
+                        updateState { it.copy(isSending = false) }
+                        logWarning(
+                            "v2 text enqueue post-commit convergence warning: ${result.error.message}",
+                            result.error,
+                        )
+                    } else {
+                        val warning = sendFailureMessage(result.error)
+                        updateState { state ->
+                            state.copy(
+                                messages = state.messages.map {
+                                    if (it.id == result.message.id) result.message else it
+                                },
+                                isSending = false,
+                                groupEncryptionWarning = warning,
+                            )
+                        }
+                        logWarning(
+                            "v2 text enqueue failed: ${result.error.message}",
+                            result.error,
                         )
                     }
-                    logWarning(
-                        "v2 text enqueue failed: ${result.error.message}",
-                        result.error,
-                    )
                 }
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
