@@ -4,6 +4,7 @@ import com.maodouchat.server.config.AdminAccess
 import com.maodouchat.server.model.ApplyReportActionRequest
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.ExecuteActionResult
+import com.maodouchat.server.repository.PostBroadcastAudience
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.UserRepository
@@ -68,7 +69,13 @@ post("/reports/{reportId}/action") {
         else -> return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("处置动作无效"))
     }
     // 处置副作用先于 actionTaken 提交：回调失败时举报保持可重试
-    var broadcastCommentsChangedFor: String? = null
+    val commentPostIdForBroadcast = if (action == "DELETE_CONTENT" && existingReport.targetType == "COMMENT") {
+        postRepo.getCommentPostId(existingReport.targetId)
+    } else {
+        null
+    }
+    val commentsChangedAudience = commentPostIdForBroadcast?.let { postRepo.getPostBroadcastAudience(it) }
+    var broadcastCommentsChangedFor: Pair<String, PostBroadcastAudience>? = null
     when (
         val mark = reportRepo.executeActionAfterBusinessSuccess(
             reportId = reportId,
@@ -81,9 +88,10 @@ post("/reports/{reportId}/action") {
                     "DELETE_CONTENT" -> when (pending.targetType) {
                         "POST" -> postRepo.deletePostForModeration(pending.targetId)
                         "COMMENT" -> {
-                            val commentPostId = postRepo.getCommentPostIdInTx(pending.targetId)
                             val deleted = postRepo.deleteCommentForModeration(pending.targetId)
-                            if (deleted) broadcastCommentsChangedFor = commentPostId
+                            if (deleted && commentPostIdForBroadcast != null && commentsChangedAudience != null) {
+                                broadcastCommentsChangedFor = commentPostIdForBroadcast to commentsChangedAudience
+                            }
                             deleted
                         }
                         else -> true
@@ -118,7 +126,9 @@ post("/reports/{reportId}/action") {
         is ExecuteActionResult.BusinessActionFailed ->
             return@post call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("处置执行失败，请稍后重试"))
         is ExecuteActionResult.Completed -> {
-            broadcastCommentsChangedFor?.let { broadcastPostCommentsChanged(it) }
+            broadcastCommentsChangedFor?.let { (postId, audience) ->
+                broadcastPostCommentsChanged(postId, audience)
+            }
             if (action == "SUSPEND_24H") {
                 frozenRestrictionTargetUserId?.let { targetUserId ->
                     sessionService.revokeAllUserSessions(targetUserId)

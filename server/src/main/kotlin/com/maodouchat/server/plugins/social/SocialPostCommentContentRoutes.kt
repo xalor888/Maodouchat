@@ -58,6 +58,7 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                 call.respond(status, ErrorResponse(moderation.message ?: "评论未通过安全检查"))
                 return@post
             }
+            val audience = postRepo.getPostBroadcastAudience(postId)
             val comment = postRepo.addComment(postId, userId, req.content.trim(), req.replyToId)
             if (comment == null) call.respond(HttpStatusCode.NotFound, ErrorResponse("动态不存在或回复目标不存在"))
             else {
@@ -80,7 +81,9 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                     }
                 }
                 call.respond(HttpStatusCode.Created, comment)
-                broadcastPostCommentsChanged(postId, actorId = userId)
+                if (audience != null) {
+                    broadcastPostCommentsChanged(postId, audience, actorId = userId)
+                }
             }
         }
 
@@ -113,6 +116,7 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                 call.respond(status, ErrorResponse(moderation.message ?: "评论未通过安全检查"))
                 return@put
             }
+            val audience = postRepo.getPostBroadcastAudience(postId)
             val comment = postRepo.updateCommentForUser(cid, postId, userId, req.content.trim())
             if (comment == null) call.respond(HttpStatusCode.NotFound, ErrorResponse("评论不存在或无权编辑"))
             else {
@@ -120,7 +124,9 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                     moderationRuleRepo.attachReference(ids, comment.id)
                 }
                 call.respond(comment)
-                broadcastPostCommentsChanged(postId, actorId = userId)
+                if (audience != null) {
+                    broadcastPostCommentsChanged(postId, audience, actorId = userId)
+                }
             }
         }
 
@@ -128,6 +134,7 @@ internal fun Route.configureSocialPostCommentContentRoutes(
             val userId = call.requireUserId()
             val postId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@delete
             val cid = call.requirePathParamOr400("cid", "缺少评论 ID") ?: return@delete
+            val audience = postRepo.getPostBroadcastAudience(postId)
             val ok = postRepo.deleteCommentForUser(postId, cid, userId)
             if (ok) {
                 call.respond(
@@ -135,7 +142,9 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                         put("status", "deleted")
                     }
                 )
-                broadcastPostCommentsChanged(postId, actorId = userId)
+                if (audience != null) {
+                    broadcastPostCommentsChanged(postId, audience, actorId = userId)
+                }
             }
             else call.respond(HttpStatusCode.NotFound, ErrorResponse("评论不存在或无权删除"))
         }

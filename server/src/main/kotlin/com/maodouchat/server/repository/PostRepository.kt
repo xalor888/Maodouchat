@@ -31,6 +31,7 @@ import com.maodouchat.server.service.getComments
 import com.maodouchat.server.service.getFeed
 import com.maodouchat.server.service.getPostAuthorId
 import com.maodouchat.server.service.getPostById
+import com.maodouchat.server.service.getPostBroadcastAudience
 import com.maodouchat.server.service.getPostsByAuthor
 import com.maodouchat.server.service.hasLiked
 import com.maodouchat.server.service.isAuthor
@@ -119,6 +120,8 @@ class PostRepository {
     suspend fun canView(postId: String, userId: String): Boolean = feedQueryService.canView(postId, userId)
     suspend fun isAuthor(postId: String, userId: String): Boolean = feedQueryService.isAuthor(postId, userId)
     suspend fun getPostAuthorId(postId: String): String? = feedQueryService.getPostAuthorId(postId)
+    internal suspend fun getPostBroadcastAudience(postId: String): PostBroadcastAudience? =
+        feedQueryService.getPostBroadcastAudience(postId)
     suspend fun getCommentAuthorId(commentId: String): String? = feedQueryService.getCommentAuthorId(commentId)
     suspend fun getCommentPostId(commentId: String): String? = feedQueryService.getCommentPostId(commentId)
     suspend fun exists(postId: String): Boolean = feedQueryService.exists(postId)

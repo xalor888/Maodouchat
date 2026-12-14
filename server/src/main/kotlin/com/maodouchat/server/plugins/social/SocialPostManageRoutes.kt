@@ -32,8 +32,11 @@ internal fun Route.configureSocialPostManageRoutes(
                     call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权删除该动态"))
                     return@delete
                 }
-                postRepo.deletePost(postId, userId)
-                broadcastPostDeleted(postId, actorId = userId)
+                val audience = postRepo.getPostBroadcastAudience(postId)
+                val deleted = postRepo.deletePost(postId, userId)
+                if (deleted && audience != null) {
+                    broadcastPostDeleted(postId, audience, actorId = userId)
+                }
                 call.respond(
                 buildJsonObject {
 put("status", "ok")
