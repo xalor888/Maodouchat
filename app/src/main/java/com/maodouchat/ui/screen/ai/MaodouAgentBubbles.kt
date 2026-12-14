@@ -33,18 +33,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
@@ -183,12 +184,6 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
 
 @Composable
 internal fun AgentStreamingBubble(text: String) {
-    val textState = rememberUpdatedState(text)
-    AgentStreamingBubble(textState = textState)
-}
-
-@Composable
-internal fun AgentStreamingBubble(textState: State<String>) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start
@@ -211,11 +206,24 @@ internal fun AgentStreamingBubble(textState: State<String>) {
                 label = "streamCursorAlpha"
             )
             val body = MaterialTheme.colorScheme.onSurface
+            var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
-                AgentStreamingBubbleText(
-                    textState = textState,
-                    bodyColor = body,
-                    cursorAlpha = { cursorAlpha },
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = body,
+                    lineHeight = 22.sp,
+                    onTextLayout = { textLayout = it },
+                    modifier = Modifier.drawWithContent {
+                        drawContent()
+                        val layout = textLayout ?: return@drawWithContent
+                        val caret = layout.getCursorRect(text.length)
+                        drawRect(
+                            color = body.copy(alpha = cursorAlpha),
+                            topLeft = caret.topLeft,
+                            size = Size(MaodouDesign.Size.streamingCursorWidth.toPx(), caret.height)
+                        )
+                    }
                 )
             }
         }
@@ -223,22 +231,8 @@ internal fun AgentStreamingBubble(textState: State<String>) {
 }
 
 @Composable
-private fun AgentStreamingBubbleText(
-    textState: State<String>,
-    bodyColor: Color,
-    cursorAlpha: () -> Float,
-) {
-    Text(
-        text = buildAnnotatedString {
-            append(textState.value)
-            withStyle(SpanStyle(color = bodyColor.copy(alpha = cursorAlpha()))) {
-                append(StreamingCursor)
-            }
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = bodyColor,
-        lineHeight = 22.sp
-    )
+internal fun AgentStreamingBubble(textState: State<String>) {
+    AgentStreamingBubble(textState.value)
 }
 
 @Composable
@@ -280,11 +274,3 @@ internal fun AgentThinkingIndicator() {
     }
 }
 
-/**
- * 流式输出的尾巴光标。
- *
- * 之前流式气泡只是纯文本，网络卡顿时与「已完成但内容很短」不可区分。这里用一个静态
- * `▍` 字符做视觉锚点：不额外起动画（每帧重组的成本在长回答上很明显），靠文本本身
- * 表达「后面还会继续」。
- */
-private const val StreamingCursor = "▍"

@@ -118,7 +118,7 @@ class AgentStreamingRecompositionTest {
         // 进入流式状态（首块发布让气泡挂载）
         compose.runOnIdle { buffer.append("开始") }
         compose.waitForIdle()
-        compose.onNodeWithText("开始▍").assertIsDisplayed()
+        compose.onNodeWithText("开始").assertIsDisplayed()
         val beforeStreamingPaneEntries = contentPaneCounter.entries
         val beforeStreamingScreenEntries = screenCounter.entries
         println("AFTER_START_STREAMING: paneEntries=$beforeStreamingPaneEntries screenEntries=$beforeStreamingScreenEntries")
@@ -136,7 +136,7 @@ class AgentStreamingRecompositionTest {
             }
             compose.waitForIdle()
             if (i == 99) {
-                compose.onNodeWithText("${expected}▍").assertIsDisplayed()
+                compose.onNodeWithText(expected.toString()).assertIsDisplayed()
             }
         }
         compose.runOnIdle { buffer.flush() }
@@ -148,7 +148,7 @@ class AgentStreamingRecompositionTest {
 
         assertEquals("流式期间 ContentPane 外层重组次数必须为 0", 0, streamingPaneRecompositions)
         assertEquals("流式期间 Screen 外层重组次数必须为 0", 0, streamingScreenRecompositions)
-        compose.onNodeWithText("${expected}▍").assertIsDisplayed()
+        compose.onNodeWithText(expected.toString()).assertIsDisplayed()
     }
 
     @Test
@@ -187,11 +187,11 @@ class AgentStreamingRecompositionTest {
 
         compose.runOnIdle { MaodouAgentService.onTextDelta("第一段") }
         compose.waitForIdle()
-        compose.onNodeWithText("第一段▍").assertIsDisplayed()
+        compose.onNodeWithText("第一段").assertIsDisplayed()
 
         compose.runOnIdle { MaodouAgentService.clearStreaming() }
         compose.waitForIdle()
-        compose.onNodeWithText("第一段▍").assertDoesNotExist()
+        compose.onNodeWithText("第一段").assertDoesNotExist()
     }
 
     @Test

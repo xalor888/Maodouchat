@@ -126,24 +126,21 @@ class MaodouAgentBubblesTest {
     }
 
     @Test
-    fun streamingBubbleRendersPartialTextWithCursor() {
+    fun streamingBubbleRendersPartialText() {
         compose.setContent { AgentStreamingBubble("我正在整理你的待办") }
 
-        compose.onNodeWithText("我正在整理你的待办▍").assertIsDisplayed()
+        compose.onNodeWithText("我正在整理你的待办").assertIsDisplayed()
     }
 
-    /**
-     * 消息正文按纯文本渲染——Markdown 标记原样显示，不会被解释成样式。
-     * 这是一条行为钉死：引入 Markdown 渲染时这里会红，提醒同步改测试与无障碍语义。
-     */
+    /** AI 正文走 Markdown 渲染后，强调与代码标记不再作为原文显示。 */
     @Test
-    fun markdownIsRenderedVerbatim() {
+    fun markdownIsRendered() {
         val markdown = "**粗体** 和 `code`"
         compose.setContent {
             AgentMessageRow(AgentChatMessage(role = "assistant", content = markdown))
         }
 
-        compose.onNodeWithText(markdown).assertIsDisplayed()
+        compose.onNodeWithText("粗体 和 code").assertIsDisplayed()
     }
 
     @Test
