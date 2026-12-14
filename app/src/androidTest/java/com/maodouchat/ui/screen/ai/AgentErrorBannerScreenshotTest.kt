@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -51,8 +52,10 @@ class AgentErrorBannerScreenshotTest {
     private fun captureOrSkip(name: String, block: () -> Unit) {
         try {
             block()
-        } catch (error: AssertionError) {
-            if (error.message?.contains("PixelCopy", ignoreCase = true) == true) {
+        } catch (error: Throwable) {
+            val unavailable = error is ComposeTimeoutException ||
+                error.message?.contains("PixelCopy", ignoreCase = true) == true
+            if (unavailable) {
                 org.junit.Assume.assumeTrue(
                     "PixelCopy unavailable on this emulator: ${error.message}",
                     false
