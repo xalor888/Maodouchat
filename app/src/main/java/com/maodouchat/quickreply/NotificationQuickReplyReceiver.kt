@@ -14,6 +14,11 @@ import com.maodouchat.notification.NotificationIntents
 import com.maodouchat.security.SecureSessionManager
 
 import com.maodouchat.widget.launchSafe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** `Process.INVALID_UID`（@hide）的字面值：发送方未 opt-in 分享身份时的 sentFromUid。 */
+private const val INVALID_UID = -1
 
 /**
  * M11 系统通知 RemoteInput 行内快捷回复与通知动作 Receiver。
@@ -38,9 +43,15 @@ class NotificationQuickReplyReceiver : BroadcastReceiver() {
                 javaClass.getMethod("getSendingUid")
             }
             method.invoke(this) as? Int
-        }.getOrNull()
+        }.getOrNull() ?: INVALID_UID
 
-        if (senderUid != null && senderUid != android.os.Process.myUid() && senderUid != android.os.Process.SYSTEM_UID) {
+        // G338/P0-14：API 34+ 只有发送方显式 setShareIdentityEnabled(true) 时才携带真实 uid；
+        // 本应用自己的 PendingIntent 实测恒为 INVALID_UID(-1)。放行 -1（manifest exported=false
+        // 已在系统层拦截第三方伪造），仅拒绝能解析出的真实第三方 uid。
+        val isForeignSender = senderUid != INVALID_UID &&
+            senderUid != android.os.Process.myUid() &&
+            senderUid != android.os.Process.SYSTEM_UID
+        if (isForeignSender) {
             return
         }
 
@@ -59,35 +70,56 @@ class NotificationQuickReplyReceiver : BroadcastReceiver() {
 
         val app = context.applicationContext as? MaodouchatApp ?: return
 
-        if (action == ACTION_MARK_READ) {
-            app.applicationScope.launchSafe {
-                app.conversationReadReceiptCoordinator.markRead(chatId, expectedOwnerUserId.ifBlank { null })
+        // 广播返回后进程/协程可被冻结；用 goAsync 把生命周期绑定到异步处理，finally 必达 finish。
+        val pendingResult = runCatching { goAsync() }.getOrNull()
+        app.applicationScope.launchSafe {
+            try {
+                when (action) {
+                    ACTION_MARK_READ -> {
+                        app.conversationReadReceiptCoordinator.markRead(
+                            chatId,
+                            expectedOwnerUserId.ifBlank { null },
+                        )
+                    }
+                    ACTION_REPLY -> handleReply(context, app, intent, chatId)
+                }
+            } finally {
+                pendingResult?.finish()
             }
-            return
         }
+    }
 
+    private suspend fun handleReply(
+        context: Context,
+        app: MaodouchatApp,
+        intent: Intent,
+        chatId: String,
+    ) {
         val remoteInput = RemoteInput.getResultsFromIntent(intent)
         val rawText = remoteInput?.getCharSequence(KEY_TEXT_REPLY)?.toString()
         val verdict = QuickReplyPolicy.canAttemptReply(context, chatId, rawText)
         if (verdict !is SyncVerdict.Allowed) {
-            toast(context, R.string.quick_reply_rejected)
+            toastOnMain(context, R.string.quick_reply_rejected)
             return
         }
 
         val text = verdict.text
         val idempotencyKey = QuickReplyPolicy.dedupeKey(verdict.ownerUserId, chatId, text)
-
-        app.applicationScope.launchSafe {
-            val result = app.quickReplyUseCase.reply(
-                QuickReplyRequest(
-                    conversationId = chatId,
-                    text = text,
-                    idempotencyKey = idempotencyKey,
-                )
+        val result = app.quickReplyUseCase.reply(
+            QuickReplyRequest(
+                conversationId = chatId,
+                text = text,
+                idempotencyKey = idempotencyKey,
             )
-            result.onFailure {
-                toast(app, R.string.quick_reply_rejected)
-            }
+        )
+        if (result.isFailure) {
+            toastOnMain(app, R.string.quick_reply_rejected)
+        }
+    }
+
+    private suspend fun toastOnMain(context: Context, resId: Int) {
+        withContext(Dispatchers.Main.immediate) {
+            toast(context, resId)
         }
     }
 
