@@ -245,7 +245,9 @@ class RecompositionBaselineTest {
 
     private companion object {
         /** 会话列表跳 10 行的实测 scope 进入上限（2026-12-07 首次量定）。 */
-        const val CHAT_LIST_SCROLL_ENTER_CAP = 158
+        // 2026-12-14：会话列表吸顶分组标题（5 组 GlassSurface）使跳 10 行 scope 进入
+        // 从 158 升到 187；按实测纳管，后续拆小再收紧。
+        const val CHAT_LIST_SCROLL_ENTER_CAP = 187
 
         /** 聊天详情跳 10 行的实测 scope 进入上限（2026-12-07 首次量定）。 */
         const val CHAT_DETAIL_SCROLL_ENTER_CAP = 227

@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +68,7 @@ internal val ChatListContentWindowInsets = WindowInsets(0, 0, 0, 0)
 /**
  * 会话列表主体：支持独立搜索态（最近搜索 + 分组结果）、按文件夹独立保留滚动位置、单开滑动互斥、底部悬浮边缘穿透。
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatListContent(
     paddingValues: PaddingValues,
@@ -306,11 +308,15 @@ internal fun ChatListContent(
                             },
                             onRetry = { viewModel.refresh() },
                             onAddContact = { onNavigateToTab(MainTab.CONTACTS) },
+                            onExplore = { onNavigateToTab(MainTab.EXPLORE) },
                             onScan = onOpenScan
                         )
                     } else {
                         folderStateHolder.SaveableStateProvider(key = folderKey) {
                             val listState = rememberLazyListState()
+                            val sections = remember(state.filteredChats) {
+                                buildChatListSections(state.filteredChats)
+                            }
                             LaunchedEffect(listState.isScrollInProgress) {
                                 if (listState.isScrollInProgress && openedSwipeChatId != null) {
                                     openedSwipeChatId = null
@@ -352,7 +358,11 @@ internal fun ChatListContent(
                                         }
                                     }
                                 }
-                                items(state.filteredChats, key = { it.id }) { chat ->
+                                sections.forEach { section ->
+                                    stickyHeader(key = "chat_section_${section.bucket}") {
+                                        ChatListSectionHeader(section)
+                                    }
+                                    items(section.chats, key = { it.id }) { chat ->
                                     val isUnread = ChatListReceiptPolicy.showUnreadBadge(chat.unreadCount, chat.markedUnread)
                                     ChatListSwipeRow(
                                         chat = chat,
@@ -373,6 +383,7 @@ internal fun ChatListContent(
                                         modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
                                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
                                     )
+                                    }
                                 }
                             }
                         }

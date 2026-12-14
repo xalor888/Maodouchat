@@ -205,7 +205,8 @@ class TabPagerPrecomposeTest {
 
     companion object {
         /** 首帧（只组合 1 页）实测上限。 */
-        const val DEFERRED_FIRST_FRAME_CAP = 187
+        // 2026-12-14：会话列表首帧新增吸顶分组标题（GlassSurface）后为 208 scope。
+        const val DEFERRED_FIRST_FRAME_CAP = 208
 
         @JvmStatic
         @AfterClass

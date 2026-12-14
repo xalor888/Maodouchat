@@ -82,7 +82,7 @@ class ChatListItemParityGeometryTest {
         val title = compose.onNodeWithText("Alice", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(83f, (title.left - row.left).value, 0.5f)
         val rowHeight = (row.bottom - row.top).value
-        assertEquals("row height must fit 56dp avatar + 2x9dp inset", 74f, rowHeight, 0.5f)
+        assertEquals("row height must match TG heightDefault 70dp", 70f, rowHeight, 0.5f)
     }
 
     @Test

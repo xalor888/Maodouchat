@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatlist
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -53,7 +52,6 @@ import com.maodouchat.ui.component.MessageStatusIcon
 import com.maodouchat.ui.component.mochi.MaodouStatusChip
 import com.maodouchat.ui.screen.chatdetail.chatMessagePreviewTextResId
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.HapticGate
 import com.maodouchat.util.RuntimeFlags
@@ -86,15 +84,10 @@ internal fun ChatListItem(
     )
     val haptic = LocalHapticFeedback.current
     val hapticContext = LocalContext.current
-    val motion = LocalMotionSettings.current
     val interactionSource = remember(chat.id) { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.985f else 1f,
-        animationSpec = motion.springSpec(dampingRatio = 0.82f, stiffness = 520f),
-        label = "chatListPressScale"
-    )
     val hasUnread = ChatListReceiptPolicy.showUnreadBadge(chat.unreadCount, chat.markedUnread)
+    val titleWeight = chatListTitleWeight(hasUnread)
     val unreadLabel = ChatListReceiptPolicy.unreadBadgeText(chat.unreadCount, chat.markedUnread)
     val secretListBlock = isSecret && RuntimeFlags.isEnabled(hapticContext, RuntimeFlags.SECRET_LIST_PREVIEW_BLOCK)
     val draftText = if (isLocked || secretListBlock) null else draft?.text?.takeIf(String::isNotBlank)
@@ -120,19 +113,15 @@ internal fun ChatListItem(
     )
     val formattedTime = rememberFormattedChatTime(chat.lastMessageTime)
     val markReadDesc = stringResource(if (hasUnread) R.string.chat_mark_read else R.string.chat_mark_unread)
-
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .graphicsLayer {
+                val scale = if (pressed) 0.985f else 1f
+                scaleX = scale; scaleY = scale
+            }
             .alpha(if (isDeleting) 0.45f else 1f)
-            .background(
-                when {
-                    isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-                    chat.pinnedAt > 0 -> MaterialTheme.colorScheme.surfaceContainerLow
-                    else -> MaterialTheme.colorScheme.surface
-                }
-            )
+            .background(chatListRowBackgroundColor(isSelected, chat.pinnedAt > 0, MaterialTheme.colorScheme))
             .combinedClickable(
                 interactionSource = interactionSource,
                 onClick = { if (!isDeleting) onClick() },
@@ -141,7 +130,8 @@ internal fun ChatListItem(
                     if (!isDeleting) onLongClick()
                 }
             )
-            .padding(start = MaodouDesign.Spacing.chatRowStart, top = MaodouDesign.Spacing.contentRowInset, end = MaodouDesign.Spacing.chatRowEnd, bottom = MaodouDesign.Spacing.contentRowInset),
+            .height(MaodouDesign.Size.chatListRowHeight)
+            .padding(start = MaodouDesign.Spacing.chatRowStart, end = MaodouDesign.Spacing.chatRowEnd),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelecting) {
@@ -165,7 +155,7 @@ internal fun ChatListItem(
                 Text(
                     text = rememberChatListRowText(displayName, searchQuery),
                     style = ChatListTitleStyle,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = titleWeight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -216,8 +206,8 @@ internal fun ChatListItem(
                 Text(
                     text = rememberChatListRowText(finalPreview, searchQuery),
                     style = ChatListSubtitleStyle,
-                    color = if (typingPreview != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    color = chatListPreviewColor(typingPreview != null, !draftText.isNullOrBlank(), MaterialTheme.colorScheme),
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )

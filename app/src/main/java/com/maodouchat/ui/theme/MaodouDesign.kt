@@ -54,6 +54,12 @@ object MaodouDesign {
         val chatRowStart: Dp = 11.dp
         /** 15dp 会话行右内边距：与 TG 时间戳右缘 `dp(15)` 对齐（`DialogCell.java:2270`）。 */
         val chatRowEnd: Dp = 15.dp
+        /** 7dp 会话行上下留白：70dp 行高 − 56dp 头像。 */
+        val chatListRowVertical: Dp = 7.dp
+        /** 8dp 分组标题上留白：吸顶玻璃条与上一组的间距。 */
+        val chatListSectionTop: Dp = 8.dp
+        /** 4dp 分组标题下留白：玻璃条与首行的间距。 */
+        val chatListSectionBottom: Dp = 4.dp
         /** 16dp 会话头像与文本列间距：表 1 A 组目标值。 */
         val chatAvatarGap: Dp = 16.dp
         /** 83dp 会话行分隔线起点：`chatRowStart` 11 + 头像 56 + `chatAvatarGap` 16。 */
@@ -289,6 +295,10 @@ object MaodouDesign {
 
         /** 56dp 会话列表头像：表 1 A 组目标值（TG 三行布局 `ui/Cells/DialogCell.java:2449`）。 */
         val chatListAvatar: Dp = 56.dp
+        /** 70dp 会话行高：TG `DialogCell.java:172` 的 `heightDefault`。 */
+        val chatListRowHeight: Dp = 70.dp
+        /** 32dp 分组标题条高度：吸顶玻璃条内容区。 */
+        val chatListSectionHeaderHeight: Dp = 32.dp
         val avatarSmall: Dp = 36.dp
         val avatarMedium: Dp = 48.dp
         val avatarLarge: Dp = 64.dp

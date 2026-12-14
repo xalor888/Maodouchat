@@ -916,6 +916,8 @@
     <string name="chat_private">Private chat</string>
     <string name="chat_today">Today</string>
     <string name="chat_yesterday">Yesterday</string>
+    <string name="chat_section_this_week">This week</string>
+    <string name="chat_section_earlier">Earlier</string>
     <string name="chat_group_members_changed_key">Group membership changed. Group keys will be redistributed with the next message.</string>
     <string name="chat_left_group_key_cleared">You are no longer in this group. Local group keys were removed.</string>
     <string name="chat_group_name_updated">Group name updated</string>
