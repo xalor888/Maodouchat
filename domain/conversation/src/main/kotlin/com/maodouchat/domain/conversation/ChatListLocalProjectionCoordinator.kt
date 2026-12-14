@@ -52,8 +52,16 @@ class ChatListLocalProjectionCoordinator(
     private val searchDebounceMs: Long = LIST_MESSAGE_SEARCH_DEBOUNCE_MS,
     private val searchMaxLength: Int = LIST_SEARCH_MAX_LENGTH,
     private val listScheduled: () -> List<ScheduledMessage> = { emptyList() },
+    private val now: () -> Long = System::currentTimeMillis,
+    private val receiptSweepIntervalMs: Long = RECEIPT_SWEEP_INTERVAL_MS,
 ) {
     private var messageSearchJob: Job? = null
+
+    /** 已读回执缓存：只保存「最后一条消息时间 + 推导出的回执」，避免每条会话每帧都查库。 */
+    private class ReceiptCacheEntry(
+        val lastMessageTime: Long,
+        val receipt: Receipt?,
+    )
 
     fun start() {
         observeDrafts()
@@ -68,7 +76,11 @@ class ChatListLocalProjectionCoordinator(
             .filter { !it.isGroup }
             .mapNotNull { chat -> chat.participants.firstOrNull { it.id != owner }?.id }
             .toSet()
-        if (remoteIds.isEmpty()) return
+        if (remoteIds.isEmpty()) {
+            // 没有可核验的私聊对端时必须清空陈旧告警（例如全部会话被删除后）。
+            if (getIdentityChangedUserIds().isNotEmpty()) updateIdentityChangedUserIds(emptySet())
+            return
+        }
         scope.launch(ioDispatcher) {
             val changed = try {
                 trustChangedRemoteIds(owner, remoteIds)
@@ -112,16 +124,21 @@ class ChatListLocalProjectionCoordinator(
 
     /** 1.146：刷新各会话待发送定时消息数（本地 prefs store，非流式 → 按需刷新）。 */
     fun refreshScheduledCounts() {
-        val counts = try {
-            listScheduled()
-                .groupingBy { it.chatId }
-                .eachCount()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            emptyMap()
+        val owner = ownerUserId()
+        // listScheduled 在 app 侧是同步阻塞 DAO（runBlocking），不能留在调用线程（列表主线程）上。
+        scope.launch(ioDispatcher) {
+            val counts = try {
+                listScheduled()
+                    .groupingBy { it.chatId }
+                    .eachCount()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            if (ownerUserId() != owner) return@launch
+            updateScheduledByChat(counts)
         }
-        updateScheduledByChat(counts)
     }
 
     fun onTabSelected(tab: Int) { updateSelectedTab(tab) }
@@ -195,32 +212,73 @@ class ChatListLocalProjectionCoordinator(
         val owner = ownerUserId()
         if (owner.isBlank()) return
         scope.launch(ioDispatcher) {
+            val cache = mutableMapOf<String, ReceiptCacheEntry>()
+            var lastSweepAt = Long.MIN_VALUE
             chatsFlow
                 .map { chats -> chats.map { it.id } to chats.map { it.lastMessageTime } }
                 .distinctUntilChanged()
-                .collect { (chatIds, _) ->
+                .collect { (chatIds, lastMessageTimes) ->
                     if (ownerUserId() != owner) return@collect
                     val chatsById = getChats().associateBy { it.id }
-                    val receipts = chatIds.associateWith { chatId ->
-                        val latest = runCatching {
-                            getRecentMessages(chatId, 1).firstOrNull()
-                        }.getOrNull()
-                        ChatListReceiptPolicy.fromLatest(
-                            senderId = latest?.senderId,
-                            status = latest?.status,
-                            isHidden = latest?.type?.isHidden == true,
-                            currentUserId = owner,
-                            isGroup = chatsById[chatId]?.isGroup == true,
-                        )
-                    }.filterValues { it != null }.mapValues { it.value!! }
+                    val currentMs = now()
+                    // 聚合策略：只有「最后一条消息时间变了」的会话才重查；其余复用缓存。
+                    // 状态可能只变（SENT→READ）而不推进 lastMessageTime，所以按固定窗口做一次全量校正。
+                    val sweepAll = lastSweepAt == Long.MIN_VALUE ||
+                        currentMs - lastSweepAt >= receiptSweepIntervalMs
+                    if (sweepAll) lastSweepAt = currentMs
+                    cache.keys.retainAll(chatIds.toHashSet())
+                    val receipts = LinkedHashMap<String, Receipt>(chatIds.size)
+                    chatIds.forEachIndexed { index, chatId ->
+                        val lastMessageTime = lastMessageTimes[index]
+                        val cached = cache[chatId]
+                        val entry = if (sweepAll || cached == null || cached.lastMessageTime != lastMessageTime) {
+                            queryReceiptEntry(
+                                currentUserId = owner,
+                                chatId = chatId,
+                                lastMessageTime = lastMessageTime,
+                                isGroup = chatsById[chatId]?.isGroup == true,
+                            )
+                        } else {
+                            cached
+                        }
+                        cache[chatId] = entry
+                        entry.receipt?.let { receipts[chatId] = it }
+                    }
                     if (ownerUserId() != owner) return@collect
                     updateReceiptsByChat(receipts)
                 }
         }
     }
 
+    private suspend fun queryReceiptEntry(
+        currentUserId: String,
+        chatId: String,
+        lastMessageTime: Long,
+        isGroup: Boolean,
+    ): ReceiptCacheEntry {
+        val latest = try {
+            getRecentMessages(chatId, 1).firstOrNull()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // 查询失败不缓存时间戳：下一次 chatsFlow 发射会重试该会话。
+            return ReceiptCacheEntry(lastMessageTime = Long.MIN_VALUE, receipt = null)
+        }
+        return ReceiptCacheEntry(
+            lastMessageTime = lastMessageTime,
+            receipt = ChatListReceiptPolicy.fromLatest(
+                senderId = latest?.senderId,
+                status = latest?.status,
+                isHidden = latest?.type?.isHidden == true,
+                currentUserId = currentUserId,
+                isGroup = isGroup,
+            ),
+        )
+    }
+
     companion object {
         const val LIST_MESSAGE_SEARCH_DEBOUNCE_MS: Long = 250L
         const val LIST_SEARCH_MAX_LENGTH: Int = 200
+        const val RECEIPT_SWEEP_INTERVAL_MS: Long = 5_000L
     }
 }

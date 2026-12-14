@@ -8,8 +8,17 @@ import com.maodouchat.core.model.MessageReminder
 import com.maodouchat.core.model.ScheduledMessage
 import com.maodouchat.core.model.ScheduledMessageRequest
 import com.maodouchat.core.model.User
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,13 +31,16 @@ class ScheduledMessageControllerTest {
         val scheduledJobs = mutableListOf<String>()
         val cancelledJobs = mutableListOf<String>()
         val rescheduledJobs = mutableListOf<String>()
+        var onListScheduled: (() -> Unit)? = null
         private var seq = 0
 
         override fun listAllScheduled(ownerUserId: String): List<ScheduledMessage> =
             items.values.filter { it.ownerUserId == ownerUserId }
 
-        override fun listScheduled(ownerUserId: String, chatId: String): List<ScheduledMessage> =
-            items.values.filter { it.ownerUserId == ownerUserId && it.chatId == chatId }
+        override fun listScheduled(ownerUserId: String, chatId: String): List<ScheduledMessage> {
+            onListScheduled?.invoke()
+            return items.values.filter { it.ownerUserId == ownerUserId && it.chatId == chatId }
+        }
 
         override fun getScheduled(ownerUserId: String, id: String): ScheduledMessage? =
             items[id]?.takeIf { it.ownerUserId == ownerUserId }
@@ -101,6 +113,7 @@ class ScheduledMessageControllerTest {
         var chatId: String = "c1",
         var enabled: Boolean = true,
         var blocked: Boolean = false,
+        ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(),
     ) {
         val uiState = MutableStateFlow(
             ChatDetailUiState(contact = User("peer1", "Peer"), inputText = "hello"),
@@ -131,6 +144,8 @@ class ScheduledMessageControllerTest {
                 failure = onDurableFailure
                 acceptSend
             },
+            ioDispatcher = ioDispatcher,
+            scope = CoroutineScope(SupervisorJob() + ioDispatcher),
         )
 
         fun queueAt(sendAt: Long = 9_000_000_000_000L): String? {
@@ -305,5 +320,43 @@ class ScheduledMessageControllerTest {
         h.queueAt()
         h.controller.clearScheduledInfo()
         assertNull(h.uiState.value.scheduledInfoMessage)
+    }
+
+    @Test
+    fun `scheduleMessageAt does not block the caller while the backend waits for DB IO`() {
+        val h = Harness(ioDispatcher = Dispatchers.IO)
+        val backendStarted = CountDownLatch(1)
+        val releaseBackend = CountDownLatch(1)
+        h.backend.onListScheduled = {
+            backendStarted.countDown()
+            releaseBackend.await(20, TimeUnit.SECONDS)
+        }
+        val caller = Executors.newSingleThreadExecutor()
+        try {
+            val future = caller.submit { h.controller.scheduleMessageAt(9_000_000_000_000L) }
+            assertTrue(backendStarted.await(5, TimeUnit.SECONDS), "定时消息后端查询必须启动")
+            val returnedWhileBackendBlocked = try {
+                future.get(2, TimeUnit.SECONDS)
+                true
+            } catch (_: TimeoutException) {
+                false
+            }
+            releaseBackend.countDown()
+            assertTrue(
+                returnedWhileBackendBlocked,
+                "scheduleMessageAt 不得在调用线程上同步等待定时消息 DB I/O",
+            )
+            future.get(2, TimeUnit.SECONDS)
+            val deadline = System.currentTimeMillis() + 5_000
+            while (h.uiState.value.scheduledMessages.isEmpty() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10)
+            }
+            assertEquals(1, h.uiState.value.scheduledMessages.size)
+            assertEquals("", h.uiState.value.inputText)
+            assertEquals(1, h.backend.scheduledJobs.size)
+        } finally {
+            releaseBackend.countDown()
+            caller.shutdownNow()
+        }
     }
 }
