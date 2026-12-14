@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.core.content.edit
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.domain.messaging.ChatGateVerdict
+import com.maodouchat.domain.messaging.QuickReplyDedupeStore
 import com.maodouchat.domain.messaging.SyncVerdict
 import com.maodouchat.network.TokenManager
 import com.maodouchat.security.BackgroundSessionGate
@@ -27,8 +28,9 @@ object QuickReplyPolicy {
 
     private const val PREFS = "quick_reply"
     private const val KEY_ENABLED = "enabled"
-    private const val DEDUPE_WINDOW_MS = 5000L   // 去抖窗口：同会话同文本 5s 内只发一次
-    private const val DEDUPE_MAX_KEYS = 32
+
+    // 去抖窗口：同会话同文本 5s 内只发一次。时间戳只留进程内，不落盘。
+    private val dedupeStore = QuickReplyDedupeStore(clock = { SystemClock.elapsedRealtime() })
 
     // ---- 开关（按账号隔离） ----
     fun isEnabled(context: Context): Boolean {
@@ -106,17 +108,13 @@ object QuickReplyPolicy {
      * 发送路径异常时用户 5 秒内的显式重试被误判为系统重复投递而静默丢弃。
      * @return true 表示应丢弃本次（重复）
      */
-    fun shouldSuppressDuplicate(context: Context, ownerUserId: String, chatId: String, text: String): Boolean {
-        val key = dedupeKey(ownerUserId, chatId, text)
-        val prefs = prefs(context)
-        val now = SystemClock.elapsedRealtime()
-        val last = prefs.getLong(KEY_DEDUPE_PREFIX + key, 0L)
-        return now - last < DEDUPE_WINDOW_MS
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun shouldSuppressDuplicate(context: Context, ownerUserId: String, chatId: String, text: String): Boolean =
+        dedupeStore.shouldSuppress(dedupeKey(ownerUserId, chatId, text))
 
-    fun rememberSent(context: Context, ownerUserId: String, chatId: String, text: String) {
-        rememberSent(context, dedupeKey(ownerUserId, chatId, text), SystemClock.elapsedRealtime())
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun rememberSent(context: Context, ownerUserId: String, chatId: String, text: String) =
+        dedupeStore.remember(dedupeKey(ownerUserId, chatId, text))
 
     fun sanitizeReplyText(raw: String?): String =
         com.maodouchat.domain.messaging.QuickReplyPolicy.sanitizeReplyText(raw)
@@ -124,28 +122,11 @@ object QuickReplyPolicy {
     fun dedupeKey(ownerUserId: String, chatId: String, text: String): String =
         com.maodouchat.domain.messaging.QuickReplyPolicy.dedupeKey(ownerUserId, chatId, text)
 
-    private fun rememberSent(context: Context, key: String, now: Long) {
-        val prefs = prefs(context)
-        // 裁剪过期键，避免无限增长
-        val entries = prefs.all.filterKeys { it.startsWith(KEY_DEDUPE_PREFIX) }
-        prefs.edit {
-            putLong(KEY_DEDUPE_PREFIX + key, now)
-            if (entries.size > DEDUPE_MAX_KEYS) {
-                val stale = entries.entries
-                    .sortedBy { it.value as? Long ?: 0L }
-                    .take(entries.size - DEDUPE_MAX_KEYS)
-                stale.forEach { remove(it.key) }
-            }
-        }
-    }
-
     private fun userId(ctx: Context): String =
         TokenManager.getInstance(ctx).getUserId().orEmpty()
 
     private fun prefs(ctx: Context) =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    private const val KEY_DEDUPE_PREFIX = "dedupe:"
 }
 
 /** 按账号隔离的偏好键：<base>:<userId>，与 AccountIsolationPolicy 约定一致 */
