@@ -1,7 +1,7 @@
 # Maodouchat_Matrix 第二期
 
 分支：`Maodouchat_Matrix`（独立分支，未开 PR、未合并到 `main`）。
-提交：`ede99fd0bed656d843b7c1f7f531056c82ac90f8`（本文件与证据文件随该提交一起推送）。
+提交：以本分支 HEAD 为准（`git log -1 --oneline Maodouchat_Matrix`）。
 
 第二期把 Matrix 主链路从手写 HTTP 切到 `chat.schildi.rustcomponents:sdk-android:0.4.59` 的 Rust SDK，并补齐真实端到端加密、图片/文件、后台本地通知和同账号多设备解密。
 
@@ -12,8 +12,9 @@
 - `feature/matrix/.../data/MatrixRustSdk.kt` 现在是唯一的 SDK 适配层，进程内只保留一个 `Client`，由 ViewModel 和前台同步 Service 共用，避免每个页面重复打开 SQLite/Olm store。
 - 登录：`ClientBuilder` + `SqliteStoreBuilder` + `client.login`；失败才回退 `POST /login`。
 - 同步：
-  - 先按 `SlidingSyncVersionBuilder.DISCOVER_STABLE` 建客户端；服务器支持 stable simplified sliding sync 时走 `SyncService` + `RoomListService`，房间列表来自 `RoomList.entriesWithDynamicAdapters`。
-  - Dendrite 0.15.2 不提供 `org.matrix.simplified_msc3575.stable`，`SyncService.finish()` 会报 `Sliding sync version is missing`。此时降级为 **SDK 经典同步 `client.syncV2(...)` + `client.rooms()` 刷新**；仍然是 Rust SDK 同步、SDK 房间对象、SDK 时间线，不回到手写 HTTP。
+  - 客户端构建按 `DISCOVER_STABLE → DISCOVER_UNSTABLE → NONE` 依次探测；服务器支持 simplified sliding sync 时走 `SyncService` + `RoomListService`，房间列表来自 `RoomList.entriesWithDynamicAdapters`。
+  - Synapse 只广告 `org.matrix.simplified_msc3575`（unstable）时走 `DISCOVER_UNSTABLE`，同样启用 `SyncService`/`RoomListService`。
+  - Dendrite 0.15.2 不提供任何 sliding sync，`SyncService.finish()` 会报 `Sliding sync version is missing`。此时降级为 **SDK 经典同步 `client.syncV2(...)` + `client.rooms()` 刷新**；仍然是 Rust SDK 同步、SDK 房间对象、SDK 时间线，不回到手写 HTTP。
 - 时间线：`Room.timeline()` + `Timeline.addListener`，`TimelineDiff` 映射到 `MatrixTimelineUpdate`，由 `MatrixTimelineReducer` 做纯函数增删改；发送也走 `Timeline.send` / `Timeline.sendAttachment`。
 - HTTP 层保留为 native 库完全无法启动时的降级路径，UI 标记“HTTP 降级”；该路径不支持 E2EE，只用于不丢功能入口。
 
@@ -77,7 +78,8 @@ MATRIX_SAME_ACCOUNT_VERIFIED=user=@same_e4d9c32f:mdmatrix.local
 ### 1.5 通知
 
 - `MatrixSyncService`（app 内 `ui/matrix/MatrixSyncService.kt`）是 `dataSync` 前台服务，持有 SDK 会话并订阅 `MatrixRustSdk.incomingMessages`。
-- SDK 适配层为最近 30 个房间各保留一条通知时间线；首轮历史只记录 event id，不通知；之后只对 `isRemote && !isOwn` 的新事件发通知。
+- 通知时间线按每页 30 个房间分页订阅，最多同时保留 90 条活跃时间线（超出时淘汰最旧房间并继续推进下一页）；不再是“只覆盖最近 30 个房间”的硬上限。首轮历史只记录 event id，不通知；之后只对 `isRemote && !isOwn` 的新事件发通知。
+- 同一房间的多条新消息合并到一个 Android 通知：显示累计条数、最近 5 条正文（`InboxStyle`），不会把同房间通知堆成多条；对应 `MatrixNotificationAccumulator`。
 - `MatrixNotificationPolicy`（纯函数）决定：
   - 前台且正打开该房间：不通知；
   - 已被免密的房间：正文固定为 `新消息`；
@@ -87,6 +89,20 @@ MATRIX_SAME_ACCOUNT_VERIFIED=user=@same_e4d9c32f:mdmatrix.local
 - 房间页提供“免打扰”开关，调用 SDK `NotificationSettings.setRoomNotificationMode(MUTE / ALL_MESSAGES)`，不手写推规则。
 - 对应测试：`MatrixNotificationPolicyTest`（6 个，含 deep link 往返）。
 
+### 1.6 会话 + SQLite 安全
+
+- `MatrixSessionStore` 不再明文写入 access token：会话序列化后用 Android Keystore 的 AES-256-GCM key 加密，存成单个 `session_v2` blob；Keystore key 不离开硬件/系统 Keystore。
+- 旧版 phase-1/2 的 `homeserver/user_id/device_id/access_token/refresh_token` 明文 key 会在首次 `load()` 时读取、重新加密、然后删除；密文损坏或 Keystore key 被轮换时回退旧 key 或返回 null，不崩溃。
+- SQLite：代码保留 `SqliteStoreBuilder.key()` + Keystore 包裹的 32 字节 store key 管道，但**当前 0.4.59 AAR 的 `libmatrix_sdk_ffi.so` 不含 SQLCipher**（`sqlite3_key` 符号不存在）；实测 `.key()`/`.passphrase()` 都接受，但 `matrix-sdk-state/crypto/event-cache/media.sqlite3` 四个 DB 的文件头仍是 `SQLite format 3`。因此 `MatrixStoreSecurity.SQLITE_ENCRYPTION_SUPPORTED = false`，不对外宣称 DB 加密；token 加密是真实生效的。
+- 迁移策略：旧 SDK store 原样保留（不 rekey，避免 E2EE 历史丢 key）；logout 会删除 `sdk-data`/`sdk-cache`，下次登录重新建库。等 SDK 换成带 SQLCipher 的构建后再打开 store key 标志。
+
+### 1.7 跨用户设备验证
+
+- 已在 Synapse（sliding sync unstable）+ 测两个独立账号，cross-signing `enableRecovery` 能到 `ENABLED`，`getSessionVerificationController()` 可用。
+- 但 `requestUserVerification(alice)` 在 0.4.59 FFI 上会创建 in-room verification request；接收侧 crypto machine 已收到事件，随后 FFI 在 `bindings/matrix-sdk-ffi/src/session_verification.rs:330` 报 `Failed retrieving verification request`，delegate 不触发，SAS 无法开始。复现用例：`MatrixCrossUserVerificationTest`（`@Ignore`，保留完整步骤）。
+- 0.4.59 也未暴露 `bootstrapCrossSigning`，fresh Synapse 用户 `enableRecovery` 常停在 `INCOMPLETE`，没有可 pin 的 master key；`MatrixCrossUserMasterKeyTest` 同样 `@Ignore`。阻塞点是 SDK 版本能力，不是服务器配置。
+- 可用的跨用户 E2EE 已覆盖：`MatrixE2eeLiveTest` 增加 Bob→Alice 回复，A/B 双向都能解出对方明文；SAS/master-key 验证需换带 `bootstrapCrossSigning` 和修复 in-room verification FFI 的 SDK 版本后再做。
+
 ## 2. 验证命令与结果
 
 ### 2.1 JVM 单测
@@ -95,7 +111,7 @@ MATRIX_SAME_ACCOUNT_VERIFIED=user=@same_e4d9c32f:mdmatrix.local
 ./gradlew :feature:matrix:testDebugUnitTest --max-workers=2 --offline
 ```
 
-结果：25 个测试，24 通过 + 1 跳过（`MatrixLiveHomeserverTest` 需要显式环境变量，正常跳过），0 失败。
+结果：39 个测试，38 通过 + 1 跳过（`MatrixLiveHomeserverTest` 需要显式环境变量，正常跳过），0 失败。
 
 明细：
 
@@ -104,6 +120,9 @@ HttpMatrixApiTest              7 / 0 failed
 MatrixTimelineReducerTest      5 / 0 failed
 MatrixAttachmentTransferTest   6 / 0 failed
 MatrixNotificationPolicyTest   6 / 0 failed
+MatrixNotificationAccumulatorTest 4 / 0 failed
+MatrixNotificationPagerTest    3 / 0 failed
+MatrixSessionStoreTest         7 / 0 failed
 MatrixLiveHomeserverTest       1 skipped (opt-in)
 ```
 
@@ -117,7 +136,7 @@ ANDROID_SERIAL=emulator-5560 \
   -Pandroid.testInstrumentationRunnerArguments.class=com.maodouchat.feature.matrix.MatrixE2eeLiveTest
 ```
 
-结果：BUILD SUCCESSFUL，1 test / 0 failed。覆盖两账号加密房文本 + 图片，原始事件 `m.room.encrypted`，接收侧明文。
+结果：BUILD SUCCESSFUL，1 test / 0 failed。覆盖两账号加密房文本 + 图片 + Bob→Alice 回复，原始事件 `m.room.encrypted`，双方明文。
 
 同账号多设备：
 
@@ -128,6 +147,17 @@ ANDROID_SERIAL=emulator-5560 \
 ```
 
 结果：BUILD SUCCESSFUL，1 test / 0 failed；解密成功，SAS 验证 `false`（原因见 1.3）。
+
+新增安全/能力相关 androidTest：
+
+```bash
+# Keystore 会话迁移、密文损坏不崩、store key 稳定
+... -Pandroid.testInstrumentationRunnerArguments.class=com.maodouchat.feature.matrix.MatrixSessionSecurityTest
+# 记录 0.4.59 的 SQLite 不具备 SQLCipher 能力（断言 flag=false + header 明文）
+... -Pandroid.testInstrumentationRunnerArguments.class=com.maodouchat.feature.matrix.MatrixStoreEncryptionCapabilityTest
+```
+
+均 BUILD SUCCESSFUL。跨用户 SAS / master-key 用例因 1.7 的 SDK 阻塞标为 `@Ignore`，完整复现步骤保留。
 
 ### 2.3 App 构建
 
@@ -158,13 +188,15 @@ ANDROID_SERIAL=emulator-5560 \
 - `e2ee-evidence.json` — `MatrixE2eeLiveTest` 打印的线上原始事件 + 接收侧解密结果。
 - `evidence-same-account.xml` — 同账号多设备 androidTest 的 JUnit XML（1 test / 0 failed）。
 - `same-account-evidence.txt` — 同账号解密结果，以及 SAS 验证在 Dendrite 上的 `completed=false`。
+- `cross-user-verification-blocker.txt` — Synapse 上 in-room verification request 被 crypto 收到、但 FFI `session_verification.rs:330` 检索失败的原始日志。
+- `synapse-features.json` — Synapse `/versions` 中 `org.matrix.simplified_msc3575` 与 cross-signing 广告。
 
 ## 4. 已知限制 / 下一步
 
-- **Sliding sync**：Dendrite 0.15.2 没有 MSC3575，因此 `SyncService` / `RoomListService` 只能在支持 stable sliding sync 的服务器上生效；Dendrite 验证使用 SDK `syncV2` + `client.rooms()`。如果后续统一验证环境，建议升级到支持 sliding sync 的 homeserver，或在 Dendrite 前置 sliding-sync proxy。
-- **设备验证**：同账号多设备解密已通过；同账号 SAS 验证 UI 已接好，但 Dendrite 的 cross-signing/recovery 初始化不完整，控制器不可用。下一步在 matrix.org 或自建 Synapse 上完成一次真实 SAS 验证，并把结果补进本文档。跨用户验证仍是 TODO。
+- **Sliding sync**：Dendrite 0.15.2 没有 MSC3575，使用 SDK `syncV2`；Synapse 通过 `msc3575_enabled: true` 启用 unstable sliding sync，`SyncService`/`RoomListService` 已实际跑通（见 1.7）。stable sliding sync 仍待 matrix.org 或更新服务器验证。
+- **设备验证**：同账号多设备解密已通过；同账号 SAS UI 已接好。跨用户 SAS 被 0.4.59 FFI 的 in-room verification 检索 bug 阻塞；fresh 用户的 cross-signing bootstrap 也未暴露。需要升级 SDK 或改用官方包含 `bootstrapCrossSigning` 的组件后复测，复现用例已留在仓库。
 - **媒体缩略图**：Dendrite 缩略图器拒绝部分 PNG，当前回退到完整媒体下载；生产环境应确认服务器 thumbnailer 或统一由客户端生成缩略图。
-- **通知**：只订阅最近 30 个房间；进程被杀后依赖前台服务重启恢复。未做通知分组/摘要、免打扰时间段、按 mention 的通知级别。
-- **会话安全**：Matrix token 仍在私有 SharedPreferences，SDK SQLite store 未设置 passphrase；生产前接 Keystore。
+- **通知**：时间线分页订阅（30/页、最多 90 活跃），同房间合并计数；未做免打扰时间段、按 mention 的通知级别。
+- **会话安全**：token 已用 Android Keystore AES-GCM 加密并完成旧明文迁移；SQLite DB 因 pinned AAR 无 SQLCipher 仍是明文，待 SDK 升级后启用已写好的 store-key 管道。
 - **未做**：房间加入/邀请列表的独立 UI（邀请房打开时会自动 `join`）、历史分页、已读回执、头像下载、跨进程同步、发布包 ABI 拆分、16 KB 页对齐。
 
