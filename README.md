@@ -13,7 +13,7 @@ Maodouchat（毛豆聊天）是端到端加密的 Android 即时通讯应用：J
 | 加密 | libsignal-client（1:1 会话 + 群 Sender Key）、附件 AES-256-GCM |
 | 通话 | WebRTC（1:1 + 群 mesh）、TURN 短期凭据 |
 | 服务端 | Ktor、Exposed、JWT、PostgreSQL |
-| 部署 | Docker Compose（Caddy + Postgres + server） |
+| 部署 | Docker Compose（Caddy + Postgres + Redis + server） |
 
 ## 环境要求
 
@@ -50,6 +50,8 @@ cp .env.example .env
 | `JWT_SECRET` | 生产必须 ≥32 字符随机串 |
 | `SEALED_SENDER_SECRET` / `DEVELOPER_SESSION_SECRET` | 可选。封存发送证书与开发者会话的独立签名密钥；不配置则由 `JWT_SECRET` 按用途派生。配了就只影响该用途，可单独轮换 |
 | `DATABASE_URL` / `DATABASE_DRIVER` | 开发默认 H2 内存库；生产必须 PostgreSQL |
+| `REDIS_URL` | 可选。多节点实时 fanout 的 Redis 地址（如 `redis://redis:6379/0`）；留空 = 单进程 `LocalRealtimeBus` |
+| `REDIS_CHANNEL` | 可选。实时 pub/sub 频道，默认 `maodouchat:realtime`；多节点必须一致 |
 | `STORAGE_DIR` | 上传目录，默认 `./uploads` |
 | `USER_STORAGE_QUOTA_BYTES` | 单用户存储配额（1GB~1TB，默认 20GB） |
 | `SEED_DEMO_USERS` | 演示用户开关；生产必须关闭 |

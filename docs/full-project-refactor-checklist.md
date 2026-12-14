@@ -800,10 +800,10 @@ Gate：乱序块、重复 finalize、文件系统故障、quota、访问控制�
 
 ### B08 WebSocket、Presence、Typing、Wake 与多实例
 
-当前状态：`[~]`。连接注册表/实时发布/在线状态/打字指示/实时总线（RealtimeBus + LocalRealtimeBus）已拆分，presence 隐私、鉴权撤销与全局 sendToUser 收口闭环；仅跨节点传输（Redis/pub-sub 实现）待部署基础设施后落地。
+当前状态：`[~]`。连接注册表/实时发布/在线状态/打字指示/实时总线（RealtimeBus + LocalRealtimeBus）已拆分，presence 隐私、鉴权撤销与全局 sendToUser 收口闭环；跨节点传输已由 RedisRealtimeBus（Lettuce pub/sub）落地，慢连接/显式重连压测仍待补。
 
 - [x] 拆 `ConnectionRegistry`、`RealtimePublisher`、`PresenceService`、`TypingService`。
-- [~] 使用 Redis/pub-sub 或等价总线支持跨节点 fanout。（2026-12-05 实测：RealtimeBus 只有接口，LocalRealtimeBus 为本地实现；server 依赖无 Redis/pub-sub 客户端；判定：部分完成。）
+- [x] 使用 Redis/pub-sub 或等价总线支持跨节点 fanout。（2026-12-14：新增 `RedisRealtimeBus`（Lettuce）；配置 `REDIS_URL` 启用、未配置回落 `LocalRealtimeBus`；`RedisRealtimeBusTest` 用真实 Redis 双实例验证 A publish → B 收到；compose 增加 redis service，CI Server 跑 `redisIntegrationTest`。）
 - [x] mailbox 是消息真相源，wake 丢失后 pull 仍可收敛。
 - [x] 认证撤销立即关闭对应连接。
 - [x] presence 隐私、拉黑和 last seen 规则统一。

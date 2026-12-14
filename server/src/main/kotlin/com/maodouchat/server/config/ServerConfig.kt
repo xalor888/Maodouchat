@@ -52,6 +52,15 @@ object ServerConfig {
             .toIntOrNull()?.coerceIn(2, 128) ?: (Runtime.getRuntime().availableProcessors() * 2 + 1).coerceAtMost(64)
 
     /**
+     * B08：跨节点实时 fanout 的 Redis URL（如 `redis://redis:6379/0`）。
+     * 空 = 单进程 [com.maodouchat.server.plugins.LocalRealtimeBus]，不建立 Redis 连接。
+     */
+    val redisUrl: String get() = env("REDIS_URL", "").trim()
+    /** Redis pub/sub 频道；多节点必须一致。默认 `maodouchat:realtime`。 */
+    val redisChannel: String get() = env("REDIS_CHANNEL", DEFAULT_REDIS_REALTIME_CHANNEL).trim()
+        .ifBlank { DEFAULT_REDIS_REALTIME_CHANNEL }
+
+    /**
      * 存储根目录。
      *
      * 用 getter 而不是 `val`：[env] 优先读环境变量、其次读系统属性，而**系统属性正是
@@ -222,6 +231,9 @@ object ServerConfig {
     fun validate() {
         // 无论生产/开发都强制校验 JWT_SECRET — 不再有弱默认值可以"漏过"
         require(jwtSecret.length >= 32) { "JWT_SECRET must be at least 32 characters." }
+        require(
+            redisUrl.isBlank() || redisUrl.startsWith("redis://") || redisUrl.startsWith("rediss://")
+        ) { "REDIS_URL must start with redis:// or rediss:// (or stay empty for local-only fanout)." }
 
         // 校验存储目录可写（如不存在则创建）
         val storagePath = java.io.File(storageDir).apply { mkdirs() }
@@ -263,6 +275,8 @@ object ServerConfig {
             ?: System.getProperty(name)?.takeIf(String::isNotBlank)
             ?: defaultValue
     }
+
+    const val DEFAULT_REDIS_REALTIME_CHANNEL = "maodouchat:realtime"
 
     /**
      * 用途子密钥（密钥分离）。

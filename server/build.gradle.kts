@@ -85,6 +85,10 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 
+    // B08：跨节点实时 fanout（Redis pub/sub）。单机部署不配置 REDIS_URL 时不建立连接。
+    // 6.x 与 Ktor 2.3.7 的 Netty 4.1 对齐；7.x 会把 Netty 拉到 4.2，风险更大。
+    implementation("io.lettuce:lettuce-core:6.9.0.RELEASE")
+
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
@@ -145,6 +149,7 @@ tasks.withType<Test> {
     // 这里统一剥离已知干扰键（2026-08-20 实测复现并验证修复）。
     listOf(
         "JWT_SECRET", "MASTER_ADMINS", "MODERATOR_EMAILS", "DATABASE_URL", "DATABASE_DRIVER",
+        "REDIS_URL", "REDIS_CHANNEL",
         "APP_ENV", "BASE_URL", "SEED_DEMO_USERS", "HOST", "PORT", "SMTP_HOST",
         "ADMIN_E2E_BASE_URL", "SERVER_NAME", "PUBLIC_SITE", "ALLOW_REGISTRATION",
         // STORAGE_DIR 同样会被 ServerConfig.env() 优先读到，压过测试的 System.setProperty
@@ -221,7 +226,7 @@ tasks.register<Test>("testSharedJvm") {
     group = "verification"
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform { excludeTags("postgres") }
+    useJUnitPlatform { excludeTags("postgres", "redis") }
     filter {
         isFailOnNoMatchingTests = true
         pureTestClassNames.forEach { includeTestsMatching(it) }
@@ -231,7 +236,7 @@ tasks.register<Test>("testSharedJvm") {
 }
 
 tasks.named<Test>("test") {
-    useJUnitPlatform { excludeTags("postgres") }
+    useJUnitPlatform { excludeTags("postgres", "redis") }
     // 纯逻辑类交给 testSharedJvm（同一 JVM 顺序跑）；这里排除的就是那边包含的，
     // 两边共用 pureTestClassNames，不会出现「两边都跑」或「两边都没跑」。
     filter {
@@ -246,6 +251,17 @@ tasks.register<Test>("postgresIntegrationTest") {
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
     useJUnitPlatform { includeTags("postgres") }
+    maxParallelForks = 1
+    forkEvery = 0
+    shouldRunAfter(tasks.named("test"))
+}
+
+tasks.register<Test>("redisIntegrationTest") {
+    description = "Runs realtime fanout integration tests against REDIS_TEST_URL (or a local Docker Redis)."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { includeTags("redis") }
     maxParallelForks = 1
     forkEvery = 0
     shouldRunAfter(tasks.named("test"))

@@ -46,6 +46,19 @@ services:
     networks:
       - data
 
+  # B08：跨节点实时 fanout。pub/sub 不落盘，不需要 volume；仅走内部 data 网络。
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks:
+      - data
+
   server:
     build:
       context: .
@@ -53,6 +66,8 @@ services:
     restart: unless-stopped
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-production}
@@ -73,6 +88,9 @@ services:
       DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-maodouchat}?user=${POSTGRES_USER:-maodouchat}&password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       DATABASE_DRIVER: org.postgresql.Driver
       DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-}
+      # 多节点部署必须指向同一个 Redis 与频道；单机（本 compose）也启用，便于直接横向扩容。
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      REDIS_CHANNEL: ${REDIS_CHANNEL:-maodouchat:realtime}
       STORAGE_DIR: /app/uploads
       SEED_DEMO_USERS: "false"
       MODERATOR_EMAILS: ${MODERATOR_EMAILS:-}
