@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -26,6 +27,26 @@ class GroupMembershipStoreTest {
         assertTrue(members.first { it.userId == "u2" }.isOnline)
         assertFalse(members.first { it.userId == "u1" }.isOnline)
         store.invalidate("c1")
+        assertNull(store.getSnapshot("c1"))
+    }
+
+    @Test
+    fun clearNotifiesExistingSubscribersWithNull() = runTest {
+        val store = InMemoryGroupMembershipStore()
+        store.updateMembers(
+            "c1",
+            listOf(GroupMemberUi("u1", "A")),
+            revision = 1L,
+        )
+        val dispatched = store.snapshotFlow("c1")
+        assertNotNull(dispatched.value)
+
+        store.clear()
+
+        assertNull(
+            dispatched.value,
+            "clear() 必须把已派发的 StateFlow 置空，否则订阅方保留旧账号群成员",
+        )
         assertNull(store.getSnapshot("c1"))
     }
 }

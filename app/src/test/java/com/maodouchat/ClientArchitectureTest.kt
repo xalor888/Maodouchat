@@ -707,7 +707,8 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 322,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），同文件净删 1 行保持 451。
-        "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // 2026-12-14（P1-NOTIF-04）：拆除逻辑抽到 SessionPurgeTeardown（451 → 423 纯搬移+删行），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/security/SecureSessionManager.kt" to 423,
         // G164b：掉出前 20 仍留表，只许降。
         "com/maodouchat/crypto/SignalProtocol.kt" to 419,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/
@@ -1014,7 +1015,8 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/call/CallScreen.kt" to 322,
         // 2026-11-01：AccountIsolationPolicy 迁入 :core:session 时 SecureSessionManager +2 行 import（450 → 452）挤进前 20——按判据纳管，上限=实测行数（两份 map 一起改）。
         // 2026-12-08：登出清理 AI 收件箱勾选（+1 行 clearForUser 调用），同文件净删 1 行保持 451。
-        "com/maodouchat/security/SecureSessionManager.kt" to 451,
+        // 2026-12-14（P1-NOTIF-04）：拆除逻辑抽到 SessionPurgeTeardown（451 → 423 纯搬移+删行），上限同步收紧（两份 map 一起改）。
+        "com/maodouchat/security/SecureSessionManager.kt" to 423,
         // G164b：掉出前 20 仍留表，只许降。
         "com/maodouchat/crypto/SignalProtocol.kt" to 419,
         // 2026-11-07：群玩法策略簇迁入 :core:model 后 GroupPlayClassicPolicy（700）/

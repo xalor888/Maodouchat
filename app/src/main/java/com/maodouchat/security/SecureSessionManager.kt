@@ -2,11 +2,8 @@ package com.maodouchat.security
 import com.maodouchat.notification.NotificationInfrastructure
 import android.content.Context
 import android.util.Log
-import androidx.work.WorkManager
 import com.maodouchat.MaodouchatApp
-import com.maodouchat.ai.AiTaskReminderScheduler
 import com.maodouchat.attachment.AttachmentTransferCoordinator
-import com.maodouchat.attachment.AttachmentTransferScheduler
 import com.maodouchat.core.model.CallOrchestrator
 import com.maodouchat.domain.calls.IncomingCallCoordinator
 import com.maodouchat.core.session.AccountIsolationPolicy
@@ -17,7 +14,6 @@ import com.maodouchat.domain.conversation.SessionUiResetEvent
 import com.maodouchat.domain.messaging.TypingPresenceStore
 import com.maodouchat.crypto.SealedSenderSupport
 import com.maodouchat.crypto.SignalProtocol
-import com.maodouchat.crypto.SenderKeyRetryWorkScheduler
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
@@ -85,12 +81,13 @@ class SecureSessionManager(
             FakeChatManager.clearUnlockedSession()
             // 全局 typing presence 也应立即清空，避免账号切换后短暂沿用上一账号的输入状态。
             runCatching { TypingPresenceStore.clear() }
+            // 群成员快照是进程级缓存，登出/换号必须通知订阅者清空（旧账号成员不得残留）。
+            runCatching { (context.applicationContext as? MaodouchatApp)?.groupMembershipStore?.clear() }
             // Process-global open-chat marker must not suppress notifications for the next account.
             MaodouchatApp.activeChatId = null
             MaodouchatApp.openChatDetailId = null
             com.maodouchat.crypto.SessionCipherOccupancy.occupyPeer(null)
             MaodouchatApp.activeChatOpenedAtMs = 0L
-            MaodouchatApp.appInForeground = false
             // Stop any in-flight voice bubble so the next account never hears prior media.
             runCatching { com.maodouchat.util.VoicePlayer.stop() }
             // AI per-chat / global rate windows are process-local; clear so switch doesn't throttle.
@@ -183,40 +180,9 @@ class SecureSessionManager(
             }
             // After hang-up: invalidate deep-link / wake / hang-up session epoch for next account.
             runCatching { MaodouchatApp.invalidateSessionGeneration() }
-            try {
-                if (destroyEncryptedDatabase) {
-                    SenderKeyRetryWorkScheduler.cancelAll(context)
-                }
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w(TAG, "Failed to cancel SenderKey retry work during local purge", error)
-            }
-            try {
-                AiTaskReminderScheduler.cancelAll(context)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w(TAG, "Failed to cancel AI task reminder work during local purge", error)
-            }
-            try {
-                AttachmentTransferScheduler.cancelAll(context)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w(TAG, "Failed to cancel attachment transfer work during local purge", error)
-            }
-            try {
-                // 8.48 修复：登出/换号时取消两个周期 Worker（此前残留，每 15 分钟空转唤醒 +
-                // 读取已清空的本地库）；下次登录/启动由 MainActivity.onCreate 重新注册
-                WorkManager.getInstance(context).cancelUniqueWork("maodouchat_backlog_sync")
-                WorkManager.getInstance(context).cancelUniqueWork("secret_surface_watchdog")
-                DisappearingMessageDestructionWorker.cancelAll(context)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w(TAG, "Failed to cancel background work during local purge", error)
-            }
+            // P1-NOTIF-04：先停 runtime、再取消 Worker；顺序契约见 SessionPurgeSequence。
+            SessionPurgeTeardown.stopRuntime(context.applicationContext)
+            SessionPurgeTeardown.cancelWorkers(context, destroyEncryptedDatabase)
             try {
                 accountUserId?.takeIf { it.isNotBlank() }?.let { ownerUserId ->
                     database.scheduledMessageDao().listForUserBlocking(ownerUserId).forEach { item ->
@@ -392,7 +358,12 @@ class SecureSessionManager(
                 if (destroyEncryptedDatabase) {
                     refreshNotificationAccount()
                     signalProtocol.invalidateInMemoryAccountState()
-                    AppDatabase.destroyDatabase(context.applicationContext)
+                    SessionPurgeSequence(
+                        stopRuntime = { SessionPurgeTeardown.stopRuntime(context.applicationContext) },
+                        cancelWorkers = { SessionPurgeTeardown.cancelWorkers(context, true) },
+                        destroyDatabase = { AppDatabase.destroyDatabase(context.applicationContext) },
+                        refreshWidgets = { SessionPurgeTeardown.refreshWidgets(context) },
+                    ).execute()
                     onEncryptedDatabaseDestroyed?.invoke()
                 } else {
                     // Same-account logout / token expiry: keep SQLCipher + Signal identity
@@ -400,6 +371,7 @@ class SecureSessionManager(
                     // in-memory Signal session so the next initialize() reloads from Room.
                     signalProtocol.invalidateInMemoryAccountState()
                     com.maodouchat.security.SecretChatSession.clearAllSurfaces()
+                    SessionPurgeTeardown.refreshWidgets(context)
                 }
             } catch (error: Throwable) {
                 Log.w(TAG, "Local database purge failed; destroying encrypted storage", error)
