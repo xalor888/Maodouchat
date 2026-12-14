@@ -692,7 +692,7 @@ internal class ChatDetailDeps(
         getChatById = chatRepo::getChatById,
         cacheChats = chatRepo::cacheChats,
         fetchChatById = { token, id -> ChatNetworkRepository().chats(token).getOrNull()?.find { it.id == id }?.toDomainChat() },
-        getRecentMessages = messageRepo::getRecentMessages,
+        getRecentMessages = messageRepo::getRecentMessages, getOlderMessages = messageRepo::getOlderMessages,
         getLatestIncomingMessage = messageRepo::getLatestIncomingMessage,
         chatUnreadCount = com.maodouchat.chatdetail.ChatDetailDataAccess::chatUnreadCount,
         groupLifecycleService = groupLifecycleService,

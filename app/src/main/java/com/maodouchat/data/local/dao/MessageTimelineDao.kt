@@ -14,6 +14,23 @@ interface MessageTimelineDao {
     @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecentMessages(chatId: String, limit: Int): List<MessageEntity>
 
+    /** 稳定游标向前翻页：严格早于 (timestamp, id) 的最近一页，返回时间倒序。 */
+    @Query(
+        """
+        SELECT * FROM messages
+        WHERE chatId = :chatId
+          AND (timestamp < :throughTimestamp OR (timestamp = :throughTimestamp AND id < :throughMessageId))
+        ORDER BY timestamp DESC, id DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun getOlderMessages(
+        chatId: String,
+        throughTimestamp: Long,
+        throughMessageId: String,
+        limit: Int,
+    ): List<MessageEntity>
+
     /** 最新 N 条图片消息，供自动 OCR 识别图内文字并写入搜索索引（最新优先）。密聊图片永远排除。 */
     @Query("""
         SELECT m.* FROM messages m

@@ -27,11 +27,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -117,15 +119,17 @@ class ChatMessageLoadingControllerTest {
         var cachedChat: Chat? = null
         var fetchedChat: Chat? = null
         var recentMessages: List<Message> = emptyList()
+        var olderMessages: List<Message> = emptyList()
+        var olderGate: CompletableDeferred<Unit>? = null
         var latestIncoming: Message? = null
         var unreadCount: Int = 0
         var planEffects: List<ChatLoadEffect> = emptyList()
-        var planShouldInvalidate: Boolean = false
         var isLocalUriReadable: Boolean = false
 
         val cachedChats = mutableListOf<List<Chat>>()
         val fetchCalls = mutableListOf<Pair<String, String>>()
         val planFromCache = mutableListOf<Boolean>()
+        val olderCalls = mutableListOf<OlderCall>()
         val pinnedRefreshes = mutableListOf<String>()
         val presentMembersCalls = mutableListOf<Triple<ChatDetailUiState, List<GroupMemberDto>, String>>()
         val historyLoadedCalls = mutableListOf<Triple<ChatDetailUiState, List<Message>, String?>>()
@@ -192,15 +196,23 @@ class ChatMessageLoadingControllerTest {
                 fetchedChat
             },
             getRecentMessages = { _, _ -> recentMessages },
+            getOlderMessages = { chatId, throughTimestamp, throughMessageId, limit ->
+                olderCalls += OlderCall(chatId, throughTimestamp, throughMessageId, limit)
+                olderGate?.await()
+                olderMessages
+            },
             getLatestIncomingMessage = { _, _ -> latestIncoming },
             chatUnreadCount = { unreadCount },
             groupLifecycleService = lifecycleService,
             planChatLoad = { input, currentState, _, _, _ ->
                 planFromCache += input.fromCache
+                val previousRevision = input.previousRevision
                 ChatLoadPlan(
                     nextState = currentState.copy(chat = input.chat, chatIsGroup = input.chat.isGroup, isLoading = false),
                     effects = planEffects,
-                    shouldInvalidateSenderKey = planShouldInvalidate,
+                    shouldInvalidateSenderKey = input.chat.isGroup &&
+                        previousRevision != null &&
+                        input.chat.memberRevision > previousRevision,
                     revisionWarning = null,
                     fromCache = input.fromCache,
                 )
@@ -243,6 +255,13 @@ class ChatMessageLoadingControllerTest {
             scopeJob.children.forEach { it.join() }
         }
     }
+
+    private data class OlderCall(
+        val chatId: String,
+        val throughTimestamp: Long,
+        val throughMessageId: String,
+        val limit: Int,
+    )
 
     @Test
     fun blankOwnerSkipsLoad() = runTest(dispatcher) {
@@ -352,13 +371,94 @@ class ChatMessageLoadingControllerTest {
     }
 
     @Test
-    fun loadOlderMessagesClearsFlags() = runTest(dispatcher) {
-        val harness = Harness(dispatcher)
-        harness.uiState.update { it.copy(hasMoreOlderMessages = true, isLoadingOlderMessages = true) }
-        harness.controller().loadOlderMessages()
+    fun loadOlderMessagesLoadsPreviousPageInStableOrder() = runTest(dispatcher) {
+        val harness = Harness(dispatcher).apply {
+            olderMessages = listOf(
+                message(id = "m8", timestamp = 800L),
+                message(id = "m9", timestamp = 900L),
+            )
+        }
+        harness.uiState.update {
+            it.copy(
+                messages = listOf(
+                    message(id = "m10", timestamp = 1000L),
+                    message(id = "m11", timestamp = 1100L),
+                ),
+                hasMoreOlderMessages = true,
+            )
+        }
 
+        harness.controller().loadOlderMessages()
+        harness.settle()
+
+        assertEquals(listOf(OlderCall("c1", 1000L, "m10", 100)), harness.olderCalls)
+        assertEquals(
+            listOf("m8", "m9", "m10", "m11"),
+            harness.uiState.value.messages.map { it.id },
+        )
         assertFalse(harness.uiState.value.hasMoreOlderMessages)
         assertFalse(harness.uiState.value.isLoadingOlderMessages)
+    }
+
+    @Test
+    fun loadOlderMessagesKeepsStateAddedWhileLoading() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val harness = Harness(dispatcher).apply {
+            olderGate = gate
+            olderMessages = listOf(message(id = "m8", timestamp = 800L))
+        }
+        harness.uiState.update {
+            it.copy(
+                messages = listOf(message(id = "m10", timestamp = 1000L)),
+                hasMoreOlderMessages = true,
+            )
+        }
+
+        harness.controller().loadOlderMessages()
+        runCurrent()
+        harness.uiState.update {
+            it.copy(
+                messages = it.messages + message(id = "m12", timestamp = 1200L),
+                inputText = "draft in progress",
+            )
+        }
+        gate.complete(Unit)
+        harness.settle()
+
+        assertEquals(
+            listOf("m8", "m10", "m12"),
+            harness.uiState.value.messages.map { it.id },
+        )
+        assertEquals("draft in progress", harness.uiState.value.inputText)
+        assertFalse(harness.uiState.value.isLoadingOlderMessages)
+    }
+
+    @Test
+    fun loadOlderMessagesWithoutCursorDoesNotCallRepository() = runTest(dispatcher) {
+        val harness = Harness(dispatcher)
+        harness.uiState.update { it.copy(hasMoreOlderMessages = true) }
+
+        harness.controller().loadOlderMessages()
+        harness.settle()
+
+        assertTrue(harness.olderCalls.isEmpty())
+        assertFalse(harness.uiState.value.hasMoreOlderMessages)
+        assertFalse(harness.uiState.value.isLoadingOlderMessages)
+    }
+
+    @Test
+    fun historyWithoutReadBoundaryDoesNotSendChatIdAsReceiptCursor() = runTest(dispatcher) {
+        val harness = Harness(dispatcher).apply {
+            fetchedChat = chat
+            recentMessages = listOf(message())
+            unreadCount = 1
+            latestIncoming = null
+        }
+
+        harness.controller().loadChat()
+        harness.settle()
+
+        assertTrue(harness.receipts.isEmpty())
     }
 
     @Test

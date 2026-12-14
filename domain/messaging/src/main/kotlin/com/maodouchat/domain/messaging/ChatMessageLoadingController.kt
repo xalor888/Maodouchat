@@ -8,6 +8,8 @@ import com.maodouchat.core.model.User
 import com.maodouchat.core.model.GroupLifecycleService
 import com.maodouchat.core.model.GroupMemberDto
 import com.maodouchat.core.model.GroupMessagingCoordinator
+import com.maodouchat.core.model.mergeMessageVersions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +31,7 @@ class ChatMessageLoadingController(
     private val cacheChats: suspend (List<Chat>) -> Unit,
     private val fetchChatById: suspend (String, String) -> Chat?,
     private val getRecentMessages: suspend (String, Int) -> List<Message>,
+    private val getOlderMessages: suspend (String, Long, String, Int) -> List<Message>,
     private val getLatestIncomingMessage: suspend (String, String) -> Message?,
     private val chatUnreadCount: suspend (String) -> Int,
     private val groupLifecycleService: GroupLifecycleService,
@@ -95,6 +98,20 @@ class ChatMessageLoadingController(
         }
     }
 
+    private fun applyChatLoadPlan(input: ChatLoadInput): ChatLoadPlan {
+        var applied: ChatLoadPlan? = null
+        uiState.update { current ->
+            planChatLoad(
+                input,
+                current,
+                { text(ChatMessageLoadingText.GROUP_NAME, emptyArray()) },
+                { count -> quantityText(ChatMessageLoadingText.MEMBER_COUNT, count, arrayOf(count)) },
+                { text(ChatMessageLoadingText.GROUP_MEMBERS_CHANGED, emptyArray()) },
+            ).also { applied = it }.nextState
+        }
+        return checkNotNull(applied)
+    }
+
     fun loadChat() {
         uiState.update { it.copy(isLoading = true, initialTimelineReady = false) }
         scope.launch {
@@ -123,39 +140,25 @@ class ChatMessageLoadingController(
                         raw.copy(participants = raw.participants.map { p -> withLocalNickname(p) })
                     }
                     val previousRevision = uiState.value.chat?.memberRevision ?: cachedChat?.memberRevision
-                    val shouldInvalidateSenderKey = chat.isGroup &&
-                        previousRevision != null &&
-                        chat.memberRevision > previousRevision
-                    if (shouldInvalidateSenderKey) {
-                        invalidateGroupSenderKey(chat.id, chat.memberRevision)
-                    }
                     cacheChats(listOf(chat))
-                    uiState.update { it.copy(isLoading = false, initialLoadError = null) }
                     // G65：纯决策交给 ChatDetailLoadCoordinator（可单测），这里只编排副作用。
                     // 函数类型端口不支持具名实参，这里一律用位置实参（顺序与端口声明一致）。
-                    val plan = planChatLoad(
-                        ChatLoadInput(
-                            chat = chat,
-                            previousRevision = previousRevision,
-                            currentUserId = getCurrentUserId(),
-                            fromCache = false,
-                        ),
-                        uiState.value,
-                        { text(ChatMessageLoadingText.GROUP_NAME, emptyArray()) },
-                        { count -> quantityText(ChatMessageLoadingText.MEMBER_COUNT, count, arrayOf(count)) },
-                        { text(ChatMessageLoadingText.GROUP_MEMBERS_CHANGED, emptyArray()) },
+                    val loadInput = ChatLoadInput(
+                        chat = chat,
+                        previousRevision = previousRevision,
+                        currentUserId = getCurrentUserId(),
+                        fromCache = false,
                     )
-                    uiState.value = plan.nextState
+                    val plan = applyChatLoadPlan(loadInput)
                     applyLoadEffects(plan, chat)
                 } else {
                     // API 失败时从本地缓存加载聊天信息
                     if (cachedChat != null) {
-                        uiState.update { it.copy(isLoading = false) }
                         // G65：缓存回退同样走纯决策（fromCache = true），行为与 API 成功路径一致。
                         val cached = cachedChat.copy(
                             participants = cachedChat.participants.map { p -> withLocalNickname(p) }
                         )
-                        val cachedPlan = planChatLoad(
+                        val cachedPlan = applyChatLoadPlan(
                             ChatLoadInput(
                                 chat = cached,
                                 // 缓存回退路径没有 API 侧基线，用当前 UI 上的 revision
@@ -163,17 +166,14 @@ class ChatMessageLoadingController(
                                 currentUserId = getCurrentUserId(),
                                 fromCache = true,
                             ),
-                            uiState.value,
-                            { text(ChatMessageLoadingText.GROUP_NAME, emptyArray()) },
-                            { count -> quantityText(ChatMessageLoadingText.MEMBER_COUNT, count, arrayOf(count)) },
-                            { text(ChatMessageLoadingText.GROUP_MEMBERS_CHANGED, emptyArray()) },
                         )
-                        uiState.value = cachedPlan.nextState
                         applyLoadEffects(cachedPlan, cached)
                     } else {
                         // 8.52 UX：无本地缓存时记录加载失败，UI 显示错误态 + 重试（区别于真实空会话）
-                        uiState.value = planLoadFailure(uiState.value) {
-                            text(ChatMessageLoadingText.LOAD_FAILED_TITLE, emptyArray())
+                        uiState.update { current ->
+                            planLoadFailure(current) {
+                                text(ChatMessageLoadingText.LOAD_FAILED_TITLE, emptyArray())
+                            }
                         }
                     }
                 }
@@ -196,7 +196,9 @@ class ChatMessageLoadingController(
                             ?.takeIf { uiState.value.chat?.isGroup == true },
                     )
                     uiState.update { state ->
-                        initialHistoryLoaded(state, messages, historyPlan.unreadSeparatorId)
+                        initialHistoryLoaded(state, messages, historyPlan.unreadSeparatorId).copy(
+                            hasMoreOlderMessages = messages.size >= HISTORY_PAGE_SIZE,
+                        )
                     }
                     maybeAutoLoadLastGroupReadCount()
                     hydrateMissingLocalAttachments(messages)
@@ -205,20 +207,22 @@ class ChatMessageLoadingController(
                     if (historyPlan.armSecretDisappearing) {
                         armSecretDisappearing(effectiveChatId, readBoundary)
                     } else if (historyPlan.enqueueReadReceipt) {
-                        // 不变量：两者同源于 shouldReceipt（ChatHistoryLoadPolicy）。用 `?:` 兜底而非 `!!`：破约时宁可少发一次回执，也别在加载历史时崩。
-                        enqueueReadReceipt(
-                            effectiveChatId,
-                            historyPlan.readReceiptThroughMessageId ?: effectiveChatId,
-                            historyPlan.readReceiptGroupRevision,
-                        )
-                        emitChatRead(effectiveChatId)
+                        // 不变量：两者同源于 shouldReceipt（ChatHistoryLoadPolicy）。破约时跳过，绝不拿 chatId 冒充消息 id。
+                        historyPlan.readReceiptThroughMessageId?.let { throughMessageId ->
+                            enqueueReadReceipt(
+                                effectiveChatId,
+                                throughMessageId,
+                                historyPlan.readReceiptGroupRevision,
+                            )
+                            emitChatRead(effectiveChatId)
+                        }
                     }
                 }
                 refreshPinnedMessages(loadOwnerUserId)
                 if (uiState.value.chatIsGroup) {
                     refreshMyMemberRole(loadOwnerUserId)
                 }
-            } catch (error: kotlinx.coroutines.CancellationException) {
+            } catch (error: CancellationException) {
                 uiState.update { it.copy(isLoading = false) }
                 throw error
             }
@@ -226,8 +230,48 @@ class ChatMessageLoadingController(
     }
 
     fun loadOlderMessages() {
-        uiState.update { state ->
-            state.copy(hasMoreOlderMessages = false, isLoadingOlderMessages = false)
+        var snapshot = uiState.value
+        while (true) {
+            if (!snapshot.hasMoreOlderMessages || snapshot.isLoadingOlderMessages) return
+            if (uiState.compareAndSet(snapshot, snapshot.copy(isLoadingOlderMessages = true))) break
+            snapshot = uiState.value
+        }
+        val oldest = snapshot.messages.minWithOrNull(
+            compareBy<Message> { it.timestamp }.thenBy { it.id },
+        )
+        if (oldest == null) {
+            uiState.update { it.copy(hasMoreOlderMessages = false, isLoadingOlderMessages = false) }
+            return
+        }
+        val loadOwnerUserId = getCurrentUserId()
+        val effectiveChatId = getActiveChatId().ifBlank { chatId }
+        if (loadOwnerUserId.isBlank() || effectiveChatId.isBlank() || !sessionMayContinue(loadOwnerUserId)) {
+            uiState.update { it.copy(isLoadingOlderMessages = false) }
+            return
+        }
+        scope.launch {
+            try {
+                val older = withContext(Dispatchers.IO) {
+                    getOlderMessages(
+                        effectiveChatId,
+                        oldest.timestamp,
+                        oldest.id,
+                        HISTORY_PAGE_SIZE,
+                    )
+                }
+                uiState.update { current ->
+                    current.copy(
+                        messages = mergeMessageVersions(current.messages, older),
+                        hasMoreOlderMessages = older.size >= HISTORY_PAGE_SIZE,
+                        isLoadingOlderMessages = false,
+                    )
+                }
+            } catch (error: CancellationException) {
+                uiState.update { it.copy(isLoadingOlderMessages = false) }
+                throw error
+            } catch (_: Exception) {
+                uiState.update { it.copy(isLoadingOlderMessages = false) }
+            }
         }
     }
 
