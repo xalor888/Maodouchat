@@ -142,39 +142,36 @@ class ChatFileTransferController(
         }
     }
     fun cancelFileTransfer(messageId: String) {
-        if (messageId in uiState.value.preparingAttachmentMessageIds) {
-            val sourceUri = uiState.value.messages.firstOrNull { it.id == messageId }?.parsedContent()
+        val preparing = messageId in uiState.value.preparingAttachmentMessageIds
+        if (!preparing) {
+            val transferState = uiState.value.fileTransferStates[messageId] ?: return
+            if (transferState in setOf(AttachmentTransferState.READY, AttachmentTransferState.SENDING)) return
+        }
+        val sourceUri = uiState.value.messages.firstOrNull { it.id == messageId }?.parsedContent()
+        val ownerUserId = currentUserId()
+        if (preparing) {
             attachmentPreparationJobs[messageId]?.cancel()
+        }
+        applicationScope.launch(ioDispatcher) {
+            if (!attachmentIntentController.cancel(messageId)) {
+                uiState.update { it.copy(groupEncryptionWarning = text(FileTransferText.CONTROL_FAILED)) }
+                return@launch
+            }
+            if (currentUserId() != ownerUserId) return@launch
+            sourceUri?.let { releasePersistableReadPermission(it) }
+            deleteCachedMediaForMessage(messageId)
+            deleteMessage(messageId)
             uiState.update { state ->
+                val remainingPreparing = state.preparingAttachmentMessageIds - messageId
                 state.copy(
                     messages = state.messages.filterNot { it.id == messageId },
                     fileTransferProgress = state.fileTransferProgress - messageId,
-                    preparingAttachmentMessageIds = state.preparingAttachmentMessageIds - messageId,
-                    isSending = false
+                    fileTransferStates = state.fileTransferStates - messageId,
+                    fileTransferErrors = state.fileTransferErrors - messageId,
+                    preparingAttachmentMessageIds = remainingPreparing,
+                    isSending = if (preparing && remainingPreparing.isEmpty()) false else state.isSending
                 )
             }
-            applicationScope.launch {
-                attachmentIntentController.cancel(messageId)
-                sourceUri?.let { releasePersistableReadPermission(it) }
-                deleteCachedMediaForMessage(messageId)
-                deleteMessage(messageId)
-            }
-            return
-        }
-        val transferState = uiState.value.fileTransferStates[messageId] ?: return
-        if (transferState in setOf(AttachmentTransferState.READY, AttachmentTransferState.SENDING)) return
-        uiState.update { state ->
-            state.copy(
-                messages = state.messages.filterNot { it.id == messageId },
-                fileTransferProgress = state.fileTransferProgress - messageId,
-                fileTransferStates = state.fileTransferStates - messageId,
-                fileTransferErrors = state.fileTransferErrors - messageId
-            )
-        }
-        scope.launch(ioDispatcher) {
-            attachmentIntentController.cancel(messageId)
-            deleteCachedMediaForMessage(messageId)
-            deleteMessage(messageId)
         }
     }
     fun retryAllAttachmentTransfers() {
