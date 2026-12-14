@@ -22,7 +22,9 @@ object MatrixAiPolicy {
         val usable = messages.filter { message ->
             message.body.isNotBlank() &&
                 !message.decryptionFailed &&
-                message.kind != MatrixMessageKind.ENCRYPTED &&
+                // 与主应用 buildSummaryAiContextMessages 的取舍一致：只把真实文本
+                // 交给模型，图片/文件的消息体只是文件名或 [图片] 占位，不是对话内容。
+                (message.kind == MatrixMessageKind.TEXT || message.kind == MatrixMessageKind.NOTICE) &&
                 message.sendState != MatrixMessage.SendState.FAILED
         }
         val anchored = if (anchorEventId != null) {

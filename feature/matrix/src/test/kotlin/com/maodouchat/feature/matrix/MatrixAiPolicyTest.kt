@@ -25,6 +25,22 @@ class MatrixAiPolicyTest {
     }
 
     @Test
+    fun `media placeholders are not sent to the model`() {
+        val messages = listOf(
+            message("\$text", "real text"),
+            message("\$notice", "notice text", kind = MatrixMessageKind.NOTICE),
+            message("\$image", "[图片]", kind = MatrixMessageKind.IMAGE),
+            message("\$file", "report.pdf", kind = MatrixMessageKind.FILE),
+            message("\$other", "[不支持的消息]", kind = MatrixMessageKind.OTHER),
+        )
+
+        assertEquals(
+            listOf("\$text", "\$notice"),
+            MatrixAiPolicy.contextMessages(messages).map { it.eventId },
+        )
+    }
+
+    @Test
     fun `anchor stops the context at the selected message`() {
         val messages = (1..5).map { message("\$$it", "body $it") }
         val context = MatrixAiPolicy.contextMessages(messages, anchorEventId = "\$3")
