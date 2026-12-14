@@ -2,7 +2,7 @@
 
 Maodouchat（毛豆聊天）是端到端加密的 Android 即时通讯应用：Jetpack Compose 客户端 + Ktor 后端。覆盖单聊/群聊、动态、音视频通话、Signal 协议 E2EE、加密附件、可选 AI 能力与管理后台。
 
-功能清单与完整度见 [`docs/feature-inventory.md`](docs/feature-inventory.md)，Bot API 见 [`docs/bot-developer-api.md`](docs/bot-developer-api.md)。
+功能清单与完整度见 [`docs/feature-inventory.md`](docs/feature-inventory.md)，Bot API 见 [`docs/bot-developer-api.md`](docs/bot-developer-api.md)，对外 MCP Server 见 [`docs/mcp-server.md`](docs/mcp-server.md)。
 
 ## 技术栈
 

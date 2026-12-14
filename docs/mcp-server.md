@@ -17,7 +17,7 @@ Maodouchat access token 读取当前账号的会话元数据、好友、用户�
   `list_missed_calls` 等。服务端没有这些数据，因此不会用空结果或伪造结果冒充。
 - 不提供 resources / prompts / sampling / logging / elicitation。
 - 不提供长期 GET SSE 通道，也不维护 `Mcp-Session-Id`；每次 POST 独立鉴权、独立处理。
-  GET 返回 `405 Method Not Allowed`（不是 500）。
+  带有效 token 的 GET 返回 `405 Method Not Allowed`（不是 500）；无/坏 token 仍是 401。
 
 协议版本：`2025-06-18`。传输：Streamable HTTP 的单请求/单响应模式，
 也支持客户端只接受 `text/event-stream` 时返回一条 SSE 响应。
@@ -40,15 +40,18 @@ BASE_URL='https://chat.example.com' \
 ../gradlew run --max-workers=2
 ```
 
-本地 H2 快速试跑：
+本地 H2 快速试跑（在仓库根目录执行；`-p server` 会切到独立 Gradle build）：
 
 ```bash
-cd server
 JWT_SECRET='dev-secret-123456789012345678901234' \
 SEED_DEMO_USERS=true \
 PORT=18080 \
-../gradlew run --max-workers=2
+./gradlew -p server run --max-workers=2
 ```
+
+等价写法是 `cd server && ../gradlew run --max-workers=2`。不设置 `APP_ENV` 时默认
+`development`，才允许内存 H2 与 `SEED_DEMO_USERS`；演示账号为
+`alex@example.com` / `password123`（仅 seed 数据，生产必须关闭）。
 
 MCP endpoint：
 
@@ -131,6 +134,15 @@ access token 可选携带空格分隔的 `scope` claim。**没有 `scope` claim 
 | `tools/list` | 返回当前 scope 可见工具的 `name` / `title` / `description` / `inputSchema`；不分页，`nextCursor` 固定为空字符串 |
 | `tools/call` | 校验参数 schema 后执行只读工具，返回 `content` + `isError` |
 
+补充行为：
+
+- `initialize` 的 `params.protocolVersion` 必填且不能为空；服务端**不比对具体版本值**，
+  响应始终是 `2025-06-18`。想拒绝旧客户端，请用请求头 `MCP-Protocol-Version`（见 4.4）。
+- 没有 `id` 的报文按通知处理：合法通知返回 202；未知通知也被接受（不报错）。
+- `tools/list` 接受 `params.cursor`（字符串），但不做分页，游标值被忽略。
+- 未实现的方法一律 `-32601`：`resources/*`、`prompts/*`、`logging/*`、`sampling/*`、
+  `elicitation/*`、`completion/*` 都不支持。
+
 `inputSchema` 使用 JSON Schema draft 2020-12（`$schema` 字段显式声明），
 并设置 `additionalProperties: false`；参数类型、必填、`enum`、`minimum` / `maximum`
 都会在 `tools/call` 前校验，失败返回 `-32602`。
@@ -167,9 +179,9 @@ access token 可选携带空格分隔的 `scope` claim。**没有 `scope` claim 
 | `202` | JSON-RPC 通知已接受，无响应体 |
 | `400` | `MCP-Protocol-Version` 不受支持 |
 | `401` | 缺少/无效 Bearer token |
-| `405` | 对 `/v1/mcp` 使用 GET / DELETE；响应带 `Allow: POST` |
+| `405` | **带有效 token** 时对 `/v1/mcp` 使用 GET / DELETE；响应带 `Allow: POST`；无/坏 token 先返回 401 |
 | `406` | `Accept` 既不包含 `application/json` 也不包含 `text/event-stream` |
-| `413` | 请求体超过 64 KiB |
+| `413` | 请求体超过 65536 个字符（Kotlin `String.length`，不是 UTF-8 字节数；约 64 KiB ASCII） |
 | `415` | `Content-Type` 不是 `application/json`（或 `+json`） |
 
 ### 4.4 传输细节
@@ -189,24 +201,48 @@ access token 可选携带空格分隔的 `scope` claim。**没有 `scope` claim 
 - `Origin` 由服务端现有 CORS 配置校验；生产环境请配置 `CORS_ORIGINS`，
   不要把 MCP endpoint 暴露给任意浏览器源。
 
+### 4.5 超时、限流与并发
+
+- **超时**：Netty 引擎配置 `requestReadTimeoutSeconds = 60`、
+  `responseWriteTimeoutSeconds = 60`、`requestQueueLimit = 256`（`Application.kt`），
+  对所有路由生效，包括 `/v1/mcp`。应用层没有额外的 per-call timeout；
+  Hikari 连接池获取连接的超时是 5 秒。工具查询超时/异常不会变成 HTTP 5xx，
+  而是 `tools/call` 的 `isError: true` + `Error: tool execution failed (<Exception>)`。
+- **限流**：`configureRateLimit()` 只拦截 `/api/` 和 `/ws`；`/v1/mcp` 目前**不经过**
+  全局 `GlobalRateLimiter`，服务端没有 MCP 级 429 或按账号配额。生产部署应在
+  Caddy/反向代理层按 IP 或 token 做限流；access token 15 分钟过期与会话撤销
+  只能缩小窗口，不能替代限流。
+- **并发**：每个 POST 只处理一条 JSON-RPC 报文（不支持 batch），但不同 HTTP 请求
+  可以并发执行；服务端没有 MCP 级单并发锁或任务队列。`requestQueueLimit = 256`
+  是 Netty 的请求排队上限，不是业务并发数。
+
 ## 5. 工具表
 
-| 工具 | Scope | 参数 | 返回 |
-| --- | --- | --- | --- |
-| `get_me` | `mcp:read:profile` | 无 | `id` / `name` / `username` / `status` |
-| `list_chats` | `mcp:read:chats` | `query?` | 会话元数据：`id`、`isGroup`、`chatType`、`groupName`、`memberRevision`、`lastMessageTime`、`unreadCount`、`pinned`、`muted`、`archived` |
-| `get_chat` | `mcp:read:chats` | `chatId` | 单会话元数据 + `participants`（用户 id 列表） |
-| `list_friends` | `mcp:read:contacts` | `query?` | 好友 `id` / `name` / `status` |
-| `search_users` | `mcp:read:contacts` | `query`、`limit?` (1-50，默认 20) | 用户目录 `id` / `name` / `status` |
-| `list_friend_requests` | `mcp:read:contacts` | `direction?` (`incoming` / `outgoing`) | 请求 `id` / `fromUserId` / `toUserId` / `status` |
-| `list_blocked_users` | `mcp:read:contacts` | 无 | 被拉黑用户 id 数组 |
-| `list_posts` | `mcp:read:posts` | `limit?` (1-40，默认 20) | 动态 `id`、作者、正文预览、可见性、时间、点赞/评论数 |
-| `get_post` | `mcp:read:posts` | `postId` | 单条动态；不可见时 `isError: true` |
-| `list_post_comments` | `mcp:read:posts` | `postId`、`limit?` (1-40，默认 30) | 评论 `id`、作者、正文预览、时间、`parentId` |
+| 工具 | Scope | 参数 | 返回 | 上限 / 空结果 |
+| --- | --- | --- | --- | --- |
+| `get_me` | `mcp:read:profile` | 无 | `id` / `name` / `username` / `status` | 账号不存在 → `isError: true` + `Error: no result` |
+| `list_chats` | `mcp:read:chats` | `query?`（groupName 或 chatId 子串） | `id`、`isGroup`、`chatType`、`groupName`、`memberRevision`、`lastMessageTime`、`unreadCount`、`pinned`、`muted`、`archived` | 最多 40 条（无 `limit` 参数，服务端截断）；无会话 → `[]` |
+| `get_chat` | `mcp:read:chats` | `chatId` | `id`、`isGroup`、`chatType`、`groupName`、`memberRevision`、`disappearingMessageSeconds`、`participants`（用户 id 数组） | 非参与者/不存在 → `Error: no result`（不泄露是否存在） |
+| `list_friends` | `mcp:read:contacts` | `query?`（id 或 display name 子串） | 好友 `id` / `name` / `status` | 最多 100 条；无好友 → `[]` |
+| `search_users` | `mcp:read:contacts` | `query`（minLength 1）、`limit?`（1-50，默认 20） | 用户目录 `id` / `name` / `status`；排除自己 | 无命中 → `[]` |
+| `list_friend_requests` | `mcp:read:contacts` | `direction?`（`incoming` 默认 / `outgoing`） | `id` / `fromUserId` / `toUserId` / `status` | 最多 100 条；无请求 → `[]` |
+| `list_blocked_users` | `mcp:read:contacts` | 无 | 被拉黑用户 id 字符串数组 | 最多 100 条；无 → `[]` |
+| `list_posts` | `mcp:read:posts` | `limit?`（1-40，默认 20） | `id`、`authorId`、`authorName`、`content`、`visibility`、`createdAt`、`likeCount`、`commentCount`、`isMine` | `content` 截断到 200 字符；无动态 → `[]` |
+| `get_post` | `mcp:read:posts` | `postId` | 同上，单条 | 不可见/不存在 → `Error: no result`；`content` 最多 200 字符 |
+| `list_post_comments` | `mcp:read:posts` | `postId`、`limit?`（1-40，默认 30） | `id`、`postId`、`authorId`、`authorName`、`content`、`createdAt`、`parentId` | `content` 最多 200 字符；动态不可见 → `Error: no result`；无评论 → `[]` |
 
 所有按会话读取的工具都走服务端成员校验：非参与者调用 `get_chat` 只会得到
 `Error: no result`，不会泄露会话是否存在。动态读取复用 Explore 的可见性策略
 （公开 / 联系人 / 仅自己 + 双向拉黑过滤）。
+
+统一的失败映射：
+
+- 工具不存在 → JSON-RPC `-32601`；
+- 参数不符合 `inputSchema` → JSON-RPC `-32602`；
+- token 没有对应 scope → `isError: true` + `Error: insufficient scope; <tool> requires <scope>`；
+- 执行期异常 → `isError: true` + `Error: tool execution failed (<Exception>)`；
+- 单条工具查不到/不可见 → `isError: true` + `Error: no result`；
+- 列表工具没有数据是成功空列表 `[]`，`isError: false`，不会伪造成错误。
 
 ## 6. 客户端配置
 
@@ -266,10 +302,19 @@ claude mcp add --transport http maodouchat \
 如果客户端不支持自定义 HTTP header，请使用 `mcp-remote` 之类的 stdio 桥接，
 不要把 token 放进 URL query（会进入访问日志 / Referer）。
 
+### 6.4 超时、重试与限流
+
+- 客户端超时建议 60–90 秒：服务端 Netty 读/写超时是 60 秒，数据库连接获取超时是
+  5 秒（见 4.5）。超时后可以重试，但不要无限重放。
+- 十个工具都是只读的，重试是安全的；建议串行或小并发 + 指数退避。服务端没有
+  MCP 级配额，客户端并发过高会直接压到数据库连接池。
+- 生产环境请在反向代理（Caddy/Nginx）按 IP 或 token 做限流。`/v1/mcp` 自身
+  不返回 429；代理返回 429 时按 `Retry-After` 退避。
+
 ## 7. 真实协议走查
 
 2026-12-14 在本地独立 H2（`PORT=18082`、`SEED_DEMO_USERS=true`）实跑，
-服务端 `serverInfo.version=1.0.0`，基准 commit `c6333d6fe`（本 PR 在其上补齐
+服务端 `serverInfo.version=1.0.0`，基准 commit `c6333d6fe`（该次收口补齐
 `nextCursor`、未知工具 `-32601` 与 405/406/413/415 的 JSON-RPC 错误体）。
 以下 token 已脱敏。
 
@@ -301,7 +346,7 @@ curl -sS http://127.0.0.1:18082/v1/mcp \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_me","arguments":{}}}'
 ```
 
-真实响应（节选；完整 transcript 见 PR 描述）：
+真实响应（节选；完整 transcript 见本节示例）：
 
 `initialize`：
 
