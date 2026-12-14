@@ -69,7 +69,9 @@ object SignalingMessages : Table("signaling_messages") {
 }
 
 /**
- * 通话信令单调准入水位：每个 (发送方, callId) 独立一行。
+ * 通话信令单调准入水位：每个 (发送方, callId, 收件人) 独立一行。
+ * 收件人必须在主键里：群呼时同一发送方向多名成员各自发送独立信令流，成员 B 的序号
+ * 不得推进成员 C 的水位（P1-CALL-01）。旧行的 to_user_id 为空串，只待 TTL 清理。
  *
  * 与 [SignalingMessages] 解耦：接收端 consume 只删队列表，不动水位；终端信令清同 call 的
  * 队列行也不清水位。只有超过 [com.maodouchat.server.repository.SignalingRepository.WATERMARK_TTL_MS]
@@ -81,10 +83,11 @@ object SignalingMessages : Table("signaling_messages") {
 object SignalingWatermarks : Table("signaling_watermarks") {
     val fromUserId = varchar("from_user_id", 50) references Users.id
     val callId = varchar("call_id", 100)
+    val toUserId = varchar("to_user_id", 50).default("")
     val maxEpoch = long("max_epoch").default(0L)
     val maxSequence = long("max_sequence").default(0L)
     val updatedAt = long("updated_at")
-    override val primaryKey = PrimaryKey(fromUserId, callId)
+    override val primaryKey = PrimaryKey(fromUserId, callId, toUserId)
 
     init {
         index("idx_signaling_watermarks_updated", false, updatedAt)

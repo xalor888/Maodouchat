@@ -1,7 +1,6 @@
 package com.maodouchat.domain.calls
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 // 出站信令发送一族：从 app 侧 CallViewModel 纯搬移；VM 留同签名委托。
 class CallSignalingSender(
@@ -19,6 +18,8 @@ class CallSignalingSender(
     private val failureReason: (Throwable) -> String,
     private val onEndCall: (errorMessage: String?) -> Unit,
 ) {
+    private val sendQueue = CallSignalingSendQueue(scope, outboundSignalingCursor)
+
     fun sendSdp(toUserId: String, type: String, sdpDescription: String, groupInvite: Boolean = false) {
         sendSignalWithFallback(
             toUserId,
@@ -48,13 +49,12 @@ class CallSignalingSender(
         val groupId = groupIdOverride ?: activeGroupId()
         val groupMembers = groupMemberIdsOverride ?: meshGroupMemberIds()
         val sourceSession = activeCallSession()
-        val ticket = outboundSignalingCursor.next(callId, type)
-        scope.launch {
+        sendQueue.submit(callId, toUserId, type) { ticket ->
             if (token().isBlank()) {
                 if (callSessionGate.isCurrent(sourceSession)) {
                     updateState { it.copy(errorMessage = text(CallSignalingMessage.SESSION_EXPIRED, emptyArray())) }
                 }
-                return@launch
+                return@submit
             }
 
             // 关键信令（offer/answer/hang-up 等）不能只信 OkHttp 本地 enqueue 成功；

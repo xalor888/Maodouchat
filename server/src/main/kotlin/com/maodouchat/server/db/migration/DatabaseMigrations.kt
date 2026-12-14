@@ -147,5 +147,44 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 10
+            override val description = "Scope signaling watermarks by recipient (from_user_id, call_id, to_user_id)"
+
+            override fun apply() {
+                // 新库由 v1 的基线表定义直接带 to_user_id 与三列主键；旧库（v6 建的两列主键）才需要重建主键。
+                // 极简夹具库可能只有 schema_migrations 而没有 signaling_watermarks（表由 v1 基线建），此时无事可做。
+                val hasTable = TransactionManager.current().exec(
+                    "SELECT COUNT(*) FROM information_schema.tables " +
+                        "WHERE table_schema = CURRENT_SCHEMA " +
+                        "AND LOWER(table_name) = 'signaling_watermarks'",
+                ) { rs ->
+                    rs.next()
+                    rs.getInt(1)
+                } ?: 0
+                if (hasTable == 0) return
+                val hasColumn = TransactionManager.current().exec(
+                    "SELECT COUNT(*) FROM information_schema.columns " +
+                        "WHERE table_schema = CURRENT_SCHEMA " +
+                        "AND LOWER(table_name) = 'signaling_watermarks' " +
+                        "AND LOWER(column_name) = 'to_user_id'",
+                ) { rs ->
+                    rs.next()
+                    rs.getInt(1)
+                } ?: 0
+                if (hasColumn > 0) return
+                // 保留旧行（to_user_id 默认空串，不再匹配任何真实收件人，随 TTL 清扫），避免升级期间丢审计数据。
+                TransactionManager.current().exec(
+                    "ALTER TABLE signaling_watermarks DROP CONSTRAINT pk_signaling_watermarks"
+                )
+                TransactionManager.current().exec(
+                    "ALTER TABLE signaling_watermarks ADD COLUMN to_user_id VARCHAR(50) NOT NULL DEFAULT ''"
+                )
+                TransactionManager.current().exec(
+                    "ALTER TABLE signaling_watermarks ADD CONSTRAINT pk_signaling_watermarks " +
+                        "PRIMARY KEY (from_user_id, call_id, to_user_id)"
+                )
+            }
+        },
     )
 }

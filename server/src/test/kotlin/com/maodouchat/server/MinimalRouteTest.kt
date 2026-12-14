@@ -3752,3 +3752,134 @@ class SignalingWatermarkAfterTerminalRouteTest {
         assertEquals(HttpStatusCode.OK, send("call_wm_term", "ice-candidate", 11, 3, "audio|0|cand").status)
     }
 }
+
+/**
+ * P1-CALL-01 回归：信令水位按 (fromUserId, callId, toUserId) 隔离。
+ *
+ * 群呼里所有成员各自接收一条独立信令流；成员 B 的序号不得推进成员 C 的水位，
+ * 否则 B 的 seq=2 会把 C 的 seq=1 判成 CALL_SIGNAL_STALE。
+ */
+class SignalingWatermarkPerTargetRouteTest {
+    @Test
+    fun `group members keep independent watermarks and out-of-order same target stays stale`() = testApplication {
+        application { moduleUnderTest(seedDemoUsers = true) }
+        suspend fun login(email: String): String {
+            val response = client.post("/api/auth/login") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"email":"$email","password":"password123"}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            return extractToken(response.bodyAsText())
+        }
+        val owner = login("alex@example.com")
+        val alice = login("alice@example.com")
+        val bob = login("bob@example.com")
+        val created = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":["u2","u3"],"isGroup":true,"groupName":"Watermark Targets"}""")
+        }
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        val groupId = (Json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
+        acceptAllGroupInvites(owner)
+        acceptAllGroupInvites(alice)
+        acceptAllGroupInvites(bob)
+
+        suspend fun send(
+            toUserId: String,
+            type: String,
+            payload: String,
+            callId: String,
+            epoch: Long,
+            sequence: Long,
+            idempotencyKey: String = "",
+        ): HttpResponse = client.post("/api/signaling/send") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"toUserId":"$toUserId","type":"$type","payload":"$payload","callId":"$callId","groupId":"$groupId","groupMemberIds":["u1","u2","u3"],"groupInvite":false,"epoch":$epoch,"sequence":$sequence,"idempotencyKey":"$idempotencyKey"}"""
+            )
+        }
+
+        // u2 先收到 seq=2；u3 后到的 seq=1 不能被 u2 的水位杀掉（旧实现 409）。
+        assertEquals(HttpStatusCode.OK, send("u2", "ice-candidate", "audio|0|to-alice", "call_group", 9, 2).status)
+        assertEquals(
+            HttpStatusCode.OK,
+            send("u3", "offer", "offer-to-bob", "call_group", 9, 1).status,
+            "成员 u2 的 seq=2 不得推进成员 u3 的水位",
+        )
+
+        // 弱网乱序：同一目标 u3 上 ICE(seq=2) 先到、offer(seq=1) 后到，服务端必须仍判旧；
+        // 这钉住「客户端同目标串行发送」是必要前提——服务端不会为乱序回退水位。
+        val call = "call_ooo"
+        assertEquals(HttpStatusCode.OK, send("u3", "ice-candidate", "audio|0|early-ice", call, 12, 2).status)
+        val lateOffer = send("u3", "offer", "late-offer", call, 12, 1)
+        assertEquals(HttpStatusCode.Conflict, lateOffer.status, lateOffer.bodyAsText())
+        assertTrue(lateOffer.bodyAsText().contains("CALL_SIGNAL_STALE"), lateOffer.bodyAsText())
+        // 同一乱序时刻，另一成员 u2 的独立信令流不受影响（旧实现 u2 的 seq=1 会被 u3 的 seq=2 杀掉）。
+        assertEquals(
+            HttpStatusCode.OK,
+            send("u2", "offer", "offer-to-alice", call, 12, 1).status,
+            "u3 的乱序水位不得影响 u2",
+        )
+
+        val alicePending = client.get("/api/signaling/pending") {
+            header(HttpHeaders.Authorization, "Bearer $alice")
+        }.bodyAsText()
+        assertTrue(alicePending.contains("audio|0|to-alice"), alicePending)
+        assertTrue(alicePending.contains("offer-to-alice"), alicePending)
+        val bobPending = client.get("/api/signaling/pending") {
+            header(HttpHeaders.Authorization, "Bearer $bob")
+        }.bodyAsText()
+        assertTrue(bobPending.contains("offer-to-bob"), bobPending)
+        assertTrue(bobPending.contains("audio|0|early-ice"), bobPending)
+    }
+
+    @Test
+    fun `same idempotency key can deliver to two group members`() = testApplication {
+        application { moduleUnderTest(seedDemoUsers = true) }
+        suspend fun login(email: String): String {
+            val response = client.post("/api/auth/login") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"email":"$email","password":"password123"}""")
+            }
+            return extractToken(response.bodyAsText())
+        }
+        val owner = login("alex@example.com")
+        val alice = login("alice@example.com")
+        val bob = login("bob@example.com")
+        val created = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $owner")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":["u2","u3"],"isGroup":true,"groupName":"Idempotency Targets"}""")
+        }
+        val groupId = (Json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
+        acceptAllGroupInvites(owner)
+        acceptAllGroupInvites(alice)
+        acceptAllGroupInvites(bob)
+
+        suspend fun send(toUserId: String, payload: String): HttpResponse =
+            client.post("/api/signaling/send") {
+                header(HttpHeaders.Authorization, "Bearer $owner")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    """{"toUserId":"$toUserId","type":"ice-candidate","payload":"$payload","callId":"call_idem","groupId":"$groupId","groupMemberIds":["u1","u2","u3"],"groupInvite":false,"epoch":5,"sequence":1,"idempotencyKey":"call_idem|5|1|ice-candidate"}"""
+                )
+            }
+
+        // 每目标序号独立后，两个成员会同时出现相同的 (epoch, sequence, type) 键前缀；
+        // 幂等必须按收件人隔离，否则第二个成员的信令会被当成重复而丢弃。
+        assertEquals(HttpStatusCode.OK, send("u2", "audio|0|for-alice").status)
+        assertEquals(HttpStatusCode.OK, send("u3", "audio|0|for-bob").status)
+
+        val alicePending = client.get("/api/signaling/pending") {
+            header(HttpHeaders.Authorization, "Bearer $alice")
+        }.bodyAsText()
+        val bobPending = client.get("/api/signaling/pending") {
+            header(HttpHeaders.Authorization, "Bearer $bob")
+        }.bodyAsText()
+        assertTrue(alicePending.contains("for-alice"), alicePending)
+        assertTrue(bobPending.contains("for-bob"), bobPending)
+        assertTrue(alicePending.contains("for-alice") && !alicePending.contains("for-bob"), alicePending)
+    }
+}

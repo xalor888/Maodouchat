@@ -158,7 +158,7 @@ class CallHangUpSenderTest {
         // 新游标首张票据：epoch 1、sequence 1、幂等键含归一化后的 hang-up。
         assertEquals(1L, rest.epoch)
         assertEquals(1L, rest.sequence)
-        assertEquals("c1|1|1|hang-up", rest.idempotencyKey)
+        assertEquals("c1|u2|1|1|hang-up", rest.idempotencyKey)
         val ws = gateway.wsSends.single()
         assertEquals("hang-up", ws.type)
         assertEquals("", ws.payload)
