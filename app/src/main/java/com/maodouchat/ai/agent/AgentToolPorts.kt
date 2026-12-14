@@ -20,6 +20,7 @@ internal class AgentToolPorts(
     val userId: String,
     val token: String?,
     val getString: (Int) -> String,
+    val commandFacade: com.maodouchat.domain.messaging.DefaultConversationCommandFacade? = null,
     /** 任务落库后立刻排队提醒；默认空实现，测试可注入断言。 */
     val onTaskCreated: (AiTaskEntity) -> Unit = {},
 ) {
@@ -34,6 +35,7 @@ internal class AgentToolPorts(
                 userId = tokenManager.getUserId().orEmpty(),
                 token = tokenManager.getToken()?.takeIf { it.isNotBlank() },
                 getString = app::getString,
+                commandFacade = app.conversationCommandFacade,
                 onTaskCreated = { task -> AiTaskReminderScheduler.scheduleTask(app, task) },
             )
         }

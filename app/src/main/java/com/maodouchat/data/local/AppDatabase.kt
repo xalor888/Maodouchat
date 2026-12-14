@@ -27,6 +27,7 @@ import com.maodouchat.data.local.dao.SecretChatDao
 import com.maodouchat.data.local.dao.MessageReminderDao
 import com.maodouchat.data.local.dao.ArchiveDismissalDao
 import com.maodouchat.data.local.dao.ScheduledMessageDao
+import com.maodouchat.data.local.dao.SendIdempotencyDao
 import com.maodouchat.data.local.dao.SenderKeyRetryDao
 import com.maodouchat.data.local.dao.SignalKeyDao
 import com.maodouchat.data.local.dao.UserDao
@@ -57,6 +58,7 @@ import com.maodouchat.data.local.entity.MessagingV2OutboxEntity
 import com.maodouchat.data.local.entity.MessagingV2ReceiptEntity
 import com.maodouchat.data.local.entity.PendingReadReceiptEntity
 import com.maodouchat.data.local.entity.ScheduledMessageEntity
+import com.maodouchat.data.local.entity.SendIdempotencyEntity
 import com.maodouchat.data.local.entity.SecretChatEntity
 import com.maodouchat.data.local.entity.SenderKeyRetryEntity
 import com.maodouchat.data.local.entity.SignalKeyEntity
@@ -96,8 +98,9 @@ import com.maodouchat.data.local.entity.VoicePlayedEntity
         AgentPendingApprovalEntity::class,
         AgentToolReceiptEntity::class,
         PendingReadReceiptEntity::class,
+        SendIdempotencyEntity::class,
     ],
-    version = 48,
+    version = 49,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -129,6 +132,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun agentToolAuditDao(): AgentToolAuditDao
     abstract fun agentToolReceiptDao(): AgentToolReceiptDao
     abstract fun pendingReadReceiptDao(): PendingReadReceiptDao
+    abstract fun sendIdempotencyDao(): SendIdempotencyDao
 
 
     companion object {

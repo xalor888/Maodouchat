@@ -8,7 +8,6 @@ import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.DecodedContentPayload
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 
 /**
@@ -25,50 +24,59 @@ class DefaultConversationCommandFacade(
     private val ownerUserId: () -> String = { "" },
     private val messageId: () -> String = { "m_${UUID.randomUUID()}" },
     private val now: () -> Long = System::currentTimeMillis,
+    private val idempotencyStore: SendIdempotencyStore = InMemorySendIdempotencyStore(),
 ) : ConversationCommandFacade {
-    private val idempotencyResults = ConcurrentHashMap<String, SendMessageResult.Success>()
-    private val stagedIdempotencyMap = ConcurrentHashMap<String, Message>()
-
     override suspend fun send(command: SendMessageCommand): SendMessageResult {
-        if (command.idempotencyKey.isNotBlank()) {
-            val cached = idempotencyResults[command.idempotencyKey]
-            if (cached != null) return cached
-        }
         val (body, type, meta) = mapContentPayload(command.content)
         if (body.isBlank() && type != MessageType.STICKER) {
             return SendMessageResult.Failure(SendFailureReason.VALIDATION)
         }
         val chat = resolveChat?.invoke(command.conversationId)
             ?: Chat(id = command.conversationId)
-        val id = messageId()
-        val outcome = stage(
-            capability = ConversationCapability.SEND_TEXT,
-            privacy = ConversationPrivacyContext(isSecret = chat.isSecret),
-            message = Message(
-                id = id,
-                chatId = chat.id,
-                senderId = ownerUserId(),
-                content = body,
-                type = type,
-                timestamp = now(),
-                status = MessageStatus.SENDING,
-                meta = meta,
-            ),
-            payload = DecodedContentPayload(type = type, body = body, metadata = meta),
-            groupRevision = chat.memberRevision.takeIf { chat.isGroup && it > 0L },
+        val owner = ownerUserId()
+        val claim = claimSend(
+            ownerUserId = owner,
+            idempotencyKey = command.idempotencyKey,
+            conversationId = chat.id,
+            body = body,
+            type = type,
         )
+        if (claim is SendIdempotencyClaim.Existing) {
+            return SendMessageResult.Success(claim.record.localMessageId, durableCommitted = true)
+        }
+        val id = (claim as? SendIdempotencyClaim.Owned)?.record?.localMessageId ?: messageId()
+        val outcome = try {
+            stage(
+                capability = ConversationCapability.SEND_TEXT,
+                privacy = ConversationPrivacyContext(isSecret = chat.isSecret),
+                message = Message(
+                    id = id,
+                    chatId = chat.id,
+                    senderId = owner,
+                    content = body,
+                    type = type,
+                    timestamp = now(),
+                    status = MessageStatus.SENDING,
+                    meta = meta,
+                ),
+                payload = DecodedContentPayload(type = type, body = body, metadata = meta),
+                groupRevision = chat.memberRevision.takeIf { chat.isGroup && it > 0L },
+            )
+        } catch (error: Exception) {
+            releaseIfKey(owner, command.idempotencyKey)
+            throw error
+        }
         return when (outcome) {
             is ConversationCommandOutcome.Staged -> {
-                val success = SendMessageResult.Success(outcome.message.id, durableCommitted = true)
-                if (command.idempotencyKey.isNotBlank()) {
-                    idempotencyResults[command.idempotencyKey] = success
-                }
-                success
+                SendMessageResult.Success(outcome.message.id, durableCommitted = true)
             }
-            is ConversationCommandOutcome.Rejected -> when (outcome.reason) {
-                ConversationCommandRejection.EMPTY_TEXT -> SendMessageResult.Failure(SendFailureReason.VALIDATION)
-                ConversationCommandRejection.TERMINAL_MESSAGE -> SendMessageResult.Failure(SendFailureReason.PERMANENT)
-                else -> SendMessageResult.Failure(SendFailureReason.NOT_READY)
+            is ConversationCommandOutcome.Rejected -> {
+                releaseIfKey(owner, command.idempotencyKey)
+                when (outcome.reason) {
+                    ConversationCommandRejection.EMPTY_TEXT -> SendMessageResult.Failure(SendFailureReason.VALIDATION)
+                    ConversationCommandRejection.TERMINAL_MESSAGE -> SendMessageResult.Failure(SendFailureReason.PERMANENT)
+                    else -> SendMessageResult.Failure(SendFailureReason.NOT_READY)
+                }
             }
         }
     }
@@ -99,10 +107,6 @@ class DefaultConversationCommandFacade(
         privacy: ConversationPrivacyContext = ConversationPrivacyContext(isSecret = chat.isSecret),
         idempotencyKey: String = "",
     ): ConversationCommandOutcome {
-        if (idempotencyKey.isNotBlank()) {
-            val staged = stagedIdempotencyMap[idempotencyKey]
-            if (staged != null) return ConversationCommandOutcome.Staged(staged)
-        }
         val normalized = text.trim()
         if (normalized.isBlank()) return ConversationCommandOutcome.Rejected(ConversationCommandRejection.EMPTY_TEXT)
         val type = if (MarkdownDetectionPolicy.looksLikeMarkdown(normalized)) {
@@ -110,30 +114,47 @@ class DefaultConversationCommandFacade(
         } else {
             MessageType.TEXT
         }
-        val outcome = stage(
-            capability = ConversationCapability.SEND_TEXT,
-            privacy = privacy,
-            message = Message(
-                id = messageId(),
-                chatId = chat.id,
-                senderId = ownerUserId,
-                content = normalized,
-                type = type,
-                timestamp = now(),
-                status = MessageStatus.SENDING,
-                meta = metadata.copy(markdown = type == MessageType.MARKDOWN),
-            ),
-            payload = DecodedContentPayload(
-                type = type,
-                body = normalized,
-                metadata = metadata.copy(markdown = type == MessageType.MARKDOWN),
-            ),
-            groupRevision = chat.memberRevision.takeIf { chat.isGroup && it > 0L },
+        val messageMeta = metadata.copy(markdown = type == MessageType.MARKDOWN)
+        val claim = claimSend(
+            ownerUserId = ownerUserId,
+            idempotencyKey = idempotencyKey,
+            conversationId = chat.id,
+            body = normalized,
+            type = type,
         )
-        if (idempotencyKey.isNotBlank() && outcome is ConversationCommandOutcome.Staged) {
-            stagedIdempotencyMap[idempotencyKey] = outcome.message
+        if (claim is SendIdempotencyClaim.Existing) {
+            return ConversationCommandOutcome.Staged(claim.record.toMessage(ownerUserId, messageMeta))
         }
-        return outcome
+        val id = (claim as? SendIdempotencyClaim.Owned)?.record?.localMessageId ?: messageId()
+        return try {
+            stage(
+                capability = ConversationCapability.SEND_TEXT,
+                privacy = privacy,
+                message = Message(
+                    id = id,
+                    chatId = chat.id,
+                    senderId = ownerUserId,
+                    content = normalized,
+                    type = type,
+                    timestamp = now(),
+                    status = MessageStatus.SENDING,
+                    meta = messageMeta,
+                ),
+                payload = DecodedContentPayload(
+                    type = type,
+                    body = normalized,
+                    metadata = messageMeta,
+                ),
+                groupRevision = chat.memberRevision.takeIf { chat.isGroup && it > 0L },
+            ).also { outcome ->
+                if (outcome is ConversationCommandOutcome.Rejected) {
+                    releaseIfKey(ownerUserId, idempotencyKey)
+                }
+            }
+        } catch (error: Exception) {
+            releaseIfKey(ownerUserId, idempotencyKey)
+            throw error
+        }
     }
 
     suspend fun sendInline(
@@ -145,35 +166,138 @@ class DefaultConversationCommandFacade(
         privacy: ConversationPrivacyContext = ConversationPrivacyContext(isSecret = chat.isSecret),
         idempotencyKey: String = "",
     ): ConversationCommandOutcome {
-        if (idempotencyKey.isNotBlank()) {
-            val staged = stagedIdempotencyMap[idempotencyKey]
-            if (staged != null) return ConversationCommandOutcome.Staged(staged)
-        }
-        val outcome = stage(
-            capability = ConversationCapability.SEND_TEXT,
-            privacy = privacy,
-            message = Message(
-                id = messageId(),
-                chatId = chat.id,
-                senderId = ownerUserId,
-                content = content,
-                type = type,
-                timestamp = now(),
-                status = MessageStatus.SENDING,
-                meta = metadata,
-            ),
-            payload = DecodedContentPayload(
-                type = type,
-                body = content,
-                metadata = metadata,
-            ),
-            groupRevision = chat.memberRevision.takeIf { chat.isGroup && it > 0L },
+        val claim = claimSend(
+            ownerUserId = ownerUserId,
+            idempotencyKey = idempotencyKey,
+            conversationId = chat.id,
+            body = content,
+            type = type,
         )
-        if (idempotencyKey.isNotBlank() && outcome is ConversationCommandOutcome.Staged) {
-            stagedIdempotencyMap[idempotencyKey] = outcome.message
+        if (claim is SendIdempotencyClaim.Existing) {
+            return ConversationCommandOutcome.Staged(claim.record.toMessage(ownerUserId, metadata))
         }
-        return outcome
+        val id = (claim as? SendIdempotencyClaim.Owned)?.record?.localMessageId ?: messageId()
+        return try {
+            stage(
+                capability = ConversationCapability.SEND_TEXT,
+                privacy = privacy,
+                message = Message(
+                    id = id,
+                    chatId = chat.id,
+                    senderId = ownerUserId,
+                    content = content,
+                    type = type,
+                    timestamp = now(),
+                    status = MessageStatus.SENDING,
+                    meta = metadata,
+                ),
+                payload = DecodedContentPayload(
+                    type = type,
+                    body = content,
+                    metadata = metadata,
+                ),
+                groupRevision = chat.memberRevision.takeIf { chat.isGroup && it > 0L },
+            ).also { outcome ->
+                if (outcome is ConversationCommandOutcome.Rejected) {
+                    releaseIfKey(ownerUserId, idempotencyKey)
+                }
+            }
+        } catch (error: Exception) {
+            releaseIfKey(ownerUserId, idempotencyKey)
+            throw error
+        }
     }
+
+    /**
+     * 主聊天 `ChatOutgoingFacade` 的统一落库入口：保留乐观消息 id，
+     * 但全部经过同一套隐私准入与持久化幂等台账。
+     */
+    suspend fun stageMessage(
+        message: Message,
+        payload: DecodedContentPayload,
+        groupRevision: Long?,
+        idempotencyKey: String,
+        retry: Boolean = false,
+        privacy: ConversationPrivacyContext? = null,
+    ): ConversationCommandOutcome {
+        val claim = claimSend(
+            ownerUserId = message.senderId,
+            idempotencyKey = idempotencyKey,
+            conversationId = message.chatId,
+            body = payload.body,
+            type = payload.type,
+        )
+        if (claim is SendIdempotencyClaim.Existing) {
+            return ConversationCommandOutcome.Staged(
+                claim.record.toMessage(message.senderId, message.parsedMeta()),
+            )
+        }
+        val stagedMessage = (claim as? SendIdempotencyClaim.Owned)
+            ?.let { message.copy(id = it.record.localMessageId) }
+            ?: message
+        val effectivePrivacy = privacy ?: ConversationPrivacyContext(
+            isSecret = resolveChat?.invoke(stagedMessage.chatId)?.isSecret == true,
+        )
+        return try {
+            stage(
+                capability = if (retry) ConversationCapability.RETRY_MESSAGE else ConversationCapability.SEND_TEXT,
+                privacy = effectivePrivacy,
+                message = stagedMessage,
+                payload = payload,
+                groupRevision = groupRevision,
+                retry = retry,
+            ).also { outcome ->
+                if (outcome is ConversationCommandOutcome.Rejected) {
+                    releaseIfKey(message.senderId, idempotencyKey)
+                }
+            }
+        } catch (error: Exception) {
+            releaseIfKey(message.senderId, idempotencyKey)
+            throw error
+        }
+    }
+
+    private suspend fun claimSend(
+        ownerUserId: String,
+        idempotencyKey: String,
+        conversationId: String,
+        body: String,
+        type: MessageType,
+    ): SendIdempotencyClaim? {
+        if (idempotencyKey.isBlank()) return null
+        val record = SendIdempotencyRecord(
+            ownerUserId = ownerUserId,
+            idempotencyKey = idempotencyKey,
+            localMessageId = messageId(),
+            conversationId = conversationId,
+            body = body,
+            type = type,
+            createdAt = now(),
+        )
+        val claim = idempotencyStore.claim(record)
+        if (claim is SendIdempotencyClaim.Owned) {
+            idempotencyStore.prune(ownerUserId, MAX_IDEMPOTENCY_ROWS)
+        }
+        return claim
+    }
+
+    private suspend fun releaseIfKey(ownerUserId: String, idempotencyKey: String) {
+        if (idempotencyKey.isNotBlank()) {
+            idempotencyStore.release(ownerUserId, idempotencyKey)
+        }
+    }
+
+    private fun SendIdempotencyRecord.toMessage(senderId: String, metadata: MessageMeta): Message =
+        Message(
+            id = localMessageId,
+            chatId = conversationId,
+            senderId = senderId,
+            content = body,
+            type = type,
+            timestamp = createdAt,
+            status = MessageStatus.SENDING,
+            meta = metadata.copy(markdown = type == MessageType.MARKDOWN),
+        )
 
     private fun mapContentPayload(content: ContentPayload): Triple<String, MessageType, MessageMeta> = when (content) {
         is ContentPayload.Text -> {
@@ -367,5 +491,9 @@ class DefaultConversationCommandFacade(
     private fun ConversationPrivacyRejection.toCommandRejection(): ConversationCommandRejection = when (this) {
         ConversationPrivacyRejection.SECRET_CONVERSATION -> ConversationCommandRejection.SECRET_CONVERSATION
         ConversationPrivacyRejection.LOCKED_CONVERSATION -> ConversationCommandRejection.LOCKED_CONVERSATION
+    }
+
+    private companion object {
+        const val MAX_IDEMPOTENCY_ROWS = 512
     }
 }

@@ -993,6 +993,51 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
+    fun migrate48To49AddsSendIdempotency() {
+        helper.createDatabase(SEND_IDEMPOTENCY_TEST_DB, 48).apply { close() }
+
+        val database = helper.runMigrationsAndValidate(
+            SEND_IDEMPOTENCY_TEST_DB,
+            49,
+            true,
+            DatabaseMigrationsV48.MIGRATION_48_49,
+        )
+        try {
+            assertTableColumns(
+                database,
+                "send_idempotency",
+                listOf(
+                    Triple("ownerUserId", "TEXT", true),
+                    Triple("idempotencyKey", "TEXT", true),
+                    Triple("localMessageId", "TEXT", true),
+                    Triple("conversationId", "TEXT", true),
+                    Triple("body", "TEXT", true),
+                    Triple("type", "TEXT", true),
+                    Triple("createdAt", "INTEGER", true),
+                ),
+                primaryKey = listOf("ownerUserId", "idempotencyKey"),
+            )
+            assertTableIndex(
+                database,
+                "index_send_idempotency_ownerUserId_createdAt",
+                "send_idempotency",
+                listOf("ownerUserId", "createdAt"),
+            )
+            database.execSQL(
+                "INSERT INTO send_idempotency " +
+                    "(ownerUserId, idempotencyKey, localMessageId, conversationId, body, type, createdAt) " +
+                    "VALUES ('u1', 'k1', 'm1', 'c1', 'hello', 'TEXT', 10)",
+            )
+            database.query("SELECT localMessageId FROM send_idempotency").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("m1", cursor.getString(0))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun migrate42To46FullChainKeepsAllAiTables() {
         helper.createDatabase(FULL_AI_CHAIN_TEST_DB, 42).apply {
             execSQL(
@@ -1104,6 +1149,7 @@ class AppDatabaseMigrationTest {
         const val AUDIT_SESSION_TEST_DB = "migration-44-45-audit-session"
         const val PENDING_APPROVAL_TEST_DB = "migration-45-46-pending-approval"
         const val PENDING_READ_RECEIPT_TEST_DB = "migration-47-48-pending-read-receipt"
+        const val SEND_IDEMPOTENCY_TEST_DB = "migration-48-49-send-idempotency"
         const val FULL_AI_CHAIN_TEST_DB = "migration-42-46-full-ai-chain"
     }
 }

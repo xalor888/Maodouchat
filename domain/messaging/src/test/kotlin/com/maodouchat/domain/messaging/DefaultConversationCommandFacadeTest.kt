@@ -5,6 +5,9 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.DecodedContentPayload
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -103,6 +106,86 @@ class DefaultConversationCommandFacadeTest {
         assertTrue(second is SendMessageResult.Success)
         assertEquals((first as SendMessageResult.Success).localMessageId, (second as SendMessageResult.Success).localMessageId)
         assertEquals(1, gateway.messages.size)
+    }
+
+    @Test
+    fun `concurrent sends with same idempotency key stage exactly once`() = runTest {
+        val gateway = FakeGateway()
+        var msgSeq = 0
+        val facade = facade(
+            gateway = gateway,
+            resolveChat = { chat() },
+            messageId = { "msg-${++msgSeq}" },
+        )
+        val command = SendMessageCommand(
+            conversationId = "chat-1",
+            content = ContentPayload.Text("Hello world"),
+            idempotencyKey = "concurrent-key",
+        )
+
+        val results = coroutineScope {
+            (1..8).map { async { facade.send(command) } }.awaitAll()
+        }
+
+        assertEquals(1, gateway.messages.size)
+        assertEquals(1, results.map { (it as SendMessageResult.Success).localMessageId }.toSet().size)
+    }
+
+    @Test
+    fun `idempotency key is scoped to owner account`() = runTest {
+        val gateway = FakeGateway()
+        var owner = "owner-1"
+        var msgSeq = 0
+        val facade = facade(
+            gateway = gateway,
+            resolveChat = { chat() },
+            ownerUserId = { owner },
+            messageId = { "msg-${++msgSeq}" },
+        )
+        val command = SendMessageCommand(
+            conversationId = "chat-1",
+            content = ContentPayload.Text("Hello world"),
+            idempotencyKey = "same-key",
+        )
+
+        val first = facade.send(command) as SendMessageResult.Success
+        owner = "owner-2"
+        val second = facade.send(command) as SendMessageResult.Success
+
+        assertNotEquals(first.localMessageId, second.localMessageId)
+        assertEquals(2, gateway.messages.size)
+    }
+
+    @Test
+    fun `in-memory idempotency store keeps a bounded window`() = runTest {
+        val gateway = FakeGateway()
+        var msgSeq = 0
+        val facade = facade(
+            gateway = gateway,
+            resolveChat = { chat() },
+            messageId = { "msg-${++msgSeq}" },
+            idempotencyStore = InMemorySendIdempotencyStore(maxEntriesPerOwner = 2),
+        )
+
+        repeat(3) { index ->
+            facade.send(
+                SendMessageCommand(
+                    conversationId = "chat-1",
+                    content = ContentPayload.Text("hello-$index"),
+                    idempotencyKey = "key-$index",
+                ),
+            )
+        }
+        val replayedOldest = facade.send(
+            SendMessageCommand(
+                conversationId = "chat-1",
+                content = ContentPayload.Text("hello-0"),
+                idempotencyKey = "key-0",
+            ),
+        )
+
+        assertEquals(4, gateway.messages.size)
+        assertTrue(replayedOldest is SendMessageResult.Success)
     }
 
     @Test
@@ -409,6 +492,7 @@ class DefaultConversationCommandFacadeTest {
         ownerUserId: () -> String = { "owner-1" },
         messageId: () -> String = { "new-1" },
         now: () -> Long = { 10L },
+        idempotencyStore: SendIdempotencyStore = InMemorySendIdempotencyStore(),
     ) = DefaultConversationCommandFacade(
         gateway = gateway,
         resolveChat = resolveChat,
@@ -416,6 +500,7 @@ class DefaultConversationCommandFacadeTest {
         ownerUserId = ownerUserId,
         messageId = messageId,
         now = now,
+        idempotencyStore = idempotencyStore,
     )
 
     private fun chat() = Chat(id = "chat-1")

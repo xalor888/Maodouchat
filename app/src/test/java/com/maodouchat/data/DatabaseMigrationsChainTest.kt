@@ -50,7 +50,7 @@ class DatabaseMigrationsChainTest {
     }
 
     private companion object {
-        // 与 AppDatabase.version 同步（当前 48：回执台账 + 审计 + 待审批 + 会话排序/重命名列 + 待发已读回执水印）。
-        const val EXPECTED_LATEST_VERSION = 48
+        // 与 AppDatabase.version 同步（当前 49：回执台账 + 审计 + 待审批 + 会话排序/重命名列 + 待发已读回执水印 + 发送幂等台账）。
+        const val EXPECTED_LATEST_VERSION = 49
     }
 }

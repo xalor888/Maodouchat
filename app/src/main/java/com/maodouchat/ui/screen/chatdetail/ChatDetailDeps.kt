@@ -9,7 +9,6 @@ import com.maodouchat.attachment.AttachmentDownloadCoordinator
 import com.maodouchat.attachment.AttachmentTransferSummaryRepository
 import com.maodouchat.attachment.DefaultAttachmentIntentController
 import com.maodouchat.attachment.DefaultAttachmentPreparationService
-import com.maodouchat.domain.messaging.DefaultConversationCommandFacade
 import com.maodouchat.domain.messaging.AiOperationRecord
 import com.maodouchat.domain.messaging.ChatAiOperationsController
 import com.maodouchat.domain.messaging.ChatNudgeSender
@@ -122,9 +121,10 @@ internal class ChatDetailDeps(
         logWarning = { message, error -> android.util.Log.w("ChatDetailViewModel", message, error) },
     )
     internal val messageGateway by lazy { com.maodouchat.chatdetail.ChatDetailDataAccess.messageGateway(messageStore = messageRepo, outbox = com.maodouchat.chatdetail.ChatDetailAccess.messagingOutbox, indexMessage = messagePreviewController::indexSearchableMessage) }
-    internal val commandFacade by lazy {
-        DefaultConversationCommandFacade(gateway = messageGateway, resolveChat = chatRepo::getChatById, getMessage = messageRepo::getMessageById, ownerUserId = { host.currentUserId })
-    }
+    // App 作用域单例：主聊天、Agent、快捷回复共用同一持久化幂等台账。
+    // 幂等键由 Room 持久化，跨进程与每次访问不再归零。
+    internal val commandFacade
+        get() = com.maodouchat.chatdetail.ChatDetailAccess.conversationCommandFacade()
     internal val attachmentIntentController: AttachmentIntentController by lazy {
         DefaultAttachmentIntentController(context = application, transferRepository = com.maodouchat.chatdetail.ChatDetailDataAccess.attachmentTransferRepository(application), preparationService = DefaultAttachmentPreparationService(application), messageStore = messageRepo,
             commandFacade = commandFacade, ownerUserId = { host.currentUserId }, onProgress = { id, completed, total -> host.updateFileTransferProgress(id, completed, total, 0f, 0.35f) })

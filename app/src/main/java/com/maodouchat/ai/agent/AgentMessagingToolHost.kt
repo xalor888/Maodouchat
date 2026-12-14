@@ -13,7 +13,9 @@ internal object AgentMessagingToolHost {
         AgentToolNamePolicy.GET_CHAT -> AgentMessagingChatReads.getChat(ports, args["chatId"].orEmpty())
         AgentToolNamePolicy.LIST_STARRED_MESSAGES -> AgentMessagingMessageReads.listStarred(ports, args["limit"]?.toIntOrNull() ?: AgentToolLimitPolicy.defaultLimit(AgentToolNamePolicy.LIST_STARRED_MESSAGES))
         AgentToolNamePolicy.LIST_PINNED_MESSAGES -> AgentMessagingMessageReads.listPinned(ports, args["chatId"].orEmpty())
-        AgentToolNamePolicy.SEND_TEXT_MESSAGE -> AgentMessagingSendTools.sendText(ports, userId, args["chatId"].orEmpty(), args["text"].orEmpty())
+        AgentToolNamePolicy.SEND_TEXT_MESSAGE -> AgentMessagingSendTools.sendText(
+            ports, userId, args["chatId"].orEmpty(), args["text"].orEmpty(), args["idempotencyKey"].orEmpty(),
+        )
         AgentToolNamePolicy.UPDATE_CHAT -> AgentMessagingChatTools.updateChat(ports, args)
         AgentToolNamePolicy.SET_DRAFT -> AgentMessagingSendTools.setDraft(ports, userId, args["chatId"].orEmpty(), args["text"].orEmpty())
         AgentToolNamePolicy.STAR_MESSAGE -> AgentMessagingMessageTools.starMessage(ports, args["messageId"].orEmpty(), AgentToolHost.parseBool(args["starred"]))
