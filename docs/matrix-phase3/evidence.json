@@ -1,0 +1,45 @@
+{
+  "branch": "Maodouchat_Matrix",
+  "device": {
+    "avd": "test",
+    "serial": "emulator-5556",
+    "android": 16,
+    "package": "com.maodouchat.matrix"
+  },
+  "homeserver": "http://127.0.0.1:18008",
+  "testAccount": "@p3_1797245859:mdmatrix.local",
+  "rooms": {
+    "alpha": "!sgTXRenoAOWXBWvu:mdmatrix.local",
+    "beta": "!h8RV05km3t39jOPy:mdmatrix.local"
+  },
+  "aliases": {
+    "alpha": "#alpha-p3:mdmatrix.local",
+    "beta": "#beta-p3:mdmatrix.local"
+  },
+  "search": {
+    "roomAliasQuery": "alpha-p3",
+    "messageQuery": "beta",
+    "emptyQuery": "zzzz",
+    "jumpHighlight": "event bubble bordered for 2.5s"
+  },
+  "notification": {
+    "channel": "messages_v4",
+    "source": "p3bob_1797247537",
+    "text": "bob background notification",
+    "title": "Beta Room",
+    "click": "opened Beta Room"
+  },
+  "themeLanguage": {
+    "darkEnglish": "system dark + system English",
+    "lightChineseTeal": "theme_mode=light, accent_color=teal, language_mode=zh"
+  },
+  "ai": {
+    "availability": "MISSING_PROVIDER",
+    "verified": "summary/translate/reply entry points and explicit unavailable dialog",
+    "notVerified": "real model completion (no provider credentials/consent in isolated package)"
+  },
+  "tests": {
+    "featureMatrix": "55 total, 54 passed, 1 skipped, 0 failed",
+    "appMatrixHostSettings": "2 passed"
+  }
+}

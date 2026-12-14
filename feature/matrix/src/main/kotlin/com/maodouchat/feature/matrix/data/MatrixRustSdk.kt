@@ -460,6 +460,8 @@ object MatrixRustSdk {
         MatrixRoomSummary(
             roomId = info.id,
             name = info.displayName?.takeIf { it.isNotBlank() } ?: info.id,
+            canonicalAlias = info.canonicalAlias?.takeIf { it.isNotBlank() },
+            alternativeAliases = info.alternativeAliases.orEmpty().filter { it.isNotBlank() },
             topic = info.topic?.takeIf { it.isNotBlank() },
             avatarUrl = info.avatarUrl?.takeIf { it.isNotBlank() },
             lastMessage = remote?.content?.let(::previewOf),

@@ -2,6 +2,7 @@ package com.maodouchat.feature.matrix
 
 import com.maodouchat.feature.matrix.domain.MatrixIncomingMessage
 import com.maodouchat.feature.matrix.domain.MatrixMessageKind
+import com.maodouchat.feature.matrix.domain.MatrixNotificationLabels
 import com.maodouchat.feature.matrix.domain.MatrixNotificationPolicy
 import com.maodouchat.feature.matrix.domain.MatrixNotificationRoute
 import org.junit.Assert.assertEquals
@@ -85,6 +86,58 @@ class MatrixNotificationPolicyTest {
         assertEquals("[图片]", MatrixNotificationPolicy.previewFor(event(kind = MatrixMessageKind.IMAGE)))
         assertEquals("[文件]", MatrixNotificationPolicy.previewFor(event(kind = MatrixMessageKind.FILE)))
         assertEquals("[加密消息]", MatrixNotificationPolicy.previewFor(event(kind = MatrixMessageKind.ENCRYPTED)))
+    }
+
+    @Test
+    fun `global notification off and dnd block matrix delivery`() {
+        assertTrue(
+            !MatrixNotificationPolicy.shouldDeliver(
+                event = event(),
+                appForeground = false,
+                openRoomId = null,
+                notificationsEnabled = false,
+                inDnd = false,
+            ),
+        )
+        assertTrue(
+            !MatrixNotificationPolicy.shouldDeliver(
+                event = event(),
+                appForeground = false,
+                openRoomId = null,
+                notificationsEnabled = true,
+                inDnd = true,
+            ),
+        )
+        assertTrue(
+            MatrixNotificationPolicy.shouldDeliver(
+                event = event(),
+                appForeground = false,
+                openRoomId = null,
+                notificationsEnabled = true,
+                inDnd = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `preview disabled and localized labels are applied`() {
+        val hidden = MatrixNotificationPolicy.content(
+            event = event(),
+            appForeground = false,
+            openRoomId = null,
+            seenEventIds = emptySet(),
+            previewEnabled = false,
+        )
+        assertEquals("新消息", hidden?.body)
+
+        val english = MatrixNotificationPolicy.content(
+            event = event(kind = MatrixMessageKind.IMAGE),
+            appForeground = false,
+            openRoomId = null,
+            seenEventIds = emptySet(),
+            labels = MatrixNotificationLabels(image = "[Image]", mutedBody = "New message"),
+        )
+        assertEquals("Alice: [Image]", english?.body)
     }
 
     @Test

@@ -20,25 +20,36 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maodouchat.feature.matrix.R
 import com.maodouchat.feature.matrix.domain.MatrixRoomSummary
+import com.maodouchat.feature.matrix.domain.MatrixSearchPolicy
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,6 +72,8 @@ fun MatrixRoomListScreen(
     onVerify: () -> Unit,
     onLogout: () -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filteredRooms = remember(rooms, query) { MatrixSearchPolicy.filterRooms(rooms, query) }
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
@@ -87,7 +100,10 @@ fun MatrixRoomListScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                     IconButton(onClick = onCreateRoom, enabled = !isLoading) {
-                        Icon(Icons.Filled.Add, contentDescription = "新建加密房间")
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.matrix_room_list_new_room),
+                        )
                     }
                 IconButton(onClick = onRefresh, enabled = !isLoading) {
                     if (isLoading) {
@@ -96,11 +112,14 @@ fun MatrixRoomListScreen(
                             modifier = Modifier.size(MatrixDesign.Size.iconMedium),
                         )
                     } else {
-                        Icon(Icons.Filled.Refresh, contentDescription = "刷新")
+                        Icon(
+                            Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.matrix_room_list_refresh),
+                        )
                     }
                 }
                 Text(
-                    text = "验证",
+                    text = stringResource(R.string.matrix_room_list_verify),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -108,7 +127,7 @@ fun MatrixRoomListScreen(
                         .padding(horizontal = MatrixDesign.Spacing.sm),
                 )
                 Text(
-                    text = "退出",
+                    text = stringResource(R.string.matrix_room_list_exit),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -117,18 +136,56 @@ fun MatrixRoomListScreen(
                 )
             }
 
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.matrix_room_search_hint)) },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.matrix_room_search_clear),
+                            )
+                        }
+                    }
+                },
+                shape = MatrixDesign.Shapes.control,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = MatrixDesign.Spacing.screenHorizontal,
+                        vertical = MatrixDesign.Spacing.sm,
+                    ),
+            )
+
             if (rooms.isEmpty() && !isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "还没有加入任何 Matrix 房间",
+                        text = stringResource(R.string.matrix_room_list_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (filteredRooms.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.matrix_room_list_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(items = rooms, key = { it.roomId }) { room ->
-                        MatrixRoomRow(room = room, onClick = { onOpenRoom(room) })
+                    items(items = filteredRooms, key = { it.roomId }) { room ->
+                        MatrixRoomRow(
+                            room = room,
+                            aliasMatched = query.isNotBlank() &&
+                                MatrixSearchPolicy.matchesAlias(room, query),
+                            onClick = { onOpenRoom(room) },
+                        )
                         HorizontalDivider(
                             modifier = Modifier.padding(start = roomDividerStart()),
                             thickness = 0.5.dp,
@@ -142,7 +199,11 @@ fun MatrixRoomListScreen(
 }
 
 @Composable
-private fun MatrixRoomRow(room: MatrixRoomSummary, onClick: () -> Unit) {
+private fun MatrixRoomRow(
+    room: MatrixRoomSummary,
+    aliasMatched: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -179,7 +240,7 @@ private fun MatrixRoomRow(room: MatrixRoomSummary, onClick: () -> Unit) {
                     Spacer(modifier = Modifier.width(MatrixDesign.Spacing.xs))
                     Icon(
                         imageVector = Icons.Filled.Lock,
-                        contentDescription = "加密房间",
+                        contentDescription = stringResource(R.string.matrix_room_list_encrypted),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),
                     )
@@ -196,9 +257,19 @@ private fun MatrixRoomRow(room: MatrixRoomSummary, onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = room.lastMessage ?: room.topic ?: "暂无消息",
+                    text = if (aliasMatched) {
+                        room.canonicalAlias ?: room.alternativeAliases.firstOrNull().orEmpty()
+                    } else {
+                        room.lastMessage
+                            ?: room.topic
+                            ?: stringResource(R.string.matrix_room_list_no_messages)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (aliasMatched) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),

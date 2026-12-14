@@ -1,17 +1,26 @@
 package com.maodouchat.ui.matrix
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
+import com.maodouchat.R
+import com.maodouchat.feature.matrix.R as MatrixR
 import com.maodouchat.feature.matrix.domain.MatrixIncomingMessage
 import com.maodouchat.feature.matrix.domain.MatrixNotificationAccumulator
+import com.maodouchat.feature.matrix.domain.MatrixNotificationLabels
 import com.maodouchat.feature.matrix.domain.MatrixNotificationPolicy
 import com.maodouchat.feature.matrix.domain.MatrixNotificationRoute
 import com.maodouchat.feature.matrix.domain.MatrixRuntimeHooks
+import com.maodouchat.domain.conversation.LocalNotificationSuppressPolicy
+import com.maodouchat.domain.messaging.NotificationSoundPolicy
+import com.maodouchat.notification.NotificationInfrastructure
+import com.maodouchat.notification.NotificationPreferences
+import com.maodouchat.util.RuntimeFlags
+import java.util.Calendar
 
 /**
  * Builds and posts local Matrix notifications. The decision logic lives in the
@@ -35,23 +44,18 @@ object MatrixNotificationCenter {
     }
 
     fun createChannels(context: Context) {
+        NotificationInfrastructure.ensureChannels(context)
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_MESSAGES,
-                "Matrix 消息",
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = "Matrix 房间的新消息"
-            },
-        )
+        // Phase 2 posted Matrix messages on a private channel. Phase 3 follows
+        // the app-wide message channel (sound/vibration/preview settings).
+        manager.deleteNotificationChannel(CHANNEL_MESSAGES)
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_SYNC,
-                "Matrix 后台同步",
+                context.getString(MatrixR.string.matrix_notification_sync_channel),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "保持 Matrix 端到端加密会话在线"
+                description = context.getString(MatrixR.string.matrix_notification_sync_description)
                 setShowBadge(false)
             },
         )
@@ -59,11 +63,37 @@ object MatrixNotificationCenter {
 
     fun post(context: Context, event: MatrixIncomingMessage) {
         if (!seen.remember(event.eventId)) return
+        NotificationInfrastructure.ensureChannels(context)
+        val now = Calendar.getInstance()
+        val inDnd = LocalNotificationSuppressPolicy.shouldSuppress(
+            notificationsEnabled = true,
+            dndStartHour = NotificationPreferences.dndStartHour(context),
+            dndEndHour = NotificationPreferences.dndEndHour(context),
+            hourOfDay = now.get(Calendar.HOUR_OF_DAY),
+            dndRuntimeEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.DND),
+            dndEnabled = NotificationPreferences.dndEnabled(context),
+            startMinute = NotificationPreferences.dndStartMinute(context),
+            endMinute = NotificationPreferences.dndEndMinute(context),
+            currentMinute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE),
+        )
+        if (
+            !MatrixNotificationPolicy.shouldDeliver(
+                event = event,
+                appForeground = MatrixRuntimeHooks.appForeground,
+                openRoomId = MatrixRuntimeHooks.openRoomId,
+                notificationsEnabled = NotificationPreferences.notificationsEnabled(context),
+                inDnd = inDnd,
+            )
+        ) {
+            return
+        }
         val content = MatrixNotificationPolicy.content(
             event = event,
             appForeground = MatrixRuntimeHooks.appForeground,
             openRoomId = MatrixRuntimeHooks.openRoomId,
             seenEventIds = emptySet(),
+            previewEnabled = NotificationPreferences.previewEnabled(context),
+            labels = notificationLabels(context),
         ) ?: return
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return
@@ -80,33 +110,48 @@ object MatrixNotificationCenter {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val merged = accumulator.add(content)
-        val countLine = "${merged.count} 条新消息"
-        val notification = Notification.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(android.R.drawable.stat_notify_chat)
+        val countLine = context.resources.getQuantityString(
+            MatrixR.plurals.matrix_notification_new_messages,
+            merged.count,
+            merged.count,
+        )
+        val notification = NotificationCompat.Builder(
+            context,
+            NotificationInfrastructure.CHANNEL_MESSAGES,
+        )
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(merged.title)
             .setContentText(if (merged.count > 1) "$countLine · ${merged.body}" else merged.body)
             .setNumber(merged.count)
             .setSubText(if (merged.count > 1) countLine else null)
             .setStyle(
-                Notification.InboxStyle()
+                NotificationCompat.BigTextStyle()
                     .setBigContentTitle(merged.title)
-                    .apply { merged.recentBodies.forEach(::addLine) }
-                    .setSummaryText(if (merged.count > 1) countLine else null),
+                    .bigText(merged.recentBodies.joinToString("\n")),
             )
             .setContentIntent(pending)
             .setAutoCancel(true)
-            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setGroup("matrix:${content.roomId}")
+            .setSilent(
+                merged.muted || !NotificationSoundPolicy.traySoundAllowed(
+                    appInForeground = MatrixRuntimeHooks.appForeground,
+                    preferenceSoundEnabled = NotificationPreferences.soundEnabled(context),
+                ),
+            )
             .build()
         manager.notify(content.roomId.hashCode(), notification)
     }
 
-    fun foregroundNotification(context: Context): Notification =
-        Notification.Builder(context, CHANNEL_SYNC)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Matrix 同步中")
-            .setContentText("端到端加密会话在后台保持在线")
+    fun foregroundNotification(context: Context): android.app.Notification =
+        NotificationCompat.Builder(context, CHANNEL_SYNC)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(MatrixR.string.matrix_notification_sync_title))
+            .setContentText(context.getString(MatrixR.string.matrix_notification_sync_text))
             .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(
                 PendingIntent.getActivity(
                     context,
@@ -116,6 +161,15 @@ object MatrixNotificationCenter {
                 ),
             )
             .build()
+
+    private fun notificationLabels(context: Context) = MatrixNotificationLabels(
+        image = context.getString(MatrixR.string.matrix_notification_preview_image),
+        file = context.getString(MatrixR.string.matrix_notification_preview_file),
+        encrypted = context.getString(MatrixR.string.matrix_notification_preview_encrypted),
+        notice = context.getString(MatrixR.string.matrix_notification_preview_notice),
+        message = context.getString(MatrixR.string.matrix_notification_preview_message),
+        mutedBody = context.getString(MatrixR.string.matrix_notification_muted_body),
+    )
 
     fun clearRoom(context: Context, roomId: String) {
         accumulator.remove(roomId)

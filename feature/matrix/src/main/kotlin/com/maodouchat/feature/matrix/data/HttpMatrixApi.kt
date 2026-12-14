@@ -159,6 +159,8 @@ class HttpMatrixApi(
             val room = joined.optJSONObject(roomId) ?: return@mapNotNull null
             val stateEvents = room.optJSONObject("state")?.optJSONArray("events")
             var name: String? = null
+            var canonicalAlias: String? = null
+            val alternativeAliases = mutableListOf<String>()
             var topic: String? = null
             var avatarUrl: String? = null
             var isEncrypted = false
@@ -177,6 +179,16 @@ class HttpMatrixApi(
             for (event in allEvents) {
                 when (event.optString("type")) {
                     "m.room.name" -> name = event.optJSONObject("content")?.optString("name")
+                    "m.room.canonical_alias" -> {
+                        val content = event.optJSONObject("content")
+                        canonicalAlias = content?.optString("alias")?.takeIf(String::isNotBlank)
+                        val aliases = content?.optJSONArray("alt_aliases")
+                        for (aliasIndex in 0 until (aliases?.length() ?: 0)) {
+                            aliases?.optString(aliasIndex)
+                                ?.takeIf(String::isNotBlank)
+                                ?.let(alternativeAliases::add)
+                        }
+                    }
                     "m.room.topic" -> topic = event.optJSONObject("content")?.optString("topic")
                     "m.room.avatar" -> avatarUrl = event.optJSONObject("content")?.optString("url")
                     "m.room.encryption" -> isEncrypted = true
@@ -198,6 +210,8 @@ class HttpMatrixApi(
             MatrixRoomSummary(
                 roomId = roomId,
                 name = name?.takeIf(String::isNotBlank) ?: roomId,
+                canonicalAlias = canonicalAlias,
+                alternativeAliases = alternativeAliases.distinct(),
                 topic = topic?.takeIf(String::isNotBlank),
                 avatarUrl = avatarUrl?.takeIf(String::isNotBlank),
                 lastMessage = lastBody,

@@ -19,11 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.maodouchat.feature.matrix.domain.MatrixRuntimeHooks
+import com.maodouchat.feature.matrix.domain.MatrixAiServiceHolder
 import com.maodouchat.feature.matrix.domain.MatrixSessionStore
 import com.maodouchat.feature.matrix.domain.MatrixNotificationRoute
 import com.maodouchat.feature.matrix.ui.MatrixEntryScreen
 import com.maodouchat.ui.theme.MaodouchatTheme
-import com.maodouchat.util.AppLocaleManager
 
 /**
  * Isolated host for the Matrix slice.
@@ -41,7 +41,7 @@ class MatrixActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+        super.attachBaseContext(MatrixHostSettings.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,6 +49,10 @@ class MatrixActivity : ComponentActivity() {
         enableEdgeToEdge()
         MatrixRuntimeHooks.startSyncService = { MatrixSyncService.start(it) }
         MatrixRuntimeHooks.stopSyncService = { MatrixSyncService.stop(it) }
+        MatrixAiServiceHolder.service = AppMatrixAiService(applicationContext)
+        // Matrix follows the same persisted theme mode/accent and language mode
+        // as the main app; this activity supplies no colours or locale of its own.
+        MatrixHostSettings.ensureThemeLoaded(this)
         MatrixNotificationCenter.createChannels(this)
         handleIntent(intent)
         requestNotificationPermissionIfNeeded()

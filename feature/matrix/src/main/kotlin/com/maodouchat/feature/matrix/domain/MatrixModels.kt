@@ -17,6 +17,8 @@ data class MatrixSession(
 data class MatrixRoomSummary(
     val roomId: String,
     val name: String,
+    val canonicalAlias: String? = null,
+    val alternativeAliases: List<String> = emptyList(),
     val topic: String? = null,
     val avatarUrl: String? = null,
     val lastMessage: String? = null,

@@ -22,6 +22,15 @@ data class MatrixNotificationContent(
     val muted: Boolean,
 )
 
+data class MatrixNotificationLabels(
+    val image: String = "[图片]",
+    val file: String = "[文件]",
+    val encrypted: String = "[加密消息]",
+    val notice: String = "[通知]",
+    val message: String = "[消息]",
+    val mutedBody: String = "新消息",
+)
+
 /**
  * Decides whether one newly synced event should surface as a local
  * notification. Kept free of Android types so the muted-room rule, the
@@ -29,11 +38,29 @@ data class MatrixNotificationContent(
  */
 object MatrixNotificationPolicy {
 
+    /**
+     * Global settings gate shared by the Matrix host. Per-room mute does not
+     * drop the tray entry (phase-2 behaviour), but global off and DND do.
+     */
+    fun shouldDeliver(
+        event: MatrixIncomingMessage,
+        appForeground: Boolean,
+        openRoomId: String?,
+        notificationsEnabled: Boolean,
+        inDnd: Boolean,
+    ): Boolean {
+        if (!notificationsEnabled || inDnd) return false
+        if (event.isOwn) return false
+        return !(appForeground && openRoomId == event.roomId)
+    }
+
     fun content(
         event: MatrixIncomingMessage,
         appForeground: Boolean,
         openRoomId: String?,
         seenEventIds: Set<String>,
+        previewEnabled: Boolean = true,
+        labels: MatrixNotificationLabels = MatrixNotificationLabels(),
     ): MatrixNotificationContent? {
         if (event.isOwn) return null
         if (event.eventId in seenEventIds) return null
@@ -42,10 +69,10 @@ object MatrixNotificationPolicy {
         val sender = event.senderName
             ?.takeIf { it.isNotBlank() }
             ?: event.senderId.substringBefore(':').removePrefix("@")
-        val body = if (event.isMuted) {
-            MUTED_BODY
-        } else {
-            "$sender: ${previewFor(event)}"
+        val body = when {
+            event.isMuted -> labels.mutedBody
+            !previewEnabled -> labels.mutedBody
+            else -> "$sender: ${previewFor(event, labels)}"
         }
         return MatrixNotificationContent(
             title = event.roomName.ifBlank { event.roomId },
@@ -56,14 +83,17 @@ object MatrixNotificationPolicy {
         )
     }
 
-    fun previewFor(event: MatrixIncomingMessage): String = when (event.kind) {
-        MatrixMessageKind.IMAGE -> "[图片]"
-        MatrixMessageKind.FILE -> "[文件]"
-        MatrixMessageKind.ENCRYPTED -> "[加密消息]"
-        MatrixMessageKind.NOTICE -> event.body.ifBlank { "[通知]" }
+    fun previewFor(
+        event: MatrixIncomingMessage,
+        labels: MatrixNotificationLabels = MatrixNotificationLabels(),
+    ): String = when (event.kind) {
+        MatrixMessageKind.IMAGE -> labels.image
+        MatrixMessageKind.FILE -> labels.file
+        MatrixMessageKind.ENCRYPTED -> labels.encrypted
+        MatrixMessageKind.NOTICE -> event.body.ifBlank { labels.notice }
         MatrixMessageKind.TEXT,
         MatrixMessageKind.OTHER,
-        -> event.body.ifBlank { "[消息]" }
+        -> event.body.ifBlank { labels.message }
     }
 
     const val MUTED_BODY = "新消息"
