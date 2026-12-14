@@ -1,5 +1,8 @@
 package com.maodouchat.ui.screen.ai
 
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,14 +22,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentMessageEditor
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.core.model.BallState
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.domain.messaging.AgentToolCardPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -46,11 +56,19 @@ internal fun AgentToolCallRow(message: AgentChatMessage) {
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AgentToolCallCard(
     message: AgentChatMessage,
     argumentsJson: String = ""
 ) {
+    val context = LocalContext.current
+    val canDelete = MaodouAgentService.ballState.value != BallState.RUNNING &&
+        MaodouAgentService.ballState.value != BallState.PENDING_APPROVAL
+    var confirming by remember { mutableStateOf(false) }
+    val deleteLabel = stringResource(R.string.ai_message_delete)
+    val deletedToast = stringResource(R.string.ai_message_deleted)
+    val busyToast = stringResource(R.string.ai_message_delete_busy)
     val status = AgentToolCardPolicy.statusOf(message)
     val labelRes = AgentToolLabelRes.of(message.toolName)
     val toolLabel = if (labelRes != 0) {
@@ -75,6 +93,17 @@ internal fun AgentToolCallCard(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
+                .then(
+                    if (canDelete) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClickLabel = deleteLabel,
+                            onLongClick = { confirming = true },
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -139,6 +168,16 @@ internal fun AgentToolCallCard(
                 }
             }
         }
+    }
+    if (confirming) {
+        AgentMessageDeleteDialog(
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                val deleted = MaodouAgentMessageEditor.deleteMessage(context, message)
+                Toast.makeText(context, if (deleted) deletedToast else busyToast, Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 }
 

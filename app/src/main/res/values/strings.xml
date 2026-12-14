@@ -1919,6 +1919,11 @@
     <string name="ai_status_thinking">正在思考…</string>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
+    <string name="ai_message_delete">删除消息</string>
+    <string name="ai_message_delete_confirm_title">删除这条消息？</string>
+    <string name="ai_message_delete_confirm_body">只会从本机历史移除；同一轮的工具回执会一起清理，后续提问不受影响。</string>
+    <string name="ai_message_deleted">已删除消息</string>
+    <string name="ai_message_delete_busy">正在生成，暂不能删除消息</string>
     <string name="ai_session_list_open">历史会话</string>
     <string name="ai_session_list_title">会话列表</string>
     <string name="ai_session_search_hint">搜索标题或消息内容</string>
