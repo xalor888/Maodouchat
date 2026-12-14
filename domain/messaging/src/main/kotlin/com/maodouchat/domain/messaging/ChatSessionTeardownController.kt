@@ -32,6 +32,7 @@ class ChatSessionTeardownController(
     private val sessionToken: () -> String?,
     private val sessionUserId: () -> String?,
     private val enqueueReadReceipt: suspend (String, String, Long?) -> Unit,
+    private val clearPendingReadReceipt: suspend (String, String, String) -> Unit,
     private val logWarning: (String, Throwable?) -> Unit,
 ) {
     fun onCleared() {
@@ -105,6 +106,11 @@ class ChatSessionTeardownController(
                                 currentChatId,
                                 finalReadWatermark,
                                 readGroupRevision,
+                            )
+                            clearPendingReadReceipt(
+                                readOwnerUserId,
+                                currentChatId,
+                                finalReadWatermark,
                             )
                         }
                     }

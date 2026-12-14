@@ -949,6 +949,50 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
+    fun migrate47To48AddsPendingReadReceipts() {
+        helper.createDatabase(PENDING_READ_RECEIPT_TEST_DB, 47).apply { close() }
+
+        val database = helper.runMigrationsAndValidate(
+            PENDING_READ_RECEIPT_TEST_DB,
+            48,
+            true,
+            DatabaseMigrationsV47.MIGRATION_47_48,
+        )
+        try {
+            assertTableColumns(
+                database,
+                "pending_read_receipts",
+                listOf(
+                    Triple("ownerUserId", "TEXT", true),
+                    Triple("chatId", "TEXT", true),
+                    Triple("watermarkMessageId", "TEXT", true),
+                    Triple("watermarkTimestamp", "INTEGER", true),
+                    Triple("groupRevision", "INTEGER", false),
+                    Triple("updatedAt", "INTEGER", true),
+                ),
+                primaryKey = listOf("ownerUserId", "chatId"),
+            )
+            assertTableIndex(
+                database,
+                "index_pending_read_receipts_ownerUserId",
+                "pending_read_receipts",
+                listOf("ownerUserId"),
+            )
+            database.execSQL(
+                "INSERT INTO pending_read_receipts " +
+                    "(ownerUserId, chatId, watermarkMessageId, watermarkTimestamp, groupRevision, updatedAt) " +
+                    "VALUES ('u1', 'c1', 'm1', 1000, NULL, 10)",
+            )
+            database.query("SELECT watermarkMessageId FROM pending_read_receipts").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("m1", cursor.getString(0))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun migrate42To46FullChainKeepsAllAiTables() {
         helper.createDatabase(FULL_AI_CHAIN_TEST_DB, 42).apply {
             execSQL(
@@ -1059,6 +1103,7 @@ class AppDatabaseMigrationTest {
         const val AUDIT_TEST_DB = "migration-43-44-agent-tool-audit"
         const val AUDIT_SESSION_TEST_DB = "migration-44-45-audit-session"
         const val PENDING_APPROVAL_TEST_DB = "migration-45-46-pending-approval"
+        const val PENDING_READ_RECEIPT_TEST_DB = "migration-47-48-pending-read-receipt"
         const val FULL_AI_CHAIN_TEST_DB = "migration-42-46-full-ai-chain"
     }
 }
