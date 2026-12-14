@@ -9,10 +9,12 @@
 ## 1. 搜索
 
 - 房间搜索：`MatrixSearchPolicy.filterRooms` 匹配显示名、canonical alias、
-  alternative aliases，大小写不敏感。SDK 房间映射读取
+  alternative aliases 和房间 topic，大小写不敏感。SDK 房间映射读取
   `RoomInfo.canonicalAlias` / `alternativeAliases`；HTTP 降级路径解析
   `m.room.canonical_alias`。
 - 消息搜索：只搜当前房间已加载的本地明文时间线，返回 event id、索引和片段。
+  `hasSearchableText` 会跳过未解密成功的加密占位消息（正文是本地占位文案，
+  不是对话内容），同一 event id 只产出一条结果，避免时间线重复项造成重复行。
 - 跳转：点击结果关闭搜索、滚到对应消息并高亮 2.5 秒。
 - 状态：`Idle / Searching / Results / Empty / Failed` 五态；失败显示错误和
   重试，`CancellationException` 原样重抛，不吞取消。
@@ -25,13 +27,18 @@
   鉴权/模型配置，没有新增 HTTP 客户端。
 - `AppMatrixAiService` 是 app 侧的薄适配层，feature 只依赖 `MatrixAiService`
   端口；可用状态区分 `MISSING_PROVIDER` / `CONSENT_REQUIRED` / `READY`。
+- 上下文口径与主应用 `buildSummaryAiContextMessages` 对齐：只把 TEXT/NOTICE
+  的真实文本交给模型，图片/文件消息体只是文件名或 `[图片]` 占位，不再当对话内容。
 - 房间页：`AI 总结`；消息长按：翻译为中文 / English、AI 回复建议。
 - 回复建议点击后填入输入框；空结果、未配置模型、未授权、请求失败都有明确
   错误对话框，不静默失败。
 - 证据：`07-ai-provider-missing.png`、`08-ai-translate-provider-missing.png`。
-- 限制：隔离包内没有主账号 AI provider/consent，本轮未做真实模型调用；
-  真机验证的是“未配置时明确报错”和完整操作入口。模型调用本身由现有
-  `LocalAiGateway` 单元链路覆盖。
+- 接线自证：`AppMatrixAiServiceTest` 打桩 `LocalAiGateway` / `AiPrivacyPreferences`，
+  验证三种可用状态、`MatrixMessage → AiContextMessage` 映射（发送者回退到
+  senderId localpart）、翻译目标语言与回复建议条数都确实交给既有网关。
+- 限制：隔离包内没有主账号 AI provider/consent，本轮仍未做真实模型调用；
+  真机验证的是“未配置时明确报错”和完整操作入口，模型调用本身仍是
+  `环境阻塞`（需要一套可用 provider 凭据）。
 
 ## 3. 主题与语言
 
@@ -52,10 +59,16 @@
   `NotificationPreferences.notificationsEnabled / previewEnabled / soundEnabled /
   dndEnabled / dndStartMinute / dndEndMinute`，并用
   `LocalNotificationSuppressPolicy` 判断勿扰；前台打开同房间仍不通知。
+- 与主应用对齐的另外三项：App 锁开启时正文同样脱敏
+  （`NotificationInfrastructure.shouldHideSensitiveDetails`）；声音叠加服务端
+  `RuntimeFlags.NOTIFICATION_SOUND`（`effectiveSoundEnabled`）；投递前权限被撤销
+  时不抛 `SecurityException` 崩进程。
 - 点击通知携带 room id，`MatrixActivity` 直接打开对应房间。
 - 证据：`05-notification-messages-v4.png`、`06-notification-open-room.png`；
   `dumpsys notification` 显示 `channel=messages_v4`、`android.title=Beta Room`、
   `android.text=p3bob_1797247537: bob background notification`。
+  `MatrixNotificationCenterTest`（Robolectric）直接检查投出去的通知：渠道 id、
+  正文、App 锁下的脱敏正文、服务端关声音后的静音、全局关闭时零投递。
 
 ## 5. 验证
 
@@ -65,17 +78,18 @@ JVM：
 ./gradlew :feature:matrix:testDebugUnitTest --max-workers=2 --offline
 ```
 
-结果：55 个测试，54 通过，1 跳过（`MatrixLiveHomeserverTest` 需要显式环境变量），
+结果：59 个测试，58 通过，1 跳过（`MatrixLiveHomeserverTest` 需要显式环境变量），
 0 失败。
 
-App 宿主设置测试：
+App 宿主测试（Matrix 适配层 + 设置 + 通知）：
 
 ```bash
 JAVA_HOME=<JBR-21> ./gradlew :app:testDebugUnitTest \
-  --tests "com.maodouchat.matrix.MatrixHostSettingsTest" --max-workers=2 --offline
+  --tests "com.maodouchat.matrix.*" --max-workers=2 --offline
 ```
 
-结果：2 / 2 通过。默认 JDK 27 下 Robolectric 4.11.1 的 ASM 不支持
+结果：11 / 11 通过（`AppMatrixAiServiceTest` 5、`MatrixNotificationCenterTest` 4、
+`MatrixHostSettingsTest` 2）。默认 JDK 27 下 Robolectric 4.11.1 的 ASM 不支持
 class-file 71，仓库现有 Robolectric 测试也会同样失败；本结果使用 JDK 21。
 
 构建：

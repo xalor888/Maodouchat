@@ -18,16 +18,24 @@
   },
   "search": {
     "roomAliasQuery": "alpha-p3",
+    "roomTopicQuery": "topic text",
     "messageQuery": "beta",
     "emptyQuery": "zzzz",
-    "jumpHighlight": "event bubble bordered for 2.5s"
+    "jumpHighlight": "event bubble bordered for 2.5s",
+    "placeholderExcluded": "undecryptable encrypted messages are not search hits",
+    "duplicateEventDeduped": "one hit per event id",
+    "verifiedBy": "MatrixSearchPolicyTest (JVM)"
   },
   "notification": {
     "channel": "messages_v4",
     "source": "p3bob_1797247537",
     "text": "bob background notification",
     "title": "Beta Room",
-    "click": "opened Beta Room"
+    "click": "opened Beta Room",
+    "appLockPreviewHidden": "body falls back to the muted label",
+    "serverSoundFlagSilenced": "RuntimeFlags.NOTIFICATION_SOUND=false makes the tray entry silent",
+    "globalSwitchDropsDelivery": "zero notifications posted",
+    "verifiedBy": "MatrixNotificationCenterTest (Robolectric, inspects the posted notification)"
   },
   "themeLanguage": {
     "darkEnglish": "system dark + system English",
@@ -36,10 +44,16 @@
   "ai": {
     "availability": "MISSING_PROVIDER",
     "verified": "summary/translate/reply entry points and explicit unavailable dialog",
-    "notVerified": "real model completion (no provider credentials/consent in isolated package)"
+    "wiring": "AppMatrixAiService delegates summarize/translate/suggestReplies to LocalAiGateway; availability MISSING_PROVIDER/CONSENT_REQUIRED/READY covered by AppMatrixAiServiceTest",
+    "contextParity": "only TEXT/NOTICE bodies reach the model; media placeholders excluded",
+    "notVerified": "real model completion (no provider credentials/consent in isolated package)",
+    "notVerifiedKind": "环境阻塞"
   },
   "tests": {
-    "featureMatrix": "55 total, 54 passed, 1 skipped, 0 failed",
-    "appMatrixHostSettings": "2 passed"
+    "featureMatrix": "59 total, 58 passed, 1 skipped (opt-in live homeserver), 0 failed",
+    "appMatrix": "11 passed (AppMatrixAiServiceTest 5, MatrixNotificationCenterTest 4, MatrixHostSettingsTest 2)",
+    "appGates": "ClientArchitectureTest 27 + LintBaselineRatchetTest 2 passed",
+    "command": "JAVA_HOME=<JBR-21> ./gradlew :feature:matrix:testDebugUnitTest :app:testDebugUnitTest --max-workers=2 --offline",
+    "jdk": "JBR 21 (default JDK 27 breaks Robolectric 4.11.1 ASM)"
   }
 }
