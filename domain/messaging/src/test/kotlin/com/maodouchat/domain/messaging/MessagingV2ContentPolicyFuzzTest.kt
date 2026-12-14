@@ -98,7 +98,8 @@ private fun acceptsServiceContentOracle(content: MessagingV2Content): Boolean {
     if (event == null) {
         return content.type != "EVENT" &&
             content.type != "SENDER_KEY_REQUEST" &&
-            content.type != "SK_DIST"
+            content.type != "SK_DIST" &&
+            oracleKnownMessageType(content.type)
     }
     if (content.type != "EVENT" || isBlankOracle(event.targetMessageId)) return false
     return when (event.action) {

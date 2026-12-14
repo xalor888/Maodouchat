@@ -56,10 +56,13 @@ class DuplicateEnvelopeRecoveryTest {
     }
 
     @Test
-    fun `a journaled payload failing the content policy is discarded`() = runTest {
+    fun `a journaled payload failing the content policy records the reason instead of dropping silently`() = runTest {
         var checks = 0
         val recovery = decideDuplicateRecovery("RECEIPT", dataPayload) { checks++; true }
-        assertEquals(DuplicateEnvelopeRecovery.DiscardJournal, recovery)
+        assertEquals(
+            DuplicateEnvelopeRecovery.Unsupported("content_type_mismatch:RECEIPT:TEXT"),
+            recovery,
+        )
         assertEquals(0, checks, "journal 可用时不该再查投影")
     }
 
@@ -88,10 +91,46 @@ class DuplicateEnvelopeRecoveryTest {
         val unknownPayload =
             """{"version":1,"type":"EVENT","event":{"action":"FROBNICATE","targetMessageId":"m1"}}"""
         assertEquals(
-            DuplicateEnvelopeRecovery.DiscardJournal,
+            DuplicateEnvelopeRecovery.Unsupported("unsupported_event_action:FROBNICATE"),
             decideDuplicateRecovery("RECEIPT", unknownPayload) {
                 error("journal 可用时不该再查投影")
             },
+        )
+    }
+
+    @Test
+    fun `a journaled payload with unknown fields recovers`() = runTest {
+        val recovery = decideDuplicateRecovery(
+            "DATA",
+            """{"version":1,"type":"TEXT","body":"hello","futureField":123}""",
+        ) { error("journal 可用时不该再查投影") }
+        assertEquals(
+            DuplicateEnvelopeRecovery.Recover(
+                MessagingV2Content(version = 1, type = "TEXT", body = "hello"),
+            ),
+            recovery,
+        )
+    }
+
+    @Test
+    fun `a journaled newer data payload recovers degraded content`() = runTest {
+        val recovery = decideDuplicateRecovery(
+            "DATA",
+            """{"version":3,"type":"TEXT","body":"hello"}""",
+        ) { error("journal 可用时不该再查投影") }
+        val recovered = assertTrue(recovery is DuplicateEnvelopeRecovery.Recover)
+        assertEquals("hello", (recovery as DuplicateEnvelopeRecovery.Recover).content.body)
+    }
+
+    @Test
+    fun `a journaled newer event payload records the unsupported version`() = runTest {
+        val recovery = decideDuplicateRecovery(
+            "EVENT",
+            """{"version":3,"type":"EVENT","event":{"action":"DELETE","targetMessageId":"m1"}}""",
+        ) { error("journal 可用时不该再查投影") }
+        assertEquals(
+            DuplicateEnvelopeRecovery.Unsupported("unsupported_version:3"),
+            recovery,
         )
     }
 }

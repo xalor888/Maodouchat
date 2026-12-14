@@ -1,9 +1,6 @@
 package com.maodouchat.domain.messaging
 
 import com.maodouchat.domain.messaging.MessagingV2Content
-import kotlinx.serialization.json.Json
-
-private val duplicateEnvelopeJson = Json { ignoreUnknownKeys = false }
 
 /** Outcome of recovering a duplicate (replayed) envelope from the plaintext journal. */
 sealed interface DuplicateEnvelopeRecovery {
@@ -16,8 +13,11 @@ sealed interface DuplicateEnvelopeRecovery {
     /** The journal holds committable content: commit it, then clear the journal. */
     data class Recover(val content: MessagingV2Content) : DuplicateEnvelopeRecovery
 
-    /** The journal holds nothing committable: clear it so it cannot replay forever. */
+    /** The journal does not decode: clear it so it cannot replay forever. */
     data object DiscardJournal : DuplicateEnvelopeRecovery
+
+    /** The journal decodes but policy rejects it; clear it and record [reason]. */
+    data class Unsupported(val reason: String) : DuplicateEnvelopeRecovery
 }
 
 /**
@@ -25,8 +25,10 @@ sealed interface DuplicateEnvelopeRecovery {
  * journal. The projection check runs only when there is no usable journal,
  * so callers can pass a lazy lookup. The caller owns the side effects: commit
  * for [DuplicateEnvelopeRecovery.Recover], journal clearing for
- * [DuplicateEnvelopeRecovery.Recover] and [DuplicateEnvelopeRecovery.DiscardJournal],
- * and failing for [DuplicateEnvelopeRecovery.Uncommitted].
+ * [DuplicateEnvelopeRecovery.Recover], [DuplicateEnvelopeRecovery.DiscardJournal] and
+ * [DuplicateEnvelopeRecovery.Unsupported], recording the reason for
+ * [DuplicateEnvelopeRecovery.Unsupported], and failing for
+ * [DuplicateEnvelopeRecovery.Uncommitted].
  */
 suspend fun decideDuplicateRecovery(
     kind: String,
@@ -39,12 +41,11 @@ suspend fun decideDuplicateRecovery(
         } else {
             DuplicateEnvelopeRecovery.Uncommitted
         }
-    val content = runCatching {
-        duplicateEnvelopeJson.decodeFromString<MessagingV2Content>(journaled)
-    }.getOrNull()
-    return if (content != null && MessagingV2ContentPolicy.accepts(kind, content)) {
-        DuplicateEnvelopeRecovery.Recover(content)
-    } else {
-        DuplicateEnvelopeRecovery.DiscardJournal
+    val content = decodeMessagingV2ContentFailSafe(journaled)
+    if (content == null) return DuplicateEnvelopeRecovery.DiscardJournal
+    return when (val decision = MessagingV2ContentPolicy.decide(kind, content)) {
+        is MessagingV2ContentDecision.Accept -> DuplicateEnvelopeRecovery.Recover(decision.content)
+        is MessagingV2ContentDecision.Degrade -> DuplicateEnvelopeRecovery.Recover(decision.content)
+        is MessagingV2ContentDecision.Reject -> DuplicateEnvelopeRecovery.Unsupported(decision.reason)
     }
 }

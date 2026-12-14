@@ -246,19 +246,6 @@ internal fun asStringMap181(v: JVal181): Map<String, String>? {
 
 internal fun decodeMessageMetaOracle181(v: JVal181): MessageMeta? {
     if (v !is JObj181) return null
-    val known = setOf(
-        "mentions", "replyToId", "forwardedFrom", "voiceTranscript",
-        "voiceDurationMs", "translations", "preferredTranslationLanguage",
-        "aiImageAnalyses", "preferredImageAnalysisMode", "aiFileAnalyses",
-        "preferredFileAnalysisMode", "aiFileLastQuestion", "aiAssisted",
-        "markdown", "aiAssistantMode", "fileName", "fileMimeType",
-        "fileSizeBytes", "attachmentId", "attachmentKeyBase64",
-        "attachmentIvBase64", "attachmentCipherSha256",
-        "attachmentPlainSha256", "attachmentCipherSize", "viewOnce",
-        "viewOnceOpened", "silent", "spoilerMedia", "spoilerRevealed",
-        "inlineKeyboard", "forceReply",
-    )
-    for (key in v.entries.keys) if (key !in known) return null
     val e = v.entries
     val keyboard = e["inlineKeyboard"]?.let { kb ->
         if (kb !is JArr181) return null
@@ -266,9 +253,6 @@ internal fun decodeMessageMetaOracle181(v: JVal181): MessageMeta? {
             if (row !is JArr181) return null
             row.items.map { btn ->
                 if (btn !is JObj181) return null
-                for (bk in btn.entries.keys) {
-                    if (bk != "text" && bk != "callbackData") return null
-                }
                 val text = btn.entries["text"]?.let { asString181(it) ?: return null } ?: ""
                 val cb = btn.entries["callbackData"]?.let { asString181(it) ?: return null } ?: ""
                 com.maodouchat.core.model.InlineKeyboardButton(text, cb)
@@ -312,11 +296,6 @@ internal fun decodeMessageMetaOracle181(v: JVal181): MessageMeta? {
 
 internal fun decodeEventOracle181(v: JVal181): MessagingV2Event? {
     if (v !is JObj181) return null
-    val known = setOf(
-        "action", "targetMessageId", "content", "editedAt",
-        "reactionEmoji", "reactions", "status", "throughMessageId",
-    )
-    for (key in v.entries.keys) if (key !in known) return null
     val e = v.entries
     val action = e["action"]?.let { asString181(it) } ?: return null
     val target = e["targetMessageId"]?.let { asString181(it) } ?: return null
@@ -324,9 +303,6 @@ internal fun decodeEventOracle181(v: JVal181): MessagingV2Event? {
         if (r !is JArr181) return null
         r.items.map { item ->
             if (item !is JObj181) return null
-            for (rk in item.entries.keys) {
-                if (rk != "userId" && rk != "emoji" && rk != "reactedAt") return null
-            }
             val userId = item.entries["userId"]?.let { asString181(it) } ?: return null
             val emoji = item.entries["emoji"]?.let { asString181(it) } ?: return null
             // reactedAt defaults to now at decode time; the projection
@@ -354,12 +330,6 @@ internal fun decodeContentOracle181(text: String): MessagingV2Content? {
         return null
     }
     if (root !is JObj181) return null
-    val known = setOf(
-        "version", "type", "body", "replyToMessageId", "attachmentIds",
-        "mentionedUserIds", "expiresInSeconds", "attributes", "metadata",
-        "event",
-    )
-    for (key in root.entries.keys) if (key !in known) return null
     val e = root.entries
     val type = e["type"]?.let { asString181(it) } ?: return null
     return MessagingV2Content(
@@ -633,11 +603,10 @@ internal fun decideOracle181(kind: String, journaledPlaintext: String?, isProjec
     val journaled = journaledPlaintext?.takeIf { !isBlankDup181(it) }
         ?: return (if (isProjected) "ACK" else "UNCOMMITTED") + ":1"
     val content = decodeContentOracle181(journaled)
-    return if (content != null && acceptsOracle181(kind, content)) {
-        "RECOVER:" + contentProjection181(content) + ":0"
-    } else {
-        "DISCARD:0"
-    }
+    if (content == null) return "DISCARD:0"
+    val committed = oracleCommittableContent(kind, content)
+        ?: return "UNSUPPORTED:0"
+    return "RECOVER:" + contentProjection181(committed) + ":0"
 }
 
 // resolveSenderKeyMissingEpoch restated: non-Sender-Key ciphertext
@@ -668,6 +637,7 @@ internal fun decideProduction181(kind: String, journaledPlaintext: String?, isPr
             is DuplicateEnvelopeRecovery.Uncommitted -> "UNCOMMITTED"
             is DuplicateEnvelopeRecovery.Recover -> "RECOVER:" + contentProjection181(r.content)
             is DuplicateEnvelopeRecovery.DiscardJournal -> "DISCARD"
+            is DuplicateEnvelopeRecovery.Unsupported -> "UNSUPPORTED"
         }
         "$outcome:$checks"
     }

@@ -93,6 +93,18 @@ class MessagingV2Runtime(
                         failedMessageId = envelope.messageId,
                     )
                 },
+                onContentRejected = { envelope, reason ->
+                    Log.w(
+                        TAG,
+                        "v2 content rejected kind=${envelope.kind} messageId=${envelope.messageId} reason=$reason",
+                    )
+                },
+                onContentDegraded = { envelope, reason ->
+                    Log.i(
+                        TAG,
+                        "v2 content degraded kind=${envelope.kind} messageId=${envelope.messageId} reason=$reason",
+                    )
+                },
             ),
         )
     }
