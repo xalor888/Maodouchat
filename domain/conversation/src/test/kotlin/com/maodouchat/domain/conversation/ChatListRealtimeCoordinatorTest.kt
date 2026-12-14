@@ -65,6 +65,7 @@ class ChatListRealtimeCoordinatorTest {
         var sessionCurrent: Boolean = true
         var sessionMayContinue: Boolean = true
         var now: Long = 1_000_000L
+        var failNextChatsUpdate: Boolean = false
     }
 
     private fun CoroutineScope.buildController(
@@ -75,7 +76,13 @@ class ChatListRealtimeCoordinatorTest {
     ) = ChatListRealtimeCoordinator(
         scope = this,
         getChats = { state.chats },
-        updateChats = { transform -> state.chats = transform(state.chats) },
+        updateChats = { transform ->
+            if (state.failNextChatsUpdate) {
+                state.failNextChatsUpdate = false
+                throw IllegalStateException("injected chats update failure")
+            }
+            state.chats = transform(state.chats)
+        },
         setRealtimeBanner = { state.banner = it },
         realtimeEventDispatcher = eventDispatcher,
         addNotification = { item, userId -> state.notifications += item to userId },
@@ -357,5 +364,30 @@ class ChatListRealtimeCoordinatorTest {
         advanceUntilIdle()
         assertFalse(state.chats.single().participants.single().isOnline)
         assertTrue(state.visibilityCalls.isEmpty())
+    }
+
+    @Test
+    fun `event failure is logged and later events are still processed`() = runTest(dispatcher) {
+        val state = State().apply {
+            chats = listOf(chat("c1", participants = listOf(User(id = "u1", name = "U1", isOnline = false))))
+            failNextChatsUpdate = true
+        }
+        val eventDispatcher = DefaultRealtimeEventDispatcher()
+        backgroundScope.buildController(state, eventDispatcher = eventDispatcher).start()
+        advanceUntilIdle()
+
+        eventDispatcher.dispatch(RealtimeDomainEvent.Presence(userId = "u1", isOnline = true))
+        advanceUntilIdle()
+        assertEquals(1, state.warnings.size, "失败事件必须被记录")
+
+        eventDispatcher.dispatch(
+            RealtimeDomainEvent.GroupRevision(chatId = "g1", memberRevision = 3L, reason = "join"),
+        )
+        advanceUntilIdle()
+        assertEquals(
+            listOf(Trigger.GROUP_REVISION),
+            state.loadRequests,
+            "一次事件异常后收集器必须继续处理后续事件",
+        )
     }
 }
