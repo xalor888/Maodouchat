@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.maodouchat.R
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -132,6 +136,7 @@ fun ScanScreen(
         mutableStateOf(context.checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED)
     }
     val cameraPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { cameraGranted = it }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TopAppBar(
@@ -154,7 +159,28 @@ fun ScanScreen(
                     }
                 }
                 val scanConsumed = remember { mutableStateOf(false) }
-                DisposableEffect(barcodeView) {
+                // 任一结果弹窗可见（加载中/资料/无效码/安全码）都不恢复扫描
+                val dialogVisible =
+                    state.scannedTarget != null || state.invalidQr || state.loading || state.safetyScanResult != null
+                val dialogVisibleState = rememberUpdatedState(dialogVisible)
+
+                // 唯一相机开关：生命周期事件和弹窗关闭后的重新武装都只经这里判定 pause/resume，
+                // 避免两处 Effect 各自调 resume() 抢状态。
+                val syncCamera: (Lifecycle.Event) -> Unit = remember(barcodeView) {
+                    { event ->
+                        when {
+                            ScanCameraPolicy.shouldPause(event) -> barcodeView.pause()
+                            ScanCameraPolicy.shouldResume(
+                                event = event,
+                                cameraGranted = cameraGranted,
+                                scanConsumed = scanConsumed.value,
+                                dialogVisible = dialogVisibleState.value,
+                            ) -> barcodeView.resume()
+                        }
+                    }
+                }
+
+                DisposableEffect(barcodeView, lifecycleOwner) {
                     barcodeView.decodeContinuous { result ->
                         if (!scanConsumed.value && !result.text.isNullOrBlank()) {
                             scanConsumed.value = true
@@ -162,14 +188,20 @@ fun ScanScreen(
                             state.handleScanResult(result.text)
                         }
                     }
-                    barcodeView.resume()
-                    onDispose { barcodeView.pause() }
+                    val observer = LifecycleEventObserver { _, event -> syncCamera(event) }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                        barcodeView.pause()
+                    }
                 }
-                // 结果弹窗关闭后恢复扫描
-                LaunchedEffect(state.scannedTarget, state.invalidQr, state.loading) {
-                    if (state.scannedTarget == null && !state.invalidQr && !state.loading) {
+                // 结果弹窗关闭后重新武装扫描；恢复仍交给 syncCamera（退到后台时不恢复，等下一次 ON_START/ON_RESUME）
+                LaunchedEffect(dialogVisible) {
+                    if (!dialogVisible) {
                         scanConsumed.value = false
-                        barcodeView.resume()
+                        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                            syncCamera(Lifecycle.Event.ON_START)
+                        }
                     }
                 }
                 androidx.compose.ui.viewinterop.AndroidView(
@@ -245,4 +277,26 @@ fun ScanScreen(
 @Composable
 private fun PreviewScanScreen() {
     MaodouchatTheme { ScanScreen() }
+}
+
+/**
+ * 扫码页相机生命周期纯策略：给定生命周期事件与门控状态，决定 pause()/resume()。
+ * 独立成纯函数以便 JVM 单测覆盖完整真值表（Composable 内只做接线）。
+ */
+internal object ScanCameraPolicy {
+    /** 退到后台（ON_PAUSE / ON_STOP）必须释放相机与解码线程。 */
+    fun shouldPause(event: Lifecycle.Event): Boolean =
+        event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP
+
+    /** 回到前台（ON_START / ON_RESUME）时，仅在已授权、未消费结果且无弹窗遮挡时才恢复。 */
+    fun shouldResume(
+        event: Lifecycle.Event,
+        cameraGranted: Boolean,
+        scanConsumed: Boolean,
+        dialogVisible: Boolean,
+    ): Boolean =
+        (event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_RESUME) &&
+            cameraGranted &&
+            !scanConsumed &&
+            !dialogVisible
 }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.maodouchat.domain.groups.Feedback
+import kotlin.math.roundToInt
 
 /**
  * 扫一扫页的可变状态与结果处理：从 ScanScreen 拆出的非 UI 簇。
@@ -211,16 +212,18 @@ internal class ScanScreenUiState(
 
     /**
      * 从相册图片解码 QR（zxing core，本地无需网络）。
-     * 大图先降采样到 1600px 内避免 OOM；解码失败/无码返回 null。
+     * 大图先按原始宽高等比缩放到最长边 ≤1600（避免拉伸变形与 OOM）；解码失败/无码返回 null。
      */
     fun decodeQrFromImage(context: Context, uri: Uri): String? = runCatching {
         val bitmap: Bitmap = if (android.os.Build.VERSION.SDK_INT >= 28) {
             android.graphics.ImageDecoder.decodeBitmap(
                 android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
             ) { decoder, info, _ ->
-                val maxSide = 1600
-                if (info.size.width > maxSide || info.size.height > maxSide) {
-                    decoder.setTargetSize(maxSide, maxSide)
+                val target = ScanImageScalePolicy.scaleToMaxSide(info.size.width, info.size.height)
+                if (target != null &&
+                    (target.width != info.size.width || target.height != info.size.height)
+                ) {
+                    decoder.setTargetSize(target.width, target.height)
                 }
                 decoder.setMutableRequired(true)
             }
@@ -229,26 +232,63 @@ internal class ScanScreenUiState(
             val boundsStream = context.contentResolver.openInputStream(uri) ?: return@runCatching null
             boundsStream.use { android.graphics.BitmapFactory.decodeStream(it, null, options) }
             if (options.outWidth <= 0 || options.outHeight <= 0) return@runCatching null
-            val maxSide = 1600
-            var sample = 1
-            while (options.outWidth / sample > maxSide || options.outHeight / sample > maxSide) sample *= 2
+            val sample = ScanImageScalePolicy.sampleSizeFor(options.outWidth, options.outHeight)
             val realOptions = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
             val decodeStream = context.contentResolver.openInputStream(uri) ?: return@runCatching null
             decodeStream.use { android.graphics.BitmapFactory.decodeStream(it, null, realOptions) }
                 ?: return@runCatching null
         }
-        val w = bitmap.width
-        val h = bitmap.height
-        val pixels = IntArray(w * h)
-        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-        val source = com.google.zxing.RGBLuminanceSource(w, h, pixels)
-        val reader = com.google.zxing.MultiFormatReader().apply {
-            setHints(mapOf(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to listOf(com.google.zxing.BarcodeFormat.QR_CODE)))
+        try {
+            val w = bitmap.width
+            val h = bitmap.height
+            if (w <= 0 || h <= 0) return@runCatching null
+            val pixels = IntArray(w * h)
+            bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+            val source = com.google.zxing.RGBLuminanceSource(w, h, pixels)
+            val reader = com.google.zxing.MultiFormatReader().apply {
+                setHints(mapOf(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to listOf(com.google.zxing.BarcodeFormat.QR_CODE)))
+            }
+            // 先 Hybrid 二值化解码，失败后换 GlobalHistogram 再试一次（截图/暗色背景兼容）
+            runCatching { reader.decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source))) }
+                .recoverCatching { reader.decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.GlobalHistogramBinarizer(source))) }
+                .getOrThrow()
+                .text
+        } finally {
+            // getPixels 已复制像素，解码结束（含提前 return/异常）后回收原生位图
+            bitmap.recycle()
         }
-        // 先 Hybrid 二值化解码，失败后换 GlobalHistogram 再试一次（截图/暗色背景兼容）
-        runCatching { reader.decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source))) }
-            .recoverCatching { reader.decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.GlobalHistogramBinarizer(source))) }
-            .getOrThrow()
-            .text
     }.getOrNull()
+}
+
+/**
+ * 相册二维码图片的等比缩放纯策略（JVM 可测）。
+ * 最长边 ≤ [MAX_SIDE]；非正尺寸/上限一律拒绝并交给调用方保持原样，避免除零与死循环。
+ */
+internal object ScanImageScalePolicy {
+    const val MAX_SIDE = 1600
+
+    data class Size(val width: Int, val height: Int)
+
+    /** 等比缩放到最长边 ≤ [maxSide]；尺寸或上限非正时返回 null。 */
+    fun scaleToMaxSide(width: Int, height: Int, maxSide: Int = MAX_SIDE): Size? {
+        if (width <= 0 || height <= 0 || maxSide <= 0) return null
+        val longest = maxOf(width, height)
+        if (longest <= maxSide) return Size(width, height)
+        val scale = maxSide.toDouble() / longest.toDouble()
+        val scaledWidth = (width * scale).roundToInt().coerceIn(1, maxSide)
+        val scaledHeight = (height * scale).roundToInt().coerceIn(1, maxSide)
+        return Size(scaledWidth, scaledHeight)
+    }
+
+    /**
+     * BitmapFactory 路径的 inSampleSize：按最长边倍增 2 的幂，直到降采样后最长边 ≤ [maxSide]。
+     * 尺寸或上限非正时返回 1，避免除零与死循环。
+     */
+    fun sampleSizeFor(width: Int, height: Int, maxSide: Int = MAX_SIDE): Int {
+        if (width <= 0 || height <= 0 || maxSide <= 0) return 1
+        val longest = maxOf(width, height)
+        var sample = 1
+        while (longest / sample > maxSide) sample *= 2
+        return sample
+    }
 }
