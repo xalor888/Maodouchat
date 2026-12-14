@@ -90,7 +90,10 @@ class AiTasksViewModel(
         }
         val caps = try { com.maodouchat.security.SecretChatCapabilities.forChat(chatId) }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { com.maodouchat.domain.messaging.ConversationPrivacyCapabilities(isSecretChat = true, isLocked = false) }
+            catch (_: Exception) {
+                // PIN 状态不可读时按密聊 + 锁定降级：宁可隐藏任务，也不得把锁定会话当未锁放行。
+                com.maodouchat.domain.messaging.ConversationPrivacyCapabilities(isSecretChat = true, isLocked = true)
+            }
         val locked = caps.isLocked
         val secret = caps.isSecretChat
         if (secret) {

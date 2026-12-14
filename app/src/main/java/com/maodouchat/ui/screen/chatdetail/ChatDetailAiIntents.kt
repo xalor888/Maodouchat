@@ -26,15 +26,22 @@ import com.maodouchat.core.model.AiSummaryScope
 import com.maodouchat.domain.messaging.VoiceTranscriptPolicy
 import com.maodouchat.domain.messaging.PendingAiAction
 import com.maodouchat.core.model.DEFAULT_TRANSLATION_LANGUAGE
+import kotlinx.coroutines.CancellationException
 
 
 internal fun ChatDetailViewModel.isAiAllowed(): Boolean {
-    val targetChatId = activeChatId
+    val targetChatId = activeChatId.ifBlank { chatId }
     val caps = if (targetChatId.isNotBlank()) {
-        com.maodouchat.security.SecretChatCapabilities.forChat(targetChatId)
+        try {
+            com.maodouchat.security.SecretChatCapabilities.forChat(targetChatId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ConversationPrivacyCapabilities(isSecretChat = true, isLocked = true)
+        }
     } else {
         val isSecret = _uiState.value.isSecretChat == true || _uiState.value.chat?.isSecret == true
-        ConversationPrivacyCapabilities(isSecretChat = isSecret, isLocked = false)
+        ConversationPrivacyCapabilities(isSecretChat = isSecret, isLocked = true)
     }
     return ConversationPrivacyPolicy.allows(caps, PrivacyAction.AI)
 }
