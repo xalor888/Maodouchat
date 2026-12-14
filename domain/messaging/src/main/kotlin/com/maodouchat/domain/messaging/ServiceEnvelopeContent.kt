@@ -1,9 +1,6 @@
 package com.maodouchat.domain.messaging
 
 import com.maodouchat.domain.messaging.MessagingV2Content
-import kotlinx.serialization.json.Json
-
-private val serviceEnvelopeJson = Json { ignoreUnknownKeys = false }
 
 /**
  * A SERVICE-kind envelope is plaintext from the service sender, so it never
@@ -18,9 +15,27 @@ fun serviceEnvelopeContent(
     kind: String,
     ciphertext: String,
 ): MessagingV2Content? {
-    if (!MessagingV2ServiceEnvelopePolicy.accepts(senderUserId, senderDeviceId, ciphertextType)) return null
-    val content = runCatching {
-        serviceEnvelopeJson.decodeFromString<MessagingV2Content>(ciphertext)
-    }.getOrNull() ?: return null
-    return content.takeIf { MessagingV2ContentPolicy.accepts(kind, it) }
+    return decideServiceEnvelopeContent(
+        senderUserId = senderUserId,
+        senderDeviceId = senderDeviceId,
+        ciphertextType = ciphertextType,
+        kind = kind,
+        ciphertext = ciphertext,
+    ).committableContent()
+}
+
+/** Fail-safe inbound decision for a plaintext SERVICE envelope. */
+fun decideServiceEnvelopeContent(
+    senderUserId: String,
+    senderDeviceId: Int,
+    ciphertextType: String,
+    kind: String,
+    ciphertext: String,
+): MessagingV2ContentDecision {
+    if (!MessagingV2ServiceEnvelopePolicy.accepts(senderUserId, senderDeviceId, ciphertextType)) {
+        return MessagingV2ContentDecision.Reject("service_sender_rejected")
+    }
+    val content = decodeMessagingV2ContentFailSafe(ciphertext)
+        ?: return MessagingV2ContentDecision.Reject("undecodable_content")
+    return MessagingV2ContentPolicy.decide(kind, content)
 }

@@ -3,6 +3,7 @@ package com.maodouchat.messaging.v2
 import com.maodouchat.core.crypto.DecryptResult
 import com.maodouchat.core.crypto.SenderKeyDistOutcome
 import com.maodouchat.domain.messaging.MessagingV2Content
+import com.maodouchat.domain.messaging.MessagingV2ContentPolicy
 import com.maodouchat.crypto.SignalProtocol
 import com.maodouchat.data.local.dao.MessagingV2Dao
 import com.maodouchat.data.local.entity.MessagingV2InboxEntity
@@ -64,12 +65,16 @@ class SignalMessagingV2EnvelopeProcessorTest {
         dao: MessagingV2Dao? = null,
         revision: Long? = null,
         onSenderKeyMissing: suspend (MessagingV2InboxEntity, Long) -> Unit = { _, _ -> },
+        onContentRejected: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
+        onContentDegraded: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
     ) = SignalMessagingV2EnvelopeProcessor(
         signalProtocol = protocol,
         domainSink = sink,
         groupRevisionProvider = { revision },
         onSenderKeyMissing = onSenderKeyMissing,
         inboxDao = dao,
+        onContentRejected = onContentRejected,
+        onContentDegraded = onContentDegraded,
     )
 
     @Test
@@ -318,5 +323,100 @@ class SignalMessagingV2EnvelopeProcessorTest {
 
         assertTrue(commits.isEmpty(), "解不出内容的 service 信封必须静默丢弃")
         verify(exactly = 0) { protocol.decryptDeviceCiphertext(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a service payload with unknown fields is committed instead of being dropped`() = runTest {
+        val rejected = mutableListOf<String>()
+        val degraded = mutableListOf<String>()
+        val payload = """{"version":1,"type":"TEXT","body":"hello","futureField":123}"""
+
+        processor(
+            onContentRejected = { _, reason -> rejected += reason },
+            onContentDegraded = { _, reason -> degraded += reason },
+        ).process(
+            envelope(
+                kind = "SERVICE",
+                ciphertextType = "SERVICE_PLAINTEXT",
+                ciphertext = payload,
+                senderUserId = "bot_helper",
+                senderDeviceId = 0,
+            ),
+        )
+
+        assertEquals(1, commits.size, "未知字段只应被忽略，不应导致整条消息丢弃")
+        assertEquals("hello", commits.single().body)
+        assertTrue(rejected.isEmpty(), "未知字段不是策略拒绝：$rejected")
+        assertTrue(degraded.isEmpty(), "未知字段不需要降级：$degraded")
+    }
+
+    @Test
+    fun `a newer service payload is committed degraded and the reason is recorded`() = runTest {
+        val degraded = mutableListOf<String>()
+        val payload = """{"version":2,"type":"TEXT","body":"hello","futureField":123}"""
+
+        processor(onContentDegraded = { _, reason -> degraded += reason }).process(
+            envelope(
+                kind = "SERVICE",
+                ciphertextType = "SERVICE_PLAINTEXT",
+                ciphertext = payload,
+                senderUserId = "bot_helper",
+                senderDeviceId = 0,
+            ),
+        )
+
+        assertEquals(1, commits.size, "未来版本的可读 service 消息必须降级提交，不能静默丢弃")
+        assertEquals("hello", commits.single().body)
+        assertEquals(listOf("unsupported_version:2"), degraded)
+    }
+
+    @Test
+    fun `a newer event payload is recorded as unsupported and never committed`() = runTest {
+        every { protocol.decryptDeviceCiphertext(any(), any(), any(), any()) } returns
+            DecryptResult.Success(
+                """{"version":3,"type":"EVENT","event":{"action":"DELETE","targetMessageId":"m1"}}""",
+            )
+        val rejected = mutableListOf<String>()
+
+        processor(onContentRejected = { _, reason -> rejected += reason })
+            .process(envelope(kind = "EVENT"))
+
+        assertTrue(commits.isEmpty(), "未知高版本的变更语义不可信，不能提交")
+        assertEquals(listOf("unsupported_version:3"), rejected, "拒绝原因必须被显式记录")
+    }
+
+    @Test
+    fun `a duplicate journal with a newer data payload recovers degraded content`() = runTest {
+        every { protocol.decryptDeviceCiphertext(any(), any(), any(), any()) } returns DecryptResult.Duplicate
+        val dao = mockk<MessagingV2Dao>()
+        coEvery { dao.plaintextJournal("e1") } returns
+            """{"version":3,"type":"TEXT","body":"hello","futureField":123}"""
+        coEvery { dao.writePlaintextJournal(any(), any(), any()) } returns 1
+
+        processor(dao).process(envelope())
+
+        assertEquals(1, commits.size, "重放恢复也必须走前向兼容策略，而不是把 journal 丢掉")
+        assertEquals("hello", commits.single().body)
+        assertEquals(
+            "unsupported_version:3",
+            commits.single().attributes[MessagingV2ContentPolicy.ATTRIBUTE_DEGRADED_CONTENT],
+            "降级内容必须带可检查的标记",
+        )
+    }
+
+    @Test
+    fun `a duplicate journal with a newer event payload records the rejection and clears the journal`() = runTest {
+        every { protocol.decryptDeviceCiphertext(any(), any(), any(), any()) } returns DecryptResult.Duplicate
+        val dao = mockk<MessagingV2Dao>()
+        coEvery { dao.plaintextJournal("e1") } returns
+            """{"version":3,"type":"EVENT","event":{"action":"DELETE","targetMessageId":"m1"}}"""
+        coEvery { dao.writePlaintextJournal(any(), any(), any()) } returns 1
+        val rejected = mutableListOf<String>()
+
+        processor(dao, onContentRejected = { _, reason -> rejected += reason }).process(envelope(kind = "EVENT"))
+
+        assertTrue(commits.isEmpty())
+        assertEquals(listOf("unsupported_version:3"), rejected)
+        coVerify(exactly = 1) { dao.writePlaintextJournal("e1", "", any()) }
     }
 }

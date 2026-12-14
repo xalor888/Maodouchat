@@ -2,6 +2,7 @@ package com.maodouchat.messaging.v2
 
 import com.maodouchat.core.crypto.DecryptResult
 import com.maodouchat.domain.messaging.MessagingV2Content
+import com.maodouchat.domain.messaging.MessagingV2ContentDecision
 import com.maodouchat.domain.messaging.MessagingV2ConversationSnapshot
 import com.maodouchat.domain.messaging.MessagingV2ConversationSnapshotProvider
 import com.maodouchat.domain.messaging.MessagingV2DeviceTarget
@@ -18,11 +19,12 @@ import com.maodouchat.domain.messaging.OutboxWireFormat
 import com.maodouchat.domain.messaging.PreparedMessageV2
 import com.maodouchat.domain.messaging.SENDER_KEY_INSTALL_FAILURE_MESSAGE
 import com.maodouchat.domain.messaging.decideDecryptPath
+import com.maodouchat.domain.messaging.decideDecryptedEnvelopeContent
 import com.maodouchat.domain.messaging.decideDuplicateRecovery
 import com.maodouchat.domain.messaging.decideEnvelopePrepareRoute
 import com.maodouchat.domain.messaging.decideGroupControlPayload
+import com.maodouchat.domain.messaging.decideServiceEnvelopeContent
 import com.maodouchat.domain.messaging.decryptFailureMessage
-import com.maodouchat.domain.messaging.decryptedEnvelopeContent
 import com.maodouchat.domain.messaging.deviceEnvelopes
 import com.maodouchat.domain.messaging.envelopeTargetsCovered
 import com.maodouchat.domain.messaging.isSenderKeyInstallFailure
@@ -30,7 +32,6 @@ import com.maodouchat.domain.messaging.outboxAttachmentIds
 import com.maodouchat.domain.messaging.requiredRecipientIds
 import com.maodouchat.domain.messaging.resolveSenderKeyMissingEpoch
 import com.maodouchat.domain.messaging.senderKeyEnvelopes
-import com.maodouchat.domain.messaging.serviceEnvelopeContent
 import com.maodouchat.domain.messaging.targetUserIds
 import com.maodouchat.network.ApiService
 import kotlinx.serialization.json.Json
@@ -163,16 +164,25 @@ class SignalMessagingV2EnvelopeProcessor(
     private val groupRevisionProvider: suspend (String) -> Long?,
     private val onSenderKeyMissing: suspend (MessagingV2InboxEntity, Long) -> Unit = { _, _ -> },
     private val inboxDao: com.maodouchat.data.local.dao.MessagingV2Dao? = null,
+    private val onContentRejected: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
+    private val onContentDegraded: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
 ) : MessagingV2EnvelopeProcessor {
     override suspend fun process(envelope: MessagingV2InboxEntity) {
         if (envelope.kind == EnvelopeKind.SERVICE) {
-            serviceEnvelopeContent(
+            when (val decision = decideServiceEnvelopeContent(
                 senderUserId = envelope.senderUserId,
                 senderDeviceId = envelope.senderDeviceId,
                 ciphertextType = envelope.ciphertextType,
                 kind = envelope.kind,
                 ciphertext = envelope.ciphertext,
-            )?.let { domainSink.commit(envelope, it) }
+            )) {
+                is MessagingV2ContentDecision.Accept -> domainSink.commit(envelope, decision.content)
+                is MessagingV2ContentDecision.Degrade -> {
+                    onContentDegraded(envelope, decision.reason)
+                    domainSink.commit(envelope, decision.content)
+                }
+                is MessagingV2ContentDecision.Reject -> onContentRejected(envelope, decision.reason)
+            }
             return
         }
         val decrypted = when (decideDecryptPath(envelope.ciphertextType)) {
@@ -216,8 +226,13 @@ class SignalMessagingV2EnvelopeProcessor(
                     // The sender controls `kind`; binding it after authenticated decryption
                     // prevents DATA disguised as RECEIPT and ACKs poison payloads so they cannot
                     // permanently block the ordered inbox.
-                    decryptedEnvelopeContent(envelope.kind, decrypted.plaintext)?.let {
-                        domainSink.commit(envelope, it)
+                    when (val decision = decideDecryptedEnvelopeContent(envelope.kind, decrypted.plaintext)) {
+                        is MessagingV2ContentDecision.Accept -> domainSink.commit(envelope, decision.content)
+                        is MessagingV2ContentDecision.Degrade -> {
+                            onContentDegraded(envelope, decision.reason)
+                            domainSink.commit(envelope, decision.content)
+                        }
+                        is MessagingV2ContentDecision.Reject -> onContentRejected(envelope, decision.reason)
                     }
                 }
             }
@@ -243,6 +258,10 @@ class SignalMessagingV2EnvelopeProcessor(
                     // acknowledged with the journal cleared so they cannot replay forever.
                     DuplicateEnvelopeRecovery.DiscardJournal ->
                         inboxDao?.writePlaintextJournal(envelope.envelopeId, "", System.currentTimeMillis())
+                    is DuplicateEnvelopeRecovery.Unsupported -> {
+                        onContentRejected(envelope, recovery.reason)
+                        inboxDao?.writePlaintextJournal(envelope.envelopeId, "", System.currentTimeMillis())
+                    }
                 }
             }
             DecryptResult.NoSession -> {

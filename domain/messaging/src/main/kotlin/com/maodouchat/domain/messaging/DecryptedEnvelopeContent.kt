@@ -1,9 +1,6 @@
 package com.maodouchat.domain.messaging
 
 import com.maodouchat.domain.messaging.MessagingV2Content
-import kotlinx.serialization.json.Json
-
-private val decryptedEnvelopeJson = Json { ignoreUnknownKeys = false }
 
 /**
  * Decides whether freshly decrypted plaintext carries committable content.
@@ -12,8 +9,15 @@ private val decryptedEnvelopeJson = Json { ignoreUnknownKeys = false }
  * kind must never smuggle a mismatched payload into the timeline.
  */
 fun decryptedEnvelopeContent(kind: String, plaintext: String): MessagingV2Content? {
-    val content = runCatching {
-        decryptedEnvelopeJson.decodeFromString<MessagingV2Content>(plaintext)
-    }.getOrNull() ?: return null
-    return content.takeIf { MessagingV2ContentPolicy.accepts(kind, it) }
+    return decideDecryptedEnvelopeContent(kind, plaintext).committableContent()
+}
+
+/** Fail-safe inbound decision for freshly decrypted plaintext. */
+fun decideDecryptedEnvelopeContent(
+    kind: String,
+    plaintext: String,
+): MessagingV2ContentDecision {
+    val content = decodeMessagingV2ContentFailSafe(plaintext)
+        ?: return MessagingV2ContentDecision.Reject("undecodable_content")
+    return MessagingV2ContentPolicy.decide(kind, content)
 }

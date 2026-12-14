@@ -3,7 +3,6 @@ package com.maodouchat.domain.messaging
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageReaction
 import com.maodouchat.core.model.MessagingV2Event
-import com.maodouchat.core.model.MessagingV2EventAction
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -245,19 +244,6 @@ internal fun asStringMap180(v: JVal180): Map<String, String>? {
 
 internal fun decodeMessageMetaOracle180(v: JVal180): MessageMeta? {
     if (v !is JObj180) return null
-    val known = setOf(
-        "mentions", "replyToId", "forwardedFrom", "voiceTranscript",
-        "voiceDurationMs", "translations", "preferredTranslationLanguage",
-        "aiImageAnalyses", "preferredImageAnalysisMode", "aiFileAnalyses",
-        "preferredFileAnalysisMode", "aiFileLastQuestion", "aiAssisted",
-        "markdown", "aiAssistantMode", "fileName", "fileMimeType",
-        "fileSizeBytes", "attachmentId", "attachmentKeyBase64",
-        "attachmentIvBase64", "attachmentCipherSha256",
-        "attachmentPlainSha256", "attachmentCipherSize", "viewOnce",
-        "viewOnceOpened", "silent", "spoilerMedia", "spoilerRevealed",
-        "inlineKeyboard", "forceReply",
-    )
-    for (key in v.entries.keys) if (key !in known) return null
     val e = v.entries
     val keyboard = e["inlineKeyboard"]?.let { kb ->
         if (kb !is JArr180) return null
@@ -265,9 +251,6 @@ internal fun decodeMessageMetaOracle180(v: JVal180): MessageMeta? {
             if (row !is JArr180) return null
             row.items.map { btn ->
                 if (btn !is JObj180) return null
-                for (bk in btn.entries.keys) {
-                    if (bk != "text" && bk != "callbackData") return null
-                }
                 val text = btn.entries["text"]?.let { asString180(it) ?: return null } ?: ""
                 val cb = btn.entries["callbackData"]?.let { asString180(it) ?: return null } ?: ""
                 com.maodouchat.core.model.InlineKeyboardButton(text, cb)
@@ -311,11 +294,6 @@ internal fun decodeMessageMetaOracle180(v: JVal180): MessageMeta? {
 
 internal fun decodeEventOracle180(v: JVal180): MessagingV2Event? {
     if (v !is JObj180) return null
-    val known = setOf(
-        "action", "targetMessageId", "content", "editedAt",
-        "reactionEmoji", "reactions", "status", "throughMessageId",
-    )
-    for (key in v.entries.keys) if (key !in known) return null
     val e = v.entries
     val action = e["action"]?.let { asString180(it) } ?: return null
     val target = e["targetMessageId"]?.let { asString180(it) } ?: return null
@@ -323,9 +301,6 @@ internal fun decodeEventOracle180(v: JVal180): MessagingV2Event? {
         if (r !is JArr180) return null
         r.items.map { item ->
             if (item !is JObj180) return null
-            for (rk in item.entries.keys) {
-                if (rk != "userId" && rk != "emoji" && rk != "reactedAt") return null
-            }
             val userId = item.entries["userId"]?.let { asString180(it) } ?: return null
             val emoji = item.entries["emoji"]?.let { asString180(it) } ?: return null
             // reactedAt defaults to now at decode time; the projection
@@ -346,19 +321,67 @@ internal fun decodeEventOracle180(v: JVal180): MessagingV2Event? {
     )
 }
 
-internal fun decodeContentOracle180(text: String): MessagingV2Content? {
+private val CONTENT_KEYS_180 = setOf(
+    "version", "type", "body", "replyToMessageId", "attachmentIds",
+    "mentionedUserIds", "expiresInSeconds", "attributes", "metadata", "event",
+)
+private val META_KEYS_180 = setOf(
+    "mentions", "replyToId", "forwardedFrom", "voiceTranscript",
+    "voiceDurationMs", "translations", "preferredTranslationLanguage",
+    "aiImageAnalyses", "preferredImageAnalysisMode", "aiFileAnalyses",
+    "preferredFileAnalysisMode", "aiFileLastQuestion", "aiAssisted",
+    "markdown", "aiAssistantMode", "fileName", "fileMimeType",
+    "fileSizeBytes", "attachmentId", "attachmentKeyBase64",
+    "attachmentIvBase64", "attachmentCipherSha256",
+    "attachmentPlainSha256", "attachmentCipherSize", "viewOnce",
+    "viewOnceOpened", "silent", "spoilerMedia", "spoilerRevealed",
+    "inlineKeyboard", "forceReply",
+)
+private val EVENT_KEYS_180 = setOf(
+    "action", "targetMessageId", "content", "editedAt",
+    "reactionEmoji", "reactions", "status", "throughMessageId",
+)
+
+private fun hasUnknownKeys180(root: JObj180): Boolean {
+    if (root.entries.keys.any { it !in CONTENT_KEYS_180 }) return true
+    val metadata = root.entries["metadata"]
+    if (metadata is JObj180) {
+        if (metadata.entries.keys.any { it !in META_KEYS_180 }) return true
+        val keyboard = metadata.entries["inlineKeyboard"]
+        if (keyboard is JArr180) {
+            for (row in keyboard.items) {
+                if (row !is JArr180) continue
+                for (btn in row.items) {
+                    if (btn is JObj180 && btn.entries.keys.any { it != "text" && it != "callbackData" }) {
+                        return true
+                    }
+                }
+            }
+        }
+    }
+    val event = root.entries["event"]
+    if (event is JObj180) {
+        if (event.entries.keys.any { it !in EVENT_KEYS_180 }) return true
+        val reactions = event.entries["reactions"]
+        if (reactions is JArr180) {
+            for (item in reactions.items) {
+                if (item is JObj180 && item.entries.keys.any { it != "userId" && it != "emoji" && it != "reactedAt" }) {
+                    return true
+                }
+            }
+        }
+    }
+    return false
+}
+
+internal fun decodeContentOracle180(text: String, rejectUnknownKeys: Boolean = false): MessagingV2Content? {
     val root = try {
         JsonParser180(text).parseTop()
     } catch (_: JsonParseFail180) {
         return null
     }
     if (root !is JObj180) return null
-    val known = setOf(
-        "version", "type", "body", "replyToMessageId", "attachmentIds",
-        "mentionedUserIds", "expiresInSeconds", "attributes", "metadata",
-        "event",
-    )
-    for (key in root.entries.keys) if (key !in known) return null
+    if (rejectUnknownKeys && hasUnknownKeys180(root)) return null
     val e = root.entries
     val type = e["type"]?.let { asString180(it) } ?: return null
     return MessagingV2Content(
@@ -375,84 +398,8 @@ internal fun decodeContentOracle180(text: String): MessagingV2Content? {
     )
 }
 
-// The acceptance rules, restated from MessagingV2ContentPolicy and
-// MessagingV2ServiceEnvelopePolicy (no production calls here). The
-// kind/type/action words are plain literals: the policy keeps its
-// constants private, and the event actions are UPPER_SNAKE
-// (MessagingV2EventAction), not the lowercase spellings.
-internal fun acceptsOracle180(kind: String, c: MessagingV2Content): Boolean {
-    val event = c.event
-    return when (kind) {
-        "DATA" -> {
-            c.version in 1..2 && event == null &&
-                c.type != "EVENT" &&
-                c.type != "SENDER_KEY_REQUEST" &&
-                c.type != "SK_DIST"
-        }
-        "EVENT" -> {
-            c.version == 1 && c.type == "EVENT" && event != null &&
-                event.action in listOf(
-                    MessagingV2EventAction.EDIT, MessagingV2EventAction.REVOKE,
-                    MessagingV2EventAction.DELETE, MessagingV2EventAction.REACTION_SET,
-                    MessagingV2EventAction.REACTION_SNAPSHOT,
-                )
-        }
-        "RECEIPT" -> {
-            c.version == 1 && c.type == "EVENT" && event != null &&
-                event.action in listOf(
-                    MessagingV2EventAction.DELIVERY_RECEIPT,
-                    MessagingV2EventAction.READ_RECEIPT,
-                    MessagingV2EventAction.PLAY_RECEIPT,
-                )
-        }
-        "KEY_REQUEST" -> {
-            c.version == 1 && c.type == "SENDER_KEY_REQUEST" &&
-                event == null && c.body.isEmpty() && c.attachmentIds.isEmpty() &&
-                run {
-                    val requested = c.attributes["requestedSenderUserId"]
-                    requested != null && requested.isNotBlank() &&
-                        requested.length <= 50
-                } &&
-                run {
-                    val failed = c.attributes["failedMessageId"]
-                    failed != null && failed.isNotBlank() && failed.length <= 100
-                }
-        }
-        "SERVICE" -> {
-            c.version == 1 && acceptsServiceOracle180(c)
-        }
-        else -> false
-    }
-}
-
-internal fun acceptsServiceOracle180(c: MessagingV2Content): Boolean {
-    val event = c.event
-    if (event == null) {
-        return c.type != "EVENT" &&
-            c.type != "SENDER_KEY_REQUEST" &&
-            c.type != "SK_DIST"
-    }
-    if (c.type != "EVENT") return false
-    if (event.targetMessageId.isBlank()) return false
-    return when (event.action) {
-        MessagingV2EventAction.EDIT -> {
-            event.content != null && event.editedAt != null &&
-                event.reactionEmoji == null && event.reactions.isEmpty()
-        }
-        MessagingV2EventAction.DELETE -> {
-            event.content == null && event.editedAt == null &&
-                event.reactionEmoji == null && event.reactions.isEmpty()
-        }
-        MessagingV2EventAction.REACTION_SET -> {
-            val emoji = event.reactionEmoji
-            event.content == null && event.editedAt == null &&
-                emoji != null && emoji.isNotBlank() && emoji.length <= 32 &&
-                event.reactions.isEmpty()
-        }
-        else -> false
-    }
-}
-
+// Policy decisions for fuzz cases come from MessagingV2ForwardCompatOracle, the hand-written
+// restatement shared with the duplicate-recovery fuzz oracle.
 internal fun acceptsServiceEnvelopeOracle180(
     senderUserId: String,
     senderDeviceId: Int,
@@ -464,7 +411,7 @@ internal fun acceptsServiceEnvelopeOracle180(
 
 internal fun decryptedEnvelopeContentOracle180(kind: String, plaintext: String): MessagingV2Content? {
     val decoded = decodeContentOracle180(plaintext) ?: return null
-    return if (acceptsOracle180(kind, decoded)) decoded else null
+    return oracleCommittableContent(kind, decoded)
 }
 
 internal fun serviceEnvelopeContentOracle180(
@@ -476,11 +423,11 @@ internal fun serviceEnvelopeContentOracle180(
 ): MessagingV2Content? {
     if (!acceptsServiceEnvelopeOracle180(senderUserId, senderDeviceId, ciphertextType)) return null
     val decoded = decodeContentOracle180(ciphertext) ?: return null
-    return if (acceptsOracle180(kind, decoded)) decoded else null
+    return oracleCommittableContent(kind, decoded)
 }
 
 internal fun outboxAttachmentIdsOracle180(localPayload: String): List<String> =
-    decodeContentOracle180(localPayload)?.attachmentIds ?: emptyList()
+    decodeContentOracle180(localPayload, rejectUnknownKeys = true)?.attachmentIds ?: emptyList()
 
 // Canonical projection: field order fixed, maps keep first-seen key
 // order (last value wins), reactedAt dropped (decode-time default).
