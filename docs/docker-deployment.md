@@ -87,6 +87,24 @@ docker compose up -d --build
 
 > 宽松模式仅推荐个人/小团队自托管使用；面向公众服务仍应使用标准生产模式。
 
+## 3.1 多节点实时 fanout（Redis）
+
+单进程部署不需要 Redis：未设置 `REDIS_URL` 时服务端使用进程内 `LocalRealtimeBus`。
+需要跑多个 server 节点（负载均衡/滚动发布）时，所有节点必须连同一个 Redis 并使用同一个频道：
+
+仓库自带的主 `docker-compose.yml` 已包含 `redis:7-alpine` 服务，并给 `server` 设置
+`REDIS_URL=redis://redis:6379/0`。单机可直接 `docker compose up -d`；同机多实例可用
+`docker compose up -d --scale server=2`（或由 K8s/Swarm 等编排创建多个副本），每个副本的
+`REDIS_URL` 都指向同一个 Redis。
+也可以用外部托管 Redis（`rediss://` 走 TLS），只需保证：
+
+- **不要**把 Redis 端口发布到公网；本 compose 的 Redis 只在内部 `data` 网络，未映射宿主端口。
+- 各节点 `REDIS_CHANNEL` 必须完全一致；不同环境（预发/生产）建议用不同频道隔离。
+- Redis pub/sub 是**瞬时广播**，不需要持久化；节点断线期间的实时帧会丢失，客户端重连后
+  通过 mailbox pull 同步收敛（消息真相源仍是数据库）。
+- 启动成功时 server 日志会出现 `Redis realtime bus connected: host=... channel=...`；
+  Redis 短暂不可用时发布失败只记 WARN，不会回滚已提交的业务事务。
+
 ## 4. 首次管理员引导
 
 两种方式任选：
