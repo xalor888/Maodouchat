@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import android.widget.Toast
 import com.maodouchat.R
+import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.domain.messaging.ChatMessageRowState
 import com.maodouchat.domain.conversation.DEFAULT_QUICK_REACTION
@@ -93,6 +94,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     val replyTargetMissingLabel = stringResource(R.string.chat_reply_target_not_found)
     val replySelfLabel = stringResource(R.string.chat_message_info_you)
     val transcriptCopiedTip = stringResource(R.string.chat_transcript_copied)
+    val secretCopyBlockedTip = stringResource(R.string.secret_chat_copy_blocked)
     val contactCardTapHint = stringResource(R.string.chat_contact_card_tap_hint)
     // 行可能被 Compose 跳过重组而保留上一帧的闭包；这里读实时快照，
     // 保证即使发生跳过，内容也来自最新 state（编辑/已读/附件进度不会停在旧值）。
@@ -248,10 +250,17 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 callbacks.onRequestVoiceTranscript(id)
             },
             onCopyVoiceTranscript = { transcript ->
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
-                    as android.content.ClipboardManager
-                callbacks.onCopyTranscript(transcript)
-                Toast.makeText(context, transcriptCopiedTip, Toast.LENGTH_SHORT).show()
+                // P0-02：密聊 + SECRET_COPY_BLOCK 时转写文本不得进入剪贴板。
+                if (SecretChatUiPrivacyPolicy.canCopyContent(
+                        isSecretChat = liveInputs.value.isSecretChat,
+                        copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
+                    )
+                ) {
+                    callbacks.onCopyTranscript(transcript)
+                    Toast.makeText(context, transcriptCopiedTip, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, secretCopyBlockedTip, Toast.LENGTH_SHORT).show()
+                }
             },
             onDismissSafety = if (canShowSafety) {
                 { callbacks.onDismissSafetyForMessage(message.id) }

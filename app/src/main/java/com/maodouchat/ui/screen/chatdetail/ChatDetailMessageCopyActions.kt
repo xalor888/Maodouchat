@@ -42,6 +42,11 @@ internal fun ChatDetailMessageCopyActions(
     chatClipboardTranscriptLabel: String,
     onMessageToActions: (Message?) -> Unit,
 ) {
+    // P0-02：密聊 + SECRET_COPY_BLOCK 时，转写文本同样不得进入剪贴板。
+    val secretCopyBlocked = !SecretChatUiPrivacyPolicy.canCopyContent(
+        isSecretChat = state.isSecretChat == true,
+        copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
+    )
     if (isMessageCopyable(message.type, isSecretChat = state.isSecretChat == true, copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK))) {
         TextButton(
             onClick = {
@@ -173,7 +178,14 @@ internal fun ChatDetailMessageCopyActions(
             onClick = {
                 val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(android.content.Intent.EXTRA_TEXT, message.parsedContent())
+                    // P0-02：wire envelope 可能是密文 JSON，交给外部应用前必须先脱敏。
+                    putExtra(
+                        android.content.Intent.EXTRA_TEXT,
+                        WireEnvelopePreviewPolicy.redactedIfWire(
+                            message.parsedContent(),
+                            context.getString(R.string.chat_decrypt_failed)
+                        )
+                    )
                 }
                 runCatching {
                     context.startActivity(
@@ -197,7 +209,7 @@ internal fun ChatDetailMessageCopyActions(
             ) { Text(stringResource(R.string.chat_copy_translation), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         }
     }
-    if (message.type == MessageType.VOICE && !voiceTranscript.isNullOrBlank()) {
+    if (message.type == MessageType.VOICE && !voiceTranscript.isNullOrBlank() && !secretCopyBlocked) {
         TextButton(
             onClick = {
                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager

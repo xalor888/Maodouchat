@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -36,6 +38,7 @@ import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.messaging.ChatPinUnlockPolicy
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.security.findActivity
 
 /**
  * 会话 PIN 锁屏：4-8 位数字 PIN，解锁后才能进入 ChatDetail
@@ -46,6 +49,22 @@ fun ChatLockGate(
     onUnlock: (pin: String, onResult: (Boolean) -> Unit) -> Unit,
     onForgotPin: () -> Unit = {}
 ) {
+    // P0-02：PIN 输入表面由 ChatLockGate 自己统一兜底 FLAG_SECURE。
+    // 任何宿主页面（ChatDetail / MediaCenter / AiTasks / Starred）只要组合本门闩即自动受保护。
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        val activity = context.findActivity() as? com.maodouchat.MainActivity
+        activity?.notifyChatLockSurfaceChanged(true)
+        // MainActivity 的路由 LaunchedEffect 在进入 chat_detail 时会把 onChatLockSurface 复位为
+        // false（只按密聊路由重算）。下一帧再钉一次，确保 PIN 表面最终处于 FLAG_SECURE。
+        val decorView = activity?.window?.decorView
+        val reassert = Runnable { activity?.notifyChatLockSurfaceChanged(true) }
+        decorView?.post(reassert)
+        onDispose {
+            decorView?.removeCallbacks(reassert)
+            activity?.notifyChatLockSurfaceChanged(false)
+        }
+    }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var verifying by remember { mutableStateOf(false) }

@@ -12,7 +12,6 @@ import com.maodouchat.core.model.ChatDetailUiState
 @Composable
 internal fun ChatDetailWindowPrivacyEffects(
     state: ChatDetailUiState,
-    chatLockBlocking: Boolean,
     context: Context,
 ) {
     // Keep FLAG_SECURE in sync when 密聊 toggles without navigation.
@@ -32,16 +31,4 @@ internal fun ChatDetailWindowPrivacyEffects(
         }
     }
 
-    // 会话 PIN 锁（ChatLockGate）显示期间强制 FLAG_SECURE：PIN 属敏感信息，
-    // 即便全局截屏防护关闭、也非密聊，也须阻止截屏/录屏。复用 MainActivity 的中心化机制，
-    // 由 refreshWindowPrivacy 统一 addFlags/clearFlags，避免在解锁密聊会话时误清 FLAG_SECURE。
-    DisposableEffect(chatLockBlocking) {
-        val activity = context.findActivity() as? com.maodouchat.MainActivity
-        activity?.notifyChatLockSurfaceChanged(chatLockBlocking)
-        onDispose {
-            if (chatLockBlocking) {
-                activity?.notifyChatLockSurfaceChanged(false)
-            }
-        }
-    }
 }

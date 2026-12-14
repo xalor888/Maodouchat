@@ -150,10 +150,10 @@ internal fun MediaCenterCategoryContent(
                     items = selectedItems,
                     onOpenMessage = onOpenMessage,
                     onExportActions = { exportTarget = it },
-                    highlightQuery = searchQuery,
+                    highlightQuery = searchQuery, secretChatId = if (state.isSecretChat) viewModel.chatId else null,
                 )
                 MediaCenterCategory.VOICE -> VoiceList(selectedItems, onOpenMessage)
-                MediaCenterCategory.LINKS -> LinkList(selectedItems, onOpenMessage, highlightQuery = searchQuery)
+                MediaCenterCategory.LINKS -> LinkList(selectedItems, onOpenMessage, highlightQuery = searchQuery, secretChatId = if (state.isSecretChat) viewModel.chatId else null)
                 MediaCenterCategory.LOCATION -> LocationList(selectedItems, onOpenMessage)
             }
         }
