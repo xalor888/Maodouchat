@@ -83,17 +83,35 @@ class DefaultSecretConversationController(
         if (conversationId.isBlank()) {
             return ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false)
         }
+        var lookupFailed = false
         val isSecret = if (isInitialized) {
             secretChatIds.contains(conversationId)
         } else {
-            runCatching { database.chatDao().isSecretChatBlocking(conversationId) }.getOrDefault(false)
+            try {
+                database.chatDao().isSecretChatBlocking(conversationId)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Secret capability lookup failed for $conversationId", e)
+                lookupFailed = true
+                true
+            }
         }
         val isPinConfigured = if (isInitialized) {
             lockedChatIds.contains(conversationId)
         } else {
-            runCatching { database.chatLockDao().isChatLockedBlocking(conversationId) }.getOrDefault(false)
+            try {
+                database.chatLockDao().isChatLockedBlocking(conversationId)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "PIN capability lookup failed for $conversationId", e)
+                lookupFailed = true
+                true
+            }
         }
-        val isLocked = isPinConfigured && !ChatLockSession.isUnlocked(conversationId)
+        // 数据库查询异常时按锁定处理（宁拒绝勿放行）：不能把未知 PIN 状态当成未锁。
+        val isLocked = lookupFailed || (isPinConfigured && !ChatLockSession.isUnlocked(conversationId))
         return ConversationPrivacyCapabilities(isSecretChat = isSecret, isLocked = isLocked)
     }
 

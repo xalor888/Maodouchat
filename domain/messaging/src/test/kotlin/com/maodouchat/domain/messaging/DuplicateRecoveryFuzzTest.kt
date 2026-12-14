@@ -403,6 +403,7 @@ internal fun acceptsOracle181(kind: String, c: MessagingV2Content): Boolean {
                 event.action in listOf(
                     MessagingV2EventAction.DELIVERY_RECEIPT,
                     MessagingV2EventAction.READ_RECEIPT,
+                    MessagingV2EventAction.PLAY_RECEIPT,
                 )
         }
         "KEY_REQUEST" -> {

@@ -17,14 +17,14 @@ import kotlinx.coroutines.CancellationException
  */
 class DefaultFriendRequestUseCase(
     private val sessionProvider: () -> Pair<String?, String?>,
-    private val isOwnerSessionCurrent: (expectedUserId: String, liveToken: String, liveUserId: String) -> Boolean,
+    private val sessionGate: ContactsSessionGate,
     private val getIncomingRequestsApi: suspend (token: String) -> Result<List<FriendRequestDto>>,
     private val getOutgoingRequestsApi: suspend (token: String) -> Result<List<FriendRequestDto>>,
     private val sendFriendRequestApi: suspend (token: String, targetUserId: String, note: String) -> Result<FriendRequestDto>,
     private val acceptFriendRequestApi: suspend (token: String, requestId: String) -> Result<FriendRequestDto>,
     private val rejectFriendRequestApi: suspend (token: String, requestId: String) -> Result<FriendRequestDto>,
     private val cancelFriendRequestApi: suspend (token: String, requestId: String) -> Result<FriendRequestDto>,
-    private val onFriendAccepted: suspend (User) -> Unit = {}
+    private val onFriendAccepted: suspend (ownerUserId: String, friend: User) -> Unit = { _, _ -> }
 ) : FriendRequestUseCase {
 
     private val inFlightSends = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
@@ -38,7 +38,7 @@ class DefaultFriendRequestUseCase(
             return Result.failure(IllegalStateException("Session expired or user not logged in"))
         }
 
-        if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+        if (!sessionGate.sessionMayContinue(ownerUserId)) {
             return Result.failure(IllegalStateException("Session validation failed"))
         }
 
@@ -46,9 +46,8 @@ class DefaultFriendRequestUseCase(
             val incomingResult = getIncomingRequestsApi(token)
             val outgoingResult = getOutgoingRequestsApi(token)
 
-            // 切号校验
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            // 两个 API 都可能挂起；写缓存前复检实时会话（含登出清库）。
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during requests load"))
             }
 
@@ -129,15 +128,13 @@ class DefaultFriendRequestUseCase(
         }
 
         return try {
-            if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Session validation failed"))
             }
 
             val apiResult = sendFriendRequestApi(token, target, note.trim())
 
-            // 切号防护
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during send request"))
             }
 
@@ -195,14 +192,14 @@ class DefaultFriendRequestUseCase(
                 return Result.failure(IllegalStateException("Session expired or user not logged in"))
             }
 
-            if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Session validation failed"))
             }
 
             val apiResult = acceptFriendRequestApi(token, id)
 
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            // API 返回后、写用户表/好友缓存前复检实时会话（含登出清库）。
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during accept request"))
             }
 
@@ -225,7 +222,7 @@ class DefaultFriendRequestUseCase(
                         createdAt = dto.createdAt,
                         outgoing = false
                     )
-                    onFriendAccepted(item.user)
+                    onFriendAccepted(ownerUserId, item.user)
                     Result.success(item)
                 },
                 onFailure = { error ->
@@ -262,14 +259,13 @@ class DefaultFriendRequestUseCase(
                 return Result.failure(IllegalStateException("Session expired or user not logged in"))
             }
 
-            if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Session validation failed"))
             }
 
             val apiResult = rejectFriendRequestApi(token, id)
 
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during reject request"))
             }
 
@@ -312,14 +308,13 @@ class DefaultFriendRequestUseCase(
                 return Result.failure(IllegalStateException("Session expired or user not logged in"))
             }
 
-            if (!isOwnerSessionCurrent(ownerUserId, token, ownerUserId)) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Session validation failed"))
             }
 
             val apiResult = cancelFriendRequestApi(token, id)
 
-            val (currentUserId, currentToken) = sessionProvider()
-            if (currentUserId != ownerUserId || currentToken.isNullOrBlank()) {
+            if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Account switched during cancel request"))
             }
 

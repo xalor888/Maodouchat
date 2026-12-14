@@ -25,7 +25,7 @@ import kotlinx.coroutines.sync.withLock
 class DefaultContactsRealtimeSyncCoordinator(
     private val applyRealtimeVisibility: suspend (userId: String, isOnline: Boolean, onlineRevoked: Boolean, statusRevoked: Boolean, updatedAt: Long) -> Unit,
     private val addFriendToCache: (friendId: String, ownerUserId: String) -> Unit,
-    private val sessionMayContinue: (expectedUserId: String, liveToken: String?, liveUserId: String?) -> Boolean,
+    private val sessionGate: ContactsSessionGate,
     private val nowMs: () -> Long = { System.currentTimeMillis() },
     private val onNotificationCenterItem: ((id: String, kind: ContactsNotificationKind, subtitle: String, message: String?) -> Unit)? = null
 ) : ContactsRealtimeSyncCoordinator {
@@ -37,12 +37,14 @@ class DefaultContactsRealtimeSyncCoordinator(
     override suspend fun handleEvent(event: RealtimeDomainEvent, expectedOwnerUserId: String, currentToken: String) {
         if (expectedOwnerUserId.isBlank() || currentToken.isBlank()) return
 
-        // 函数类型值调用不允许具名实参，改位置实参。
-        if (!sessionMayContinue(expectedOwnerUserId, currentToken, expectedOwnerUserId)) {
+        // 门禁只接收期望账号，实时令牌/账号由 port 实现读取，避免把期望值冒充实时值。
+        if (!sessionGate.sessionMayContinue(expectedOwnerUserId)) {
             return
         }
 
         syncMutex.withLock {
+            // 等锁期间可能已切号或登出清库；拿到锁后必须按实时会话再判一次。
+            if (!sessionGate.sessionMayContinue(expectedOwnerUserId)) return
             try {
                 when (event) {
                     is RealtimeDomainEvent.Presence -> {
@@ -66,7 +68,9 @@ class DefaultContactsRealtimeSyncCoordinator(
                                 } else {
                                     event.fromUserId
                                 }
-                                if (!friendId.isNullOrBlank()) {
+                                if (!friendId.isNullOrBlank() &&
+                                    sessionGate.sessionMayContinue(expectedOwnerUserId)
+                                ) {
                                     addFriendToCache(friendId, expectedOwnerUserId)
                                     _syncEvents.emit(ContactSyncEvent.FriendAccepted(friendId, event.fromUserName))
                                 }

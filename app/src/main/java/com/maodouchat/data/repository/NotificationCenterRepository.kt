@@ -51,8 +51,10 @@ class NotificationCenterRepository internal constructor(
 
     private val appContext = context.applicationContext ?: context
     private val tokenManager by lazy(tokenManagerProvider)
-    private val database: AppDatabase by lazy(databaseProvider)
-    private val legacyMigration by lazy { NotificationCenterLegacyMigration(appContext, database) }
+    /** P0-09：每次操作都取当前 DB；删库重建后旧实例不得继续持有已关闭的 AppDatabase。 */
+    private fun database(): AppDatabase = databaseProvider()
+    private fun legacyMigration(): NotificationCenterLegacyMigration =
+        NotificationCenterLegacyMigration(appContext, database())
     private val accountLock = Any()
     private val persistMutex = Mutex()
     private val persistVersion = AtomicLong(0)
@@ -112,7 +114,7 @@ class NotificationCenterRepository internal constructor(
                 runCatching {
                     kotlinx.coroutines.runBlocking(Dispatchers.IO) {
                         persistMutex.withLock {
-                            database.notificationCenterDao().deleteForUserBlocking(target)
+                            database().notificationCenterDao().deleteForUserBlocking(target)
                         }
                     }
                 }
@@ -324,7 +326,7 @@ class NotificationCenterRepository internal constructor(
     private fun bindCurrentAccountLocked(userId: String) {
         if (loadedUserId == userId) return
         persistVersion.incrementAndGet()
-        if (userId.isNotBlank()) legacyMigration.migrateIfNeeded(userId)
+        if (userId.isNotBlank()) legacyMigration().migrateIfNeeded(userId)
         loadedUserId = userId
         _items.value = if (userId.isBlank()) emptyList() else loadFromDisk(userId)
     }
@@ -335,7 +337,7 @@ class NotificationCenterRepository internal constructor(
         // 180 天过期行在加载时 GC（与旧 JSON 版语义一致）。
         return runCatching {
             kotlinx.coroutines.runBlocking(Dispatchers.IO) {
-                val dao = database.notificationCenterDao()
+                val dao = database().notificationCenterDao()
                 val cutoff = System.currentTimeMillis() - MAX_AGE_MS
                 dao.deleteOlderThanBlocking(userId, cutoff)
                 dao.itemsForOwnerBlocking(userId).map { it.toModel() }
@@ -360,7 +362,7 @@ class NotificationCenterRepository internal constructor(
                 if (liveUserId.isNotBlank() && liveUserId != userId) return@withLock
                 if (loadedUserId != null && loadedUserId != userId) return@withLock
                 runCatching {
-                    database.notificationCenterDao().replaceAllBlocking(userId, snapshot)
+                    database().notificationCenterDao().replaceAllBlocking(userId, snapshot)
                 }.onFailure { error ->
                     Log.w("NotificationCenter", "persist snapshot failed for $userId", error)
                 }

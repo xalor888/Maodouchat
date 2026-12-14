@@ -31,6 +31,32 @@ class DecryptedEnvelopeContentTest {
     }
 
     @Test
+    fun `a play receipt payload commits under the receipt kind`() {
+        val playPayload =
+            """{"version":1,"type":"EVENT","event":{"action":"PLAY_RECEIPT","targetMessageId":"m1","status":"PLAYED"}}"""
+        val content = decryptedEnvelopeContent("RECEIPT", playPayload)
+        assertEquals("EVENT", content?.type)
+        assertEquals("PLAY_RECEIPT", content?.event?.action)
+        assertEquals("PLAYED", content?.event?.status)
+    }
+
+    @Test
+    fun `delivery and read receipts still commit under the receipt kind`() {
+        for (action in listOf("DELIVERY_RECEIPT", "READ_RECEIPT")) {
+            val payload =
+                """{"version":1,"type":"EVENT","event":{"action":"$action","targetMessageId":"m1"}}"""
+            assertEquals(action, decryptedEnvelopeContent("RECEIPT", payload)?.event?.action)
+        }
+    }
+
+    @Test
+    fun `an unknown receipt action still does not commit`() {
+        val unknownPayload =
+            """{"version":1,"type":"EVENT","event":{"action":"FROBNICATE","targetMessageId":"m1"}}"""
+        assertNull(decryptedEnvelopeContent("RECEIPT", unknownPayload))
+    }
+
+    @Test
     fun `undecodable plaintext does not commit`() {
         assertNull(decryptedEnvelopeContent("DATA", "not-json{{{"))
     }

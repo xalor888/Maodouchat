@@ -276,6 +276,35 @@ class DefaultSecretConversationControllerTest {
     }
 
     @Test
+    fun `capabilities fail closed when lock lookup throws`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val controllerScope = CoroutineScope(testDispatcher + Job())
+        activeScope = controllerScope
+        val controller = DefaultSecretConversationController(context, database, controllerScope, testDispatcher)
+        every { chatLockDao.isChatLockedBlocking("db-error") } throws IllegalStateException("db unavailable")
+
+        val caps = controller.capabilities("db-error")
+
+        assertTrue("PIN 状态查询失败时必须按锁定处理", caps.isLocked)
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun `capabilities fail closed when secret lookup throws`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val controllerScope = CoroutineScope(testDispatcher + Job())
+        activeScope = controllerScope
+        val controller = DefaultSecretConversationController(context, database, controllerScope, testDispatcher)
+        every { chatDao.isSecretChatBlocking("secret-db-error") } throws IllegalStateException("db unavailable")
+
+        val caps = controller.capabilities("secret-db-error")
+
+        assertTrue("密聊状态查询失败时按密聊处理", caps.isSecretChat)
+        assertTrue("密聊状态查询失败时不得放行", caps.isLocked)
+        controllerScope.cancel()
+    }
+
+    @Test
     fun `armOnRead blank id never touches dao`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val controllerScope = CoroutineScope(testDispatcher + Job())

@@ -1,0 +1,9 @@
+# 2026-12-14 14:07:22 CST
+$ curl -m 5 -sS -o /dev/null -w "%{http_code}
+" http://localhost:8080/api/health
+curl: (7) Failed to connect to localhost port 8080 after 0 ms: Could not connect to server
+000
+$ adb -s emulator-5558 shell ping -c 1 -W 2 10.0.2.2
+--- 10.0.2.2 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+

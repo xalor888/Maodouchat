@@ -23,4 +23,9 @@ object LoginAccess {
 
     val senderKeyRetryManager: SenderKeyRetryManager
         get() = MaodouchatApp.instance.senderKeyRetryManager
+
+    /** P0-09：登录成功钩子经此启动 V2 runtime，避免 ui 层直接依赖 MaodouchatApp 单例。 */
+    fun ensureMessagingRuntimeStarted() {
+        MaodouchatApp.instance.ensureMessagingRuntimeStarted()
+    }
 }

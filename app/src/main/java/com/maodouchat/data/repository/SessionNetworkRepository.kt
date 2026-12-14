@@ -17,9 +17,11 @@ import kotlinx.coroutines.flow.SharedFlow
  * 搬移不改形状，否则调用方那些 `?: 原来的令牌` 的兜底会全部失效。
  */
 internal class SessionNetworkRepository(
-    private val refreshApi: suspend () -> String? = { ApiService.refreshAccessTokenForCurrentSession() },
+    private val refreshApi: suspend (String?) -> String? = { failedToken ->
+        ApiService.refreshAccessTokenForCurrentSession(failedToken)
+    },
     /** 令牌失效广播：网络层在任何请求拿到「会话作废」时发出，UI 据此回登录页。 */
     val tokenExpiredEvents: SharedFlow<TokenExpiredEvent> = ApiService.tokenExpired,
 ) {
-    suspend fun refreshAccessToken(): String? = refreshApi()
+    suspend fun refreshAccessToken(): String? = refreshApi(null)
 }

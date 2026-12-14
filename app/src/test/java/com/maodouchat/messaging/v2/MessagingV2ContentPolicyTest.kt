@@ -36,6 +36,33 @@ class MessagingV2ContentPolicyTest {
     }
 
     @Test
+    fun `receipt kind accepts play receipt but still rejects unknown actions`() {
+        val play = MessagingV2Content(
+            type = "EVENT",
+            event = MessagingV2Event(
+                action = MessagingV2EventAction.PLAY_RECEIPT,
+                targetMessageId = "m1",
+                status = "PLAYED",
+            ),
+        )
+        val unknown = play.copy(event = play.event?.copy(action = "FROBNICATE"))
+
+        assertTrue(MessagingV2ContentPolicy.accepts("RECEIPT", play))
+        assertFalse(MessagingV2ContentPolicy.accepts("RECEIPT", unknown))
+    }
+
+    @Test
+    fun `receipt kind keeps delivery and read behavior unchanged`() {
+        for (action in listOf(MessagingV2EventAction.DELIVERY_RECEIPT, MessagingV2EventAction.READ_RECEIPT)) {
+            val content = MessagingV2Content(
+                type = "EVENT",
+                event = MessagingV2Event(action = action, targetMessageId = "m1"),
+            )
+            assertTrue(MessagingV2ContentPolicy.accepts("RECEIPT", content), action)
+        }
+    }
+
+    @Test
     fun `unknown kinds and unsupported versions are rejected`() {
         assertFalse(MessagingV2ContentPolicy.accepts("SYNC", MessagingV2Content(type = "TEXT")))
         assertTrue(MessagingV2ContentPolicy.accepts("DATA", MessagingV2Content(version = 2, type = "TEXT")))
