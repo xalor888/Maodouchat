@@ -20,10 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
@@ -34,9 +35,9 @@ fun ShimmerChatRow(
 ) {
     val motion = LocalMotionSettings.current
     val baseColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val alpha = if (motion.animationsEnabled) {
+    val shimmerAlpha = if (motion.animationsEnabled) {
         val transition = rememberInfiniteTransition(label = "chatShimmer")
-        val animated by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0.45f,
             targetValue = 0.88f,
             animationSpec = infiniteRepeatable(
@@ -45,16 +46,17 @@ fun ShimmerChatRow(
             ),
             label = "chatShimmerAlpha"
         )
-        animated
     } else {
-        0.65f
+        rememberUpdatedState(0.65f)
     }
-    val fill = baseColor.copy(alpha = alpha)
+    val fill = baseColor
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
+            // 无限动画的 alpha 只在 layer 里读：每帧只重画，不进组合。
+            .graphicsLayer { alpha = shimmerAlpha.value }
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
         Box(

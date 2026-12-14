@@ -50,6 +50,8 @@ data class ChatListUiState(
     val selectedChatIds: Set<String> = emptySet(),
     /** 本机最近一条可见消息的回执（chatId → 自己发出时才有）。不进 Room schema。 */
     val receiptsByChat: Map<String, Receipt> = emptyMap(),
+    /** 当前登录用户 id：搜索参与者时排除自己，避免“搜自己名字命中所有会话”。 */
+    val currentUserId: String = "",
 ) {
     /**
      * 1.369：过滤+排序结果**每次 state 实例只算一次**。
@@ -71,7 +73,8 @@ data class ChatListUiState(
             searchQuery = searchQuery,
             messageMatchedChatIds = messageMatchedChatIds,
             drafts = drafts.mapValues { (_, draft) -> ChatDraft(draft.chatId, draft.text, draft.updatedAt) },
-            unreadPriorityEnabled = unreadPriorityEnabled
+            unreadPriorityEnabled = unreadPriorityEnabled,
+            currentUserId = currentUserId,
         )
     }
 

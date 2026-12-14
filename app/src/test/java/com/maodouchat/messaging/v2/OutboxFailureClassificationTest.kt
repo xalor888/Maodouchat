@@ -1,5 +1,7 @@
 package com.maodouchat.messaging.v2
 
+import com.maodouchat.core.crypto.SignalExchangeException
+import com.maodouchat.core.crypto.SignalExchangeFailure
 import com.maodouchat.core.crypto.SignalStorePersistenceException
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
@@ -48,6 +50,34 @@ class OutboxFailureClassificationTest {
     }
 
     @Test
+    fun `authentication failures stay transient until refresh or relogin`() {
+        assertEquals(
+            OutboxFailureClassification.Kind.TRANSIENT,
+            OutboxFailureClassification.classify(http(401)),
+            "401 必须保留 outbox 行，等 token 刷新或重新登录后重放",
+        )
+    }
+
+    @Test
+    fun `recoverable device and attachment conflicts stay transient`() {
+        listOf("DEVICE_NOT_READY", "DEVICE_IDENTITY_MISMATCH", "ATTACHMENT_NOT_READY").forEach { code ->
+            assertEquals(
+                OutboxFailureClassification.Kind.TRANSIENT,
+                OutboxFailureClassification.classify(http(409, code)),
+                "409 $code 是可恢复冲突，第一次失败不能进入放弃终态",
+            )
+        }
+    }
+
+    @Test
+    fun `unknown conflict codes remain permanent`() {
+        assertEquals(
+            OutboxFailureClassification.Kind.PERMANENT,
+            OutboxFailureClassification.classify(http(409, "MESSAGE_REJECTED")),
+        )
+    }
+
+    @Test
     fun `local crypto state that is not ready is transient`() {
         assertEquals(
             OutboxFailureClassification.Kind.TRANSIENT,
@@ -88,6 +118,31 @@ class OutboxFailureClassificationTest {
     }
 
     @Test
+    fun `nested signal exchange failures keep the api server code`() {
+        val coverageGap = SignalExchangeException(
+            failure = SignalExchangeFailure.HTTP,
+            statusCode = 400,
+            serverCode = "DEVICE_COVERAGE_MISMATCH",
+            cause = ApiException(ApiFailureKind.HTTP, statusCode = 400),
+        )
+        assertEquals(
+            OutboxFailureClassification.Kind.RECOVERABLE_GAP,
+            OutboxFailureClassification.classify(RuntimeException("preparing", coverageGap)),
+        )
+
+        val deviceNotReady = SignalExchangeException(
+            failure = SignalExchangeFailure.HTTP,
+            statusCode = 409,
+            serverCode = "DEVICE_NOT_READY",
+            cause = ApiException(ApiFailureKind.HTTP, statusCode = 409),
+        )
+        assertEquals(
+            OutboxFailureClassification.Kind.TRANSIENT,
+            OutboxFailureClassification.classify(RuntimeException("sending", deviceNotReady)),
+        )
+    }
+
+    @Test
     fun `unknown failures keep the old attempt ceiling`() {
         // 旧语义：无法证明可自愈的错误仍在 8 次后放弃，避免一条坏消息打 24 小时请求。
         assertEquals(
@@ -101,6 +156,21 @@ class OutboxFailureClassificationTest {
                 now = 0L,
                 transientFailure = false,
             ),
+        )
+    }
+
+    @Test
+    fun `transient authentication failure still expires after twenty four hours`() {
+        val kind = OutboxFailureClassification.classify(http(401))
+        assertEquals(OutboxFailureClassification.Kind.TRANSIENT, kind)
+        assertTrue(
+            OutboxGiveUpPolicy.shouldGiveUp(
+                attempts = 1,
+                createdAt = 0L,
+                now = OutboxGiveUpPolicy.MAX_AGE_MS,
+                transientFailure = kind == OutboxFailureClassification.Kind.TRANSIENT,
+            ),
+            "24h 绝对年龄兜底不能被 401 的无限重试绕过",
         )
     }
 }

@@ -184,7 +184,7 @@ internal fun ChatDetailRoute(
 
     ChatDetailStatusInfoEffects(state, viewModel, chatSnackbarHostState)
 
-    ChatDetailWindowPrivacyEffects(state = state, chatLockBlocking = gate.chatLockBlocking, context = context)
+    ChatDetailWindowPrivacyEffects(state = state, context = context)
 
     ChatDetailNavigationEffects(state = state, search = search, searchResults = searchDerived.searchResults, reversedChatItems = listDerived.reversedChatItems, targets = targets, viewModel = viewModel, chatListScroller = chatListScroller, listState = listState, context = context)
 

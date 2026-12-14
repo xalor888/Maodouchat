@@ -330,7 +330,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
     implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.fragment:fragment-ktx:1.6.2")
+    implementation("androidx.fragment:fragment-ktx:1.9.1")
 
     // Compose UI
     implementation("androidx.compose.ui:ui")
@@ -350,23 +350,23 @@ dependencies {
     implementation("androidx.compose.animation:animation")
 
     // Navigation
-    implementation("androidx.navigation:navigation-compose:2.7.7")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
 
     // Coil (Image Loading) + Video frame decoder
-    implementation("io.coil-kt:coil-compose:2.5.0")
-    implementation("io.coil-kt:coil-gif:2.5.0")
-    implementation("io.coil-kt:coil-video:2.5.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.coil-kt:coil-gif:2.7.0")
+    implementation("io.coil-kt:coil-video:2.7.0")
 
     // Room Database
-    implementation("androidx.room:room-runtime:2.8.4")
-    implementation("androidx.room:room-ktx:2.8.4")
-    ksp("androidx.room:room-compiler:2.8.4")
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
 
     // Kotlinx Serialization
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     // OkHttp
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
     // Encrypted local database
     implementation("net.zetetic:android-database-sqlcipher:4.5.4")
@@ -377,7 +377,7 @@ dependencies {
     implementation("org.signal:libsignal-android:0.41.0")
 
     // WebRTC (Google's prebuilt) -- 原生库在 :feature_call 动态特性模块中打包
-    implementation("io.getstream:stream-webrtc-android:1.1.1")
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
 
     // 二维码（ZXing core + 集成 CaptureActivity）
     // B1 依赖审计（2026-08-01）：
@@ -385,7 +385,7 @@ dependencies {
     // - zxing-android-embedded 仅用于 ContactSubScreens 的「扫码」UI（ScanContract/ScanOptions，CaptureActivity）。
     //   其 AAR（布局/主题/解码管线）R8 收缩后仍贡献约 300KB；可替换为 com.maodouchat.slim 自定义 QRCodeReader
     //   解码器后移除（需同步修改 ContactSubScreens 扫码调用点）。维持实现以保证扫码功能可用。
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.zxing:core:3.5.4")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     // Lifecycle ViewModel Compose
@@ -393,16 +393,16 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     // Background retry jobs
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // Encrypted SharedPreferences
     implementation("androidx.security:security-crypto:1.1.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     // 9.3xx：保活「音乐播放器」模式（MediaSessionCompat 媒体通知）
-    implementation("androidx.media:media:1.7.0")
+    implementation("androidx.media:media:1.8.0")
 
     // Debug
     debugImplementation("androidx.compose.ui:ui-tooling")
@@ -411,8 +411,8 @@ dependencies {
     // Unit test
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.5.0")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
-    testImplementation("io.mockk:mockk:1.13.8")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.json:json:20260814")
     // G173b：Compose UI 测试——12 个抽出的 dialog 此前零 UI 覆盖（只有编译 + JVM + 协议层 E2E）。
     // debugImplementation 里本来就有 ui-test-manifest，缺的就是这条。
@@ -424,14 +424,14 @@ dependencies {
     // 不再传递引入 androidx.test:runner，导致仪器测试启动即 ClassNotFoundException 崩溃（0 tests）
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")
-    androidTestImplementation("androidx.room:room-testing:2.8.4")
+    androidTestImplementation("androidx.room:room-testing:2.8.5")
     // G33：用 TestListenableWorkerBuilder 驱动**生产** ScheduledMessageWorker（定时路径的终态守卫）
-    androidTestImplementation("androidx.work:work-testing:2.9.1")
+    androidTestImplementation("androidx.work:work-testing:2.12.0")
     // G181b：原注释说「受限网络下 Robolectric 无法运行」。本轮实测
     // repo1.maven.org 上 robolectric-4.11.1.pom 与 android-all-15-*.jar 都是 HTTP 200，
     // 且 G173b 刚从同一仓库拉过 compose ui-test-junit4——所以重新启用并验证。
     // 若日后真的遇到网络问题，把这两行连同 testOptions 一起注掉即可恢复原状。
-    testImplementation("org.robolectric:robolectric:4.11.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core-ktx:1.5.0")
     // 提醒链路单测：Robolectric 下用 WorkManagerTestInitHelper 断言入队与 initialDelay。
     testImplementation("androidx.work:work-testing:2.9.1")

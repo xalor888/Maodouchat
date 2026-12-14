@@ -61,7 +61,7 @@ class MediaCenterViewModel(application: Application, savedStateHandle: SavedStat
                     expectedUserId = ownerUserId,
                 )
             ) {
-                _uiState.update { MediaCenterUiState(items = emptyList(), isLoading = false, isChatLocked = false) }
+                _uiState.update { it.copy(items = emptyList(), isLoading = false, isChatLocked = false) }
                 return@launch
             }
             val caps = try {
@@ -148,7 +148,7 @@ class MediaCenterViewModel(application: Application, savedStateHandle: SavedStat
                     expectedUserId = ownerUserId,
                 )
             ) {
-                _uiState.update { MediaCenterUiState(items = emptyList(), isLoading = false, isChatLocked = false) }
+                _uiState.update { it.copy(items = emptyList(), isLoading = false, isChatLocked = false) }
                 return@launch
             }
             repository.observeMediaCenterMessages(chatId).collect { messages ->
@@ -156,7 +156,7 @@ class MediaCenterViewModel(application: Application, savedStateHandle: SavedStat
                     expectedUserId = ownerUserId,
                 )
                 ) {
-                    _uiState.update { MediaCenterUiState(items = emptyList(), isLoading = false, isChatLocked = false) }
+                    _uiState.update { it.copy(items = emptyList(), isLoading = false, isChatLocked = false) }
                     return@collect
                 }
                 val lockedNow = try {
@@ -170,7 +170,7 @@ class MediaCenterViewModel(application: Application, savedStateHandle: SavedStat
                     !com.maodouchat.security.ChatLockSession.isUnlocked(chatId)
                 ) {
                     _uiState.update {
-                        MediaCenterUiState(
+                        it.copy(
                             items = emptyList(),
                             isLoading = false,
                             isChatLocked = true,
@@ -180,7 +180,7 @@ class MediaCenterViewModel(application: Application, savedStateHandle: SavedStat
                     return@collect
                 }
                 _uiState.update {
-                    MediaCenterUiState(
+                    it.copy(
                         items = buildMediaCenterItems(messages),
                         isLoading = false,
                         isChatLocked = false,

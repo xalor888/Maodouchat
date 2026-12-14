@@ -72,6 +72,7 @@ import com.maodouchat.ui.component.ShimmerBox
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.RuntimeFlags
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -210,9 +211,18 @@ fun StarredMessagesScreen(
                                 searchQuery = searchQuery,
                                 // 1.243：长按复制内容
                                 onCopy = {
-                                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.settings_starred_messages), starredCopyPreview))
-                                    Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
+                                    // P0-02：密聊 + SECRET_COPY_BLOCK 时星标正文不得进入剪贴板。
+                                    if (!SecretChatUiPrivacyPolicy.canCopyContent(
+                                            isSecretChat = state.isSecretChat,
+                                            copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
+                                        )
+                                    ) {
+                                        Toast.makeText(context, context.getString(R.string.secret_chat_copy_blocked), Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.settings_starred_messages), starredCopyPreview))
+                                        Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
+                                    }
                                 },
                                 onClick = {
                                     if (message.chatId.isNotBlank()) {

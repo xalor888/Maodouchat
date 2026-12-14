@@ -36,6 +36,8 @@ object AttachmentSendAfterUploadPolicy {
         is ApiException ->
             isAttachmentNotReadyConflict(error) ||
                 error.kind in setOf(ApiFailureKind.NETWORK, ApiFailureKind.TIMEOUT) ||
+                error.statusCode == 401 ||
+                error.statusCode == 408 ||
                 error.statusCode == 429 ||
                 (error.statusCode ?: 0) >= 500
         is IOException -> true

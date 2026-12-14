@@ -50,10 +50,11 @@ class ChatListScreenUiTest {
         onOpenNotificationCenter: () -> Unit = {},
         onOpenScan: () -> Unit = {},
     ) {
+        val chatListViewModel = ChatListViewModel(application())
         compose.setContent {
             ChatListScreen(
                 // G319c：用**公开构造器**——不需要 G317c 的 internal 接缝。
-                viewModel = ChatListViewModel(application()),
+                viewModel = chatListViewModel,
                 onChatClick = {},
                 onOpenGroupDetail = {},
                 onOpenGlobalSearch = onOpenGlobalSearch,

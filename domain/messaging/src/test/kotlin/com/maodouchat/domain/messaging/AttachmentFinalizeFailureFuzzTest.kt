@@ -98,6 +98,8 @@ internal fun isAttachmentNotReadyConflictOracle151(e: ErrB151): Boolean {
 internal fun isRetryableOracle151(e: ErrB151): Boolean = when (e.kind) {
     "api" -> isAttachmentNotReadyConflictOracle151(e) ||
         e.apiKind in setOf("NETWORK", "TIMEOUT") ||
+        e.status == 401 ||
+        e.status == 408 ||
         e.status == 429 ||
         (e.status ?: 0) >= 500
     "io", "socket" -> true
@@ -117,7 +119,8 @@ internal fun decideFinalizeFailureOracle151(verified: Boolean, e: ErrB151): Atta
 
 private val API_KIND_POOL_B151 = arrayOf("HTTP", "TIMEOUT", "NETWORK", "INVALID_RESPONSE", "UNEXPECTED")
 
-private val STATUS_POOL_B151 = arrayOf<Int?>(null, 200, 400, 404, 408, 409, 410, 429, 500, 502, 599, 600, -1)
+private val STATUS_POOL_B151 =
+    arrayOf<Int?>(null, 200, 400, 401, 404, 408, 409, 410, 429, 500, 502, 599, 600, -1)
 
 private val CRYPTO_NAME_POOL151 = arrayOf(
     "NoSessionException", "UntrustedIdentityException", "InvalidKeyIdException",
@@ -213,7 +216,9 @@ class AttachmentFinalizeFailureFuzzTest {
             assertEquals(AttachmentFinalizeFailure.Transient, decideFinalizeFailureOracle151(false, err))
             assertEquals(decideFinalizeFailureOracle151(false, err), decideFinalizeFailure(false, buildErrB151(err)))
         }
-        // 429 and 5xx are retryable; 4xx other than stale codes are not.
+        // 401/408/429 and 5xx are retryable; other 4xx are not.
+        assertEquals(AttachmentFinalizeFailure.Transient, decideFinalizeFailureOracle151(false, ErrB151("api", "HTTP", 401)))
+        assertEquals(AttachmentFinalizeFailure.Transient, decideFinalizeFailureOracle151(false, ErrB151("api", "HTTP", 408)))
         assertEquals(AttachmentFinalizeFailure.Transient, decideFinalizeFailureOracle151(false, ErrB151("api", "HTTP", 429)))
         assertEquals(AttachmentFinalizeFailure.Transient, decideFinalizeFailureOracle151(false, ErrB151("api", "HTTP", 500)))
         assertEquals(AttachmentFinalizeFailure.Failed, decideFinalizeFailureOracle151(false, ErrB151("api", "HTTP", 403)))

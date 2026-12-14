@@ -367,6 +367,5 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         countdownJob?.cancel()
-        super.onCleared()
     }
 }

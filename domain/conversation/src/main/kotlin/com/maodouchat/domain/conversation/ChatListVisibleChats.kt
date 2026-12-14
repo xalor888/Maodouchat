@@ -1,6 +1,7 @@
 package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.Chat
+import com.maodouchat.core.model.User
 
 // 会话列表可见会话的纯决策：文件夹过滤 + 搜索 + 置顶/未读优先排序；草稿用纯模型 ChatDraft。
 object ChatListVisibleChats {
@@ -77,7 +78,8 @@ object ChatListVisibleChats {
         searchQuery: String,
         messageMatchedChatIds: Set<String>,
         drafts: Map<String, ChatDraft>,
-        unreadPriorityEnabled: Boolean
+        unreadPriorityEnabled: Boolean,
+        currentUserId: String = "",
     ): List<Chat> {
         val visible = chats.filter { it.archived == showArchived }
         val folderFiltered = when {
@@ -106,20 +108,29 @@ object ChatListVisibleChats {
             }
         }
         val matched = if (searchQuery.isBlank()) folderFiltered else folderFiltered.filter { chat ->
-            val name = chat.groupName
-                ?: chat.participants.firstOrNull()?.displayName
-                ?: chat.participants.firstOrNull()?.name
+            val secretChat = chat.isSecret || chat.id in secretChatIds
+            // P0-03：参与者匹配必须排除自己，否则搜自己的名字会命中所有会话。
+            val participantsExceptSelf = chat.participants.filterNot { it.id == currentUserId }
+            fun User.matchesName(query: String): Boolean =
+                displayName.contains(query, ignoreCase = true) ||
+                    name.contains(query, ignoreCase = true) ||
+                    (nickname?.contains(query, ignoreCase = true) == true)
+
+            // 标题优先取群名，否则取第一个非自己的参与者；participants[0] 是自己时也不能用自己顶上。
+            val title = chat.groupName?.takeIf { it.isNotBlank() }
+                ?: participantsExceptSelf.firstOrNull()?.displayName
                 ?: ""
-            val nameHit = name.contains(searchQuery, ignoreCase = true) ||
-                chat.participants.any { user ->
-                    user.displayName.contains(searchQuery, ignoreCase = true) ||
-                        user.name.contains(searchQuery, ignoreCase = true) ||
-                        (user.nickname?.contains(searchQuery, ignoreCase = true) == true) ||
-                        user.email.contains(searchQuery, ignoreCase = true)
-                }
+            val nameHit = title.contains(searchQuery, ignoreCase = true) ||
+                participantsExceptSelf.any { it.matchesName(searchQuery) }
+            if (secretChat) {
+                // 密聊只允许标题/昵称命中；正文、草稿、FTS 索引与未脱敏邮箱一律不得参与匹配。
+                return@filter nameHit
+            }
+            val publicNameHit = nameHit ||
+                participantsExceptSelf.any { it.email.contains(searchQuery, ignoreCase = true) }
             // PIN-locked chats: match by title/participants only; hide body/draft hits.
-            if (chat.id in lockedChatIds) return@filter nameHit
-            nameHit ||
+            if (chat.id in lockedChatIds) return@filter publicNameHit
+            publicNameHit ||
                 chat.lastMessage.contains(searchQuery, ignoreCase = true) ||
                 drafts[chat.id]?.text?.contains(searchQuery, ignoreCase = true) == true ||
                 chat.id in messageMatchedChatIds

@@ -1,5 +1,8 @@
 package com.maodouchat.ui.component
 
+import android.view.View
+import android.view.Window
+import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -8,6 +11,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,6 +24,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import com.maodouchat.domain.conversation.MediaViewerPolicy
 import kotlinx.coroutines.launch
@@ -29,7 +35,8 @@ fun ZoomableAsyncImage(
     model: Any?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    onSingleTap: (() -> Unit)? = null
+    onSingleTap: (() -> Unit)? = null,
+    secretPayload: ByteArray? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -114,6 +121,7 @@ fun ZoomableAsyncImage(
                         data = model,
                         sizeWidth = 2048,
                         sizeHeight = 2048,
+                        secretPayload = secretPayload,
                     )
                 else -> model
             },
@@ -129,4 +137,51 @@ fun ZoomableAsyncImage(
                 }
         )
     }
+}
+
+/**
+ * P0-02：全屏媒体 Dialog 必须把 `FLAG_SECURE` 挂在 `DialogWindowProvider.window` 上。
+ *
+ * 不能拿 `LocalContext` 强转 Activity 去改宿主窗口——那既保护不了 Dialog 自己，
+ * 又会在关闭时把宿主 Activity 进入前已有的 `FLAG_SECURE` 误清掉。这里记录进入前的
+ * flags，`onDispose` 原样恢复，绝不触碰宿主窗口。
+ */
+@Composable
+internal fun SecretDialogWindowPrivacy(isSecretChat: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, isSecretChat) {
+        val window = resolveDialogWindow(view)
+        if (window == null) {
+            return@DisposableEffect onDispose {}
+        }
+        val originalFlags = window.attributes.flags
+        if (isSecretChat) {
+            val attrs = window.attributes
+            attrs.flags = attrs.flags or WindowManager.LayoutParams.FLAG_SECURE
+            window.attributes = attrs
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        onDispose {
+            if (isSecretChat) {
+                val attrs = window.attributes
+                attrs.flags = originalFlags
+                window.attributes = attrs
+                if (originalFlags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+        }
+    }
+}
+
+private fun resolveDialogWindow(view: View): Window? {
+    if (view is DialogWindowProvider) return view.window
+    var parent = view.parent
+    while (parent != null) {
+        if (parent is DialogWindowProvider) return parent.window
+        parent = (parent as? View)?.parent
+    }
+    return null
 }

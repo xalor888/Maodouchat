@@ -42,6 +42,22 @@ class ChatExportController(
 ) {
     private fun text(key: ChatExportText, vararg args: Any): String = textProvider(key, args)
 
+    /**
+     * 解析导出用的能力快照：取不到时按「密聊 + 锁定」处理并标记 unavailable（fail-closed），
+     * 同时把会话模型/UI 上的密聊标记并进快照，避免快照与模型矛盾时放行明文。
+     */
+    private fun resolveExportCapabilities(
+        chatId: String,
+        modelSecret: Boolean,
+        stateSecret: Boolean?,
+    ): Pair<ConversationPrivacyCapabilities, Boolean> {
+        val caps = secretChatCapabilities(chatId)
+        val unavailable = caps == null
+        val resolved = (caps ?: ConversationPrivacyCapabilities(isSecretChat = false, isLocked = true))
+            .copy(isSecretChat = caps?.isSecretChat == true || modelSecret || stateSecret == true)
+        return resolved to unavailable
+    }
+
     private var exportJob: Job? = null
 
     /** 取消进行中的聊天记录导出任务。 */
@@ -59,12 +75,9 @@ class ChatExportController(
                 return@launch
             }
             val chat = uiState.value.chat ?: return@launch
-            val caps = secretChatCapabilities(chat.id)
-                ?: ConversationPrivacyCapabilities(
-                    isSecretChat = chat.isSecret || uiState.value.isSecretChat == true,
-                    isLocked = false
-                )
-            if (!ConversationPrivacyPolicy.allows(caps, PrivacyAction.EXPORT)) {
+            val (caps, capabilitiesUnavailable) =
+                resolveExportCapabilities(chat.id, chat.isSecret, uiState.value.isSecretChat)
+            if (capabilitiesUnavailable || !ConversationPrivacyPolicy.allows(caps, PrivacyAction.EXPORT)) {
                 uiState.update { it.copy(infoMessage = text(ChatExportText.SECRET_CHAT_EXPORT_BLOCKED)) }
                 return@launch
             }
@@ -126,12 +139,9 @@ class ChatExportController(
         }
         val state = uiState.value
         val chat = state.chat ?: return "{}"
-        val caps = secretChatCapabilities(chat.id)
-            ?: ConversationPrivacyCapabilities(
-                isSecretChat = chat.isSecret || state.isSecretChat == true,
-                isLocked = false
-            )
-        if (!ConversationPrivacyPolicy.allows(caps, PrivacyAction.EXPORT)) {
+        val (caps, capabilitiesUnavailable) =
+            resolveExportCapabilities(chat.id, chat.isSecret, state.isSecretChat)
+        if (capabilitiesUnavailable || !ConversationPrivacyPolicy.allows(caps, PrivacyAction.EXPORT)) {
             return "{}"
         }
         // 导出只含当前已加载的分页窗口（pageLimit=200）；显式标记 partial，避免误以为备份完整。

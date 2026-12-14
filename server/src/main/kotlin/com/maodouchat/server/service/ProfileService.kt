@@ -58,7 +58,7 @@ class ProfileService {
         val clean = username.trim().lowercase().removePrefix("@")
         if (clean.isBlank()) return null
         return serverTransaction {
-            Users.selectAll().where { Users.username eq clean }.firstOrNull()
+            Users.selectAll().where { (Users.username eq clean) and Users.deletedAt.isNull() }.firstOrNull()
                 ?.toPublicUser(anonymous = true)
         }
     }

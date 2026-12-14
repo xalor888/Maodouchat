@@ -89,7 +89,16 @@ internal fun MediaGrid(
                                 return@combinedClickable
                             }
                             if (message.type == MessageType.VIDEO) {
-                                openLocalContent(context, message.parsedContent(), message.parsedMeta().fileMimeType)
+                                if (
+                                    SecretChatUiPrivacyPolicy.canOpenExternalContent(
+                                        isSecretChat = !secretChatId.isNullOrBlank(),
+                                        blockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_EXTERNAL_LINK_BLOCK),
+                                    )
+                                ) {
+                                    openLocalContent(context, message.parsedContent(), message.parsedMeta().fileMimeType)
+                                } else {
+                                    Toast.makeText(context, R.string.secret_external_link_blocked, Toast.LENGTH_SHORT).show()
+                                }
                             } else {
                                 onPreview(message)
                             }

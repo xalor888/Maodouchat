@@ -89,10 +89,26 @@ class AccountLifecycleService {
             SignalDevices.deleteWhere { SignalDevices.userId eq userId }
             SignalingMessages.deleteWhere { (SignalingMessages.fromUserId eq userId) or (SignalingMessages.toUserId eq userId) }
             SignalingWatermarks.deleteWhere { SignalingWatermarks.fromUserId eq userId }
+            val authoredPostIds = Posts.selectAll().where { Posts.authorId eq userId }.map { it[Posts.id] }
+            val authoredCommentIds = PostComments.select(PostComments.id)
+                .where { PostComments.authorId eq userId }
+                .map { it[PostComments.id] }
+            val commentIdsOnAuthoredPosts = if (authoredPostIds.isEmpty()) {
+                emptyList()
+            } else {
+                PostComments.select(PostComments.id)
+                    .where { PostComments.postId inList authoredPostIds }
+                    .map { it[PostComments.id] }
+            }
+            val commentsToDelete = (authoredCommentIds + commentIdsOnAuthoredPosts).distinct()
+            // comment_likes.comment_id -> post_comments.id：必须先清掉别人留下的点赞，
+            // 否则删除被点赞评论会触发外键 500，整个注销事务回滚。
+            if (commentsToDelete.isNotEmpty()) {
+                CommentLikes.deleteWhere { CommentLikes.commentId inList commentsToDelete }
+            }
+            CommentLikes.deleteWhere { CommentLikes.userId eq userId }
             PostLikes.deleteWhere { PostLikes.userId eq userId }
             PostComments.deleteWhere { PostComments.authorId eq userId }
-            CommentLikes.deleteWhere { CommentLikes.userId eq userId }
-            val authoredPostIds = Posts.selectAll().where { Posts.authorId eq userId }.map { it[Posts.id] }
             if (authoredPostIds.isNotEmpty()) {
                 PostLikes.deleteWhere { PostLikes.postId inList authoredPostIds }
                 PostComments.deleteWhere { PostComments.postId inList authoredPostIds }
@@ -119,6 +135,11 @@ class AccountLifecycleService {
                 it[showStatus] = false
                 it[searchable] = false
                 it[defaultPostVisibility] = "PRIVATE"
+                it[Users.username] = null
+                it[Users.totpSecret] = null
+                it[Users.totpEnabled] = false
+                it[Users.totpLastCounter] = 0L
+                it[Users.totpBackupCodes] = null
                 it[accessTokenVersion] = row[Users.accessTokenVersion] + 1
                 it[deletedAt] = now
                 it[lastSeen] = now

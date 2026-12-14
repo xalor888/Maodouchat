@@ -21,12 +21,14 @@ internal inline fun <reified T> parseJson(text: String): T? = try {
     if (text.isBlank()) null
     else routingJson.decodeFromString<T>(text)
 } catch (e: Exception) {
-    // 9.4xx：不再静默吞掉解析失败——记录类型与错误摘要（正文截断，避免日志膨胀/泄密）
+    // P0-07：receiveJson 是登录/注册/找回密码等共用入口，请求体含明文密码、refreshToken、
+    // totpCode。旧实现打印 e.message + text.take(200)，等于把凭据原样写进生产 WARN 日志。
+    // 现在只记录 DTO 类型名、异常类型名、以及白名单校验过的字段路径；任何字段值都不落日志。
     routingParseLogger.warn(
-        "JSON parse failed for {}: {} (body head: {})",
+        "JSON parse failed for {} ({} at path: {})",
         T::class.simpleName,
-        e.message.orEmpty(),
-        text.take(200).replace('\n', ' ')
+        e::class.simpleName.orEmpty(),
+        LogRedaction.fieldPath(e) ?: "unavailable"
     )
     null
 }

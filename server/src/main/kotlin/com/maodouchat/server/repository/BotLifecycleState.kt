@@ -5,17 +5,22 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.BotCommandLogs
 import com.maodouchat.server.db.BotUpdateInbox
+import com.maodouchat.server.db.BotWebhookOutbox
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.ChatUserSettings
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.DirectChatPairs
 import com.maodouchat.server.db.GroupAuditLogs
 import com.maodouchat.server.db.GroupPollVotes
 import com.maodouchat.server.db.GroupPolls
 import com.maodouchat.server.db.ServiceMessageReactions
+import com.maodouchat.server.db.SecretChatPairs
 import com.maodouchat.server.db.StarMessages
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.deleteMessagingV2ParticipantStateInTx
 import com.maodouchat.server.db.serverTransaction
+import com.maodouchat.server.service.AccountLifecycleService
+import com.maodouchat.server.service.tearDownEmptyChat
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
@@ -124,15 +129,31 @@ suspend fun BotRepository.delete(botId: String, ownerUserId: String): Boolean {
         GroupPollVotes.deleteWhere { GroupPollVotes.userId eq botId }
         StarMessages.deleteWhere { StarMessages.userId eq botId }
         ServiceMessageReactions.deleteWhere { ServiceMessageReactions.botUserId eq botId }
-        lockedChats.filter { it[Chats.isGroup] }.forEach { chat ->
-            Chats.update({ Chats.id eq chat[Chats.id] }) {
-                it[Chats.memberRevision] = chat[Chats.memberRevision] + 1
+        val cleanup = AccountLifecycleService()
+        lockedChats.forEach { chat ->
+            val chatId = chat[Chats.id]
+            if (chat[Chats.isGroup]) {
+                Chats.update({ Chats.id eq chatId }) {
+                    it[Chats.memberRevision] = chat[Chats.memberRevision] + 1
+                }
+            } else {
+                // 单聊的 pair 行引用 chats.id；bot 退场后留着会让下一次建会话命中旧 chat。
+                DirectChatPairs.deleteWhere { DirectChatPairs.chatId eq chatId }
+                SecretChatPairs.deleteWhere { SecretChatPairs.chatId eq chatId }
+                val hasRemainingParticipant = ChatParticipants.select(ChatParticipants.userId)
+                    .where { ChatParticipants.chatId eq chatId }
+                    .limit(1)
+                    .any()
+                if (!hasRemainingParticipant) {
+                    cleanup.tearDownEmptyChat(chatId)
+                }
             }
         }
         BotCommandLogs.deleteWhere {
             (BotCommandLogs.botId eq botId) or (BotCommandLogs.userId eq botId)
         }
         BotUpdateInbox.deleteWhere { BotUpdateInbox.botId eq botId }
+        BotWebhookOutbox.deleteWhere { BotWebhookOutbox.botId eq botId }
         if (BotApps.deleteWhere {
                 (BotApps.id eq botId) and (BotApps.ownerUserId eq ownerUserId)
             } != 1
