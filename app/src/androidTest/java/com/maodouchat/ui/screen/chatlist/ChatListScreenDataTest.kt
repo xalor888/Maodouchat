@@ -80,10 +80,11 @@ class ChatListScreenDataTest {
         onChatClick: (String) -> Unit = {},
         onOpenMediaCenter: (String) -> Unit = {},
     ) {
+        val chatListViewModel = ChatListViewModel(context.applicationContext as android.app.Application)
         compose.setContent {
             ChatListScreen(
                 // 公开构造器 + 真实库：不需要 G317c 那个 internal 接缝（已回退）。
-                viewModel = ChatListViewModel(context.applicationContext as android.app.Application),
+                viewModel = chatListViewModel,
                 onChatClick = onChatClick,
                 onOpenGroupDetail = {},
                 onOpenGlobalSearch = {},
