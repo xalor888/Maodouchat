@@ -305,7 +305,7 @@ class LocalAiProtocolCodecTest {
         val tools = sampleToolJson()
         val expectedName = (tools.single()["function"] as Map<*, *>)["name"] as String
         val body = LocalAiProtocolCodec.responsesBody(provider, emptyList(), tools, stream = true)
-        assertEquals(false, body.getBoolean("stream"))
+        assertEquals(true, body.getBoolean("stream"))
         assertEquals("auto", body.getString("tool_choice"))
         val encodedTools = body.getJSONArray("tools")
         assertEquals(1, encodedTools.length())

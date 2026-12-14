@@ -1255,12 +1255,17 @@ class AgentSessionEngineTest {
     }
 
     @Test
-    fun `stream policy allows tools for chat completions only`() {
+    fun `stream policy allows tools on every protocol`() {
         assertTrue(AgentChatStreamPolicy.shouldStream(true, true, listOf(mapOf("type" to "function"))))
         assertTrue(AgentChatStreamPolicy.shouldStream(true, true, null))
-        assertFalse(
+        assertTrue(
             AgentChatStreamPolicy.shouldStream(
                 true, true, listOf(mapOf("type" to "function")), LocalAiProtocol.ANTHROPIC_MESSAGES
+            )
+        )
+        assertTrue(
+            AgentChatStreamPolicy.shouldStream(
+                true, true, listOf(mapOf("type" to "function")), LocalAiProtocol.OPENAI_RESPONSES
             )
         )
     }

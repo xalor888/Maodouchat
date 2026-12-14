@@ -23,10 +23,10 @@ class AgentChatStreamPolicyTest {
     }
 
     @Test
-    fun `tools stream only on chat completions`() {
+    fun `tools stream on all three protocols`() {
         val tools = listOf(mapOf("type" to "function"))
-        assertFalse(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.OPENAI_RESPONSES))
-        assertFalse(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.ANTHROPIC_MESSAGES))
+        assertTrue(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.OPENAI_RESPONSES))
+        assertTrue(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.ANTHROPIC_MESSAGES))
         assertTrue(AgentChatStreamPolicy.shouldStream(true, true, tools, LocalAiProtocol.OPENAI_CHAT_COMPLETIONS))
     }
 }

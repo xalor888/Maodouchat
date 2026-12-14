@@ -241,9 +241,11 @@ private fun trimEndSlashOracle(s: String): String {
 // ---------- AgentChatStreamPolicy oracle ----------
 
 // toolsState: 0 = null, 1 = empty list, 2 = non-empty list.
-// protocolState: 0 = chat completions (tool_calls supported in SSE), 1 = responses, 2 = anthropic.
+// protocolState: 0 = chat completions, 1 = responses, 2 = anthropic.
+// 三种协议的 SSE 解析器都已支持 text/tool 增量，带工具同样可以流式，
+// 因此 oracle 只看 streamEnabled && hasDelta，与 tools/protocol 无关。
 private fun streamOracle(enabled: Boolean, hasDelta: Boolean, toolsState: Int, protocolState: Int): Boolean =
-    enabled && hasDelta && (toolsState != 2 || protocolState == 0)
+    enabled && hasDelta
 
 private fun genStreamTools(rnd: Random): Int = rnd.nextInt(3)
 
@@ -309,19 +311,20 @@ private fun streamProtocol(state: Int): LocalAiProtocol =
             true,
             AgentChatStreamPolicy.shouldStream(true, true, emptyList<String>())
         )
-        // A non-empty tool list streams on chat completions but vetoes the other protocols.
+        // A non-empty tool list streams on every protocol: all three SSE parsers
+        // support text/tool deltas, so tools no longer veto streaming.
         assertEquals(
             true,
             AgentChatStreamPolicy.shouldStream(true, true, listOf("search"))
         )
         assertEquals(
-            false,
+            true,
             AgentChatStreamPolicy.shouldStream(
                 true, true, listOf("a", "b"), LocalAiProtocol.OPENAI_RESPONSES
             )
         )
         assertEquals(
-            false,
+            true,
             AgentChatStreamPolicy.shouldStream(
                 true, true, listOf("a", "b"), LocalAiProtocol.ANTHROPIC_MESSAGES
             )

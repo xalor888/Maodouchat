@@ -17,14 +17,13 @@ object LocalAiAnthropicEncode {
         val body = JSONObject()
             .put("model", provider.model)
             .put("max_tokens", provider.clampedMaxTokens())
-            .put("stream", stream && tools.isNullOrEmpty())
+            .put("stream", stream)
             .put("messages", encodeAnthropicMessages(messages))
         if (system.isNotBlank()) body.put("system", system)
         provider.temperature?.let { body.put("temperature", it.coerceIn(0.0, 1.0)) }
         provider.topP?.let { body.put("top_p", it.coerceIn(0.0, 1.0)) }
         if (!tools.isNullOrEmpty()) {
             body.put("tools", encodeAnthropicTools(tools))
-            body.put("stream", false)
         }
         return body
     }

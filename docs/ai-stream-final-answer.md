@@ -83,17 +83,17 @@ token 结束才出字，流式只是「看起来开了」。
 
 ## 5. Anthropic / Responses 流的限制
 
-本轮只补齐 **OpenAI Chat Completions** 的 SSE tool_calls。OpenAI Responses 与 Anthropic
-Messages 的流事件形状不同（Anthropic 是 `content_block_start` / `content_block_delta`），
-解析器尚未按各自事件模型拼 tool_calls；因此这两类 provider 在**带工具的轮次**仍回落到
-整段请求（`AgentChatStreamPolicy` 只在 `OPENAI_CHAT_COMPLETIONS` 放行带工具流式），
-不带工具的最终文本轮可以流式。这里不假装支持 Anthropic 流式 tool_calls。
-
-P0-20（2026-12-14）补上了这两类 provider 的文本流解析：`LocalAiSseCodec` 现在认
-Anthropic 的 `content_block_delta` / `message_stop` 与 Responses 的
+三种协议的 SSE 解析器都已支持 text/tool 增量：`LocalAiSseCodec` 认 Chat Completions 的
+`choices[].delta`、Anthropic 的 `content_block_delta` / `message_stop`、Responses 的
 `response.output_text.delta` / `response.completed`，并支持 `tool_use` /
-`function_call` 事件的增量拼接（单测覆盖）。带工具的轮次仍按上面的策略回落整段，
-本次没有改 `AgentChatStreamPolicy` 或协议编码。
+`function_call` 事件的增量拼接（`LocalAiSseProtocolStreamTest` 覆盖）。
+
+P0-20 客户端侧收尾（2026-12-14）：`AgentChatStreamPolicy.shouldStream` 对三种协议的
+带工具轮次都放行流式（解析器已支持，不再有「未支持而回落整段」的组合）；
+`LocalAiAnthropicEncode` / `LocalAiResponsesEncode` 不再在带工具时强制
+`"stream":false`，请求体如实携带 `"stream":true`；`OpenAiCompatChatClient` 删除
+「empty stream 之后对整段多行 SSE 再按协议重解析」的双通道回落，解析不出增量时
+如实报错，不掩盖上游原因。客户端级回归见 `OpenAiCompatChatStreamProtocolTest`。
 
 ## 6. 守卫与红绿证据
 

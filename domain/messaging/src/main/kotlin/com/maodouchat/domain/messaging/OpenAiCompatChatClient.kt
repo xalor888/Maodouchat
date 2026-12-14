@@ -126,20 +126,12 @@ object OpenAiCompatChatClient {
                         ?: return@withContext LocalAiCompletion.Error("模型响应没有 body")
                     val deltaSink = onDelta ?: return@withContext LocalAiCompletion.Error("缺少流式回调")
                     val accumulator = LocalAiSseCodec.SseChatAccumulator(deltaSink)
-                    val raw = StringBuilder()
                     while (true) {
                         currentCoroutineContext().ensureActive()
                         val line: String = source.readUtf8Line() ?: break
-                        raw.append(line).append('\n')
                         accumulator.acceptLine(line)
                     }
                     val streamed = accumulator.result()
-                    if (streamed is LocalAiCompletion.Error) {
-                        // 网关可能无视 stream=true 直接返回整段 JSON：按原协议再解析一遍。
-                        return@withContext parseByProtocol(provider.protocol, raw.toString()).also {
-                            AiUsageMeter.onResponse(estimateCompletionTokens(it))
-                        }
-                    }
                     return@withContext streamed.also {
                         AiUsageMeter.onResponse(estimateCompletionTokens(it))
                     }
