@@ -311,7 +311,7 @@ dependencies {
     implementation(project(":core:network"))
 
     // Compose BOM
-    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.05.00")
     implementation(composeBom)
 
     // Core
@@ -328,8 +328,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-util")
     implementation("androidx.compose.material3:material3")
     // Murexide liquid glass (AndroidLiquidGlass / Kyant backdrop + capsule shapes)
-    implementation("io.github.kyant0:backdrop:2.0.2")
-    implementation("io.github.kyant0:shapes:1.2.1")
+    implementation("io.github.kyant0:backdrop:2.0.0")
+    implementation("io.github.kyant0:shapes:1.2.0")
     implementation("io.github.feice11:mochi-compose:0.3.0")
     // material-icons-extended 已替换为本地图标副本 (ExtendedIcons.kt)，减少 ~1-2MB debug APK
     // 注：本地副本从未落地，缺失的扩展图标（EditNote/ContentCopy/ContactPage 等）导致编译失败；
@@ -405,7 +405,7 @@ dependencies {
     testImplementation("org.json:json:20260814")
     // G173b：Compose UI 测试——12 个抽出的 dialog 此前零 UI 覆盖（只有编译 + JVM + 协议层 E2E）。
     // debugImplementation 里本来就有 ui-test-manifest，缺的就是这条。
-    val composeBomAndroidTest = platform("androidx.compose:compose-bom:2026.12.00")
+    val composeBomAndroidTest = platform("androidx.compose:compose-bom:2026.05.00")
     androidTestImplementation(composeBomAndroidTest)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
@@ -423,7 +423,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core-ktx:1.5.0")
     // G181b：Compose UI 测试跑在 JVM 上需要的两件（此前只有 androidTest 有）
-    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.05.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test.ext:junit:1.2.1")
 }
@@ -431,8 +431,8 @@ dependencies {
 configurations.configureEach {
     resolutionStrategy {
         force(
-            "io.github.kyant0:backdrop:2.0.2",
-            "io.github.kyant0:shapes:1.2.1",
+            "io.github.kyant0:backdrop:2.0.0",
+            "io.github.kyant0:shapes:1.2.0",
         )
     }
 }
