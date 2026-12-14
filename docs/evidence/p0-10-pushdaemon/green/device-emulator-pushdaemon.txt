@@ -1,0 +1,29 @@
+# 2026-12-14 12:21:18 CST emulator-5558 (Android 36)
+$ adb logcat -c
+$ adb shell am force-stop com.maodouchat
+$ adb shell am startservice -n com.maodouchat/com.maodouchat.push.PushDaemonService
+Starting service: Intent { cmp=com.maodouchat/.push.PushDaemonService }
+$ adb shell ps -A | grep maodouchat
+u0_a214      12548   465   16892240 127720 do_freezer_trap     0 S com.maodouchat.test
+u0_a249      16909   465   16878848 230248 do_epoll_wait       0 S com.maodouchat:pushdaemon
+u0_a249      16921   465   17258048 257032 do_epoll_wait       0 S com.maodouchat
+daemon pid=16909
+$ adb shell ls -l /proc/16909/fd | grep -E 'maodouchat.db|maodouchat-'
+lr-x------ 1 u0_a249 u0_a249 64 2026-12-14 12:21 80 -> /data/app/~~CTjpg83noTu9eL-07X_-fw==/com.maodouchat-yqDiL7UYatHfhGvBGsFKmQ==/base.apk
+$ adb logcat -d | grep -E ...
+12-14 12:21:20.545 I/ActivityManager(  672): Start proc 16909:com.maodouchat:pushdaemon/u0a249 for service {com.maodouchat/com.maodouchat.push.PushDaemonService}
+12-14 12:21:21.112 I/MaodouchatApp(16909): skip bootstrap in com.maodouchat:pushdaemon
+12-14 12:21:21.154 I/PushKeepAlive(16909): daemon restarting keepalive service
+12-14 12:21:21.155 W/ActivityManager(  672): Background started FGS: Disallowed [callingPackage: com.maodouchat; callingUid: 10249; uidState: SVC ; uidBFSL: n/a; intent: Intent { xflg=0x4 cmp=com.maodouchat/.push.PushKeepAliveService }; code:DENIED; tempAllowListReason:<null>; allowWiu:-1; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-14 12:21:21.155 W/ActivityManager(  672): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.155 W/PushKeepAlive(16909): daemon could not restart keepalive (bg start limit): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.238 W/ActivityManager(  672): Background started FGS: Disallowed [callingPackage: com.maodouchat; callingUid: 10249; uidState: CEM ; uidBFSL: n/a; intent: Intent { xflg=0x4 cmp=com.maodouchat/.push.PushKeepAliveService }; code:DENIED; tempAllowListReason:<null>; allowWiu:-1; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-14 12:21:21.238 W/ActivityManager(  672): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.238 W/PushKeepAlive(16921): keepalive start failed (bg limit?): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.250 W/ActivityManager(  672): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.250 W/PushKeepAlive(16921): keepalive start failed (bg limit?): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.267 I/PushKeepAlive(16921): boot/update: restoring keepalive if enabled
+12-14 12:21:21.269 W/ActivityManager(  672): Background started FGS: Disallowed [callingPackage: com.maodouchat; callingUid: 10249; uidState: RCVR; uidBFSL: n/a; intent: Intent { xflg=0x4 cmp=com.maodouchat/.push.PushKeepAliveService }; code:DENIED; tempAllowListReason:<null>; allowWiu:-1; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-14 12:21:21.269 W/ActivityManager(  672): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.269 W/PushKeepAlive(16921): keepalive start failed (bg limit?): startForegroundService() not allowed due to mAllowStartForeground false: service com.maodouchat/.push.PushKeepAliveService
+12-14 12:21:21.438 W/MessagingV2Runtime(16921): v2 inbox convergence deferred: null
