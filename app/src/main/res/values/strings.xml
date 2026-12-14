@@ -896,6 +896,8 @@
     <string name="chat_private">私聊</string>
     <string name="chat_today">今天</string>
     <string name="chat_yesterday">昨天</string>
+    <string name="chat_section_this_week">本周</string>
+    <string name="chat_section_earlier">更早</string>
     <string name="chat_group_members_changed_key">群成员已变更，群聊密钥将在下次发送时重新分发</string>
     <string name="chat_left_group_key_cleared">你已不在该群聊，本地群聊密钥已清除</string>
     <string name="chat_group_name_updated">群名已更新</string>

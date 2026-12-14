@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.chatlist
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material3.Badge
@@ -24,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -105,19 +108,32 @@ internal fun ChatListUnreadBadge(
         } else Modifier,
         contentAlignment = Alignment.CenterEnd
     ) {
-        // 表 1 A 组要求显式全圆角胶囊；M3 Badge 默认 CornerFull，这里再用
-        // RoundedCornerShape(percent = 50) 夹一层，语义固定为
-        // `canvas.drawRoundRect(rect, rect.height()/2f, rect.height()/2f, paint)`
-        // （ui/Cells/DialogCell.java:4574）。
-        Badge(
-            modifier = Modifier.clip(MaodouDesign.DesignShapes.full),
-            containerColor = if (notificationsMuted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
-            contentColor = if (notificationsMuted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
-        ) {
-            if (unreadLabel.isNotBlank()) Text(unreadLabel, style = ChatListBadgeStyle)
+        if (notificationsMuted) {
+            // 静音会话降级为 10dp 灰点：不显示具体未读数（Telegram 口径）。
+            Box(
+                modifier = Modifier
+                    .size(MaodouDesign.Size.indicatorDot)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.outline)
+                    .testTag(ChatListMutedDotTestTag),
+            )
+        } else {
+            // 表 1 A 组要求显式全圆角胶囊；M3 Badge 默认 CornerFull，这里再用
+            // RoundedCornerShape(percent = 50) 夹一层，语义固定为
+            // `canvas.drawRoundRect(rect, rect.height()/2f, rect.height()/2f, paint)`
+            // （ui/Cells/DialogCell.java:4574）。
+            Badge(
+                modifier = Modifier.clip(MaodouDesign.DesignShapes.full),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                if (unreadLabel.isNotBlank()) Text(unreadLabel, style = ChatListBadgeStyle)
+            }
         }
     }
 }
+
+internal const val ChatListMutedDotTestTag = "chatListMutedDot"
 
 /**
  * 会话行的时间戳文本。

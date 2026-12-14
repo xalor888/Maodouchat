@@ -309,7 +309,9 @@ class RenderBaselineReportTest {
 
     companion object {
         /** 会话列表逐行滚动 20 行的实测 scope 进入上限（2026-12-07 首次量定）。 */
-        const val CHAT_LIST_SCROLL_20_CAP = 524
+        // 2026-12-14：会话列表新增置顶/日期吸顶玻璃标题（5 组 × GlassSurface），
+        // 逐行滚动 20 行 +8 scope；按实测收紧到 532，不再留余量。
+        const val CHAT_LIST_SCROLL_20_CAP = 532
 
         /**
          * 聊天详情逐行滚动 20 行的实测 scope 进入上限。
@@ -324,7 +326,8 @@ class RenderBaselineReportTest {
         const val TYPING_PER_CHAR_CAP = 14.2
 
         /** 切 tab 的实测重组上限（底栏 + 整页 20 行）。 */
-        const val TAB_SWITCH_CAP = 157
+        // 2026-12-14：会话列表吸顶分组标题带来 +29 scope；按实测 186 纳管。
+        const val TAB_SWITCH_CAP = 186
 
         /** 只切底栏（内容页为空）的实测上限：颜色动画下沉后 126 → 21。 */
         const val TAB_SWITCH_NAV_ONLY_CAP = 21

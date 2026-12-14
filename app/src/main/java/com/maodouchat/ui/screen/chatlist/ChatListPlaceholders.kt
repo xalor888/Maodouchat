@@ -73,6 +73,7 @@ internal fun EmptyChatState(
     loadError: String? = null,
     onRetry: (() -> Unit)? = null,
     onAddContact: () -> Unit,
+    onExplore: () -> Unit,
     onScan: (() -> Unit)?
 ) {
     if (ChatListEmptyStatePolicy.isLoadErrorState(loadError, hasSearchQuery, showArchived, selectedFolderId)) {
@@ -135,6 +136,13 @@ internal fun EmptyChatState(
                         style = MaodouButtonStyle.Filled,
                     ) {
                         Text(stringResource(R.string.chat_empty_action_add))
+                    }
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
+                    MaodouButton(
+                        onClick = onExplore,
+                        style = MaodouButtonStyle.Outlined,
+                    ) {
+                        Text(stringResource(R.string.nav_explore))
                     }
                     if (onScan != null) {
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
