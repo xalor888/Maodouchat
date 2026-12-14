@@ -33,6 +33,11 @@ internal fun ChatDetailComposerSection(
     sendPending: ChatDetailSendPendingState,
     listScrollScope: CoroutineScope,
     onOpenAiTasks: (chatId: String) -> Unit,
+    editMessage: com.maodouchat.core.model.Message?,
+    editDraft: String,
+    onEditDraftChange: (String) -> Unit,
+    onSaveEdit: () -> Unit,
+    onCancelEdit: () -> Unit,
 ) {
     val context = LocalContext.current
     val secretActive = state.isSecretChat == true
@@ -71,6 +76,11 @@ internal fun ChatDetailComposerSection(
     ComposerPane(
         value = state.inputText,
         onValueChange = { viewModel.onInputChange(it) },
+        editMessage = editMessage,
+        editDraft = editDraft,
+        onEditDraftChange = onEditDraftChange,
+        onSaveEdit = onSaveEdit,
+        onCancelEdit = onCancelEdit,
         onSend = {
             if (state.isSending) return@ComposerPane
             viewModel.sendMessage(replyTarget = targets.replyTarget)

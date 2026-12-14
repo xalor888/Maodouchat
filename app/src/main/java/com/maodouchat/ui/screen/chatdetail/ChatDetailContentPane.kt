@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -84,6 +87,11 @@ internal fun ChatDetailContentPane(
             LocalWindowInfo.current.containerSize.height.toDp().value.roundToInt()
         },
     )
+    val topBarScrollProgress by animateFloatAsState(
+        targetValue = if (listState.canScrollBackward) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 520f),
+        label = "chatTopBarScrollProgress",
+    )
     CompositionLocalProvider(LocalDensity provides appearanceDerived.scaledDensity) {
     Box(
         modifier = Modifier
@@ -130,6 +138,7 @@ internal fun ChatDetailContentPane(
                     onOpenCallHistory = onOpenCallHistory,
                     onVoiceCall = onVoiceCall,
                     onVideoCall = onVideoCall,
+                    scrollProgress = topBarScrollProgress,
                 )
             }
         },
@@ -150,6 +159,18 @@ internal fun ChatDetailContentPane(
                     sendPending = sendPending,
                     listScrollScope = listScrollScope,
                     onOpenAiTasks = onOpenAiTasks,
+                    editMessage = messageActions.messageToEdit,
+                    editDraft = drafts.editDraft,
+                    onEditDraftChange = { drafts.editDraft = clipEditDraft(it) },
+                    onSaveEdit = {
+                        messageActions.messageToEdit?.let { viewModel.editTextMessage(it.id, drafts.editDraft) }
+                        messageActions.messageToEdit = null
+                        drafts.editDraft = ""
+                    },
+                    onCancelEdit = {
+                        messageActions.messageToEdit = null
+                        drafts.editDraft = ""
+                    },
                 )
             }
         }

@@ -813,6 +813,7 @@
     <string name="chat_file_transfer_cancel">Cancel transfer</string>
     <string name="chat_file_transfer_control_failed">Couldn’t update the transfer. Try again shortly.</string>
     <string name="chat_message_placeholder">Message</string>
+    <string name="chat_composer_remaining">Left: %1$d</string>
     <string name="chat_emoji">Emoji</string>
     <string name="chat_emoji_search_hint">Search emoji (keywords)</string>
     <string name="chat_emoji_recent">Recent</string>

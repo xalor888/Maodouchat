@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -107,8 +108,8 @@ internal fun ChatDetailAttachMenu(
 
 AnimatedVisibility(
     visible = visible,
-    enter = expandVertically() + fadeIn(),
-    exit = shrinkVertically() + fadeOut()
+        enter = expandVertically(animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f)) + fadeIn(),
+        exit = shrinkVertically(animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f)) + fadeOut()
 ) {
     val attachKinds = AttachMenuPolicy.items(
         isGroup = isGroup,
@@ -119,13 +120,14 @@ AnimatedVisibility(
         aiEnabled = com.maodouchat.ai.AiEntryPolicy.isComposerEntryActive(context, aiEnabled),
     )
     androidx.compose.foundation.layout.FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+        maxItemsInEachRow = 4,
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
     ) {
-        attachKinds.forEach { kind ->
+        attachKinds.take(8).forEach { kind ->
             if ((isGroup || isChannel) &&
                 (kind == AttachMenuKind.VIEW_ONCE || kind == AttachMenuKind.LIVE_LOCATION || kind == AttachMenuKind.NUDGE)
             ) {

@@ -83,17 +83,6 @@ internal fun ChatDetailMutationConfirmDialogs(
         )
     }
 
-    EditMessageDialog(
-        visible = messageActions.messageToEdit != null,
-        draft = drafts.editDraft,
-        onDraftChange = { drafts.editDraft = clipEditDraft(it) },
-        onSave = {
-            messageActions.messageToEdit?.let { viewModel.editTextMessage(it.id, drafts.editDraft) }
-            messageActions.messageToEdit = null
-        },
-        onDismiss = { messageActions.messageToEdit = null },
-    )
-
     // 重发失败消息弹窗
     RetryMessageDialog(
         visible = messageActions.messageToRetry != null,

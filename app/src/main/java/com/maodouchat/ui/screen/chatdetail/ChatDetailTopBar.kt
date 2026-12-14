@@ -71,10 +71,12 @@ internal fun ChatDetailTopBar(
     onOpenCallHistory: (() -> Unit)?,
     onVoiceCall: (contactId: String, contactName: String) -> Unit,
     onVideoCall: (contactId: String, contactName: String) -> Unit,
+    scrollProgress: Float,
 ) {
     val context = LocalContext.current
 FloatingGlassTopBar(
     consumeStatusBars = true,
+    scrollProgress = scrollProgress,
     title = {
         Row(
             verticalAlignment = Alignment.CenterVertically,

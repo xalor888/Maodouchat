@@ -58,7 +58,10 @@ fun FloatingGlassTopBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
     showOverlay: Boolean = true,
     consumeStatusBars: Boolean = true,
+    /** 0 = 列表顶部透明，1 = 滚动后的玻璃底；只影响绘制 alpha。 */
+    scrollProgress: Float = 1f,
 ) {
+    val progress = scrollProgress.coerceIn(0f, 1f)
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val liquidGlassBlur = LocalLiquidGlassBlur.current
     val liquidBackdrop = LocalLiquidGlassBackdrop.current
@@ -71,7 +74,7 @@ fun FloatingGlassTopBar(
                 .fillMaxWidth()
                 .then(if (consumeStatusBars) Modifier.statusBarsPadding() else Modifier)
                 .shadow(MaodouDesign.Elevation.subtle)
-                .background(topBarColor)
+                .background(topBarColor.copy(alpha = 0.12f + 0.88f * progress))
                 .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -96,7 +99,7 @@ fun FloatingGlassTopBar(
     }
 
     val backdrop = liquidBackdrop
-    val glassSurfaceColor = topBarColor.copy(alpha = 0.78f)
+    val glassSurfaceColor = topBarColor.copy(alpha = 0.10f + 0.68f * progress)
     // 顶栏本身可能就画在某个 layerBackdrop 采样层里（例如嵌套页面），对祖先层采样会递归。
     val skipSampling = shouldSkipBackdropSampling(backdrop)
 
@@ -113,7 +116,8 @@ fun FloatingGlassTopBar(
                 onDrawSurface = { drawRect(glassSurfaceColor) },
             )
         } else {
-            shadow(MaodouDesign.Elevation.card, shape).clip(shape).background(topBarColor.copy(alpha = 0.92f), shape)
+            shadow(MaodouDesign.Elevation.card, shape).clip(shape)
+                .background(topBarColor.copy(alpha = 0.18f + 0.74f * progress), shape)
         }
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -124,8 +128,8 @@ fun FloatingGlassTopBar(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                topBarColor.copy(alpha = 0.8f),
-                                topBarColor.copy(alpha = 0.6f),
+                                topBarColor.copy(alpha = 0.8f * progress),
+                                topBarColor.copy(alpha = 0.6f * progress),
                                 Color.Transparent,
                             ),
                         ),
