@@ -56,7 +56,8 @@ class AndroidConversationScheduleBackend(
             timeZoneId = java.time.ZoneId.systemDefault().id,
             idempotencyKey = UUID.randomUUID().toString(),
         ) ?: return null
-        scheduledMessageDao.upsertBlocking(item.toEntity())
+        // 与其它方法一致：Room 禁主线程阻塞写；调用方仍可能是主线程回调。
+        onDb { scheduledMessageDao.upsertBlocking(item.toEntity()) }
         return item
     }
 
