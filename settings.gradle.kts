@@ -11,6 +11,14 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // SchildiChat's Matrix Rust SDK fork. Scoped so this repository is never
+        // consulted for anything except the SDK artifact.
+        maven {
+            url = uri("https://maven.spiritcroc.de")
+            content {
+                includeModule("chat.schildi.rustcomponents", "sdk-android")
+            }
+        }
     }
 }
 
@@ -50,3 +58,7 @@ include(
     ":domain:groups",
     ":domain:calls",
 )
+
+// Matrix-first client work lives in its own feature module so the existing
+// Maodouchat messaging stack and server remain untouched.
+include(":feature:matrix")

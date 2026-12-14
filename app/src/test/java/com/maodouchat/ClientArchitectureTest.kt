@@ -1858,6 +1858,9 @@ class ClientArchitectureTest {
         // #1674：新建 :domain:calls 并随迁首个测试（CallLogPolicyTest），
         // 有测试的模块集合刻意 +1。
         "domain/calls",
+        // Maodouchat_Matrix phase one: new :feature:matrix module with its own
+        // protocol tests (HttpMatrixApiTest + opt-in live homeserver test).
+        "feature/matrix",
     )
 
     @Test
