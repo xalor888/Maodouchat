@@ -42,7 +42,8 @@ object BotWebhookService {
 
     // 8.48 修复 L5/M4：兜底执行器——服务未运行或队列满时不再静默丢弃事件，
     // 改用独立 fallback scope 即时执行一次（投递失败仍走既有的「指数退避 + 回退收件箱」）。
-    internal val fallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
+    internal var fallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     // 8.50 修复 M3：有界 fallback 并发——原无界 launch 在慢 webhook + 500 人群下协程无限堆积
     //（每条事件挂起最多 6s 退避重试）；满则丢弃并计数告警（与 FcmPushService drop 策略一致）
     internal val fallbackSemaphore = Semaphore(FALLBACK_MAX_CONCURRENCY)

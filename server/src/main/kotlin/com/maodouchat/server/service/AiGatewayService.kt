@@ -50,6 +50,10 @@ class AiGatewayService(
     override val model: String
         get() = modelProvider()
 
+    fun close() {
+        client.close()
+    }
+
     internal val json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false

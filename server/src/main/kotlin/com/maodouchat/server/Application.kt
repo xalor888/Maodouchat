@@ -30,6 +30,7 @@ import com.maodouchat.server.repository.UserTagRepository
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.repository.createDefaultUsers
 import com.maodouchat.server.service.AiGatewayService
+import com.maodouchat.server.service.BotWebhookService
 import com.maodouchat.server.service.DeveloperAnalyticsService
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.CallInviteRateLimiter
@@ -37,6 +38,7 @@ import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.compression.*
+import kotlinx.coroutines.cancel
 import org.jetbrains.exposed.sql.Database
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -173,6 +175,8 @@ fun main() {
         environment.monitor.subscribe(io.ktor.server.application.ApplicationStopped) {
             LocalRealtimeBus.useBackend(null)
             realtimeBus?.close()
+            BotWebhookService.fallbackScope.cancel()
+            aiGateway.close()
             rateLimitSampler.shutdownNow()
             runCatching { dataSource.close() }
                 .onFailure { e -> java.util.logging.Logger.getLogger("Maodouchat").warning("Hikari close failed: ${e.message}") }
