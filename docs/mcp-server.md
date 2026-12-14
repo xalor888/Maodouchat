@@ -128,7 +128,7 @@ access token 可选携带空格分隔的 `scope` claim。**没有 `scope` claim 
 | `initialize` | 返回 `protocolVersion`、`capabilities.tools`、`serverInfo`、`instructions` |
 | `notifications/initialized` | 通知，无响应；HTTP 返回 202 空体 |
 | `ping` | 返回空 result `{}` |
-| `tools/list` | 返回当前 scope 可见工具的 `name` / `title` / `description` / `inputSchema` |
+| `tools/list` | 返回当前 scope 可见工具的 `name` / `title` / `description` / `inputSchema`；不分页，`nextCursor` 固定为空字符串 |
 | `tools/call` | 校验参数 schema 后执行只读工具，返回 `content` + `isError` |
 
 `inputSchema` 使用 JSON Schema draft 2020-12（`$schema` 字段显式声明），
@@ -141,8 +141,8 @@ access token 可选携带空格分隔的 `scope` claim。**没有 `scope` claim 
 | --- | --- | --- |
 | `-32700` | Parse error | 请求体不是合法 JSON |
 | `-32600` | Invalid Request | 批量数组、`id: null`、`jsonrpc` 不是 `"2.0"`、`method` 不是字符串 |
-| `-32601` | Method not found | 未知方法，如 `resources/list` |
-| `-32602` | Invalid params | 缺少必填参数、参数类型错、`enum` 不匹配、未知工具 |
+| `-32601` | Method not found | 未知方法（如 `resources/list`）或未知工具（`tools/call` 的 `name` 不在工具表） |
+| `-32602` | Invalid params | 缺少必填参数、参数类型错、`enum` 不匹配、`arguments` 不是对象 |
 | `-32603` | Internal error | 协议处理层未预期异常 |
 
 工具执行失败（数据库异常、无权限读取某会话/动态等）不是 JSON-RPC error，
@@ -266,34 +266,35 @@ claude mcp add --transport http maodouchat \
 如果客户端不支持自定义 HTTP header，请使用 `mcp-remote` 之类的 stdio 桥接，
 不要把 token 放进 URL query（会进入访问日志 / Referer）。
 
-## 7. curl 完整 transcript
+## 7. 真实协议走查
 
-以下 transcript 来自本地真 PostgreSQL 实例
-（`maodouchat_mcp_curl`，`SEED_DEMO_USERS=true`），先登录再用 `get_me` 证明
-`tools/call` 读到真实数据库数据。
+2026-12-14 在本地独立 H2（`PORT=18082`、`SEED_DEMO_USERS=true`）实跑，
+服务端 `serverInfo.version=1.0.0`，基准 commit `c6333d6fe`（本 PR 在其上补齐
+`nextCursor`、未知工具 `-32601` 与 405/406/413/415 的 JSON-RPC 错误体）。
+以下 token 已脱敏。
 
 ```bash
 # 0) 登录拿 access token
-TOKEN=$(curl -sS http://127.0.0.1:18081/api/auth/login \
+TOKEN=$(curl -sS http://127.0.0.1:18082/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"alex@example.com","password":"password123"}' | jq -r .token)
 
 # 1) initialize
-curl -sS http://127.0.0.1:18081/v1/mcp \
+curl -sS http://127.0.0.1:18082/v1/mcp \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 
 # 2) tools/list
-curl -sS http://127.0.0.1:18081/v1/mcp \
+curl -sS http://127.0.0.1:18082/v1/mcp \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 
 # 3) tools/call
-curl -sS http://127.0.0.1:18081/v1/mcp \
+curl -sS http://127.0.0.1:18082/v1/mcp \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
@@ -321,7 +322,10 @@ curl -sS http://127.0.0.1:18081/v1/mcp \
 }
 ```
 
-`tools/list`（10 个只读工具，节选第一个）：
+`tools/list`（10 个只读工具，完整名称：
+`get_me`、`list_chats`、`get_chat`、`list_friends`、`search_users`、
+`list_friend_requests`、`list_blocked_users`、`list_posts`、`get_post`、
+`list_post_comments`；下面展开第一个，`nextCursor` 为真实空值）：
 
 ```json
 {
@@ -341,7 +345,8 @@ curl -sS http://127.0.0.1:18081/v1/mcp \
           "additionalProperties": false
         }
       }
-    ]
+    ],
+    "nextCursor": ""
   }
 }
 ```
@@ -364,6 +369,21 @@ curl -sS http://127.0.0.1:18081/v1/mcp \
 }
 ```
 
+未知工具（真实响应）：
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "error": {
+    "code": -32601,
+    "message": "Unknown tool: no_such_tool"
+  }
+}
+```
+
+`notifications/initialized`：HTTP `202 Accepted`，响应体 0 字节。
+
 ## 8. 测试
 
 ```bash
@@ -381,7 +401,7 @@ POSTGRES_TEST_DATABASE_URL='jdbc:postgresql://127.0.0.1:5432/maodouchat_test?use
 覆盖：
 
 - `initialize` / `tools/list` / `tools/call` / `ping` / `notifications/initialized`；
-- 未知方法 `-32601`、坏 JSON `-32700`、非法请求 `-32600`、参数类型错 `-32602`；
+- 未知方法/未知工具 `-32601`、坏 JSON `-32700`、非法请求 `-32600`、参数类型错 `-32602`；
 - 无 token / 无效 token 401、GET 405、`Accept` 406、错误 Content-Type 415；
 - 工具级 scope 过滤与拒绝；
 - 真 PG：`list_chats` / `get_chat` / `list_posts` / `get_post` 读取真实数据，

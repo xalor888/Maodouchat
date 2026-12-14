@@ -27,9 +27,6 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-
 /**
  * `/v1/mcp`：MCP 2025-06-18 over Streamable HTTP 入口。
  *
@@ -155,7 +152,11 @@ private suspend fun ApplicationCall.methodNotAllowed(message: String) {
 
 private suspend fun ApplicationCall.respondError(status: HttpStatusCode, message: String) {
     respondText(
-        buildJsonObject { put("error", message) }.toString(),
+        AiMcpJsonRpc.error(
+            id = null,
+            code = AiMcpJsonRpc.INVALID_REQUEST,
+            message = message,
+        ).toString(),
         status = status,
         contentType = ContentType.Application.Json
     )

@@ -125,7 +125,9 @@ class AiMcpRouteTest {
 
         val list = rpc(token, """{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""")
         assertEquals(HttpStatusCode.OK, list.status, list.bodyAsText())
-        val tools = list.bodyAsText().asObject().resultObject()["tools"]!!.jsonArray
+        val listResult = list.bodyAsText().asObject().resultObject()
+        assertEquals("", listResult["nextCursor"]!!.jsonPrimitive.content)
+        val tools = listResult["tools"]!!.jsonArray
         val names = tools.map { it.jsonObject["name"]!!.jsonPrimitive.content }
         assertEquals(
             listOf(
@@ -160,7 +162,7 @@ class AiMcpRouteTest {
             token,
             """{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"send_text_message","arguments":{"chatId":"c1","text":"hi"}}}"""
         )
-        assertEquals(-32602, writeAttempt.bodyAsText().asObject().errorCode())
+        assertEquals(-32601, writeAttempt.bodyAsText().asObject().errorCode())
 
         val me = rpc(token, """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_me","arguments":{}}}""")
         assertEquals(HttpStatusCode.OK, me.status, me.bodyAsText())
@@ -262,7 +264,7 @@ class AiMcpRouteTest {
     }
 
     @Test
-    fun `unknown tool and invalid argument types return -32602`() = testApplication {
+    fun `unknown tool returns -32601 and invalid arguments return -32602`() = testApplication {
         application { mcpModule() }
         val token = loginJson()["token"]!!.jsonPrimitive.content
 
@@ -270,7 +272,7 @@ class AiMcpRouteTest {
             token,
             """{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"no_such_tool","arguments":{}}}"""
         )
-        assertEquals(-32602, unknown.bodyAsText().asObject().errorCode())
+        assertEquals(-32601, unknown.bodyAsText().asObject().errorCode())
 
         val wrongType = rpc(
             token,
@@ -316,6 +318,9 @@ class AiMcpRouteTest {
         }
         assertEquals(HttpStatusCode.MethodNotAllowed, response.status, response.bodyAsText())
         assertEquals("POST", response.headers[HttpHeaders.Allow])
+        val body = response.bodyAsText().asObject()
+        assertEquals(-32600, body.errorCode())
+        assertTrue(body["error"]!!.jsonObject["message"]!!.jsonPrimitive.content.isNotBlank())
     }
 
     @Test
