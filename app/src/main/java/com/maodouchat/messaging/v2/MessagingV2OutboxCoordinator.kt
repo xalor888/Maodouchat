@@ -1,7 +1,6 @@
 package com.maodouchat.messaging.v2
 
 import com.maodouchat.core.model.EncryptedDeviceEnvelopeRequestV2
-import com.maodouchat.core.model.ApiException
 import com.maodouchat.domain.messaging.MessagingV2StaleGroupControlException
 import com.maodouchat.core.model.SendMessageRequestV2
 import com.maodouchat.data.local.dao.MessagingV2Dao
@@ -49,8 +48,8 @@ class MessagingV2OutboxCoordinator(
             repeat(OutboxFlushLimits.MAX_MESSAGES_PER_RUN) {
                 val claimed = dao.claimNextOutbox(ownerUserId, clock()) ?: return
                 when (val action = decideOutboxClaimAction(claimed.state)) {
-                    OutboxClaimAction.Prepare -> prepare(token, claimed)
-                    OutboxClaimAction.Send -> send(token, claimed)
+                    OutboxClaimAction.Prepare -> if (prepare(token, claimed)) return
+                    OutboxClaimAction.Send -> if (send(token, claimed)) return
                     is OutboxClaimAction.Invalid ->
                         error("messaging_v2_invalid_claim_state:${action.state}")
                 }
@@ -58,7 +57,7 @@ class MessagingV2OutboxCoordinator(
         }
     }
 
-    private suspend fun prepare(token: String, message: MessagingV2OutboxEntity) {
+    private suspend fun prepare(token: String, message: MessagingV2OutboxEntity): Boolean {
         try {
             val prepared = preparer.prepare(token, message)
             val encoded = json.encodeToString(
@@ -74,6 +73,7 @@ class MessagingV2OutboxCoordinator(
                     now = clock(),
                 ) == 1,
             ) { "messaging_v2_outbox_prepare_state_lost" }
+            return false
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Exception) {
@@ -85,9 +85,9 @@ class MessagingV2OutboxCoordinator(
                         MessagingV2OutboxState.PREPARING,
                     ) == 1,
                 ) { "messaging_v2_stale_control_discard_lost" }
-                return
+                return false
             }
-            markFailure(
+            return markFailure(
                 message = message,
                 expectedState = MessagingV2OutboxState.PREPARING,
                 failedWhilePreparing = true,
@@ -96,7 +96,7 @@ class MessagingV2OutboxCoordinator(
         }
     }
 
-    private suspend fun send(token: String, message: MessagingV2OutboxEntity) {
+    private suspend fun send(token: String, message: MessagingV2OutboxEntity): Boolean {
         try {
             val encoded = requireNotNull(message.preparedEnvelopesJson) {
                 "messaging_v2_prepared_envelopes_missing"
@@ -121,6 +121,7 @@ class MessagingV2OutboxCoordinator(
             check(dao.completeOutbox(message.messageId, message.ownerUserId) == 1) {
                 "messaging_v2_outbox_send_state_lost"
             }
+            return false
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Exception) {
@@ -132,9 +133,9 @@ class MessagingV2OutboxCoordinator(
                         MessagingV2OutboxState.SENDING,
                     ) == 1,
                 ) { "messaging_v2_stale_control_send_discard_lost" }
-                return
+                return false
             }
-            markFailure(
+            return markFailure(
                 message = message,
                 expectedState = MessagingV2OutboxState.SENDING,
                 failedWhilePreparing = false,
@@ -148,16 +149,17 @@ class MessagingV2OutboxCoordinator(
         expectedState: String,
         failedWhilePreparing: Boolean,
         error: Exception,
-    ) {
+    ): Boolean {
         val now = clock()
         val attemptsAfterFailure = message.attempts + 1
         val classification = OutboxFailureClassification.classify(error)
+        val authenticationFailure = OutboxFailurePolicy.isAuthenticationFailure(error)
         if (
             OutboxGiveUpPolicy.shouldGiveUp(
                 attempts = attemptsAfterFailure,
                 createdAt = message.createdAt,
                 now = now,
-                errorCode = (error as? ApiException)?.serverCode,
+                errorCode = OutboxFailurePolicy.serverCode(error),
                 transientFailure = classification == OutboxFailureClassification.Kind.TRANSIENT,
                 permanentFailure = classification == OutboxFailureClassification.Kind.PERMANENT,
             )
@@ -170,7 +172,7 @@ class MessagingV2OutboxCoordinator(
                     ownerUserId = message.ownerUserId,
                     expectedState = expectedState,
                 )
-            return
+            return authenticationFailure
         }
         val decision = OutboxRetryPolicy.decide(
             error = error,
@@ -190,6 +192,7 @@ class MessagingV2OutboxCoordinator(
             nextAttemptAt = decision.nextAttemptAt,
             now = now,
         )
+        return authenticationFailure
     }
 
     // 刷写常量见 :domain:messaging 的 OutboxFlushLimits。
