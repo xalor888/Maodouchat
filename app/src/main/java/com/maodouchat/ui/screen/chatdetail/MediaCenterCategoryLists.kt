@@ -51,6 +51,7 @@ import com.maodouchat.ui.component.SearchHighlightAccent
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.MediaCache
+import com.maodouchat.util.RuntimeFlags
 // MediaCenter 的文件/语音/位置/链接列表簇：从 MediaCenterCategoryContent 拆出的同包行组件。
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -59,7 +60,8 @@ internal fun FileList(
     onOpenMessage: (String) -> Unit,
     onExportActions: (Message) -> Unit = {},
     // 1.320：搜索关键词高亮
-    highlightQuery: String = ""
+    highlightQuery: String = "",
+    secretChatId: String? = null
 ) {
     val locale = java.util.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
     val context = LocalContext.current
@@ -74,8 +76,18 @@ internal fun FileList(
                     .fillMaxWidth()
                     .combinedClickable(
                         onClick = {
-                            if (localAvailable) openLocalContent(context, message.parsedContent(), meta.fileMimeType)
-                            else onOpenMessage(message.id)
+                            if (!localAvailable) {
+                                onOpenMessage(message.id)
+                            } else if (
+                                SecretChatUiPrivacyPolicy.canOpenExternalContent(
+                                    isSecretChat = !secretChatId.isNullOrBlank(),
+                                    blockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_EXTERNAL_LINK_BLOCK),
+                                )
+                            ) {
+                                openLocalContent(context, message.parsedContent(), meta.fileMimeType)
+                            } else {
+                                Toast.makeText(context, R.string.secret_external_link_blocked, Toast.LENGTH_SHORT).show()
+                            }
                         },
                         onLongClick = {
                             if (localAvailable) onExportActions(message)
@@ -242,14 +254,30 @@ internal fun LocationList(
 }
 
 @Composable
-internal fun LinkList(items: List<MediaCenterItem>, onOpenMessage: (String) -> Unit, highlightQuery: String = "") {
+internal fun LinkList(
+    items: List<MediaCenterItem>,
+    onOpenMessage: (String) -> Unit,
+    highlightQuery: String = "",
+    secretChatId: String? = null
+) {
     val locale = java.util.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
     val context = LocalContext.current
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(items, key = { "${it.message.id}:${it.linkUrl}" }, contentType = { "link" }) { item ->
             val url = item.linkUrl.orEmpty()
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { openWebLink(context, url) }.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.contentRow),
+                modifier = Modifier.fillMaxWidth().clickable {
+                    if (
+                        SecretChatUiPrivacyPolicy.canOpenExternalContent(
+                            isSecretChat = !secretChatId.isNullOrBlank(),
+                            blockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_EXTERNAL_LINK_BLOCK),
+                        )
+                    ) {
+                        openWebLink(context, url)
+                    } else {
+                        Toast.makeText(context, R.string.secret_external_link_blocked, Toast.LENGTH_SHORT).show()
+                    }
+                }.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.contentRow),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Outlined.Link, stringResource(R.string.media_center_links), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
