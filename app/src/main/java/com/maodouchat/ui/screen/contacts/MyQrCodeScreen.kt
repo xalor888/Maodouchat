@@ -2,8 +2,6 @@
 
 package com.maodouchat.ui.screen.contacts
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -66,6 +64,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouButton
@@ -203,8 +202,12 @@ fun MyQrCodeScreen(
                         if (state.userId.isNotBlank()) {
                             IconButton(
                                 onClick = {
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("maodouchat_id", state.userId))
+                                    SensitiveClipboard.copyNonSensitive(
+                                        context = context,
+                                        label = "maodouchat_id",
+                                        text = state.userId,
+                                        reason = SensitiveClipboard.NonSensitiveReason.ACCOUNT_ID,
+                                    )
                                     Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier.size(MaodouDesign.Size.minTouchTarget)
@@ -262,8 +265,12 @@ fun MyQrCodeScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact), modifier = Modifier.fillMaxWidth()) {
                 MaodouButton(
                     onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("maodouchat_id", state.userId))
+                        SensitiveClipboard.copyNonSensitive(
+                            context = context,
+                            label = "maodouchat_id",
+                            text = state.userId,
+                            reason = SensitiveClipboard.NonSensitiveReason.ACCOUNT_ID,
+                        )
                         Toast.makeText(context, idCopiedMsg, Toast.LENGTH_SHORT).show()
                     },
                     enabled = state.userId.isNotBlank(),

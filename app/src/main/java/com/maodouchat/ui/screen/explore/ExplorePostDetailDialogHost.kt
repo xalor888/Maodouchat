@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maodouchat.R
 import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.ui.screen.explore.ExploreViewModel
+import com.maodouchat.security.SensitiveClipboard
 
 // 详情页评论操作弹层宿主（迁移到 MaodouDialog 后从 ExplorePostDetailScreen 抽出，纯搬移，回调语义不变）。
 
@@ -54,7 +55,11 @@ internal fun PostDetailCommentDialogHost(
 }
 
 private fun copyCommentText(context: Context, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.explore_comment), text))
+    SensitiveClipboard.copyNonSensitive(
+        context = context,
+        label = context.getString(R.string.explore_comment),
+        text = text,
+        reason = SensitiveClipboard.NonSensitiveReason.POST_CONTENT,
+    )
     Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
 }

@@ -23,6 +23,7 @@ import com.maodouchat.domain.messaging.copyMessageLabelWithSender
 import com.maodouchat.domain.messaging.copyMessageLabelWithSenderTime
 import com.maodouchat.domain.messaging.messageSharePreviewKind
 import com.maodouchat.util.RuntimeFlags
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.core.model.ChatDetailUiState
 
 // 长按弹层的复制/分享按钮组：复制、带发送者/时间复制、系统分享、纯文本/名片/翻译/转写/ID 复制。
@@ -50,14 +51,15 @@ internal fun ChatDetailMessageCopyActions(
     if (isMessageCopyable(message.type, isSecretChat = state.isSecretChat == true, copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK))) {
         TextButton(
             onClick = {
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
-                    chatClipboardMessageLabel,
-                    WireEnvelopePreviewPolicy.redactedIfWire(
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = chatClipboardMessageLabel,
+                    text = WireEnvelopePreviewPolicy.redactedIfWire(
                         message.parsedContent(),
                         context.getString(R.string.chat_decrypt_failed)
-                    )
-                ))
+                    ),
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
@@ -72,8 +74,12 @@ internal fun ChatDetailMessageCopyActions(
                     context.getString(R.string.chat_decrypt_failed)
                 )
                 val label = copyMessageLabelWithSender(sender, copied)
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardMessageLabel, label))
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = chatClipboardMessageLabel,
+                    text = label,
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
@@ -89,8 +95,12 @@ internal fun ChatDetailMessageCopyActions(
                     context.getString(R.string.chat_decrypt_failed)
                 )
                 val label = copyMessageLabelWithSenderTime(time, sender, body)
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardMessageLabel, label))
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = chatClipboardMessageLabel,
+                    text = label,
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
@@ -147,12 +157,11 @@ internal fun ChatDetailMessageCopyActions(
         if (message.type == MessageType.MARKDOWN) {
             TextButton(
                 onClick = {
-                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(
-                        android.content.ClipData.newPlainText(
-                            chatClipboardMessageLabel,
-                            ChatMarkdown.toPlainText(message.parsedContent())
-                        )
+                    SensitiveClipboard.copyNonSensitive(
+                        context = context,
+                        label = chatClipboardMessageLabel,
+                        text = ChatMarkdown.toPlainText(message.parsedContent()),
+                        reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
                     )
                     Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
@@ -165,8 +174,12 @@ internal fun ChatDetailMessageCopyActions(
             TextButton(
                 onClick = {
                     val clean = ContactCardMarkerPolicy.stripContactCardMarker(message.parsedContent()).trim()
-                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardMessageLabel, clean))
+                    SensitiveClipboard.copyNonSensitive(
+                        context = context,
+                        label = chatClipboardMessageLabel,
+                        text = clean,
+                        reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                    )
                     Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
@@ -200,8 +213,12 @@ internal fun ChatDetailMessageCopyActions(
         if (!displayedTranslation.isNullOrBlank()) {
             TextButton(
                 onClick = {
-                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardTranslationLabel, displayedTranslation))
+                    SensitiveClipboard.copyNonSensitive(
+                        context = context,
+                        label = chatClipboardTranslationLabel,
+                        text = displayedTranslation,
+                        reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                    )
                     Toast.makeText(context, chatTranslationCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
@@ -212,8 +229,12 @@ internal fun ChatDetailMessageCopyActions(
     if (message.type == MessageType.VOICE && !voiceTranscript.isNullOrBlank() && !secretCopyBlocked) {
         TextButton(
             onClick = {
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(chatClipboardTranscriptLabel, voiceTranscript))
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = chatClipboardTranscriptLabel,
+                    text = voiceTranscript,
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, chatTranscriptCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
@@ -223,8 +244,12 @@ internal fun ChatDetailMessageCopyActions(
     // 1.299：复制消息 ID（反查排障；ID 本身不涉密，密聊也可用）
     TextButton(
         onClick = {
-            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.chat_copy_message_id), message.id))
+            SensitiveClipboard.copyNonSensitive(
+                context = context,
+                label = context.getString(R.string.chat_copy_message_id),
+                text = message.id,
+                reason = SensitiveClipboard.NonSensitiveReason.MESSAGE_ID,
+            )
             Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
             onMessageToActions(null)
         },

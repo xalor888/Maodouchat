@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.NotificationCenterItem
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import ui.feice.mochi.basic.MochiToastState
@@ -79,7 +80,6 @@ internal fun NotificationCenterDialogs(
             content = {
                 Column {
                     TextButton(onClick = {
-                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         val copyText = buildString {
                             append(item.title)
                             if (item.preview?.isNotBlank() == true) {
@@ -87,7 +87,12 @@ internal fun NotificationCenterDialogs(
                                 append(item.preview)
                             }
                         }
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.notif_center_actions), copyText))
+                        SensitiveClipboard.copyNonSensitive(
+                            context = context,
+                            label = context.getString(R.string.notif_center_actions),
+                            text = copyText,
+                            reason = SensitiveClipboard.NonSensitiveReason.NOTIFICATION_TEXT,
+                        )
                         toastState.show(context.getString(R.string.chat_copied))
                         onNotifyMenuForChange(null)
                     }, modifier = Modifier.fillMaxWidth()) {

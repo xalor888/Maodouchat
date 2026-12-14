@@ -1,7 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -58,9 +57,11 @@ internal fun ChatDetailMessageInfoDialog(
                 InfoRow(stringResource(R.string.chat_message_info_id), message.id)
                 TextButton(
                     onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(
-                            ClipData.newPlainText(copyMessageIdLabel, message.id)
+                        SensitiveClipboard.copyNonSensitive(
+                            context = context,
+                            label = copyMessageIdLabel,
+                            text = message.id,
+                            reason = SensitiveClipboard.NonSensitiveReason.MESSAGE_ID,
                         )
                         Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
                     },

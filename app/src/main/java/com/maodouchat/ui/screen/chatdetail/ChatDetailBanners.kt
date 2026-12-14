@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.compose.runtime.Composable
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.SafetyCodePolicy
+import com.maodouchat.security.SensitiveClipboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
@@ -134,8 +135,12 @@ AnimatedVisibility(
         onCopy = {
             val textToCopy = state.unreadAiSummary
             if (!textToCopy.isNullOrBlank()) {
-                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.chat_unread_summary), textToCopy))
+                SensitiveClipboard.copyNonSensitive(
+                    context = context,
+                    label = context.getString(R.string.chat_unread_summary),
+                    text = textToCopy,
+                    reason = SensitiveClipboard.NonSensitiveReason.CHAT_MESSAGE,
+                )
                 Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
             }
         }

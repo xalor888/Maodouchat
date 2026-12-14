@@ -1,8 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail.group
 
 import android.annotation.SuppressLint
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -59,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
+import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.domain.groups.GroupInvitePolicy
 import com.maodouchat.domain.messaging.formatAiTaskDue
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -265,8 +264,7 @@ fun GroupInviteContent(
         )
         if (payload.isNotBlank()) {
             TextButton(onClick = {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("group_invite", payload))
+                SensitiveClipboard.copySensitive(context, "group_invite", payload)
                 Toast.makeText(
                     context,
                     inviteCopiedMessage,
