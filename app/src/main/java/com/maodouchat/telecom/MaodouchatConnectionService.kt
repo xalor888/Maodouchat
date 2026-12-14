@@ -50,14 +50,21 @@ class MaodouchatConnectionService : ConnectionService() {
         fun finishConnection(callId: String) {
             val conn = activeConnection
             if (conn != null && conn.callId == callId) {
-                activeConnection = null
                 try {
-                    conn.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
-                    conn.destroy()
+                    conn.finish(DisconnectCause(DisconnectCause.LOCAL))
                 } catch (e: Throwable) {
                     Log.w(TAG, "finishConnection failed", e)
                 }
+                if (activeConnection === conn) activeConnection = null
             }
+        }
+
+        /** 应用内接听后调用：取消 35s 振铃自毁，并把 Telecom 连接标记为 ACTIVE。 */
+        fun markAnswered(callId: String) {
+            val conn = activeConnection ?: return
+            if (callId.isNotBlank() && conn.callId.isNotBlank() && conn.callId != callId) return
+            runCatching { conn.markAnswered() }
+                .onFailure { Log.w(TAG, "markAnswered failed", it) }
         }
 
         /** 系统驱动的生命周期结束（拒接/挂断/取消）后清除引用。 */
@@ -122,13 +129,14 @@ internal class MaodouchatConnection(
 
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     @Volatile private var ringTimeoutFired = false
+    @Volatile private var answered = false
     @Volatile private var finished = false
 
     /** 8.49：自毁兜底——NavGraph 的 30s 振铃超时协程可能随 Composition/进程回收一起消失，
      *  此时 finishConnection 永不被调用，系统 Telecom 无限期 RINGING（幽灵响铃）。对齐
      *  CallNotificationService.showIncomingCall 的 35s 通知超时，未接听即自毁并清 pending。 */
     private val ringTimeoutRunnable = Runnable {
-        if (finished || ringTimeoutFired) return@Runnable
+        if (finished || ringTimeoutFired || answered) return@Runnable
         ringTimeoutFired = true
         Log.w("MaodouConn", "ring timeout self-destruct callId=$callId")
         runCatching { IncomingCallCoordinator.clear() }
@@ -138,7 +146,7 @@ internal class MaodouchatConnection(
         finish(DisconnectCause(DisconnectCause.CANCELED))
     }
 
-    private fun finish(cause: DisconnectCause) {
+    internal fun finish(cause: DisconnectCause) {
         if (finished) return
         finished = true
         mainHandler.removeCallbacks(ringTimeoutRunnable)
@@ -147,6 +155,14 @@ internal class MaodouchatConnection(
             destroy()
         }
         MaodouchatConnectionService.clearActive(callId)
+    }
+
+    /** P0-13：应用内接听不经过 Telecom onAnswer；必须主动取消 35s 自毁并同步系统状态。 */
+    internal fun markAnswered() {
+        if (finished) return
+        answered = true
+        mainHandler.removeCallbacks(ringTimeoutRunnable)
+        runCatching { setActive() }
     }
 
     init {
@@ -215,8 +231,7 @@ internal class MaodouchatConnection(
             }
             applicationContext.startActivity(openIntent)
             // BUG 2 fix: 仅在 startActivity 成功时 setActive，避免幽灵通话
-            setActive()
-            mainHandler.removeCallbacks(ringTimeoutRunnable)
+            markAnswered()
         } catch (e: Exception) {
             Log.w("MaodouConn", "open CallScreen failed", e)
             finish(DisconnectCause(DisconnectCause.ERROR))

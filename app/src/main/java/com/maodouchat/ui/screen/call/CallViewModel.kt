@@ -256,6 +256,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             activeDomainSession = { activeDomainSession },
             ringingTimeout = ringingTimeout,
             foregroundService = foregroundService,
+            onAnswered = { callId -> MaodouchatConnectionService.markAnswered(callId) },
             observeSignaling = { signalingIngress.observeSignaling() },
             endCall = ::endCall,
         )
