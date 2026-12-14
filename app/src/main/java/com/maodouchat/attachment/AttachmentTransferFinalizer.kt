@@ -27,6 +27,10 @@ import com.maodouchat.domain.messaging.EncryptedAttachmentReference
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.util.MediaCache
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** Completes the encrypted-reference send independently from any visible chat screen. */
 class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
@@ -300,12 +304,8 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
         messageId: String,
         ownerUserId: String
     ) {
-        try {
+        releaseSendingNonCancellable {
             dao.releaseSending(messageId, ownerUserId = ownerUserId)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Throwable) {
-            // A stale SENDING claim is recovered by reconcile after process/work interruption.
         }
     }
 
@@ -322,5 +322,22 @@ class AttachmentFinalizeUseCase(private val app: MaodouchatApp) {
 
     private companion object {
         const val TAG = "AttachmentFinalize"
+    }
+}
+
+/**
+ * 取消路径必须用 NonCancellable 包住释放锁：否则 withContext 内的
+ * 第一个挂起点会再次抛 CancellationException，claim 永远停在 SENDING。
+ */
+internal suspend fun releaseSendingNonCancellable(
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    release: suspend () -> Unit,
+) {
+    withContext(NonCancellable + ioDispatcher) {
+        try {
+            release()
+        } catch (_: Throwable) {
+            // A stale SENDING claim is recovered by reconcile after process/work interruption.
+        }
     }
 }

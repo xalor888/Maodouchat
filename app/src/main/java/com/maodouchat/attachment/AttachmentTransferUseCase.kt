@@ -2,6 +2,9 @@ package com.maodouchat.attachment
 
 import android.util.Log
 import com.maodouchat.MaodouchatApp
+import androidx.room.withTransaction
+import com.maodouchat.core.model.MessageStatus
+import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.local.dao.AttachmentTransferDao
 import com.maodouchat.data.local.entity.AttachmentTransferState
 import com.maodouchat.data.local.entity.hasCompletedUpload
@@ -183,11 +186,7 @@ class AttachmentTransferUseCase(private val app: MaodouchatApp) {
         is FinalizeDisposition.Failure -> {
             if (disposition.markRetryExhausted) {
                 try {
-                    dao.markFailed(
-                        messageId,
-                        AttachmentFinalizeDispositionPolicy.FINALIZE_RETRY_EXHAUSTED_CODE,
-                        ownerUserId = ownerUserId,
-                    )
+                    markFinalizeRetryExhausted(app.database, messageId, ownerUserId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -211,5 +210,26 @@ class AttachmentTransferUseCase(private val app: MaodouchatApp) {
 
     private companion object {
         const val TAG = "AttachmentTransferWorker"
+    }
+}
+
+/**
+ * 重试耗尽：附件行标 FAILED，并在同一事务里把仍处 SENDING 的消息标 FAILED。
+ * `updateMessageStatusIfAdvanced` 保证 SENT/DELIVERED/READ 等已终态不会被覆写。
+ */
+internal suspend fun markFinalizeRetryExhausted(
+    database: AppDatabase,
+    messageId: String,
+    ownerUserId: String,
+    now: Long = System.currentTimeMillis(),
+) {
+    database.withTransaction {
+        database.attachmentTransferDao().markFailed(
+            messageId = messageId,
+            errorCode = AttachmentFinalizeDispositionPolicy.FINALIZE_RETRY_EXHAUSTED_CODE,
+            updatedAt = now,
+            ownerUserId = ownerUserId,
+        )
+        database.messageDao().updateMessageStatusIfAdvanced(messageId, MessageStatus.FAILED.name)
     }
 }
