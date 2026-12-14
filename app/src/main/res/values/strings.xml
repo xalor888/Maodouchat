@@ -2369,6 +2369,10 @@
     <string name="notification_channel_calls_description">来电和未接通话</string>
     <string name="notification_channel_ai_tasks">AI 任务提醒</string>
     <string name="notification_channel_ai_tasks_description">本机加密 AI 任务的到期提醒</string>
+    <string name="notification_channel_app_updates">应用更新</string>
+    <string name="notification_channel_app_updates_description">新版本下载完成后的安装提醒</string>
+    <string name="app_update_downloaded_title">更新已下载</string>
+    <string name="app_update_downloaded_body">点按安装新版本</string>
     <string name="notification_ai_task_title">AI 任务到期</string>
     <string name="notification_ai_task_due">有一项 AI 任务已到期</string>
     <string name="notification_ai_task_group_summary">AI 任务提醒</string>

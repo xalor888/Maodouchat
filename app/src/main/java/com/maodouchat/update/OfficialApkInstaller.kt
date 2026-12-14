@@ -11,6 +11,7 @@ import androidx.core.net.toUri
 import com.maodouchat.core.model.AppUpdateInstallPolicy
 import com.maodouchat.core.model.AppUpdatePolicy
 import com.maodouchat.network.ApiConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -24,6 +25,8 @@ object OfficialApkInstaller {
 
     private const val DIR = "updates"
     private const val FILE = "maodou-update.apk"
+    /** 与服务端 AppUpdatePublishPolicy.MAX_APK_BYTES 对齐，防止异常清单把缓存写满。 */
+    internal const val MAX_APK_BYTES = 80L * 1024 * 1024
 
     private val client = com.maodouchat.network.HttpClients.largeDownload()
 
@@ -56,7 +59,7 @@ object OfficialApkInstaller {
         }
         val dir = File(context.cacheDir, DIR).apply { mkdirs() }
         val target = File(dir, FILE)
-        runCatching { if (target.exists()) target.delete() }
+        if (target.exists()) target.delete()
         val request = Request.Builder().url(url).get().build()
         try {
             client.newCall(request).execute().use { response ->
@@ -70,6 +73,9 @@ object OfficialApkInstaller {
                 val body = response.body
                     ?: return@withContext Result.failure(IllegalStateException("empty_body"))
                 val total = body.contentLength()
+                if (exceedsApkSizeLimit(total)) {
+                    return@withContext Result.failure(IllegalStateException("apk_too_large"))
+                }
                 body.byteStream().use { input ->
                     target.outputStream().use { output ->
                         val buf = ByteArray(64 * 1024)
@@ -79,6 +85,9 @@ object OfficialApkInstaller {
                             if (n <= 0) break
                             output.write(buf, 0, n)
                             copied += n
+                            if (exceedsApkSizeLimit(copied)) {
+                                throw IllegalStateException("apk_too_large")
+                            }
                             if (total > 0L) {
                                 val percent = ((copied * 100L) / total).toInt().coerceIn(0, 100)
                                 onProgress(percent)
@@ -88,6 +97,9 @@ object OfficialApkInstaller {
                     }
                 }
             }
+        } catch (error: CancellationException) {
+            target.delete()
+            throw error
         } catch (error: Exception) {
             target.delete()
             return@withContext Result.failure(error)
@@ -132,26 +144,32 @@ object OfficialApkInstaller {
         context: Context,
         apk: File,
         expectedVersionCode: Int,
-    ): Boolean = runCatching {
-        val packageManager = context.packageManager
-        val archiveInfo = packageManager.getPackageArchiveInfo(apk.absolutePath, signingInfoFlags())
-            ?: return false
-        val installedInfo = packageManager.getPackageInfo(context.packageName, signingInfoFlags())
-        if (!AppUpdateInstallPolicy.isPackageAndSignerTrusted(
-                installedPackageName = context.packageName,
-                archivePackageName = archiveInfo.packageName,
-                installedSignerDigests = signerDigests(installedInfo),
-                archiveSignerDigests = signerDigests(archiveInfo),
+    ): Boolean {
+        return try {
+            val packageManager = context.packageManager
+            val archiveInfo = packageManager.getPackageArchiveInfo(apk.absolutePath, signingInfoFlags())
+                ?: return false
+            val installedInfo = packageManager.getPackageInfo(context.packageName, signingInfoFlags())
+            if (!AppUpdateInstallPolicy.isPackageAndSignerTrusted(
+                    installedPackageName = context.packageName,
+                    archivePackageName = archiveInfo.packageName,
+                    installedSignerDigests = signerDigests(installedInfo),
+                    archiveSignerDigests = signerDigests(archiveInfo),
+                )
+            ) {
+                return false
+            }
+            AppUpdateInstallPolicy.acceptsArchiveVersion(
+                expectedRemoteVersionCode = expectedVersionCode,
+                archiveVersionCode = versionCodeOf(archiveInfo),
+                installedVersionCode = versionCodeOf(installedInfo),
             )
-        ) {
-            return false
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            false
         }
-        AppUpdateInstallPolicy.acceptsArchiveVersion(
-            expectedRemoteVersionCode = expectedVersionCode,
-            archiveVersionCode = versionCodeOf(archiveInfo),
-            installedVersionCode = versionCodeOf(installedInfo),
-        )
-    }.getOrDefault(false)
+    }
 
     @Suppress("DEPRECATION")
     private fun versionCodeOf(info: PackageInfo): Long =
@@ -184,24 +202,46 @@ object OfficialApkInstaller {
             packageInfo.signatures.orEmpty()
         }
         return signatures.map { signature ->
-            sha256Digest.get()
-                .digest(signature.toByteArray())
-                .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xFF) }
+            sha256Hex(signature.toByteArray())
         }.toSet()
     }
 
-    private fun sha256(file: File): String = sha256Digest.get().let { digest ->
+    internal fun sha256(file: File): String = sha256FileHex(file, threadDigest())
+
+    internal fun sha256FileHex(file: File, digest: MessageDigest): String {
         digest.reset()
-        file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
+        return try {
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
             }
+            digest.digest().toHex()
+        } finally {
+            digest.reset()
         }
-        digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xFF) }
     }
+
+    internal fun sha256Hex(bytes: ByteArray): String = sha256Hex(bytes, threadDigest())
+
+    internal fun sha256Hex(bytes: ByteArray, digest: MessageDigest): String {
+        digest.reset()
+        return try {
+            digest.digest(bytes).toHex()
+        } finally {
+            digest.reset()
+        }
+    }
+
+    internal fun exceedsApkSizeLimit(bytes: Long): Boolean = bytes > MAX_APK_BYTES
+
+    private fun threadDigest(): MessageDigest = checkNotNull(sha256Digest.get())
+
+    private fun ByteArray.toHex(): String =
+        joinToString("") { byte -> "%02x".format(byte.toInt() and 0xFF) }
 
     fun promptInstall(context: Context, apk: File) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&

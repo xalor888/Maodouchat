@@ -55,10 +55,10 @@ object EncryptedAttachmentCrypto {
         if (expectedPlainSize < 0L) {
             throw AttachmentCryptoException(AttachmentCryptoFailure.SIZE_MISMATCH)
         }
-        val key = ByteArray(32).also(secureRandom::nextBytes)
-        val iv = ByteArray(12).also(secureRandom::nextBytes)
         val digest = cipherSha256Digest.get().also { it.reset() }
         val plainDigest = plainSha256Digest.get().also { it.reset() }
+        val key = ByteArray(32).also(secureRandom::nextBytes)
+        val iv = ByteArray(12).also(secureRandom::nextBytes)
         var copied = 0L
         try {
             val cipher = gcmCipher.get().apply {
@@ -106,6 +106,8 @@ object EncryptedAttachmentCrypto {
             throw if (error is AttachmentCryptoException) error
             else AttachmentCryptoException(AttachmentCryptoFailure.READ_FAILED, error)
         } finally {
+            digest.reset()
+            plainDigest.reset()
             key.fill(0)
             iv.fill(0)
         }
@@ -121,17 +123,28 @@ object EncryptedAttachmentCrypto {
             targetFile.delete()
             throw AttachmentCryptoException(AttachmentCryptoFailure.INTEGRITY_FAILED)
         }
-        val key = runCatching { Base64.getDecoder().decode(reference.keyBase64) }
-            .getOrElse {
-                targetFile.delete()
-                throw AttachmentCryptoException(AttachmentCryptoFailure.INVALID_REFERENCE, it)
-            }
-        val iv = runCatching { Base64.getDecoder().decode(reference.ivBase64) }
-            .getOrElse {
-                key.fill(0)
-                targetFile.delete()
-                throw AttachmentCryptoException(AttachmentCryptoFailure.INVALID_REFERENCE, it)
-            }
+        val digest = cipherSha256Digest.get().also { it.reset() }
+        val plainDigest = plainSha256Digest.get().also { it.reset() }
+        val key = try {
+            Base64.getDecoder().decode(reference.keyBase64)
+        } catch (error: CancellationException) {
+            targetFile.delete()
+            throw error
+        } catch (error: Exception) {
+            targetFile.delete()
+            throw AttachmentCryptoException(AttachmentCryptoFailure.INVALID_REFERENCE, error)
+        }
+        val iv = try {
+            Base64.getDecoder().decode(reference.ivBase64)
+        } catch (error: CancellationException) {
+            key.fill(0)
+            targetFile.delete()
+            throw error
+        } catch (error: Exception) {
+            key.fill(0)
+            targetFile.delete()
+            throw AttachmentCryptoException(AttachmentCryptoFailure.INVALID_REFERENCE, error)
+        }
         if (key.size != 32 || iv.size != 12) {
             key.fill(0)
             iv.fill(0)
@@ -142,8 +155,6 @@ object EncryptedAttachmentCrypto {
             val cipher = gcmCipher.get().apply {
                 init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
             }
-            val digest = cipherSha256Digest.get().also { it.reset() }
-            val plainDigest = plainSha256Digest.get().also { it.reset() }
             var cipherRead = 0L
             FileInputStream(encryptedFile).use { fileInput ->
                 DigestInputStream(fileInput, digest).use { digestInput ->
@@ -175,15 +186,24 @@ object EncryptedAttachmentCrypto {
             throw if (error is AttachmentCryptoException) error
             else AttachmentCryptoException(AttachmentCryptoFailure.INTEGRITY_FAILED, error)
         } finally {
+            digest.reset()
+            plainDigest.reset()
             key.fill(0)
             iv.fill(0)
         }
     }
 
-    fun isValidCachedPlaintext(file: File, reference: EncryptedAttachmentReference): Boolean {
+    fun isValidCachedPlaintext(file: File, reference: EncryptedAttachmentReference): Boolean =
+        isValidCachedPlaintext(file, reference, plainSha256Digest.get())
+
+    internal fun isValidCachedPlaintext(
+        file: File,
+        reference: EncryptedAttachmentReference,
+        digest: MessageDigest,
+    ): Boolean {
         if (!file.isFile || file.length() != reference.plainSize) return false
-        return runCatching {
-            val digest = plainSha256Digest.get()
+        digest.reset()
+        return try {
             FileInputStream(file).use { input ->
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
@@ -193,7 +213,13 @@ object EncryptedAttachmentCrypto {
                 }
             }
             digest.digest().toHexString() == reference.plainSha256
-        }.getOrDefault(false)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            false
+        } finally {
+            digest.reset()
+        }
     }
 
 }

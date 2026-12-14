@@ -32,6 +32,7 @@ internal object NotificationInfrastructure {
     const val CHANNEL_GROUP_MESSAGES = "group_messages_v4"
     const val CHANNEL_CALLS = "calls_v4"
     const val CHANNEL_AI_TASKS = "ai_tasks_v4"
+    const val CHANNEL_APP_UPDATES = "app_updates_v4"
 
     private val LEGACY_CHANNEL_IDS = listOf("messages", "group_messages", "calls", "ai_tasks")
     private val notificationMutationLock = Any()
@@ -107,6 +108,16 @@ internal object NotificationInfrastructure {
                     applySound(this, ringtoneUri)
                     applyVibration(this)
                 }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_APP_UPDATES,
+                context.getString(R.string.notification_channel_app_updates),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.notification_channel_app_updates_description)
+                setShowBadge(false)
+            }
         )
     }
 
