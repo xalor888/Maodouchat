@@ -75,6 +75,7 @@ fun Application.configureRouting(
         postRepo = postRepo,
         reportRepo = services.reportRepo,
         authTokenRepo = services.authTokenRepo,
+        mailboxRetention = com.maodouchat.server.messaging.retention.MailboxRetentionService(),
     )
     val maintenanceJobs = maintenanceRunner.start(aiSummaryCleanupScope)
     val (cacheService, cacheLifecycleId) =
