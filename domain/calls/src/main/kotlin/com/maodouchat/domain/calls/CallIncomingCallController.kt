@@ -33,6 +33,7 @@ class CallIncomingCallController(
     private val activeDomainSession: () -> Long,
     private val ringingTimeout: CallRingingTimeout,
     private val foregroundService: CallForegroundServiceController,
+    private val onAnswered: (callId: String) -> Unit = {},
     private val observeSignaling: () -> Unit,
     private val endCall: (notifyPeer: Boolean, errorMessage: String?, logMissed: Boolean) -> Unit,
 ) {
@@ -106,6 +107,8 @@ class CallIncomingCallController(
         // 8.39：用户已接听即取消 30s 振铃超时——否则 WebRTC 原生库首次联网下载（慢网可超 30s）
         // 期间超时触发「无应答」挂断，用户明明已接听却被直接挂断
         ringingTimeout.cancel()
+        // P0-13：应用内接听不经过 Telecom onAnswer；通知上层取消 35s 振铃自毁并 setActive。
+        onAnswered(activeCallId().ifBlank { IncomingCallCoordinator.peekPending()?.callId.orEmpty() })
         callSessionMachine.markConnecting(activeDomainSession())
         // Accepting from in-app UI must clear any leftover FCM incoming tray.
         if (activeCallId().isNotBlank()) {

@@ -155,6 +155,7 @@ class CallIncomingCallControllerTest {
         val noAnswers = mutableListOf<String>()
         var observeCalls = 0
         var markOwnerCalls = 0
+        val answeredCallIds = mutableListOf<String>()
         val ended = mutableListOf<Triple<Boolean, String?, Boolean>>()
         val configured = mutableListOf<Pair<CallWebRtcSession, Long>>()
         val bound = mutableListOf<CallWebRtcSession>()
@@ -224,6 +225,7 @@ class CallIncomingCallControllerTest {
             activeDomainSession = { machine.snapshot().epoch },
             ringingTimeout = ringingTimeout(scope),
             foregroundService = foregroundService(),
+            onAnswered = { answeredCallIds += it },
             observeSignaling = { observeCalls++ },
             endCall = { notifyPeer, errorMessage, logMissed -> ended += Triple(notifyPeer, errorMessage, logMissed) },
         )
@@ -273,6 +275,22 @@ class CallIncomingCallControllerTest {
         f.controller(this).answerCall()
         assertEquals("INCOMING_INCOMPLETE()", f.state.errorMessage)
         assertFalse(f.webRtc.initialized)
+        assertTrue(f.answeredCallIds.isEmpty(), "未真正接听不得标记 Telecom answered")
+    }
+
+    @Test
+    fun answerNotifiesTelecomAnsweredWithActiveCallId() = runTest {
+        val f = Fixture()
+        f.state = CallUiState(
+            contactId = "u2",
+            contactName = "Bob",
+            callState = CallState.RINGING,
+            isIncoming = true,
+        )
+
+        f.controller(this).answerCall()
+
+        assertEquals(listOf("c1"), f.answeredCallIds)
     }
 
     @Test

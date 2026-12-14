@@ -50,7 +50,6 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     private val token: String get() = com.maodouchat.session.CurrentSession.snapshot().token ?: ""
 
     private val app: Application get() = getApplication()
-
     // 文案簇在 CallErrorMessages；接线直接引它的方法引用，VM 不再转手。
     private val errorMessages = CallErrorMessages(application)
 
@@ -256,6 +255,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             activeDomainSession = { activeDomainSession },
             ringingTimeout = ringingTimeout,
             foregroundService = foregroundService,
+            onAnswered = { callId -> MaodouchatConnectionService.markAnswered(callId) },
             observeSignaling = { signalingIngress.observeSignaling() },
             endCall = ::endCall,
         )

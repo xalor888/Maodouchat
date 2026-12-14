@@ -243,6 +243,8 @@ private fun incOracle201c(c: IncCase201c): String {
                         effects += err
                         effects += "EC:0:" + encStr201c(err) + ":1"
                     } else {
+                        // P0-13：接听成功先读 activeCallId 通知 Telecom 取消 35s 自毁。
+                        effects += "I:" + encStr201c(c.callId)
                         effects += "AD:" + c.domainSession
                         machine.markConnecting(c.domainSession)
                         effects += "I:" + encStr201c(c.callId)
