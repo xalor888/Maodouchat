@@ -1929,6 +1929,7 @@
         <item quantity="other">%1$d messages</item>
     </plurals>
     <string name="agent_trace_details">View trace</string>
+    <string name="agent_retry_in_progress">Retrying (attempt %1$d)</string>
     <string name="agent_debug_title">AI debug</string>
     <string name="agent_debug_mode">Debug mode</string>
     <string name="agent_debug_mode_hint">Shows this turn\'s request body, response and tool chain; memory only, never uploaded.</string>

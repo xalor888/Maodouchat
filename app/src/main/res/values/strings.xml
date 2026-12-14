@@ -1904,6 +1904,7 @@
         <item quantity="other">%1$d 条消息</item>
     </plurals>
     <string name="agent_trace_details">查看轨迹</string>
+    <string name="agent_retry_in_progress">正在重试（第 %1$d 次）</string>
     <string name="agent_debug_title">AI 调试</string>
     <string name="agent_debug_mode">调试模式</string>
     <string name="agent_debug_mode_hint">显示本轮请求体、响应与工具调用链；仅存本机内存，不上传。</string>
