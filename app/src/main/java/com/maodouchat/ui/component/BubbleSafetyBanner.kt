@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Error
 
 /**
@@ -77,7 +76,7 @@ internal fun BubbleSafetyBanner(
             Text(
                 text = safetyWarning,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+                color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
             )
             if (onDismissSafety != null) {
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))

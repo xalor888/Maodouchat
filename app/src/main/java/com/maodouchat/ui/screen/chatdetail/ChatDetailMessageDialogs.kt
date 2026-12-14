@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -13,7 +14,6 @@ import com.maodouchat.R
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 
@@ -97,8 +97,8 @@ internal fun EditMessageDialog(
                     focusedIndicatorColor = Primary,
                     unfocusedIndicatorColor = Outline,
                     cursorColor = Primary,
-                    focusedTextColor = OnSurface,
-                    unfocusedTextColor = OnSurface
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },

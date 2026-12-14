@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.maodouchat.R
-import com.maodouchat.ui.theme.TextHint
+import com.maodouchat.ui.theme.LocalChatPalette
 
 /** 通知中心顶栏：标题 + 未读数 + 全部已读/全部清除。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,10 +51,10 @@ fun NotificationCenterTopBar(
         },
         actions = {
             IconButton(onClick = onMarkAllRead, enabled = unreadCount > 0) {
-                Icon(Icons.Outlined.DoneAll, contentDescription = stringResource(R.string.notif_center_mark_all_read), tint = if (unreadCount > 0) MaterialTheme.colorScheme.onSurface else TextHint)
+                Icon(Icons.Outlined.DoneAll, contentDescription = stringResource(R.string.notif_center_mark_all_read), tint = if (unreadCount > 0) MaterialTheme.colorScheme.onSurface else LocalChatPalette.current.textHint)
             }
             IconButton(onClick = onClearAll, enabled = hasItems) {
-                Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.notif_center_clear_all), tint = if (hasItems) MaterialTheme.colorScheme.onSurface else TextHint)
+                Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.notif_center_clear_all), tint = if (hasItems) MaterialTheme.colorScheme.onSurface else LocalChatPalette.current.textHint)
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))

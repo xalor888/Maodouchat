@@ -41,7 +41,6 @@ import com.maodouchat.ui.theme.AvatarGradients
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.OnlineGreen
-import com.maodouchat.ui.theme.Surface
 
 enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
     SM(MaodouDesign.Size.avatarSmall, 14.sp),
@@ -178,7 +177,7 @@ fun Avatar(
                     .offset(x = (-1).dp, y = (-1).dp)
                     .size(12.dp)
                     .background(MaterialTheme.colorScheme.surface, CircleShape)
-                    .border(1.5.dp, Surface, CircleShape)
+                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
                     .background(OnlineGreen, CircleShape)
             )
         }

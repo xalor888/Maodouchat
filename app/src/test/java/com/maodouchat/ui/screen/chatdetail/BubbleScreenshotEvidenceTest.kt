@@ -27,6 +27,9 @@ import com.maodouchat.ui.component.MessagePresentation
 import com.maodouchat.ui.theme.DarkChatPalette
 import com.maodouchat.ui.theme.LightChatPalette
 import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.LocalDarkTheme
+import com.maodouchat.ui.theme.MaodouDarkScheme
+import com.maodouchat.ui.theme.MaodouLightScheme
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Rule
@@ -131,8 +134,11 @@ class BubbleScreenshotEvidenceTest {
         val failed = message("m6", "This one failed to send", "u1", MessageStatus.FAILED)
 
         compose.setContent {
-            MaterialTheme {
-                androidx.compose.runtime.CompositionLocalProvider(LocalChatPalette provides DarkChatPalette) {
+            MaterialTheme(colorScheme = MaodouDarkScheme) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalChatPalette provides DarkChatPalette,
+                    LocalDarkTheme provides true,
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -164,8 +170,11 @@ class BubbleScreenshotEvidenceTest {
     @Test
     fun captureReplyQuote() {
         compose.setContent {
-            MaterialTheme {
-                androidx.compose.runtime.CompositionLocalProvider(LocalChatPalette provides DarkChatPalette) {
+            MaterialTheme(colorScheme = MaodouDarkScheme) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalChatPalette provides DarkChatPalette,
+                    LocalDarkTheme provides true,
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -217,8 +226,11 @@ class BubbleScreenshotEvidenceTest {
             ),
         )
         compose.setContent {
-            MaterialTheme {
-                androidx.compose.runtime.CompositionLocalProvider(LocalChatPalette provides DarkChatPalette) {
+            MaterialTheme(colorScheme = MaodouDarkScheme) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalChatPalette provides DarkChatPalette,
+                    LocalDarkTheme provides true,
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -251,8 +263,11 @@ class BubbleScreenshotEvidenceTest {
     @Test
     fun captureLightConversation() {
         compose.setContent {
-            MaterialTheme {
-                androidx.compose.runtime.CompositionLocalProvider(LocalChatPalette provides LightChatPalette) {
+            MaterialTheme(colorScheme = MaodouLightScheme) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalChatPalette provides LightChatPalette,
+                    LocalDarkTheme provides false,
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

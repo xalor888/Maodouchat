@@ -57,9 +57,7 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.navigation.AppLinkOpener
@@ -212,7 +210,7 @@ internal fun TextBubble(
                     Text(
                         text = "🎲 $value / $sides",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+                        color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
                     )
                     return@Column
                 }
@@ -222,7 +220,7 @@ internal fun TextBubble(
                     Text(
                         text = "🎉 $picker → $target",
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+                        color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
                     )
                     return@Column
                 }
@@ -253,7 +251,7 @@ internal fun TextBubble(
                     Text(
                         text = playLabel,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface,
+                        color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium
                     )
                     return@Column
@@ -352,7 +350,7 @@ internal fun TextBubble(
                     Text(
                         text = translationText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_translating),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+                        color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -403,7 +401,7 @@ internal fun TextBubble(
                     Icon(
                         imageVector = Icons.Outlined.NotificationsOff,
                         contentDescription = null,
-                        tint = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint,
+                        tint = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint,
                         modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
                     )
                     Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
@@ -419,7 +417,7 @@ internal fun TextBubble(
                     Text(
                         text = ChatDateDisplay.formatHourMinute(message.timestamp),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
                     )
                 }
                 // 条件调用：普通消息不该为倒计时的冷组合 scope 买单（§12）。
@@ -429,7 +427,7 @@ internal fun TextBubble(
                     Text(
                         text = stringResource(R.string.message_edited),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
                     )
                 }
                 if (isOwnMessage && showStatusIcon) {
@@ -454,7 +452,7 @@ internal fun TextBubble(
                 Text(
                     stringResource(R.string.message_reply),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+                    color = LocalChatPalette.current.textSecondary
                 )
             }
         }

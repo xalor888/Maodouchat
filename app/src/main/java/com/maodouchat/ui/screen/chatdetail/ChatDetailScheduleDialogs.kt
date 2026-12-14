@@ -31,7 +31,6 @@ import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.core.model.ScheduledMessagePolicy
 
 @Composable
@@ -155,7 +154,7 @@ internal fun ScheduleSendDialog(
                             Text(
                                 if (count > 0) pluralStringResource(R.plurals.schedule_repeat_count, count, count)
                                 else stringResource(R.string.schedule_repeat_count_unlimited),
-                                color = if (repeatCountChoice == count) Primary else OnSurface,
+                                color = if (repeatCountChoice == count) Primary else MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }

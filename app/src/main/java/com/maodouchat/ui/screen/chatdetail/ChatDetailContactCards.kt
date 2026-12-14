@@ -56,9 +56,7 @@ import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 
 /**
  * 聊天页的联系人卡片（G132 从 `ChatDetailMiscDialogs.kt` 拆出，原 221 行）。
@@ -273,14 +271,14 @@ internal fun ProfileAction(
         Icon(
             icon,
             contentDescription = label,
-            tint = if (enabled) Primary else TextHint,
+            tint = if (enabled) Primary else LocalChatPalette.current.textHint,
             modifier = Modifier.size(MaodouDesign.Size.iconAction)
         )
         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (enabled) OnSurface else TextHint,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else LocalChatPalette.current.textHint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

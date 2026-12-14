@@ -55,9 +55,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.TextHint
 import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.util.MediaCache
@@ -267,12 +265,12 @@ internal fun VoiceBubble(
                         Text(
                             text = displayText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface
+                            color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = ChatDateDisplay.formatHourMinute(message.timestamp),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
+                            color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
                         )
                         DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
                         // 1.176：未播语音红点（他人消息、未播放且未在播放中）
@@ -416,7 +414,7 @@ internal fun VoiceBubble(
                         Text(
                             text = body,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isOwnMessage) LocalSentBubbleContent.current else OnSurface,
+                            color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                     }

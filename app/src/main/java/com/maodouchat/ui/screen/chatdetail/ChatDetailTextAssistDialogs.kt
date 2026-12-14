@@ -42,7 +42,6 @@ import com.maodouchat.domain.messaging.QuickPhrasePolicy
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.OnSurface
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.Secondary
@@ -86,8 +85,8 @@ internal fun TranslationLanguageDialog(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Primary,
                         unfocusedBorderColor = Outline,
-                        focusedTextColor = OnSurface,
-                        unfocusedTextColor = OnSurface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                         cursorColor = Primary
                     )
                 )
