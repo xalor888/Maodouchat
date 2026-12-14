@@ -83,6 +83,7 @@ class DefaultSecretConversationControllerTest {
         every { database.secretChatDao() } returns secretChatDao
 
         coEvery { chatDao.listSecretChatIds() } returns listOf("secret-1")
+        coEvery { messageDao.getEarliestExpiryForChat(any(), any()) } returns null
         coEvery { chatLockDao.listLockedChatIds() } returns listOf("locked-1")
         every { chatDao.isSecretChatBlocking("secret-1") } returns true
         every { chatDao.isSecretChatBlocking(not("secret-1")) } returns false
@@ -181,6 +182,56 @@ class DefaultSecretConversationControllerTest {
                 delayMs = any(),
                 chatId = "secret-1",
                 ownerUserId = "user-1"
+            )
+        }
+
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun `armOnRead schedules the earliest existing expiry not the latest timer`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val controllerScope = CoroutineScope(testDispatcher + Job())
+        activeScope = controllerScope
+        var now = 1_000_000L
+        val controller = DefaultSecretConversationController(
+            context,
+            database,
+            controllerScope,
+            testDispatcher,
+            nowMillis = { now },
+        )
+        advanceUntilIdle()
+
+        coEvery { chatDao.getChatById("secret-1") } returns ChatEntity(
+            id = "secret-1",
+            chatType = "SECRET",
+        )
+        coEvery { messageDao.armMessagesOnRead("secret-1", any()) } returns 1
+        coEvery { messageDao.getEarliestExpiryForChat("secret-1", now) } returns now + 5_000L
+
+        controller.armOnRead("secret-1")
+        advanceUntilIdle()
+        verify(exactly = 1) {
+            DisappearingMessageDestructionWorker.schedule(
+                context = context,
+                delayMs = 5_000L,
+                chatId = "secret-1",
+                ownerUserId = "user-1",
+            )
+        }
+
+        now += 2_000L
+        coEvery { messageDao.getEarliestExpiryForChat("secret-1", now) } returns 1_005_000L
+
+        controller.armOnRead("secret-1")
+        advanceUntilIdle()
+        verify(exactly = 1) {
+            DisappearingMessageDestructionWorker.schedule(
+                context = context,
+                delayMs = 3_000L,
+                chatId = "secret-1",
+                ownerUserId = "user-1",
             )
         }
 

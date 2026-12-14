@@ -21,6 +21,9 @@ interface MessageExpiryDao {
     @Query("SELECT MIN(expiresAt) FROM messages WHERE expiresAt IS NOT NULL AND expiresAt > :now")
     suspend fun getEarliestExpiryAfter(now: Long): Long?
 
+    @Query("SELECT MIN(expiresAt) FROM messages WHERE chatId = :chatId AND expiresAt IS NOT NULL AND expiresAt > :now")
+    suspend fun getEarliestExpiryForChat(chatId: String, now: Long): Long?
+
     @Query("UPDATE messages SET expiresAt = :expiresAt WHERE id = :messageId AND (expiresAt IS NULL OR expiresAt <= 0 OR expiresAt > :expiresAt)")
     suspend fun updateMessageExpiresAt(messageId: String, expiresAt: Long): Int
 }
