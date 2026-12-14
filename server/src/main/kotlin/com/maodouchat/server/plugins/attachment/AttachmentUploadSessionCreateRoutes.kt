@@ -3,6 +3,8 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.BlobStore
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isMediaUploadEnabled
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -24,6 +26,10 @@ internal fun Route.configureAttachmentUploadSessionCreateRoutes(
         post("/api/attachment-uploads") {
             val userId = call.requireUserId()
             if (call.rejectIfMessageRestricted(userRepo, userId)) return@post
+            if (!RuntimeConfigService.isMediaUploadEnabled()) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
+                return@post
+            }
             val request = call.receiveJson<AttachmentUploadSessionRequest>()
             if (
                 request == null ||
@@ -39,7 +45,12 @@ internal fun Route.configureAttachmentUploadSessionCreateRoutes(
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权向该聊天上传附件"))
                 return@post
             }
-            if (conversationQueryRepo.getById(request.chatId)?.isGroup == true && conversationParticipantRepo.isMuted(request.chatId, userId)) {
+            val chat = conversationQueryRepo.getById(request.chatId)
+            if (isAttachmentUploadForbidden(userRepo, conversationParticipantRepo, request.chatId, userId, chat?.isGroup == true, chat?.chatType)) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权向该聊天上传附件"))
+                return@post
+            }
+            if (chat?.isGroup == true && conversationParticipantRepo.isMuted(request.chatId, userId)) {
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("你已被禁言，暂时无法上传附件"))
                 return@post
             }
@@ -87,8 +98,7 @@ internal fun Route.configureAttachmentUploadSessionCreateRoutes(
             session.replacedIds.forEach(BlobStore::delete)
             val refreshed = reconcileAttachmentUpload(session.record, encryptedAttachmentRepo, userId)
             if (refreshed == null) {
-                encryptedAttachmentRepo.removeUncommitted(session.record.id, userId)
-                BlobStore.delete(session.record.id)
+                encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(session.record.id, userId)
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("附件总哈希校验失败"))
                 return@post
             }

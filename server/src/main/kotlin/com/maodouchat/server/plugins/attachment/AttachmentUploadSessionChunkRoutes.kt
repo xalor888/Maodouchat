@@ -6,6 +6,8 @@ import com.maodouchat.server.service.Accepted
 import com.maodouchat.server.service.BlobStore
 import com.maodouchat.server.service.ContentMismatch
 import com.maodouchat.server.service.OffsetMismatch
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isMediaUploadEnabled
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -30,6 +32,10 @@ internal fun Route.configureAttachmentUploadSessionChunkRoutes(
         put("/api/attachment-uploads/{id}") {
             val userId = call.requireUserId()
             if (call.rejectIfMessageRestricted(userRepo, userId)) return@put
+            if (!RuntimeConfigService.isMediaUploadEnabled()) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
+                return@put
+            }
             val attachmentId = parseRawOrEmpty(call.parameters, "id")
             val offset = parseOptionalLong(call.request.queryParameters, "offset")
             val chunkHash = call.request.header(ATTACHMENT_CHUNK_HASH_HEADER)?.lowercase().orEmpty()
@@ -40,9 +46,7 @@ internal fun Route.configureAttachmentUploadSessionChunkRoutes(
                 return@put
             }
             if (!conversationParticipantRepo.isParticipant(record.chatId, userId)) {
-                encryptedAttachmentRepo.removeUncommitted(attachmentId, userId)
-                // 9.151：同 GET——COMMITTED 附件密文不可因上传者退群后的重传被删除
-                if (record.status != AttachmentStatus.COMMITTED.dbValue) BlobStore.delete(attachmentId)
+                encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(attachmentId, userId)
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("已不在该聊天中"))
                 return@put
             }
@@ -51,8 +55,7 @@ internal fun Route.configureAttachmentUploadSessionChunkRoutes(
                 return@put
             }
             if (record.expiresAt != null && record.expiresAt <= System.currentTimeMillis()) {
-                encryptedAttachmentRepo.removeUncommitted(attachmentId, userId)
-                BlobStore.delete(attachmentId)
+                encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(attachmentId, userId)
                 call.respond(HttpStatusCode.Gone, ErrorResponse("附件上传会话已过期"))
                 return@put
             }
@@ -90,15 +93,13 @@ internal fun Route.configureAttachmentUploadSessionChunkRoutes(
                 }
                 is Accepted -> {
                     if (!encryptedAttachmentRepo.updateUploadProgress(attachmentId, userId, appended.uploadedBytes)) {
-                        encryptedAttachmentRepo.removeUncommitted(attachmentId, userId)
-                        BlobStore.delete(attachmentId)
+                        encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(attachmentId, userId)
                         call.respond(HttpStatusCode.Conflict, ErrorResponse("附件上传会话已被替换"))
                         return@put
                     }
                     if (appended.uploadedBytes == record.cipherSize) {
                         if (withContext(Dispatchers.IO) { BlobStore.sha256(attachmentId) } != record.cipherSha256) {
-                            encryptedAttachmentRepo.removeUncommitted(attachmentId, userId)
-                            BlobStore.delete(attachmentId)
+                            encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(attachmentId, userId)
                             call.respond(HttpStatusCode.BadRequest, ErrorResponse("附件总哈希校验失败"))
                             return@put
                         }
@@ -106,8 +107,7 @@ internal fun Route.configureAttachmentUploadSessionChunkRoutes(
                             BlobStore.finalizeResumableUpload(attachmentId)
                         }
                         if (finalized == null || !encryptedAttachmentRepo.markUploaded(attachmentId, userId)) {
-                            encryptedAttachmentRepo.removeUncommitted(attachmentId, userId)
-                            BlobStore.delete(attachmentId)
+                            encryptedAttachmentRepo.removeUncommittedAndDeleteBlob(attachmentId, userId)
                             call.respond(HttpStatusCode.InternalServerError, ErrorResponse("附件完成状态保存失败"))
                             return@put
                         }

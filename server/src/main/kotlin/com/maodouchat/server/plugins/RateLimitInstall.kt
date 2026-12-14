@@ -48,6 +48,17 @@ fun Application.configureRateLimit() {
         // Only rate-limit API endpoints + the /ws handshake（握手在认证前要做 JWT 校验和两次
         // DB 查询，不设 IP 限流会成为未认证客户端的免费打点面）
         if (!path.startsWith("/api/") && path != "/ws") return@intercept
+        // IP 黑名单必须先于所有路径豁免：附件上传、WebRTC .so、APK 下载都是带宽/存储敏感入口，
+        // 之前的提前 return 让被封禁 IP 完全绕过黑名单。
+        val clientIp = call.remoteHost()
+        if (RuntimeConfigService.isIpBlocked(clientIp)) {
+            logger.warn("Blocked IP denied: {} on path: {}", clientIp, path)
+            call.respond(HttpStatusCode.Forbidden, mapOf(
+                "error" to "access denied"
+            ))
+            finish()
+            return@intercept
+        }
         // Skip attachment upload bodies only (per-user limits on session/chunk/one-shot).
         // Downloads GET /api/attachments/{id} stay under the per-user limit (bandwidth DoS).
         val method = call.request.httpMethod.value
@@ -67,15 +78,6 @@ fun Application.configureRateLimit() {
         // Brief reconnect flaps (heartbeat dead-after 30s) must not 429 the NAT IP
         // budget and toast 「频繁请稍后再试」 on every chat list refresh.
 
-        val clientIp = call.remoteHost()
-        if (RuntimeConfigService.isIpBlocked(clientIp)) {
-            logger.warn("Blocked IP denied: {} on path: {}", clientIp, path)
-            call.respond(HttpStatusCode.Forbidden, mapOf(
-                "error" to "access denied"
-            ))
-            finish()
-            return@intercept
-        }
         val userId = authenticatedUserId(call)
         // 用户桶只装用户 ID、IP 桶只装 IP，键不需要再拼前缀；省掉每请求一次字符串拼接与
         // 一个 Pair 分配（预算键只在真的要打日志/回 429 时才拼）。

@@ -3,6 +3,8 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.BlobStore
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isMediaUploadEnabled
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -25,6 +27,10 @@ internal fun Route.configureAttachmentDirectUploadRoutes(
         post("/api/attachments") {
             val userId = call.requireUserId()
             if (call.rejectIfMessageRestricted(userRepo, userId)) return@post
+            if (!RuntimeConfigService.isMediaUploadEnabled()) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
+                return@post
+            }
             val chatId = parseRawOrEmpty(call.request.queryParameters, "chatId")
             val pendingMessageId = parseRawOrEmpty(call.request.queryParameters, "messageId")
             val expectedHash = call.request.header(ATTACHMENT_HASH_HEADER)?.lowercase().orEmpty()
@@ -37,7 +43,12 @@ internal fun Route.configureAttachmentDirectUploadRoutes(
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权向该聊天上传附件"))
                 return@post
             }
-            if (conversationQueryRepo.getById(chatId)?.isGroup == true && conversationParticipantRepo.isMuted(chatId, userId)) {
+            val chat = conversationQueryRepo.getById(chatId)
+            if (isAttachmentUploadForbidden(userRepo, conversationParticipantRepo, chatId, userId, chat?.isGroup == true, chat?.chatType)) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权向该聊天上传附件"))
+                return@post
+            }
+            if (chat?.isGroup == true && conversationParticipantRepo.isMuted(chatId, userId)) {
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("你已被禁言，暂时无法上传附件"))
                 return@post
             }
