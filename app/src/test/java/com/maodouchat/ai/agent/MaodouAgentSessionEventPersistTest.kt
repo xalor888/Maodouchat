@@ -442,7 +442,9 @@ class MaodouAgentSessionEventPersistTest {
         val blockedWriteStarted = CountDownLatch(1)
         val releaseWrite = CountDownLatch(1)
         LocalAiSessionStorage.writeHook = {
-            if (starts.getAndIncrement() >= 1) {
+            // 第 1 笔 user、第 2 笔 assistant(tool_calls) 都不拦；拦第 3 笔工具回执，
+            // 让「在途写」正好是这条结果行。
+            if (starts.getAndIncrement() >= 2) {
                 blockedWriteStarted.countDown()
                 releaseWrite.await()
             }
