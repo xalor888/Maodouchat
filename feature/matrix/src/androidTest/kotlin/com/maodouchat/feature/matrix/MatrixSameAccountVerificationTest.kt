@@ -167,7 +167,7 @@ class MatrixSameAccountVerificationTest {
     }
 
     private suspend fun verifyDevices(deviceA: Client, deviceB: Client): Boolean {
-        runCatching {
+        val recoveryKey = runCatching {
             deviceA.encryption().enableRecovery(
                 waitForBackupsToUpload = false,
                 key = null,
@@ -175,6 +175,10 @@ class MatrixSameAccountVerificationTest {
                     override fun onUpdate(progress: EnableRecoveryProgress) = Unit
                 },
             )
+        }.onFailure { Log.w(TAG, "enableRecovery failed", it) }.getOrNull()
+        if (recoveryKey != null) {
+            runCatching { deviceA.encryption().recover(recoveryKey) }
+                .onFailure { Log.w(TAG, "recover failed", it) }
         }
         val dataA = ConcurrentLinkedQueue<String>()
         val dataB = ConcurrentLinkedQueue<String>()
