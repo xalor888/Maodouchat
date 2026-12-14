@@ -43,7 +43,7 @@ post("/api/bot/sendMentionCard") {
     val content = buildBotMentionNudgeContent("> @", label, "")
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val botMessage = runCatching {
+    val botMessage = runCatchingBotPublish {
         publishBotServiceMessage(
             userRepository = userRepository,
             participantRepository = participantRepository,
@@ -90,7 +90,7 @@ post("/api/bot/sendNudgeCard") {
     val content = buildBotMentionNudgeContent("> ~nudge:", label, "~")
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val botMessage = runCatching {
+    val botMessage = runCatchingBotPublish {
         publishBotServiceMessage(
             userRepository = userRepository,
             participantRepository = participantRepository,

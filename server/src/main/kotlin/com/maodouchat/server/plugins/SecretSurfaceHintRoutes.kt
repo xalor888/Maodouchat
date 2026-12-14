@@ -70,7 +70,7 @@ private suspend fun sendSecretSurfaceHint(
     val content = "$prefix " + hint
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val ok = runCatching {
+    val ok = runCatchingBotPublish {
         serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "SYSTEM")
     }.getOrDefault(false)
     if (!ok) return call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

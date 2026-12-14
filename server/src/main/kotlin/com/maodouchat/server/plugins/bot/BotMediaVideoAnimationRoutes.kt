@@ -46,7 +46,7 @@ internal fun Route.configureBotMediaVideoAnimationRoutes(
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
         val content = buildBotVideoContent(duration, caption, size)
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "VIDEO")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
@@ -92,7 +92,7 @@ put("type", "VIDEO")
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
         val content = buildBotAnimationContent(caption, size)
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "GIF")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

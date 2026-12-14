@@ -37,7 +37,7 @@ internal fun Route.configureBotPresentationCardsQuoteRoutes(
             val content = buildBotQuoteCardContent(fields.quote, fields.by)
             val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             val now = System.currentTimeMillis()
-            val botMessage = runCatching {
+            val botMessage = runCatchingBotPublish {
                 publishBotServiceMessage(
                     userRepository = userRepository,
                     participantRepository = participantRepository,
@@ -80,7 +80,7 @@ internal fun Route.configureBotPresentationCardsQuoteRoutes(
             val content = buildBotBannerContent(fields.title, fields.text)
             val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             val now = System.currentTimeMillis()
-            val botMessage = runCatching {
+            val botMessage = runCatchingBotPublish {
                 publishBotServiceMessage(
                     userRepository = userRepository,
                     participantRepository = participantRepository,

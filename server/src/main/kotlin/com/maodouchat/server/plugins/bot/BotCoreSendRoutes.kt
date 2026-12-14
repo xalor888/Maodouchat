@@ -54,11 +54,6 @@ internal fun Route.configureBotCoreSendRoutes(
             if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
                 return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
             }
-            // 8.33 修复：与用户发消息一致，广播频道仅创建者可发——bot 若被加入频道
-            //（invite 时作为成员加入）不得绕过单向上行约束
-            if (conversationParticipantRepo.chatType(chatId) == ChatType.CHANNEL && !conversationParticipantRepo.isChannelOwner(chatId, bot.id)) {
-                return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("频道为单向广播，仅创建者可发送消息"))
-            }
             com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, null, "sendMessage")
             // Bots send as system-visible plaintext channel (not E2EE peer).
             val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
@@ -92,7 +87,7 @@ internal fun Route.configureBotCoreSendRoutes(
                 }
                 contentOut = contentOut + "<meta>" + metaObj.toString() + "</meta>"
             }
-            val botMessage = runCatching {
+            val botMessage = runCatchingBotPublish {
                 publishBotServiceMessage(
                     userRepository = userRepo,
                     participantRepository = conversationParticipantRepo,

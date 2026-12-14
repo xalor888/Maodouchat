@@ -47,7 +47,7 @@ post("/api/bot/sendMetric") {
     val content = buildBotMetricContent(fields.first, fields.second, fields.third)
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val botMessage = runCatching {
+    val botMessage = runCatchingBotPublish {
         publishBotServiceMessage(
             userRepository = userRepository,
             participantRepository = participantRepository,

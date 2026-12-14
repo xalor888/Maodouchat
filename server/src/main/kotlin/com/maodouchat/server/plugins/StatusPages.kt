@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.repository.ChannelPublishForbiddenException
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.*
@@ -35,6 +36,12 @@ fun Application.configureStatusPages() {
     val isProduction = ServerConfig.isProduction
 
     install(StatusPages) {
+        exception<ChannelPublishForbiddenException> { call, _ ->
+            call.respond(
+                HttpStatusCode.Forbidden,
+                ErrorResponse("频道为单向广播，仅频道主/管理员可发送消息", code = "CHANNEL_READ_ONLY"),
+            )
+        }
         // JSON 解析失败应返回 400，而不是落到全局 Throwable 处理器
         exception<SerializationException> { call, cause ->
             logger.warn("Bad request body: {}", cause.message)

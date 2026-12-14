@@ -42,6 +42,12 @@ internal fun Route.configureBotPollSendRoutes(
         if (!com.maodouchat.server.service.RuntimeConfigService.isGroupPlayEnabled()) {
             return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("group play disabled"))
         }
+        // 投票先建 Poll 行、再写摘要消息；先过频道发布门禁，避免摘要被拒后留下孤立投票。
+        if (conversationParticipantRepo.chatType(chatId) == ChatType.CHANNEL &&
+            !conversationParticipantRepo.isOwnerOrAdmin(chatId, bot.id)
+        ) {
+            throw ChannelPublishForbiddenException()
+        }
         val poll = com.maodouchat.server.repository.PollRepository.createPoll(
             chatId = chatId,
             creatorId = bot.id,
@@ -56,7 +62,7 @@ internal fun Route.configureBotPollSendRoutes(
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
         val summary = buildBotPollSummary(poll.question, poll.options, poll.id)
-        runCatching {
+        runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, summary, now, "TEXT")
         }
         val botMessage = com.maodouchat.server.model.MessageResponse(
@@ -94,7 +100,7 @@ put("messageId", msgId)
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
         val content = buildBotDiceContent(fields.diceEmoji, value, fields.sides)
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "TEXT")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

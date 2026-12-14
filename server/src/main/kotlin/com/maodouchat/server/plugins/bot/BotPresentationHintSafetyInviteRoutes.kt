@@ -39,7 +39,7 @@ post("/api/bot/sendInviteHint") {
     val content = buildBotSendHintContent("INVITEHINT:", hint)
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val botMessage = runCatching {
+    val botMessage = runCatchingBotPublish {
         publishBotServiceMessage(
             userRepository = userRepository,
             participantRepository = participantRepository,

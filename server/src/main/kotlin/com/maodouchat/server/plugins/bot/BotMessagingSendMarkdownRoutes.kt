@@ -46,7 +46,7 @@ post("/api/bot/sendMarkdown") {
     }
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val ok = runCatching {
+    val ok = runCatchingBotPublish {
         serviceMessageRepo.insert(msgId, chatId, bot.id, text, now, "MARKDOWN")
     }.getOrDefault(false)
     if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

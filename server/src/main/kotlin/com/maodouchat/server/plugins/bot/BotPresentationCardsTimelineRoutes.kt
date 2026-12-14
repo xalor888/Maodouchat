@@ -42,7 +42,7 @@ post("/api/bot/sendTimeline") {
     val content = buildBotTimelineContent(fields.title, fields.items)
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val botMessage = runCatching {
+    val botMessage = runCatchingBotPublish {
         publishBotServiceMessage(
             userRepository = userRepository,
             participantRepository = participantRepository,
