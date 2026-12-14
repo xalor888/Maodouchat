@@ -31,8 +31,13 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
         )
     ) { entry ->
         val chatIdArg = Uri.decode(entry.arguments?.getString("chatId") ?: "")
+        val messageIdArg = entry.arguments?.getString("messageId")?.takeIf(String::isNotBlank)
         // 宽度分级接线：手机整屏、平板双栏（与主容器共用同一套宽屏外壳）。
-        AdaptiveChatDetailDestination(chatId = chatIdArg, navController = navController)
+        AdaptiveChatDetailDestination(
+            chatId = chatIdArg,
+            messageId = messageIdArg,
+            navController = navController,
+        )
     }
 
     composable(

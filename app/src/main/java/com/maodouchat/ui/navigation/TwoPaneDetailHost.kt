@@ -74,7 +74,10 @@ internal fun TwoPaneDetailHost(
         }
         composable(
             route = Routes.CHAT_DETAIL_TWO_PANE,
-            arguments = listOf(navArgument("chatId") { type = NavType.StringType }),
+            arguments = listOf(
+                navArgument("chatId") { type = NavType.StringType },
+                navArgument("messageId") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
         ) { entry ->
             val chatId = Uri.decode(entry.arguments?.getString("chatId") ?: "")
             if (chatId.isNotBlank()) {
@@ -96,9 +99,7 @@ internal fun TwoPaneDetailHost(
                             }
                         },
                         onOpenSecretChat = { secretChatId ->
-                            detailNavController.navigate(Routes.chatDetailTwoPane(secretChatId)) {
-                                launchSingleTop = true
-                            }
+                            detailNavController.navigateToTwoPaneChat(secretChatId)
                         },
                         onOpenGroupDetail = { id ->
                             parentNavController.navigate(Routes.groupDetail(id)) { launchSingleTop = true }
@@ -123,6 +124,12 @@ internal fun TwoPaneDetailHost(
                         },
                         onOpenGroupPk = { id ->
                             parentNavController.navigate(Routes.groupPk(id)) { launchSingleTop = true }
+                        },
+                        onOpenProfile = { userId ->
+                            parentNavController.navigate(Routes.authorProfile(userId)) { launchSingleTop = true }
+                        },
+                        onOpenCallHistory = {
+                            parentNavController.navigate(Routes.CALL_HISTORY) { launchSingleTop = true }
                         },
                     )
                 }

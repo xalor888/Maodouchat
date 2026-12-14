@@ -214,7 +214,7 @@ fun MaodouchatNavGraph(
                 Outcome.Dropped -> Unit
 
                 is Outcome.OpenChat ->
-                    navController.navigate(Routes.chatDetail(outcome.chatId)) { launchSingleTop = true }
+                    navController.navigateToChatDetailReplacing(outcome.chatId)
 
                 is Outcome.Failed ->
                     Toast.makeText(

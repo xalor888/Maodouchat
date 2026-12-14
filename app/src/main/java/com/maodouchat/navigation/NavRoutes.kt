@@ -54,7 +54,7 @@ object Routes {
     const val GROUP_PK = "group_pk/{chatId}"
     // B5 新增（仅追加）：平板双栏布局路由（列表左栏 / 聊天详情右栏）
     const val CHAT_DETAIL_LIST_PANE = "chat_detail_list_pane"
-    const val CHAT_DETAIL_TWO_PANE = "chat_detail_two_pane/{chatId}"
+    const val CHAT_DETAIL_TWO_PANE = "chat_detail_two_pane/{chatId}?messageId={messageId}"
 
     fun authorProfile(authorId: String) = "author/${Uri.encode(authorId)}"
     // 1.132：可带 comment 查询参数（通知跳转定位到具体评论）
@@ -66,7 +66,10 @@ object Routes {
     fun groupChain(chatId: String) = "group_chain/${Uri.encode(chatId)}"
     fun groupPk(chatId: String) = "group_pk/${Uri.encode(chatId)}"
     // B5 新增（仅追加）：双栏「详情」路由 builder（嵌套 NavHost 内使用）
-    fun chatDetailTwoPane(chatId: String) = "chat_detail_two_pane/${Uri.encode(chatId)}"
+    fun chatDetailTwoPane(chatId: String, messageId: String? = null): String {
+        val base = "chat_detail_two_pane/${Uri.encode(chatId)}"
+        return messageId?.takeIf(String::isNotBlank)?.let { "$base?messageId=${Uri.encode(it)}" } ?: base
+    }
 
     fun chatDetail(chatId: String, messageId: String? = null): String {
         val base = "chat_detail/${Uri.encode(chatId)}"
