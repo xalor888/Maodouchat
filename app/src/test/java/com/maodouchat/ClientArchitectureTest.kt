@@ -425,7 +425,7 @@ class ClientArchitectureTest {
         // 接线改 ::mergeMessageVersions）+ cleanupAttachmentForMessage 搬入
         // ChatDetailFileTransferController（VM 留一行委托），677 → 656。
         // 2026-10-17：删闲置 import（654 → 649 纯删行），上限同步收紧（两份 map 一起改）。
-        "com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt" to 641,
+        "com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt" to 640,
         // G388：三控制器的装配 lambda 落进 ChatDetailDeps（845 → 898），挤进前 20——
         // 按实测值纳入监管（两份 map 一起加）。
         // 2026-10-16：删 50 个闲置 import（898 → 894 → 844 纯删行），上限同步收紧（两份 map 一起改）。
@@ -517,7 +517,7 @@ class ClientArchitectureTest {
         //（435 → 432，接线改走端口 + 纯格式压缩对冲），两处同步收紧。
         // 通话 VM 瘦身第十六批：群组网格状态簇 → :domain:calls
         // （432 → 442，接线改走 CallWebRtcSession/画像/文案端口），两处同步收紧。
-        "com/maodouchat/ui/screen/call/CallViewModel.kt" to 442,
+        "com/maodouchat/ui/screen/call/CallViewModel.kt" to 441,
                 // 2026-10-19：LikersDialog 抽出同包 ExploreLikersDialog（590 → 532 纯搬移），上限同步收紧（两份 map 一起改）。
                 // 2026-12-01：Mochi 封装迁移（392 → 411）+ 三处空态抽成 ExploreFeedEmptyStates（411 → 383，纯搬移），上限同步收紧（两份 map 一起改）。
 "com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 383,
@@ -779,7 +779,7 @@ class ClientArchitectureTest {
             // 薄委托收尾：mergeMessages 转发删除 + cleanupAttachmentForMessage 搬入
             // ChatDetailFileTransferController（677 → 656）。
             // 2026-10-17：删闲置 import（654 → 649 纯删行），上限同步收紧（两份 map 一起改）。
-            "com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt" to 641,
+            "com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt" to 640,
             // G388：三控制器的装配 lambda 落进 ChatDetailDeps（845 → 898），挤进前 20——
             // 按实测值纳入监管（两份 map 一起加）。
             // 2026-10-16：删 50 个闲置 import（898 → 894 → 844 纯删行），上限同步收紧（两份 map 一起改）。
@@ -843,7 +843,7 @@ class ClientArchitectureTest {
             // 通话 VM 瘦身第十五批：会话/生命周期/前台服务三簇 → :domain:calls
             //（435 → 432，接线改走端口 + 纯格式压缩对冲）。
             // 通话 VM 瘦身第十六批：群组网格状态簇 → :domain:calls（432 → 442）。
-            "com/maodouchat/ui/screen/call/CallViewModel.kt" to 442,
+            "com/maodouchat/ui/screen/call/CallViewModel.kt" to 441,
                     // 2026-10-19：LikersDialog 抽出同包 ExploreLikersDialog（590 → 532 纯搬移），上限同步收紧（两份 map 一起改）。
                 // 2026-12-01：Mochi 封装迁移（392 → 411）+ 三处空态抽成 ExploreFeedEmptyStates（411 → 383，纯搬移），上限同步收紧（两份 map 一起改）。
 "com/maodouchat/ui/screen/explore/ExploreFeedScreen.kt" to 383,
