@@ -2,6 +2,7 @@ package com.maodouchat.domain.messaging
 
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.domain.messaging.AgentSession
+import com.maodouchat.domain.messaging.AgentToolCall
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -25,12 +26,31 @@ object AgentSessionCodec {
                 val messages = buildList {
                     for (j in 0 until msgs.length()) {
                         val m = msgs.optJSONObject(j) ?: continue
+                        val calls = m.optJSONArray("toolCalls")
+                        val toolCalls = buildList {
+                            if (calls != null) {
+                                for (k in 0 until calls.length()) {
+                                    val c = calls.optJSONObject(k) ?: continue
+                                    val id = c.optString("id")
+                                    val name = c.optString("name")
+                                    if (id.isBlank() || name.isBlank()) continue
+                                    add(
+                                        AgentToolCall(
+                                            id = id,
+                                            name = name,
+                                            argumentsJson = c.optString("argumentsJson")
+                                        )
+                                    )
+                                }
+                            }
+                        }
                         add(
                             AgentChatMessage(
                                 role = m.optString("role"),
                                 content = m.optString("content"),
                                 toolCallId = m.optString("toolCallId").takeIf { it.isNotBlank() },
-                                toolName = m.optString("toolName").takeIf { it.isNotBlank() }
+                                toolName = m.optString("toolName").takeIf { it.isNotBlank() },
+                                toolCalls = toolCalls
                             )
                         )
                     }
@@ -52,13 +72,24 @@ object AgentSessionCodec {
         list.forEach { s ->
             val msgs = JSONArray()
             s.messages.filter { it.role != "tool" || it.content.isNotBlank() }.forEach { m ->
-                msgs.put(
-                    JSONObject()
-                        .put("role", m.role)
-                        .put("content", m.content)
-                        .put("toolCallId", m.toolCallId.orEmpty())
-                        .put("toolName", m.toolName.orEmpty())
-                )
+                val o = JSONObject()
+                    .put("role", m.role)
+                    .put("content", m.content)
+                    .put("toolCallId", m.toolCallId.orEmpty())
+                    .put("toolName", m.toolName.orEmpty())
+                if (m.toolCalls.isNotEmpty()) {
+                    val calls = JSONArray()
+                    m.toolCalls.forEach { call ->
+                        calls.put(
+                            JSONObject()
+                                .put("id", call.id)
+                                .put("name", call.name)
+                                .put("argumentsJson", call.argumentsJson)
+                        )
+                    }
+                    o.put("toolCalls", calls)
+                }
+                msgs.put(o)
             }
             array.put(
                 JSONObject()

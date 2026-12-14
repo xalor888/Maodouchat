@@ -40,7 +40,13 @@ class AgentSessionEngine(
         /** 轮次标识（会话 + 第几条用户消息）；回执按它分桶，跨轮不误判重复。 */
         turnKey: String = ""
     ): Flow<AgentTurnEvent> = channelFlow<AgentTurnEvent> {
-        val working = AgentTurnMessages.base(provider, history, userText, styleHint)
+        // 审批后继续同一轮时，历史末尾已经有那条带 tool_calls 的 assistant 行：
+        // 不能再补一条用户消息，也不能再补一条 assistant 行（会撞重复 tool_call id）。
+        val working = if (approvedCall != null) {
+            AgentTurnMessages.resume(provider, history, styleHint)
+        } else {
+            AgentTurnMessages.base(provider, history, userText, styleHint)
+        }
         if (approvedCall != null) {
             val replayed = replaySideEffect(approvedCall, turnKey)
             if (replayed != null) {
@@ -51,7 +57,14 @@ class AgentSessionEngine(
                     toolCallId = approvedCall.id,
                     toolName = approvedCall.name
                 )
-                send(AgentTurnEvent.ToolFinished(approvedCall.name, replayed, approvedCall.id))
+                send(
+                    AgentTurnEvent.ToolFinished(
+                        approvedCall.name,
+                        replayed,
+                        approvedCall.id,
+                        approvedCall.argumentsJson
+                    )
+                )
             } else {
                 send(
                     AgentTurnMessages.prefillApprovedCall(working, approvedCall) { name, args ->
@@ -104,7 +117,14 @@ class AgentSessionEngine(
                                 toolCallId = call.id,
                                 toolName = call.name
                             )
-                            send(AgentTurnEvent.ToolFinished(call.name, replayed, call.id))
+                            send(
+                                AgentTurnEvent.ToolFinished(
+                                    call.name,
+                                    replayed,
+                                    call.id,
+                                    call.argumentsJson
+                                )
+                            )
                             continue
                         }
                         val args = AgentToolArgs.parseArgs(call.argumentsJson)
@@ -135,9 +155,16 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    send(AgentTurnEvent.ToolFinished(call.name, rewritten, call.id))
+                                    send(
+                                        AgentTurnEvent.ToolFinished(
+                                            call.name,
+                                            rewritten,
+                                            call.id,
+                                            call.argumentsJson
+                                        )
+                                    )
                                 } else {
-                                    send(AgentTurnEvent.ToolStarted(call.name))
+                                    send(AgentTurnEvent.ToolStarted(call.name, call.id, call.argumentsJson))
                                     val toolResult = runWithReceipt(call, call.name, call.argumentsJson, turnKey)
                                     working += AgentChatMessage(
                                         role = "tool",
@@ -145,7 +172,14 @@ class AgentSessionEngine(
                                         toolCallId = call.id,
                                         toolName = call.name
                                     )
-                                    send(AgentTurnEvent.ToolFinished(call.name, toolResult, call.id))
+                                    send(
+                                        AgentTurnEvent.ToolFinished(
+                                            call.name,
+                                            toolResult,
+                                            call.id,
+                                            call.argumentsJson
+                                        )
+                                    )
                                 }
                             }
                         }

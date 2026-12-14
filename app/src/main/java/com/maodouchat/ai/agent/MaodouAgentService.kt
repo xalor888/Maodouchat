@@ -20,6 +20,7 @@ import com.maodouchat.domain.messaging.AgentToolArgs
 import com.maodouchat.domain.messaging.AgentToolHostPolicy
 import com.maodouchat.domain.messaging.AgentToolPreview
 import com.maodouchat.domain.messaging.AgentToolReceiptPolicy
+import com.maodouchat.domain.messaging.AgentTranscript
 import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.AgentTurnMessagePolicy
 import com.maodouchat.domain.messaging.LocalAiCompletion
@@ -205,13 +206,10 @@ object MaodouAgentService {
         if (messages.any { it.role == "tool" && it.toolCallId == pending.call.id }) return
         MaodouAgentApprovalPersistence.recordRejected(context, pending)
         recordRejected(context, pending.call)
-        messages.add(
-            AgentChatMessage(
-                role = "tool",
-                content = AgentServiceMessagePolicy.rejectTool(pending.call.name),
-                toolCallId = pending.call.id,
-                toolName = pending.call.name
-            )
+        AgentTranscript.toolRejected(
+            messages,
+            pending.call,
+            AgentServiceMessagePolicy.rejectTool(pending.call.name)
         )
         persistAsync(context)
     }
@@ -296,19 +294,33 @@ object MaodouAgentService {
                             }
                             persistSuspendFor(context, turnSessionId)
                         }
-                        is AgentTurnEvent.ToolStarted -> Unit
-                        is AgentTurnEvent.ToolFinished -> {
-                            turnRouting.append(
-                                turnSessionId,
-                                AgentChatMessage(
-                                    role = "tool",
-                                    content = AgentServiceMessagePolicy.toolResultStored(event.result),
-                                    toolCallId = event.toolCallId,
-                                    toolName = event.name
+                        is AgentTurnEvent.ToolStarted -> {
+                            // 审批前就把 assistant(tool_calls) 落盘：暂停/重启后结果行才能配对，
+                            // 否则回放时是孤立 tool 行，三协议都直接 400。
+                            val recorded = turnRouting.edit(turnSessionId) { rows ->
+                                AgentTranscript.toolRequested(
+                                    rows,
+                                    AgentToolCall(
+                                        id = event.callId,
+                                        name = event.name,
+                                        argumentsJson = event.argumentsJson,
+                                    ),
                                 )
-                            )
+                            }
+                            if (recorded) persistAsyncFor(context, turnSessionId)
+                        }
+                        is AgentTurnEvent.ToolFinished -> {
+                            val recorded = turnRouting.edit(turnSessionId) { rows ->
+                                AgentTranscript.toolFinished(
+                                    rows,
+                                    name = event.name,
+                                    result = AgentServiceMessagePolicy.toolResultStored(event.result),
+                                    callId = event.toolCallId.orEmpty(),
+                                    argumentsJson = event.argumentsJson,
+                                )
+                            }
                             // 工具回执立刻入队：下一轮模型输出前进程被杀，恢复后也能看到「已执行」。
-                            persistAsyncFor(context, turnSessionId)
+                            if (recorded) persistAsyncFor(context, turnSessionId)
                         }
                         is AgentTurnEvent.NeedsApproval -> {
                             streamingBuffer.flush()
@@ -435,4 +447,15 @@ object MaodouAgentService {
 
     /** 测试用：清空落盘队列并复位消费者，避免用例之间互相污染。 */
     internal fun resetPersistenceForTest() = writeQueue.reset()
+
+    /**
+     * 工具卡片的参数：结果行本身不存参数，从同一 callId 的 assistant 行取。
+     * 找不到时返回空串，卡片只展示工具名与结果。
+     */
+    fun argumentsFor(toolCallId: String?): String {
+        if (toolCallId.isNullOrBlank()) return ""
+        return messages.lastOrNull { row ->
+            row.role == "assistant" && row.toolCalls.any { it.id == toolCallId }
+        }?.toolCalls?.firstOrNull { it.id == toolCallId }?.argumentsJson.orEmpty()
+    }
 }

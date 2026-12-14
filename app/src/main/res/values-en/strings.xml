@@ -2007,6 +2007,10 @@
     <string name="ai_tool_name_create_local_task">Create local task</string>
     <string name="ai_tool_name_complete_local_task">Complete local task</string>
     <string name="ai_tool_name_delete_local_task">Delete local task</string>
+    <string name="ai_tool_status_success">Done</string>
+    <string name="ai_tool_status_failure">Failed</string>
+    <string name="ai_tool_status_rejected">Declined</string>
+    <string name="ai_tool_retry_hint">Ask me to retry a different way</string>
     <string name="ai_welcome_title">Maodou Assistant</string>
     <string name="ai_welcome_desc">A private AI assistant that runs on your device. Summarize chats, rewrite replies, search local files and read images — your data never leaves the device.</string>
     <string name="ai_welcome_suggestion_summary">Summarize today\'s unread group messages</string>

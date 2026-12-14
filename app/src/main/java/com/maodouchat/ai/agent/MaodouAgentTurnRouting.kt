@@ -28,6 +28,28 @@ internal class MaodouAgentTurnRouting(
         )
     }
 
+    /**
+     * 在发起轮次的会话上做一次「成对写入」（assistant(tool_calls) + tool 结果）。
+     *
+     * [block] 拿到的可变列表就是目标会话的正文；返回 true 表示确有变化，才回写并随
+     * 调用方落盘。切到别的会话后事件仍写回旧会话，不污染当前可见列表。
+     */
+    fun edit(turnSessionId: String?, block: (MutableList<AgentChatMessage>) -> Boolean): Boolean {
+        if (turnSessionId == null || currentSessionId() == turnSessionId) {
+            return block(messages)
+        }
+        val index = sessions.indexOfFirst { it.id == turnSessionId }
+        if (index < 0) return false
+        val updated = sessions[index].messages.toMutableList()
+        val changed = block(updated)
+        if (!changed) return false
+        sessions[index] = sessions[index].copy(
+            title = AgentSessionTitlePolicy.deriveTitle(updated, sessions[index].title),
+            messages = updated.toList(),
+        )
+        return true
+    }
+
     /** 按会话 id 拍快照；该会话不是当前打开的那个时，读它自己的 messages。 */
     fun snapshot(sessionId: String): AgentSession? {
         val index = sessions.indexOfFirst { it.id == sessionId }

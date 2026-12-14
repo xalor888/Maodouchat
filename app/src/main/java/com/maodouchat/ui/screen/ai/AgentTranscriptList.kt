@@ -41,7 +41,7 @@ internal fun AgentTranscriptList(
             contentType = { _, message -> agentMessageContentType(message) }
         ) { _, message ->
             if (message.role == "tool") {
-                AgentToolStatusCard(message)
+                AgentToolCallRow(message)
             } else {
                 AgentMessageRow(message)
             }
