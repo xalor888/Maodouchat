@@ -17,6 +17,7 @@ internal data class OutboxEntry(
     val tokenHash: String,
     val body: String,
     val ts: Long,
+    val createdAt: Long = 0L,
 )
 
 internal enum class DeliveryOutcome { DELIVERED, DEAD, SKIPPED }

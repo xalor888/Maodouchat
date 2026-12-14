@@ -1,6 +1,8 @@
 package com.maodouchat.server.service
 
 import com.maodouchat.server.db.BotWebhookOutbox
+import com.maodouchat.server.db.BotApps
+import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -166,6 +168,28 @@ class BotWebhookOutboxTest {
     private fun insertRow(id: String, status: String, leaseOwner: String?, leaseUntil: Long) {
         val now = System.currentTimeMillis()
         transaction {
+            if (BotApps.selectAll().where { BotApps.id eq "bot_replay" }.empty()) {
+                BotApps.insert {
+                    it[BotApps.id] = "bot_replay"
+                    it[BotApps.ownerUserId] = "owner_replay"
+                    it[BotApps.name] = "Replay bot"
+                    it[BotApps.username] = "replay_bot"
+                    it[BotApps.tokenHash] = "token"
+                    it[BotApps.tokenPrefix] = "tok"
+                    it[BotApps.enabled] = true
+                    it[BotApps.createdAt] = now
+                    it[BotApps.updatedAt] = now
+                }
+            }
+            if (Users.selectAll().where { Users.id eq "owner_replay" }.empty()) {
+                Users.insert {
+                    it[Users.id] = "owner_replay"
+                    it[Users.name] = "Replay owner"
+                    it[Users.email] = "replay_owner@example.com"
+                    it[Users.passwordHash] = "password"
+                    it[Users.suspendedUntil] = 0L
+                }
+            }
             BotWebhookOutbox.insert {
                 it[BotWebhookOutbox.id] = id
                 it[botId] = "bot_replay"
