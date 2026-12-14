@@ -3,6 +3,8 @@ package com.maodouchat.call
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import com.maodouchat.MaodouchatApp
+import com.maodouchat.data.local.entity.toDomain
 import com.maodouchat.domain.calls.PolledIncomingBatchPolicy
 import com.maodouchat.data.repository.UserNetworkRepository
 import com.maodouchat.domain.calls.CallActionBus
@@ -17,7 +19,6 @@ import com.maodouchat.domain.calls.CallOfferSelector
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.calls.IncomingCallCoordinator
 import com.maodouchat.domain.calls.MissedCallTimeoutPolicy
-import com.maodouchat.domain.calls.PendingIncomingCall
 import com.maodouchat.webrtc.WebRTCSignaling
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,29 @@ class IncomingCallWatcher(
     private val appContext: Context,
     private val navigateToIncomingCall: () -> Unit,
 ) {
+    private val ringCoordinator = IncomingCallRingCoordinator(
+        currentOwnerUserId = { CurrentSession.ownerUserId() },
+        sessionMayContinue = { ownerUserId ->
+            BackgroundSessionGate.mayContinue(expectedUserId = ownerUserId)
+        },
+        localCallerName = { userId ->
+            (appContext.applicationContext as? MaodouchatApp)
+                ?.database?.userDao()?.getUserById(userId)?.toDomain()?.displayName
+        },
+        remoteCallerName = { token, userId ->
+            UserNetworkRepository().user(token, userId).getOrNull()?.name
+        },
+        setPending = IncomingCallCoordinator::setPending,
+        peekPending = IncomingCallCoordinator::peekPending,
+        placeSystemCall = { callerName, callId, isVideo ->
+            CallSystemIntegration(appContext).placeIncomingCall(
+                callerName = callerName,
+                callId = callId,
+                isVideo = isVideo,
+            )
+        },
+        navigate = navigateToIncomingCall,
+    )
 
     /** 启动三个收集器：冷启动轮询、来电唤醒、WS 通话信令。调用方在组合离开时取消 scope。 */
     fun start(scope: CoroutineScope) {
@@ -39,7 +63,7 @@ class IncomingCallWatcher(
                 delay(250)
                 attempts++
             }
-            pollPendingOffers()
+            pollPendingOffers(scope)
         }
 
         // FCM / system notification tap → re-poll (IncomingCallObserver may already be alive)
@@ -49,7 +73,7 @@ class IncomingCallWatcher(
                     return@collect
                 }
                 // 8.56：系统 Telecom「接听」唤醒 → 带 autoAnswer 进入轮询，命中的来电自动接听
-                pollPendingOffers(preferCallId = wake.callId, autoAnswer = wake.autoAnswer)
+                pollPendingOffers(scope, preferCallId = wake.callId, autoAnswer = wake.autoAnswer)
                 AppNavigationEvents.consumeIncomingCallWake(wake)
             }
         }
@@ -161,6 +185,7 @@ class IncomingCallWatcher(
                     }
                     // 立即响铃/跳转：先把 offer 推给 IncomingCallCoordinator 让 UI 弹出来
                     resolveCallerAndNavigate(
+                        scope,
                         event.fromUserId,
                         event.payload,
                         event.callId,
@@ -239,7 +264,11 @@ class IncomingCallWatcher(
         }
     }
 
-    suspend fun pollPendingOffers(preferCallId: String = "", autoAnswer: Boolean = false) {
+    suspend fun pollPendingOffers(
+        scope: CoroutineScope,
+        preferCallId: String = "",
+        autoAnswer: Boolean = false,
+    ) {
         val token = CurrentSession.snapshot().token.orEmpty()
         if (token.isBlank()) return
         // Capture epoch so logout/account switch mid-fetch cannot apply offers to the next owner.
@@ -309,6 +338,7 @@ class IncomingCallWatcher(
             // 双通道去重（8.35）已在决策内：WS 已送达的同 callId 不再重复导航/派发
             if (decision.shouldNavigate) {
                 resolveCallerAndNavigate(
+                    scope,
                     primary.fromUserId,
                     primary.payload,
                     primary.callId,
@@ -333,6 +363,7 @@ class IncomingCallWatcher(
     }
 
     private suspend fun resolveCallerAndNavigate(
+        scope: CoroutineScope,
         fromUserId: String,
         offerSdp: String,
         callId: String,
@@ -341,50 +372,15 @@ class IncomingCallWatcher(
         token: String,
         autoAnswer: Boolean = false,
     ) {
-        // 尝试解析来电者名称，避免显示原始 UUID
-        val ownerUserId = CurrentSession.ownerUserId()
-        val callerName = if (
-            token.isNotBlank() &&
-            ownerUserId.isNotBlank() &&
-            BackgroundSessionGate.mayContinue(
-                expectedUserId = ownerUserId,
-            )
-        ) {
-            val liveToken = token
-            UserNetworkRepository().users(liveToken).getOrNull()
-                ?.find { it.id == fromUserId }
-                ?.name
-        } else null
-        // getUsers can outlive switch — drop before parking offer / navigating for next owner.
-        if (
-            ownerUserId.isBlank() ||
-            !BackgroundSessionGate.mayContinue(
-                expectedUserId = ownerUserId,
-            )
-        ) {
-            return
-        }
-        val displayName = callerName ?: fromUserId
-
-        val callType = CallType.detectFromSdp(offerSdp)
-        IncomingCallCoordinator.setPending(
-            PendingIncomingCall(
-                contactId = fromUserId,
-                contactName = displayName,
-                callType = callType,
-                offerSdp = offerSdp,
-                callId = callId,
-                groupId = groupId,
-                groupMemberIds = groupMemberIds,
-                autoAnswer = autoAnswer,
-            )
-        )
-        // P03：Telecom 来电派发经 CallSystemIntegration；失败时静默回退到应用内 IncomingCallRoute
-        CallSystemIntegration(appContext).placeIncomingCall(
-            callerName = displayName,
+        ringCoordinator.ring(
+            scope = scope,
+            fromUserId = fromUserId,
+            offerSdp = offerSdp,
             callId = callId,
-            isVideo = callType == CallType.VIDEO,
+            groupId = groupId,
+            groupMemberIds = groupMemberIds,
+            token = token,
+            autoAnswer = autoAnswer,
         )
-        navigateToIncomingCall()
     }
 }
