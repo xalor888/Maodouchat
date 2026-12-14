@@ -6,6 +6,8 @@ import com.maodouchat.server.service.Accepted
 import com.maodouchat.server.service.BlobStore
 import com.maodouchat.server.service.ContentMismatch
 import com.maodouchat.server.service.OffsetMismatch
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isMediaUploadEnabled
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -30,6 +32,10 @@ internal fun Route.configureAttachmentUploadSessionChunkRoutes(
         put("/api/attachment-uploads/{id}") {
             val userId = call.requireUserId()
             if (call.rejectIfMessageRestricted(userRepo, userId)) return@put
+            if (!RuntimeConfigService.isMediaUploadEnabled()) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
+                return@put
+            }
             val attachmentId = parseRawOrEmpty(call.parameters, "id")
             val offset = parseOptionalLong(call.request.queryParameters, "offset")
             val chunkHash = call.request.header(ATTACHMENT_CHUNK_HASH_HEADER)?.lowercase().orEmpty()

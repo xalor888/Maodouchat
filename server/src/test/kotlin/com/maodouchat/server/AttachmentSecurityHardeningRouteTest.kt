@@ -3,6 +3,7 @@ package com.maodouchat.server
 import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.EncryptedAttachments
 import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.db.SystemSettings
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.plugins.configureAuthentication
@@ -14,9 +15,11 @@ import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.AiGateway
 import com.maodouchat.server.service.BlobStore
+import com.maodouchat.server.service.RuntimeConfigService
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -143,5 +146,57 @@ class AttachmentSecurityHardeningRouteTest {
         // 上传 TTL 已过但记录仍 COMMITTED：可返回 Gone，但绝不能删除已提交的 blob。
         assertEquals(HttpStatusCode.Gone, response.status, response.bodyAsText())
         assertTrue(BlobStore.resolve(attachmentId)?.isFile == true, "已提交附件的 blob 被过期下载路径误删")
+    }
+
+    @Test
+    fun `client attachment uploads fail closed when media upload is disabled`() = testApplication {
+        application { moduleUnderTest() }
+        val (token, _) = register("Media", "media-toggle@example.com")
+        val (_, peerId) = register("MediaPeer", "media-toggle-peer@example.com")
+        val chatId = createDirectChat(token, peerId)
+        val payload = ByteArray(32) { it.toByte() }
+        val hash = sha256Hex(payload)
+
+        // 开关打开时先建一个上传会话，后续验证 chunk 路径也会被开关挡住。
+        val created = client.post("/api/attachment-uploads") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody("""{"chatId":"$chatId","messageId":"msg_media_chunk","cipherSha256":"$hash","cipherSize":32}""")
+        }
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        val attachmentId = (json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
+
+        transaction {
+            SystemSettings.insert {
+                it[SystemSettings.key] = RuntimeConfigService.KEY_MEDIA_UPLOAD_ENABLED
+                it[SystemSettings.value] = "false"
+                it[SystemSettings.updatedAt] = System.currentTimeMillis()
+                it[SystemSettings.updatedBy] = "test"
+            }
+        }
+        RuntimeConfigService.invalidate()
+
+        val newSession = client.post("/api/attachment-uploads") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody("""{"chatId":"$chatId","messageId":"msg_media_disabled","cipherSha256":"$hash","cipherSize":32}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, newSession.status, newSession.bodyAsText())
+
+        val direct = client.post("/api/attachments?chatId=$chatId&messageId=msg_media_direct") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            header(com.maodouchat.server.plugins.ATTACHMENT_HASH_HEADER, hash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(payload)
+        }
+        assertEquals(HttpStatusCode.Forbidden, direct.status, direct.bodyAsText())
+
+        val chunk = client.put("/api/attachment-uploads/$attachmentId?offset=0") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            header(com.maodouchat.server.plugins.ATTACHMENT_CHUNK_HASH_HEADER, hash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(payload)
+        }
+        assertEquals(HttpStatusCode.Forbidden, chunk.status, chunk.bodyAsText())
     }
 }

@@ -3,6 +3,8 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.BlobStore
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isMediaUploadEnabled
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -24,6 +26,10 @@ internal fun Route.configureAttachmentUploadSessionCreateRoutes(
         post("/api/attachment-uploads") {
             val userId = call.requireUserId()
             if (call.rejectIfMessageRestricted(userRepo, userId)) return@post
+            if (!RuntimeConfigService.isMediaUploadEnabled()) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
+                return@post
+            }
             val request = call.receiveJson<AttachmentUploadSessionRequest>()
             if (
                 request == null ||

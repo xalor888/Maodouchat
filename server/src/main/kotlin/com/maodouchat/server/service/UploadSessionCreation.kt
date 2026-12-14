@@ -33,6 +33,7 @@ fun UploadSessionService.createReplacingPending(
     expiresAt: Long,
     maxUserBytes: Long
 ): List<String> = transaction {
+    if (!RuntimeConfigService.isMediaUploadEnabled()) throw AttachmentNotAllowedException("media_upload_disabled")
     val user = Users.selectAll()
         .where { Users.id eq uploaderId }
         .forUpdate()
@@ -98,6 +99,7 @@ fun UploadSessionService.createUploadSession(
     expiresAt: Long,
     maxUserBytes: Long
 ): AttachmentUploadSession = transaction {
+    if (!RuntimeConfigService.isMediaUploadEnabled()) throw AttachmentNotAllowedException("media_upload_disabled")
     val user = Users.selectAll()
         .where { Users.id eq uploaderId }
         .forUpdate()
