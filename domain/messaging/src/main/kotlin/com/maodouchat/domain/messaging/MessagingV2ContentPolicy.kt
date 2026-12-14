@@ -58,6 +58,7 @@ object MessagingV2ContentPolicy {
     private val RECEIPT_ACTIONS = setOf(
         MessagingV2EventAction.DELIVERY_RECEIPT,
         MessagingV2EventAction.READ_RECEIPT,
+        MessagingV2EventAction.PLAY_RECEIPT,
     )
     private const val KIND_DATA = "DATA"
     private const val KIND_EVENT = "EVENT"

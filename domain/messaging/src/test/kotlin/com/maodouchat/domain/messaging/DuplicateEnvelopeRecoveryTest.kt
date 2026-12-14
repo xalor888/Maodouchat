@@ -71,4 +71,27 @@ class DuplicateEnvelopeRecoveryTest {
         assertEquals("EVENT", recovery.content.type)
         assertEquals("DELETE", recovery.content.event?.action)
     }
+
+    @Test
+    fun `a journaled play receipt recovers`() = runTest {
+        val playPayload =
+            """{"version":1,"type":"EVENT","event":{"action":"PLAY_RECEIPT","targetMessageId":"m1","status":"PLAYED"}}"""
+        val recovery = decideDuplicateRecovery("RECEIPT", playPayload) {
+            error("journal 可用时不该再查投影")
+        }
+        assertTrue(recovery is DuplicateEnvelopeRecovery.Recover)
+        assertEquals("PLAY_RECEIPT", recovery.content.event?.action)
+    }
+
+    @Test
+    fun `a journaled unknown receipt action is discarded`() = runTest {
+        val unknownPayload =
+            """{"version":1,"type":"EVENT","event":{"action":"FROBNICATE","targetMessageId":"m1"}}"""
+        assertEquals(
+            DuplicateEnvelopeRecovery.DiscardJournal,
+            decideDuplicateRecovery("RECEIPT", unknownPayload) {
+                error("journal 可用时不该再查投影")
+            },
+        )
+    }
 }
