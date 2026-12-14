@@ -1918,6 +1918,10 @@
     <string name="agent_debug_result">结果</string>
     <string name="agent_debug_close">关闭</string>
     <string name="ai_status_thinking">正在思考…</string>
+    <string name="agent_usage_tokens">本轮 ≈%1$s tokens</string>
+    <plurals name="agent_usage_omitted">
+        <item quantity="other">省略 %1$d 条较早消息</item>
+    </plurals>
     <string name="ai_status_online">端侧在线 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
     <string name="ai_message_delete">删除消息</string>

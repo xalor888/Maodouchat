@@ -70,18 +70,20 @@ object OpenAiCompatChatClient {
             protocol = provider.protocol,
             tools = tools,
         )
+        // 单次请求的 prompt 预算：超了从最旧的历史开始裁，不把整段历史原样发出去。
+        val budgeted = AiTokenBudgetPolicy.trim(messages)
         val (url, body) = when (provider.protocol) {
             LocalAiProtocol.OPENAI_CHAT_COMPLETIONS ->
-                provider.resolvedChatCompletionsUrl() to LocalAiProtocolCodec.chatCompletionsBody(provider, messages, tools, stream)
+                provider.resolvedChatCompletionsUrl() to LocalAiProtocolCodec.chatCompletionsBody(provider, budgeted.messages, tools, stream)
             LocalAiProtocol.OPENAI_RESPONSES ->
-                provider.resolvedResponsesUrl() to LocalAiProtocolCodec.responsesBody(provider, messages, tools, stream)
+                provider.resolvedResponsesUrl() to LocalAiProtocolCodec.responsesBody(provider, budgeted.messages, tools, stream)
             LocalAiProtocol.ANTHROPIC_MESSAGES ->
-                provider.resolvedAnthropicUrl() to LocalAiProtocolCodec.anthropicBody(provider, messages, tools, stream)
+                provider.resolvedAnthropicUrl() to LocalAiProtocolCodec.anthropicBody(provider, budgeted.messages, tools, stream)
         }
         val bodyText = body.toString()
         // 只有带工具目录的 agent 轮次进入轨迹；聊天页的改写/摘要等纯文本任务不污染本轮统计。
         if (tools == null) {
-            return@withContext execute(provider, url, bodyText, stream, onDelta, httpClient)
+            return@withContext execute(provider, url, bodyText, stream, onDelta, httpClient, budgeted.omittedMessages)
         }
         val roundIndex = AgentTurnTrace.beginRound(
             model = provider.model,
@@ -90,7 +92,7 @@ object OpenAiCompatChatClient {
             requestBody = bodyText,
         )
         val startedAt = System.nanoTime()
-        val result = execute(provider, url, bodyText, stream, onDelta, httpClient)
+        val result = execute(provider, url, bodyText, stream, onDelta, httpClient, budgeted.omittedMessages)
         AgentTurnTrace.finishRound(
             roundIndex = roundIndex,
             outcome = traceOutcome(result),
@@ -107,6 +109,7 @@ object OpenAiCompatChatClient {
         stream: Boolean,
         onDelta: ((String) -> Unit)?,
         httpClient: OkHttpClient,
+        omittedMessages: Int = 0,
     ): LocalAiCompletion = withContext(Dispatchers.IO) {
         val requestBuilder = Request.Builder()
             .url(url)
@@ -143,12 +146,18 @@ object OpenAiCompatChatClient {
                     val streamed = accumulator.result()
                     if (streamed is LocalAiCompletion.Error) {
                         // 网关可能无视 stream=true 直接返回整段 JSON：按原协议再解析一遍。
-                        return@withContext parseByProtocol(provider.protocol, raw.toString())
+                        return@withContext parseByProtocol(provider.protocol, raw.toString()).also {
+                            AiUsageMeter.onResponse(estimateCompletionTokens(it))
+                        }
                     }
-                    return@withContext streamed
+                    return@withContext streamed.also {
+                        AiUsageMeter.onResponse(estimateCompletionTokens(it))
+                    }
                 }
                 val payload = response.body?.string().orEmpty()
-                parseByProtocol(provider.protocol, payload)
+                parseByProtocol(provider.protocol, payload).also {
+                    AiUsageMeter.onResponse(estimateCompletionTokens(it))
+                }
             }
         } catch (cancel: kotlinx.coroutines.CancellationException) {
             throw cancel
@@ -160,6 +169,14 @@ object OpenAiCompatChatClient {
         } finally {
             cancelOnStop?.dispose()
         }
+    }
+
+    private fun estimateCompletionTokens(result: LocalAiCompletion): Int = when (result) {
+        is LocalAiCompletion.Text -> AiTokenBudgetPolicy.estimateTokens(result.content)
+        is LocalAiCompletion.Tools -> AiTokenBudgetPolicy.estimateTokens(
+            result.content + result.calls.joinToString("") { it.name + it.argumentsJson }
+        )
+        is LocalAiCompletion.Error -> 0
     }
 
     private fun traceOutcome(result: LocalAiCompletion): String = when (result) {

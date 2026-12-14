@@ -31,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,8 @@ import com.maodouchat.ai.agent.MaodouAgentHistoryEditor
 import com.maodouchat.ai.agent.MaodouAgentSessionDeletion
 import com.maodouchat.ai.agent.MaodouAgentSessionController
 import com.maodouchat.domain.messaging.AgentConversationExportPolicy
+import com.maodouchat.domain.messaging.AiTokenBudgetPolicy
+import com.maodouchat.domain.messaging.AiUsageMeter
 import com.maodouchat.ui.component.linearPressEffect
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -73,6 +76,7 @@ internal fun AgentTopBar(
     var showDelete by remember { mutableStateOf(false) }
     var showClear by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    val usage by AiUsageMeter.state.collectAsState()
     val messages = MaodouAgentService.messages
     val clearDoneMessage = stringResource(R.string.ai_clear_history_done)
     val exportEmptyMessage = stringResource(R.string.ai_export_empty)
@@ -130,9 +134,32 @@ internal fun AgentTopBar(
                         modifier = Modifier.semantics { heading() }
                     )
                     Text(
-                        stringResource(
-                            if (running) R.string.ai_status_thinking else R.string.ai_status_online
-                        ),
+                        text = if (running) {
+                            stringResource(R.string.ai_status_thinking)
+                        } else if (usage.totalTokens > 0) {
+                            buildString {
+                                append(stringResource(R.string.ai_status_online))
+                                append(" · ")
+                                append(
+                                    stringResource(
+                                        R.string.agent_usage_tokens,
+                                        AiTokenBudgetPolicy.compactTokens(usage.totalTokens)
+                                    )
+                                )
+                                if (usage.omittedMessages > 0) {
+                                    append(" · ")
+                                    append(
+                                        androidx.compose.ui.res.pluralStringResource(
+                                            R.plurals.agent_usage_omitted,
+                                            usage.omittedMessages,
+                                            usage.omittedMessages
+                                        )
+                                    )
+                                }
+                            }
+                        } else {
+                            stringResource(R.string.ai_status_online)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (running) MaterialTheme.colorScheme.primary else LocalChatPalette.current.textSecondary
                     )
