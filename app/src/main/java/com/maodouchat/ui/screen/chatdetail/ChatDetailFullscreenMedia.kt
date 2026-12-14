@@ -38,12 +38,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.ui.viewinterop.AndroidView
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.util.MediaCache
 import com.maodouchat.util.MediaExport
 import com.maodouchat.domain.conversation.MediaViewerPolicy
+import com.maodouchat.ui.component.SecretDialogWindowPrivacy
 
 /**
  * 全屏媒体查看器（G76 从 `ChatDetailRoute.kt` 拆出，原 207 行 = 图片 116 + 视频 91）。
@@ -72,8 +74,12 @@ internal fun FullscreenImageDialog(
     val scope = rememberCoroutineScope()
     androidx.compose.ui.window.Dialog(
         onDismissRequest = { onDismiss() },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            securePolicy = if (isSecretChat) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
+        )
     ) {
+        SecretDialogWindowPrivacy(isSecretChat = isSecretChat)
         val meta = remember(msg.id, msg.content) { msg.parsedMeta() }
         val mime = MediaViewerPolicy.defaultMime(msg.type.name, meta.fileMimeType)
         val displayName = MediaViewerPolicy.defaultFileName(
@@ -84,6 +90,17 @@ internal fun FullscreenImageDialog(
         val localOk = remember(msg.content) {
             com.maodouchat.util.MediaCache.isReadableLocalUri(context, msg.parsedContent())
         }
+        val imageSecretPayload = remember(isSecretChat, msg.chatId) {
+            if (isSecretChat) {
+                com.maodouchat.core.model.FrequencyWatermark.buildPayload(
+                    com.maodouchat.session.CurrentSession.ownerUserId(),
+                    msg.chatId,
+                    com.maodouchat.watermark.DeviceHint.androidId(context),
+                )
+            } else {
+                null
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -93,7 +110,8 @@ internal fun FullscreenImageDialog(
             com.maodouchat.ui.component.ZoomableAsyncImage(
                 model = msg.parsedContent(),
                 contentDescription = stringResource(R.string.chat_fullscreen_image),
-                onSingleTap = { onDismiss() }
+                onSingleTap = { onDismiss() },
+                secretPayload = imageSecretPayload,
             )
             IconButton(
                 onClick = { onDismiss() },
@@ -244,8 +262,12 @@ internal fun FullscreenVideoDialog(
     val videoViewRef = remember { mutableStateOf<android.widget.VideoView?>(null) }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = { onDismiss() },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            securePolicy = if (isSecretChat) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
+        )
     ) {
+        SecretDialogWindowPrivacy(isSecretChat = isSecretChat)
         Box(
             modifier = Modifier
                 .fillMaxSize()

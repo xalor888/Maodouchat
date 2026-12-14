@@ -1,8 +1,6 @@
 package com.maodouchat.ui.component
 
-import android.app.Activity
 import android.media.MediaPlayer
-import android.view.WindowManager
 import android.widget.Toast
 import android.widget.VideoView
 import androidx.compose.foundation.background
@@ -55,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.net.toUri
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
@@ -115,23 +114,27 @@ internal fun FullscreenMediaGalleryDialog(
         chatId = currentMsg.chatId,
         deviceHint = com.maodouchat.watermark.DeviceHint.androidId(context),
     )
+    val imageSecretPayload = remember(isSecretChat, currentMsg.chatId) {
+        if (isSecretChat) {
+            com.maodouchat.core.model.FrequencyWatermark.buildPayload(
+                com.maodouchat.session.CurrentSession.ownerUserId(),
+                currentMsg.chatId,
+                com.maodouchat.watermark.DeviceHint.androidId(context),
+            )
+        } else {
+            null
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            securePolicy = if (isSecretChat) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
+        ),
     ) {
-        val window = (context as? Activity)?.window
+        SecretDialogWindowPrivacy(isSecretChat = isSecretChat)
         val locale = java.util.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
-        DisposableEffect(isSecretChat) {
-            if (isSecretChat && window != null) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            }
-            onDispose {
-                if (isSecretChat && window != null) {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
-        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -154,6 +157,7 @@ internal fun FullscreenMediaGalleryDialog(
                         contentDescription = item.parsedMeta().fileName ?: item.type.name,
                         modifier = Modifier.fillMaxSize(),
                         onSingleTap = onDismiss,
+                        secretPayload = imageSecretPayload,
                     )
                 }
             }
