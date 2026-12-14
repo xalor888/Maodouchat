@@ -72,24 +72,35 @@ class BubbleGeometryParityTest {
     }
 
     @Test
-    fun `near corner is 3dp for text and media bubbles on the grouped side`() {
+    fun `near corner is 6dp for text and media bubbles on the grouped side`() {
         val base = RoundedCornerShape(15.dp)
+        val first = BubbleGroupPosition(isFirstInGroup = true, isLastInGroup = false)
+        val middle = BubbleGroupPosition(isFirstInGroup = false, isLastInGroup = false)
+        val last = BubbleGroupPosition(isFirstInGroup = false, isLastInGroup = true)
 
-        val own = bubbleShapeFor(base, isOwnMessage = true, isGroupEdge = true) as RoundedCornerShape
-        assertEquals(3f, own.bottomEnd.pxAtDensity1(), 0f)
-        assertEquals(15f, own.topEnd.pxAtDensity1(), 0f)
+        val ownFirst = bubbleShapeFor(base, isOwnMessage = true, groupPosition = first) as RoundedCornerShape
+        assertEquals(15f, ownFirst.topEnd.pxAtDensity1(), 0f)
+        assertEquals(6f, ownFirst.bottomEnd.pxAtDensity1(), 0f)
 
-        val ownGroupTop = bubbleShapeFor(base, isOwnMessage = true, isGroupEdge = false) as RoundedCornerShape
-        assertEquals(3f, ownGroupTop.topEnd.pxAtDensity1(), 0f)
-        assertEquals(15f, ownGroupTop.bottomEnd.pxAtDensity1(), 0f)
+        val ownMiddle = bubbleShapeFor(base, isOwnMessage = true, groupPosition = middle) as RoundedCornerShape
+        assertEquals(6f, ownMiddle.topEnd.pxAtDensity1(), 0f)
+        assertEquals(6f, ownMiddle.bottomEnd.pxAtDensity1(), 0f)
 
-        val received = bubbleShapeFor(base, isOwnMessage = false, isGroupEdge = true) as RoundedCornerShape
-        assertEquals(3f, received.bottomStart.pxAtDensity1(), 0f)
-        assertEquals(15f, received.topStart.pxAtDensity1(), 0f)
+        val ownLast = bubbleShapeFor(base, isOwnMessage = true, groupPosition = last) as RoundedCornerShape
+        assertEquals(6f, ownLast.topEnd.pxAtDensity1(), 0f)
+        assertEquals(15f, ownLast.bottomEnd.pxAtDensity1(), 0f)
 
-        val receivedGroupTop = bubbleShapeFor(base, isOwnMessage = false, isGroupEdge = false) as RoundedCornerShape
-        assertEquals(3f, receivedGroupTop.topStart.pxAtDensity1(), 0f)
-        assertEquals(15f, receivedGroupTop.bottomStart.pxAtDensity1(), 0f)
+        val receivedFirst = bubbleShapeFor(base, isOwnMessage = false, groupPosition = first) as RoundedCornerShape
+        assertEquals(15f, receivedFirst.topStart.pxAtDensity1(), 0f)
+        assertEquals(6f, receivedFirst.bottomStart.pxAtDensity1(), 0f)
+
+        val receivedMiddle = bubbleShapeFor(base, isOwnMessage = false, groupPosition = middle) as RoundedCornerShape
+        assertEquals(6f, receivedMiddle.topStart.pxAtDensity1(), 0f)
+        assertEquals(6f, receivedMiddle.bottomStart.pxAtDensity1(), 0f)
+
+        val receivedLast = bubbleShapeFor(base, isOwnMessage = false, groupPosition = last) as RoundedCornerShape
+        assertEquals(6f, receivedLast.topStart.pxAtDensity1(), 0f)
+        assertEquals(15f, receivedLast.bottomStart.pxAtDensity1(), 0f)
     }
 
     @Test

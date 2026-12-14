@@ -62,7 +62,7 @@ internal fun StickerBubble(
         if (!isOwnMessage) {
             if (showAvatar) Avatar(name = senderName ?: "?", size = AvatarSize.SM, modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs))
             else Spacer(modifier = Modifier.width(MaodouDesign.Size.avatarSmall))
-            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
         }
         Column(
             horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start,

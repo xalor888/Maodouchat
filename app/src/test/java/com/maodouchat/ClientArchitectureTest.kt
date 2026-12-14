@@ -594,6 +594,9 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt" to 155,
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 459,
+        // 2026-12-14：气泡连发分组/状态行接线后 ChatMessageRow（415 → 430）挤进前 20——
+        // 按实测值纳管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
+        "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 424,
         // 拆小后 MainActivity（497）滑进前 20——按实测值纳入监管（两份 map 一起加）。
         "com/maodouchat/MainActivity.kt" to 497,
         "com/maodouchat/ui/screen/chatdetail/GroupDetailViewModel.kt" to 262,
@@ -910,6 +913,9 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt" to 155,
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 459,
+        // 2026-12-14：气泡连发分组/状态行接线后 ChatMessageRow（415 → 430）挤进前 20——
+        // 按实测值纳管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
+        "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 424,
         // 拆小后 MainActivity（497）滑进前 20——按实测值纳入监管（两份 map 一起加）。
         "com/maodouchat/MainActivity.kt" to 497,
         "com/maodouchat/ui/screen/chatdetail/GroupDetailViewModel.kt" to 262,

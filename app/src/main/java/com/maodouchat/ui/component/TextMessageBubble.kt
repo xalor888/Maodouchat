@@ -150,7 +150,7 @@ internal fun TextBubble(
                 } else {
                     Spacer(modifier = Modifier.width(MaodouDesign.Size.controlDense))
                 }
-                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
             }
             Column(
                 horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start,

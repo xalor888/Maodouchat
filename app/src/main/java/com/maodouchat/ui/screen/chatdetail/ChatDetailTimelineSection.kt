@@ -176,8 +176,8 @@ internal fun BoxScope.ChatDetailTimelineSection(
         state = listState,
         reverseLayout = true,
         modifier = Modifier.fillMaxSize().padding(horizontal = MaodouDesign.Spacing.md),
-        // 9.264：TG 式分组密度基线——组内紧凑 3dp，跨组由消息项额外 padding 补到 8dp
-        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.dense)
+        // Murexide：组内 0dp、跨组 4dp（上下各 2dp），由 ChatMessageRow 自己持有。
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.none)
     ) {
     itemsIndexed(
         reversedChatItems,

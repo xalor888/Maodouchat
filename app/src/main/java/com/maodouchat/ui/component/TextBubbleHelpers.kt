@@ -38,6 +38,15 @@ internal val LocalChatBubbleParentWidth = compositionLocalOf<Dp?> { null }
 /** 当前消息是否处于分组边缘：媒体气泡没有 isGroupEdge 参数，经此继承文本气泡的贴近角。 */
 internal val LocalBubbleGroupEdge = compositionLocalOf { true }
 
+/**
+ * 当前气泡在连发组里的首/尾位置。
+ *
+ * 文本气泡有 `isGroupEdge` 参数，但媒体/语音/文件/贴纸气泡只读 CompositionLocal；
+ * 统一由聊天详情行提供，五种气泡因此共享同一套圆角规则（首条上沿、组尾下沿大圆角，
+ * 中间同侧收 6dp）。
+ */
+internal val LocalBubbleGroupPosition = compositionLocalOf<BubbleGroupPosition> { BubbleGroupPosition.Solo }
+
 internal fun bubbleMaxWidthFor(parentWidth: Dp, screenHeight: Dp): Dp =
     minOf(parentWidth, screenHeight) - BubbleHorizontalGutter
 
@@ -112,24 +121,23 @@ internal fun resolveBubbleMaxWidth(): Dp {
 internal fun bubbleShapeFor(
     base: androidx.compose.ui.graphics.Shape,
     isOwnMessage: Boolean,
-    isGroupEdge: Boolean,
+    groupPosition: BubbleGroupPosition,
 ): androidx.compose.ui.graphics.Shape {
     val rounded = base as? androidx.compose.foundation.shape.RoundedCornerShape ?: return base
-    // TG：ChatMessageCell.java:11007 `nearRad = Math.min(dp(3), rad)`——rad 恒 ≥ 14dp，
-    // 所以贴近角取 3dp（此前是 4.5dp）
-    val tight = androidx.compose.foundation.shape.CornerSize(MaodouDesign.Spacing.dense)
+    // 主人口径：组内贴近角 6dp；组首上沿 / 组尾下沿保持主题大圆角。
+    val tight = androidx.compose.foundation.shape.CornerSize(MaodouDesign.Radius.xs)
     return if (isOwnMessage) {
         androidx.compose.foundation.shape.RoundedCornerShape(
             topStart = rounded.topStart,
-            topEnd = if (!isGroupEdge) tight else rounded.topEnd,
+            topEnd = if (!groupPosition.isFirstInGroup) tight else rounded.topEnd,
             bottomStart = rounded.bottomStart,
-            bottomEnd = if (isGroupEdge) tight else rounded.bottomEnd
+            bottomEnd = if (!groupPosition.isLastInGroup) tight else rounded.bottomEnd
         )
     } else {
         androidx.compose.foundation.shape.RoundedCornerShape(
-            topStart = if (!isGroupEdge) tight else rounded.topStart,
+            topStart = if (!groupPosition.isFirstInGroup) tight else rounded.topStart,
             topEnd = rounded.topEnd,
-            bottomStart = if (isGroupEdge) tight else rounded.bottomStart,
+            bottomStart = if (!groupPosition.isLastInGroup) tight else rounded.bottomStart,
             bottomEnd = rounded.bottomEnd
         )
     }
@@ -140,14 +148,15 @@ internal fun bubbleShapeFor(
  *
  * 改前每次调用都 `RoundedCornerShape(…)` 现建（外加一个 `CornerSize`），而同一个气泡
  * 在一次组合里会被调用 1~3 次（clip + border + 背景各一处），滚动时每帧都重建。
- * 形状只由「发送方形状 + 是否本人 + 是否分组边缘」决定，所以按这三者缓存。
+ * 形状只由「发送方形状 + 是否本人 + 连发组首尾」决定，所以按这三者缓存。
  */
 @Composable
 internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): androidx.compose.ui.graphics.Shape {
     val shapes = com.maodouchat.ui.theme.LocalBubbleShapes.current
-    return remember(shapes, isOwnMessage, isGroupEdge) {
+    val groupPosition = LocalBubbleGroupPosition.current
+    return remember(shapes, isOwnMessage, groupPosition) {
         val base = if (isOwnMessage) shapes.sent else shapes.received
-        bubbleShapeFor(base, isOwnMessage, isGroupEdge)
+        bubbleShapeFor(base, isOwnMessage, groupPosition)
     }
 }
 
