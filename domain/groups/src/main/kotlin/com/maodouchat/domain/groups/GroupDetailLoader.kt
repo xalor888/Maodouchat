@@ -2,9 +2,11 @@ package com.maodouchat.domain.groups
 
 import com.maodouchat.core.model.GroupLifecycleService
 import com.maodouchat.core.model.GroupMessagingCoordinator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -33,7 +35,12 @@ class GroupDetailLoader(
     private val pendingRetrySet: ((() -> Unit)?) -> Unit,
     private val onAutoRedistribute: (GroupDetailUiState) -> Unit,
 ) {
+    private var loadJob: Job? = null
+    private var loadGeneration: Long = 0
+
     fun load(feedbackMessage: String? = null) {
+        val generation = ++loadGeneration
+        loadJob?.cancel()
         val loadOwnerUserId = ownerUserId()
         if (chatId().isBlank() || token().isBlank() || loadOwnerUserId.isBlank()) {
             // Default isLoading=true; never leave the spinner stuck when session/chat is missing.
@@ -49,7 +56,12 @@ class GroupDetailLoader(
             }
             return
         }
-        scope.launch {
+        loadJob = scope.launch {
+            if (generation != loadGeneration) return@launch
+            if (ownerUserId().trim() != loadOwnerUserId) {
+                updateState { it.copy(isLoading = false) }
+                return@launch
+            }
             updateState { it.copy(isLoading = true, message = feedbackMessage, feedback = null) }
             try {
                 if (!sessionActive(loadOwnerUserId)) {
@@ -68,7 +80,7 @@ class GroupDetailLoader(
                 val loaded = withContext(ioDispatcher) {
                     try {
                         if (!sessionActive(loadOwnerUserId)) {
-                            throw kotlinx.coroutines.CancellationException("group_load_session_changed")
+                            throw CancellationException("group_load_session_changed")
                         }
                         val chat = groupLifecycleService.fetchGroupDetails(chatId()).getOrThrow()
                         val members = groupLifecycleService.fetchGroupMembers(chatId()).getOrThrow().map { it.toUi() }
@@ -113,15 +125,19 @@ class GroupDetailLoader(
                                 isChannel = chat?.isChannel == true,
                                 ownedBots = ownedBots,
                                 // 8.48 修复 H1：本机是否实际持有分发（重装/换机后服务端记录仍在但本地无 key）
-                                localHasSenderKey = runCatching {
+                                localHasSenderKey = try {
                                     groupMessagingCoordinator.hasLocalSenderKey(
                                         chatId(),
                                         chat?.memberRevision ?: 0L,
                                     )
-                                }.getOrDefault(false),
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (_: Exception) {
+                                    false
+                                },
                             )
                         )
-                    } catch (error: kotlinx.coroutines.CancellationException) {
+                    } catch (error: CancellationException) {
                         throw error
                     } catch (error: Throwable) {
                         Result.failure(error)
@@ -129,7 +145,13 @@ class GroupDetailLoader(
                 }
                 loaded.fold(
                     onSuccess = { next ->
+                        if (generation != loadGeneration) return@fold
+                        if (ownerUserId().trim() != loadOwnerUserId) {
+                            updateState { it.copy(isLoading = false) }
+                            return@fold
+                        }
                         if (!sessionActive(loadOwnerUserId)) {
+                            updateState { it.copy(isLoading = false) }
                             return@fold
                         }
                         pendingRetrySet(null)
@@ -139,22 +161,30 @@ class GroupDetailLoader(
                         // 8.48 修复 H2：load() 重建状态不得清空在途/已生成的邀请字段——
                         // 此前 GroupRevisionChanged 或任意群操作后 load 会把 groupInvitePayload 等
                         // 重置为空（邀请对话框 QR 变失败、用量归零），且直赋值覆盖并发 loadGroupInvite 响应。
-                        val prevInvite = currentState()
-                        updateState {
+                        updateState { current ->
                             next.copy(
                                 message = feedbackMessage,
                                 feedback = successFeedback,
-                                groupInvitePayload = prevInvite.groupInvitePayload,
-                                inviteExpiresAt = prevInvite.inviteExpiresAt,
-                                inviteMaxUses = prevInvite.inviteMaxUses,
-                                inviteUsedCount = prevInvite.inviteUsedCount,
-                                inviteRemainingUses = prevInvite.inviteRemainingUses,
-                                isLoadingInvite = prevInvite.isLoadingInvite
+                                groupInvitePayload = current.groupInvitePayload,
+                                inviteExpiresAt = current.inviteExpiresAt,
+                                inviteMaxUses = current.inviteMaxUses,
+                                inviteUsedCount = current.inviteUsedCount,
+                                inviteRemainingUses = current.inviteRemainingUses,
+                                isLoadingInvite = current.isLoadingInvite
                             )
                         }
                         onAutoRedistribute(next)
                     },
                     onFailure = { error ->
+                        if (generation != loadGeneration) return@fold
+                        if (ownerUserId().trim() != loadOwnerUserId) {
+                            updateState { it.copy(isLoading = false) }
+                            return@fold
+                        }
+                        if (!sessionActive(loadOwnerUserId)) {
+                            updateState { it.copy(isLoading = false) }
+                            return@fold
+                        }
                         val fb = GroupMutationFeedbackPolicy.fromThrowable(GroupMutationAction.LOAD, error)
                         pendingRetrySet { load() }
                         updateState {
@@ -168,8 +198,10 @@ class GroupDetailLoader(
                         }
                     }
                 )
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                updateState { it.copy(isLoading = false) }
+            } catch (error: CancellationException) {
+                if (generation == loadGeneration) {
+                    updateState { it.copy(isLoading = false) }
+                }
                 throw error
             }
         }

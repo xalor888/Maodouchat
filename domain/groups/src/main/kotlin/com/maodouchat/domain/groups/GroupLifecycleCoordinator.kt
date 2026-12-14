@@ -57,7 +57,7 @@ class GroupLifecycleCoordinator(
         }
 
         var reconciliationError: Throwable? = null
-        if (rotateSenderKey) {
+        if (rotateSenderKey && ownerUserId().trim() == owner && sessionActive(owner)) {
             try {
                 invalidateEpoch(
                     chatId,

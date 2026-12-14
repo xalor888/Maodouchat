@@ -1,5 +1,6 @@
 package com.maodouchat.domain.groups
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -23,27 +24,44 @@ class GroupAuditLoadController(
         scope.launch {
             try {
                 if (!sessionActive(auditOwnerUserId)) {
-                    updateState { it.copy(isLoadingMoreAudit = false) }
+                    if (isCurrentAuditOwner(auditOwnerUserId)) {
+                        updateState { it.copy(isLoadingMoreAudit = false) }
+                    }
                     return@launch
                 }
                 val offset = auditOffsetGet()
-                val page = groupAuditController.fetchAuditLogs(chatId(), limit = 100, offset = offset).getOrNull().orEmpty()
-                auditOffsetSet(offset + page.size)
-                if (!sessionActive(auditOwnerUserId)) {
+                val result = groupAuditController.fetchAuditLogs(chatId(), limit = 100, offset = offset)
+                if (!isCurrentAuditOwner(auditOwnerUserId) || !sessionActive(auditOwnerUserId)) {
+                    if (isCurrentAuditOwner(auditOwnerUserId)) {
+                        updateState { it.copy(isLoadingMoreAudit = false) }
+                    }
                     return@launch
                 }
-                updateState { st ->
-                    if (page.isEmpty()) {
-                        st.copy(isLoadingMoreAudit = false, hasMoreAudit = false)
-                    } else {
-                        st.copy(
-                            auditLogs = (st.auditLogs + page).distinctBy { it.id },
-                            isLoadingMoreAudit = false,
-                            hasMoreAudit = page.size >= 100
-                        )
+                result.fold(
+                    onSuccess = { page ->
+                        auditOffsetSet(offset + page.size)
+                        updateState { st ->
+                            if (page.isEmpty()) {
+                                st.copy(isLoadingMoreAudit = false, hasMoreAudit = false)
+                            } else {
+                                st.copy(
+                                    auditLogs = (st.auditLogs + page).distinctBy { it.id },
+                                    isLoadingMoreAudit = false,
+                                    hasMoreAudit = page.size >= 100
+                                )
+                            }
+                        }
+                    },
+                    onFailure = { error ->
+                        updateState {
+                            it.copy(
+                                isLoadingMoreAudit = false,
+                                message = error.message?.take(120)
+                            )
+                        }
                     }
-                }
-            } catch (error: kotlinx.coroutines.CancellationException) {
+                )
+            } catch (error: CancellationException) {
                 if (isCurrentAuditOwner(auditOwnerUserId)) updateState { it.copy(isLoadingMoreAudit = false) }
                 throw error
             } catch (error: Exception) {

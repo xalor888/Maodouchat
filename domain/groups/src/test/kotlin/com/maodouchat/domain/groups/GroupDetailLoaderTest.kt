@@ -10,9 +10,11 @@ import com.maodouchat.core.model.GroupMessagingCoordinator
 import com.maodouchat.core.model.GroupMutationCommit
 import com.maodouchat.core.model.SenderKeyDistributionStatusDto
 import com.maodouchat.core.model.User
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -37,9 +39,10 @@ class GroupDetailLoaderTest {
         var candidates: Result<List<User>> = Result.success(emptyList()),
     ) : GroupLifecycleService {
         var detailsCalls = 0
+        var detailsHandler: (suspend (Int) -> Result<ChatDto?>)? = null
         override suspend fun fetchGroupDetails(chatId: String): Result<ChatDto?> {
             detailsCalls++
-            return details
+            return detailsHandler?.invoke(detailsCalls) ?: details
         }
 
         override suspend fun fetchGroupMembers(chatId: String): Result<List<GroupMemberDto>> = members
@@ -75,10 +78,18 @@ class GroupDetailLoaderTest {
         var pendingRetry: (() -> Unit)? = null
         var redistributed: GroupDetailUiState? = null
         var markedSecret: String? = null
+        var beforeNextStateUpdate: ((GroupDetailUiState) -> GroupDetailUiState)? = null
+        val scope = CoroutineScope(dispatcher)
         val controller = GroupDetailLoader(
-            scope = CoroutineScope(dispatcher),
+            scope = scope,
             currentState = { live },
-            updateState = { transform -> live = transform(live) },
+            updateState = { transform ->
+                beforeNextStateUpdate?.let { hook ->
+                    beforeNextStateUpdate = null
+                    live = hook(live)
+                }
+                live = transform(live)
+            },
             text = { it.name },
             sessionActive = sessionActive,
             isSecretChat = isSecretChat,
@@ -129,6 +140,19 @@ class GroupDetailLoaderTest {
                     while (true) {
                         dispatcher.scheduler.advanceUntilIdle()
                         if (!live.isLoading) break
+                        delay(10)
+                    }
+                }
+            }
+        }
+
+        suspend fun awaitAllLoads() {
+            withContext(Dispatchers.Default) {
+                withTimeout(10_000) {
+                    while (true) {
+                        dispatcher.scheduler.advanceUntilIdle()
+                        val children = scope.coroutineContext[Job]?.children?.toList().orEmpty()
+                        if (children.isEmpty()) break
                         delay(10)
                     }
                 }
@@ -324,5 +348,104 @@ class GroupDetailLoaderTest {
         assertEquals("done!", h.live.message)
         assertEquals(GroupMutationFeedbackKind.SUCCESS, h.live.feedback?.kind)
         assertEquals(GroupMutationAction.LOAD, h.live.feedback?.action)
+    }
+
+    @Test
+    fun `stale concurrent load does not overwrite newer result`() = runTest {
+        val gates = listOf(CompletableDeferred<Unit>(), CompletableDeferred<Unit>())
+        val service = FakeLifecycleService().apply {
+            detailsHandler = { call ->
+                gates[call - 1].await()
+                Result.success(
+                    ChatDto(id = "c1", groupName = "G$call", memberRevision = call.toLong())
+                )
+            }
+        }
+        val h = Harness(GroupDetailUiState(), service, successGateway(), dispatcher)
+        h.controller.load()
+        dispatcher.scheduler.advanceUntilIdle()
+        h.controller.load()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        gates[1].complete(Unit)
+        dispatcher.scheduler.advanceUntilIdle()
+        gates[0].complete(Unit)
+        h.awaitAllLoads()
+
+        assertEquals("G2", h.live.groupName)
+        assertEquals(2L, h.live.memberRevision)
+        assertFalse(h.live.isLoading)
+    }
+
+    @Test
+    fun `concurrent invite update is preserved when detail load completes`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val service = successService().apply {
+            detailsHandler = { _ ->
+                gate.await()
+                details
+            }
+        }
+        val initial = GroupDetailUiState(
+            groupInvitePayload = "old-payload",
+            inviteExpiresAt = 1L,
+            inviteMaxUses = 1,
+            inviteUsedCount = 0,
+            inviteRemainingUses = 1,
+            isLoadingInvite = false,
+        )
+        val h = Harness(initial, service, successGateway(), dispatcher)
+        h.controller.load()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        h.beforeNextStateUpdate = {
+            it.copy(
+                groupInvitePayload = "fresh-payload",
+                inviteExpiresAt = 99L,
+                inviteMaxUses = 9,
+                inviteUsedCount = 4,
+                inviteRemainingUses = 5,
+                isLoadingInvite = true,
+            )
+        }
+        gate.complete(Unit)
+        h.awaitSettled()
+
+        assertEquals("fresh-payload", h.live.groupInvitePayload)
+        assertEquals(99L, h.live.inviteExpiresAt)
+        assertEquals(9, h.live.inviteMaxUses)
+        assertEquals(4, h.live.inviteUsedCount)
+        assertEquals(5, h.live.inviteRemainingUses)
+        assertTrue(h.live.isLoadingInvite)
+        assertEquals("G", h.live.groupName)
+    }
+
+    @Test
+    fun `session switched during failed load does not publish load failed`() = runTest {
+        var active = true
+        val gate = CompletableDeferred<Unit>()
+        val service = FakeLifecycleService().apply {
+            detailsHandler = { _ ->
+                gate.await()
+                Result.failure(IllegalStateException("boom"))
+            }
+        }
+        val h = Harness(
+            initial = GroupDetailUiState(),
+            service = service,
+            gateway = successGateway(),
+            dispatcher = dispatcher,
+            sessionActive = { active },
+        )
+        h.controller.load()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        active = false
+        gate.complete(Unit)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(h.live.isLoading)
+        assertNull(h.live.message)
+        assertNull(h.pendingRetry)
     }
 }
