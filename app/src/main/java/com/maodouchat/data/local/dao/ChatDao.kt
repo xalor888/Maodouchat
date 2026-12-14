@@ -1,6 +1,8 @@
 package com.maodouchat.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import com.maodouchat.data.local.entity.ChatEntity
@@ -55,6 +57,10 @@ interface ChatDao {
     // message history (and its search index) whenever a cached chat was refreshed.
     @Upsert
     suspend fun insertChats(chats: List<ChatEntity>)
+
+    /** 入站消息先落父行时使用：已有完整会话（含参与者/群名）时绝不覆盖。 */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertChatIfMissing(chat: ChatEntity)
 
     @Query("DELETE FROM chats WHERE id = :chatId")
     suspend fun deleteChatById(chatId: String)
