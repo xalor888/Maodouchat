@@ -387,9 +387,9 @@ class ChatListRemoteMergePolicyTest {
     }
 
     @Test
-    fun localMarkedUnreadSurvivesNewerServerSettings() {
-        // Settings merge prefers the newer server snapshot, but the marked-unread
-        // merge keeps the optimistic local toggle when the server still says false.
+    fun localMarkedUnreadDoesNotSurviveNewerServerSettings() {
+        // Another device cleared the manual mark; the newer server snapshot must win
+        // instead of being overwritten by this device's stale local true.
         val dto = ChatDto(
             id = "c1",
             unreadCount = 0,
@@ -414,7 +414,7 @@ class ChatListRemoteMergePolicyTest {
         )
         assertEquals(200, merged.settingsUpdatedAt)
         assertEquals(9, merged.pinnedAt)
-        assertTrue(merged.markedUnread)
+        assertFalse(merged.markedUnread)
     }
 
 }

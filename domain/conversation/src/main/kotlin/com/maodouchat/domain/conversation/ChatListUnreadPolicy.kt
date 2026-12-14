@@ -39,15 +39,28 @@ object ChatListUnreadPolicy {
         return maxOf(server, local)
     }
 
+    /**
+     * @param localSettingsUpdatedAt 本地乐观设置写入时刻；0 表示旧行没有时钟
+     * @param serverSettingsUpdatedAt getChats 快照里的服务端设置更新时刻；0 表示服务端未提供
+     */
     fun mergeMarkedUnread(
         serverMarked: Boolean,
         localMarked: Boolean?,
-        isActiveChat: Boolean
+        isActiveChat: Boolean,
+        localSettingsUpdatedAt: Long = 0L,
+        serverSettingsUpdatedAt: Long = 0L,
     ): Boolean {
         if (isActiveChat) return false
         if (localMarked == null) return serverMarked
-        // Optimistic toggle may not have reached server yet — keep local when true.
-        if (localMarked && !serverMarked) return true
-        return serverMarked
+        if (!localMarked || serverMarked) return serverMarked
+        // Optimistic toggle may not have reached the server yet. Keep the local true only
+        // while its settings clock is not older than the server snapshot; otherwise another
+        // device already cleared the manual mark and its newer state must win.
+        if (localSettingsUpdatedAt == 0L && serverSettingsUpdatedAt == 0L) {
+            // Legacy rows without either clock: stay conservative and keep the manual mark
+            // instead of silently erasing a local intent we cannot order against the server.
+            return true
+        }
+        return localSettingsUpdatedAt >= serverSettingsUpdatedAt
     }
 }

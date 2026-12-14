@@ -295,8 +295,8 @@ class ChatListViewModel private constructor(
         cacheChats = { chatRepo.cacheChats(it) },
         getLatestIncomingMessage = { chatId, owner -> messageRepo.getLatestIncomingMessage(chatId, owner) },
         enqueueReadReceipt = ports.enqueueReadReceipt,
-        cancelMessageNotification = ports.cancelMessageNotification,
-        hasSession = { com.maodouchat.session.CurrentSession.hasSession() },
+        cancelMessageNotification = ports.cancelMessageNotification, hasSession = { com.maodouchat.session.CurrentSession.hasSession() },
+        updateChatSettingsRemote = ports.updateChatSettingsRemote, logWarning = { message, error -> Log.w("ChatListUnreadBatch", message, error) },
     )
 
     private val selectionCoordinator = ChatListSelectionCoordinator(

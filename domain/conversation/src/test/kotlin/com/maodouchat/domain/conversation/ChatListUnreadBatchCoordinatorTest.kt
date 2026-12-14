@@ -1,10 +1,13 @@
 package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.Chat
+import com.maodouchat.core.model.ChatSettingsResponse
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.UpdateChatSettingsRequest
 import com.maodouchat.core.session.OwnerSessionSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +61,10 @@ class ChatListUnreadBatchCoordinatorTest {
             enqueueReadReceipt = { cid, mid, rev -> receipts += Triple(cid, mid, rev) },
             cancelMessageNotification = { cancelled += it },
             hasSession = { true },
+            updateChatSettingsRemote = { chatId, request ->
+                Result.success(ChatSettingsResponse(chatId, 0, false, false, request.markedUnread ?: false, 1L))
+            },
+            logWarning = { _, _ -> },
         )
 
         coordinator.markAllUnreadChatsRead()
@@ -101,6 +108,10 @@ class ChatListUnreadBatchCoordinatorTest {
             enqueueReadReceipt = { cid, _, _ -> receipts += cid },
             cancelMessageNotification = {},
             hasSession = { true },
+            updateChatSettingsRemote = { chatId, request ->
+                Result.success(ChatSettingsResponse(chatId, 0, false, false, request.markedUnread ?: false, 1L))
+            },
+            logWarning = { _, _ -> },
         )
 
         coordinator.batchMarkReadSelected()
@@ -237,6 +248,64 @@ class ChatListUnreadBatchCoordinatorTest {
         assertTrue(receipts.isEmpty())
     }
 
+    @Test
+    fun markAllReadSyncsServerMarkedUnreadForEveryTarget() = runTest(dispatcher) {
+        val unread = Chat(id = "c1", unreadCount = 2)
+        val marked = Chat(id = "c2", unreadCount = 0, markedUnread = true)
+        val archived = Chat(id = "c3", unreadCount = 1, archived = true)
+        var chats = listOf(unread, marked, archived)
+        val settingsCalls = mutableListOf<Pair<String, UpdateChatSettingsRequest>>()
+        val coordinator = buildCoordinator(
+            getChats = { chats },
+            updateChats = { transform -> chats = transform(chats) },
+            updateChatSettingsRemote = { chatId, request ->
+                settingsCalls += chatId to request
+                Result.success(ChatSettingsResponse(chatId, 0, false, false, false, 2L))
+            },
+        )
+
+        coordinator.markAllUnreadChatsRead()
+        advanceUntilIdle()
+
+        assertEquals(listOf("c1", "c2"), settingsCalls.map { it.first })
+        assertTrue(settingsCalls.all { it.second.markedUnread == false })
+        assertEquals(2L, chats.first { it.id == "c1" }.settingsUpdatedAt)
+        assertFalse(chats.first { it.id == "c2" }.markedUnread)
+    }
+
+    @Test
+    fun markAllReadServerFailureIsLoggedAndRetriedOnNextBatch() = runTest(dispatcher) {
+        var chats = listOf(Chat(id = "c1", unreadCount = 0, markedUnread = true))
+        val settingsCalls = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
+        var failSettings = true
+        val coordinator = buildCoordinator(
+            getChats = { chats },
+            updateChats = { transform -> chats = transform(chats) },
+            updateChatSettingsRemote = { chatId, _ ->
+                settingsCalls += chatId
+                if (failSettings) {
+                    Result.failure(IllegalStateException("network down"))
+                } else {
+                    Result.success(ChatSettingsResponse(chatId, 0, false, false, false, 2L))
+                }
+            },
+            logWarning = { message, _ -> warnings += message },
+        )
+
+        coordinator.markAllUnreadChatsRead()
+        advanceUntilIdle()
+
+        assertEquals(listOf("c1"), settingsCalls)
+        assertEquals(1, warnings.size)
+
+        failSettings = false
+        coordinator.markAllUnreadChatsRead()
+        advanceUntilIdle()
+
+        assertEquals(listOf("c1", "c1"), settingsCalls)
+    }
+
     private fun kotlinx.coroutines.CoroutineScope.buildCoordinator(
         getChats: () -> List<Chat>,
         updateChats: ((List<Chat>) -> List<Chat>) -> Unit,
@@ -250,6 +319,13 @@ class ChatListUnreadBatchCoordinatorTest {
         cacheChats: suspend (List<Chat>) -> Unit = {},
         enqueueReadReceipt: suspend (String, String, Long?) -> Unit = { _, _, _ -> },
         cancelMessageNotification: (String) -> Unit = {},
+        updateChatSettingsRemote: suspend (
+            chatId: String,
+            request: UpdateChatSettingsRequest,
+        ) -> Result<ChatSettingsResponse> = { chatId, request ->
+            Result.success(ChatSettingsResponse(chatId, 0, false, false, request.markedUnread ?: false, 1L))
+        },
+        logWarning: (String, Throwable?) -> Unit = { _, _ -> },
     ): ChatListUnreadBatchCoordinator {
         return ChatListUnreadBatchCoordinator(
             scope = this,
@@ -268,6 +344,8 @@ class ChatListUnreadBatchCoordinatorTest {
             enqueueReadReceipt = enqueueReadReceipt,
             cancelMessageNotification = cancelMessageNotification,
             hasSession = { true },
+            updateChatSettingsRemote = updateChatSettingsRemote,
+            logWarning = logWarning,
         )
     }
 }

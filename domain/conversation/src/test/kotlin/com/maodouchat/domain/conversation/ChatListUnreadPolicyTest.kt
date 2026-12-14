@@ -73,4 +73,43 @@ class ChatListUnreadPolicyTest {
             )
         )
     }
+
+    @Test
+    fun `newer server settings clear a stale local marked unread`() {
+        assertFalse(
+            ChatListUnreadPolicy.mergeMarkedUnread(
+                serverMarked = false,
+                localMarked = true,
+                isActiveChat = false,
+                localSettingsUpdatedAt = 100L,
+                serverSettingsUpdatedAt = 200L,
+            )
+        )
+    }
+
+    @Test
+    fun `optimistic local marked unread survives when its clock is newer`() {
+        assertTrue(
+            ChatListUnreadPolicy.mergeMarkedUnread(
+                serverMarked = false,
+                localMarked = true,
+                isActiveChat = false,
+                localSettingsUpdatedAt = 200L,
+                serverSettingsUpdatedAt = 100L,
+            )
+        )
+    }
+
+    @Test
+    fun `missing clocks keep the conservative local marked unread`() {
+        assertTrue(
+            ChatListUnreadPolicy.mergeMarkedUnread(
+                serverMarked = false,
+                localMarked = true,
+                isActiveChat = false,
+                localSettingsUpdatedAt = 0L,
+                serverSettingsUpdatedAt = 0L,
+            )
+        )
+    }
 }
