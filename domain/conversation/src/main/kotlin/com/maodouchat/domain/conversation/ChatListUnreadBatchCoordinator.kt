@@ -106,8 +106,9 @@ class ChatListUnreadBatchCoordinator(
                     }
                 } catch (error: CancellationException) {
                     throw error
-                } catch (_: Exception) {
-                    // 本地已读缓存失败不阻塞后续清理
+                } catch (error: Exception) {
+                    // 本地已读缓存失败不阻塞后续清理，但至少留痕。
+                    logWarning("cacheChats failed for ${chat.id}", error)
                 }
                 // 已读后清理该会话的 tray 通知（与聊天页进入后的行为一致）
                 runCatching { cancelMessageNotification(chat.id) }

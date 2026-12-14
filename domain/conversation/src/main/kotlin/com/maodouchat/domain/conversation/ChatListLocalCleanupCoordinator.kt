@@ -75,7 +75,8 @@ class ChatListLocalCleanupCoordinator(
                 deleteDraftForChat(owner, chatId)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                logWarning("clearChatDraft failed for $chatId", error)
             }
         }
     }
