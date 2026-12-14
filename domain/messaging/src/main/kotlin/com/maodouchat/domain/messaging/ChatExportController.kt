@@ -71,18 +71,22 @@ class ChatExportController(
         cancelExport()
         exportJob = scope.launch {
             if (!exportEnabled()) {
-                uiState.update { it.copy(infoMessage = text(ChatExportText.EXPORT_DISABLED)) }
+                uiState.update { it.copy(exportInfoMessage = text(ChatExportText.EXPORT_DISABLED)) }
                 return@launch
             }
             val chat = uiState.value.chat ?: return@launch
+            val ownerId = currentUserId()?.takeIf { it.isNotBlank() } ?: run {
+                reportSessionExpired()
+                return@launch
+            }
+            if (!sessionMayContinue(ownerId) || sessionToken().isNullOrBlank()) {
+                reportSessionExpired()
+                return@launch
+            }
             val (caps, capabilitiesUnavailable) =
                 resolveExportCapabilities(chat.id, chat.isSecret, uiState.value.isSecretChat)
             if (capabilitiesUnavailable || !ConversationPrivacyPolicy.allows(caps, PrivacyAction.EXPORT)) {
-                uiState.update { it.copy(infoMessage = text(ChatExportText.SECRET_CHAT_EXPORT_BLOCKED)) }
-                return@launch
-            }
-            if (sessionToken().isNullOrBlank()) {
-                uiState.update { it.copy(groupEncryptionWarning = text(ChatExportText.SESSION_EXPIRED)) }
+                uiState.update { it.copy(exportInfoMessage = text(ChatExportText.SECRET_CHAT_EXPORT_BLOCKED)) }
                 return@launch
             }
             // 用带 LIMIT 的 getRecentMessages 从源头限量，避免全量加载后再 takeLast 的 OOM
@@ -92,19 +96,23 @@ class ChatExportController(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                emptyList()
-            }
-            if (recent.isEmpty()) {
-                uiState.update { it.copy(infoMessage = text(ChatExportText.EXPORT_EMPTY)) }
+                uiState.update { it.copy(exportInfoMessage = text(ChatExportText.EXPORT_FAILED)) }
                 return@launch
             }
-            val ownerId = currentUserId() ?: ""
+            if (recent.isEmpty()) {
+                uiState.update { it.copy(exportInfoMessage = text(ChatExportText.EXPORT_EMPTY)) }
+                return@launch
+            }
             val participants = chat.participants.associateBy { it.id }
             val chatName = if (chat.isGroup) {
                 chat.groupName?.takeIf { it.isNotBlank() } ?: text(ChatExportText.GROUP_NAME)
             } else {
                 participants.values.firstOrNull { it.id != ownerId }?.name?.takeIf { it.isNotBlank() }
                     ?: text(ChatExportText.GROUP_NAME)
+            }
+            if (!sessionMayContinue(ownerId)) {
+                reportSessionExpired()
+                return@launch
             }
             val file = withContext(ioDispatcher) {
                 writeExportFile(
@@ -116,12 +124,20 @@ class ChatExportController(
                     { !isActive }
                 )
             }
+            if (!sessionMayContinue(ownerId)) {
+                reportSessionExpired()
+                return@launch
+            }
             if (file != null && shareExportFile(file, text(ChatExportText.EXPORT_SHARE_TITLE))) {
-                uiState.update { it.copy(infoMessage = text(ChatExportText.EXPORT_DONE)) }
+                uiState.update { it.copy(exportInfoMessage = text(ChatExportText.EXPORT_DONE)) }
             } else {
-                uiState.update { it.copy(infoMessage = text(ChatExportText.EXPORT_FAILED)) }
+                uiState.update { it.copy(exportInfoMessage = text(ChatExportText.EXPORT_FAILED)) }
             }
         }
+    }
+
+    private fun reportSessionExpired() {
+        uiState.update { it.copy(exportInfoMessage = text(ChatExportText.SESSION_EXPIRED)) }
     }
 
     /** 导出当前聊天的全部消息为 JSON 字符串（本地可读明文 content 快照，非服务端密文）。 */

@@ -39,7 +39,9 @@ class ChatExportControllerTest {
         var exportEnabled = true
         var ownerId: String? = "user_me"
         var token: String? = "valid_token"
-        var sessionMayContinue = true
+        var sessionAllowed = true
+        val sessionResponses = mutableListOf<Boolean>()
+        var sessionGateCalls = 0
         // 默认给出「能力快照可用且普通未锁」的会话；null 专门用于验证 fail-closed。
         var secretCaps: ConversationPrivacyCapabilities? =
             ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false)
@@ -68,7 +70,10 @@ class ChatExportControllerTest {
             exportEnabled = { exportEnabled },
             currentUserId = { ownerId },
             sessionToken = { token },
-            sessionMayContinue = { sessionMayContinue },
+            sessionMayContinue = { _ ->
+                sessionGateCalls++
+                if (sessionResponses.isNotEmpty()) sessionResponses.removeAt(0) else sessionAllowed
+            },
             secretChatCapabilities = { secretCaps },
             maxMessages = 2000,
             formatVersion = 1,
@@ -587,7 +592,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertTrue(harness.uiState.value.infoMessage.orEmpty().contains("text_"))
+        assertTrue(harness.uiState.value.exportInfoMessage.orEmpty().contains("text_"))
         assertTrue(harness.recentCalls.isEmpty())
     }
 
@@ -600,7 +605,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.exportInfoMessage)
         assertTrue(harness.recentCalls.isEmpty())
     }
 
@@ -615,7 +620,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.exportInfoMessage)
         assertTrue(harness.recentCalls.isEmpty())
         assertEquals(0, harness.writeCalls)
         assertTrue(harness.sharedFiles.isEmpty())
@@ -632,7 +637,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.exportInfoMessage)
         assertTrue(harness.recentCalls.isEmpty())
         assertEquals(0, harness.writeCalls)
         assertTrue(harness.sharedFiles.isEmpty())
@@ -652,7 +657,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.infoMessage)
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", harness.uiState.value.exportInfoMessage)
         assertTrue(harness.recentCalls.isEmpty())
         assertEquals(0, harness.writeCalls)
         assertTrue(harness.sharedFiles.isEmpty())
@@ -706,7 +711,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_EXPORT_DISABLED", harness.uiState.value.infoMessage)
+        assertEquals("text_EXPORT_DISABLED", harness.uiState.value.exportInfoMessage)
         assertTrue(harness.recentCalls.isEmpty())
     }
 
@@ -717,7 +722,8 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_SESSION_EXPIRED", harness.uiState.value.groupEncryptionWarning)
+        assertEquals("text_SESSION_EXPIRED", harness.uiState.value.exportInfoMessage)
+        assertEquals(1, harness.sessionGateCalls)
         assertTrue(harness.recentCalls.isEmpty())
     }
 
@@ -728,20 +734,104 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_EXPORT_EMPTY", harness.uiState.value.infoMessage)
+        assertEquals("text_EXPORT_EMPTY", harness.uiState.value.exportInfoMessage)
         assertEquals(listOf("c1" to 2000), harness.recentCalls)
         assertEquals(0, harness.writeCalls)
     }
 
     @Test
-    fun exportChatHistory_treatsRepoErrorAsEmpty() = runTest(dispatcher) {
+    fun exportChatHistory_reportsFailedWhenRepoThrows() = runTest(dispatcher) {
         val harness = Harness(state(), dispatcher).apply { recentThrows = RuntimeException("boom") }
 
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_EXPORT_EMPTY", harness.uiState.value.infoMessage)
+        assertEquals("text_EXPORT_FAILED", harness.uiState.value.exportInfoMessage)
         assertEquals(0, harness.writeCalls)
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun exportChatHistory_reportsSessionExpiredBeforeReadingWhenGateRejects() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply {
+            sessionAllowed = false
+            recentMessages = listOf(message("m1"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_SESSION_EXPIRED", harness.uiState.value.exportInfoMessage)
+        assertTrue(harness.recentCalls.isEmpty())
+        assertEquals(0, harness.writeCalls)
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun exportChatHistory_reportsSessionExpiredWhenOwnerMissing() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply {
+            ownerId = null
+            recentMessages = listOf(message("m1"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_SESSION_EXPIRED", harness.uiState.value.exportInfoMessage)
+        assertTrue(harness.recentCalls.isEmpty())
+        assertEquals(0, harness.writeCalls)
+    }
+
+    @Test
+    fun exportChatHistory_reportsSessionExpiredBeforeWriteWhenSessionRevoked() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply {
+            sessionResponses += listOf(true, false)
+            recentMessages = listOf(message("m1"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_SESSION_EXPIRED", harness.uiState.value.exportInfoMessage)
+        assertEquals(2, harness.sessionGateCalls)
+        assertEquals(listOf("c1" to 2000), harness.recentCalls)
+        assertEquals(0, harness.writeCalls)
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun exportChatHistory_reportsSessionExpiredBeforeShareWhenSessionRevoked() = runTest(dispatcher) {
+        val file = File.createTempFile("export", ".txt")
+        val harness = Harness(state(), dispatcher).apply {
+            sessionResponses += listOf(true, true, false)
+            recentMessages = listOf(message("m1"))
+            writtenFile = file
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_SESSION_EXPIRED", harness.uiState.value.exportInfoMessage)
+        assertEquals(3, harness.sessionGateCalls)
+        assertEquals(1, harness.writeCalls)
+        assertTrue(harness.sharedFiles.isEmpty())
+    }
+
+    @Test
+    fun exportChatHistory_writesOutcomeToExportInfoMessage() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply {
+            recentMessages = listOf(message("m1"))
+            writtenFile = File.createTempFile("export", ".txt")
+        }
+
+        harness.controller().exportChatHistory()
+        harness.settle()
+
+        assertEquals("text_EXPORT_DONE", harness.uiState.value.exportInfoMessage)
+        assertNull(harness.uiState.value.infoMessage)
     }
 
     @Test
@@ -758,7 +848,8 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_EXPORT_DONE", harness.uiState.value.infoMessage)
+        assertEquals("text_EXPORT_DONE", harness.uiState.value.exportInfoMessage)
+        assertEquals(3, harness.sessionGateCalls)
         assertEquals(listOf("c1" to 2000), harness.recentCalls)
         assertEquals(1, harness.writeCalls)
         assertEquals("U2", harness.writtenChatName)
@@ -778,7 +869,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_EXPORT_FAILED", harness.uiState.value.infoMessage)
+        assertEquals("text_EXPORT_FAILED", harness.uiState.value.exportInfoMessage)
         assertEquals(1, harness.writeCalls)
         assertTrue(harness.sharedFiles.isEmpty())
     }
@@ -794,7 +885,7 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertEquals("text_EXPORT_FAILED", harness.uiState.value.infoMessage)
+        assertEquals("text_EXPORT_FAILED", harness.uiState.value.exportInfoMessage)
         assertEquals(1, harness.sharedFiles.size)
     }
 
@@ -809,7 +900,7 @@ class ChatExportControllerTest {
         harness.settle()
 
         assertEquals("text_GROUP_NAME", harness.writtenChatName)
-        assertEquals("text_EXPORT_DONE", harness.uiState.value.infoMessage)
+        assertEquals("text_EXPORT_DONE", harness.uiState.value.exportInfoMessage)
     }
 
     @Test
@@ -819,13 +910,13 @@ class ChatExportControllerTest {
         harness.controller().exportChatHistory()
         harness.settle()
 
-        assertNull(harness.uiState.value.infoMessage)
+        assertNull(harness.uiState.value.exportInfoMessage)
         assertTrue(harness.recentCalls.isEmpty())
     }
 
     @Test
     fun exportChatAsJson_blocksWhenSessionGateRejects() {
-        val harness = Harness(state(), dispatcher).apply { sessionMayContinue = false }
+        val harness = Harness(state(), dispatcher).apply { sessionAllowed = false }
 
         assertEquals("{}", harness.controller().exportChatAsJson())
     }
