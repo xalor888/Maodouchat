@@ -32,6 +32,7 @@ object JwtConfig {
     private const val CLAIM_TOKEN_VERSION = "token_version"
     private const val CLAIM_TOKEN_USE = "token_use"
     private const val CLAIM_AUTH_SESSION_ID = "auth_session_id"
+    private const val CLAIM_SCOPE = "scope"
     private const val TOKEN_USE_ADMIN = "admin_session"
     const val VALIDITY_MS = 15L * 60 * 1000 // 15 分钟，配合 refresh token 轮换
     const val ADMIN_VALIDITY_MS = 5L * 60 * 1000 // 管理后台高权限短会话
@@ -93,7 +94,8 @@ object JwtConfig {
     fun generateAccessToken(
         userId: String,
         tokenVersion: Long = 0,
-        authSessionId: String? = null
+        authSessionId: String? = null,
+        scopes: Collection<String>? = null
     ): AccessToken {
         val expiresAt = System.currentTimeMillis() + VALIDITY_MS
         val builder = JWT.create()
@@ -106,6 +108,8 @@ object JwtConfig {
         authSessionId?.takeIf { it.isNotBlank() }?.let {
             builder.withClaim(CLAIM_AUTH_SESSION_ID, it)
         }
+        // MCP 工具级 scope：不传 = 兼容旧 token（视为全量只读），传空集合 = 显式无权限。
+        scopes?.let { builder.withClaim(CLAIM_SCOPE, it.joinToString(" ")) }
         val token = builder.sign(algorithm)
         return AccessToken(token, expiresAt)
     }
@@ -134,6 +138,20 @@ object JwtConfig {
 
     fun authSessionId(payload: Payload): String? =
         payload.getClaim(CLAIM_AUTH_SESSION_ID).asString()?.takeIf { it.isNotBlank() }
+
+    /** `scope` claim：不存在返回 null（旧 token），存在则按 OAuth 空格分隔解析（空串 = 空集合）。 */
+    fun scopeClaim(payload: Payload): Set<String>? {
+        val claim = payload.getClaim(CLAIM_SCOPE)
+        runCatching { claim.asString() }.getOrNull()?.let { return parseScopes(it) }
+        runCatching { claim.asList(String::class.java) }.getOrNull()
+            ?.let { values -> return values.flatMap(::parseScopes).toSet() }
+        return null
+    }
+
+    private fun parseScopes(raw: String): Set<String> =
+        raw.split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .toSet()
 
     fun verifyToken(token: String): DecodedJWT? {
         return try {

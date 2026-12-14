@@ -329,7 +329,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
-    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.biometric:biometric:1.4.0")
     implementation("androidx.fragment:fragment-ktx:1.9.1")
 
     // Compose UI
@@ -340,7 +340,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // Murexide liquid glass (AndroidLiquidGlass / Kyant backdrop + capsule shapes)
     implementation("io.github.kyant0:backdrop:2.0.0")
-    implementation("io.github.kyant0:shapes:1.2.0")
+    implementation("io.github.kyant0:shapes:1.2.1")
     implementation("io.github.feice11:mochi-compose:0.3.0")
     // material-icons-extended 已替换为本地图标副本 (ExtendedIcons.kt)，减少 ~1-2MB debug APK
     // 注：本地副本从未落地，缺失的扩展图标（EditNote/ContentCopy/ContactPage 等）导致编译失败；
@@ -434,7 +434,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core-ktx:1.5.0")
     // 提醒链路单测：Robolectric 下用 WorkManagerTestInitHelper 断言入队与 initialDelay。
-    testImplementation("androidx.work:work-testing:2.9.1")
+    testImplementation("androidx.work:work-testing:2.12.0")
     // G181b：Compose UI 测试跑在 JVM 上需要的两件（此前只有 androidTest 有）
     testImplementation(platform("androidx.compose:compose-bom:2026.05.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
@@ -445,7 +445,7 @@ configurations.configureEach {
     resolutionStrategy {
         force(
             "io.github.kyant0:backdrop:2.0.0",
-            "io.github.kyant0:shapes:1.2.0",
+            "io.github.kyant0:shapes:1.2.1",
         )
     }
 }

@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricPrompt
-import androidx.biometric.BiometricViewModel
+import androidx.biometric.internal.BiometricViewModel
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
