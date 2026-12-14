@@ -18,6 +18,18 @@ import com.maodouchat.network.TokenManager
 import com.maodouchat.security.SecureSessionManager
 import java.util.UUID
 
+/**
+ * Narrow port used by [SenderKeyRetryManager] so the retry orchestration can be
+ * tested with a deterministic blocking distributor. Production uses
+ * [SenderKeyRetryDistributor].
+ */
+interface SenderKeyRetryDistributorPort {
+    suspend fun ensureSignalReady(token: String, userId: String)
+    suspend fun redistribute(task: SenderKeyRetryEntity, token: String, expectedOwnerUserId: String): Long
+    suspend fun verifyCoverageComplete(token: String, chatId: String, epoch: Long, expectedOwnerUserId: String): Boolean
+    suspend fun clearAttachmentWireForChat(chatId: String)
+}
+
 class SenderKeyRetryDistributor(
     private val retryDao: SenderKeyRetryDao,
     private val signalProtocol: SignalProtocol,
@@ -26,8 +38,8 @@ class SenderKeyRetryDistributor(
     private val currentUserId: () -> String?,
     private val setCurrentUserId: (String?) -> Unit,
     private val sessionActive: (String) -> Boolean
-) {
-    suspend fun redistribute(task: SenderKeyRetryEntity, token: String, expectedOwnerUserId: String): Long {
+) : SenderKeyRetryDistributorPort {
+    override suspend fun redistribute(task: SenderKeyRetryEntity, token: String, expectedOwnerUserId: String): Long {
         if (expectedOwnerUserId.isBlank() || task.ownerUserId != expectedOwnerUserId ||
             !SenderKeyRetrySessionPolicy.mayContinueBatch(
                 expectedOwnerUserId,
@@ -135,7 +147,7 @@ class SenderKeyRetryDistributor(
     }
 
     /** Coverage GET is evaluated against the committed v2 Sender Key mailbox envelopes. */
-    suspend fun verifyCoverageComplete(token: String, chatId: String, epoch: Long, expectedOwnerUserId: String): Boolean {
+    override suspend fun verifyCoverageComplete(token: String, chatId: String, epoch: Long, expectedOwnerUserId: String): Boolean {
         if (epoch <= 0L) return false
         val coverageResult = ApiService.getSenderKeyDistributionStatus(
             token = token,
@@ -156,7 +168,7 @@ class SenderKeyRetryDistributor(
         )
     }
 
-    suspend fun clearAttachmentWireForChat(chatId: String) {
+    override suspend fun clearAttachmentWireForChat(chatId: String) {
         val app = context as? com.maodouchat.MaodouchatApp ?: return
         try {
             val dao = app.database.attachmentTransferDao()
@@ -179,7 +191,7 @@ class SenderKeyRetryDistributor(
         }
     }
 
-    suspend fun ensureSignalReady(token: String, userId: String) {
+    override suspend fun ensureSignalReady(token: String, userId: String) {
         if (currentUserId() == userId && signalProtocol.isLocalCryptoReadyFor(userId)) return
         if (!signalProtocol.ensureLocalCryptoReady(token, userId)) {
             setCurrentUserId(null)

@@ -5,8 +5,10 @@ import java.security.MessageDigest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -138,5 +140,11 @@ class ChatLockPinPolicyTest {
         assertTrue(limiter.isLocked("c1"))
         limiter.reset("c1")
         assertEquals(0L, limiter.remainingLockoutMs("c1"))
+    }
+
+    @Test
+    fun `shared limiter is a stable process-wide instance`() {
+        assertSame(ChatLockPinPolicy.sharedLimiter(), ChatLockPinPolicy.sharedLimiter())
+        assertNotSame(ChatLockPinPolicy.sharedLimiter(), ChatLockPinPolicy.newLimiter())
     }
 }
