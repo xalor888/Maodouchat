@@ -3,16 +3,22 @@ package com.maodouchat.feature.matrix.data
 import android.content.Context
 import android.system.Os
 import android.util.Log
+import com.maodouchat.feature.matrix.domain.AndroidKeystoreSessionCipher
 import com.maodouchat.feature.matrix.domain.MatrixAttachment
 import com.maodouchat.feature.matrix.domain.MatrixCreateRoomResult
 import com.maodouchat.feature.matrix.domain.MatrixIncomingMessage
 import com.maodouchat.feature.matrix.domain.MatrixMessage
+import com.maodouchat.feature.matrix.domain.MatrixNotificationTimelinePager
 import com.maodouchat.feature.matrix.domain.MatrixMessageKind
 import com.maodouchat.feature.matrix.domain.MatrixRoomSummary
 import com.maodouchat.feature.matrix.domain.MatrixSdkResult
 import com.maodouchat.feature.matrix.domain.MatrixSession
+import com.maodouchat.feature.matrix.domain.MatrixStoreKeyProvider
+import com.maodouchat.feature.matrix.domain.MatrixStoreMode
+import com.maodouchat.feature.matrix.domain.MatrixStoreSecurity
 import com.maodouchat.feature.matrix.domain.MatrixSyncState
 import com.maodouchat.feature.matrix.domain.MatrixTimelineUpdate
+import com.maodouchat.feature.matrix.domain.SharedPreferencesKeyValueStore
 import com.maodouchat.feature.matrix.domain.applyTimelineUpdates
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -102,7 +108,6 @@ import org.matrix.rustcomponents.sdk.initPlatform
 object MatrixRustSdk {
 
     private const val TAG = "MatrixRustSdk"
-    private const val MAX_NOTIFICATION_TIMELINES = 30
 
     @Volatile private var platformInitialized = false
     @Volatile private var androidInitialized = false
@@ -117,12 +122,14 @@ object MatrixRustSdk {
     private var roomListTask: TaskHandle? = null
     private var syncStateTask: TaskHandle? = null
     private var classicSyncTask: TaskHandle? = null
+    private var notificationPagerJob: Job? = null
     private var verificationController: SessionVerificationController? = null
     @Volatile private var currentSession: MatrixSession? = null
 
     private val roomUpdateChannel = Channel<List<RoomListEntriesUpdate>>(Channel.UNLIMITED)
     private val classicRefreshChannel = Channel<Unit>(Channel.CONFLATED)
     private val notificationTimelines = mutableMapOf<String, Job>()
+    private val notificationPager = MatrixNotificationTimelinePager(pageSize = 30, maxActive = 90)
     private val notificationModes = mutableMapOf<String, CachedNotificationMode>()
 
     private val _rooms = MutableStateFlow<List<MatrixRoomSummary>>(emptyList())
@@ -175,7 +182,8 @@ object MatrixRustSdk {
     ): MatrixSession = withContext(Dispatchers.IO) {
         initializePlatform(context)
         val (base, cache) = storeDirs(context)
-        val client = buildClient(homeserverUrl, base, cache)
+        val prepared = prepareStore(context, base)
+        val client = buildClient(homeserverUrl, base, cache, prepared)
         try {
             client.login(
                 username = username,
@@ -211,7 +219,8 @@ object MatrixRustSdk {
                 runCatching {
                     initializePlatform(context)
                     val (base, cache) = storeDirs(context)
-                    val newClient = buildClient(session.homeserverUrl, base, cache)
+                    val prepared = prepareStore(context, base)
+                    val newClient = buildClient(session.homeserverUrl, base, cache, prepared)
                     newClient.restoreSession(
                         Session(
                             accessToken = session.accessToken,
@@ -230,6 +239,12 @@ object MatrixRustSdk {
                     val controller = runCatching { newClient.getSessionVerificationController() }.getOrNull()
                     verificationController = controller
                     controller?.setDelegate(verificationDelegate)
+                    notificationPagerJob = newScope.launch {
+                        while (isActive) {
+                            delay(3_000)
+                            syncNotificationTimelines(_rooms.value)
+                        }
+                    }
 
                     val newSyncService = runCatching { newClient.syncService().finish() }.getOrNull()
                     if (newSyncService == null) {
@@ -303,6 +318,9 @@ object MatrixRustSdk {
         oldScope?.cancel()
         notificationTimelines.values.forEach { it.cancel() }
         notificationTimelines.clear()
+        notificationPagerJob?.cancel()
+        notificationPagerJob = null
+        notificationPager.reset()
         notificationModes.clear()
         runCatching { verificationController?.setDelegate(null) }
         runCatching { verificationController?.close() }
@@ -793,15 +811,17 @@ object MatrixRustSdk {
 
     private fun syncNotificationTimelines(rooms: List<MatrixRoomSummary>) {
         val activeScope = scope ?: return
-        val ids = rooms.take(MAX_NOTIFICATION_TIMELINES).map { it.roomId }.toSet()
-        notificationTimelines.keys.filter { it !in ids }.forEach { roomId ->
+        val summaryById = rooms.associateBy { it.roomId }
+        val plan = notificationPager.update(rooms.map { it.roomId })
+        plan.unsubscribe.forEach { roomId ->
             notificationTimelines.remove(roomId)?.cancel()
         }
-        rooms.take(MAX_NOTIFICATION_TIMELINES).forEach { summary ->
-            if (notificationTimelines.containsKey(summary.roomId)) return@forEach
-            notificationTimelines[summary.roomId] = activeScope.launch {
+        plan.subscribe.forEach { roomId ->
+            val summary = summaryById[roomId] ?: return@forEach
+            if (notificationTimelines.containsKey(roomId)) return@forEach
+            notificationTimelines[roomId] = activeScope.launch {
                 runCatching { subscribeNotificationTimeline(summary) }
-                    .onFailure { Log.w(TAG, "notification timeline ${summary.roomId} failed", it) }
+                    .onFailure { Log.w(TAG, "notification timeline $roomId failed", it) }
             }
         }
     }
@@ -882,28 +902,79 @@ object MatrixRustSdk {
         return base to cache
     }
 
-    private suspend fun buildClient(homeserverUrl: String, filesDir: File, cacheDir: File): Client {
+    private suspend fun buildClient(
+        homeserverUrl: String,
+        filesDir: File,
+        cacheDir: File,
+        prepared: StorePreparation,
+    ): Client {
         Os.setenv("RUST_BACKTRACE", "1", true)
         val base = {
             val sqliteStore = SqliteStoreBuilder(
                 dataPath = File(filesDir, "sdk-data").apply { mkdirs() }.absolutePath,
                 cachePath = File(cacheDir, "sdk-cache").apply { mkdirs() }.absolutePath,
             )
+            prepared.key?.let(sqliteStore::key)
             ClientBuilder()
                 .homeserverUrl(homeserverUrl)
                 .sqliteStore(sqliteStore)
                 .crossProcessLockConfig(CrossProcessLockConfig.SingleProcess)
         }
-        return runCatching {
+        val client = runCatching {
             base().slidingSyncVersionBuilder(SlidingSyncVersionBuilder.DISCOVER_STABLE).build()
+        }.recoverCatching {
+            base().slidingSyncVersionBuilder(SlidingSyncVersionBuilder.DISCOVER_UNSTABLE).build()
         }.getOrElse { discoveryError ->
             Log.i(
                 TAG,
-                "Homeserver has no stable sliding sync (${discoveryError.message}); building with NONE",
+                "Homeserver has no sliding sync (${discoveryError.message}); building with NONE",
             )
             base().slidingSyncVersionBuilder(SlidingSyncVersionBuilder.NONE).build()
         }
+        if (prepared.markEncrypted) {
+            MatrixStoreSecurity.markEncrypted(File(filesDir, "sdk-data"))
+        }
+        return client
     }
+
+    private fun prepareStore(context: Context, filesDir: File): StorePreparation {
+        val storeDir = File(filesDir, "sdk-data")
+        if (!MatrixStoreSecurity.SQLITE_ENCRYPTION_SUPPORTED) {
+            Log.w(
+                TAG,
+                "SDK SQLite has no SQLCipher support; token is Keystore-encrypted, DB stays plaintext",
+            )
+            return StorePreparation(null, markEncrypted = false)
+        }
+        val prefs = context.getSharedPreferences("maodouchat_matrix_session", Context.MODE_PRIVATE)
+        val keyProvider = MatrixStoreKeyProvider(
+            store = SharedPreferencesKeyValueStore(prefs),
+            cipher = AndroidKeystoreSessionCipher("maodouchat_matrix_store_key_v1"),
+        )
+        return when (MatrixStoreSecurity.inspect(storeDir)) {
+            MatrixStoreMode.ENCRYPTED -> {
+                val key = keyProvider.load()
+                if (key == null) {
+                    MatrixStoreSecurity.archiveBrokenStore(context)
+                    StorePreparation(keyProvider.createNew(), markEncrypted = true)
+                } else {
+                    StorePreparation(key, markEncrypted = false)
+                }
+            }
+            MatrixStoreMode.NEW_ENCRYPTED -> {
+                StorePreparation(keyProvider.getOrCreate(), markEncrypted = true)
+            }
+            MatrixStoreMode.LEGACY_UNENCRYPTED -> {
+                Log.i(TAG, "Legacy unencrypted SDK store detected; keeping it until logout/login")
+                StorePreparation(null, markEncrypted = false)
+            }
+        }
+    }
+
+    private data class StorePreparation(
+        val key: ByteArray?,
+        val markEncrypted: Boolean,
+    )
 
     private data class CachedNotificationMode(val mode: RoomNotificationMode, val at: Long)
 }

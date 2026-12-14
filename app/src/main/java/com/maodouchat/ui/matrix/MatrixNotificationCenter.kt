@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 import com.maodouchat.feature.matrix.domain.MatrixIncomingMessage
+import com.maodouchat.feature.matrix.domain.MatrixNotificationAccumulator
 import com.maodouchat.feature.matrix.domain.MatrixNotificationPolicy
 import com.maodouchat.feature.matrix.domain.MatrixNotificationRoute
 import com.maodouchat.feature.matrix.domain.MatrixRuntimeHooks
@@ -23,6 +24,7 @@ object MatrixNotificationCenter {
     const val CHANNEL_MESSAGES = "matrix_messages"
     const val CHANNEL_SYNC = "matrix_sync"
     private const val MAX_SEEN = 200
+    private val accumulator = MatrixNotificationAccumulator()
 
     private val seen = object : LinkedHashSet<String>() {
         fun remember(id: String): Boolean {
@@ -77,11 +79,20 @@ object MatrixNotificationCenter {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val merged = accumulator.add(content)
+        val countLine = "${merged.count} 条新消息"
         val notification = Notification.Builder(context, CHANNEL_MESSAGES)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle(content.title)
-            .setContentText(content.body)
-            .setStyle(Notification.BigTextStyle().bigText(content.body))
+            .setContentTitle(merged.title)
+            .setContentText(if (merged.count > 1) "$countLine · ${merged.body}" else merged.body)
+            .setNumber(merged.count)
+            .setSubText(if (merged.count > 1) countLine else null)
+            .setStyle(
+                Notification.InboxStyle()
+                    .setBigContentTitle(merged.title)
+                    .apply { merged.recentBodies.forEach(::addLine) }
+                    .setSummaryText(if (merged.count > 1) countLine else null),
+            )
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_MESSAGE)
@@ -107,6 +118,7 @@ object MatrixNotificationCenter {
             .build()
 
     fun clearRoom(context: Context, roomId: String) {
+        accumulator.remove(roomId)
         context.getSystemService(NotificationManager::class.java).cancel(roomId.hashCode())
     }
 }

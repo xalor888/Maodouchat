@@ -9,6 +9,7 @@ import com.maodouchat.feature.matrix.domain.MatrixRoomSummary
 import com.maodouchat.feature.matrix.domain.MatrixSdkResult
 import com.maodouchat.feature.matrix.domain.MatrixSession
 import com.maodouchat.feature.matrix.domain.MatrixSessionStore
+import com.maodouchat.feature.matrix.domain.MatrixStoreSecurity
 import com.maodouchat.feature.matrix.domain.MatrixSyncBackend
 import com.maodouchat.feature.matrix.domain.MatrixSyncState
 import java.util.UUID
@@ -125,6 +126,7 @@ class MatrixRepository(
     suspend fun logout(session: MatrixSession) {
         MatrixRustSdk.stop()
         api.logout(session)
+        MatrixStoreSecurity.deleteStore(context)
         sessionStore.clear()
     }
 

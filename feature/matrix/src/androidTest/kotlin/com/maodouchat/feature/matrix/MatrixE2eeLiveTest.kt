@@ -124,6 +124,7 @@ class MatrixE2eeLiveTest {
             })
 
             val bobMessages = CopyOnWriteArrayList<String>()
+            val aliceMessages = CopyOnWriteArrayList<String>()
             val bobUndecryptable = CopyOnWriteArrayList<String>()
             val bobImageSources = CopyOnWriteArrayList<MediaSource>()
             val timelineB = clientB.getRoom(roomId)!!.timeline()
@@ -134,7 +135,7 @@ class MatrixE2eeLiveTest {
                         when (val kind = (event.content as? TimelineItemContent.MsgLike)?.content?.kind) {
                             is MsgLikeKind.Message -> {
                                 when (val type = kind.content.msgType) {
-                                    is MessageType.Text -> bobMessages += type.content.body
+                                    is MessageType.Text -> if (!event.isOwn) bobMessages += type.content.body
                                     is MessageType.Image -> bobImageSources += type.content.source
                                     else -> Unit
                                 }
@@ -148,6 +149,20 @@ class MatrixE2eeLiveTest {
             val timelineListener = timelineB.addListener(listenerB)
 
             val roomATimeline = roomA.timeline()
+            val listenerA = object : TimelineListener {
+                override fun onUpdate(diff: List<TimelineDiff>) {
+                    diff.flatMap { it.eventItems() }.forEach { item ->
+                        val event = item.asEvent() ?: return@forEach
+                        if (event.isOwn) return@forEach
+                        val kind = (event.content as? TimelineItemContent.MsgLike)?.content?.kind
+                        if (kind is MsgLikeKind.Message) {
+                            val type = kind.content.msgType
+                            if (type is MessageType.Text) aliceMessages += type.content.body
+                        }
+                    }
+                }
+            }
+            val timelineAListener = roomATimeline.addListener(listenerA)
             val hello = "hello"
             val textContent = roomATimeline.createMessageContent(
                 MessageType.Text(TextMessageContent(body = hello, formatted = null)),
@@ -160,6 +175,17 @@ class MatrixE2eeLiveTest {
             )
             assertEquals(listOf(hello), bobMessages)
             assertTrue("bob saw an undecryptable event", bobUndecryptable.isEmpty())
+
+            val reply = "reply-from-bob"
+            timelineB.send(
+                timelineB.createMessageContent(
+                    MessageType.Text(TextMessageContent(body = reply, formatted = null)),
+                )!!,
+            ).close()
+            assertTrue(
+                "alice did not decrypt bob's reply (seen=$aliceMessages)",
+                waitUntil(40_000) { aliceMessages.contains(reply) },
+            )
 
             val rawText = waitForRawEvent(alice.accessToken, roomId) { event ->
                 val content = event.optJSONObject("content")
@@ -227,6 +253,7 @@ class MatrixE2eeLiveTest {
                 .put("bob", bob.userId)
                 .put("plaintext", hello)
                 .put("bobDecryptedText", bobMessages)
+                .put("aliceDecryptedText", aliceMessages)
                 .put("bobUndecryptableCount", bobUndecryptable.size)
                 .put("downloadedImageBytes", downloaded.size)
                 .put("rawTextEvent", rawText)
@@ -238,6 +265,8 @@ class MatrixE2eeLiveTest {
 
             timelineListener.cancel()
             timelineListener.close()
+            timelineAListener.cancel()
+            timelineAListener.close()
             timelineB.close()
             roomATimeline.close()
             roomA.close()
