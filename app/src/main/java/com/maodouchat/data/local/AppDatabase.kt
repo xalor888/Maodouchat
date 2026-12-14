@@ -94,7 +94,7 @@ import com.maodouchat.data.local.entity.VoicePlayedEntity
         AgentPendingApprovalEntity::class,
         AgentToolReceiptEntity::class,
     ],
-    version = 46,
+    version = 47,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

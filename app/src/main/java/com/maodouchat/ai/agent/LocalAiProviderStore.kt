@@ -55,6 +55,9 @@ object LocalAiProviderStore {
     suspend fun saveSession(context: Context, session: AgentSession) =
         LocalAiSessionStorage.saveSession(context, session)
 
+    fun renameSession(context: Context, id: String, title: String): Boolean =
+        LocalAiSessionStorage.renameSession(context, id, title)
+
     fun deleteSession(context: Context, id: String): Boolean =
         LocalAiSessionStorage.deleteSession(context, id)
 

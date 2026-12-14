@@ -59,4 +59,55 @@ class AgentErrorPresentationPolicyTest {
             AgentErrorPresentationPolicy.classify(AgentServiceMessagePolicy.MISSING_PROVIDER),
         )
     }
+
+    @Test
+    fun `content length failures tell the user what to do`() {
+        assertEquals(
+            AgentErrorPresentationPolicy.Kind.CONTENT_TOO_LONG,
+            AgentErrorPresentationPolicy.classify("模型接口 413: request too large"),
+        )
+        assertEquals(
+            AgentErrorPresentationPolicy.Kind.CONTENT_TOO_LONG,
+            AgentErrorPresentationPolicy.classify(
+                """模型接口 400: {"error":{"code":"context_length_exceeded"}}"""
+            ),
+        )
+        assertEquals(
+            AgentErrorPresentationPolicy.Kind.CONTENT_TOO_LONG,
+            AgentErrorPresentationPolicy.classify("This model's maximum context length is 128000 tokens"),
+        )
+    }
+
+    @Test
+    fun `quota exhaustion is not shown as a retryable rate limit`() {
+        assertEquals(
+            AgentErrorPresentationPolicy.Kind.QUOTA,
+            AgentErrorPresentationPolicy.classify("模型接口 429: insufficient_quota"),
+        )
+        assertEquals(
+            AgentErrorPresentationPolicy.Kind.QUOTA,
+            AgentErrorPresentationPolicy.classify("402 Payment Required"),
+        )
+    }
+
+    @Test
+    fun `only configuration failures offer the settings action`() {
+        listOf(
+            AgentErrorPresentationPolicy.Kind.DISABLED,
+            AgentErrorPresentationPolicy.Kind.PROVIDER_MISSING,
+            AgentErrorPresentationPolicy.Kind.AUTH,
+        ).forEach { kind ->
+            assertEquals(true, AgentErrorPresentationPolicy.offersSettingsAction(kind))
+        }
+        listOf(
+            AgentErrorPresentationPolicy.Kind.RATE_LIMITED,
+            AgentErrorPresentationPolicy.Kind.TIMEOUT,
+            AgentErrorPresentationPolicy.Kind.NETWORK,
+            AgentErrorPresentationPolicy.Kind.SERVER,
+            AgentErrorPresentationPolicy.Kind.UPSTREAM,
+            AgentErrorPresentationPolicy.Kind.UNKNOWN,
+        ).forEach { kind ->
+            assertEquals(false, AgentErrorPresentationPolicy.offersSettingsAction(kind))
+        }
+    }
 }

@@ -7,8 +7,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,7 +53,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentMessageEditor
 import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.core.model.BallState
 import com.maodouchat.domain.messaging.AgentChatMessage
 import com.maodouchat.navigation.AppLinkOpener
 import com.maodouchat.ui.component.MarkdownMessageContent
@@ -75,39 +81,21 @@ internal fun AgentAssistantAvatar() {
     }
 }
 
-@Composable
-internal fun AgentToolStatusCard(message: AgentChatMessage) {
-    val labelRes = AgentToolLabelRes.of(message.toolName)
-    val toolLabel = if (labelRes != 0) {
-        stringResource(labelRes)
-    } else {
-        message.toolName ?: stringResource(R.string.ai_tool_internal)
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Surface(
-            shape = RoundedCornerShape(MaodouDesign.Radius.control),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xxs)
-        ) {
-            Text(
-                text = stringResource(R.string.ai_tool_running, toolLabel, message.content.take(80)),
-                style = MaterialTheme.typography.labelSmall,
-                color = LocalChatPalette.current.textSecondary,
-                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.xs)
-            )
-        }
-    }
-}
-
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AgentMessageRow(message: AgentChatMessage) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     // 在组合作用域里读资源：lint 的 LocalContextGetResourceValueCall 禁止在回调里 getString
     val copiedMessage = stringResource(R.string.ai_copied)
+    val deleteLabel = stringResource(R.string.ai_message_delete)
+    val actionsLabel = stringResource(R.string.ai_message_actions)
+    val deletedToast = stringResource(R.string.ai_message_deleted)
+    val busyToast = stringResource(R.string.ai_message_delete_busy)
+    val busyActionToast = stringResource(R.string.ai_message_action_busy)
+    val canAct = !AgentMessageActions.busy
+    var confirming by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val mine = message.role == "user"
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -130,7 +118,19 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
             },
             tonalElevation = if (mine) MaodouDesign.Elevation.card else MaodouDesign.Elevation.subtle,
-            modifier = Modifier.widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
+            modifier = Modifier
+                .widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
+                .then(
+                    if (canAct) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClickLabel = actionsLabel,
+                            onLongClick = { menuOpen = true }
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
                 if (mine) {
@@ -179,6 +179,54 @@ internal fun AgentMessageRow(message: AgentChatMessage) {
                 }
             }
         }
+    }
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        if (message.content.isNotBlank()) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ai_message_quote)) },
+                onClick = {
+                    menuOpen = false
+                    AgentMessageActions.quote(message)
+                }
+            )
+        }
+        if (message.role == "assistant") {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ai_message_regenerate)) },
+                onClick = {
+                    menuOpen = false
+                    if (!AgentMessageActions.regenerate(context, message)) {
+                        Toast.makeText(context, busyActionToast, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
+        }
+        if (mine) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ai_message_edit_resend)) },
+                onClick = {
+                    menuOpen = false
+                    AgentMessageActions.editResend(message)
+                }
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(deleteLabel) },
+            onClick = {
+                menuOpen = false
+                confirming = true
+            }
+        )
+    }
+    if (confirming) {
+        AgentMessageDeleteDialog(
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                val deleted = MaodouAgentMessageEditor.deleteMessage(context, message)
+                Toast.makeText(context, if (deleted) deletedToast else busyToast, Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 }
 

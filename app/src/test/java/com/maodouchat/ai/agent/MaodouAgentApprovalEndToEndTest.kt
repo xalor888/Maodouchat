@@ -7,7 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.core.model.BallState
 import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.domain.messaging.AgentSession
+import com.maodouchat.domain.messaging.AgentSessionEngine
 import com.maodouchat.domain.messaging.AgentToolCall
+import com.maodouchat.domain.messaging.AgentTurnEvent
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
@@ -19,6 +21,7 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -118,11 +121,6 @@ class MaodouAgentApprovalEndToEndTest {
             name = "send_text_message",
             argumentsJson = """{"chatId":"c-1","text":"晚上见"}""",
         )
-        MaodouAgentService.pendingApproval.value = PendingAgentApproval(
-            call = call,
-            preview = "给 c-1 发送「晚上见」",
-        )
-        MaodouAgentService.ballState.value = BallState.PENDING_APPROVAL
 
         var executedName: String? = null
         var executedArgs: String? = null
@@ -131,6 +129,14 @@ class MaodouAgentApprovalEndToEndTest {
             executedArgs = args
             "Queued m_1"
         }
+        // 先让真实引擎走一轮 NEED_USER：一次性审批凭证由引擎签发，service 再消费它。
+        val pending = AgentSessionEngine(
+            complete = { _, _, _, _ -> LocalAiCompletion.Tools(listOf(call), "") },
+            executeTool = { _, _ -> "unused" },
+        ).runTurn(provider, emptyList(), "晚上见", null)
+            .first { it is AgentTurnEvent.NeedsApproval } as AgentTurnEvent.NeedsApproval
+        MaodouAgentService.pendingApproval.value = pending.pending
+        MaodouAgentService.ballState.value = BallState.PENDING_APPROVAL
         MaodouAgentService.modelComplete = { _, _, _, _ -> LocalAiCompletion.Text("已排队") }
 
         MaodouAgentService.approvePending(context)

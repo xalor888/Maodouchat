@@ -19,12 +19,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentService
+import com.maodouchat.domain.messaging.AgentAutoScrollPolicy
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -46,6 +54,7 @@ internal fun AgentApprovalBottomStack(
     onDismissExpiredNotice: () -> Unit = {},
     onSend: (String) -> Unit,
     onStop: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     imeInsets: WindowInsets = WindowInsets.ime,
     navigationBarInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
@@ -60,7 +69,15 @@ internal fun AgentApprovalBottomStack(
                 AgentExpiredApprovalNotice(onDismiss = onDismissExpiredNotice)
             }
             if (error != null) {
-                AgentErrorBanner(error)
+                val context = LocalContext.current
+                AgentErrorBanner(
+                    message = error,
+                    reason = error,
+                    retryable = MaodouAgentService.errorRetryable.value,
+                    onRetry = { MaodouAgentService.retry(context) },
+                    onDismiss = { MaodouAgentService.dismissError() },
+                    onOpenSettings = onOpenSettings,
+                )
             }
             if (pending != null) {
                 AgentApprovalCard(
@@ -132,8 +149,28 @@ internal fun AgentScrollToLatestEffect(
     hasStreaming: Boolean,
     pendingApproval: Boolean,
 ) {
+    // 只在「本来就在底部」且「用户没有主动上滑」时跟随：长回复往上翻看时不被拽回底部。
+    var userScrollPaused by remember { mutableStateOf(false) }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) {
+                userScrollPaused = !AgentAutoScrollPolicy.shouldFollow(
+                    lastVisibleIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0,
+                    totalItems = listState.layoutInfo.totalItemsCount,
+                    userScrollPaused = false,
+                )
+            }
+        }
+    }
     LaunchedEffect(messageCount, hasStreaming, pendingApproval) {
         val total = messageCount + if (hasStreaming) 1 else 0
-        if (total > 0) listState.animateScrollToItem(total - 1)
+        // 审批卡出现是要用户立刻处理的阻塞态：此时强制把待确认动作滚进视野；
+        // 普通新消息/流式增量才按「原本在底部且未上滑」的判据跟随。
+        val follow = pendingApproval || AgentAutoScrollPolicy.shouldFollow(
+            lastVisibleIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0,
+            totalItems = listState.layoutInfo.totalItemsCount,
+            userScrollPaused = userScrollPaused,
+        )
+        if (total > 0 && follow) listState.animateScrollToItem(total - 1)
     }
 }

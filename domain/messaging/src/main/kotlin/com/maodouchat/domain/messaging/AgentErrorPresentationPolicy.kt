@@ -14,6 +14,8 @@ object AgentErrorPresentationPolicy {
         DISABLED,
         PROVIDER_MISSING,
         AUTH,
+        CONTENT_TOO_LONG,
+        QUOTA,
         RATE_LIMITED,
         TIMEOUT,
         NETWORK,
@@ -31,6 +33,33 @@ object AgentErrorPresentationPolicy {
             hasStatus(text, "401", "403") ||
                 containsAny(text, "unauthorized", "forbidden", "invalid api key", "invalid_api_key", "authentication") ->
                 Kind.AUTH
+            hasStatus(text, "413") ||
+                containsAny(
+                    text,
+                    "context_length_exceeded",
+                    "maximum context length",
+                    "context window",
+                    "prompt is too long",
+                    "input is too long",
+                    "too many tokens",
+                    "request too large",
+                    "payload too large",
+                    "content too large",
+                    "reduce the length"
+                ) ->
+                Kind.CONTENT_TOO_LONG
+            hasStatus(text, "402") ||
+                containsAny(
+                    text,
+                    "insufficient_quota",
+                    "quota exceeded",
+                    "exceeded your current quota",
+                    "payment required",
+                    "billing",
+                    "no credit",
+                    "credit balance"
+                ) ->
+                Kind.QUOTA
             hasStatus(text, "429") || containsAny(text, "rate limit", "rate_limit", "too many requests") ->
                 Kind.RATE_LIMITED
             containsAny(text, "timeout", "timed out", "socket timeout", "read timed") ->
@@ -43,6 +72,15 @@ object AgentErrorPresentationPolicy {
             text.startsWith("模型接口") || text.startsWith("语音接口") -> Kind.UPSTREAM
             else -> Kind.UNKNOWN
         }
+    }
+
+    /**
+     * 这些错误都能在「设置 → AI 与隐私」里修好，横幅应给一个直达入口；
+     * 网络/限流/超时等重试类错误不引导改配置，避免把用户带偏。
+     */
+    fun offersSettingsAction(kind: Kind): Boolean = when (kind) {
+        Kind.DISABLED, Kind.PROVIDER_MISSING, Kind.AUTH -> true
+        else -> false
     }
 
     /** Status must be at the start (or after a known prefix), never inside an echoed JSON body. */

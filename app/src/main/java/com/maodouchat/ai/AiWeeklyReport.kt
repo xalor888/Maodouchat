@@ -38,6 +38,6 @@ object AiWeeklyReport {
         AiWeeklyReportGeneration.generate(context, database, chatId)
 
     /** 读取某会话的历史周报（仅本地缓存）。 */
-    suspend fun history(context: Context, chatId: String, limit: Int = 12): List<WeeklyReport> =
-        AiWeeklyReportCache.history(context, chatId, limit)
+    suspend fun history(context: Context, database: AppDatabase, chatId: String, limit: Int = 12): List<WeeklyReport> =
+        AiWeeklyReportCache.history(context, database, chatId, limit)
 }

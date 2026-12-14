@@ -8,7 +8,11 @@ import com.maodouchat.MaodouchatApp
 import com.maodouchat.ai.AiPrivacyPreferences
 import com.maodouchat.ai.AiWritingStylePreferences
 import com.maodouchat.core.model.BallState
+import com.maodouchat.domain.messaging.AgentApprovalRegistry
+import com.maodouchat.domain.messaging.AgentApprovalToken
 import com.maodouchat.domain.messaging.AgentChatMessage
+import com.maodouchat.domain.messaging.AgentFailureRetryPolicy
+import com.maodouchat.domain.messaging.AgentRetryState
 import com.maodouchat.domain.messaging.AgentOverlayMode
 import com.maodouchat.domain.messaging.AgentServiceMessagePolicy
 import com.maodouchat.domain.messaging.AgentSession
@@ -19,16 +23,14 @@ import com.maodouchat.domain.messaging.AgentToolArgs
 import com.maodouchat.domain.messaging.AgentToolHostPolicy
 import com.maodouchat.domain.messaging.AgentToolPreview
 import com.maodouchat.domain.messaging.AgentToolReceiptPolicy
+import com.maodouchat.domain.messaging.AgentTranscript
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.OpenAiCompatClient
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import com.maodouchat.domain.messaging.ToolReceipt
 import com.maodouchat.network.HttpClients
-import com.maodouchat.security.BackgroundSessionGate
-import com.maodouchat.session.CurrentSession
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -44,16 +46,16 @@ object MaodouAgentService {
     val pendingApproval = mutableStateOf<PendingAgentApproval?>(null)
     val expiredApprovalNotice = mutableStateOf(false)
     val errorMessage = mutableStateOf<String?>(null)
+    /** 最近一次失败是否可重试；界面据此决定要不要显示「重试」按钮。 */
+    val errorRetryable = mutableStateOf(false)
     val overlayMode = mutableStateOf(AgentOverlayMode.DISABLED)
 
     @Volatile
-    private var turnJob: Job? = null
+    internal var turnJob: Job? = null
     @Volatile
-    private var lastUserText: String = ""
-    @Volatile
-    internal var loadedOwnerUserId: String? = null
-        private set
-    private val accountEpoch = AtomicLong(0L)
+    internal var lastUserText: String = ""
+    internal val accountGuard = MaodouAgentAccountGuard { clearScopedStateForAccountChange() }
+    internal val retryState = AgentRetryState()
 
     internal typealias ModelComplete = suspend (
         LocalAiProvider,
@@ -98,31 +100,45 @@ object MaodouAgentService {
     }
     internal var persistScope: () -> CoroutineScope? = defaultPersistScope
 
-    private val writeQueue = AgentSessionWriteQueue(
-        scopeProvider = { persistScope() },
-        writer = { appContext, session -> LocalAiProviderStore.saveSession(appContext, session) },
-        replaceAllWriter = { appContext, allSessions ->
-            LocalAiProviderStore.saveSessions(appContext, allSessions)
-        },
-    )
-
-    private val turnRouting = MaodouAgentTurnRouting(
+    internal val turnRouting = MaodouAgentTurnRouting(
         sessions = sessions,
         messages = messages,
         currentSessionId = { currentSessionId.value },
     )
 
-    private val streamingBuffer = AgentStreamingBuffer(
+    internal val persistence = MaodouAgentPersistence(
+        sessions = sessions,
+        currentSessionId = currentSessionId,
+        turnRouting = turnRouting,
+        persistScope = { persistScope() },
+    )
+
+    internal val streamingBuffer = AgentStreamingBuffer(
         streamingText = streamingText,
         hasStreaming = hasStreaming,
     )
 
+    /**
+     * 流式文本、待审批、运行态都按会话分桶。
+     *
+     * 之前它们是全局单值：在 A 里发问后切到 B，A 的 turnJob 继续往 B 的列表写 token
+     * 和最终回复，既串台又把 A 的内容并进 B。现在每个事件都带着自己的 turnSessionId。
+     */
+    internal val streamingBySession = mutableMapOf<String, String>()
+    internal val pendingBySession = mutableMapOf<String, PendingAgentApproval>()
+    internal val errorBySession = mutableMapOf<String, String>()
+    internal val runningSessions = mutableSetOf<String>()
+
+    /** 测试用：清空按会话分桶的临时态，避免用例之间互相污染。 */
+    internal fun resetSessionScopedState() {
+        streamingBySession.clear()
+        pendingBySession.clear()
+        errorBySession.clear()
+        runningSessions.clear()
+    }
+
     fun init(context: Context) {
-        val ownerUserId = CurrentSession.ownerUserId()
-        if (loadedOwnerUserId != null && loadedOwnerUserId != ownerUserId) {
-            resetForAccountChange()
-        }
-        loadedOwnerUserId = ownerUserId
+        accountGuard.begin()
         overlayMode.value = LocalAiProviderStore.overlayMode(context)
         if (sessions.isEmpty()) {
             sessions.clear()
@@ -133,26 +149,8 @@ object MaodouAgentService {
         restorePendingApproval(context)
     }
 
-    /**
-     * 登出/换号唯一入口：取消在途轮次并把进程级 AI 状态全部归零。
-     * 幂等；由 `SecureSessionManager.purgeLocalSessionLocked` 调用。
-     */
-    fun resetForAccountChange() {
-        accountEpoch.incrementAndGet()
-        turnJob?.cancel()
-        turnJob = null
-        loadedOwnerUserId = null
-        lastUserText = ""
-        sessions.clear()
-        messages.clear()
-        currentSessionId.value = null
-        pendingApproval.value = null
-        expiredApprovalNotice.value = false
-        streamingBuffer.clear()
-        ballState.value = BallState.IDLE
-        errorMessage.value = null
-        writeQueue.reset()
-    }
+    /** 登出/换号唯一入口：取消在途轮次并把进程级 AI 状态全部归零；幂等。 */
+    fun resetForAccountChange() = accountGuard.reset()
 
     fun newSession(context: Context) {
         val session = AgentSession(
@@ -162,36 +160,47 @@ object MaodouAgentService {
             messages = emptyList()
         )
         sessions.add(session)
+        retryState.onNewSession(session.id)
         switchSession(context, session.id)
-        persistNewSession(context)
+        persistence.persistNewSession(context)
     }
 
     fun switchSession(context: Context, id: String) {
+        retryState.onSessionSwitched(id)
         currentSessionId.value = id
         messages.clear()
         messages.addAll(sessions.firstOrNull { it.id == id }?.messages.orEmpty())
-        pendingApproval.value = null
+        // 切回运行中的会话：把它自己的流式缓冲、待审批、错误原样还原，
+        // 不把别的会话的临时态带进来。
+        val buffered = streamingBySession[id].orEmpty()
+        if (buffered.isEmpty()) streamingBuffer.clear() else streamingBuffer.seed(buffered)
+        pendingApproval.value = pendingBySession[id]
+        errorMessage.value = errorBySession[id]
         expiredApprovalNotice.value = false
-        streamingBuffer.clear()
-        ballState.value = BallState.IDLE
-        restorePendingApproval(context)
+        if (pendingApproval.value == null) restorePendingApproval(context)
+        ballState.value = when {
+            id in runningSessions -> BallState.RUNNING
+            pendingApproval.value != null -> BallState.PENDING_APPROVAL
+            else -> BallState.IDLE
+        }
     }
 
     fun send(context: Context, text: String) {
         val trimmed = text.trim()
         if (trimmed.isBlank()) return
         if (!AiPrivacyPreferences.userEnabled(context) || !AiPrivacyPreferences.consentAccepted(context)) {
-            errorMessage.value = AgentServiceMessagePolicy.AI_NOT_ENABLED
+            failWith(AgentServiceMessagePolicy.AI_NOT_ENABLED)
             return
         }
         val provider = LocalAiProviderStore.activeProvider(context)
         if (provider == null || provider.apiKey.isBlank()) {
-            errorMessage.value = LocalAiGateway.missingProviderMessage()
+            failWith(LocalAiGateway.missingProviderMessage())
             return
         }
         lastUserText = trimmed
+        retryState.beginTurn(currentSessionId.value.orEmpty(), trimmed)
         messages.add(AgentChatMessage(role = "user", content = trimmed))
-        persistAsync(context)
+        persistence.persistAsync(context)
         runEngine(context, provider, approvedCall = null)
     }
 
@@ -203,19 +212,27 @@ object MaodouAgentService {
             return
         }
         pendingApproval.value = null
+        currentSessionId.value?.let { pendingBySession.remove(it) }
         val provider = LocalAiProviderStore.activeProvider(context)
         if (provider == null || provider.apiKey.isBlank()) {
             ballState.value = BallState.IDLE
-            errorMessage.value = LocalAiGateway.missingProviderMessage()
+            failWith(LocalAiGateway.missingProviderMessage())
             return
         }
         MaodouAgentApprovalPersistence.recordApproved(context, pending)
-        runEngine(context, provider, approvedCall = pending.call)
+        retryState.recordApprovedCall(pending.call)
+        runEngine(context, provider, approvedCall = pending.call, approvalToken = pending.token)
     }
 
     fun rejectPending(context: Context) {
         val pending = pendingApproval.value ?: return
         pendingApproval.value = null
+        AgentApprovalRegistry.revoke(pending.token)
+        currentSessionId.value?.let {
+            pendingBySession.remove(it)
+            runningSessions.remove(it)
+            streamingBySession.remove(it)
+        }
         settleRejected(context, pending)
         ballState.value = BallState.IDLE
     }
@@ -232,20 +249,51 @@ object MaodouAgentService {
         if (messages.any { it.role == "tool" && it.toolCallId == pending.call.id }) return
         MaodouAgentApprovalPersistence.recordRejected(context, pending)
         recordRejected(context, pending.call)
-        messages.add(
-            AgentChatMessage(
-                role = "tool",
-                content = AgentServiceMessagePolicy.rejectTool(pending.call.name),
-                toolCallId = pending.call.id,
-                toolName = pending.call.name
-            )
+        AgentTranscript.toolRejected(
+            messages,
+            pending.call,
+            AgentServiceMessagePolicy.rejectTool(pending.call.name)
         )
-        persistAsync(context)
+        persistence.persistAsync(context)
+    }
+
+    /**
+     * 重试上一轮失败：复用同一条用户消息与同一个待执行工具调用，
+     * 不追加新用户消息、不重新生成 callId——副作用工具因此不会被执行第二遍。
+     */
+    fun retry(context: Context) {
+        val provider = LocalAiProviderStore.activeProvider(context)
+        if (provider == null || provider.apiKey.isBlank()) {
+            failWith(LocalAiGateway.missingProviderMessage())
+            return
+        }
+        // 目标绑定会话：切过会话就没有可重试的一轮，避免把上一轮塞进当前会话。
+        val target = retryState.current(currentSessionId.value) ?: return
+        errorMessage.value = null
+        errorRetryable.value = false
+        retryState.beginTurn(target.sessionId, target.userText)
+        target.approvedCall?.let(retryState::recordApprovedCall)
+        runEngine(context, provider, approvedCall = target.approvedCall)
+    }
+
+    fun dismissError() {
+        errorMessage.value = null
+        errorRetryable.value = false
+    }
+
+    internal fun failWith(message: String) {
+        errorMessage.value = message
+        errorRetryable.value = AgentFailureRetryPolicy.classify(message).retryable
     }
 
     fun cancelTurn() {
         turnJob?.cancel()
         turnJob = null
+        AgentApprovalRegistry.revoke(pendingApproval.value?.token)
+        val id = currentSessionId.value.orEmpty()
+        runningSessions.remove(id)
+        pendingBySession.remove(id)
+        streamingBySession.remove(id)
         ballState.value = BallState.IDLE
         pendingApproval.value = null
         streamingBuffer.clear()
@@ -285,25 +333,36 @@ object MaodouAgentService {
         streamingBuffer.clear()
     }
 
-    private fun runEngine(context: Context, provider: LocalAiProvider, approvedCall: AgentToolCall?) {
+    private fun runEngine(
+        context: Context,
+        provider: LocalAiProvider,
+        approvedCall: AgentToolCall?,
+        approvalToken: AgentApprovalToken? = null
+    ) {
         turnJob?.cancel()
         ballState.value = BallState.RUNNING
         errorMessage.value = null
         // 上一轮若在中途结束，半截流式文本不能带进这一轮；每个 turn 都从空白开始。
         streamingBuffer.clear()
+        errorRetryable.value = false
         val app = context.applicationContext as? MaodouchatApp ?: MaodouchatApp.instance
         val style = AgentTextCompletion.styleHintFrom(AiWritingStylePreferences.snapshot(context))
         val history = messages.toList().filter { it.role != "system" }
         val scope = turnScope() ?: app.applicationScope
         val turnSessionId = currentSessionId.value
+        if (turnSessionId != null) {
+            runningSessions.add(turnSessionId)
+            errorBySession.remove(turnSessionId)
+            streamingBySession.remove(turnSessionId)
+        }
         val turnKey = AgentToolReceiptRoomStore.turnKeyFor(turnSessionId.orEmpty(), history)
         val receiptStore = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
-        val expectedOwnerUserId = CurrentSession.ownerUserId()
-        val epoch = accountEpoch.get()
+        val sink = MaodouAgentEventSink(this, context, turnSessionId)
+        val gate = accountGuard.capture()
         turnJob = MaodouAgentTurnRunner(
-            appContext = appOrNull(context),
             provider = provider,
             approvedCall = approvedCall,
+            approvalToken = approvalToken,
             lastUserText = lastUserText,
             history = history,
             styleHint = style,
@@ -313,91 +372,25 @@ object MaodouAgentService {
             complete = modelComplete,
             executeTool = executeTool,
             receipts = receiptStore,
-            appendMessage = turnRouting::append,
-            isCurrentSession = { currentSessionId.value == it },
-            persistQueued = { if (canContinueTurn(expectedOwnerUserId, epoch)) persistAsyncFor(context, it) },
-            persistNow = { if (canContinueTurn(expectedOwnerUserId, epoch)) persistSuspendFor(context, it) },
-            awaitWrites = { writeQueue.awaitIdle() },
-            streaming = streamingBuffer,
-            onPendingApproval = { pendingApproval.value = it },
-            onBallState = { ballState.value = it },
-            onError = { errorMessage.value = it },
-            canContinue = { canContinueTurn(expectedOwnerUserId, epoch) },
+            sink = sink,
+            awaitWrites = { persistence.awaitIdle() },
+            canContinue = gate::mayContinue,
         ).start()
     }
 
-    private fun canContinueTurn(expectedOwnerUserId: String, epoch: Long): Boolean =
-        epoch == accountEpoch.get() && BackgroundSessionGate.mayContinue(expectedOwnerUserId)
+    private fun recordRejected(context: Context, call: AgentToolCall) =
+        recordRejectedReceipt(context, currentSessionId.value.orEmpty(), messages.toList(), call)
 
-    /**
-     * 同步拍快照（必须在主线程调用），返回带 `messages` 深拷贝的会话值对象；
-     * 之后的磁盘写只认这份快照，不会在写时才读一次可变状态。
-     */
-    private fun snapshotCurrentSession(): AgentSession? {
-        val id = currentSessionId.value ?: return null
-        return turnRouting.snapshot(id)
-    }
-
-    private fun recordRejected(context: Context, call: AgentToolCall) {
-        if (!AgentToolReceiptPolicy.requiresReceipt(call.name)) return
-        val sessionId = currentSessionId.value.orEmpty()
-        val turnKey = AgentToolReceiptRoomStore.turnKeyFor(sessionId, messages.toList())
-        val store = AgentToolReceiptRoomStore(context, LocalAiRoomAccess.ownerUserId(context))
-        store.recordBlocking(
-            ToolReceipt(
-                callId = call.id,
-                toolName = call.name,
-                argumentsJson = call.argumentsJson,
-                result = "",
-                state = ToolReceipt.State.REJECTED,
-                turnKey = turnKey,
-                executedAt = System.currentTimeMillis(),
-            )
-        )
-    }
-
-    /** 按会话 id 拍快照：事件属于发起它的 turn，切走后也不能读当前会话的 messages。 */
-    private fun snapshotSession(id: String): AgentSession? = turnRouting.snapshot(id)
-
-    /** 非阻塞落盘：调用线程只做内存快照与入队，磁盘写由单消费者在 IO 上串行执行。 */
-    internal fun persistAsync(context: Context) {
-        val snapshot = snapshotCurrentSession() ?: return
-        enqueueWrite(context, snapshot)
-    }
-
-    private fun persistAsyncFor(context: Context, turnSessionId: String?) {
-        val snapshot = turnSessionId?.let(::snapshotSession) ?: snapshotCurrentSession() ?: return
-        enqueueWrite(context, snapshot)
-    }
+    /** 非阻塞落盘：调用线程只做内存快照与入队。 */
+    internal fun persistAsync(context: Context) = persistence.persistAsync(context)
 
     /** 等待落盘完成的版本：回复结束用，保证本轮结果落库后才算收尾。 */
-    internal suspend fun persistSuspend(context: Context) {
-        val snapshot = snapshotCurrentSession() ?: return
-        enqueueWrite(context, snapshot).await()
-    }
+    internal suspend fun persistSuspend(context: Context) = persistence.persistSuspend(context)
 
-    private suspend fun persistSuspendFor(context: Context, turnSessionId: String?) {
-        val snapshot = turnSessionId?.let(::snapshotSession) ?: snapshotCurrentSession() ?: return
-        enqueueWrite(context, snapshot).await()
-    }
-
-    /**
-     * 新会话落盘：先按 `retainRecent` 全量重排一次，把最旧的一条裁掉、
-     * 序号归一——否则增量插入的第一条会被上限裁剪掉、留下一个序号空洞。
-     */
-    internal fun persistNewSession(context: Context) {
-        val snapshot = snapshotCurrentSession() ?: return
-        enqueueWrite(context, snapshot, allSessions = sessions.toList())
-    }
-
-    private fun enqueueWrite(
-        context: Context,
-        session: AgentSession,
-        allSessions: List<AgentSession>? = null,
-    ): CompletableDeferred<Unit> = writeQueue.enqueue(context, session, allSessions)
+    internal fun persistNewSession(context: Context) = persistence.persistNewSession(context)
 
     /** 测试用：等待当前已入队的落盘全部完成。 */
-    internal suspend fun awaitPendingPersists() = writeQueue.awaitIdle()
+    internal suspend fun awaitPendingPersists() = persistence.awaitIdle()
 
     /** 测试用：等待当前轮次协程结束（正常结束、失败或等待审批）。 */
     internal suspend fun awaitTurnForTest() {
@@ -405,15 +398,13 @@ object MaodouAgentService {
     }
 
     /** 测试诊断：等待落盘队列排空时挂起了几次；忙等会随毫秒数增长。 */
-    internal fun awaitIdleWaitCallsForTest(): Int = writeQueue.idleWaitCallsForTest()
+    internal fun awaitIdleWaitCallsForTest(): Int = persistence.idleWaitCallsForTest()
 
     /** 测试用：拍快照并入队，返回本次写入的完成信号（用于在途写入场景）。 */
-    internal fun persistForTest(context: Context): CompletableDeferred<Unit> {
-        val snapshot = snapshotCurrentSession()
-            ?: return CompletableDeferred<Unit>().also { it.complete(Unit) }
-        return enqueueWrite(context, snapshot)
-    }
+    internal fun persistForTest(context: Context): CompletableDeferred<Unit> = persistence.persistForTest(context)
 
     /** 测试用：清空落盘队列并复位消费者，避免用例之间互相污染。 */
-    internal fun resetPersistenceForTest() = writeQueue.reset()
+    internal fun resetPersistenceForTest() = persistence.reset()
+
+    fun argumentsFor(toolCallId: String?): String = agentArgumentsFor(messages, toolCallId)
 }

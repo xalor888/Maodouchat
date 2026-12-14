@@ -35,8 +35,9 @@ object AiChatClassificationStats {
     }
 
     /** 读取上次分类统计（仅本地）。 */
-    suspend fun cached(context: Context, chatId: String): List<CategoryCount> =
+    suspend fun cached(context: Context, database: AppDatabase, chatId: String): List<CategoryCount> =
         withContext(Dispatchers.IO) {
+            if (AgentReadableScopes.forDatabase(database).blocksChat(chatId)) return@withContext emptyList()
             AiProfileRepository.getInstance(context).getChatClasses(chatId)
         }
 

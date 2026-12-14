@@ -17,14 +17,12 @@ import com.maodouchat.ai.agent.MaodouUnreadDigest
 import com.maodouchat.core.model.BallState
 
 @Composable
-fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}) {
+fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}, onOpenSettings: () -> Unit = onBack) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { MaodouAgentService.init(context) }
+    AgentScreenBootstrap(context)
     val messages = MaodouAgentService.messages; val expiredNotice = rememberExpiredApprovalNotice()
-    val pending = MaodouAgentService.pendingApproval.value
-    val inbox = MaodouAiInbox.state.value
-    val digest = MaodouUnreadDigest.state.value
-    val extract = MaodouInboxExtract.state.value
+    val pending = MaodouAgentService.pendingApproval.value; val inbox = MaodouAiInbox.state.value
+    val digest = MaodouUnreadDigest.state.value; val extract = MaodouInboxExtract.state.value
     val handled = MaodouInboxExtract.handled.value
     val error = agentErrorMessage()
     val running = MaodouAgentService.ballState.value == BallState.RUNNING
@@ -57,6 +55,7 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
             onPrompt = { query -> MaodouAgentService.send(context, query) },
             onOpenChat = onOpenChat.closingInboxFirst(),
             onOpenAiTasks = onOpenAiTasks.closingInboxFirst(),
+            onOpenSettings = onOpenSettings,
         )
 
         if (!inbox.open) {
@@ -68,8 +67,9 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
                 onApprove = { MaodouAgentService.approvePending(context) },
                 onReject = { MaodouAgentService.rejectPending(context) },
                 onDismissExpiredNotice = expiredNotice::dismiss,
-                onSend = { MaodouAgentService.send(context, it) },
+                onSend = { AgentMessageActions.submit(context, it) },
                 onStop = { MaodouAgentService.cancelTurn() },
+                onOpenSettings = onOpenSettings,
             )
         }
     }

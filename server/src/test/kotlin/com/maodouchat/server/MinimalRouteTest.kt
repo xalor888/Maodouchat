@@ -1211,7 +1211,7 @@ class GroupProfilePermissionRouteTest {
 
 class AiRouteTest {
     @Test
-    fun `cloud chat AI endpoints including settings and summary-sync are gone`() = testApplication {
+    fun `cloud chat AI endpoints including summary-sync are gone`() = testApplication {
         application { moduleUnderTest(seedDemoUsers = true) }
 
         val login = client.post("/api/auth/login") {
@@ -1221,7 +1221,6 @@ class AiRouteTest {
         val token = extractToken(login.bodyAsText())
 
         for (path in listOf(
-            "/api/ai/settings",
             "/api/ai/summary-sync",
             "/api/ai/summary-sync/ack",
             "/api/ai/rewrite",
@@ -1245,10 +1244,17 @@ class AiRouteTest {
             }
             assertEquals(HttpStatusCode.NotFound, response.status, "$path ${response.bodyAsText()}")
         }
+        // 设置同步是唯一保留的 `/api/ai/` 端点：只同步非敏感偏好，不读会话正文。
         val settingsGet = client.get("/api/ai/settings") {
             header(HttpHeaders.Authorization, "Bearer $token")
         }
-        assertEquals(HttpStatusCode.NotFound, settingsGet.status, settingsGet.bodyAsText())
+        assertEquals(HttpStatusCode.OK, settingsGet.status, settingsGet.bodyAsText())
+        val settingsPost = client.post("/api/ai/settings") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"hello"}""")
+        }
+        assertEquals(HttpStatusCode.MethodNotAllowed, settingsPost.status, settingsPost.bodyAsText())
     }
 }
 

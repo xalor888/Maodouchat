@@ -80,9 +80,9 @@ class MaodouAgentBubblesTest {
 
     @Test
     fun toolStatusCardLocalizesKnownToolAndTruncatesLongContent() {
-        val content = "x".repeat(120)
+        val content = "x".repeat(400)
         compose.setContent {
-            AgentToolStatusCard(
+            AgentToolCallRow(
                 AgentChatMessage(
                     role = "tool",
                     content = content,
@@ -92,30 +92,28 @@ class MaodouAgentBubblesTest {
         }
 
         val label = str(AgentToolLabelRes.of("send_text_message"))
-        compose.onNodeWithText(str(R.string.ai_tool_running, label, content.take(80)))
-            .assertIsDisplayed()
+        compose.onNodeWithText(label).assertIsDisplayed()
+        compose.onNodeWithText("x".repeat(159) + "…").assertIsDisplayed()
     }
 
     @Test
     fun unknownToolFallsBackToItsRawName() {
         compose.setContent {
-            AgentToolStatusCard(
+            AgentToolCallRow(
                 AgentChatMessage(role = "tool", content = "done", toolName = "mystery_tool")
             )
         }
 
-        compose.onNodeWithText(str(R.string.ai_tool_running, "mystery_tool", "done"))
-            .assertIsDisplayed()
+        compose.onNodeWithText("mystery_tool").assertIsDisplayed()
     }
 
     @Test
     fun missingToolNameFallsBackToInternalLabel() {
         compose.setContent {
-            AgentToolStatusCard(AgentChatMessage(role = "tool", content = "done", toolName = null))
+            AgentToolCallRow(AgentChatMessage(role = "tool", content = "done", toolName = null))
         }
 
-        compose.onNodeWithText(str(R.string.ai_tool_running, str(R.string.ai_tool_internal), "done"))
-            .assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.ai_tool_internal)).assertIsDisplayed()
     }
 
     @Test

@@ -47,7 +47,8 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController) {
                 navController.navigate(Routes.aiTasks(chatId)) {
                     launchSingleTop = true
                 }
-            }
+            },
+            onOpenSettings = { navController.navigate(Routes.SETTINGS_AI_PRIVACY) },
         )
     }
     composable(Routes.SETTINGS_MODERATION) {

@@ -87,6 +87,18 @@ internal class AgentStreamingBuffer(
         }
     }
 
+    /** 切回某个会话时用它的历史缓冲恢复显示：一次性发布，不经过节流窗口。 */
+    fun seed(text: String) {
+        synchronized(lock) {
+            cancelPendingLocked()
+            buffer.setLength(0)
+            buffer.append(text)
+            dirty = false
+            lastPublishMs = nowMs()
+            publishLocked(lastPublishMs)
+        }
+    }
+
     fun currentText(): String = synchronized(lock) { buffer.toString() }
 
     private fun publishLocked(timestampMs: Long) {
