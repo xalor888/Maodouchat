@@ -22,9 +22,9 @@ import kotlinx.serialization.json.put
 /**
  * 只读工具的服务端实现。
  *
- * 只有服务端真的持有数据的工具才在这里落地；草稿、本地待办、通知中心、星标、
- * 消息正文（E2E 密文，服务端解不开）都在客户端本地，这里返回明确的
- * `Error: tool ... is local-only`，绝不编造结果。
+ * 这里只落地服务端真的持有数据的工具；草稿、本地待办、通知中心、星标、消息正文
+ * （E2E 密文，服务端解不开）都在客户端本地，不在对外 MCP 清单里，也不会被这个执行器
+ * 返回伪造结果。
  */
 class AiMcpReadExecutor(
     private val userRepo: UserRepository,
@@ -38,14 +38,14 @@ class AiMcpReadExecutor(
             "get_me" -> getMe(userId)
             "list_chats" -> listChats(userId, arguments)
             "get_chat" -> getChat(userId, arguments)
-            "get_contacts", "list_friends" -> listFriends(userId, arguments)
+            "list_friends" -> listFriends(userId, arguments)
             "search_users" -> searchUsers(arguments, userId)
             "list_friend_requests" -> listFriendRequests(userId, arguments)
             "list_blocked_users" -> listBlockedUsers(userId)
             "list_posts" -> listPosts(userId, arguments)
             "get_post" -> getPost(userId, arguments)
             "list_post_comments" -> listPostComments(userId, arguments)
-            else -> "Error: tool $name is local-only and cannot be served over /v1/mcp"
+            else -> AiMcpHostPolicy.unknownTool(name)
         }
 
     private suspend fun getMe(userId: String): String {
@@ -53,6 +53,7 @@ class AiMcpReadExecutor(
         return buildJsonObject {
             put("id", user.id)
             put("name", user.name)
+            put("username", user.username.orEmpty())
             put("status", user.status)
         }.toString()
     }
@@ -61,15 +62,24 @@ class AiMcpReadExecutor(
         val query = arguments.string("query")?.trim().orEmpty().lowercase()
         val rows = conversationRepo.listForUser(userId)
             .asSequence()
-            .filter { query.isEmpty() || it.lastMessage.lowercase().contains(query) }
+            .filter { chat ->
+                query.isEmpty() ||
+                    chat.id.lowercase().contains(query) ||
+                    chat.groupName.orEmpty().lowercase().contains(query)
+            }
             .take(MAX_CHAT_ROWS)
             .map { chat ->
                 buildJsonObject {
                     put("id", chat.id)
                     put("isGroup", chat.isGroup)
+                    put("chatType", chat.chatType)
                     put("groupName", chat.groupName.orEmpty())
-                    put("lastMessage", chat.lastMessage.take(MAX_PREVIEW_CHARS))
+                    put("memberRevision", chat.memberRevision)
+                    put("lastMessageTime", chat.lastMessageTime)
                     put("unreadCount", chat.unreadCount)
+                    put("pinned", chat.pinnedAt > 0)
+                    put("muted", chat.notificationsMuted)
+                    put("archived", chat.archived)
                 }
             }
             .toList()
@@ -82,8 +92,10 @@ class AiMcpReadExecutor(
         return buildJsonObject {
             put("id", chat.id)
             put("isGroup", chat.isGroup)
+            put("chatType", chat.chatType)
             put("groupName", chat.groupName.orEmpty())
             put("memberRevision", chat.memberRevision)
+            put("disappearingMessageSeconds", chat.disappearingMessageSeconds)
             put("participants", JsonArray(chat.participants.map { JsonPrimitive(it.id) }))
         }.toString()
     }
@@ -92,12 +104,17 @@ class AiMcpReadExecutor(
         val query = arguments.string("query")?.trim().orEmpty().lowercase()
         val rows = friendRepo.listFriends(userId)
             .asSequence()
-            .filter { query.isEmpty() || it.name.lowercase().contains(query) }
+            .filter { user ->
+                query.isEmpty() ||
+                    user.id.lowercase().contains(query) ||
+                    user.name.lowercase().contains(query)
+            }
             .take(MAX_CONTACT_ROWS)
             .map { user ->
                 buildJsonObject {
                     put("id", user.id)
                     put("name", user.name)
+                    put("status", user.status)
                 }
             }
             .toList()
@@ -106,12 +123,13 @@ class AiMcpReadExecutor(
 
     private suspend fun searchUsers(arguments: JsonObject, userId: String): String {
         val query = arguments.string("query") ?: return AiMcpHostPolicy.missingArgument("query")
-        val limit = arguments.int("limit") ?: DEFAULT_SEARCH_LIMIT
+        val limit = (arguments.int("limit") ?: DEFAULT_SEARCH_LIMIT).coerceIn(1, MAX_SEARCH_LIMIT)
         val rows = userRepo.searchUsers(query, excludeUserId = userId, limit = limit, viewerId = userId)
             .map { user ->
                 buildJsonObject {
                     put("id", user.id)
                     put("name", user.name)
+                    put("status", user.status)
                 }
             }
         return JsonArray(rows).toString()
@@ -123,7 +141,7 @@ class AiMcpReadExecutor(
             "outgoing" -> friendRepo.listOutgoing(userId)
             else -> friendRepo.listIncoming(userId)
         }
-        val rows = requests.map { request ->
+        val rows = requests.take(MAX_CONTACT_ROWS).map { request ->
             buildJsonObject {
                 put("id", request.id)
                 put("fromUserId", request.fromUser.id)
@@ -136,31 +154,19 @@ class AiMcpReadExecutor(
 
     private suspend fun listBlockedUsers(userId: String): String =
         buildJsonArray {
-            userRepo.getBlockedUsers(userId).forEach { add(JsonPrimitive(it)) }
+            userRepo.getBlockedUsers(userId).take(MAX_CONTACT_ROWS).forEach { add(JsonPrimitive(it)) }
         }.toString()
 
     private suspend fun listPosts(userId: String, arguments: JsonObject): String {
         val limit = (arguments.int("limit") ?: DEFAULT_FEED_LIMIT).coerceIn(1, MAX_FEED_LIMIT)
-        val rows = postRepo.getFeed(userId, limit = limit).map { post ->
-            buildJsonObject {
-                put("id", post.id)
-                put("content", post.content.take(MAX_PREVIEW_CHARS))
-                put("likeCount", post.likeCount)
-                put("commentCount", post.commentCount)
-            }
-        }
+        val rows = postRepo.getFeed(userId, limit = limit).map { post -> post.toJson() }
         return JsonArray(rows).toString()
     }
 
     private suspend fun getPost(userId: String, arguments: JsonObject): String {
         val postId = arguments.string("postId") ?: return AiMcpHostPolicy.missingArgument("postId")
         val post = postRepo.getPostById(postId, userId) ?: return AiMcpHostPolicy.noResult()
-        return buildJsonObject {
-            put("id", post.id)
-            put("content", post.content.take(MAX_PREVIEW_CHARS))
-            put("likeCount", post.likeCount)
-            put("commentCount", post.commentCount)
-        }.toString()
+        return post.toJson().toString()
     }
 
     private suspend fun listPostComments(userId: String, arguments: JsonObject): String {
@@ -171,26 +177,56 @@ class AiMcpReadExecutor(
         val rows = comments.map { comment ->
             buildJsonObject {
                 put("id", comment.id)
+                put("postId", comment.postId)
                 put("authorId", comment.author.id)
+                put("authorName", comment.author.name)
                 put("content", comment.content.take(MAX_PREVIEW_CHARS))
+                put("createdAt", comment.createdAt)
+                put("parentId", comment.parentId.orEmpty())
             }
         }
         return JsonArray(rows).toString()
+    }
+
+    private fun com.maodouchat.server.model.PostResponse.toJson(): JsonObject = buildJsonObject {
+        put("id", id)
+        put("authorId", author.id)
+        put("authorName", author.name)
+        put("content", content.take(MAX_PREVIEW_CHARS))
+        put("visibility", visibility)
+        put("createdAt", createdAt)
+        put("likeCount", likeCount)
+        put("commentCount", commentCount)
+        put("isMine", isMine)
     }
 
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
 
     private fun JsonObject.int(key: String): Int? =
-        (this[key] as? JsonPrimitive)?.content?.toIntOrNull()
+        (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull()
 
     companion object {
+        val SUPPORTED_TOOL_NAMES: Set<String> = setOf(
+            "get_me",
+            "list_chats",
+            "get_chat",
+            "list_friends",
+            "search_users",
+            "list_friend_requests",
+            "list_blocked_users",
+            "list_posts",
+            "get_post",
+            "list_post_comments",
+        )
+
         const val MAX_CHAT_ROWS: Int = 40
         const val MAX_CONTACT_ROWS: Int = 100
         const val MAX_FEED_LIMIT: Int = 40
+        const val MAX_SEARCH_LIMIT: Int = 50
         const val DEFAULT_SEARCH_LIMIT: Int = 20
         const val DEFAULT_FEED_LIMIT: Int = 20
-        const val DEFAULT_COMMENT_LIMIT: Int = 50
+        const val DEFAULT_COMMENT_LIMIT: Int = 30
         const val MAX_PREVIEW_CHARS: Int = 200
     }
 }
