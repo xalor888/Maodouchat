@@ -7,16 +7,26 @@ import android.util.Log
 import com.maodouchat.domain.calls.WebRtcNativeDownloadPolicy
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.TokenManager
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 import java.io.File
 import java.security.MessageDigest
+import kotlin.coroutines.resume
 
 /**
  * WebRTC 原生库加载器（自服下载）。
@@ -82,7 +92,12 @@ object WebRtcNativeLibraryLoader {
                         throw IllegalStateException("native_library_load_failed")
                     }
                     loaded(abi = abi, bytes = target.length(), sha256 = sha256(target))
+                } catch (error: CancellationException) {
+                    _progress.value = 0
+                    throw error
                 } catch (error: Exception) {
+                    // cancel() 会让阻塞的 socket 读抛 IOException；协程已取消时优先重抛取消。
+                    currentCoroutineContext().ensureActive()
                     Log.w(TAG, "WebRTC native library ensure failed", error)
                     _progress.value = 0
                     Result.failure(error)
@@ -126,7 +141,7 @@ object WebRtcNativeLibraryLoader {
     private fun libraryFile(context: Context): File =
         File(File(context.filesDir, "webrtc").apply { mkdirs() }, LIBRARY_FILE)
 
-    private fun download(target: File) {
+    private suspend fun download(target: File) {
         val abi = WebRtcNativeDownloadPolicy.requestAbi(Build.SUPPORTED_ABIS)
         val downloadUrl = "${ApiConfig.BASE_URL}$SERVER_ROUTE/$abi"
         val runtimeHost = WebRtcNativeDownloadPolicy.trustedRuntimeHost(ApiConfig.BASE_URL)
@@ -145,54 +160,88 @@ object WebRtcNativeLibraryLoader {
             }
             .get()
             .build()
-        httpClient.newCall(request).execute().use { response ->
-            val finalUrl = response.request.url.toString()
-            if (!WebRtcNativeDownloadPolicy.isOriginTrusted(finalUrl, runtimeHost = runtimeHost)) {
-                throw SecurityException("untrusted_webrtc_download_redirect")
-            }
-            if (!response.isSuccessful) {
-                throw IllegalStateException("download_failed_http_${response.code}")
-            }
-            val body = response.body ?: throw IllegalStateException("empty_download_response")
-            val expectedSha256 = WebRtcNativeDownloadPolicy.parseChecksum(
-                etag = response.header("ETag"),
-                contentSha256 = response.header("X-Content-SHA256")
-            ) ?: throw IllegalStateException("missing_etag_checksum")
-            val contentLength = body.contentLength().takeIf { it > 0L }
-            val tmp = File(target.parentFile, target.name + ".part")
+        suspendCancellableCoroutine { continuation ->
+            val call = httpClient.newCall(request)
+            // 取消协程必须同时 cancel 底层 Call：body 读取是阻塞的，
+            // 仅靠 ensureActive() 在服务器静默时会等读超时。
+            continuation.invokeOnCancellation { call.cancel() }
             try {
-                body.byteStream().use { input ->
-                    tmp.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        var total = 0L
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            total += read
-                            if (total > MAX_LIBRARY_BYTES) throw IllegalStateException("library_too_large")
-                            output.write(buffer, 0, read)
-                            val pct = if (contentLength != null) {
-                                ((total * 99L) / contentLength).toInt().coerceIn(1, 99)
-                            } else {
-                                50
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (continuation.isActive) continuation.resumeWith(Result.failure(e))
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        try {
+                            response.use { resp ->
+                                processDownloadResponse(resp, target, runtimeHost, continuation)
                             }
-                            _progress.value = pct
+                            if (continuation.isActive) continuation.resume(Unit)
+                        } catch (error: Exception) {
+                            if (continuation.isActive) continuation.resumeWith(Result.failure(error))
                         }
                     }
-                }
-                val actualSha256 = sha256(tmp)
-                if (!WebRtcNativeDownloadPolicy.verifyIntegrity(actualSha256, expectedSha256)) {
-                    throw IllegalStateException("sha256_mismatch")
-                }
-                if (target.exists()) target.delete()
-                if (!tmp.renameTo(target)) {
-                    if (!target.isFile) throw IllegalStateException("file_write_failed")
-                    tmp.delete()
-                }
-                Log.i(TAG, "WebRTC native lib saved ${target.length()} bytes sha256=$actualSha256")
-            } finally {
-                if (tmp.exists() && !target.isFile) tmp.delete()
+                })
+            } catch (error: Exception) {
+                if (continuation.isActive) continuation.resumeWith(Result.failure(error))
             }
+        }
+    }
+
+    private fun processDownloadResponse(
+        response: Response,
+        target: File,
+        runtimeHost: String?,
+        continuation: CancellableContinuation<Unit>,
+    ) {
+        if (!continuation.isActive) return
+        val finalUrl = response.request.url.toString()
+        if (!WebRtcNativeDownloadPolicy.isOriginTrusted(finalUrl, runtimeHost = runtimeHost)) {
+            throw SecurityException("untrusted_webrtc_download_redirect")
+        }
+        if (!response.isSuccessful) {
+            throw IllegalStateException("download_failed_http_${response.code}")
+        }
+        val body = response.body ?: throw IllegalStateException("empty_download_response")
+        val expectedSha256 = WebRtcNativeDownloadPolicy.parseChecksum(
+            etag = response.header("ETag"),
+            contentSha256 = response.header("X-Content-SHA256")
+        ) ?: throw IllegalStateException("missing_etag_checksum")
+        val contentLength = body.contentLength().takeIf { it > 0L }
+        val tmp = File(target.parentFile, target.name + ".part")
+        try {
+            body.byteStream().use { input ->
+                tmp.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        if (!continuation.isActive) return
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        if (total > MAX_LIBRARY_BYTES) throw IllegalStateException("library_too_large")
+                        output.write(buffer, 0, read)
+                        val pct = if (contentLength != null) {
+                            ((total * 99L) / contentLength).toInt().coerceIn(1, 99)
+                        } else {
+                            50
+                        }
+                        _progress.value = pct
+                    }
+                }
+            }
+            val actualSha256 = sha256(tmp)
+            if (!WebRtcNativeDownloadPolicy.verifyIntegrity(actualSha256, expectedSha256)) {
+                throw IllegalStateException("sha256_mismatch")
+            }
+            if (target.exists()) target.delete()
+            if (!tmp.renameTo(target)) {
+                if (!target.isFile) throw IllegalStateException("file_write_failed")
+                tmp.delete()
+            }
+            Log.i(TAG, "WebRTC native lib saved ${target.length()} bytes sha256=$actualSha256")
+        } finally {
+            if (tmp.exists() && !target.isFile) tmp.delete()
         }
     }
 
