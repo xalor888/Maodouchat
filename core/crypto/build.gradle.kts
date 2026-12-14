@@ -12,11 +12,11 @@ dependencies {
     api(project(":core:model"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // app 用同版本 libsignal-android AAR（含同一批 org.signal 类），implementation 会重复类。
-    compileOnly("org.signal:libsignal-client:0.86.5")
+    compileOnly("org.signal:libsignal-client:0.41.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test:2.5.0")
     testImplementation("org.json:json:20260814")
-    testImplementation("org.signal:libsignal-client:0.86.5")
+    testImplementation("org.signal:libsignal-client:0.41.0")
 }
 
