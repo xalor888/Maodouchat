@@ -232,9 +232,9 @@ internal class ChatDetailDeps(
             },
             resolveTargets = { _, targets -> targets.mapNotNull { chatRepo.getChatById(it.id) ?: it } },
             stageMessage = { message, groupRevision ->
-                messageGateway.stageAndEnqueue(message = message, groupRevision = groupRevision,
-                    body = message.content, type = message.type)
+                messageGateway.stageAndEnqueue(message, groupRevision, message.content, message.type)
             },
+            commandFacade = commandFacade,
             attachmentIntentController = attachmentIntentController,
             getMessageById = { id -> messageRepo.getMessageById(id) },
             getChatById = { id -> chatRepo.getChatById(id) },

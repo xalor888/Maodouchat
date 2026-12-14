@@ -8,6 +8,7 @@ import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
 import kotlinx.coroutines.CancellationException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Owns forwarding order and the durable commit boundary.
@@ -41,6 +42,8 @@ class DefaultConversationForwardCoordinator(
     private val messageId: () -> String = { "m_${UUID.randomUUID()}" },
     private val now: () -> Long = System::currentTimeMillis,
 ) : ConversationForwardCoordinator {
+    private val completedForwardKeys = ConcurrentHashMap.newKeySet<String>()
+
     suspend fun loadTargets(activeChatId: String): List<Chat> {
         val owner = requireSession()
         val liveToken = token().trim()
@@ -105,10 +108,17 @@ class DefaultConversationForwardCoordinator(
         target: Chat,
         message: Message,
         sourceName: String?,
+        idempotencyKey: String = "",
+        sourceConversationId: String = message.chatId,
     ): Message? {
         ensureSession(owner)
         ensureForwardable(message.type)
-        val id = messageId()
+        requireForwardAllowed(message, target, sourceConversationId)
+        val id = if (idempotencyKey.isBlank()) {
+            messageId()
+        } else {
+            deterministicForwardId(idempotencyKey, target.id)
+        }
         if (message.type in ATTACHMENT_TYPES) {
             forwardAttachmentResolved(target, message, id, sourceName, owner)
             return null
@@ -121,6 +131,7 @@ class DefaultConversationForwardCoordinator(
                 ownerUserId = owner,
                 source = message,
                 sourceName = sourceName,
+                idempotencyKey = facadeKey(idempotencyKey, target.id),
             )
             return when (staged) {
                 is ConversationCommandOutcome.Staged -> {
@@ -202,71 +213,67 @@ class DefaultConversationForwardCoordinator(
     }
 
     override suspend fun forward(request: ForwardRequest): List<ForwardTargetResult> {
+        val targetIds = request.targetConversationIds.distinct()
         val owner = try {
             requireSession()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
-            return request.targetConversationIds.map {
+            return targetIds.map {
                 ForwardTargetResult(it, success = false, reason = ForwardFailureReason.NOT_READY)
             }
         }
 
         val sourceChat = getChatById?.invoke(request.sourceConversationId)
-        val isSecret = sourceChat?.isSecret == true
-        val isLocked = isChatLocked?.invoke(request.sourceConversationId) == true
-
         val sourceMessage = getMessageById?.invoke(request.sourceMessageId)
         if (sourceMessage == null) {
-            return request.targetConversationIds.map {
+            return targetIds.map {
                 ForwardTargetResult(it, success = false, reason = ForwardFailureReason.PERMANENT)
             }
         }
 
-        val isTerminal = sourceMessage.status == MessageStatus.FAILED
-        val policyResult = ForwardPolicy.evaluate(
-            isSecretChat = isSecret,
-            isTerminalMessage = isTerminal,
-            senderForbidsForward = false,
-            isPinLocked = isLocked,
-        )
-
-        if (policyResult != Forwardability.ALLOWED) {
-            val failureReason = when (policyResult) {
-                Forwardability.PIN_LOCKED_BLOCKED -> ForwardFailureReason.PIN_LOCKED
-                Forwardability.SECRET_CHAT_BLOCKED, Forwardability.PRIVACY_BLOCKED -> ForwardFailureReason.FORBIDDEN
-                Forwardability.TERMINAL_BLOCKED -> ForwardFailureReason.PERMANENT
-                Forwardability.ALLOWED -> null
-            }
-            return request.targetConversationIds.map {
-                ForwardTargetResult(it, success = false, reason = failureReason)
-            }
-        }
-
         if (sourceMessage.type !in FORWARDABLE_TYPES) {
-            return request.targetConversationIds.map {
+            return targetIds.map {
                 ForwardTargetResult(it, success = false, reason = ForwardFailureReason.FORBIDDEN)
             }
         }
 
         val liveTargets = try {
-            val targets = request.targetConversationIds.map { Chat(id = it) }
+            val targets = targetIds.map { Chat(id = it) }
             resolveCurrentTargets(owner, targets)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
-            return request.targetConversationIds.map {
+            return targetIds.map {
                 ForwardTargetResult(it, success = false, reason = ForwardFailureReason.NOT_READY)
             }
         }
         val targetMap = liveTargets.associateBy(Chat::id)
         val sourceName = sourceChat?.participants?.firstOrNull { it.id == sourceMessage.senderId }?.name
         val results = mutableListOf<ForwardTargetResult>()
+        val idempotencyKey = request.idempotencyKey.trim()
 
-        for (targetId in request.targetConversationIds) {
+        for (targetId in targetIds) {
             val target = targetMap[targetId]
             if (target == null) {
                 results += ForwardTargetResult(targetId, success = false, reason = ForwardFailureReason.NOT_READY)
                 continue
             }
+            val dedupeKey = dedupeKey(idempotencyKey, targetId)
+            if (dedupeKey != null && completedForwardKeys.contains(dedupeKey)) {
+                results += ForwardTargetResult(targetId, success = true)
+                continue
+            }
             try {
-                forwardResolved(owner, target, sourceMessage, sourceName)
+                forwardResolved(
+                    owner = owner,
+                    target = target,
+                    message = sourceMessage,
+                    sourceName = sourceName,
+                    idempotencyKey = idempotencyKey,
+                    sourceConversationId = request.sourceConversationId,
+                )
+                if (dedupeKey != null) completedForwardKeys.add(dedupeKey)
                 val caption = request.caption
                 if (!caption.isNullOrBlank()) {
                     sendNoteResolved(owner, target, caption.trim())
@@ -275,6 +282,8 @@ class DefaultConversationForwardCoordinator(
             } catch (e: CancellationException) {
                 results += ForwardTargetResult(targetId, success = false, reason = ForwardFailureReason.CANCELLED)
                 throw e
+            } catch (e: ConversationForwardBlockedException) {
+                results += ForwardTargetResult(targetId, success = false, reason = e.forwardability.failureReason())
             } catch (e: Throwable) {
                 results += ForwardTargetResult(targetId, success = false, reason = ForwardFailureReason.PERMANENT)
             }
@@ -283,8 +292,13 @@ class DefaultConversationForwardCoordinator(
         return results
     }
 
-    override suspend fun forwardBatch(requests: List<ForwardRequest>): Map<String, List<ForwardTargetResult>> =
-        requests.associate { it.sourceMessageId to forward(it) }
+    override suspend fun forwardBatch(requests: List<ForwardRequest>): Map<String, List<ForwardTargetResult>> {
+        val grouped = linkedMapOf<String, MutableList<ForwardTargetResult>>()
+        for (request in requests) {
+            grouped.getOrPut(request.sourceMessageId) { mutableListOf() }.addAll(forward(request))
+        }
+        return grouped
+    }
 
     suspend fun forwardBatch(
         targets: List<Chat>,
@@ -351,7 +365,13 @@ class DefaultConversationForwardCoordinator(
             )
         }
         onDurableMessage(message)
-        runCatching { onMessageSent(target.id, preview, message.type) }
+        try {
+            onMessageSent(target.id, preview, message.type)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            // 通知失败不能把已经 durable 的转发改成 FAILED；取消信号必须继续上抛。
+        }
     }
 
     private suspend fun resolveCurrentTargets(owner: String, targets: List<Chat>): List<Chat> {
@@ -390,6 +410,42 @@ class DefaultConversationForwardCoordinator(
         if (type !in FORWARDABLE_TYPES) throw ConversationForwardUnsupportedException(type)
     }
 
+    private suspend fun evaluateForwardPolicy(
+        message: Message,
+        target: Chat,
+        sourceConversationId: String,
+    ): Forwardability {
+        val sourceChat = getChatById?.invoke(sourceConversationId)
+        val sourceLocked = isChatLocked?.invoke(sourceConversationId) == true
+        val targetLocked = isChatLocked?.invoke(target.id) == true
+        return ForwardPolicy.evaluate(
+            isSecretChat = sourceChat?.isSecret == true || target.isSecret,
+            isTerminalMessage = message.status == MessageStatus.FAILED,
+            senderForbidsForward = false,
+            isPinLocked = sourceLocked || targetLocked,
+        )
+    }
+
+    private suspend fun requireForwardAllowed(
+        message: Message,
+        target: Chat,
+        sourceConversationId: String,
+    ) {
+        val policy = evaluateForwardPolicy(message, target, sourceConversationId)
+        if (policy != Forwardability.ALLOWED) throw ConversationForwardBlockedException(policy)
+    }
+
+    private fun dedupeKey(idempotencyKey: String, targetId: String): String? =
+        idempotencyKey.takeIf(String::isNotBlank)?.let { "$it\u0000$targetId" }
+
+    private fun facadeKey(idempotencyKey: String, targetId: String): String =
+        dedupeKey(idempotencyKey, targetId)?.let { "forward:$it" }.orEmpty()
+
+    private fun deterministicForwardId(idempotencyKey: String, targetId: String): String =
+        "m_" + UUID.nameUUIDFromBytes("$idempotencyKey\u0000$targetId".toByteArray(Charsets.UTF_8))
+            .toString()
+            .replace("-", "")
+
     companion object {
         val ATTACHMENT_TYPES = setOf(
             MessageType.IMAGE,
@@ -405,4 +461,11 @@ class DefaultConversationForwardCoordinator(
             MessageType.LOCATION,
         )
     }
+}
+
+private fun Forwardability.failureReason(): ForwardFailureReason = when (this) {
+    Forwardability.PIN_LOCKED_BLOCKED -> ForwardFailureReason.PIN_LOCKED
+    Forwardability.SECRET_CHAT_BLOCKED, Forwardability.PRIVACY_BLOCKED -> ForwardFailureReason.FORBIDDEN
+    Forwardability.TERMINAL_BLOCKED -> ForwardFailureReason.PERMANENT
+    Forwardability.ALLOWED -> ForwardFailureReason.PERMANENT
 }

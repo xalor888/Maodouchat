@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.maodouchat.domain.messaging.RELIABLE_ATTACHMENT_TYPES
+import java.util.UUID
 
 fun ChatDetailViewModel.loadForwardTargets() {
     viewModelScope.launch {
@@ -117,12 +118,14 @@ fun ChatDetailViewModel.forwardMessagesBatch(messages: List<Message>, targetChat
     if (_uiState.value.isForwarding) return
     viewModelScope.launch {
         _uiState.update { it.copy(isForwarding = true, groupEncryptionWarning = null) }
+        val batchKey = "forward_" + UUID.randomUUID()
         val requests = usable.mapIndexed { index, msg ->
             ForwardRequest(
                 sourceConversationId = activeChatId,
                 sourceMessageId = msg.id,
                 targetConversationIds = targetChatIds,
                 caption = if (index == usable.lastIndex) note?.takeIf { it.isNotBlank() } else null,
+                idempotencyKey = "$batchKey:${msg.id}",
             )
         }
         val resultMap = try {

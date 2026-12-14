@@ -392,6 +392,136 @@ class DefaultConversationForwardCoordinatorTest {
     }
 
     @Test
+    fun `same idempotency key and target forwards once`() = runTest {
+        val staged = mutableListOf<Message>()
+        val coordinator = coordinator(
+            getChatById = { chat() },
+            getMessageById = { message() },
+            resolveTargets = { _, targets -> targets },
+            stageMessage = { message, _ -> staged += message },
+        )
+        val request = ForwardRequest(
+            sourceConversationId = "chat-1",
+            sourceMessageId = "source-1",
+            targetConversationIds = listOf("target-1", "target-1"),
+            idempotencyKey = "forward-key-1",
+        )
+
+        val first = coordinator.forward(request)
+        val second = coordinator.forward(request)
+
+        assertEquals(1, staged.size, "同一 idempotencyKey + target 只能产生一条消息")
+        assertEquals(1, first.size, "重复目标先去重")
+        assertEquals(1, second.size)
+        assertTrue(first.single().success)
+        assertTrue(second.single().success)
+    }
+
+    @Test
+    fun `attachment forward to secret target is blocked before the controller`() = runTest {
+        val controller = FakeAttachmentIntentController()
+        val coordinator = coordinator(
+            getChatById = { chat() },
+            getMessageById = { message(content = "https://cdn.example.com/photo.jpg", type = MessageType.IMAGE) },
+            resolveTargets = { _, targets -> targets.map { it.copy(chatType = "SECRET") } },
+            attachmentIntentController = controller,
+        )
+        val request = ForwardRequest(
+            sourceConversationId = "chat-1",
+            sourceMessageId = "source-1",
+            targetConversationIds = listOf("target-1"),
+        )
+
+        val results = coordinator.forward(request)
+
+        assertEquals(ForwardFailureReason.FORBIDDEN, results.single().reason)
+        assertTrue(controller.intents.isEmpty(), "密聊目标必须在附件提交前被 ForwardPolicy 拦下")
+    }
+
+    @Test
+    fun `attachment forward to PIN locked target is blocked before the controller`() = runTest {
+        val controller = FakeAttachmentIntentController()
+        val coordinator = coordinator(
+            getChatById = { chat() },
+            getMessageById = { message(content = "https://cdn.example.com/photo.jpg", type = MessageType.IMAGE) },
+            attachmentIntentController = controller,
+            isChatLocked = { it == "target-1" },
+        )
+        val request = ForwardRequest(
+            sourceConversationId = "chat-1",
+            sourceMessageId = "source-1",
+            targetConversationIds = listOf("target-1"),
+        )
+
+        val results = coordinator.forward(request)
+
+        assertEquals(ForwardFailureReason.PIN_LOCKED, results.single().reason)
+        assertTrue(controller.intents.isEmpty(), "PIN 锁目标必须在附件提交前被 ForwardPolicy 拦下")
+    }
+
+    @Test
+    fun `legacy forward overloads also honor forward policy`() = runTest {
+        var attachmentCalls = 0
+        val coordinator = coordinator(
+            getChatById = { chat() },
+            forwardAttachment = { _, _, _, _, _ -> attachmentCalls += 1 },
+        )
+        val secretTarget = chat("target-1").copy(chatType = "SECRET")
+        val image = message(content = "https://cdn.example.com/photo.jpg", type = MessageType.IMAGE)
+
+        val singleError = runCatching {
+            coordinator.forward(secretTarget, image, "Alice")
+        }.exceptionOrNull()
+        assertTrue(singleError is ConversationForwardBlockedException)
+
+        val batch = coordinator.forwardBatch(
+            targets = listOf(secretTarget),
+            messages = listOf(image),
+            note = null,
+            sourceName = { "Alice" },
+        )
+        assertEquals(0, batch.forwardedCount)
+        assertEquals(1, batch.failedCount)
+        assertEquals(0, attachmentCalls, "旧重载不得绕过策略直接提交附件")
+    }
+
+    @Test
+    fun `cancellation from target resolution is rethrown`() = runTest {
+        val coordinator = coordinator(
+            getChatById = { chat() },
+            getMessageById = { message() },
+            resolveTargets = { _, _ -> throw CancellationException("stopped") },
+        )
+        val request = ForwardRequest(
+            sourceConversationId = "chat-1",
+            sourceMessageId = "source-1",
+            targetConversationIds = listOf("target-1"),
+        )
+
+        val error = runCatching { coordinator.forward(request) }.exceptionOrNull()
+
+        assertTrue(error is CancellationException)
+    }
+
+    @Test
+    fun `cancellation from post commit callback is rethrown`() = runTest {
+        val coordinator = coordinator(
+            getChatById = { chat() },
+            getMessageById = { message() },
+            onMessageSent = { _, _, _ -> throw CancellationException("stopped") },
+        )
+        val request = ForwardRequest(
+            sourceConversationId = "chat-1",
+            sourceMessageId = "source-1",
+            targetConversationIds = listOf("target-1"),
+        )
+
+        val error = runCatching { coordinator.forward(request) }.exceptionOrNull()
+
+        assertTrue(error is CancellationException)
+    }
+
+    @Test
     fun `forwardBatch aborts remaining targets when session switches mid batch`() = runTest {
         var active = true
         val calls = mutableListOf<String>()

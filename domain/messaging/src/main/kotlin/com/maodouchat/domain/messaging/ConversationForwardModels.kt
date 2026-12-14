@@ -12,3 +12,5 @@ data class ForwardBatchResult(
 class ConversationForwardSessionException(message: String) : IllegalStateException(message)
 class ConversationForwardUnsupportedException(val messageType: MessageType) :
     IllegalArgumentException("forward_type_unsupported:$messageType")
+class ConversationForwardBlockedException(val forwardability: Forwardability) :
+    IllegalStateException("forward_blocked:$forwardability")

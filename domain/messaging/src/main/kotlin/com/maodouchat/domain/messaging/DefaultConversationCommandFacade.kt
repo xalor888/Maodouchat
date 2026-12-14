@@ -374,15 +374,25 @@ class DefaultConversationCommandFacade(
         ownerUserId: String,
         source: Message,
         sourceName: String?,
+        idempotencyKey: String = "",
         privacy: ConversationPrivacyContext = ConversationPrivacyContext(isSecret = target.isSecret),
     ): ConversationCommandOutcome {
+        if (idempotencyKey.isNotBlank()) {
+            stagedIdempotencyMap[idempotencyKey]?.let { return ConversationCommandOutcome.Staged(it) }
+        }
         val sourceMeta = source.parsedMeta()
         val metadata = ForwardMetaPolicy.scrub(sourceMeta, sourceName)
-        return stage(
+        val outcome = stage(
             capability = ConversationCapability.FORWARD,
             privacy = privacy,
             message = Message(
-                id = messageId(),
+                id = if (idempotencyKey.isBlank()) {
+                    messageId()
+                } else {
+                    "m_" + UUID.nameUUIDFromBytes(idempotencyKey.toByteArray(Charsets.UTF_8))
+                        .toString()
+                        .replace("-", "")
+                },
                 chatId = target.id,
                 senderId = ownerUserId,
                 content = source.parsedContent(),
@@ -398,6 +408,10 @@ class DefaultConversationCommandFacade(
             ),
             groupRevision = target.memberRevision.takeIf { target.isGroup && it > 0L },
         )
+        if (idempotencyKey.isNotBlank() && outcome is ConversationCommandOutcome.Staged) {
+            stagedIdempotencyMap[idempotencyKey] = outcome.message
+        }
+        return outcome
     }
 
     suspend fun stageScheduledText(
