@@ -38,9 +38,12 @@ suspend fun ServiceMessageRepository.insert(
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
         ?: return@serverTransaction false
     if (chat[Chats.chatType] == ChatType.SECRET) return@serverTransaction false
-    ChatParticipants.selectAll().where {
+    val participant = ChatParticipants.selectAll().where {
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq botUserId)
     }.forUpdate().firstOrNull() ?: return@serverTransaction false
+    if (chat[Chats.chatType] == ChatType.CHANNEL && participant[ChatParticipants.role] !in ADMIN_ROLES) {
+        throw ChannelPublishForbiddenException()
+    }
     val normalizedType = type.take(20).ifBlank { "TEXT" }
     if (normalizedType in NON_STORABLE_TYPES) return@serverTransaction false
     if (ServiceMessages.selectAll().where { ServiceMessages.id eq id }.firstOrNull() != null) {
@@ -101,9 +104,12 @@ private fun ServiceMessageRepository.insertServiceMessageInTransaction(
     if (!BotRepository.isOwnerDeliverable(bot[BotApps.ownerUserId], System.currentTimeMillis())) return null
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull() ?: return null
     if (chat[Chats.chatType] == ChatType.SECRET) return null
-    ChatParticipants.selectAll().where {
+    val participant = ChatParticipants.selectAll().where {
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq botUserId)
     }.forUpdate().firstOrNull() ?: return null
+    if (chat[Chats.chatType] == ChatType.CHANNEL && participant[ChatParticipants.role] !in ADMIN_ROLES) {
+        throw ChannelPublishForbiddenException()
+    }
     val normalizedType = type.take(20).ifBlank { "TEXT" }
     if (normalizedType in NON_STORABLE_TYPES) return null
     if (ServiceMessages.selectAll().where { ServiceMessages.id eq id }.firstOrNull() != null) return null

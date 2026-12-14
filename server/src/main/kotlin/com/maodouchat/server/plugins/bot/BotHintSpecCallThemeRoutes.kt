@@ -51,7 +51,7 @@ internal fun Route.configureBotHintSpecCallThemeRoutes(
             val content = spec.contentPrefix + hint
             val messageId = "bot_" + UUID.randomUUID().toString().replace("-", "").take(16)
             val now = System.currentTimeMillis()
-            val message = runCatching {
+            val message = runCatchingBotPublish {
                 publishBotServiceMessage(
                     userRepository = userRepository,
                     participantRepository = participantRepository,

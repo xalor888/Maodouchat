@@ -38,7 +38,7 @@ internal fun Route.configureBotPresentationWidgetsRichRoutes(
         val content = buildBotHrContent(note)
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
-        val botMessage = runCatching {
+        val botMessage = runCatchingBotPublish {
             publishBotServiceMessage(
                 userRepository = userRepository,
                 participantRepository = participantRepository,
@@ -83,7 +83,7 @@ put("type", "MARKDOWN")
         val content = buildBotTableContent(headers, rows)
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
-        val botMessage = runCatching {
+        val botMessage = runCatchingBotPublish {
             publishBotServiceMessage(
                 userRepository = userRepository,
                 participantRepository = participantRepository,
@@ -129,7 +129,7 @@ put("rows", rows.size)
         val content = buildBotBadgeContent(label, value)
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
-        val botMessage = runCatching {
+        val botMessage = runCatchingBotPublish {
             publishBotServiceMessage(
                 userRepository = userRepository,
                 participantRepository = participantRepository,

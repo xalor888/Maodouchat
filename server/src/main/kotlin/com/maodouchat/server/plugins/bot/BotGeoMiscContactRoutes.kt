@@ -45,7 +45,7 @@ internal fun Route.configureBotGeoMiscContactRoutes(
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
         val content = buildBotContactContent(fields.contactName, fields.phone, fields.userId)
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "TEXT")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

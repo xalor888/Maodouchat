@@ -26,6 +26,7 @@ import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -87,6 +88,62 @@ class ServiceMessageWriteBehaviorTest {
                 }
             }
         }
+    }
+
+    private fun seedChannel(chatId: String, vararg members: String) {
+        transaction {
+            Chats.insert {
+                it[Chats.id] = chatId
+                it[Chats.isGroup] = true
+                it[Chats.chatType] = "CHANNEL"
+            }
+            members.forEach { member ->
+                ChatParticipants.insert {
+                    it[ChatParticipants.chatId] = chatId
+                    it[ChatParticipants.userId] = member
+                    it[ChatParticipants.role] = if (member == members.first()) "OWNER" else "MEMBER"
+                    it[ChatParticipants.joinedAt] = 1_000L
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `channel publishing is owner admin only at the repository boundary`() {
+        setupDb()
+        val bot = createBot("channel_publish_bot")
+        val repo = ServiceMessageRepository()
+        seedChannel("ch-member", "u1", bot)
+        seedChannel("ch-owner", bot)
+        seedChannel("ch-admin", "u1", bot)
+        transaction {
+            ChatParticipants.update({
+                (ChatParticipants.chatId eq "ch-admin") and (ChatParticipants.userId eq bot)
+            }) {
+                it[ChatParticipants.role] = "ADMIN"
+            }
+        }
+
+        assertFailsWith<ChannelPublishForbiddenException> {
+            runBlocking { repo.insert("svc-denied", "ch-member", bot, "nope", 1_000L, "TEXT") }
+        }
+        assertFailsWith<ChannelPublishForbiddenException> {
+            runBlocking {
+                repo.publish(
+                    id = "svc-denied-publish",
+                    chatId = "ch-member",
+                    botUserId = bot,
+                    content = "nope",
+                    timestamp = 1_000L,
+                    recipientUserIds = setOf("u1"),
+                )
+            }
+        }
+        assertTrue(runBlocking { repo.insert("svc-owner", "ch-owner", bot, "owner", 1_000L, "TEXT") })
+        assertTrue(runBlocking { repo.insert("svc-admin", "ch-admin", bot, "admin", 1_000L, "TEXT") })
+
+        seedChat("g-member", isGroup = true, "u1", bot)
+        assertTrue(runBlocking { repo.insert("svc-group", "g-member", bot, "group", 1_000L, "TEXT") })
     }
 
     @Test

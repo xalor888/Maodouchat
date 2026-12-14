@@ -62,7 +62,7 @@ post("/api/bot/forwardMessage") {
     val newId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
     val forwardedBody = content + "\n[forwardedFrom:" + fromChatId + ":" + messageId + "]"
-    val ok = runCatching {
+    val ok = runCatchingBotPublish {
         serviceMessageRepo.insert(newId, toChatId, bot.id, forwardedBody, now, if (t == "MARKDOWN") "MARKDOWN" else "TEXT")
     }.getOrDefault(false)
     if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("forward failed"))

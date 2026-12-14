@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.MessageResponse
 import com.maodouchat.server.model.WsMessage
+import com.maodouchat.server.repository.ChannelPublishForbiddenException
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.Published
 import com.maodouchat.server.repository.ServiceMessageRepository
@@ -11,6 +12,19 @@ import com.maodouchat.server.repository.publish
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+
+/**
+ * Bot 发送端点的异常收口：频道发布权限拒绝必须透传到 StatusPages 的 403，
+ * 不能被各路由习惯性的 runCatching（失败转 400）吞掉。
+ */
+internal inline fun <T> runCatchingBotPublish(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (error: ChannelPublishForbiddenException) {
+        throw error
+    } catch (error: Throwable) {
+        Result.failure(error)
+    }
 
 /** Publishes durable bot plaintext and wakes recipients selected by route block policy. */
 internal suspend fun publishBotServiceMessage(

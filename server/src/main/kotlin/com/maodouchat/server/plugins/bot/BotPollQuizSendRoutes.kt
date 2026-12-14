@@ -41,7 +41,7 @@ internal fun Route.configureBotPollQuizSendRoutes(
         val content = buildBotPollQuizContent(fields.question, fields.options, safeIdx)
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "TEXT")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
@@ -80,7 +80,7 @@ put("correctOptionIndex", safeIdx)
         val content = buildBotDiceCustomContent(fields.sides, value)
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "TEXT")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

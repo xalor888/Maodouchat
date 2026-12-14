@@ -40,7 +40,7 @@ post("/api/bot/sendProgress") {
     val content = buildBotProgressContent(title, percent)
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val botMessage = runCatching {
+    val botMessage = runCatchingBotPublish {
         publishBotServiceMessage(
             userRepository = userRepository,
             participantRepository = participantRepository,
@@ -85,7 +85,7 @@ post("/api/bot/sendCountdown") {
     val content = buildBotCountdownContent(title, seconds)
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
-    val botMessage = runCatching {
+    val botMessage = runCatchingBotPublish {
         publishBotServiceMessage(
             userRepository = userRepository,
             participantRepository = participantRepository,

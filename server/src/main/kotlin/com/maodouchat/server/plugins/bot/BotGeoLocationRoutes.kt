@@ -52,7 +52,7 @@ internal fun Route.configureBotGeoLocationRoutes(
             val now = System.currentTimeMillis()
             // Bot plaintext location marker（组装逻辑收敛至 buildBotLocationContent，逐字一致）。
             val content = buildBotLocationContent(lat, lon, title)
-            val ok = runCatching {
+            val ok = runCatchingBotPublish {
                 serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "LOCATION")
             }.getOrDefault(false)
             if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
@@ -93,7 +93,7 @@ internal fun Route.configureBotGeoLocationRoutes(
             val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             val now = System.currentTimeMillis()
             val content = buildBotVenueContent(lat, lon, title, fields.address)
-            val ok = runCatching {
+            val ok = runCatchingBotPublish {
                 serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "LOCATION")
             }.getOrDefault(false)
             if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

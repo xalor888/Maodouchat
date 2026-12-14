@@ -47,7 +47,7 @@ post("/api/bot/sendMessageSilent") {
     val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val now = System.currentTimeMillis()
     val contentOut = text
-    val ok = runCatching {
+    val ok = runCatchingBotPublish {
         serviceMessageRepo.insert(msgId, chatId, bot.id, contentOut, now, msgType)
     }.getOrDefault(false)
     if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

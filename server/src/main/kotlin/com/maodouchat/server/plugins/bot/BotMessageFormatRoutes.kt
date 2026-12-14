@@ -38,7 +38,7 @@ internal fun Route.configureBotMessageFormatRoutes(
         }
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, fenced, now, "MARKDOWN")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
@@ -76,7 +76,7 @@ put("type", "MARKDOWN")
         }
         val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val now = System.currentTimeMillis()
-        val ok = runCatching {
+        val ok = runCatchingBotPublish {
             serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "MARKDOWN")
         }.getOrDefault(false)
         if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))

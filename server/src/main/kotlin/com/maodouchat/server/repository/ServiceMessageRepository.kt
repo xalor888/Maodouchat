@@ -18,5 +18,8 @@ data class ServiceMessageMetadata(
 sealed class PublishResult {
 }
 
+/** Channel publishing is owner/admin-only; mapped to 403 + CHANNEL_READ_ONLY by StatusPages. */
+class ChannelPublishForbiddenException : RuntimeException("channel publish requires owner/admin")
+
 internal const val MAX_CONTENT_LENGTH = 8_000
 internal val NON_STORABLE_TYPES = setOf("SK_DIST", "REVOKED")
