@@ -217,11 +217,14 @@ object MaodouDesign {
         /** 24dp 通话记录回拨图标：TG `drawable/menu_call_create_2_24.xml` / `menu_videocall.xml` 均为 24dp。 */
         val callHistoryCallbackIcon: Dp = 24.dp
         /**
-         * 44dp 联系人行头像：TG 联系人页 `ui/Adapters/ContactsAdapter.java:478` 给 `UserCell`
-         * 调 `setCallCellStyle(58)`，`ui/Cells/UserCell.java:490` 把头像换成 44×44（左 8+58）。
-         * 行高 56 见 `ui/Cells/UserCell.java:501` 的 `callCellStyle ? 56 : 58`。
+         * 48dp 联系人行头像：Murexide `ContactListScreen.kt` 的 `ContactItemRow` 头像 48dp，
+         * 与「通讯录 UI 重做」行几何目标一致（行高 68 = 48 + 上下各 10）。
          */
-        val contactRowAvatar: Dp = 44.dp
+        val contactRowAvatar: Dp = 48.dp
+        /** 68dp 联系人行高：头像 48dp + 上下各 10dp。 */
+        val contactListRowHeight: Dp = 68.dp
+        /** 40dp 发现页作者头像：Murexide `DiscoverScreen.kt` 作者行头像 40dp。 */
+        val exploreAuthorAvatar: Dp = 40.dp
         /**
          * 56dp 字母分组条段高：TG `LetterSectionCell.java:34` 的
          * `setLayoutParams(new ViewGroup.LayoutParams(dp(12 + 64), dp(64)))`。

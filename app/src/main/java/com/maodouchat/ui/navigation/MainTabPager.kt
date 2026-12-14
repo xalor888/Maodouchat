@@ -214,6 +214,9 @@ private fun MainTabPage(
             onChatCreated = { chatId -> navController.navigate(Routes.chatDetail(chatId)) },
             onOpenScan = { navController.navigate(Routes.SCAN) },
             onOpenMyQrCode = { navController.navigate(Routes.MY_QR_CODE) },
+            onVoiceCall = { contactId, contactName ->
+                navController.navigate(Routes.call(contactId, contactName, "AUDIO"))
+            },
             onPendingBadgeCountChange = { onPendingBadgeCountChange(it) },
             scrollToTopTrigger = scrollToTopTrigger
         )

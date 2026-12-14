@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.contacts
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -11,30 +10,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.core.model.User
@@ -47,12 +42,9 @@ import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionSettings
+import kotlinx.coroutines.launch
 
-/**
- * 通讯录空态图标。
- *
- * 与设置页 / 会话列表空态同一套：单色图标 + `onSurfaceVariant`，尺寸走 [MaodouDesign.Size.iconLarge]。
- */
+/** 通讯录空态图标。 */
 @Composable
 internal fun ContactsEmptyStateIcon(type: EmptyStateType) {
     val vector = when (type) {
@@ -99,9 +91,12 @@ internal fun ContactsMainListArea(
     onClearSearch: () -> Unit,
     onShowAllOnline: () -> Unit,
     onOpenContactChat: (User) -> Unit,
+    onVoiceCallContact: (User) -> Unit,
     onLongClickContact: (User) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scope = rememberCoroutineScope()
+    val pendingCount = visibleIncoming.size + visibleInvites.size
     Box(modifier = modifier.fillMaxWidth()) {
         PullToRefreshLayout(
             isRefreshing = state.isLoading || state.isFriendActionBusy,
@@ -115,6 +110,14 @@ internal fun ContactsMainListArea(
                     .imePadding(),
                 contentPadding = PaddingValues(bottom = bottomPadding, end = MaodouDesign.Size.controlDense)
             ) {
+                item(key = "top_entries", contentType = "top_entries") {
+                    ContactsTopEntries(
+                        pendingRequestCount = pendingCount,
+                        onOpenRequests = { scope.launch { listState.animateScrollToItem(1) } },
+                        onOpenMyQrCode = onOpenMyQrCode,
+                        modifier = Modifier.padding(top = MaodouDesign.Spacing.sm)
+                    )
+                }
                 if (visibleIncoming.isNotEmpty()) {
                     item(key = "incoming_header", contentType = "section_header") {
                         ContactsSectionHeaderRow(
@@ -178,21 +181,20 @@ internal fun ContactsMainListArea(
                     }
                 }
 
-                // 空态自带「搜索 / 扫一扫」两个动作，此时再摆一张含「扫一扫」的快捷卡片
-                // 会让同一屏出现两个同名按钮（读屏会念两遍，按文本查找也会撞到 2 个节点）。
-                if (state.contacts.isNotEmpty() || state.filteredContacts.isNotEmpty()) {
-                    item(key = "quick_actions_grid", contentType = "quick_actions_grid") {
-                        ContactsQuickActionsGrid(
-                            onAddContact = onAddContact,
-                            onNewGroup = onNewGroup,
-                            onOpenScan = onOpenScan,
-                            onOpenMyQrCode = onOpenMyQrCode
-                        )
-                    }
+                val listEmpty = state.filteredContacts.isEmpty()
+                item(key = "quick_actions", contentType = "quick_actions") {
+                    ContactsQuickActionRow(
+                        onAddContact = onAddContact,
+                        onNewGroup = onNewGroup,
+                        onOpenScan = onOpenScan,
+                        onlyNewGroup = listEmpty && requestQuery.isEmpty(),
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.sm)
+                    )
                 }
 
-                if (state.filteredContacts.isEmpty()) {
+                if (listEmpty) {
                     item(key = "empty", contentType = "empty") {
+                        val errorMessage = state.errorMessage
                         when {
                             requestQuery.isNotEmpty() -> MaodouEmptyState(
                                 title = stringResource(R.string.contacts_no_matching_users),
@@ -221,6 +223,10 @@ internal fun ContactsMainListArea(
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth()
+                            )
+                            !errorMessage.isNullOrBlank() -> ContactsErrorState(
+                                message = errorMessage,
+                                onRetry = onRefresh
                             )
                             else -> MaodouEmptyState(
                                 title = stringResource(R.string.contacts_empty_title),
@@ -256,38 +262,15 @@ internal fun ContactsMainListArea(
 
                     users.forEachIndexed { index, user ->
                         item(key = "contact_${user.id}", contentType = "contact") {
-                            val rowShape = when {
-                                users.size == 1 -> RoundedCornerShape(MaodouDesign.Radius.card)
-                                index == 0 -> RoundedCornerShape(topStart = MaodouDesign.Radius.card, topEnd = MaodouDesign.Radius.card)
-                                index == users.lastIndex -> RoundedCornerShape(bottomStart = MaodouDesign.Radius.card, bottomEnd = MaodouDesign.Radius.card)
-                                else -> RoundedCornerShape(0.dp)
-                            }
-                            Surface(
-                                shape = rowShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(
-                                    MaodouDesign.Stroke.hairline,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = MaodouDesign.Spacing.lg)
-                                    .clip(rowShape)
-                            ) {
-                                Column {
-                                    ContactItem(
-                                        user = user,
-                                        onClick = { onOpenContactChat(user) },
-                                        onLongClick = { onLongClickContact(user) }
-                                    )
-                                    if (index < users.lastIndex) {
-                                        HorizontalDivider(
-                                            thickness = MaodouDesign.Stroke.hairline,
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                        modifier = Modifier.padding(start = MaodouDesign.Size.listIndent)
-                                        )
-                                    }
-                                }
+                            Column {
+                                ContactItem(
+                                    user = user,
+                                    onClick = { onOpenContactChat(user) },
+                                    onLongClick = { onLongClickContact(user) },
+                                    onOpenChat = { onOpenContactChat(user) },
+                                    onVoiceCall = { onVoiceCallContact(user) }
+                                )
+                                if (index < users.lastIndex) ContactDivider()
                             }
                         }
                     }
@@ -298,16 +281,13 @@ internal fun ContactsMainListArea(
                 }
             }
         }
-
     }
 }
 
 /** 字母分组条探针：字号/段高守卫用（`ContactsTypographyTest`）。 */
 internal const val ContactsLetterHeaderTestTag = "contactsLetterHeader"
 
-/**
- * 字母分组条（第 18 轮从 `stickyHeader` 内联提出，便于按 TG `LetterSectionCell` 量段高）。
- */
+/** 字母分组条：56dp 段高 + 22sp 粗体（TG `LetterSectionCell` 口径）。 */
 @Composable
 internal fun ContactsLetterHeader(letter: String) {
     Box(
@@ -317,7 +297,7 @@ internal fun ContactsLetterHeader(letter: String) {
             .testTag(ContactsLetterHeaderTestTag)
             .background(MaterialTheme.colorScheme.background)
             .padding(
-                start = MaodouDesign.Spacing.sectionGap,
+                start = MaodouDesign.Spacing.lg,
                 end = MaodouDesign.Spacing.lg
             ),
         contentAlignment = Alignment.CenterStart

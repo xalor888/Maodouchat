@@ -60,7 +60,7 @@ internal fun ContactsDialogs(
             onDismissRequest = { viewModel.clearError() },
             title = stringResource(R.string.contacts_notice),
             message = message,
-            // 8.52 UX：加载失败且列表为空时提供「重试」（否则确认后落入无入口的空列表）
+            // 8.52 UX：加载失败且列表为空时提供「重试」（列表内联错误态也提供重试入口）
             dismissButton = if (state.errorMessage != null && state.contacts.isEmpty()) {
                 {
                     TextButton(onClick = { viewModel.reloadContacts() }) {

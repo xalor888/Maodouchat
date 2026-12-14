@@ -2,7 +2,6 @@ package com.maodouchat.ui.screen.explore
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -41,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,9 +80,6 @@ internal fun PostCard(
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
-    val statusLabel = com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status)
-    val onlineLabel = stringResource(R.string.chat_online)
-
     Surface(
         shape = MaodouDesign.DesignShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -102,51 +99,18 @@ internal fun PostCard(
                         .defaultMinSize(minHeight = MaodouDesign.Size.minTouchTarget)
                         .clickable(onClick = onOpenAuthor)
                 ) {
-                    Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.MD, isOnline = post.author.isOnline)
+                    Avatar(name = post.author.name, avatarUrl = post.author.avatar, size = AvatarSize.POST_AUTHOR, isOnline = post.author.isOnline)
                     Spacer(Modifier.width(MaodouDesign.Spacing.md))
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
-                            Text(
-                                post.author.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (post.author.isOnline) {
-                                Text(
-                                    stringResource(R.string.chat_online),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        if (statusLabel.isNotBlank() && statusLabel != onlineLabel) {
-                            Text(
-                                statusLabel,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        } else if (!post.author.isOnline && post.author.lastSeen > 0L) {
-                            Text(
-                                stringResource(R.string.user_last_seen_prefix) + " " +
-                                    DateUtils.getRelativeTimeSpanString(
-                                        post.author.lastSeen,
-                                        System.currentTimeMillis(),
-                                        DateUtils.MINUTE_IN_MILLIS
-                                    ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        // 时间 · 已编辑 · 可见性 原来各是一个 Text（每个 Text 冷组合 2 个 scope），
-                        // 三者样式/颜色完全相同，合成一句 AnnotatedString：单卡 −4 个 scope。
-                        // 分隔符用全 App 一致的「 · 」（通话记录 / 群成员行同款）。
+                        Text(
+                            post.author.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        // 时间 · 已编辑 · 可见性 合成一句 AnnotatedString（沿用既有合并节点行为）。
                         val visibilityText = visibilityLabel(post.visibility)
                         val editedText = if (post.editedAt != null) stringResource(R.string.explore_edited) else null
                         val timeLine = buildAnnotatedString {
@@ -176,8 +140,6 @@ internal fun PostCard(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    // 收起状态不必组合菜单（`DropdownMenu` 自己的第一段就是 expanded=false 早退，
-                    // 但整个调用仍占一个冷组合 scope）。展开时再组合，行为不变。
                     if (menuExpanded) DropdownMenu(expanded = true, onDismissRequest = { menuExpanded = false }) {
                         if (post.isMine) {
                             DropdownMenuItem(
@@ -209,7 +171,7 @@ internal fun PostCard(
             if (post.content.isNotBlank()) {
                 Text(
                     post.content,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = ExplorePostBodyStyle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 6,
                     overflow = TextOverflow.Ellipsis,
@@ -227,7 +189,7 @@ internal fun PostCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().testTag("explorePostActions")
             ) {
                 AnimatedLikeButton(likedByMe = post.likedByMe, onLike = onLike)
                 val likersLabel = stringResource(R.string.explore_like) + " " + ExploreFeedPolicy.formatCount(post.likeCount)

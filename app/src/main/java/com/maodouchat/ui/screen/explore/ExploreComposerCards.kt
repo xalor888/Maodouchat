@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -150,6 +151,12 @@ internal fun CompactComposer(
     }
 }
 
+internal val ExploreImageCornerRadius = MaodouDesign.Radius.control
+internal val ExploreImageGap = MaodouDesign.Spacing.xxs
+internal const val ExploreImageSingleAspectRatio = 4f / 3f
+
+internal fun exploreImageTestTag(index: Int): String = "exploreImage_$index"
+
 @Composable
 internal fun ImageGrid(imageUrls: List<String>) {
     val context = LocalContext.current
@@ -162,23 +169,24 @@ internal fun ImageGrid(imageUrls: List<String>) {
 
     if (columns == 1 && imageUrls.isNotEmpty()) {
         AsyncImage(
-            model = OwnerScopedImageKeys.request(context = context, data = imageUrls[0], sizeWidth = 480, sizeHeight = 300),
+            model = OwnerScopedImageKeys.request(context = context, data = imageUrls[0], sizeWidth = 480, sizeHeight = 360),
             contentDescription = stringResource(R.string.explore_post_image),
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .fillMaxWidth(0.78f)
-                .aspectRatio(16f / 10f)
-                .clip(RoundedCornerShape(MaodouDesign.Radius.md))
+                .fillMaxWidth(0.82f)
+                .aspectRatio(ExploreImageSingleAspectRatio)
+                .clip(RoundedCornerShape(ExploreImageCornerRadius))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .testTag(exploreImageTestTag(0))
                 .clickable { galleryIndex = 0 }
         )
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)) {
+        Column(verticalArrangement = Arrangement.spacedBy(ExploreImageGap)) {
             val rows = imageUrls.chunked(columns)
             rows.forEachIndexed { rowIdx, rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight)
+                    horizontalArrangement = Arrangement.spacedBy(ExploreImageGap)
                 ) {
                     rowItems.forEachIndexed { colIdx, url ->
                         val flatIndex = rowIdx * columns + colIdx
@@ -189,8 +197,9 @@ internal fun ImageGrid(imageUrls: List<String>) {
                             modifier = Modifier
                                 .weight(1f)
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(MaodouDesign.Radius.control))
+                                .clip(RoundedCornerShape(ExploreImageCornerRadius))
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .testTag(exploreImageTestTag(flatIndex))
                                 .clickable { galleryIndex = flatIndex }
                         )
                     }

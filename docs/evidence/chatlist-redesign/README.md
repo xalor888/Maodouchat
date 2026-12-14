@@ -55,3 +55,23 @@
 设备阻塞：物理机 `68d27120` 在 MIUI 上 `INSTALL_FAILED_USER_RESTRICTED`（应用被系统移除后无法重装）；
 模拟器 `emulator-5558` 安装后 ANR（`Maodouchat isn't responding`）。以上 8 张为 Robolectric NATIVE
 真实 Compose 绘制，未声称设备侧已验证。
+
+## 设备复测（emulator-5558，2026-12-15）
+
+- 设备事实：`emulator-5558`（AVD `test`，API 36 headless，`wm size` 1080×2424 / `wm density` 420，
+  `sys.boot_completed=1`）；复用现有 `launchctl` 托管实例，未自启模拟器。
+- APK：`app/build/outputs/apk/debug/app-debug.apk`，来源 commit `f5c16e671`（main），
+  sha256 `3feda9032db027f481253da190845cc19b0e2cca38dbbfdd8d4b06e32f80f282`，
+  安装命令 `adb -s emulator-5558 install -r app/build/outputs/apk/debug/app-debug.apk`。
+- 服务端：本机 `PORT=18081`（H2 内存库，`SEED_DEMO_USERS=true`），宿主 `8080 → 18081` 转发，
+  App 经默认 `http://10.0.2.2:8080` 访问。双账号 E2E：`pm create-user` + `am switch-user`
+  使用 Android User 0（`u1`）与 User 10（`u3`），各自保留独立设备密钥；两台设备均为 CONFIRMED。
+- 截图命令：`adb -s emulator-5558 exec-out screencap -p > <file>`（截图前已执行
+  `adb -s emulator-5558 shell wm size reset && adb -s emulator-5558 shell wm density reset`）。
+
+| 文件 | 内容 |
+|---|---|
+| `device-after/01-normal.png` | 普通（Today 分组标题 + 已读会话） |
+| `device-after/02-unread.png` | 未读（标题加粗 + 未读数徽标 3） |
+| `device-after/03-pinned.png` | 置顶（Pin 分组 + 置顶背景/图钉） |
+| `device-after/04-grouped.png` | 分组（Earlier + Pin 两个吸顶分组标题） |

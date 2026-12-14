@@ -51,10 +51,11 @@ enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
      */
     CHAT_LIST(MaodouDesign.Size.chatListAvatar, 19.sp),
     /**
-     * 联系人行头像 44dp：TG 联系人页给 `UserCell` 调 `setCallCellStyle(58)` 后，
-     * 头像换成 44×44（`ui/Cells/UserCell.java:490`），行高 56（`:501`）。
+     * 联系人行头像 48dp（Murexide 通讯录 `ContactItemRow` 同尺寸）。
      */
     CONTACT_ROW(MaodouDesign.Size.contactRowAvatar, 17.sp),
+    /** 发现页作者头像 40dp（Murexide `DiscoverScreen` 作者行同尺寸）。 */
+    POST_AUTHOR(MaodouDesign.Size.exploreAuthorAvatar, 16.sp),
     /**
      * 全屏通话对端头像 135dp：TG `ui/VoIPFragment.java:1053` 的 `callingUserPhotoViewMini`
      * 内层头像 135×135（`ui/Components/voip/ImageWithWavesView.java:35`）。

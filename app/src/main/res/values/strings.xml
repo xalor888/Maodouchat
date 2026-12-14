@@ -102,6 +102,9 @@
     <string name="contacts_search">搜索</string>
     <string name="contacts_start_group">发起群聊</string>
     <string name="contacts_search_placeholder">搜索用户名添加联系人</string>
+    <string name="contacts_quick_message">发消息</string>
+    <string name="contacts_quick_call">通话</string>
+    <string name="contacts_my_qr_card_subtitle">分享二维码，让朋友加你</string>
     <string name="contacts_add_contact">添加联系人</string>
     <string name="contacts_new_group">新群聊</string>
     <string name="contacts_empty">没有找到联系人</string>
@@ -183,6 +186,8 @@
     <string name="explore_copied">已复制动态</string>
     <string name="explore_composer_draft_restored">已恢复上次未发布草稿</string>
     <string name="explore_back_to_top">回到最新</string>
+    <string name="explore_new_content">新内容</string>
+    <string name="explore_loading_more">加载中…</string>
     <string name="explore_publish_failed">发布失败</string>
     <string name="explore_delete_failed">删除失败</string>
     <string name="explore_edit_failed">编辑失败</string>

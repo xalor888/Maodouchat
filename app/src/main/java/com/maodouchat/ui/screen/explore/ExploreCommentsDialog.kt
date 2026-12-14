@@ -118,7 +118,8 @@ internal fun CommentsDialog(
     }
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = MaodouDesign.Radius.sheet, topEnd = MaodouDesign.Radius.sheet)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)) {
             Text(

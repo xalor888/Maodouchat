@@ -49,7 +49,11 @@ internal fun BoxScope.ContactsAlphabetOverlay(
         onLetterClick = onLetterClick,
         modifier = Modifier
             .align(Alignment.CenterEnd)
-            .padding(top = 136.dp, bottom = 88.dp, end = MaodouDesign.Spacing.tinyGap)
+            .padding(
+                top = MaodouDesign.Size.topBarHeight + MaodouDesign.Size.topBarCollapsedHeight + MaodouDesign.Spacing.lg,
+                bottom = MaodouDesign.Size.bottomBarHeight + MaodouDesign.Spacing.xl,
+                end = MaodouDesign.Spacing.tinyGap
+            )
     )
 }
 
@@ -110,7 +114,7 @@ internal fun AlphabetScroller(
                 shadowElevation = MaodouDesign.Elevation.floating,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = (-44).dp)
+                    .offset(x = -MaodouDesign.Size.composerButton)
                     .size(MaodouDesign.Size.controlTile)
                     .graphicsLayer {
                         scaleX = bubbleScale
