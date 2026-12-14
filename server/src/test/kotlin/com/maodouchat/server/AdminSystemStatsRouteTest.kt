@@ -36,10 +36,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import org.jetbrains.exposed.sql.Database
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -145,6 +147,43 @@ class AdminSystemStatsRouteTest {
         assertEquals(7, trendsJson["newUsers"]!!.jsonArray.size, trends.bodyAsText())
         assertEquals(7, trendsJson["newMessages"]!!.jsonArray.size, trends.bodyAsText())
         assertEquals(7, trendsJson["newPosts"]!!.jsonArray.size, trends.bodyAsText())
+    }
+
+    @Test
+    fun `security snapshot exposes numeric onlineUsers and no internal registry key`() = testApplication {
+        System.setProperty("MASTER_ADMINS", "u1")
+        application { moduleUnderTest(seedDemoUsers = true) }
+
+        val login = client.post("/api/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"email":"alex@example.com","password":"password123"}""")
+        }
+        assertEquals(HttpStatusCode.OK, login.status, login.bodyAsText())
+        val userToken = extractToken(login.bodyAsText())
+        val session = client.post("/api/admin/session") {
+            header(HttpHeaders.Authorization, "Bearer $userToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"password":"password123"}""")
+        }
+        assertEquals(HttpStatusCode.OK, session.status, session.bodyAsText())
+        val adminToken = extractToken(session.bodyAsText())
+
+        val snapshot = client.get("/api/admin/security-snapshot") {
+            header(HttpHeaders.Authorization, "Bearer $adminToken")
+        }
+        assertEquals(HttpStatusCode.OK, snapshot.status, snapshot.bodyAsText())
+        val body = snapshot.bodyAsText()
+        val snapshotJson = json.parseToJsonElement(body).jsonObject
+        assertFalse(snapshotJson.containsKey("ConnectionRegistry.onlineUsers"), body)
+        assertTrue(snapshotJson.containsKey("onlineUsers"), body)
+        val onlineUsers = snapshotJson["onlineUsers"]?.jsonPrimitive
+        assertTrue(
+            onlineUsers != null && !onlineUsers.isString && onlineUsers.longOrNull != null,
+            body,
+        )
+        assertTrue(snapshotJson["usersTotal"]?.jsonPrimitive?.longOrNull != null, body)
+        assertTrue(snapshotJson["flags"] is JsonObject, body)
+        assertTrue(snapshotJson["limits"] is JsonObject, body)
     }
 }
 

@@ -100,7 +100,7 @@ internal fun Route.configureAdminSystemQueryRoutes(
         call.respond(
         buildJsonObject {
 put("generatedAt", now)
-put("ConnectionRegistry.onlineUsers", online)
+put("onlineUsers", online)
 put("usersTotal", users)
 put("openRiskEvents", riskOpen)
 put("flags", buildJsonObject {
