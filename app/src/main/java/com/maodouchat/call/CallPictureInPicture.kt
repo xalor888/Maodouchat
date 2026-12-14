@@ -64,12 +64,21 @@ internal fun Activity.updateCallPictureInPictureAutoEnter(inCall: Boolean) {
         .onSuccess { CallPictureInPictureProbe.record(inCall) }
 }
 
+/**
+ * 挂断/离开通话页时关闭已经存在的 PiP 小窗。`setAutoEnterEnabled(false)` 只阻止下一次
+ * HOME 自动进入，不会退出当前小窗；Activity 结束是系统提供的退出 PiP 途径。
+ */
+internal fun Activity.dismissCallPictureInPictureIfNeeded() {
+    if (isInPictureInPictureMode) finishAndRemoveTask()
+}
+
 @Composable
 internal fun CallPictureInPictureRouteEffect(route: String?) {
     val activity = LocalActivity.current ?: return
     val inCall = CallPictureInPicturePolicy.isCallRoute(route)
     LaunchedEffect(activity, inCall) {
         activity.updateCallPictureInPictureAutoEnter(inCall)
+        if (!inCall) activity.dismissCallPictureInPictureIfNeeded()
     }
 }
 

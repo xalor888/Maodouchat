@@ -28,6 +28,7 @@ class CallPictureInPicturePolicyTest {
     @Test
     fun `other routes never enter picture in picture`() {
         assertFalse(CallPictureInPicturePolicy.isCallRoute("main"))
+        assertFalse(CallPictureInPicturePolicy.isCallRoute("chats"))
         assertFalse(CallPictureInPicturePolicy.isCallRoute("chat_detail/c1"))
         assertFalse(CallPictureInPicturePolicy.isCallRoute("settings/general"))
         assertFalse(CallPictureInPicturePolicy.isCallRoute("call_log"))
