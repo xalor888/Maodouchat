@@ -46,8 +46,7 @@ internal fun ReplyQuoteBlock(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalChatPalette.current
-    val accent = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.primary
-    val primaryText = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.primary
+    val primaryText = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
     val secondaryText = if (isOwnMessage) LocalSentBubbleContentSecondary.current else TextHint
     val containerColor = if (isOwnMessage) {
         // 与气泡本体同透明度：0.55 的底色叠在浅色会话背景上会接近白绿，
@@ -56,6 +55,12 @@ internal fun ReplyQuoteBlock(
     } else {
         palette.chatInputBackground
     }
+    // 至少 7 色稳定哈希：同一发送者始终同色，且按引用块底色保证 WCAG 对比度。
+    val accent = telegramSenderAccent(
+        senderId = preview.senderName,
+        senderName = preview.senderName,
+        bubbleBg = containerColor,
+    )
     val quoteDescription = if (preview.senderName.isBlank()) {
         preview.preview
     } else {
@@ -64,8 +69,8 @@ internal fun ReplyQuoteBlock(
     Row(
         modifier = modifier
             .height(IntrinsicSize.Min)
-            .clip(MaodouDesign.DesignShapes.small)
-            .background(containerColor)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(MaodouDesign.Radius.xs))
+            .background(accent.copy(alpha = 0.12f))
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -79,7 +84,7 @@ internal fun ReplyQuoteBlock(
     ) {
         Box(
             modifier = Modifier
-                .width(MaodouDesign.Spacing.xxs)
+                .width(MaodouDesign.Stroke.actionProgress)
                 .fillMaxHeight()
                 .clip(CircleShape)
                 .background(accent)

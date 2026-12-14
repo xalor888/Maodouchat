@@ -118,7 +118,7 @@ internal fun ImageBubble(
                     size = AvatarSize.SM,
                     modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs)
                 )
-                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
             } else {
                 Spacer(modifier = Modifier.width(MaodouDesign.Size.composerButton))
             }

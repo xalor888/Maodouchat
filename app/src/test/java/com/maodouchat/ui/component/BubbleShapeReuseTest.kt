@@ -1,6 +1,7 @@
 package com.maodouchat.ui.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -56,11 +57,17 @@ class BubbleShapeReuseTest {
 
     @Test
     fun differentEdgeFlagsProduceDifferentShapes() {
+        val first = BubbleGroupPosition(isFirstInGroup = true, isLastInGroup = false)
+        val middle = BubbleGroupPosition(isFirstInGroup = false, isLastInGroup = false)
         val shapes = mutableListOf<Shape>()
         compose.setContent {
             Column {
-                shapes += resolveBubbleShape(isOwnMessage = true, isGroupEdge = true)
-                shapes += resolveBubbleShape(isOwnMessage = true, isGroupEdge = false)
+                CompositionLocalProvider(LocalBubbleGroupPosition provides first) {
+                    shapes += resolveBubbleShape(isOwnMessage = true, isGroupEdge = false)
+                }
+                CompositionLocalProvider(LocalBubbleGroupPosition provides middle) {
+                    shapes += resolveBubbleShape(isOwnMessage = true, isGroupEdge = false)
+                }
             }
         }
         compose.waitForIdle()
@@ -69,16 +76,19 @@ class BubbleShapeReuseTest {
 
     @Test
     fun geometryIsUnchangedFromPureFunction() {
+        val position = BubbleGroupPosition(isFirstInGroup = true, isLastInGroup = false)
         val shapes = mutableListOf<Pair<Shape, Shape>>()
         compose.setContent {
             Column {
-                val cached = resolveBubbleShape(isOwnMessage = true, isGroupEdge = false)
-                val pure = bubbleShapeFor(
-                    base = com.maodouchat.ui.theme.BUBBLE_SHAPE_DEFAULT.sent,
-                    isOwnMessage = true,
-                    isGroupEdge = false,
-                )
-                shapes += cached to pure
+                CompositionLocalProvider(LocalBubbleGroupPosition provides position) {
+                    val cached = resolveBubbleShape(isOwnMessage = true, isGroupEdge = false)
+                    val pure = bubbleShapeFor(
+                        base = com.maodouchat.ui.theme.BUBBLE_SHAPE_DEFAULT.sent,
+                        isOwnMessage = true,
+                        groupPosition = position,
+                    )
+                    shapes += cached to pure
+                }
             }
         }
         compose.waitForIdle()

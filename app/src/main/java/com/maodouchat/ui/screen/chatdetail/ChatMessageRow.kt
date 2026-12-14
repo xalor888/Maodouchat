@@ -50,12 +50,15 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatMessageRowState
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.conversation.isMessageGestureEligible
 import com.maodouchat.domain.conversation.shouldTriggerSwipeReply
 import com.maodouchat.domain.messaging.MessageSwipeReplyPolicy
 import com.maodouchat.domain.messaging.displayedTranslation
+import com.maodouchat.ui.component.BubbleGroupPosition
 import com.maodouchat.ui.component.MessageBubble
+import com.maodouchat.ui.component.bubbleVerticalPaddingFor
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionTokens
@@ -77,6 +80,7 @@ internal fun ChatMessageRow(
     onCancelFileTransfer: (String) -> Unit,
     onRequestMediaAttachment: (String) -> Unit,
     modifier: Modifier = Modifier,
+    groupPosition: BubbleGroupPosition = BubbleGroupPosition.Solo,
     onRequestVoiceTranscript: ((String) -> Unit)? = null,
     onCopyVoiceTranscript: ((String) -> Unit)? = null,
     onDismissSafety: (() -> Unit)?,
@@ -101,25 +105,26 @@ internal fun ChatMessageRow(
     val motion = LocalMotionSettings.current
     // 只持有 State，组合期一次都不读 `.value`：搜索高亮是弹簧动画，读一次就等于
     // 「高亮期间整行逐帧重组」（第 8 轮实测 248 次 scope）。读点全在 draw 阶段。
-    val highlightProgress = animateFloatAsState(
-        targetValue = if (state.isSearchHit) 1f else 0f,
-        animationSpec = motion.springSpec(dampingRatio = 0.62f, stiffness = 360f),
-        label = "messageSearchHighlight"
-    )
-    val highlightScale = animateFloatAsState(
-        targetValue = if (state.isSearchHit) 1.015f else 1f,
-        animationSpec = motion.springSpec(dampingRatio = 0.58f, stiffness = 420f),
-        label = "messageSearchHighlightScale"
-    )
+    // 底色 alpha 与缩放共用同一个 Animatable，避免每个 item 再多一份 animate*AsState。
+    val highlightProgress = remember(message.id) { Animatable(if (state.isSearchHit) 1f else 0f) }
+    LaunchedEffect(message.id, state.isSearchHit) {
+        highlightProgress.animateTo(
+            targetValue = if (state.isSearchHit) 1f else 0f,
+            animationSpec = motion.springSpec(dampingRatio = 0.62f, stiffness = 360f),
+        )
+    }
     val shouldAnimateEntry = motion.animationsEnabled && state.animateEntry
     // 入场/删除动画不再走 `AnimatedVisibility`：它给每个可见行都付一份内部 scope
     // （AnimatedEnterExitImpl 6 + Transition.animateTo 3），逐行滚动 20 行就是 +180。
-    // 改成两条 `Animatable`：只在真正要动的那一行启动，值全在绘制/测量阶段读，
-    // 组合期一次都不读，所以行内状态变化不会因为动画状态再触发重组。
+    // 改成单一 `Animatable` + 一个 `graphicsLayer`：只在真正要动的那一行启动，
+    // 值全在绘制/测量阶段读，组合期一次都不读，所以行内状态变化不会因为动画状态再触发重组。
     val entryProgress = remember(message.id) { Animatable(if (shouldAnimateEntry) 0f else 1f) }
     LaunchedEffect(message.id, shouldAnimateEntry) {
         if (shouldAnimateEntry) {
-            entryProgress.animateTo(1f, tween(motion.duration(MotionTokens.Emphasized)))
+            entryProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = motion.springSpec(dampingRatio = 1f, stiffness = 900f),
+            )
         } else {
             entryProgress.snapTo(1f)
         }
@@ -143,9 +148,10 @@ internal fun ChatMessageRow(
     val senderName = state.senderName
     val memberRole = state.memberRole
     val isGroupChat = state.isGroupChat
-    val showAvatar = state.showAvatar && !isOwn
-    val showSenderName = state.showSenderName && !isOwn
-    val isGroupEdge = state.isGroupEdge
+    // 头像/发送者名跟随 2 分钟连发组，而不是 domain 的 6 分钟边缘。
+    val showAvatar = groupPosition.isFirstInGroup && !isOwn
+    val showSenderName = groupPosition.isFirstInGroup && !isOwn
+    val isGroupEdge = groupPosition.isLastInGroup
     val replyToPreview = state.replyToPreview
     val isVoiceTranscribing = state.isVoiceTranscribing
     val isTranslating = state.isTranslating
@@ -178,10 +184,6 @@ internal fun ChatMessageRow(
             .graphicsLayer {
                 val enter = entryProgress.value
                 alpha = enter * (1f - removalProgress.value)
-                translationY = (1f - enter) * size.height / 8f
-                val scale = 0.97f + 0.03f * enter
-                scaleX = scale
-                scaleY = scale
             }
     ) {
         if (message.type == MessageType.NUDGE) {
@@ -243,7 +245,9 @@ internal fun ChatMessageRow(
                     gestureEligible,
                     replyThresholdPx,
                     maxSwipePx,
+                    groupPosition,
                 ) {
+                    val verticalPadding = bubbleVerticalPaddingFor(groupPosition)
                     Modifier
                         .pointerInput(message.id, selectionMode, gestureEligible) {
                             if (gestureEligible && !selectionMode) {
@@ -276,7 +280,11 @@ internal fun ChatMessageRow(
                                 )
                             }
                         }
-                        .padding(vertical = MaodouDesign.Elevation.subtle)
+                        // Murexide：组内 0dp、跨组上下各 2dp（相邻两条合 4dp）。
+                        .padding(
+                            top = verticalPadding.top,
+                            bottom = verticalPadding.bottom,
+                        )
                         .semantics {
                             customActions = buildList {
                                 if (gestureEligible) {
@@ -302,7 +310,7 @@ internal fun ChatMessageRow(
                         // 绘制阶段读：滑动位移 + 搜索高亮缩放（都不进组合）
                         .graphicsLayer {
                             translationX = displayedSwipeOffset.value
-                            val scale = highlightScale.value
+                            val scale = 1f + 0.015f * highlightProgress.value
                             scaleX = scale
                             scaleY = scale
                         }
@@ -322,6 +330,7 @@ internal fun ChatMessageRow(
                 MessageBubble(
                     message = message,
                     isOwnMessage = isOwn,
+                    groupPosition = groupPosition,
                     showAvatar = showAvatar && !isOwn,
                     showSenderName = showSenderName && !isOwn,
                     isGroupEdge = isGroupEdge,
@@ -363,8 +372,10 @@ internal fun ChatMessageRow(
                     },
                     onContactCardClick = onContactCardClick,
                     onSenderClick = onSenderClick,
-                    showStatusIcon = false,
-                    onStatusClick = onStatusClick,
+                    showStatusIcon = true,
+                    onStatusClick = { msg ->
+                        if (msg.status == MessageStatus.FAILED) onLongPress(msg) else onStatusClick?.invoke(msg)
+                    },
                     secretChatId = secretChatId,
                     modifier = bubbleModifier
                 )
@@ -399,11 +410,9 @@ internal fun ChatMessageRow(
                     }
                     // 条件调用：rows that never render the footnote shouldn't pay its cold
                     // composition scope (第 10 轮 §12)。
-                    if (shouldShowMessageActionRow(isOwn, groupReadCount)) {
+                    if (shouldShowMessageActionRow(groupReadCount)) {
                         MessageActionRow(
                             message = message,
-                            isOwnMessage = isOwn,
-                            isGroupChat = isGroupChat,
                             groupReadCount = groupReadCount,
                             onStatusClick = onStatusClick
                         )

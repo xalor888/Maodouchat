@@ -29,6 +29,7 @@ import com.maodouchat.R
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.domain.messaging.ChatMessageRowState
+import com.maodouchat.ui.component.BubbleGroupPosition
 import com.maodouchat.domain.conversation.DEFAULT_QUICK_REACTION
 import com.maodouchat.domain.messaging.MessagePreviewText
 import com.maodouchat.core.model.MessageStatus
@@ -36,7 +37,6 @@ import com.maodouchat.data.local.entity.AttachmentTransferState
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.MessageLookupPolicy
-import com.maodouchat.domain.conversation.MessageTimelineGroupingPolicy
 import com.maodouchat.domain.messaging.ReplyPreviewPolicy
 import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.ui.theme.MotionSettings
@@ -169,20 +169,28 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         ) {
             row.groupReadCounts[message.id]
         } else null
-        // 9.264：TG 式分组密度——同一发送者 6 分钟内的连续消息紧凑成组（3dp），
-        // 换人/超时/跨分隔符额外补 5dp（总 8dp）；reverseLayout 下时间上更早的
-        // 消息在 index+1，本项 top padding 即与它的间隙
-        val prevItem = row.allItems.getOrNull(index + 1)
-        val groupedWithPrev = prevItem is ChatItem.Msg &&
-            MessageTimelineGroupingPolicy.isGroupedWithPrevious(message, prevItem.message)
-        Column(Modifier.fillMaxWidth().padding(top = if (groupedWithPrev) MaodouDesign.Elevation.none else MaodouDesign.Spacing.hairline)) {
+        // 2 分钟连发组：反向列表里时间上更早的消息在 index+1。首/尾位置决定四角，
+        // 行间距由 ChatMessageRow 的 2dp/0dp 负责（Murexide 口径）。
+        val previousMessage = row.allItems.messageBefore(index)
+        val nextMessage = row.allItems.messageAfter(index)
+        val groupPosition = remember(
+            message.id,
+            message.meta,
+            previousMessage?.id,
+            previousMessage?.meta,
+            nextMessage?.id,
+            nextMessage?.meta,
+        ) {
+            BubbleGroupingPolicy.position(message, previousMessage, nextMessage)
+        }
+        Column(Modifier.fillMaxWidth()) {
         ChatMessageRow(
             state = ChatMessageRowState(
                 message = displayMessage,
                 isOwn = isOwn,
-                showAvatar = item.showAvatar,
-                showSenderName = item.showSenderName,
-                isGroupEdge = item.isGroupEdge,
+                showAvatar = groupPosition.isFirstInGroup,
+                showSenderName = groupPosition.isFirstInGroup,
+                isGroupEdge = groupPosition.isLastInGroup,
                 senderName = callbacks.resolveSenderName(message, isOwn),
                 replyToPreview = meta.replyToId?.let { replyToId ->
                     val replyTo = row.messagesById[replyToId]
@@ -230,6 +238,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 secretChatId = if (row.isSecretChat) row.chatId else null,
                 waitingForDevice = message.id in row.waitingDeviceMessageIds,
             ),
+            groupPosition = groupPosition,
             onImageClick = { callbacks.onShowFullscreenImage(it) },
             onVideoClick = { callbacks.onShowFullscreenVideo(it) },
             // 1.47：群聊回复自动 @ 发送者需要读 inputText，所以整段提到调用方，
@@ -311,4 +320,23 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         }
     }
     }
+}
+
+/** reverseLayout 下时间上更早的一条消息（跳过日期/未读分隔符）。 */
+private fun List<ChatItem>.messageBefore(index: Int): Message? {
+    for (i in index + 1 until size) {
+        val item = get(i)
+        if (item is ChatItem.Msg) return item.message
+    }
+    return null
+}
+
+/** reverseLayout 下时间上更晚的一条消息（跳过日期/未读分隔符）。 */
+private fun List<ChatItem>.messageAfter(index: Int): Message? {
+    if (isEmpty()) return null
+    for (i in minOf(index - 1, lastIndex) downTo 0) {
+        val item = get(i)
+        if (item is ChatItem.Msg) return item.message
+    }
+    return null
 }

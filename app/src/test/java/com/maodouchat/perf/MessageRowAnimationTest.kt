@@ -130,7 +130,13 @@ class MessageRowAnimationTest {
     /** 非纯白像素的行数 ≈ 气泡画出来的高度（入场透明 / 删除淡出都会让它变小）。 */
     private fun inkedRowCount(bitmap: Bitmap): Int =
         (0 until bitmap.height).count { y ->
-            (0 until bitmap.width step 8).any { x -> bitmap.getPixel(x, y) != android.graphics.Color.WHITE }
+            // 忽略 250 以上的抗锯齿边缘：整层 alpha 会把边缘推向纯白，逐像素 != WHITE
+            // 会把 1px 的合成舍入差当成「行高变化」。
+            (0 until bitmap.width step 8).any { x ->
+                val p = bitmap.getPixel(x, y)
+                val l = ((p shr 16 and 0xFF) * 299 + (p shr 8 and 0xFF) * 587 + (p and 0xFF) * 114) / 1000
+                l < 250
+            }
         }
 
     /** 整张图里最深的一个像素的亮度（0 = 纯黑，255 = 纯白）：整层 alpha 会把它整体抬向白色。 */

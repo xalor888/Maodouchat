@@ -29,6 +29,7 @@ fun MessageBubble(
     showAvatar: Boolean = true,
     showSenderName: Boolean = false,
     isGroupEdge: Boolean = true,
+    groupPosition: BubbleGroupPosition = BubbleGroupPosition.Solo,
     senderName: String? = null,
     /** 0.65 新功能：发送者在群内角色（OWNER/ADMIN/MEMBER），群聊时名字旁渲染徽章。 */
     memberRole: String? = null,
@@ -85,7 +86,10 @@ fun MessageBubble(
         message
     }
     val presentation = remember(message) { MessagePresentationMapper.map(message) }
-    CompositionLocalProvider(LocalBubbleGroupEdge provides isGroupEdge) {
+    CompositionLocalProvider(
+        LocalBubbleGroupEdge provides isGroupEdge,
+        LocalBubbleGroupPosition provides groupPosition,
+    ) {
     when (presentation.type) {
         MessageType.NUDGE -> {
             // Hoist format templates via stringResource so locale changes recompose correctly.
