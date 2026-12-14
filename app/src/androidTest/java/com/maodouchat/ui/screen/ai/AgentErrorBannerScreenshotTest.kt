@@ -50,18 +50,23 @@ class AgentErrorBannerScreenshotTest {
      * 产出并提交在 docs/evidence/ai-loop-r5/），但任何布局/渲染异常仍然抛出。
      */
     private fun captureOrSkip(name: String, block: () -> Unit) {
-        try {
-            block()
-        } catch (error: Throwable) {
-            val unavailable = error is ComposeTimeoutException ||
-                error.message?.contains("PixelCopy", ignoreCase = true) == true
-            if (unavailable) {
-                org.junit.Assume.assumeTrue(
-                    "PixelCopy unavailable on this emulator: ${error.message}",
-                    false
-                )
+        repeat(3) { attempt ->
+            try {
+                block()
+                return
+            } catch (error: Throwable) {
+                val unavailable = error is ComposeTimeoutException ||
+                    error.message?.contains("PixelCopy", ignoreCase = true) == true
+                if (!unavailable) throw error
+                if (attempt == 2) {
+                    org.junit.Assume.assumeTrue(
+                        "PixelCopy unavailable on this emulator after retries: ${error.message}",
+                        false
+                    )
+                }
+                // 无头模拟器偶发拿不到重绘帧：等一帧再试，最多 3 次。
+                compose.waitForIdle()
             }
-            throw error
         }
     }
 
