@@ -7,6 +7,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.DecodedContentPayload
+import java.util.concurrent.ConcurrentHashMap
 import java.util.UUID
 
 
@@ -26,6 +27,8 @@ class DefaultConversationCommandFacade(
     private val now: () -> Long = System::currentTimeMillis,
     private val idempotencyStore: SendIdempotencyStore = InMemorySendIdempotencyStore(),
 ) : ConversationCommandFacade {
+    private val stagedIdempotencyMap = ConcurrentHashMap<String, Message>()
+
     override suspend fun send(command: SendMessageCommand): SendMessageResult {
         val (body, type, meta) = mapContentPayload(command.content)
         if (body.isBlank() && type != MessageType.STICKER) {
