@@ -75,6 +75,7 @@ internal fun AgentAssistantAvatar() {
     }
 }
 
+@Composable
 internal fun AgentMessageRow(message: AgentChatMessage) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current

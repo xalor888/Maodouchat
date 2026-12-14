@@ -21,10 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
+import com.maodouchat.ai.agent.MaodouAgentService
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -60,7 +62,14 @@ internal fun AgentApprovalBottomStack(
                 AgentExpiredApprovalNotice(onDismiss = onDismissExpiredNotice)
             }
             if (error != null) {
-                AgentErrorBanner(error)
+                val context = LocalContext.current
+                AgentErrorBanner(
+                    message = error,
+                    reason = error,
+                    retryable = MaodouAgentService.errorRetryable.value,
+                    onRetry = { MaodouAgentService.retry(context) },
+                    onDismiss = { MaodouAgentService.dismissError() },
+                )
             }
             if (pending != null) {
                 AgentApprovalCard(

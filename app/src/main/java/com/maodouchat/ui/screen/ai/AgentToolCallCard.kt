@@ -67,8 +67,8 @@ internal fun AgentToolCallCard(
             shape = RoundedCornerShape(MaodouDesign.Radius.control),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier
+                .weight(1f, fill = false)
                 .widthIn(max = MaodouDesign.Size.agentMessageMaxWidth)
-                .fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(MaodouDesign.Spacing.md)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

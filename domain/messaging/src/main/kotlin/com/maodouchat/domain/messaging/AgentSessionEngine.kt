@@ -16,6 +16,7 @@ import com.maodouchat.domain.messaging.LocalAiProvider
 import com.maodouchat.domain.messaging.PendingAgentApproval
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import com.maodouchat.domain.messaging.Risk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
@@ -66,11 +67,29 @@ class AgentSessionEngine(
                     )
                 )
             } else {
-                send(
-                    AgentTurnMessages.prefillApprovedCall(working, approvedCall) { name, args ->
-                        runWithReceipt(approvedCall, name, args, turnKey)
-                    }
-                )
+                // 台账里没有回执时，再看历史里是否已有同一 callId 的结果：
+                // 副作用工具（发消息、加好友…）绝不能因为用户点「重试」再执行一遍。
+                val executed = if (AgentToolPolicy.toolByName(approvedCall.name)?.risk != Risk.READ) {
+                    AgentFailureRetryPolicy.alreadyExecuted(approvedCall, working)
+                } else {
+                    null
+                }
+                if (executed != null) {
+                    send(
+                        AgentTurnEvent.ToolFinished(
+                            approvedCall.name,
+                            executed.content,
+                            approvedCall.id,
+                            approvedCall.argumentsJson
+                        )
+                    )
+                } else {
+                    send(
+                        AgentTurnMessages.prefillApprovedCall(working, approvedCall) { name, args ->
+                            runWithReceipt(approvedCall, name, args, turnKey)
+                        }
+                    )
+                }
             }
         }
         var rounds = 0
@@ -99,6 +118,24 @@ class AgentSessionEngine(
                         toolCalls = result.calls
                     )
                     for (call in result.calls) {
+                        // 重试/重复轮次里模型可能再次要求同一个 callId：已有结果就回放，
+                        // 不能对副作用工具再执行一遍（只读工具重跑无副作用，保持原行为）。
+                        val replayed = if (AgentToolPolicy.toolByName(call.name)?.risk != Risk.READ) {
+                            AgentFailureRetryPolicy.alreadyExecuted(call, working)
+                        } else {
+                            null
+                        }
+                        if (replayed != null) {
+                            send(
+                                AgentTurnEvent.ToolFinished(
+                                    call.name,
+                                    replayed.content,
+                                    call.id,
+                                    call.argumentsJson
+                                )
+                            )
+                            continue
+                        }
                         val spec = AgentToolPolicy.toolByName(call.name)
                         if (spec == null) {
                             working += AgentChatMessage(

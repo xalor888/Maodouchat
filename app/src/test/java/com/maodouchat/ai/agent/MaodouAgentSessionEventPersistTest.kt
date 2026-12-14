@@ -222,9 +222,11 @@ class MaodouAgentSessionEventPersistTest {
         ) { storedMessages()?.any { it.role == "tool" } == true }
         val midway = storedMessages()
         assertNotNull(midway)
-        assertEquals(listOf("user", "tool"), midway!!.map { it.role })
-        assertEquals("会话 A | 会话 B", midway[1].content)
-        assertEquals("call-read", midway[1].toolCallId)
+        // 工具回执必须与 assistant(tool_calls) 成对落盘，否则回放时是孤立 tool 行。
+        assertEquals(listOf("user", "assistant", "tool"), midway!!.map { it.role })
+        assertEquals("call-read", midway[1].toolCalls.single().id)
+        assertEquals("会话 A | 会话 B", midway[2].content)
+        assertEquals("call-read", midway[2].toolCallId)
         assertNull(
             "第二轮模型返回之前不应有审批行",
             database.agentPendingApprovalDao().byId(owner, "call-write"),
@@ -239,10 +241,10 @@ class MaodouAgentSessionEventPersistTest {
             memoryMessages().map { it.role },
             stored!!.map { it.role },
         )
-        assertEquals("工具回执必须落盘", "tool", stored[1].role)
-        assertEquals("会话 A | 会话 B", stored[1].content)
-        assertEquals("call-read", stored[1].toolCallId)
-        assertEquals("list_chats", stored[1].toolName)
+        assertEquals("工具回执必须落盘", "tool", stored[2].role)
+        assertEquals("会话 A | 会话 B", stored[2].content)
+        assertEquals("call-read", stored[2].toolCallId)
+        assertEquals("list_chats", stored[2].toolName)
         assertNotNull(
             "审批卡本身仍要落库，且它发生在工具回执之后",
             database.agentPendingApprovalDao().byId(owner, "call-write"),
@@ -279,7 +281,10 @@ class MaodouAgentSessionEventPersistTest {
         val memory = memoryMessages()
         val stored = storedMessages()
         assertNotNull(stored)
-        assertEquals(listOf("user", "tool", "tool", "tool", "assistant"), memory.map { it.role })
+        assertEquals(
+            listOf("user", "assistant", "tool", "assistant", "tool", "assistant", "tool", "assistant"),
+            memory.map { it.role },
+        )
         assertEquals(memory.map { it.role }, stored!!.map { it.role })
         assertEquals(memory.map { it.content }, stored.map { it.content })
         assertEquals(listOf("c1", "c2", "c3"), stored.filter { it.role == "tool" }.map { it.toolCallId })
@@ -313,11 +318,12 @@ class MaodouAgentSessionEventPersistTest {
         assertNotNull(stored)
         assertEquals(
             "turn 以 Failed 结束，但工具回执必须留在库里",
-            listOf("user", "tool"),
+            listOf("user", "assistant", "tool"),
             stored!!.map { it.role },
         )
-        assertEquals("只有工具回执", stored[1].content)
-        assertEquals("call-only", stored[1].toolCallId)
+        assertEquals("工具回执必须带参数配对", "call-only", stored[1].toolCalls.single().id)
+        assertEquals("只有工具回执", stored[2].content)
+        assertEquals("call-only", stored[2].toolCallId)
     }
 
     /**
@@ -356,8 +362,8 @@ class MaodouAgentSessionEventPersistTest {
 
         val stored = storedMessages()
         assertNotNull(stored)
-        assertEquals(listOf("user", "tool"), stored!!.map { it.role })
-        assertEquals("工具结果", stored[1].content)
+        assertEquals(listOf("user", "assistant", "tool"), stored!!.map { it.role })
+        assertEquals("工具结果", stored[2].content)
         assertEquals(
             "turn 结束前必须把 user、tool、Failed 三笔写全部落完",
             3,

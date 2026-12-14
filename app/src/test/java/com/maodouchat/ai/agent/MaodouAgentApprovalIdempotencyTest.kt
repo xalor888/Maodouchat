@@ -63,9 +63,12 @@ class MaodouAgentApprovalIdempotencyTest {
         MaodouAgentService.rejectPending(app)
         MaodouAgentService.rejectPending(app)
 
-        assertEquals(1, MaodouAgentService.messages.size)
-        assertEquals("tool", MaodouAgentService.messages.single().role)
-        assertEquals("call-reject", MaodouAgentService.messages.single().toolCallId)
+        // 拒绝也写成对历史：assistant(tool_calls) + tool 结果，重复拒绝不再追加第二条。
+        assertEquals(2, MaodouAgentService.messages.size)
+        assertEquals("assistant", MaodouAgentService.messages[0].role)
+        assertEquals("call-reject", MaodouAgentService.messages[0].toolCalls.single().id)
+        assertEquals("tool", MaodouAgentService.messages[1].role)
+        assertEquals("call-reject", MaodouAgentService.messages[1].toolCallId)
         assertNull(MaodouAgentService.pendingApproval.value)
         assertEquals(BallState.IDLE, MaodouAgentService.ballState.value)
     }
