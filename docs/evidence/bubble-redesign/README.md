@@ -54,3 +54,23 @@ Robolectric NATIVE 绘制（`BubbleScreenshotEvidenceTest` / baseline worktree �
   回复首条断开 / 引用块名字与两行截断 / 失败图标可点重试 / 组内 0dp、跨组 4dp。
 - `BubbleGeometryParityTest`：15dp / 6dp / 15dp 三档圆角。
 - `BubbleShapeReuseTest`：形状按「主题 + 本人 + 组首尾」复用。
+
+## 设备复测（emulator-5558，2026-12-15）
+
+- 设备事实：`emulator-5558`（AVD `test`，API 36 headless，`wm size` 1080×2424 / `wm density` 420，
+  `sys.boot_completed=1`）；复用现有 `launchctl` 托管实例，未自启模拟器。
+- APK：`app/build/outputs/apk/debug/app-debug.apk`，来源 commit `f5c16e671`（main），
+  sha256 `3feda9032db027f481253da190845cc19b0e2cca38dbbfdd8d4b06e32f80f282`，
+  安装命令 `adb -s emulator-5558 install -r app/build/outputs/apk/debug/app-debug.apk`。
+- 服务端：本机 `PORT=18081`（H2 内存库，`SEED_DEMO_USERS=true`），宿主 `8080 → 18081` 转发，
+  App 经默认 `http://10.0.2.2:8080` 访问。双账号 E2E：`pm create-user` + `am switch-user`
+  使用 Android User 0（`u1`）与 User 10（`u3`），各自保留独立设备密钥；两台设备均为 CONFIRMED。
+- 截图命令：`adb -s emulator-5558 exec-out screencap -p > <file>`（截图前已执行
+  `adb -s emulator-5558 shell wm size reset && adb -s emulator-5558 shell wm density reset`）。
+
+| 文件 | 内容 |
+|---|---|
+| `device-after/01-own-messages.png` | 自己发送的气泡（右侧，u1 视角） |
+| `device-after/02-other-messages.png` | 对方发送的气泡（左侧，u3 视角） |
+| `device-after/03-consecutive-three.png` | 同一发送者连发三条（第一条大圆角、中间 6dp、末条大圆角） |
+| `device-after/04-reply-quote.png` | 回复引用块（发送者名 + 单行截断 + 左侧竖线） |
