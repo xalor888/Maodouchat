@@ -211,6 +211,8 @@ class AiMcpService(
                         visible.forEach { add(it.toJson()) }
                     }
                 )
+                // No pagination: an explicit empty cursor tells clients the list is complete.
+                put("nextCursor", "")
             }
         )
     }
@@ -231,7 +233,7 @@ class AiMcpService(
         val tool = tools.firstOrNull { it.name == name }
             ?: return AiMcpJsonRpc.error(
                 id,
-                AiMcpJsonRpc.INVALID_PARAMS,
+                AiMcpJsonRpc.METHOD_NOT_FOUND,
                 "Unknown tool: $name"
             )
         if (!AiMcpReadScopeGate.allows(scopes, tool.requiredScope)) {
