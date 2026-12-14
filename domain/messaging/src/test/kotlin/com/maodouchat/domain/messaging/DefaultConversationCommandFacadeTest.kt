@@ -5,6 +5,8 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.DecodedContentPayload
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -372,6 +375,130 @@ class DefaultConversationCommandFacadeTest {
     }
 
     @Test
+    fun `forwardText deduplicates repeated forward with same idempotency key`() = runTest {
+        val gateway = FakeGateway()
+        val facade = facade(gateway)
+        val expectedId = "m_" + UUID.nameUUIDFromBytes("forward-key-1".toByteArray(Charsets.UTF_8))
+            .toString()
+            .replace("-", "")
+
+        val first = facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "forward-key-1")
+        val second = facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "forward-key-1")
+
+        val firstStaged = first as ConversationCommandOutcome.Staged
+        val secondStaged = second as ConversationCommandOutcome.Staged
+        assertEquals(expectedId, firstStaged.message.id)
+        assertEquals(expectedId, secondStaged.message.id)
+        assertEquals(firstStaged.message, secondStaged.message)
+        assertEquals(1, gateway.messages.size)
+        assertEquals("owner-1", gateway.messages.single().senderId)
+        assertEquals("Alice", gateway.messages.single().meta.forwardedFrom)
+    }
+
+    @Test
+    fun `forwardText idempotency is shared through the idempotency store across facade instances`() = runTest {
+        val gateway = FakeGateway()
+        val store = InMemorySendIdempotencyStore()
+        val firstFacade = facade(gateway, messageId = { "first-generated" }, idempotencyStore = store)
+        val secondFacade = facade(gateway, messageId = { "second-generated" }, idempotencyStore = store)
+        val expectedId = "m_" + UUID.nameUUIDFromBytes("shared-key".toByteArray(Charsets.UTF_8))
+            .toString()
+            .replace("-", "")
+
+        val first = firstFacade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "shared-key")
+            as ConversationCommandOutcome.Staged
+        val second = secondFacade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "shared-key")
+            as ConversationCommandOutcome.Staged
+
+        assertEquals(expectedId, first.message.id)
+        assertEquals(first.message, second.message)
+        assertEquals(1, gateway.messages.size)
+    }
+
+    @Test
+    fun `concurrent forwardText calls with same idempotency key stage exactly once`() = runTest {
+        val gateway = FakeGateway()
+        val facade = facade(gateway)
+
+        val results = coroutineScope {
+            (1..8).map {
+                async {
+                    facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "concurrent-forward")
+                }
+            }.awaitAll()
+        }
+
+        assertEquals(1, gateway.messages.size)
+        assertEquals(1, results.map { (it as ConversationCommandOutcome.Staged).message.id }.toSet().size)
+    }
+
+    @Test
+    fun `forwardText releases claim when staging is rejected`() = runTest {
+        val gateway = FakeGateway(stageOutcome = MessagingV2MessageGatewayOutcome.Rejected.TerminalTombstone("m-1"))
+        val store = RecordingIdempotencyStore()
+        val facade = facade(gateway, idempotencyStore = store)
+
+        val rejected = facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "reject-key")
+
+        assertEquals(
+            ConversationCommandRejection.TERMINAL_MESSAGE,
+            (rejected as ConversationCommandOutcome.Rejected).reason,
+        )
+        assertEquals(listOf("owner-1" to "reject-key"), store.released)
+
+        gateway.stageOutcome = null
+        val retried = facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "reject-key")
+        val replay = facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "reject-key")
+
+        assertEquals((retried as ConversationCommandOutcome.Staged).message, (replay as ConversationCommandOutcome.Staged).message)
+        assertEquals(2, gateway.messages.size)
+    }
+
+    @Test
+    fun `forwardText releases claim when staging throws`() = runTest {
+        val gateway = FakeGateway()
+        gateway.stageError = IllegalStateException("disk full")
+        val store = RecordingIdempotencyStore()
+        val facade = facade(gateway, idempotencyStore = store)
+
+        val failure = runCatching {
+            facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "throw-key")
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertEquals("disk full", failure?.message)
+        assertEquals(listOf("owner-1" to "throw-key"), store.released)
+
+        gateway.stageError = null
+        val retried = facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "throw-key")
+
+        assertTrue(retried is ConversationCommandOutcome.Staged)
+        assertEquals(1, gateway.messages.size)
+    }
+
+    @Test
+    fun `forwardText releases claim and rethrows cancellation`() = runTest {
+        val gateway = FakeGateway()
+        val cancelled = CancellationException("forward_cancelled")
+        gateway.stageError = cancelled
+        val store = RecordingIdempotencyStore()
+        val facade = facade(gateway, idempotencyStore = store)
+
+        val thrown = runCatching {
+            facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "cancel-key")
+        }.exceptionOrNull()
+
+        assertSame(cancelled, thrown)
+        assertEquals(listOf("owner-1" to "cancel-key"), store.released)
+
+        gateway.stageError = null
+        val retried = facade.forwardText(chat(), "owner-1", message(), "Alice", idempotencyKey = "cancel-key")
+
+        assertTrue(retried is ConversationCommandOutcome.Staged)
+        assertEquals(1, gateway.messages.size)
+    }
+
+    @Test
     fun `stageQuickReply stages plain text with generated message id`() = runTest {
         val gateway = FakeGateway()
         val facade = facade(gateway)
@@ -514,8 +641,23 @@ class DefaultConversationCommandFacadeTest {
         meta = MessageMeta(),
     )
 
+    private class RecordingIdempotencyStore(
+        private val delegate: SendIdempotencyStore = InMemorySendIdempotencyStore(),
+    ) : SendIdempotencyStore {
+        val released = mutableListOf<Pair<String, String>>()
+
+        override suspend fun claim(record: SendIdempotencyRecord): SendIdempotencyClaim = delegate.claim(record)
+
+        override suspend fun release(ownerUserId: String, idempotencyKey: String) {
+            released += ownerUserId to idempotencyKey
+            delegate.release(ownerUserId, idempotencyKey)
+        }
+
+        override suspend fun prune(ownerUserId: String, keep: Int) = delegate.prune(ownerUserId, keep)
+    }
+
     private class FakeGateway(
-        private val stageOutcome: MessagingV2MessageGatewayOutcome? = null,
+        var stageOutcome: MessagingV2MessageGatewayOutcome? = null,
         private val retryOutcome: MessagingV2MessageGatewayOutcome? = null,
     ) : ConversationMessageStagingGateway {
         val messages = mutableListOf<Message>()
@@ -523,12 +665,14 @@ class DefaultConversationCommandFacadeTest {
         val cancelledIds = mutableListOf<String>()
         var retryCount = 0
         var cancelResult = true
+        var stageError: Throwable? = null
 
         override suspend fun stage(
             message: Message,
             payload: DecodedContentPayload,
             groupRevision: Long?,
         ): MessagingV2MessageGatewayOutcome {
+            stageError?.let { throw it }
             messages += message
             payloads += payload
             return stageOutcome ?: MessagingV2MessageGatewayOutcome.Staged(message)

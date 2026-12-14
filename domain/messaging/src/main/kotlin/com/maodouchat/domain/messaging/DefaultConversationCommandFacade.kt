@@ -7,7 +7,6 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.DecodedContentPayload
-import java.util.concurrent.ConcurrentHashMap
 import java.util.UUID
 
 
@@ -27,8 +26,6 @@ class DefaultConversationCommandFacade(
     private val now: () -> Long = System::currentTimeMillis,
     private val idempotencyStore: SendIdempotencyStore = InMemorySendIdempotencyStore(),
 ) : ConversationCommandFacade {
-    private val stagedIdempotencyMap = ConcurrentHashMap<String, Message>()
-
     override suspend fun send(command: SendMessageCommand): SendMessageResult {
         val (body, type, meta) = mapContentPayload(command.content)
         if (body.isBlank() && type != MessageType.STICKER) {
@@ -266,12 +263,13 @@ class DefaultConversationCommandFacade(
         conversationId: String,
         body: String,
         type: MessageType,
+        localMessageId: String? = null,
     ): SendIdempotencyClaim? {
         if (idempotencyKey.isBlank()) return null
         val record = SendIdempotencyRecord(
             ownerUserId = ownerUserId,
             idempotencyKey = idempotencyKey,
-            localMessageId = messageId(),
+            localMessageId = localMessageId ?: messageId(),
             conversationId = conversationId,
             body = body,
             type = type,
@@ -380,41 +378,57 @@ class DefaultConversationCommandFacade(
         idempotencyKey: String = "",
         privacy: ConversationPrivacyContext = ConversationPrivacyContext(isSecret = target.isSecret),
     ): ConversationCommandOutcome {
-        if (idempotencyKey.isNotBlank()) {
-            stagedIdempotencyMap[idempotencyKey]?.let { return ConversationCommandOutcome.Staged(it) }
-        }
+        val body = source.parsedContent()
         val sourceMeta = source.parsedMeta()
         val metadata = ForwardMetaPolicy.scrub(sourceMeta, sourceName)
-        val outcome = stage(
-            capability = ConversationCapability.FORWARD,
-            privacy = privacy,
-            message = Message(
-                id = if (idempotencyKey.isBlank()) {
-                    messageId()
-                } else {
-                    "m_" + UUID.nameUUIDFromBytes(idempotencyKey.toByteArray(Charsets.UTF_8))
-                        .toString()
-                        .replace("-", "")
-                },
-                chatId = target.id,
-                senderId = ownerUserId,
-                content = source.parsedContent(),
-                type = source.type,
-                timestamp = now(),
-                status = MessageStatus.SENDING,
-                meta = metadata,
-            ),
-            payload = DecodedContentPayload(
-                type = source.type,
-                body = source.parsedContent(),
-                metadata = metadata,
-            ),
-            groupRevision = target.memberRevision.takeIf { target.isGroup && it > 0L },
-        )
-        if (idempotencyKey.isNotBlank() && outcome is ConversationCommandOutcome.Staged) {
-            stagedIdempotencyMap[idempotencyKey] = outcome.message
+        val requestedId = if (idempotencyKey.isBlank()) {
+            messageId()
+        } else {
+            "m_" + UUID.nameUUIDFromBytes(idempotencyKey.toByteArray(Charsets.UTF_8))
+                .toString()
+                .replace("-", "")
         }
-        return outcome
+        val claim = claimSend(
+            ownerUserId = ownerUserId,
+            idempotencyKey = idempotencyKey,
+            conversationId = target.id,
+            body = body,
+            type = source.type,
+            localMessageId = requestedId,
+        )
+        if (claim is SendIdempotencyClaim.Existing) {
+            return ConversationCommandOutcome.Staged(claim.record.toMessage(ownerUserId, metadata))
+        }
+        val id = (claim as? SendIdempotencyClaim.Owned)?.record?.localMessageId ?: requestedId
+        return try {
+            stage(
+                capability = ConversationCapability.FORWARD,
+                privacy = privacy,
+                message = Message(
+                    id = id,
+                    chatId = target.id,
+                    senderId = ownerUserId,
+                    content = body,
+                    type = source.type,
+                    timestamp = now(),
+                    status = MessageStatus.SENDING,
+                    meta = metadata,
+                ),
+                payload = DecodedContentPayload(
+                    type = source.type,
+                    body = body,
+                    metadata = metadata,
+                ),
+                groupRevision = target.memberRevision.takeIf { target.isGroup && it > 0L },
+            ).also { outcome ->
+                if (outcome is ConversationCommandOutcome.Rejected) {
+                    releaseIfKey(ownerUserId, idempotencyKey)
+                }
+            }
+        } catch (error: Exception) {
+            releaseIfKey(ownerUserId, idempotencyKey)
+            throw error
+        }
     }
 
     suspend fun stageScheduledText(
