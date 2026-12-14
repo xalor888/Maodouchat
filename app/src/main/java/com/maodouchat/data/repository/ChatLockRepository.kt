@@ -12,7 +12,7 @@ import kotlinx.coroutines.CancellationException
 // 失败/锁定态的持有。公开 API 不变，调用方零改动。
 class ChatLockRepository(
     private val dao: ChatLockDao,
-    private val limiter: RateLimiter = ChatLockPinPolicy.newLimiter(),
+    private val limiter: RateLimiter = ChatLockPinPolicy.sharedLimiter(),
 ) {
 
     suspend fun get(chatId: String): ChatLockEntity? = dao.get(chatId)

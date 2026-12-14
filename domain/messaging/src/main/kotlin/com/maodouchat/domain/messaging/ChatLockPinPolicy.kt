@@ -31,6 +31,14 @@ object ChatLockPinPolicy {
     fun verifyStoredPin(pin: String, storedHash: String, storedSalt: String): VerificationOutcome =
         PinSecurityPolicy.verifyPin(pin, storedHash, storedSalt)
 
+    // P1-SEC-02：限流器必须是进程级单例。每个 ChatLockRepository 自带一个
+    // RateLimiter 会让「输错 5 次 → 退出重进」清零失败计数，PIN 可无限暴破。
+    private val processLimiter: RateLimiter =
+        RateLimiter(MAX_FAILURES, LOCKOUT_MS)
+
+    // 不随 rebuildLocalStorage / 换号清空：失败计数保留只会更严格；setLock 会显式 reset。
+    fun sharedLimiter(): RateLimiter = processLimiter
+
     fun newLimiter(clock: () -> Long = System::currentTimeMillis): RateLimiter =
         RateLimiter(MAX_FAILURES, LOCKOUT_MS, clock)
 }

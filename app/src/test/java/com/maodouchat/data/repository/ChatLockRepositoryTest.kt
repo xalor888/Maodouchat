@@ -2,6 +2,7 @@ package com.maodouchat.data.repository
 
 import com.maodouchat.data.local.dao.ChatLockDao
 import com.maodouchat.data.local.entity.ChatLockEntity
+import com.maodouchat.domain.messaging.ChatLockPinPolicy
 import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,7 +103,7 @@ class ChatLockRepositoryTest {
         val salt = "aabbccddeeff00112233445566778899"
         val legacyHash = sha256Hex("1234" + salt)
         val dao = FakeDao(ChatLockEntity(chatId = "c1", pinHash = legacyHash, salt = salt))
-        val repo = ChatLockRepository(dao)
+        val repo = ChatLockRepository(dao, ChatLockPinPolicy.newLimiter())
 
         assertTrue(repo.verify("c1", "1234"), "旧格式 hash 必须仍能验证")
         // 升级必须真的发生
@@ -120,7 +121,7 @@ class ChatLockRepositoryTest {
     fun `legacy hash with a wrong pin does not upgrade`() = runBlockingTest {
         val salt = "aabbccddeeff00112233445566778899"
         val dao = FakeDao(ChatLockEntity("c1", sha256Hex("1234" + salt), salt))
-        val repo = ChatLockRepository(dao)
+        val repo = ChatLockRepository(dao, ChatLockPinPolicy.newLimiter())
         assertFalse(repo.verify("c1", "9999"), "错误 PIN 必须拒")
         assertTrue(dao.upserts.isEmpty(), "验证失败不得触发升级写入")
     }
@@ -128,14 +129,14 @@ class ChatLockRepositoryTest {
     @Test
     fun `a malformed new format hash is rejected rather than crashing`() = runBlockingTest {
         val dao = FakeDao(ChatLockEntity("c1", "pbkdf2\$notanumber\$salt\$hash", "x"))
-        val repo = ChatLockRepository(dao)
+        val repo = ChatLockRepository(dao, ChatLockPinPolicy.newLimiter())
         assertFalse(repo.verify("c1", "1234"), "迭代数不是数字必须拒（且不得抛异常）")
     }
 
     @Test
     fun `a new format hash with wrong segment count is rejected`() = runBlockingTest {
         val dao = FakeDao(ChatLockEntity("c1", "pbkdf2\$600000\$onlyonepart", "x"))
-        assertFalse(ChatLockRepository(dao).verify("c1", "1234"))
+        assertFalse(ChatLockRepository(dao, ChatLockPinPolicy.newLimiter()).verify("c1", "1234"))
     }
 
     // ---- 失败锁定状态机 ----
@@ -161,6 +162,20 @@ class ChatLockRepositoryTest {
     }
 
     @Test
+    fun `separate repository instances share the process limiter`() = runBlockingTest {
+        val dao = FakeDao()
+        val first = ChatLockRepository(dao)
+        val second = ChatLockRepository(dao)
+        first.setLock("shared-limiter-chat", "1234")
+        repeat(5) { assertFalse(first.verify("shared-limiter-chat", "9999")) }
+        assertTrue(first.lockoutRemainingMs("shared-limiter-chat") > 0L)
+        assertFalse(
+            second.verify("shared-limiter-chat", "1234"),
+            "第二个 Repository 实例必须看到第一个实例记下的锁定状态",
+        )
+    }
+
+    @Test
     fun `four failures alone do not lock`() = runBlockingTest {
         val repo = ChatLockRepository(FakeDao())
         repo.setLock("c1", "1234")
@@ -179,7 +194,7 @@ class ChatLockRepositoryTest {
 
     @Test
     fun `constant time equals matches only equal length identical strings`() = runBlockingTest {
-        val repo = ChatLockRepository(FakeDao())
+        val repo = ChatLockRepository(FakeDao(), ChatLockPinPolicy.newLimiter())
         // 经公开入口无法直达 private 的 constantTimeEquals；这里经 verify 间接验证其语义
         // （等长异值 → false；不等长 → false 且不抛）。
         // 不等长 hash 是最值得钉的：旧代码若用 == 同样安全，但长度不同时应短路。

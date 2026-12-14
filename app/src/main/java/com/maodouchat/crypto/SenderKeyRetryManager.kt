@@ -28,7 +28,8 @@ class SenderKeyRetryManager(
     private val retryDao: SenderKeyRetryDao,
     private val signalProtocol: SignalProtocol,
     private val tokenManager: TokenManager,
-    private val context: Context? = null // 非空时启用后台调度；为 null 时静默跳过（仅测试场景）
+    private val context: Context? = null, // 非空时启用后台调度；为 null 时静默跳过（仅测试场景）
+    distributorOverride: SenderKeyRetryDistributorPort? = null,
 ) {
     init {
         if (context == null) {
@@ -36,7 +37,8 @@ class SenderKeyRetryManager(
         }
     }
 
-    private val distributor = SenderKeyRetryDistributor(retryDao, signalProtocol, tokenManager, context, currentUserId = { initializedUserId }, setCurrentUserId = { initializedUserId = it }, sessionActive = ::sessionActive)
+    private val distributor: SenderKeyRetryDistributorPort =
+        distributorOverride ?: SenderKeyRetryDistributor(retryDao, signalProtocol, tokenManager, context, currentUserId = { initializedUserId }, setCurrentUserId = { initializedUserId = it }, sessionActive = ::sessionActive)
     private val taskQueue = SenderKeyRetryTaskQueue(SenderKeyRetryTaskStoreAdapter(retryDao), sessionActive = ::sessionActive, refreshSchedule = ::refreshBackgroundSchedule, jitterFactor = { Math.random() })
     private var job: Job? = null
     private var initializedUserId: String? = null
@@ -149,28 +151,24 @@ class SenderKeyRetryManager(
         val userId = tokenManager.getUserId().orEmpty()
         if (token.isBlank() || userId.isBlank() || chatId.isBlank()) return false
         distributor.ensureSignalReady(token, userId)
-        if (!SenderKeyRetrySessionPolicy.mayContinueBatch(
-                userId,
-                tokenManager.getToken(),
-                tokenManager.getUserId(), SecureSessionManager.isPurgeInProgress(),
-            )
-        ) {
-            return false
-        }
-        val task = retryDao.get(userId, chatId) ?: return false
-        return try {
-            val liveToken = tokenManager.getToken().orEmpty().ifBlank { token }
-            val epoch = distributor.redistribute(task, liveToken, userId)
-            check(sessionActive(userId)) { "sender_key_session_changed" }
-            check(distributor.verifyCoverageComplete(liveToken, chatId, epoch, userId)) { "sender_key_coverage_incomplete" }
-            check(sessionActive(userId)) { "sender_key_session_changed" }
-            retryDao.delete(userId, chatId)
-            true
-        } catch (error: kotlinx.coroutines.CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            taskQueue.markFailure(task.toRetryTask(), error)
-            false
+        if (!sessionActive(userId)) return false
+        // P1-SEC-02：锁外只留校验；锁内重新 get，避免过期任务被重复 redistribute/双删行。
+        return processMutex.withLock {
+            val task = retryDao.get(userId, chatId) ?: return@withLock false
+            try {
+                val liveToken = tokenManager.getToken().orEmpty().ifBlank { token }
+                val epoch = distributor.redistribute(task, liveToken, userId)
+                check(sessionActive(userId)) { "sender_key_session_changed" }
+                check(distributor.verifyCoverageComplete(liveToken, chatId, epoch, userId)) { "sender_key_coverage_incomplete" }
+                check(sessionActive(userId)) { "sender_key_session_changed" }
+                retryDao.delete(userId, chatId)
+                true
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                taskQueue.markFailure(task.toRetryTask(), error)
+                false
+            }
         }
     }
 
