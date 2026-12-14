@@ -81,7 +81,9 @@ object QuickReplyPolicy {
             ) {
                 return@withContext ChatGateVerdict.Rejected("session_changed")
             }
-            val caps = app.secretConversationController.capabilities(chatId)
+            // 后台门禁在 IO 线程：走查库的 suspend 入口，避免冷启动缓存未就绪时被
+            // fail-closed 的同步 capabilities() 误判成密聊而放弃正常定时消息。
+            val caps = app.secretConversationController.getCapabilities(chatId)
             // 密聊：拒绝
             if (caps.isSecretChat) {
                 return@withContext ChatGateVerdict.Rejected("secret_chat")
