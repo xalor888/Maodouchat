@@ -41,9 +41,11 @@ jobs:
     name: Compile
     runs-on: ubuntu-latest
     # 编译-only。ci.yml 的 `Compile and test Android`（compileDebugKotlin + testDebugUnitTest）
-    # 实测约 20 分钟；这里去掉单测、lint、assemble 与 release dry-run，30 分钟足够覆盖
-    # 冷缓存下的 app 双编译 + server compileKotlin，也避免卡死的 run 长期占住队列。
-    timeout-minutes: 30
+    # 文档值是约 20 分钟，但 2026-12-14 实测过一次 29m39s（runner 负载波动）；
+    # 守卫的首次运行是冷缓存，还要再叠 :app:compileDebugAndroidTestKotlin 与 server compileKotlin。
+    # 这里与 ci.yml 的 Android 门保持同一个 45 分钟预算：超时会把「代码可编译」误报成红，
+    # 而 concurrency 组按 sha 分开，慢的 run 不会挡住后续合并的守卫，所以不必为省队列时间收紧。
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
