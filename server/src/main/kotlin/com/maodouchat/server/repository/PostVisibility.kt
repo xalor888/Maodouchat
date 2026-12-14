@@ -5,6 +5,9 @@ import com.maodouchat.server.service.SocialGraphService
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
 
+/** 动态事件广播所需的作者/可见性快照：管理端先删后广播，删除后无法再回查元数据。 */
+internal data class PostBroadcastAudience(val authorId: String, val visibility: String)
+
 /** B10：动态可见性判定（社交图 + 统一策略），供 command / query / interaction 复用。 */
 internal object PostVisibility {
     fun canViewInTransaction(postId: String, userId: String, lockPost: Boolean): Boolean {

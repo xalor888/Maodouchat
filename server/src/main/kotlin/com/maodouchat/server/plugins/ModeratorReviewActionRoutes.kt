@@ -5,6 +5,7 @@ import com.maodouchat.server.model.ApplyReportActionRequest
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.ExecuteActionResult
+import com.maodouchat.server.repository.PostBroadcastAudience
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.UserRepository
@@ -86,9 +87,20 @@ internal fun Route.configureModeratorReviewActionRoutes(
             }
             // 处置副作用先于 actionTaken 提交：回调失败时举报保持可重试，
             // 不再出现「已标记已处置但内容仍在」的不可恢复状态。
+            val postDeleteAudience = if (action == "DELETE_CONTENT" && existingReport.targetType == "POST") {
+                postRepo.getPostBroadcastAudience(existingReport.targetId)
+            } else {
+                null
+            }
+            val commentPostIdForBroadcast = if (action == "DELETE_CONTENT" && existingReport.targetType == "COMMENT") {
+                postRepo.getCommentPostId(existingReport.targetId)
+            } else {
+                null
+            }
+            val commentsChangedAudience = commentPostIdForBroadcast?.let { postRepo.getPostBroadcastAudience(it) }
             var deletedModeration: com.maodouchat.server.messaging.v2.MessagingV2ModerationDeleteResult? = null
-            var broadcastPostDeletionFor: String? = null
-            var broadcastCommentsChangedFor: String? = null
+            var broadcastPostDeletionFor: Pair<String, PostBroadcastAudience>? = null
+            var broadcastCommentsChangedFor: Pair<String, PostBroadcastAudience>? = null
             when (
                 val mark = reportRepo.executeActionAfterBusinessSuccess(
                     reportId = reportId,
@@ -113,13 +125,16 @@ internal fun Route.configureModeratorReviewActionRoutes(
                                 }
                                 "POST" -> {
                                     val deleted = postRepo.deletePostForModeration(pending.targetId)
-                                    if (deleted) broadcastPostDeletionFor = pending.targetId
+                                    if (deleted && postDeleteAudience != null) {
+                                        broadcastPostDeletionFor = pending.targetId to postDeleteAudience
+                                    }
                                     deleted
                                 }
                                 "COMMENT" -> {
-                                    val commentPostId = postRepo.getCommentPostIdInTx(pending.targetId)
                                     val deleted = postRepo.deleteCommentForModeration(pending.targetId)
-                                    if (deleted) broadcastCommentsChangedFor = commentPostId
+                                    if (deleted && commentPostIdForBroadcast != null && commentsChangedAudience != null) {
+                                        broadcastCommentsChangedFor = commentPostIdForBroadcast to commentsChangedAudience
+                                    }
                                     deleted
                                 }
                                 else -> true
@@ -157,8 +172,12 @@ internal fun Route.configureModeratorReviewActionRoutes(
                     val report = mark.report
                     when (action) {
                         "DELETE_CONTENT" -> {
-                            broadcastPostDeletionFor?.let { broadcastPostDeleted(it) }
-                            broadcastCommentsChangedFor?.let { broadcastPostCommentsChanged(it) }
+                            broadcastPostDeletionFor?.let { (postId, audience) ->
+                                broadcastPostDeleted(postId, audience)
+                            }
+                            broadcastCommentsChangedFor?.let { (postId, audience) ->
+                                broadcastPostCommentsChanged(postId, audience)
+                            }
                             deletedModeration?.let { deleted ->
                                 deleted.deletedAttachmentIds.forEach(BlobStore::delete)
                                 fanoutSystemDelete(

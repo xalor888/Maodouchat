@@ -1,10 +1,12 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.WsMessage
+import com.maodouchat.server.repository.PostBroadcastAudience
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.shouldBroadcastOnline
 import com.maodouchat.server.repository.onlineVisibleViewerIds
+import com.maodouchat.server.service.postEventRecipientIds
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
@@ -43,8 +45,12 @@ internal suspend fun broadcastUserStatus(userId: String, isOnline: Boolean, json
 }
 
 
-/** 动态被作者/版主删除后向所有在线客户端广播，前端即时移除，避免残留。 */
-internal suspend fun broadcastPostDeleted(postId: String, actorId: String? = null) {
+/** 动态被作者/版主删除后向可见范围内的在线客户端广播，前端即时移除，避免残留。 */
+internal suspend fun broadcastPostDeleted(
+    postId: String,
+    audience: PostBroadcastAudience,
+    actorId: String? = null,
+) {
     if (postId.isBlank()) return
     // 9.136：与 presence 广播同构的防护——频控（普通用户路径）+ 在线规模上限，
     // 防反复建/删动态把单事件放大为 O(N) 全量 fanout
@@ -55,14 +61,19 @@ internal suspend fun broadcastPostDeleted(postId: String, actorId: String? = nul
         WsMessage.serializer(),
         WsMessage("POST_DELETED", wsJson.encodeToString(PostDeletedPayload.serializer(), PostDeletedPayload(postId)))
     )
-    ConnectionRegistry.onlineUserIds().forEach { LocalRealtimeBus.publish(it, message) }
+    postEventRecipientIds(audience, ConnectionRegistry.onlineUserIds())
+        .forEach { LocalRealtimeBus.publish(it, message) }
 }
 
 /**
- * 评论增删改后向所有在线客户端广播轻量刷新信号（payload 仅 postId，不含评论正文）。
+ * 评论增删改后向可见范围内的在线客户端广播轻量刷新信号（payload 仅 postId，不含评论正文）。
  * 作者主页与详情页据此重新拉取评论数/评论列表，避免外部删除后页面长期显示旧计数。
  */
-internal suspend fun broadcastPostCommentsChanged(postId: String, actorId: String? = null) {
+internal suspend fun broadcastPostCommentsChanged(
+    postId: String,
+    audience: PostBroadcastAudience,
+    actorId: String? = null,
+) {
     if (postId.isBlank()) return
     // 与 broadcastPostDeleted 同构：频控（普通用户路径）+ 在线规模上限，防 O(N) fanout 放大。
     if (actorId != null && !postCommentsBroadcastLimiter.acquire(actorId, maxPerMinute = 30)) return
@@ -71,7 +82,8 @@ internal suspend fun broadcastPostCommentsChanged(postId: String, actorId: Strin
         WsMessage.serializer(),
         WsMessage("POST_COMMENTS_CHANGED", wsJson.encodeToString(PostCommentsChangedPayload.serializer(), PostCommentsChangedPayload(postId)))
     )
-    ConnectionRegistry.onlineUserIds().forEach { LocalRealtimeBus.publish(it, message) }
+    postEventRecipientIds(audience, ConnectionRegistry.onlineUserIds())
+        .forEach { LocalRealtimeBus.publish(it, message) }
 }
 
 internal suspend fun broadcastUserVisibilityRevoked(
