@@ -1,5 +1,6 @@
 package com.maodouchat.quickreply
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -20,13 +21,20 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.spyk
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NotificationQuickReplyReceiverTest {
 
     private val context = mockk<Context>(relaxed = true)
@@ -39,8 +47,11 @@ class NotificationQuickReplyReceiverTest {
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         mockkStatic(android.util.Log::class)
         every { android.util.Log.w(any(), any<String>()) } returns 0
+        mockkStatic(android.os.Process::class)
+        every { android.os.Process.myUid() } returns 10_000
 
         mockkObject(NotificationIntentPolicy)
         mockkObject(SecureSessionManager)
@@ -63,6 +74,7 @@ class NotificationQuickReplyReceiverTest {
 
     @After
     fun tearDown() {
+        Dispatchers.resetMain()
         unmockkAll()
     }
 
@@ -115,6 +127,123 @@ class NotificationQuickReplyReceiverTest {
         receiver.onReceive(context, intent)
 
         coVerify(exactly = 1) { coordinator.markRead("chat-1", "user-1") }
+    }
+
+    @Test
+    fun `invalid sent uid still handles mark read`() {
+        val spiedReceiver = spyk(NotificationQuickReplyReceiver())
+        every { spiedReceiver.getSentFromUid() } returns -1
+
+        val intent = createMockIntent(
+            actionName = NotificationQuickReplyReceiver.ACTION_MARK_READ,
+            chatId = "chat-1",
+            ownerUserId = "user-1",
+        )
+
+        spiedReceiver.onReceive(context, intent)
+
+        coVerify(exactly = 1) { coordinator.markRead("chat-1", "user-1") }
+    }
+
+    @Test
+    fun `invalid sent uid still handles reply`() {
+        mockkStatic(RemoteInput::class)
+        val bundle = mockk<Bundle>()
+        every { bundle.getCharSequence(NotificationQuickReplyReceiver.KEY_TEXT_REPLY) } returns "hello"
+        every { RemoteInput.getResultsFromIntent(any()) } returns bundle
+        every {
+            QuickReplyPolicy.canAttemptReply(context, "chat-1", "hello")
+        } returns SyncVerdict.Allowed(text = "hello", ownerUserId = "user-1")
+        every { QuickReplyPolicy.dedupeKey("user-1", "chat-1", "hello") } returns "k-123"
+
+        val spiedReceiver = spyk(NotificationQuickReplyReceiver())
+        every { spiedReceiver.getSentFromUid() } returns -1
+        every { spiedReceiver.goAsync() } returns mockk(relaxed = true)
+
+        val intent = createMockIntent(
+            actionName = NotificationQuickReplyReceiver.ACTION_REPLY,
+            chatId = "chat-1",
+            ownerUserId = "user-1",
+        )
+
+        spiedReceiver.onReceive(context, intent)
+
+        coVerify(exactly = 1) { quickReplyUseCase.reply(any()) }
+    }
+
+    @Test
+    fun `foreign sent uid is still rejected`() {
+        val spiedReceiver = spyk(NotificationQuickReplyReceiver())
+        every { spiedReceiver.getSentFromUid() } returns 20_000
+
+        val intent = createMockIntent(
+            actionName = NotificationQuickReplyReceiver.ACTION_MARK_READ,
+            chatId = "chat-1",
+            ownerUserId = "user-1",
+        )
+
+        spiedReceiver.onReceive(context, intent)
+
+        coVerify(exactly = 0) { coordinator.markRead(any(), any()) }
+    }
+
+    @Test
+    fun `pending result is finished after successful reply`() {
+        mockkStatic(RemoteInput::class)
+        val bundle = mockk<Bundle>()
+        every { bundle.getCharSequence(NotificationQuickReplyReceiver.KEY_TEXT_REPLY) } returns "hello"
+        every { RemoteInput.getResultsFromIntent(any()) } returns bundle
+        every {
+            QuickReplyPolicy.canAttemptReply(context, "chat-1", "hello")
+        } returns SyncVerdict.Allowed(text = "hello", ownerUserId = "user-1")
+        every { QuickReplyPolicy.dedupeKey("user-1", "chat-1", "hello") } returns "k-123"
+
+        val pendingResult = mockk<BroadcastReceiver.PendingResult>(relaxed = true)
+        val spiedReceiver = spyk(NotificationQuickReplyReceiver())
+        every { spiedReceiver.goAsync() } returns pendingResult
+
+        spiedReceiver.onReceive(
+            context,
+            createMockIntent(
+                actionName = NotificationQuickReplyReceiver.ACTION_REPLY,
+                chatId = "chat-1",
+                ownerUserId = "user-1",
+            ),
+        )
+
+        verify(exactly = 1) { spiedReceiver.goAsync() }
+        verify(exactly = 1) { pendingResult.finish() }
+    }
+
+    @Test
+    fun `pending result is finished after reply failure`() {
+        mockkStatic(RemoteInput::class)
+        val bundle = mockk<Bundle>()
+        every { bundle.getCharSequence(NotificationQuickReplyReceiver.KEY_TEXT_REPLY) } returns "hello"
+        every { RemoteInput.getResultsFromIntent(any()) } returns bundle
+        every {
+            QuickReplyPolicy.canAttemptReply(context, "chat-1", "hello")
+        } returns SyncVerdict.Allowed(text = "hello", ownerUserId = "user-1")
+        every { QuickReplyPolicy.dedupeKey("user-1", "chat-1", "hello") } returns "k-123"
+        coEvery {
+            quickReplyUseCase.reply(any())
+        } returns Result.failure(RuntimeException("boom"))
+
+        val pendingResult = mockk<BroadcastReceiver.PendingResult>(relaxed = true)
+        val spiedReceiver = spyk(NotificationQuickReplyReceiver())
+        every { spiedReceiver.goAsync() } returns pendingResult
+
+        spiedReceiver.onReceive(
+            context,
+            createMockIntent(
+                actionName = NotificationQuickReplyReceiver.ACTION_REPLY,
+                chatId = "chat-1",
+                ownerUserId = "user-1",
+            ),
+        )
+
+        verify(exactly = 1) { spiedReceiver.goAsync() }
+        verify(exactly = 1) { pendingResult.finish() }
     }
 
     @Test
