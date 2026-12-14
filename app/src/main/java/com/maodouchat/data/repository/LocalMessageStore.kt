@@ -42,6 +42,17 @@ class LocalMessageStore(
     suspend fun getRecentMessages(chatId: String, limit: Int = 50): List<Message> =
         messageDao.getRecentMessages(chatId, limit).map { it.toDomain() }
 
+    /** 以最早一条消息为稳定游标加载上一页，返回时间正序，便于直接合并进时间线。 */
+    suspend fun getOlderMessages(
+        chatId: String,
+        throughTimestamp: Long,
+        throughMessageId: String,
+        limit: Int = 100,
+    ): List<Message> = messageDao
+        .getOlderMessages(chatId, throughTimestamp, throughMessageId, limit)
+        .map { it.toDomain() }
+        .asReversed()
+
     suspend fun getMessageIdsByChatId(chatId: String): List<String> =
         messageDao.getMessageIdsByChatId(chatId)
 

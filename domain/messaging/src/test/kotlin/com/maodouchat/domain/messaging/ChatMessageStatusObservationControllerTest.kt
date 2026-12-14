@@ -99,12 +99,10 @@ class ChatMessageStatusObservationControllerTest {
                 markAllRead = { markedAllRead += it },
                 sessionMayContinue = { sessionMayContinue },
                 enqueueReadReceipt = { conversationId, throughMessageId, groupRevision ->
-                    println("ENQ harness=${System.identityHashCode(this)} $conversationId/$throughMessageId")
                     enqueueCalls++
                     if (enqueueFails) throw RuntimeException("boom")
                     enqueuedReceiptIds += receiptMessageId("READ_RECEIPT", throughMessageId, ownerUserId, 1)
                     receipts += Triple(conversationId, throughMessageId, groupRevision)
-                    println("ENQ done receipts=${receipts.size}")
                 },
                 emitChatRead = { emittedReads += it },
                 logWarning = { message, error -> warnings += message to error },
