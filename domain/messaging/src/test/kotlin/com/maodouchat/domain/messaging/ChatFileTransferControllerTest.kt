@@ -10,6 +10,7 @@ import com.maodouchat.core.model.AttachmentTransferState
 import com.maodouchat.core.model.ChatMediaStateController
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,7 +20,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +62,7 @@ class ChatFileTransferControllerTest {
     private inner class Harness(
         initial: ChatDetailUiState,
         private val dispatcher: CoroutineDispatcher,
+        private val cleanupDispatcher: CoroutineDispatcher = dispatcher,
     ) {
         val uiState = MutableStateFlow(initial)
         val scopeJob = Job()
@@ -109,7 +113,7 @@ class ChatFileTransferControllerTest {
                 cleanupCalls += messageId to ownerUserId
             },
             logWarning = { message, error -> warnings += message to error },
-            ioDispatcher = dispatcher,
+            ioDispatcher = cleanupDispatcher,
         )
     }
 
@@ -274,6 +278,143 @@ class ChatFileTransferControllerTest {
         assertEquals(listOf(message.parsedContent()), harness.releasedPermissions)
         assertEquals(listOf("m1"), harness.deletedMedia)
         assertEquals(listOf("m1"), harness.deletedMessages)
+    }
+
+    @Test
+    fun cancelTransferKeepsMessageAndCacheWhenIntentRefuses() {
+        val message = fileMessage("m1")
+        val harness = Harness(
+            state(
+                messages = listOf(message),
+                fileTransferStates = mapOf("m1" to AttachmentTransferState.UPLOADING),
+            ),
+            dispatcher,
+        )
+        harness.intent.cancelResult = false
+        harness.controller().cancelFileTransfer("m1")
+        assertEquals(listOf(message), harness.uiState.value.messages)
+        assertEquals(AttachmentTransferState.UPLOADING, harness.uiState.value.fileTransferStates["m1"])
+        assertEquals("CONTROL_FAILED", harness.uiState.value.groupEncryptionWarning)
+        assertTrue(harness.releasedPermissions.isEmpty())
+        assertTrue(harness.deletedMedia.isEmpty())
+        assertTrue(harness.deletedMessages.isEmpty())
+    }
+
+    @Test
+    fun cancelPreparingTransferKeepsMessageWhenIntentRefuses() {
+        val message = fileMessage("m1")
+        val job = Job()
+        val harness = Harness(
+            state(messages = listOf(message), preparing = setOf("m1")),
+            dispatcher,
+        )
+        harness.preparationJobs["m1"] = job
+        harness.intent.cancelResult = false
+        harness.controller().cancelFileTransfer("m1")
+        assertEquals(listOf(message), harness.uiState.value.messages)
+        assertTrue("m1" in harness.uiState.value.preparingAttachmentMessageIds)
+        assertTrue(job.isCancelled)
+        assertEquals("CONTROL_FAILED", harness.uiState.value.groupEncryptionWarning)
+        assertTrue(harness.releasedPermissions.isEmpty())
+        assertTrue(harness.deletedMedia.isEmpty())
+        assertTrue(harness.deletedMessages.isEmpty())
+    }
+
+    @Test
+    fun cancelTransferDeletesOnApplicationScopeIoDispatcher() = runTest {
+        val message = fileMessage("m1")
+        val cleanupDispatcher = StandardTestDispatcher(testScheduler)
+        val harness = Harness(
+            state(
+                messages = listOf(message),
+                fileTransferStates = mapOf("m1" to AttachmentTransferState.UPLOADING),
+            ).copy(
+                fileTransferProgress = mapOf("m1" to 0.4f),
+                fileTransferErrors = mapOf("m1" to "old error"),
+            ),
+            dispatcher,
+            cleanupDispatcher,
+        )
+        harness.scopeJob.cancel()
+        harness.controller().cancelFileTransfer("m1")
+        assertTrue(harness.intent.cancelCalls.isEmpty())
+        assertTrue(harness.deletedMessages.isEmpty())
+        advanceUntilIdle()
+        assertEquals(listOf("m1"), harness.intent.cancelCalls)
+        assertEquals(listOf(message.parsedContent()), harness.releasedPermissions)
+        assertEquals(listOf("m1"), harness.deletedMedia)
+        assertEquals(listOf("m1"), harness.deletedMessages)
+        assertTrue(harness.uiState.value.messages.isEmpty())
+        assertTrue(harness.uiState.value.fileTransferStates.isEmpty())
+        assertTrue(harness.uiState.value.fileTransferProgress.isEmpty())
+        assertTrue(harness.uiState.value.fileTransferErrors.isEmpty())
+    }
+
+    @Test
+    fun cancelPreparingTransferDeletesOnApplicationScopeIoDispatcher() = runTest {
+        val message = fileMessage("m1")
+        val job = Job()
+        val cleanupDispatcher = StandardTestDispatcher(testScheduler)
+        val harness = Harness(
+            state(messages = listOf(message), preparing = setOf("m1")).copy(
+                fileTransferProgress = mapOf("m1" to 0.2f),
+                isSending = true,
+            ),
+            dispatcher,
+            cleanupDispatcher,
+        )
+        harness.preparationJobs["m1"] = job
+        harness.scopeJob.cancel()
+        harness.controller().cancelFileTransfer("m1")
+        assertTrue(job.isCancelled)
+        assertTrue(harness.intent.cancelCalls.isEmpty())
+        assertTrue(harness.deletedMessages.isEmpty())
+        advanceUntilIdle()
+        assertEquals(listOf("m1"), harness.intent.cancelCalls)
+        assertEquals(listOf(message.parsedContent()), harness.releasedPermissions)
+        assertEquals(listOf("m1"), harness.deletedMedia)
+        assertEquals(listOf("m1"), harness.deletedMessages)
+        assertTrue(harness.uiState.value.messages.isEmpty())
+        assertTrue(harness.uiState.value.preparingAttachmentMessageIds.isEmpty())
+        assertTrue(harness.uiState.value.fileTransferProgress.isEmpty())
+        assertFalse(harness.uiState.value.isSending)
+    }
+
+    @Test
+    fun cancelPreparingTransferKeepsOtherPreparingState() {
+        val first = fileMessage("m1")
+        val second = fileMessage("m2")
+        val harness = Harness(
+            state(messages = listOf(first, second), preparing = setOf("m1", "m2")).copy(isSending = true),
+            dispatcher,
+        )
+        harness.controller().cancelFileTransfer("m1")
+        assertEquals(listOf(second), harness.uiState.value.messages)
+        assertEquals(setOf("m2"), harness.uiState.value.preparingAttachmentMessageIds)
+        assertEquals(listOf("m1"), harness.deletedMessages)
+        assertTrue(harness.uiState.value.isSending)
+    }
+
+    @Test
+    fun cancelTransferDoesNotDeleteWhenOwnerSessionChanged() = runTest {
+        val message = fileMessage("m1")
+        val cleanupDispatcher = StandardTestDispatcher(testScheduler)
+        val harness = Harness(
+            state(
+                messages = listOf(message),
+                fileTransferStates = mapOf("m1" to AttachmentTransferState.UPLOADING),
+            ),
+            dispatcher,
+            cleanupDispatcher,
+        )
+        harness.controller().cancelFileTransfer("m1")
+        harness.currentUserId = "owner-2"
+        advanceUntilIdle()
+        assertEquals(listOf("m1"), harness.intent.cancelCalls)
+        assertTrue(harness.releasedPermissions.isEmpty())
+        assertTrue(harness.deletedMedia.isEmpty())
+        assertTrue(harness.deletedMessages.isEmpty())
+        assertEquals(listOf(message), harness.uiState.value.messages)
     }
 
     @Test
