@@ -51,7 +51,7 @@ internal fun CallSignalingService.rejectIfStale(
     request: SendSignalRequest,
     fromUserId: String,
 ): Rejected? {
-    val last = signalingRepository.latestCursor(request.callId, fromUserId)
+    val last = signalingRepository.latestCursor(request.callId, fromUserId, request.toUserId)
     return when (
         CallSignalingOrderPolicy.admit(
             Cursor(request.epoch, request.sequence),

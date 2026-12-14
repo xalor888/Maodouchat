@@ -8,30 +8,33 @@ class CallSignalingOutboundCursorFuzzTest {
 
     private val random = Random(2026_11_22L)
 
-    // 与生产侧逐行同构的模型游标：begin 把 seed 抬到 ≥1 并清零序列；
-    // 未 begin 时首个 next 把 epoch 抬到 1；key 为 call|epoch|seq|归一化类型。
+    // 与生产侧逐行同构的模型游标：begin 把 seed 抬到 ≥1 并清空所有目标序列；
+    // 未 begin 时首个 next 把 epoch 抬到 1；sequence 按 (callId, toUserId) 独立递增；
+    // key 为 call|toUser|epoch|seq|归一化类型。
     private class CursorModel {
         var epoch: Long = 0L
-        var sequence: Long = 0L
+        val sequences = mutableMapOf<Pair<String, String>, Long>()
 
         fun begin(seed: Long) {
             epoch = maxOf(seed, 1L)
-            sequence = 0L
+            sequences.clear()
         }
 
         fun clear() {
             epoch = 0L
-            sequence = 0L
+            sequences.clear()
         }
 
-        fun next(callId: String, type: String): Ticket {
+        fun next(callId: String, toUserId: String, type: String): Ticket {
             val activeEpoch = maxOf(epoch, 1L)
             if (epoch == 0L) epoch = activeEpoch
-            sequence += 1L
+            val key = callId to toUserId
+            val sequence = (sequences[key] ?: 0L) + 1L
+            sequences[key] = sequence
             return Ticket(
                 epoch = activeEpoch,
                 sequence = sequence,
-                idempotencyKey = "$callId|$activeEpoch|$sequence|${type.trim().lowercase()}",
+                idempotencyKey = "$callId|$toUserId|$activeEpoch|$sequence|${type.trim().lowercase()}",
             )
         }
     }
@@ -57,6 +60,9 @@ class CallSignalingOutboundCursorFuzzTest {
     private fun randomCallId(): String =
         listOf("call-a", "", " ", "c1", "call-${random.nextInt(100)}")[random.nextInt(5)]
 
+    private fun randomTarget(): String =
+        listOf("u1", "u2", "u3", "", "peer-${random.nextInt(20)}", "u 1")[random.nextInt(6)]
+
     @Test
     fun `random operation sequences match the model cursor`() {
         repeat(30) {
@@ -77,11 +83,12 @@ class CallSignalingOutboundCursorFuzzTest {
                     }
                     else -> {
                         val callId = randomCallId()
+                        val toUserId = randomTarget()
                         val type = randomType()
                         assertEquals(
-                            model.next(callId, type),
-                            cursor.next(callId, type),
-                            "callId=$callId type=$type",
+                            model.next(callId, toUserId, type),
+                            cursor.next(callId, toUserId, type),
+                            "callId=$callId toUserId=$toUserId type=$type",
                         )
                     }
                 }
@@ -104,10 +111,10 @@ class CallSignalingOutboundCursorFuzzTest {
             val cursor = CallSignalingOutboundCursor()
             cursor.begin(seed)
             assertEquals(expectedEpoch, cursor.currentEpoch(), "seed=$seed")
-            val ticket = cursor.next("call-a", "OFFER")
+            val ticket = cursor.next("call-a", "u1", "OFFER")
             assertEquals(expectedEpoch, ticket.epoch, "seed=$seed")
             assertEquals(1L, ticket.sequence, "seed=$seed")
-            assertEquals("call-a|$expectedEpoch|1|offer", ticket.idempotencyKey, "seed=$seed")
+            assertEquals("call-a|u1|$expectedEpoch|1|offer", ticket.idempotencyKey, "seed=$seed")
         }
     }
 
@@ -115,23 +122,25 @@ class CallSignalingOutboundCursorFuzzTest {
     fun `next without begin starts at epoch one`() {
         val cursor = CallSignalingOutboundCursor()
         assertEquals(0L, cursor.currentEpoch())
-        val first = cursor.next("call-a", "OFFER")
-        assertEquals(Ticket(1L, 1L, "call-a|1|1|offer"), first)
+        val first = cursor.next("call-a", "u1", "OFFER")
+        assertEquals(Ticket(1L, 1L, "call-a|u1|1|1|offer"), first)
         assertEquals(1L, cursor.currentEpoch())
-        val second = cursor.next("call-a", "ice-candidate")
-        assertEquals(Ticket(1L, 2L, "call-a|1|2|ice-candidate"), second)
+        val second = cursor.next("call-a", "u1", "ice-candidate")
+        assertEquals(Ticket(1L, 2L, "call-a|u1|1|2|ice-candidate"), second)
+        val otherTarget = cursor.next("call-a", "u2", "offer")
+        assertEquals(Ticket(1L, 1L, "call-a|u2|1|1|offer"), otherTarget)
     }
 
     @Test
     fun `clear resets epoch and sequence`() {
         val cursor = CallSignalingOutboundCursor()
         cursor.begin(42L)
-        cursor.next("call-a", "OFFER")
-        cursor.next("call-a", "OFFER")
+        cursor.next("call-a", "u1", "OFFER")
+        cursor.next("call-a", "u1", "OFFER")
         cursor.clear()
         assertEquals(0L, cursor.currentEpoch())
-        val first = cursor.next("call-a", "OFFER")
-        assertEquals(Ticket(1L, 1L, "call-a|1|1|offer"), first)
+        val first = cursor.next("call-a", "u1", "OFFER")
+        assertEquals(Ticket(1L, 1L, "call-a|u1|1|1|offer"), first)
     }
 
     @Test
@@ -139,10 +148,10 @@ class CallSignalingOutboundCursorFuzzTest {
         val cursor = CallSignalingOutboundCursor()
         cursor.begin(7L)
         repeat(200) { index ->
-            val ticket = cursor.next("call-a", "offer")
+            val ticket = cursor.next("call-a", "u1", "offer")
             assertEquals(7L, ticket.epoch, "index=$index")
             assertEquals(index + 1L, ticket.sequence, "index=$index")
-            assertEquals("call-a|7|${index + 1L}|offer", ticket.idempotencyKey, "index=$index")
+            assertEquals("call-a|u1|7|${index + 1L}|offer", ticket.idempotencyKey, "index=$index")
         }
     }
 
@@ -158,8 +167,8 @@ class CallSignalingOutboundCursorFuzzTest {
             "  " to "",
         )
         for ((type, normalized) in cases) {
-            val ticket = cursor.next("c", type)
-            assertEquals("c|3|${ticket.sequence}|$normalized", ticket.idempotencyKey, "type=$type")
+            val ticket = cursor.next("c", "u1", type)
+            assertEquals("c|u1|3|${ticket.sequence}|$normalized", ticket.idempotencyKey, "type=$type")
         }
     }
 }

@@ -123,7 +123,7 @@ class CallSignalingSenderTest {
         val ws = f.gateway.wsCalls.single()
         assertEquals(1L, ws.epoch)
         assertEquals(1L, ws.sequence)
-        assertEquals("c1|1|1|ice-candidate", ws.idempotencyKey)
+        assertEquals("c1|u1|1|1|ice-candidate", ws.idempotencyKey)
     }
 
     @Test
@@ -137,7 +137,7 @@ class CallSignalingSenderTest {
         assertEquals("tok", rest.token)
         assertEquals(1L, rest.epoch)
         assertEquals(1L, rest.sequence)
-        assertEquals("c1|1|1|offer", rest.idempotencyKey)
+        assertEquals("c1|u1|1|1|offer", rest.idempotencyKey)
     }
 
     @Test

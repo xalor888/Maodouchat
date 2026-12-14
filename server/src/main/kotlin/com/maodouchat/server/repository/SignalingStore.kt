@@ -17,7 +17,7 @@ import java.util.UUID
 sealed interface SignalingStoreOutcome {
     data class Stored(val id: String) : SignalingStoreOutcome
 
-    /** 请求的 (epoch, sequence) 落后于该 (发送方, callId) 已接受的水位。 */
+    /** 请求的 (epoch, sequence) 落后于该 (发送方, callId, 收件人) 已接受的水位。 */
     data object Stale : SignalingStoreOutcome
 }
 
@@ -25,7 +25,7 @@ sealed interface SignalingStoreOutcome {
  * 单调准入 + 落库（同一事务）。
  *
  * 水位在 `signaling_watermarks`，与消息队列解耦：`consume` 只删队列表行，终端信令只清同 call
- * 的队列行，都不会回退水位。并发首次写入同一 (发送方, callId) 时两个事务都可能看不到水位行，
+ * 的队列行，都不会回退水位。并发首次写入同一 (发送方, callId, 收件人) 时两个事务都可能看不到水位行，
  * 后提交者会撞主键；在事务外捕获唯一冲突并重试一次，此时水位行已存在，按单调规则重新判定。
  *
  * 无 callId / 遗留 (0,0) 不参与水位（[CallSignalingOrderPolicy] 的既有语义）。
@@ -73,7 +73,7 @@ private fun SignalingRepository.storeMonotonicOnce(
     idempotencyKey: String,
     terminal: Boolean,
 ): SignalingStoreOutcome = transaction {
-    if (!admitInTx(fromUserId, callId, epoch, sequence)) {
+    if (!admitInTx(fromUserId, callId, toUserId, epoch, sequence)) {
         return@transaction SignalingStoreOutcome.Stale
     }
     val normalizedType = if (terminal) {
@@ -104,6 +104,7 @@ private fun SignalingRepository.storeMonotonicOnce(
 private fun SignalingRepository.admitInTx(
     fromUserId: String,
     callId: String,
+    toUserId: String,
     epoch: Long,
     sequence: Long,
 ): Boolean {
@@ -113,6 +114,7 @@ private fun SignalingRepository.admitInTx(
     val updated = SignalingWatermarks.update({
         (SignalingWatermarks.fromUserId eq fromUserId) and
             (SignalingWatermarks.callId eq callId) and
+            (SignalingWatermarks.toUserId eq toUserId) and
             (
                 (SignalingWatermarks.maxEpoch less epoch) or
                     ((SignalingWatermarks.maxEpoch eq epoch) and (SignalingWatermarks.maxSequence lessEq sequence))
@@ -125,13 +127,16 @@ private fun SignalingRepository.admitInTx(
     if (updated > 0) return true
 
     val exists = SignalingWatermarks.selectAll().where {
-        (SignalingWatermarks.fromUserId eq fromUserId) and (SignalingWatermarks.callId eq callId)
+        (SignalingWatermarks.fromUserId eq fromUserId) and
+            (SignalingWatermarks.callId eq callId) and
+            (SignalingWatermarks.toUserId eq toUserId)
     }.count() > 0
     if (exists) return false
 
     SignalingWatermarks.insert {
         it[SignalingWatermarks.fromUserId] = fromUserId
         it[SignalingWatermarks.callId] = callId
+        it[SignalingWatermarks.toUserId] = toUserId
         it[maxEpoch] = epoch
         it[maxSequence] = sequence
         it[updatedAt] = now
@@ -140,16 +145,17 @@ private fun SignalingRepository.admitInTx(
 }
 
 /**
- * 同 callId + 发送方的已接受水位；无记录（含遗留 0/0 从未写过水位）时 null。
+ * 同 callId + 发送方 + 收件人的已接受水位；无记录（含遗留 0/0 从未写过水位）时 null。
  *
  * 只读水位表，不读消息队列——这正是「pending 被取走后仍能拒绝旧信令」的关键。
  */
-fun SignalingRepository.latestCursor(callId: String, fromUserId: String): Cursor? {
-    if (callId.isBlank() || fromUserId.isBlank()) return null
+fun SignalingRepository.latestCursor(callId: String, fromUserId: String, toUserId: String): Cursor? {
+    if (callId.isBlank() || fromUserId.isBlank() || toUserId.isBlank()) return null
     return transaction {
         SignalingWatermarks.selectAll().where {
             (SignalingWatermarks.fromUserId eq fromUserId) and
-                (SignalingWatermarks.callId eq callId)
+                (SignalingWatermarks.callId eq callId) and
+                (SignalingWatermarks.toUserId eq toUserId)
         }.firstOrNull()?.let {
             Cursor(it[SignalingWatermarks.maxEpoch], it[SignalingWatermarks.maxSequence])
         }
@@ -170,12 +176,14 @@ internal fun SignalingRepository.storeInTx(
     idempotencyKey: String,
 ): String {
     purgeStaleInTx()
-    // 幂等：同 sender + callId 已存同一 idempotencyKey 时复用既有行，避免客户端重试产生重复信令。
+    // 幂等：同 sender + callId + 收件人已存同一 idempotencyKey 时复用既有行，避免重试产生重复信令；
+    // 收件人必须参与匹配——各目标独立编号后，不同成员的 (epoch, sequence, type) 可能相同。
     if (idempotencyKey.isNotBlank()) {
         SignalingMessages.selectAll().where {
             (SignalingMessages.idempotencyKey eq idempotencyKey) and
                 (SignalingMessages.fromUserId eq fromUserId) and
-                (SignalingMessages.callId eq callId)
+                (SignalingMessages.callId eq callId) and
+                (SignalingMessages.toUserId eq toUserId)
         }.firstOrNull()?.let { return it[SignalingMessages.id] }
     }
     val id = "sig_${UUID.randomUUID()}"

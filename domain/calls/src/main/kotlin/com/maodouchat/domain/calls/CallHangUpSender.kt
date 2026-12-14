@@ -26,7 +26,7 @@ class CallHangUpSender(
         // Capture owner at hang-up request time: after account switch, do not hang up under new session.
         val hangUpOwnerUserId = session.ownerUserId()
         if (hangUpOwnerUserId.isBlank()) return
-        val ticket = outboundSignalingCursor.next(callId, "hang-up")
+        val ticket = outboundSignalingCursor.next(callId, toUserId, "hang-up")
         scope.launch {
             // 挂断必须尽量送达：进程/协程取消时仍跑 REST+WS，避免对端幽灵响铃
             withContext(NonCancellable) {
