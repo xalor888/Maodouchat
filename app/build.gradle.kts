@@ -48,7 +48,10 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.maodouchat"
+        // Default remains the production id. Device tests can build an
+        // isolated id with -PMAODOU_APPLICATION_ID=com.maodouchat.matrix so a
+        // shared test phone cannot collide with the owner's installed build.
+        applicationId = providers.gradleProperty("MAODOU_APPLICATION_ID").getOrElse("com.maodouchat")
         minSdk = 26
         targetSdk = 36
         versionCode = releaseVersionCode
@@ -309,6 +312,8 @@ dependencies {
     implementation(project(":core:session"))
     // §4.1：分域 API 契约 AuthApi / MessagingApi / ConversationApi / GroupApi / KeyDeviceApi / CallSignalingApi / MediaApi 已迁入 :core:network。
     implementation(project(":core:network"))
+    // Matrix-first client slice; isolated feature module, no changes to messaging/server.
+    implementation(project(":feature:matrix"))
 
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2026.05.00")
