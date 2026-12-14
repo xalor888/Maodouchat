@@ -126,6 +126,7 @@ class MessagingV2Runtime(
         if (started) return
         started = true
         val generation = ++lifecycleGeneration
+        Log.i(TAG, "started generation=$generation")
         eventJob = scope.launch {
             val wakeEvents = realtimeDispatcher?.wakeEvents
             if (wakeEvents != null) {
@@ -170,8 +171,16 @@ class MessagingV2Runtime(
         syncMutex.withLock { /* wait for a cancelled transport call that was already claimed */ }
     }
 
+    /** P0-09：删库重建后的运行状态观测点（也供 instrumented 回归断言）。 */
+    fun isStarted(): Boolean = synchronized(this) { started }
+
     internal suspend fun syncNow() {
-        val generation = synchronized(this) { lifecycleGeneration.takeIf { started } } ?: return
+        val generation = synchronized(this) { lifecycleGeneration.takeIf { started } }
+        if (generation == null) {
+            Log.w(TAG, "syncNow skipped: runtime not started")
+            return
+        }
+        Log.d(TAG, "syncNow generation=$generation")
         syncOnce(generation)
     }
 

@@ -15,10 +15,8 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import com.maodouchat.crypto.SenderKeyRetryManager
-import com.maodouchat.crypto.SenderKeyRetryWorkScheduler
 import com.maodouchat.ai.AiTaskReminderScheduler
 import com.maodouchat.attachment.AttachmentTransferCoordinator
-import com.maodouchat.attachment.AttachmentTransferScheduler
 import com.maodouchat.crypto.SignalProtocol
 import com.maodouchat.messaging.v2.MessagingV2Runtime
 import com.maodouchat.data.local.AppDatabase
@@ -61,13 +59,13 @@ class MaodouchatApp : Application() {
         com.maodouchat.perf.StartupTracer.beginColdStart()
     }
 
-    @Volatile private var _database: AppDatabase? = null
-    @Volatile private var _signalProtocol: SignalProtocol? = null
-    @Volatile private var _secureSessionManager: SecureSessionManager? = null
-    @Volatile private var _senderKeyRetryManager: SenderKeyRetryManager? = null
-    @Volatile private var _imageOcrAutoIndexer: com.maodouchat.ai.ImageOcrAutoIndexer? = null
-    @Volatile private var _messagingV2Runtime: MessagingV2Runtime? = null
-    @Volatile private var _secretConversationController: com.maodouchat.security.DefaultSecretConversationController? = null
+    @Volatile internal var _database: AppDatabase? = null
+    @Volatile internal var _signalProtocol: SignalProtocol? = null
+    @Volatile internal var _secureSessionManager: SecureSessionManager? = null
+    @Volatile internal var _senderKeyRetryManager: SenderKeyRetryManager? = null
+    @Volatile internal var _imageOcrAutoIndexer: com.maodouchat.ai.ImageOcrAutoIndexer? = null
+    @Volatile internal var _messagingV2Runtime: MessagingV2Runtime? = null
+    @Volatile internal var _secretConversationController: com.maodouchat.security.DefaultSecretConversationController? = null
     val realtimeEventDispatcher: com.maodouchat.core.realtime.RealtimeEventDispatcher by lazy {
         com.maodouchat.core.realtime.DefaultRealtimeEventDispatcher()
     }
@@ -157,6 +155,12 @@ class MaodouchatApp : Application() {
     val messagingV2Outbox: com.maodouchat.messaging.v2.MessagingV2Outbox
         get() = messagingV2Runtime.outboxWriter
 
+    /** P0-09：登录成功/删库重建后的统一钩子——V2 收发与 sender-key 重试都必须重新在跑。 */
+    fun ensureMessagingRuntimeStarted() {
+        messagingV2Runtime.start()
+        senderKeyRetryManager.start(applicationScope)
+    }
+
     val secretConversationController: com.maodouchat.security.DefaultSecretConversationController
         get() = _secretConversationController ?: synchronized(this) {
             _secretConversationController ?: com.maodouchat.security.DefaultSecretConversationController(
@@ -204,20 +208,16 @@ class MaodouchatApp : Application() {
 
 
     /** 通知中心聚合仓库：统一持久化所有的应用层通知事件 */
-    val notificationCenter: NotificationCenterRepository by lazy { NotificationCenterRepository(this) }
+    val notificationCenter: NotificationCenterRepository get() = repositoryCache.notificationCenter
 
     /** 群成员状态与快照存储（U06） */
     val groupMembershipStore: com.maodouchat.domain.groups.GroupMembershipStore by lazy {
         com.maodouchat.domain.groups.InMemoryGroupMembershipStore()
     }
 
-    val userRepository: com.maodouchat.data.repository.UserRepository by lazy {
-        com.maodouchat.data.repository.UserRepository(database.userDao())
-    }
+    val userRepository: com.maodouchat.data.repository.UserRepository get() = repositoryCache.user
 
-    val chatRepository: com.maodouchat.data.repository.ChatRepository by lazy {
-        com.maodouchat.data.repository.ChatRepository(database.chatDao(), database.userDao())
-    }
+    val chatRepository: com.maodouchat.data.repository.ChatRepository get() = repositoryCache.chat
 
     // 全局应用作用域 — 用 SupervisorJob + CoroutineExceptionHandler 避免未捕获异常直接崩溃
     val applicationScope = CoroutineScope(
@@ -225,6 +225,10 @@ class MaodouchatApp : Application() {
             android.util.Log.e("MaodouchatApp", "applicationScope coroutine failed", throwable)
         }
     )
+
+    internal val repositoryCache by lazy {
+        AppRepositoryCache(this, { database }, applicationScope)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -430,7 +434,7 @@ class MaodouchatApp : Application() {
      */
 
     @OptIn(coil.annotation.ExperimentalCoilApi::class)
-    private fun clearCoilImageCaches() {
+    internal fun clearCoilImageCaches() {
         val loader = coil.Coil.imageLoader(this)
         loader.memoryCache?.clear()
         loader.diskCache?.clear()
@@ -489,23 +493,7 @@ class MaodouchatApp : Application() {
 
     @Synchronized
     fun rebuildLocalStorage() {
-        runCatching { kotlinx.coroutines.runBlocking { _messagingV2Runtime?.stop() } }
-        _messagingV2Runtime = null
-        runCatching { _senderKeyRetryManager?.stop() }
-        runCatching { SenderKeyRetryWorkScheduler.cancelAll(this) }
-        runCatching { AiTaskReminderScheduler.cancelAll(this) }
-        runCatching { AttachmentTransferScheduler.cancelAll(this) }
-        runCatching { com.maodouchat.util.MediaCache.cleanupReturningBytes(this) }
-        runCatching { clearCoilImageCaches() }
-        // 8.47 修复：OCR indexer 持有 AppDatabase 引用——密文库销毁重建后必须一并置空，
-        // 否则下次 runOnce()（启动/设置页开关）用已关闭的库抛 SQLiteClosedException
-        runCatching { AppDatabase.closeInstance() }
-        _database = null
-        _signalProtocol = null
-        _secureSessionManager = null
-        _senderKeyRetryManager = null
-        _imageOcrAutoIndexer = null
-        _secretConversationController = null
+        rebuildLocalStorageLifecycle()
     }
 
     override fun onLowMemory() {
