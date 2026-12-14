@@ -21,6 +21,7 @@ import com.maodouchat.data.repository.LocalMessageStore
 
 import com.maodouchat.util.MediaCache
 import com.maodouchat.util.ScheduledMessageScheduler
+import kotlinx.coroutines.CancellationException
 
 /** M02：EVENT 投影——把加密域事件（编辑/撤回/删除/回应/回执）落到本地时间线，与 DATA 投影解耦。 */
 internal class MessageEventProjector(
@@ -29,6 +30,8 @@ internal class MessageEventProjector(
     private val ownerUserId: () -> String,
     private val receiptProjector: MessageReceiptProjector,
     private val onAuthoritativeMutation: suspend (MessagingV2AuthoritativeMutation) -> Unit = {},
+    private val emitPreview: (String) -> Unit = MaodouchatApp::emitChatListPreviewRefresh,
+    private val beforeRevokeCommit: suspend () -> Unit = {},
 ) {
     suspend fun projectEvent(envelope: MessagingV2InboxEntity, event: MessagingV2Event) {
         val owner = ownerUserId()
@@ -100,19 +103,25 @@ internal class MessageEventProjector(
                     ),
                 )
             }
-            MessagingV2EventAction.REVOKE -> app.database.withTransaction {
-                persistTerminalTombstone(owner, existing, MessageMutationTombstoneKind.REVOKE, envelope.serverTimestamp)
-                applyRevoke(existing, event, envelope.serverTimestamp)
-            }?.let {
-                cleanupTerminalArtifacts(existing.chatId, existing.id, owner)
-                onAuthoritativeMutation(
-                    MessagingV2AuthoritativeMutation(
-                        conversationId = existing.chatId,
-                        messageId = existing.id,
-                        kind = MessageMutationKind.REVOKE,
-                        message = it,
-                    ),
-                )
+            MessagingV2EventAction.REVOKE -> {
+                val revoked = app.database.withTransaction {
+                    persistTerminalTombstone(owner, existing, MessageMutationTombstoneKind.REVOKE, envelope.serverTimestamp)
+                    applyRevoke(existing, event, envelope.serverTimestamp).also { applied ->
+                        if (applied != null) beforeRevokeCommit()
+                    }
+                }
+                if (revoked != null) {
+                    emitPreview(existing.chatId)
+                    cleanupTerminalArtifacts(existing.chatId, existing.id, owner)
+                    onAuthoritativeMutation(
+                        MessagingV2AuthoritativeMutation(
+                            conversationId = existing.chatId,
+                            messageId = existing.id,
+                            kind = MessageMutationKind.REVOKE,
+                            message = revoked,
+                        ),
+                    )
+                }
             }
             MessagingV2EventAction.DELETE -> {
                 app.database.withTransaction {
@@ -167,7 +176,6 @@ internal class MessageEventProjector(
             app.database.messageSearchDao().deleteDocument(existing.id)
             updated
         } ?: return null
-        MaodouchatApp.emitChatListPreviewRefresh(existing.chatId)
         return applied
     }
 
@@ -193,27 +201,22 @@ internal class MessageEventProjector(
         messageId: String,
         ownerUserId: String,
     ) {
-        var firstFailure: Exception? = null
-        suspend fun step(operation: suspend () -> Unit) {
-            try {
-                operation()
-            } catch (error: Exception) {
-                if (firstFailure == null) firstFailure = error else firstFailure.addSuppressed(error)
-            }
-        }
-        step { AttachmentTransferCoordinator.discardTerminal(app, messageId, ownerUserId) }
-        step { MediaCache.deleteCachedMediaForMessage(app, messageId) }
-        step { app.database.messageSearchDao().deleteDocument(messageId) }
-        step {
-            app.database.scheduledMessageDao().deleteById(messageId, ownerUserId)
-            ScheduledMessageScheduler.cancel(app, messageId)
-        }
-        step {
-            if (app.notificationCenter.removeMessageReferences(messageId)) {
-                MessageNotificationService.cancelMessage(app, conversationId)
-            }
-        }
-        firstFailure?.let { throw it }
+        runTerminalCleanupSteps(
+            listOf(
+                { AttachmentTransferCoordinator.discardTerminal(app, messageId, ownerUserId) },
+                { MediaCache.deleteCachedMediaForMessage(app, messageId) },
+                { app.database.messageSearchDao().deleteDocument(messageId) },
+                {
+                    app.database.scheduledMessageDao().deleteById(messageId, ownerUserId)
+                    ScheduledMessageScheduler.cancel(app, messageId)
+                },
+                {
+                    if (app.notificationCenter.removeMessageReferences(messageId)) {
+                        MessageNotificationService.cancelMessage(app, conversationId)
+                    }
+                },
+            ),
+        )
     }
 
     private suspend fun applyReactionSet(
@@ -253,4 +256,19 @@ internal class MessageEventProjector(
             MaodouchatApp.emitChatListPreviewRefresh(existing.chatId)
         }
     }
+}
+
+/** 顺序执行终态清理步骤：取消必须立即传播，其余异常聚合到首个失败后继续清理。 */
+internal suspend fun runTerminalCleanupSteps(steps: List<suspend () -> Unit>) {
+    var firstFailure: Exception? = null
+    for (step in steps) {
+        try {
+            step()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if (firstFailure == null) firstFailure = error else firstFailure.addSuppressed(error)
+        }
+    }
+    firstFailure?.let { throw it }
 }
