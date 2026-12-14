@@ -7,6 +7,7 @@ import com.maodouchat.server.db.SystemSettings
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.plugins.configureAuthentication
+import com.maodouchat.server.plugins.configureRateLimit
 import com.maodouchat.server.plugins.configureRouting
 import com.maodouchat.server.plugins.configureSerialization
 import com.maodouchat.server.plugins.configureStatusPages
@@ -55,7 +56,7 @@ class AttachmentSecurityHardeningRouteTest {
         override val model: String = "test-model"
     }
 
-    private fun Application.moduleUnderTest() {
+    private fun Application.moduleUnderTest(installRateLimit: Boolean = false) {
         System.setProperty(
             "DATABASE_URL",
             "jdbc:h2:mem:attachment-security-${kotlin.random.Random.nextInt(1_000_000)}-" +
@@ -68,9 +69,21 @@ class AttachmentSecurityHardeningRouteTest {
         System.setProperty("STORAGE_DIR", storageDir)
         Database.connect(ServerConfig.databaseUrl, driver = ServerConfig.databaseDriver)
         initDatabase()
+        if (installRateLimit) {
+            transaction {
+                SystemSettings.insert {
+                    it[SystemSettings.key] = RuntimeConfigService.KEY_IP_BLOCKLIST
+                    it[SystemSettings.value] = "localhost,127.0.0.1,::1,0:0:0:0:0:0:0:1"
+                    it[SystemSettings.updatedAt] = System.currentTimeMillis()
+                    it[SystemSettings.updatedBy] = "test"
+                }
+            }
+            RuntimeConfigService.invalidate()
+        }
         configureAuthentication()
         configureSerialization()
         configureStatusPages()
+        if (installRateLimit) configureRateLimit()
         configureRouting(userRepo = UserRepository(), postRepo = PostRepository(), aiGateway = TestAiGateway())
     }
 
@@ -263,5 +276,19 @@ class AttachmentSecurityHardeningRouteTest {
             setBody(payload)
         }
         assertEquals(HttpStatusCode.Forbidden, blockedDirect.status, blockedDirect.bodyAsText())
+    }
+
+    @Test
+    fun `ip blocklist applies before attachment and binary exemptions`() = testApplication {
+        application { moduleUnderTest(installRateLimit = true) }
+
+        val attachment = client.post("/api/attachments")
+        assertEquals(HttpStatusCode.Forbidden, attachment.status, attachment.bodyAsText())
+
+        val webrtc = client.get("/api/webrtc/lib/arm64-v8a")
+        assertEquals(HttpStatusCode.Forbidden, webrtc.status, webrtc.bodyAsText())
+
+        val apk = client.get("/api/public/app-update/latest.apk")
+        assertEquals(HttpStatusCode.Forbidden, apk.status, apk.bodyAsText())
     }
 }
