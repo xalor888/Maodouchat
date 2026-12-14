@@ -63,9 +63,16 @@ class RebuildStorageLifecycleSourceTest {
 
     @Test
     fun `login success hook ensures runtime is started`() {
-        val source = read("app/src/main/java/com/maodouchat/ui/screen/login/LoginViewModel.kt")
+        // P1-UI-07：登录页在 isLoggedIn=true 后立刻被 popUpTo 销毁，钩子必须交给
+        // 应用级协调器执行；这里同时锁住「接线」与「钩子本体」两段，防退化回内联 viewModelScope。
+        val loginSource = read("app/src/main/java/com/maodouchat/ui/screen/login/LoginViewModel.kt")
         assertTrue(
-            source.contains("ensureMessagingRuntimeStarted()"),
+            loginSource.contains("loginPostAuthInitializer(getApplication()).start()"),
+            "登录成功后置初始化必须交给应用级协调器（不能挂在登录页 viewModelScope 上）",
+        )
+        val initializerSource = read("app/src/main/java/com/maodouchat/login/LoginPostAuthInitializer.kt")
+        assertTrue(
+            initializerSource.contains("ensureMessagingRuntimeStarted()"),
             "登录成功统一钩子必须在已登录会话上确保 V2 runtime 已 start",
         )
     }

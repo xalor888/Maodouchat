@@ -36,11 +36,18 @@ class LoginWorkerRescheduleTest {
 
     @Test
     fun `login flow invokes worker reschedule`() {
-        val source = File("src/main/java/com/maodouchat/ui/screen/login/LoginViewModel.kt").readText()
+        // P1-UI-07：登录页在 isLoggedIn=true 后立即销毁，后置步骤归应用级协调器执行；
+        // 这里同时锁住「LoginViewModel 接协调器」与「协调器内重排 Worker」两段。
+        val loginSource = File("src/main/java/com/maodouchat/ui/screen/login/LoginViewModel.kt").readText()
+        assertTrue(
+            "登录成功后置初始化必须交给应用级协调器（不能挂在登录页 viewModelScope 上）",
+            loginSource.contains("loginPostAuthInitializer(getApplication()).start()"),
+        )
+        val initializerSource = File("src/main/java/com/maodouchat/login/LoginPostAuthInitializer.kt").readText()
 
         assertTrue(
             "登录成功后必须重排周期 Worker，否则同进程重登后同步/看门狗全停",
-            source.contains("LoginWorkerReschedule.schedule("),
+            initializerSource.contains("LoginWorkerReschedule.schedule("),
         )
     }
 }

@@ -8,12 +8,11 @@ import com.maodouchat.data.repository.AuthNetworkRepository
 import com.maodouchat.domain.messaging.LoginSubmitValidationPolicy
 import com.maodouchat.domain.messaging.LoginValidationFailure
 import com.maodouchat.R
-import com.maodouchat.ai.AiTaskReminderScheduler
 import com.maodouchat.login.LoginAccess
+import com.maodouchat.login.loginPostAuthInitializer
 import com.maodouchat.network.TokenManager
 import com.maodouchat.core.model.toUserFacingMessage
 import com.maodouchat.core.model.UserFacingErrorPolicy
-import com.maodouchat.push.PushRegistrationManager
 import com.maodouchat.core.session.LogoutStorePolicy
 import com.maodouchat.core.session.Reason
 import kotlinx.coroutines.Dispatchers
@@ -312,26 +311,11 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                         // 8.49 修复：Signal 就绪后置位登录成功——后置步骤（推送注册/提醒调度/
                         // 附件对账）失败不再吞掉 isLoggedIn，把已生效的会话留在登录页
                         _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
-                        // P0-09：删库重建后可能留下已创建但未 start 的 runtime；登录钩子兜底。
-                        runCatching { LoginAccess.ensureMessagingRuntimeStarted() }
-                            .onFailure { android.util.Log.w("LoginViewModel", "v2 runtime start after login failed", it) }
-                        // 8.49：后置步骤各自 best-effort，异常不再中断（isLoggedIn 已置位）
-                        runCatching { PushRegistrationManager.refreshRegistration(getApplication()) }
-                            .onFailure { android.util.Log.w("LoginViewModel", "push registration after login failed", it) }
-                        // 9.3xx：登录成功后按设置恢复推送保活（Ideaura 式）
-                        runCatching { com.maodouchat.push.PushKeepAlive.ensureForUser(getApplication()) }
-                            .onFailure { android.util.Log.w("LoginViewModel", "push keepalive start failed", it) }
-                        runCatching { AiTaskReminderScheduler.ensureScheduled(getApplication()) }
-                            .onFailure { android.util.Log.w("LoginViewModel", "ai task reminder scheduling failed", it) }
-                        // P1-NOTIF-04：登出会取消周期 Worker，同进程重登必须重新注册（KEEP 幂等）。
-                        runCatching { com.maodouchat.session.LoginWorkerReschedule.schedule(getApplication()) }
-                            .onFailure { android.util.Log.w("LoginViewModel", "periodic worker reschedule after login failed", it) }
-                        runCatching { com.maodouchat.attachment.AttachmentTransferCoordinator.reconcile(getApplication()) }
-                            .onFailure { android.util.Log.w("LoginViewModel", "attachment reconcile after login failed", it) }
-                        runCatching {
-                            com.maodouchat.crypto.SenderKeyRetryWorkScheduler.ensureScheduled(getApplication())
-                            LoginAccess.senderKeyRetryManager.processDueTasks()
-                        }.onFailure { android.util.Log.w("LoginViewModel", "sender-key retry resume after login failed", it) }
+                        // P1-UI-07：isLoggedIn=true 后登录页立刻 popUpTo(LOGIN){inclusive=true}
+                        // 销毁本 VM，viewModelScope 随之取消。后置初始化统一交给应用级 scope 的
+                        // 协调器继续跑完（推送注册/保活/AI 提醒/Worker 重排/附件对账/
+                        // SenderKey 重试），且取消不再被 runCatching 吞成 Log.w。
+                        loginPostAuthInitializer(getApplication()).start()
                     },
                     onFailure = { error ->
                         _uiState.update {
