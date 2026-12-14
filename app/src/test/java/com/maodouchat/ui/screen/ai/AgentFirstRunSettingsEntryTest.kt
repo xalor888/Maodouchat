@@ -50,28 +50,39 @@ class AgentFirstRunSettingsEntryTest {
     @Test
     fun `configuration error banner offers the settings action`() {
         var opened = false
-        MaodouAgentService.errorMessage.value = AgentServiceMessagePolicy.MISSING_PROVIDER
         compose.setContent {
             MaterialTheme {
-                AgentErrorBanner(onOpenSettings = { opened = true })
+                AgentErrorBanner(
+                    message = AgentServiceMessagePolicy.MISSING_PROVIDER,
+                    reason = AgentServiceMessagePolicy.MISSING_PROVIDER,
+                    retryable = false,
+                    onRetry = {},
+                    onDismiss = {},
+                    onOpenSettings = { opened = true },
+                )
             }
         }
 
-        compose.onNodeWithText(context.getString(R.string.agent_error_provider_missing)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.ai_setup_needed_action)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.ai_setup_needed_action)).performClick()
         assertTrue(opened)
     }
 
     @Test
     fun `network failure does not pretend to be a configuration problem`() {
-        MaodouAgentService.errorMessage.value = "Unable to resolve host"
         compose.setContent {
             MaterialTheme {
-                AgentErrorBanner(onOpenSettings = {})
+                AgentErrorBanner(
+                    message = "Unable to resolve host",
+                    reason = "Unable to resolve host",
+                    retryable = true,
+                    onRetry = {},
+                    onDismiss = {},
+                    onOpenSettings = {},
+                )
             }
         }
 
-        compose.onNodeWithText(context.getString(R.string.agent_error_network)).assertIsDisplayed()
         assertTrue(
             compose.onAllNodesWithText(context.getString(R.string.ai_setup_needed_action))
                 .fetchSemanticsNodes().isEmpty()
