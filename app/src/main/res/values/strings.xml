@@ -1969,7 +1969,6 @@
     <string name="ai_clear_history_title">清空这个会话？</string>
     <string name="ai_clear_history_body">删除本机保存的全部消息，会话本身保留。</string>
     <string name="ai_clear_history_done">已清空会话</string>
-    <string name="ai_clear_history_busy">正在生成回复，稍后再清空</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
     <!-- 工具卡只在 ToolFinished 后出现；这里是完成态摘要，不是运行中指示。 -->
     <string name="ai_tool_running">工具：%1$s（%2$s）</string>

@@ -1,7 +1,6 @@
 package com.maodouchat.server
 
 import com.maodouchat.server.plugins.configureAuthentication
-import com.maodouchat.server.plugins.installAiSettingsRoutes
 import com.maodouchat.server.plugins.configureRouting
 import com.maodouchat.server.plugins.configureSerialization
 import com.maodouchat.server.plugins.configureStatusPages
@@ -55,7 +54,6 @@ class AiSettingsRouteTest {
         configureSerialization()
         configureStatusPages()
         configureRouting(userRepo, PostRepository())
-        installAiSettingsRoutes()
     }
 
     private suspend fun io.ktor.client.HttpClient.login(email: String): String {

@@ -70,6 +70,7 @@ internal fun AgentTopBar(
     val sessionStartedMessage = stringResource(R.string.ai_session_started)
     val sessionDeletedMessage = stringResource(R.string.ai_session_deleted)
     val sessionDeleteBusyMessage = stringResource(R.string.ai_session_delete_busy)
+    val sessionRenamedMessage = stringResource(R.string.ai_session_renamed)
     var menuOpen by remember { mutableStateOf(false) }
     var showSessions by remember { mutableStateOf(false) }
     var showAudit by remember { mutableStateOf(false) }
@@ -301,7 +302,11 @@ internal fun AgentTopBar(
                 Toast.makeText(context, sessionStartedMessage, Toast.LENGTH_SHORT).show()
             },
             onRename = { id, title ->
-                MaodouAgentSessionController.renameSession(context, id, title) != null
+                val renamed = MaodouAgentSessionController.renameSession(context, id, title)
+                if (renamed != null) {
+                    Toast.makeText(context, sessionRenamedMessage, Toast.LENGTH_SHORT).show()
+                }
+                renamed != null
             },
             onDelete = { id -> MaodouAgentSessionController.deleteSession(context, id) },
         )

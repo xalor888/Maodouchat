@@ -1995,7 +1995,6 @@
     <string name="ai_clear_history_title">Clear this chat?</string>
     <string name="ai_clear_history_body">Deletes every message stored on this device. The chat itself stays.</string>
     <string name="ai_clear_history_done">Chat cleared</string>
-    <string name="ai_clear_history_busy">Wait for the current reply before clearing</string>
     <string name="ai_thinking_bubble">Maodou is thinking…</string>
     <!-- Tool cards only appear after ToolFinished; this is a completed-step summary. -->
     <string name="ai_tool_running">Tool: %1$s (%2$s)</string>

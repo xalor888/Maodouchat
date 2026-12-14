@@ -106,6 +106,9 @@ fun Application.configureRouting(
     )
 
     routing {
+        // AI 设置云同步：挂在 configureRouting 内，测试装配（直接调本函数）与生产装配
+        // 走同一棵路由树，避免只在 Application.module 里安装导致运行时空洞。
+        configureAiSettingsRoutes()
         // 全局请求体大小拦截：JSON/普通 API 限 5MB；一次性附件上传与分块上传有各自上限
         intercept(ApplicationCallPipeline.Plugins) {
             val path = call.request.path()
