@@ -160,6 +160,8 @@ internal fun IncomingCallRoute(
     val incomingCall = pending ?: routeSnapshot
     // 用 rememberSaveable 保存"待接听"标记，旋转屏幕后仍能触发接听
     var pendingAccept by rememberSaveable { mutableStateOf(false) }
+    val exitGuard = remember(entryId) { IncomingCallExitGuard() }
+    val exitRoute: () -> Unit = { exitGuard.exit { navController.popBackStack() } }
 
     // 当 pendingAccept 变为 true 时执行实际接听
     // 接听成功后再消费 pending，避免进入来电页的首次组合就清空来电信息。
@@ -201,7 +203,7 @@ internal fun IncomingCallRoute(
     // 没有 live pending、没有待接听标记，且 ViewModel 也不在通话中，才是真正的空路由。
     // 接听后 pending 已消费但 callState 仍为 RINGING/CONNECTED，不得 pop。
     if (pending == null && !pendingAccept && callState.callState == CallState.IDLE) {
-        LaunchedEffect(Unit) { navController.popBackStack() }
+        LaunchedEffect(Unit) { exitRoute() }
         return
     }
 
@@ -212,7 +214,7 @@ internal fun IncomingCallRoute(
             else -> {
                 if (callState.isIncoming) controller.rejectIncomingCall()
                 IncomingCallCoordinator.clear()
-                navController.popBackStack()
+                exitRoute()
             }
         }
     }
@@ -250,7 +252,7 @@ internal fun IncomingCallRoute(
                 (endedCallId.isBlank() && currentPending.contactId == endedContactId)
             if (!sameEndedCall) return@LaunchedEffect
             IncomingCallCoordinator.clear()
-            navController.popBackStack()
+            exitRoute()
         }
     }
 
@@ -291,7 +293,7 @@ internal fun IncomingCallRoute(
                 (endedCallId.isBlank() && pendingBeforeHangUp.contactId == endedContactId)
             if (sameEndedCall) {
                 IncomingCallCoordinator.clear()
-                navController.popBackStack()
+                exitRoute()
             }
         },
         onToggleMute = { controller.toggleMute(it) },
