@@ -16,8 +16,71 @@ env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx3g
 
 jobs:
+  # 2026-12-15：Server job 路径门控。
+  #
+  # 背景（实测，见 docs/ci-cost-2026-12-15.md）：免费额度只有 2 个并发 runner，
+  # 单 PR 四门合计 86–100 runner-分钟，Server 一门就占 29m15s–39m25s。而 Server
+  # 跑的是 `server` 独立 Gradle build 的 compileKotlin/test、PG/Redis 集成测试、
+  # 备份恢复演练和浏览器 E2E——只改 app/domain 的 PR 对它零信息量。
+  #
+  # 真实依赖核对（不是凭印象）：
+  #   - `server/settings.gradle.kts` 只有 `rootProject.name`，server 是独立 build；
+  #   - `grep -n 'project(' server/build.gradle.kts` 无命中，server 不依赖
+  #     :core:* / :domain:* 任何模块，因此路径表里不写 core/**、domain/**；
+  #   - `server/build.gradle.kts` 把 `docs/messaging-v2-architecture.md` 声明为
+  #     test 的 inputs（M3 追溯门禁运行期解析该文档），所以改这份文档也必须跑 Server；
+  #   - Server job 还执行 scripts/check-brand-terminology.py、
+  #     scripts/rehearse-pg-restore.sh 和 npm 的三个浏览器 E2E 脚本，故一并纳入。
+  #
+  # 实现选择：用 runner 自带的 `gh api` 读 PR 文件列表，再写 `$GITHUB_OUTPUT`。
+  # 不引入 paths-filter action（少一个第三方依赖），也不用 `git diff`（默认浅克隆
+  # 拿不到 merge-base，fetch-depth: 0 又会为每次 PR 拉全量历史）。
+  # 门控放在独立的小 job 里，是为了让 `Server` 在 app-only PR 上真正显示 skipped；
+  # 如果把条件写成 Server 内部的 step 级 if，job 仍会占住一个 runner 十几秒。
+  server-changes:
+    name: Server path gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.detect.outputs.run }}
+    steps:
+      - name: Detect server-relevant changes
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          changed="$(mktemp)"
+          gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
+            --jq '.[].filename' | sort -u > "$changed"
+
+          # server 独立 build 及其真实输入；app/ 与 domain/ 刻意不在此列。
+          pattern='^(server/|gradle/|\.github/workflows/|scripts/(check-brand-terminology\.py|rehearse-pg-restore\.sh|admin-e2e\.mjs|website-e2e\.mjs|developer-e2e\.mjs)$|docs/messaging-v2-architecture\.md$)|^(settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|gradle\.properties|package\.json|package-lock\.json)$'
+
+          echo "Changed files: $(wc -l < "$changed" | tr -d ' ')"
+          matched="$(grep -E "$pattern" "$changed" || true)"
+          if [ -n "$matched" ]; then
+            echo "Server-relevant changes:"
+            printf '%s\n' "$matched"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No server-relevant changes; Server job will be skipped."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   server:
     name: Server
+    needs: server-changes
+    # main push / workflow_dispatch 恒跑；PR 只在本 job 的输出为 true 时跑。
+    # 门控 job 被跳过（非 PR 事件）时 needs.*.outputs.run 为空，上面的
+    # event_name 分支保证这些事件不受影响。`always()` 让 needs 的 skipped
+    # 不吞掉本 job。
+    if: always() && (github.event_name != 'pull_request' || needs.server-changes.outputs.run == 'true')
     # ubuntu-latest 切到 26.04 后 pg_restore 开始失败，先钉回验证过的 24.04。
     runs-on: ubuntu-24.04
     # 35 → 45：2026-12-08 的 attempt 1 里 `compileKotlin test` 用 32m22s（绿）跑完，
