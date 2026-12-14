@@ -2024,6 +2024,11 @@
     <string name="ai_tool_status_rejected">已拒绝</string>
     <string name="ai_tool_retry_hint">可以让我换个方式重试</string>
     <string name="ai_welcome_title">毛豆智能助理</string>
+    <string name="agent_onboarding_title">首次使用 AI 助手</string>
+    <string name="agent_onboarding_step1">1. 在「AI 与隐私」填写模型端点与 API key</string>
+    <string name="agent_onboarding_step2">2. 打开 AI 助手并完成授权</string>
+    <string name="agent_onboarding_step3">3. 回到这里直接提问，写操作会先请你确认</string>
+    <string name="agent_onboarding_open_settings">去设置</string>
     <string name="ai_welcome_desc">端侧驱动的私人 AI 助手。支持聊天消息摘要、智能回复改写、本地文件检索以及多模态图片识别，数据绝不出境。</string>
     <string name="ai_welcome_suggestion_summary">总结今天所有未读群消息</string>
     <string name="ai_welcome_suggestion_polish">帮我润色一段得体的感谢回复</string>

@@ -43,6 +43,7 @@ internal fun AgentContentPane(
     onPrompt: (String) -> Unit,
     onOpenChat: (String) -> Unit,
     onOpenAiTasks: (String) -> Unit,
+    onOpenSettings: () -> Unit = {},
     onScopeEnter: (() -> Unit)? = null,
 ) {
     onScopeEnter?.invoke()
@@ -74,6 +75,7 @@ internal fun AgentContentPane(
             AgentWelcomePane(
                 onPrompt = onPrompt,
                 onOpenInbox = { MaodouAiInbox.open(context) },
+                onOpenSettings = onOpenSettings,
             )
             return@Box
         }

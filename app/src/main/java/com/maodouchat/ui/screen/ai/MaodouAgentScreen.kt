@@ -17,12 +17,11 @@ import com.maodouchat.ai.agent.MaodouUnreadDigest
 import com.maodouchat.core.model.BallState
 
 @Composable
-fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}) {
+fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenAiTasks: (String) -> Unit = {}, onOpenSettings: () -> Unit = onBack) {
     val context = LocalContext.current
     AgentScreenBootstrap(context)
     val messages = MaodouAgentService.messages; val expiredNotice = rememberExpiredApprovalNotice()
-    val pending = MaodouAgentService.pendingApproval.value
-    val inbox = MaodouAiInbox.state.value
+    val pending = MaodouAgentService.pendingApproval.value; val inbox = MaodouAiInbox.state.value
     val digest = MaodouUnreadDigest.state.value
     val extract = MaodouInboxExtract.state.value
     val handled = MaodouInboxExtract.handled.value
@@ -57,6 +56,7 @@ fun MaodouAgentScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onO
             onPrompt = { query -> MaodouAgentService.send(context, query) },
             onOpenChat = onOpenChat.closingInboxFirst(),
             onOpenAiTasks = onOpenAiTasks.closingInboxFirst(),
+            onOpenSettings = onOpenSettings,
         )
 
         if (!inbox.open) {

@@ -2049,6 +2049,11 @@
     <string name="ai_tool_status_rejected">Declined</string>
     <string name="ai_tool_retry_hint">Ask me to retry a different way</string>
     <string name="ai_welcome_title">Maodou Assistant</string>
+    <string name="agent_onboarding_title">First time with AI Assistant</string>
+    <string name="agent_onboarding_step1">1. Add your model endpoint and API key in AI &amp; Privacy</string>
+    <string name="agent_onboarding_step2">2. Turn on AI Assistant and accept the consent</string>
+    <string name="agent_onboarding_step3">3. Ask here; write actions always ask for your approval first</string>
+    <string name="agent_onboarding_open_settings">Open settings</string>
     <string name="ai_welcome_desc">A private AI assistant that runs on your device. Summarize chats, rewrite replies, search local files and read images — your data never leaves the device.</string>
     <string name="ai_welcome_suggestion_summary">Summarize today\'s unread group messages</string>
     <string name="ai_welcome_suggestion_polish">Polish a gracious thank-you reply for me</string>
