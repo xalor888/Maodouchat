@@ -109,6 +109,10 @@ private fun ncoOracleOp205c(c: NcoCase205c, op: NcoOp205c): String {
             calls += "CALL:emitContacts"
             return "OUT:Pop"
         }
+        if (op.type == "GROUP_INVITE" && op.deeplink.isNullOrBlank()) {
+            calls += "CALL:emitContacts"
+            return "OUT:Pop"
+        }
         val dest = parseLegacy205c(op.deeplink.orEmpty()) ?: return "OUT:None"
         return when (dest) {
             is NcoDest205c.MissedCallsTab -> {
@@ -133,7 +137,10 @@ private fun ncoOracleOp205c(c: NcoCase205c, op: NcoOp205c): String {
                 calls += "CALL:markPost:" + encStr205c(dest.postId)
                 "OUT:Nav:post/" + encodeSegment205c(dest.postId) + "?comment=" + encodeSegment205c(dest.commentId.orEmpty())
             }
-            is NcoDest205c.GroupInvitesTab -> "OUT:None"
+            is NcoDest205c.GroupInvitesTab -> {
+                calls += "CALL:emitContacts"
+                "OUT:Pop"
+            }
         }
     }
     val out = outcome()
@@ -233,6 +240,10 @@ private fun boundaryNcoCase205c(r: Random): NcoCase205c {
         base.copy(ops = listOf(NcoOp205c("MISSED_CALL", "maodouchat:missed_calls", null, "call-2"))),
         base.copy(ops = listOf(NcoOp205c("FRIEND_REQUEST", null, null, null))),
         base.copy(ops = listOf(NcoOp205c("FRIEND_REQUEST", "maodouchat:contacts", null, null))),
+        base.copy(ops = listOf(NcoOp205c("GROUP_INVITE", null, null, null))),
+        base.copy(ops = listOf(NcoOp205c("GROUP_INVITE", "", null, null))),
+        base.copy(ops = listOf(NcoOp205c("GROUP_INVITE", "maodouchat:group_invites", null, null))),
+        base.copy(ops = listOf(NcoOp205c("SECURITY", null, null, null))),
         base.copy(ops = listOf(NcoOp205c("MESSAGE", "maodouchat:chat:c-9", null, null))),
         base.copy(ops = listOf(NcoOp205c("AI_TASK", "maodouchat:ai_tasks:c-7", null, null))),
         base.copy(ops = listOf(NcoOp205c("POST_INTERACTION", "maodouchat:post:p-3", null, null))),

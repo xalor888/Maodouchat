@@ -44,6 +44,11 @@ class NotificationCenterOpenController(
             emitOpenContacts()
             return NotificationCenterOpenOutcome.PopBackStack
         }
+        // GROUP_INVITE 无 deeplink：联系人页内就是群邀请入口，不能落成无响应
+        if (item.type == "GROUP_INVITE" && item.deeplink.isNullOrBlank()) {
+            emitOpenContacts()
+            return NotificationCenterOpenOutcome.PopBackStack
+        }
         val dest = parseLegacyDeeplink(item.deeplink.orEmpty()) ?: return NotificationCenterOpenOutcome.None
         return when (dest) {
             is AppLinkDestination.MissedCallsTab -> {
@@ -52,6 +57,10 @@ class NotificationCenterOpenController(
                 NotificationCenterOpenOutcome.PopBackStack
             }
             is AppLinkDestination.ContactsTab -> {
+                emitOpenContacts()
+                NotificationCenterOpenOutcome.PopBackStack
+            }
+            is AppLinkDestination.GroupInvitesTab -> {
                 emitOpenContacts()
                 NotificationCenterOpenOutcome.PopBackStack
             }

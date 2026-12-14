@@ -203,6 +203,41 @@ class NotificationCenterOpenControllerTest {
     }
 
     @Test
+    fun groupInvitesTabDeeplinkOpensGroupInvitesInContacts() {
+        val rec = Recorder()
+        val outcome = rec.controller().onOpenItem(item("GROUP_INVITE", deeplink = "maodouchat:group_invites"))
+        assertEquals(NotificationCenterOpenOutcome.PopBackStack, outcome)
+        assertEquals(1, rec.contactsEmits)
+        rec.assertNoTraySideEffects()
+    }
+
+    @Test
+    fun groupInviteRowWithoutDeeplinkOpensGroupInvitesInContacts() {
+        val rec = Recorder()
+        val outcome = rec.controller().onOpenItem(item("GROUP_INVITE"))
+        assertEquals(NotificationCenterOpenOutcome.PopBackStack, outcome)
+        assertEquals(1, rec.contactsEmits)
+        rec.assertNoTraySideEffects()
+    }
+
+    @Test
+    fun groupInviteRowWithBlankDeeplinkOpensGroupInvitesInContacts() {
+        val rec = Recorder()
+        val outcome = rec.controller().onOpenItem(item("GROUP_INVITE", deeplink = "   "))
+        assertEquals(NotificationCenterOpenOutcome.PopBackStack, outcome)
+        assertEquals(1, rec.contactsEmits)
+        rec.assertNoTraySideEffects()
+    }
+
+    @Test
+    fun unknownTypeWithoutDeeplinkStillDoesNothing() {
+        val rec = Recorder()
+        val outcome = rec.controller().onOpenItem(item("SECURITY"))
+        assertEquals(NotificationCenterOpenOutcome.None, outcome)
+        rec.assertNoSideEffects()
+    }
+
+    @Test
     fun unparsableDeeplinkDoesNothing() {
         val rec = Recorder()
         val outcome = rec.controller().onOpenItem(item("MESSAGE", deeplink = "https://example.com/x"))
