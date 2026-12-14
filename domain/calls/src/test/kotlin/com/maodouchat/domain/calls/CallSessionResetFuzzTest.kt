@@ -77,6 +77,7 @@ private fun rstOracle200c(c: RstCase200c): String {
                 effects += "A:" + encStr200c(c.callId)
                 effects += "G:" + encStr200c(op.a)
                 effects += "M:" + encIds200c((op.members + op.self).sorted())
+                effects += "L:" + encStr200c(op.self)
                 returns += "R:$session"
             }
             2 -> {

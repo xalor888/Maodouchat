@@ -133,9 +133,11 @@ class CallOutgoingCallControllerTest {
         val gateway = FakeGateway()
         var token = "tok"
         var callsEnabled = true
+        var voiceEnabled = true
         var videoEnabled = true
         var state = CallUiState()
         var groupMemberIds: Set<String> = emptySet()
+        var groupResets = 0
         var createFails: Throwable? = null
         val writtenLogs = mutableListOf<State>()
         var foregroundStarts = 0
@@ -189,9 +191,9 @@ class CallOutgoingCallControllerTest {
             token = { token },
             text = { message, args -> "${message.name}(${args.joinToString(",")})" },
             callsEnabled = { callsEnabled },
-            callTypeEnabled = { type -> if (type == CallType.VIDEO) videoEnabled else true },
+            callTypeEnabled = { type -> if (type == CallType.VIDEO) videoEnabled else voiceEnabled },
             resetForNewOutgoingCall = { session },
-            resetForNewGroupCall = { _, _, _ -> session },
+            resetForNewGroupCall = { _, _, _ -> groupResets++; session },
             groupMemberIds = { groupMemberIds },
             setGroupMemberIds = { groupMemberIds = it },
             currentOwnerUserId = { "me" },
@@ -308,6 +310,52 @@ class CallOutgoingCallControllerTest {
         advanceUntilIdle()
         assertFalse(f.webRtc.initialized)
         assertTrue(f.webRtc.groupStarts.isEmpty())
+    }
+
+    @Test
+    fun startGroupCallWhenCallsDisabledWritesDisabledState() = runTest {
+        val f = Fixture()
+        f.callsEnabled = false
+        f.controller(this).startGroupCall("g1", listOf("m1", "m2"), CallType.AUDIO)
+        advanceUntilIdle()
+        assertEquals(CallState.DISCONNECTED, f.state.callState)
+        assertEquals("CALLS_DISABLED()", f.state.errorMessage)
+        assertTrue(f.state.isGroupCall)
+        assertFalse(f.state.isInitializing)
+        assertEquals(0, f.groupResets)
+        assertEquals(0, f.foregroundStarts)
+        assertTrue(f.writtenLogs.isEmpty())
+        assertTrue(f.groupMemberIds.isEmpty())
+        assertFalse(f.webRtc.initialized)
+        assertTrue(f.webRtc.groupStarts.isEmpty())
+    }
+
+    @Test
+    fun startGroupCallVideoWhenVideoDisabledWritesVideoDisabled() = runTest {
+        val f = Fixture()
+        f.videoEnabled = false
+        f.controller(this).startGroupCall("g1", listOf("m1", "m2"), CallType.VIDEO)
+        advanceUntilIdle()
+        assertEquals(CallState.DISCONNECTED, f.state.callState)
+        assertEquals("VIDEO_CALL_DISABLED()", f.state.errorMessage)
+        assertEquals(0, f.groupResets)
+        assertEquals(0, f.foregroundStarts)
+        assertTrue(f.writtenLogs.isEmpty())
+        assertFalse(f.webRtc.initialized)
+        assertTrue(f.webRtc.groupStarts.isEmpty())
+    }
+
+    @Test
+    fun startGroupCallVoiceWhenVoiceDisabledWritesVoiceDisabled() = runTest {
+        val f = Fixture()
+        f.voiceEnabled = false
+        f.controller(this).startGroupCall("g1", listOf("m1", "m2"), CallType.AUDIO)
+        advanceUntilIdle()
+        assertEquals(CallState.DISCONNECTED, f.state.callState)
+        assertEquals("VOICE_CALL_DISABLED()", f.state.errorMessage)
+        assertEquals(0, f.groupResets)
+        assertEquals(0, f.foregroundStarts)
+        assertTrue(f.writtenLogs.isEmpty())
     }
 
     @Test

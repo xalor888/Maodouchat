@@ -142,4 +142,51 @@ class CallLogWriterTest {
 
         assertEquals(null, f.upserts.single().second)
     }
+
+    @Test
+    fun groupCallLogWriteRejectedAfterAccountSwitch() {
+        var ownerSnapshot = ""
+        val reset = CallSessionResetController(
+            beginCallSession = { _, _ -> 1L },
+            newCallId = { "call-1" },
+            setEndingCall = {},
+            setActiveCallId = {},
+            setActiveGroupId = {},
+            setMeshGroupMemberIds = {},
+            setGroupMemberIds = {},
+            setPendingOfferSdp = {},
+            setCallLogOwnerUserId = { ownerSnapshot = it },
+            ownerUserId = { "u1" },
+        )
+        reset.resetForNewGroupCall("g-1", listOf("u2", "u3"), "u1")
+        assertEquals("u1", ownerSnapshot)
+
+        // 通话中换号：liveUserId 变成 u2；upsert 按 CallLogStore.upsert 同款 expectedUserId 守卫落盘。
+        val liveUserId = "u2"
+        val stored = mutableListOf<Pair<String, CallLogEntry>>()
+        val writer = CallLogWriter(
+            listCallLogs = { peerId ->
+                stored.filter { it.first == liveUserId }.map { it.second }.filter { it.peerId == peerId }
+            },
+            upsertCallLog = { entry, expectedUserId ->
+                if (expectedUserId == null || expectedUserId == liveUserId) {
+                    stored += liveUserId to entry
+                }
+            },
+            currentState = {
+                CallUiState(
+                    contactId = "g-1",
+                    contactName = "Group",
+                    callType = CallType.AUDIO,
+                    isGroupCall = true,
+                )
+            },
+            activeCallId = { "call-1" },
+            callLogOwnerUserId = { ownerSnapshot },
+            nowMillis = { 5_000L },
+        )
+        writer.writeCallLog(State.ANSWERED)
+
+        assertTrue(stored.isEmpty(), "换号后旧账号群呼记录不得写进新账号: $stored")
+    }
 }

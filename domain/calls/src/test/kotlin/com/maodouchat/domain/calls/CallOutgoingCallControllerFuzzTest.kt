@@ -230,6 +230,38 @@ private fun outOracle201b(c: OutCase201b): String {
             1 -> {
                 effects += "S:" + encState201b(state)
                 if (state.callState != CallState.IDLE) continue
+                effects += "CE:" + if (c.callsEnabled) "1" else "0"
+                if (!c.callsEnabled) {
+                    val name = txt201b(CallOutgoingCallMessage.GROUP_CALL, emptyArray())
+                    effects += name
+                    val err = txt201b(CallOutgoingCallMessage.CALLS_DISABLED, emptyArray())
+                    effects += err
+                    state = state.copy(
+                        contactId = op.chatId, contactName = name, callType = op.callType,
+                        callState = CallState.DISCONNECTED, isIncoming = false,
+                        isGroupCall = true, isInitializing = false, errorMessage = err,
+                    )
+                    effects += "U:" + encState201b(state)
+                    continue
+                }
+                if (!typeEnabled(op.callType)) {
+                    val name = txt201b(CallOutgoingCallMessage.GROUP_CALL, emptyArray())
+                    effects += name
+                    val msg = if (op.callType == CallType.VIDEO) {
+                        CallOutgoingCallMessage.VIDEO_CALL_DISABLED
+                    } else {
+                        CallOutgoingCallMessage.VOICE_CALL_DISABLED
+                    }
+                    val err = txt201b(msg, emptyArray())
+                    effects += err
+                    state = state.copy(
+                        contactId = op.chatId, contactName = name, callType = op.callType,
+                        callState = CallState.DISCONNECTED, isIncoming = false,
+                        isGroupCall = true, isInitializing = false, errorMessage = err,
+                    )
+                    effects += "U:" + encState201b(state)
+                    continue
+                }
                 val self = c.owner
                 effects += "O:" + encStr201b(self)
                 val remote = op.members.filter { it.isNotBlank() && it != self }.distinct()

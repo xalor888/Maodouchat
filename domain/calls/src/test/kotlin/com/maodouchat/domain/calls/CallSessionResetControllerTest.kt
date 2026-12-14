@@ -51,6 +51,13 @@ class CallSessionResetControllerTest {
     }
 
     @Test
+    fun groupCallSnapshotsInitiatorAsLogOwner() {
+        val rec = Rec()
+        controller(rec).resetForNewGroupCall("g-1", listOf("u2", "u3"), "self-1")
+        assertEquals("self-1", rec.logOwner)
+    }
+
+    @Test
     fun incomingGroupCallExcludesSelfFromMembers() {
         val rec = Rec()
         val (isGroup, members) = controller(rec).resetForNewIncomingCall(
