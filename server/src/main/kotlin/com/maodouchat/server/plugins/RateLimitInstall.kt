@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.common.BoundedTtlCache
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isIpBlocked
 import com.maodouchat.server.service.shutdown
@@ -13,7 +14,6 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.util.AttributeKey
 import org.slf4j.LoggerFactory
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Configures rate limiting for all /api/ routes and the /ws handshake.
@@ -124,19 +124,29 @@ private fun authenticatedUserId(call: ApplicationCall): String? {
         ?.takeIf { it.isNotBlank() }
 }
 
-/** Rate-limit warning logs are throttled per (bucket,path) so a storm does not flood the log. */
-private val rateLimitLogTimes = ConcurrentHashMap<String, Long>()
+/**
+ * Rate-limit warning logs are throttled per (bucket,path) so a storm does not flood the log.
+ * Bounded: at most 4096 bucket/path keys and each key is suppressed for 5s, so an attacker
+ * cycling arbitrary paths cannot grow this map without bound.
+ */
+private const val RATE_LIMIT_LOG_CACHE_MAX_ENTRIES = 4_096
+private const val RATE_LIMIT_LOG_WINDOW_MS = 5_000L
+private const val RATE_LIMIT_LOG_CACHE_TTL_MS = 10_000L
+private val rateLimitLogTimes = BoundedTtlCache<String, Long>(
+    capacity = RATE_LIMIT_LOG_CACHE_MAX_ENTRIES,
+    ttlMillis = RATE_LIMIT_LOG_CACHE_TTL_MS,
+)
 
 private val rateLimitLogGate = Any()
 
 private fun logThrottled(logger: org.slf4j.Logger, key: String, format: String, vararg args: Any?) {
     val now = System.currentTimeMillis()
-    val last = rateLimitLogTimes[key]
-    if (last == null || now - last >= 5_000L) {
+    val last = rateLimitLogTimes.get(key)
+    if (last == null || now - last >= RATE_LIMIT_LOG_WINDOW_MS) {
         synchronized(rateLimitLogGate) {
-            val last2 = rateLimitLogTimes[key]
-            if (last2 == null || now - last2 >= 5_000L) {
-                rateLimitLogTimes[key] = now
+            val last2 = rateLimitLogTimes.get(key)
+            if (last2 == null || now - last2 >= RATE_LIMIT_LOG_WINDOW_MS) {
+                rateLimitLogTimes.put(key, now)
                 logger.warn(format, *args)
             }
         }
