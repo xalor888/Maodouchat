@@ -216,4 +216,48 @@ class NotificationTargetReplayPolicyTest {
         assertIs<NotificationTargetReplayDecision.Drop>(decision)
     }
 
+
+    @Test
+    fun pendingDeepLinkWithUnknownOwnerWaitsThenNavigatesAfterLogin() {
+        val pending = NotificationTarget.Chat("c1", 1L, ownerUserId = "")
+        assertEquals(
+            NotificationTargetReplayDecision.ContinueWaiting,
+            NotificationTargetReplayPolicy.evaluate(
+                target = pending,
+                isLoggedIn = false,
+                currentRoute = loginRoute,
+                loginRoute = loginRoute,
+                liveSessionGeneration = 1L,
+                liveUserId = null,
+            ),
+        )
+        assertEquals(
+            NotificationTargetReplayDecision.Navigate,
+            NotificationTargetReplayPolicy.evaluate(
+                target = pending,
+                isLoggedIn = true,
+                currentRoute = "main",
+                loginRoute = loginRoute,
+                liveSessionGeneration = 1L,
+                liveUserId = "u1",
+            ),
+            "未登录深链入队 pending 后，登录后必须回放而不是因空 owner 被丢弃",
+        )
+    }
+
+    @Test
+    fun pendingDeepLinkWithUnknownOwnerIsNotDroppedWhileWaitingWithStaleLiveUser() {
+        val pending = NotificationTarget.Post("p1", 1L, ownerUserId = "")
+        assertEquals(
+            NotificationTargetReplayDecision.ContinueWaiting,
+            NotificationTargetReplayPolicy.evaluate(
+                target = pending,
+                isLoggedIn = false,
+                currentRoute = loginRoute,
+                loginRoute = loginRoute,
+                liveSessionGeneration = 1L,
+                liveUserId = "u2",
+            ),
+        )
+    }
 }

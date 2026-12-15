@@ -13,11 +13,12 @@ internal fun bypassesOwnerCheckOracle167(target: NotificationTarget): Boolean =
 
 // evaluate reimplemented from the production branches: a generation
 // mismatch drops first; nav-ready needs login plus a current route
-// that is not the login route; while waiting, only a non-bypass
-// target with a non-blank live user id can be dropped on owner
-// mismatch; once nav-ready, any non-bypass target whose owner
-// differs from the live user id (null included) drops, otherwise
-// it navigates.
+// that is not the login route; a blank owner marks a pending deep
+// link enqueued before login (owner unknown) and skips the owner
+// check; while waiting, only a non-bypass target with a non-blank
+// live user id can be dropped on owner mismatch; once nav-ready, any
+// non-bypass target whose known owner differs from the live user id
+// (null included) drops, otherwise it navigates.
 internal fun evaluateOracle167(
     target: NotificationTarget,
     isLoggedIn: Boolean,
@@ -30,8 +31,9 @@ internal fun evaluateOracle167(
         return NotificationTargetReplayDecision.Drop
     }
     val navReady = isLoggedIn && currentRoute != null && currentRoute != loginRoute
+    val ownerKnown = target.ownerUserId.isNotBlank()
     if (!navReady) {
-        if (!bypassesOwnerCheckOracle167(target)) {
+        if (!bypassesOwnerCheckOracle167(target) && ownerKnown) {
             val uid = liveUserId?.takeIf(String::isNotBlank)
             if (uid != null && target.ownerUserId != uid) {
                 return NotificationTargetReplayDecision.Drop
@@ -39,7 +41,7 @@ internal fun evaluateOracle167(
         }
         return NotificationTargetReplayDecision.ContinueWaiting
     }
-    if (!bypassesOwnerCheckOracle167(target) && target.ownerUserId != liveUserId) {
+    if (!bypassesOwnerCheckOracle167(target) && ownerKnown && target.ownerUserId != liveUserId) {
         return NotificationTargetReplayDecision.Drop
     }
     return NotificationTargetReplayDecision.Navigate
@@ -207,8 +209,12 @@ class NotificationTargetReplayPolicyFuzzTest {
             PinnedCase(NotificationTarget.Post("p1", 7L, "u2"), true, "home", 7L, "u1", NotificationTargetReplayDecision.Drop),
             PinnedCase(NotificationTarget.PublicProfile("bob", 7L, "u2"), true, "home", 7L, "u1", NotificationTargetReplayDecision.Navigate),
             PinnedCase(NotificationTarget.GroupInvite("code", 7L, "u2"), true, "home", 7L, "u1", NotificationTargetReplayDecision.Navigate),
-            // nav-ready + live user null: even an empty owner differs from null.
-            PinnedCase(NotificationTarget.Chat("c1", 7L, ""), true, "home", 7L, null, NotificationTargetReplayDecision.Drop),
+            // Blank owner = pending deep link enqueued before login (owner unknown): never owner-dropped.
+            PinnedCase(NotificationTarget.Chat("c1", 7L, ""), true, "home", 7L, null, NotificationTargetReplayDecision.Navigate),
+            PinnedCase(NotificationTarget.Chat("c1", 7L, ""), true, "home", 7L, "u1", NotificationTargetReplayDecision.Navigate),
+            PinnedCase(NotificationTarget.Chat("c1", 7L, ""), false, "home", 7L, "u2", NotificationTargetReplayDecision.ContinueWaiting),
+            PinnedCase(NotificationTarget.Chat("c1", 7L, " "), true, "home", 7L, "u1", NotificationTargetReplayDecision.Navigate),
+            // Known owner still drops on mismatch.
             PinnedCase(NotificationTarget.Chat("c1", 7L, "u1"), true, "home", 7L, null, NotificationTargetReplayDecision.Drop),
             // generation mismatch drops before anything else.
             PinnedCase(NotificationTarget.GroupInvite("code", 8L, "u9"), true, "home", 7L, null, NotificationTargetReplayDecision.Drop),

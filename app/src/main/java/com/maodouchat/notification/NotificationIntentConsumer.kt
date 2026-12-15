@@ -3,6 +3,7 @@ package com.maodouchat.notification
 import android.content.Context
 import android.content.Intent
 import com.maodouchat.MaodouchatApp
+import com.maodouchat.core.model.AppLinkAuthDecision
 import com.maodouchat.core.model.AppLinkAuthGate
 import com.maodouchat.core.model.AppLinkDestination
 import com.maodouchat.core.model.AppLinkParseResult
@@ -60,12 +61,18 @@ class NotificationIntentConsumer(
             when (val parsed = AppLinkRouter.parseDeepLink(data.toString())) {
                 is AppLinkParseResult.Accepted -> {
                     val dest = parsed.destination
-                    // P08：业务导航前先过认证门闩；未登录时仍入队 pending，由 MainActivity 等登录后回放。
-                    AppLinkAuthGate.evaluate(
+                    // P08：业务导航前先过认证门闩并消费决策结果：
+                    // - Proceed：已登录或目标免登录，按原逻辑构造目标（owner=当前登录用户）并导航；
+                    // - RequireLogin：未登录，入队 pending（owner 未知置空），由 MainActivity 的
+                    //   NotificationTargetReplayPolicy 等登录后回放，不立即导航。
+                    val decision = AppLinkAuthGate.evaluate(
                         destination = dest,
                         isLoggedIn = tokenManager.isLoggedIn(),
                     )
-                    val ownerUserId = tokenManager.getUserId().orEmpty()
+                    val ownerUserId = when (decision) {
+                        is AppLinkAuthDecision.Proceed -> tokenManager.getUserId().orEmpty()
+                        is AppLinkAuthDecision.RequireLogin -> ""
+                    }
                     val sessionGen = MaodouchatApp.currentSessionGeneration()
                     val target: NotificationTarget? = when (dest) {
                         is AppLinkDestination.PublicProfile -> NotificationTarget.PublicProfile(
