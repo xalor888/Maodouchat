@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.maodouchat.ui.theme.LocalMotionSettings
@@ -39,7 +39,7 @@ fun ShimmerBox(
 
     if (motion.animationsEnabled) {
         val transition = rememberInfiniteTransition(label = "shimmer")
-        val alpha by transition.animateFloat(
+        val shimmerAlpha = transition.animateFloat(
             initialValue = 0.35f,
             targetValue = 0.75f,
             animationSpec = infiniteRepeatable(
@@ -51,7 +51,9 @@ fun ShimmerBox(
         Box(
             modifier = modifier
                 .clip(RoundedCornerShape(cornerRadius))
-                .background(baseColor.copy(alpha = alpha))
+                // 无限动画的 alpha 只在 layer 里读：每帧只重画，不进组合。
+                .graphicsLayer { alpha = shimmerAlpha.value }
+                .background(baseColor)
         )
     } else {
         Box(
