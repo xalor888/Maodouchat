@@ -21,6 +21,7 @@ import com.maodouchat.feature.matrix.domain.MatrixAttachmentTransfer
 import com.maodouchat.feature.matrix.domain.MatrixAttachmentValidation
 import com.maodouchat.feature.matrix.domain.MatrixDownloadResult
 import com.maodouchat.feature.matrix.domain.MatrixHistorySearchPolicy
+import com.maodouchat.feature.matrix.domain.MatrixHttpHistoryPager
 import com.maodouchat.feature.matrix.domain.MatrixLoginResult
 import com.maodouchat.feature.matrix.domain.MatrixMessage
 import com.maodouchat.feature.matrix.domain.MatrixMessageSearchHit
@@ -136,6 +137,7 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
     private var highlightJob: Job? = null
     private var pendingRoomId: String? = null
     private var sdkTimeline: MatrixSdkTimeline? = null
+    private var httpPager: MatrixHttpHistoryPager? = null
 
     init {
         viewModelScope.launch {
@@ -196,6 +198,7 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
         highlightJob?.cancel()
         sdkTimeline?.close()
         sdkTimeline = null
+        httpPager = null
         MatrixRuntimeHooks.openRoomId = room.roomId
         _state.update { current ->
             current.copy(
@@ -248,9 +251,27 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun loadHttpMessages(session: MatrixSession, room: MatrixRoomSummary) {
-        runCatching { repository.httpMessages(session, room.roomId) }
-            .onSuccess { messages ->
-                _state.update { it.copy(messages = messages, isLoading = false) }
+        runCatching { repository.httpMessagesPage(session, room.roomId, from = null) }
+            .onSuccess { page ->
+                httpPager = MatrixHttpHistoryPager(
+                    initialMessages = page.messages,
+                    initialNextFrom = page.nextFrom,
+                    loadPage = { from, limit ->
+                        repository.httpMessagesPage(session, room.roomId, from, limit)
+                    },
+                    onMessages = { paged ->
+                        if (_state.value.selectedRoom?.roomId == room.roomId) {
+                            _state.update { current ->
+                                current.copy(
+                                    messages = (current.messages + paged)
+                                        .distinctBy { it.eventId }
+                                        .sortedBy { it.timestamp },
+                                )
+                            }
+                        }
+                    },
+                )
+                _state.update { it.copy(messages = page.messages, isLoading = false) }
             }
             .onFailure { error ->
                 _state.update {
@@ -268,6 +289,7 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
         highlightJob?.cancel()
         sdkTimeline?.close()
         sdkTimeline = null
+        httpPager = null
         roomJob = null
         MatrixRuntimeHooks.openRoomId = null
         _state.update {
@@ -346,12 +368,14 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun historyPager(): MatrixRoomHistoryPager? {
-        val timeline = sdkTimeline ?: return null
-        return object : MatrixRoomHistoryPager {
-            override fun currentMessages(): List<MatrixMessage> = timeline.messages.value
+        sdkTimeline?.let { timeline ->
+            return object : MatrixRoomHistoryPager {
+                override fun currentMessages(): List<MatrixMessage> = timeline.messages.value
 
-            override suspend fun loadOlderPage(): Boolean = timeline.loadOlderPage()
+                override suspend fun loadOlderPage(): Boolean = timeline.loadOlderPage()
+            }
         }
+        return httpPager
     }
 
     fun clearMessageSearch() {

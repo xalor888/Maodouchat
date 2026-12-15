@@ -46,10 +46,11 @@ object MatrixHistorySearchPolicy {
             }
         }
 
-        // The pager's timeline is authoritative; `loaded` is the snapshot the
-        // caller captured before the search started.
-        collect(pager?.currentMessages() ?: loaded)
+        // `loaded` is the caller's snapshot (it may contain a message sent after
+        // the pager was created); the pager holds the authoritative history.
+        collect(loaded)
         if (pager != null) {
+            collect(pager.currentMessages())
             var pages = 0
             while (hits.size < safeMax && pages < maxPages.coerceAtLeast(0)) {
                 val more = pager.loadOlderPage()

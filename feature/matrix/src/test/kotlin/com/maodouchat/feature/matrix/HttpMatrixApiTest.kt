@@ -172,4 +172,98 @@ class HttpMatrixApiTest {
         assertTrue(body.contains("\"msgtype\":\"m.text\""))
         assertTrue(body.contains("\"body\":\"hi\""))
     }
+
+    @Test
+    fun `messages page parses chunk end token and from query`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "chunk": [
+                    {"type":"m.room.message","event_id":"${'$'}new","room_id":"!room1:example.org",
+                     "sender":"@bob:example.org","origin_server_ts":2000,
+                     "content":{"msgtype":"m.text","body":"newer"}},
+                    {"type":"m.room.message","event_id":"${'$'}old","room_id":"!room1:example.org",
+                     "sender":"@alice:example.org","origin_server_ts":1000,
+                     "content":{"msgtype":"m.text","body":"older"}}
+                  ],
+                  "start": "s0",
+                  "end": "tok+1="
+                }
+                """.trimIndent(),
+            ),
+        )
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@alice:example.org", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = "prev/token", limit = 25)
+
+        // Server order is newest-first; the page is returned chronologically.
+        assertEquals(listOf("\$old", "\$new"), page.messages.map { it.eventId })
+        assertEquals("older", page.messages.first().body)
+        assertEquals(true, page.messages.last().isOwn.not())
+        assertEquals("tok+1=", page.nextFrom)
+        assertTrue(page.hasMore)
+        val request = server.takeRequest()
+        assertTrue(request.path!!.startsWith("/_matrix/client/v3/rooms/%21room1%3Aexample.org/messages?"))
+        assertTrue(request.path!!.contains("dir=b"))
+        assertTrue(request.path!!.contains("limit=25"))
+        assertTrue(request.path!!.contains("from=prev%2Ftoken"))
+    }
+
+    @Test
+    fun `messages page without end is the last page`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {"chunk":[{"type":"m.room.message","event_id":"${'$'}only","sender":"@a:b",
+                  "origin_server_ts":1,"content":{"msgtype":"m.text","body":"only"}}]}
+                """.trimIndent(),
+            ),
+        )
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = null)
+
+        assertEquals(listOf("\$only"), page.messages.map { it.eventId })
+        assertNull(page.nextFrom)
+        assertTrue(!page.hasMore)
+        val request = server.takeRequest()
+        assertTrue(request.path!!.contains("dir=b"))
+        assertTrue(!request.path!!.contains("from="))
+    }
+
+    @Test
+    fun `messages page skips non message events and blank bodies`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {"chunk":[
+                  {"type":"m.room.member","event_id":"${'$'}m","sender":"@a:b","content":{"membership":"join"}},
+                  {"type":"m.room.message","event_id":"${'$'}blank","sender":"@a:b",
+                   "origin_server_ts":1,"content":{"msgtype":"m.text","body":"  "}},
+                  {"type":"m.room.message","event_id":"${'$'}ok","sender":"@a:b",
+                   "origin_server_ts":2,"content":{"msgtype":"m.text","body":"kept"}}
+                ],"end":"n1"}
+                """.trimIndent(),
+            ),
+        )
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = null)
+
+        assertEquals(listOf("\$ok"), page.messages.map { it.eventId })
+        assertEquals("n1", page.nextFrom)
+    }
+
+    @Test
+    fun `malformed messages body yields an empty last page instead of crashing`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("<html>not json</html>"))
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = "n1")
+
+        assertTrue(page.messages.isEmpty())
+        assertNull(page.nextFrom)
+        assertTrue(!page.hasMore)
+    }
 }
