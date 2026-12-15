@@ -61,7 +61,7 @@ class MaintenanceRunnerShutdownTest {
             val runner = newRunner()
             val before = BackgroundTaskHealth.global.snapshot()
             val jobs = runner.start(scope)
-            assertEquals(2, jobs.size, "两条循环：6h 清理组 + 15min 会话过期组")
+            assertEquals(3, jobs.size, "三条循环：6h 清理组 + mailbox retention + 15min 会话过期组")
 
             // 循环启动即跑首轮（无初始 delay）——等到首轮结果落地，证明它们确实在飞。
             val deadline = System.currentTimeMillis() + 10_000

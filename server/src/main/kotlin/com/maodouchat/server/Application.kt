@@ -30,6 +30,7 @@ import com.maodouchat.server.repository.UserTagRepository
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.repository.createDefaultUsers
 import com.maodouchat.server.service.AiGatewayService
+import com.maodouchat.server.service.BotWebhookService
 import com.maodouchat.server.service.DeveloperAnalyticsService
 import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.CallInviteRateLimiter
@@ -37,10 +38,7 @@ import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.compression.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import org.jetbrains.exposed.sql.Database
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -84,24 +82,6 @@ fun main() {
     val realtimeBus = RealtimeBusFactory.create(ServerConfig.redisUrl, ServerConfig.redisChannel)?.also { bus ->
         bus.start()
         LocalRealtimeBus.useBackend(bus)
-    }
-
-    // B06：mailbox retention——进程内定时批处理（单实例部署；多实例 lease 属迁移框架后续）。
-    // 每小时触发一次，单轮最多 20 批 × 500 行，失败只记日志不影响服务。
-    kotlinx.coroutines.CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-        val retentionService = com.maodouchat.server.messaging.retention.MailboxRetentionService()
-        val retentionLogger = org.slf4j.LoggerFactory.getLogger("MailboxRetention")
-        while (true) {
-            kotlinx.coroutines.delay(3_600_000L)
-            runCatching {
-                var more = true
-                var batches = 0
-                while (more && batches < 20) {
-                    more = retentionService.purgeBatch().hasMore
-                    batches++
-                }
-            }.onFailure { e -> retentionLogger.warn("mailbox retention purge failed", e) }
-        }
     }
 
     // 创建仓库
@@ -195,6 +175,8 @@ fun main() {
         environment.monitor.subscribe(io.ktor.server.application.ApplicationStopped) {
             LocalRealtimeBus.useBackend(null)
             realtimeBus?.close()
+            BotWebhookService.fallbackScope.cancel()
+            aiGateway.close()
             rateLimitSampler.shutdownNow()
             runCatching { dataSource.close() }
                 .onFailure { e -> java.util.logging.Logger.getLogger("Maodouchat").warning("Hikari close failed: ${e.message}") }

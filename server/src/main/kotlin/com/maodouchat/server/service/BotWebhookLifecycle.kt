@@ -20,6 +20,9 @@ internal fun BotWebhookService.start(): Long {
         val id = nextLifecycleId()
         activeLifecycleIds += id
         lifecycleState = LifecycleState.RUNNING
+        if (fallbackScope.coroutineContext[Job]?.isActive != true) {
+            fallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        }
         if (runtime?.scope?.coroutineContext?.get(Job)?.isActive != true) {
             runtime?.close()
             runtime = newRuntime()

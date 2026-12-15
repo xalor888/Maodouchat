@@ -15,6 +15,7 @@ import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.SignalKeyRepository
 import com.maodouchat.server.repository.purgeConsumedPreKeys
 import com.maodouchat.server.repository.purgeOldAuditLogs
+import com.maodouchat.server.messaging.retention.MailboxRetentionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,6 +39,7 @@ class MaintenanceRunner(
     private val postRepo: PostRepository,
     private val reportRepo: ReportWorkflow,
     private val authTokenRepo: AuthTokenRepository,
+    private val mailboxRetention: MailboxRetentionService = MailboxRetentionService(),
     private val jobLease: JobLease = JobLease(),
 ) {
     private val log = LoggerFactory.getLogger(MaintenanceRunner::class.java)
@@ -65,6 +67,19 @@ class MaintenanceRunner(
                     runLeased("orphanCommentLikePurge", SIX_HOURS_PLUS, "Orphaned comment like purge failed") { postRepo.purgeOrphanedCommentLikes() }
                     runLeased("reportPurge", SIX_HOURS_PLUS, "Resolved report purge failed") { reportRepo.purgeResolvedOlderThan() }
                     delay(SIX_HOURS_MS)
+                }
+            },
+            scope.launch {
+                while (isActive) {
+                    runLeased("mailboxRetention", MAILBOX_RETENTION_LEASE_MS, "Mailbox retention purge failed") {
+                        var more = true
+                        var batches = 0
+                        while (more && batches < MAILBOX_RETENTION_MAX_BATCHES) {
+                            more = mailboxRetention.purgeBatch().hasMore
+                            batches++
+                        }
+                    }
+                    delay(MAILBOX_RETENTION_INTERVAL_MS)
                 }
             },
             scope.launch {
@@ -108,6 +123,9 @@ class MaintenanceRunner(
 
     companion object {
         private const val SIX_HOURS_MS = 6L * 60L * 60L * 1_000L
+        private const val MAILBOX_RETENTION_INTERVAL_MS = 60L * 60L * 1_000L
+        private const val MAILBOX_RETENTION_LEASE_MS = 2L * 60L * 60L * 1_000L
+        private const val MAILBOX_RETENTION_MAX_BATCHES = 20
         private const val SIX_HOURS_PLUS = 7L * 60L * 60L * 1_000L
 
         /**
