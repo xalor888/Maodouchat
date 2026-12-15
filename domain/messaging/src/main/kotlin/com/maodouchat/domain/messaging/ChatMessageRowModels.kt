@@ -32,4 +32,6 @@ data class ChatMessageRowState(
     val secretChatId: String? = null,
     /** 收件人暂无可用设备：气泡下方显示解释，避免看起来像永久发送失败。 */
     val waitingForDevice: Boolean = false,
+    /** 回复话题串：该根消息的直接回复条数（0 = 不显示徽章）。 */
+    val replyCount: Int = 0,
 )

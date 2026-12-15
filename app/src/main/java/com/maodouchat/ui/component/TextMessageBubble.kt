@@ -22,13 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.material3.MaterialTheme
@@ -98,7 +96,9 @@ internal fun TextBubble(
     onStatusClick: ((Message) -> Unit)? = null,
     /** 0.65：发送者群内角色（群主/管理员徽章，仅群聊显示）。 */
     memberRole: String? = null,
-    showStatusIcon: Boolean = true
+    showStatusIcon: Boolean = true,
+    /** 回复话题串：该根消息的直接回复条数（0 = 不显示徽章）。 */
+    replyCount: Int = 0
 ) {
     val displayBody = if (presentation.requiresDecryptPlaceholder) {
         stringResource(R.string.chat_decrypt_pending)
@@ -334,25 +334,7 @@ internal fun TextBubble(
             }
 
             if (isTranslating || !translationText.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .widthIn(max = bubbleMaxWidth)
-                        .clip(RoundedCornerShape(MaodouDesign.Radius.bubbleCard))
-                        .background(if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.58f) else palette.chatInputBackground)
-                        .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.micro)
-                ) {
-                    // 稳定尺寸：翻译进度占位恒为 20dp（14dp 转圈 + 6dp 间距），翻译开始/结束时气泡宽度不再跳变
-                    Box(Modifier.width(MaodouDesign.Size.iconCompact), contentAlignment = Alignment.CenterStart) {
-                        if (isTranslating) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = if (isOwnMessage) LocalSentBubbleContent.current else Primary)
-                    }
-                    Text(
-                        text = translationText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_translating),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                TextBubbleTranslationRow(isOwnMessage, isTranslating, translationText, bubbleMaxWidth)
             }
 
             if (!safetyWarning.isNullOrBlank()) {
@@ -388,6 +370,10 @@ internal fun TextBubble(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = MaodouDesign.Spacing.xxs, end = MaodouDesign.Spacing.xs)
             ) {
+                if (replyCount > 0) {
+                    ReplyCountBadge(count = replyCount, isOwnMessage = isOwnMessage)
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                }
                 if (message.starred) {
                     Icon(
                         imageVector = Icons.Default.Star,

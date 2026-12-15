@@ -1254,6 +1254,12 @@
     <plurals name="message_mentions_count"><item quantity="one">Mentioned %d person</item><item quantity="other">Mentioned %d people</item></plurals>
     <string name="message_edited">Edited</string>
     <string name="message_reply">Reply</string>
+    <string name="chat_view_replies">View replies</string>
+    <plurals name="chat_reply_count"><item quantity="one">%d reply</item><item quantity="other">%d replies</item></plurals>
+    <string name="chat_reply_thread">Replies</string>
+    <string name="chat_thread_root_deleted">Original message deleted</string>
+    <string name="chat_thread_empty">No replies yet</string>
+    <string name="chat_thread_send_hint">Reply to this thread</string>
     <string name="message_image">Image message</string>
     <string name="chat_image_load_failed">Couldn’t load image</string>
     <string name="chat_image_tap_retry">Tap to retry</string>

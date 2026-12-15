@@ -1,5 +1,6 @@
 package com.maodouchat.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -31,7 +32,9 @@ import com.maodouchat.domain.messaging.MessageReactionJsonPolicy
         // Retained for schema compatibility with historical v28 databases; v2 outbox uses its own table.
         Index(value = ["status", "senderId", "timestamp"]),
         Index("expiresAt"),
-        Index(value = ["type", "timestamp"])
+        Index(value = ["type", "timestamp"]),
+        // 回复话题串：GROUP BY replyToId 统计回复数、按 replyToId 拉取整串的索引。
+        Index(value = ["chatId", "replyToId"])
     ]
 )
 data class MessageEntity(
@@ -52,7 +55,11 @@ data class MessageEntity(
     val sealedSender: Boolean = false,
     // v42：V2 消息正文不再携带 <meta>，元数据（回复引用/提及/转发来源等）必须单独持久化。
     // 旧行为空时回退解析正文里的 <meta>，保持对历史消息的向后兼容。
-    val metaJson: String = ""
+    val metaJson: String = "",
+    // v50：回复话题串——被回复消息的 id。metaJson 里已存 replyToId，此处冗余出列只为
+    // GROUP BY 统计回复数与按 replyToId 拉串走索引，避免解析 JSON。null = 非回复。
+    @ColumnInfo(defaultValue = "NULL")
+    val replyToId: String? = null
 )
 
 fun MessageEntity.toDomain(): Message {
@@ -91,5 +98,6 @@ fun Message.toEntity(): MessageEntity = MessageEntity(
     reactionsJson = MessageReactionJsonPolicy.encodeReactions(reactions),
     expiresAt = expiresAt?.takeIf { it > 0L },
     sealedSender = sealedSender,
-    metaJson = if (meta == MessageMeta()) "" else MessageMetaJson.encodeMessageMeta(meta)
+    metaJson = if (meta == MessageMeta()) "" else MessageMetaJson.encodeMessageMeta(meta),
+    replyToId = meta.replyToId
 )

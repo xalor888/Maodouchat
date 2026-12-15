@@ -59,6 +59,8 @@ internal data class ChatDetailTimelineRowInputs(
     val dismissedSafetyMessageIds: Set<String> = emptySet(),
     val allItems: List<ChatItem> = emptyList(),
     val motion: MotionSettings? = null,
+    /** 回复话题串·回复数徽章：messageId → 直接回复条数（0 条不显示）。 */
+    val replyCounts: Map<String, Int> = emptyMap(),
 ) {
     companion object {
         /**
@@ -104,6 +106,7 @@ internal data class ChatDetailTimelineRowInputs(
             dismissedSafetyMessageIds = dismissedSafetyMessageIds,
             allItems = allItems,
             motion = motion,
+            replyCounts = state.replyCounts,
         )
     }
 }

@@ -73,7 +73,9 @@ fun MessageBubble(
     /** 1.51：点击已读状态图标（✓✓）→ 打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
     /** Allows the chat row to render the status in its shared action column. */
-    showStatusIcon: Boolean = true
+    showStatusIcon: Boolean = true,
+    /** 回复话题串：该根消息的直接回复条数（0 = 不显示徽章）。 */
+    replyCount: Int = 0
 ) {
     val message = if (isGroupChat) {
         message.copy(
@@ -118,7 +120,8 @@ fun MessageBubble(
             onReplyPreviewClick, onBoundsMeasured, translationText, isTranslating, isAiAssisted || presentation.meta.aiAssisted, currentUserId, safetyWarning, onDismissSafety,
             onReactionClick, onPollVote, secretChatId, onInlineKeyboardClick, onContactCardClick, onSenderClick, onStatusClick,
             memberRole = memberRole,
-            showStatusIcon = showStatusIcon
+            showStatusIcon = showStatusIcon,
+            replyCount = replyCount
         )
         MessageType.IMAGE -> ImageBubble(
             message, presentation, isOwnMessage, modifier, showAvatar, senderName, onImageClick, onBoundsMeasured,

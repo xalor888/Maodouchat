@@ -1234,6 +1234,12 @@
     <plurals name="message_mentions_count"><item quantity="other">提醒了 %d 人</item></plurals>
     <string name="message_edited">已编辑</string>
     <string name="message_reply">回复</string>
+    <string name="chat_view_replies">查看回复</string>
+    <plurals name="chat_reply_count"><item quantity="other">%d 条回复</item></plurals>
+    <string name="chat_reply_thread">回复串</string>
+    <string name="chat_thread_root_deleted">原消息已删除</string>
+    <string name="chat_thread_empty">还没有回复</string>
+    <string name="chat_thread_send_hint">回复这个话题串</string>
     <string name="message_image">图片消息</string>
     <string name="chat_image_load_failed">图片加载失败</string>
     <string name="chat_image_tap_retry">点按重试</string>

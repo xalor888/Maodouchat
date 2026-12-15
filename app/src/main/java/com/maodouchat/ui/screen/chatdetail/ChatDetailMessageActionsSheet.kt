@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.isMessageForwardable
-import com.maodouchat.domain.conversation.isMessageReplyable
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
 import com.maodouchat.domain.messaging.displayedTranslation
@@ -86,22 +85,14 @@ internal fun ChatDetailMessageActionsSheet(
                             onMessageToActions(null)
                         }
                     )
-                    TextButton(
-                        onClick = {
-                            onSelectedMessageIds(setOf(message.id))
-                            onMessageToActions(null)
-                        },
-                        modifier = MessageActionSheetRowModifier
-                    ) { Text(stringResource(R.string.chat_select_message), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
-                    if (isMessageReplyable(message.type)) {
-                        TextButton(
-                            onClick = {
-                                onReplyTarget(message)
-                                onMessageToActions(null)
-                            },
-                            modifier = MessageActionSheetRowModifier
-                        ) { Text(stringResource(R.string.message_reply), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
-                    }
+                    ChatDetailMessageActionsReplyItems(
+                        message = message,
+                        state = state,
+                        onSelectedMessageIds = onSelectedMessageIds,
+                        onReplyTarget = onReplyTarget,
+                        onViewReplies = { viewModel.openThread(message.id) },
+                        onMessageToActions = onMessageToActions,
+                    )
                     ChatDetailMessageCopyActions(
                         message = message,
                         state = state,
