@@ -1,7 +1,6 @@
 package com.maodouchat.ui.component
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -36,9 +35,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,6 +61,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.ChatListLeftSwipeAction
 import com.maodouchat.util.HapticGate
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -75,6 +77,16 @@ internal object SwipeableChatItemReleasePolicy {
 
     fun escapes(velocity: Float): Boolean = abs(velocity) >= ESCAPE_VELOCITY
 }
+
+/**
+ * 滑动行的结构开关：只在越过 0 / 1px 阈值时翻转，用普通 state 承载，
+ * 连续偏移量不进组合体。
+ */
+private data class SwipeChrome(
+    val rightActionsVisible: Boolean,
+    val leftActionsVisible: Boolean,
+    val closeTapEnabled: Boolean,
+)
 
 /**
  * Telegram-style swipeable chat row with Material 3 semantic colors:
@@ -144,6 +156,17 @@ fun SwipeableChatItem(
     var crossedSettleThreshold by remember { mutableStateOf(false) }
     var dragSnapJob by remember { mutableStateOf<Job?>(null) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
+
+    var chrome by remember { mutableStateOf(SwipeChrome(false, false, false)) }
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            SwipeChrome(
+                rightActionsVisible = offset.value < 0f,
+                leftActionsVisible = offset.value > 0f,
+                closeTapEnabled = settledOpen && abs(offset.value) > 1f,
+            )
+        }.distinctUntilChanged().collect { chrome = it }
+    }
 
     fun close() {
         dragSnapJob?.cancel()
@@ -238,7 +261,7 @@ fun SwipeableChatItem(
             .then(swipeModifier)
     ) {
         // Right-side actions (revealed on left swipe)
-        if (offset.value < 0f) {
+        if (chrome.rightActionsVisible) {
             Row(
                 modifier = Modifier.matchParentSize(),
                 horizontalArrangement = Arrangement.End,
@@ -252,8 +275,8 @@ fun SwipeableChatItem(
                         isMuted = isMuted,
                         isArchived = isArchived,
                         isUnread = isUnread,
-                        progress = ((-offset.value) / actionWidthPx).coerceIn(0f, 1f),
-                        highlight = fullDeleteThreshold.isFinite() && -offset.value >= fullDeleteThreshold,
+                        progress = { ((-offset.value) / actionWidthPx).coerceIn(0f, 1f) },
+                        highlight = { fullDeleteThreshold.isFinite() && -offset.value >= fullDeleteThreshold },
                         onClick = {
                             when (leftSwipeAction) {
                                 ChatListLeftSwipeAction.PIN -> fireAndClose { latestOnPin() }
@@ -273,7 +296,7 @@ fun SwipeableChatItem(
                         label = stringResource(if (isMuted) R.string.swipe_unmute else R.string.swipe_mute),
                         containerColor = MaterialTheme.colorScheme.secondary,
                         contentColor = MaterialTheme.colorScheme.onSecondary,
-                        progress = ((-offset.value) / actionWidthPx).coerceIn(0f, 1f),
+                        progress = { ((-offset.value) / actionWidthPx).coerceIn(0f, 1f) },
                         onClick = { fireAndClose { latestOnMute() } }
                     )
                     SwipeSemanticAction(
@@ -282,7 +305,7 @@ fun SwipeableChatItem(
                         label = stringResource(if (isArchived) R.string.swipe_unarchive else R.string.swipe_archive),
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
-                        progress = (((-offset.value) - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f),
+                        progress = { (((-offset.value) - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f) },
                         onClick = { fireAndClose { latestOnArchive() } }
                     )
                     SwipeSemanticAction(
@@ -291,8 +314,8 @@ fun SwipeableChatItem(
                         label = stringResource(R.string.swipe_delete),
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
-                        progress = (((-offset.value) - actionWidthPx * 2f) / actionWidthPx).coerceIn(0f, 1f),
-                        highlight = -offset.value >= fullDeleteThreshold,
+                        progress = { (((-offset.value) - actionWidthPx * 2f) / actionWidthPx).coerceIn(0f, 1f) },
+                        highlight = { -offset.value >= fullDeleteThreshold },
                         onClick = { fireAndClose { latestOnDelete() } }
                     )
                 }
@@ -300,7 +323,7 @@ fun SwipeableChatItem(
         }
 
         // Left-side actions (revealed on right swipe)
-        if (offset.value > 0f) {
+        if (chrome.leftActionsVisible) {
             Row(
                 modifier = Modifier.matchParentSize(),
                 horizontalArrangement = Arrangement.Start,
@@ -312,7 +335,7 @@ fun SwipeableChatItem(
                     label = stringResource(if (isPinned) R.string.swipe_unpin else R.string.swipe_pin),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    progress = (offset.value / actionWidthPx).coerceIn(0f, 1f),
+                    progress = { (offset.value / actionWidthPx).coerceIn(0f, 1f) },
                     onClick = { fireAndClose { latestOnPin() } }
                 )
                 if (latestOnToggleRead != null) {
@@ -322,7 +345,7 @@ fun SwipeableChatItem(
                         label = stringResource(if (isUnread) R.string.chat_mark_read else R.string.chat_mark_unread),
                         containerColor = MaterialTheme.colorScheme.tertiary,
                         contentColor = MaterialTheme.colorScheme.onTertiary,
-                        progress = ((offset.value - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f),
+                        progress = { ((offset.value - actionWidthPx) / actionWidthPx).coerceIn(0f, 1f) },
                         onClick = { fireAndClose { latestOnToggleRead?.invoke() } }
                     )
                 }
@@ -332,7 +355,7 @@ fun SwipeableChatItem(
         Box(
             modifier = Modifier
                 .graphicsLayer { translationX = offset.value }
-                .clickable(enabled = settledOpen && abs(offset.value) > 1f) { close() }
+                .clickable(enabled = chrome.closeTapEnabled) { close() }
         ) {
             content()
         }
@@ -346,20 +369,32 @@ internal fun SwipeSemanticAction(
     label: String,
     containerColor: Color,
     contentColor: Color,
-    progress: Float,
-    highlight: Boolean = false,
+    progress: () -> Float,
+    highlight: () -> Boolean = { false },
     onClick: () -> Unit
 ) {
-    val alpha = progress.coerceIn(0f, 1f)
-    val scale = 0.78f + 0.22f * alpha
+    val latestProgress by rememberUpdatedState(progress)
+    val latestHighlight by rememberUpdatedState(highlight)
     Box(
         modifier = Modifier
             .fillMaxHeight()
             .width(width)
-            .background(if (highlight) containerColor.copy(alpha = 0.90f) else containerColor)
-            .clickable(enabled = alpha > 0.3f, onClick = onClick)
+            .drawBehind {
+                drawRect(
+                    if (latestHighlight()) {
+                        containerColor.copy(alpha = 0.90f)
+                    } else {
+                        containerColor
+                    }
+                )
+            }
+            .clickable(onClick = {
+                if (latestProgress().coerceIn(0f, 1f) > 0.3f) onClick()
+            })
             .padding(horizontal = MaodouDesign.Spacing.xs)
             .graphicsLayer {
+                val alpha = latestProgress().coerceIn(0f, 1f)
+                val scale = 0.78f + 0.22f * alpha
                 this.alpha = alpha
                 scaleX = scale
                 scaleY = scale
