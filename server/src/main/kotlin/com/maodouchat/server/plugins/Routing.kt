@@ -65,6 +65,27 @@ fun Application.configureRouting(
         pushTokenRepo = pushTokenRepo,
     )
     val aiSummaryCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val json = Json { ignoreUnknownKeys = true }
+    // B02：注销清理重试编排器（维护循环按退避重试失败/崩溃遗留的清理作业）。
+    val accountDeletionOrchestrator = com.maodouchat.server.service.AccountDeletionOrchestrator(
+        sessionService = services.sessionService,
+        encryptedAttachmentRepo = services.encryptedAttachmentRepo,
+        postRepo = postRepo,
+        groupMediaReferenceRepo = services.groupMediaReferenceRepo,
+        disconnectSessions = { id, reason -> disconnectUserSessions(id, reason, userRepo) },
+        broadcastGroupRevision = { actorId, chatId, recipientIds ->
+            notifyGroupRevisionChanged(
+                queryRepository = services.conversationQueryRepo,
+                participantRepository = services.conversationParticipantRepo,
+                json = json,
+                chatId = chatId,
+                reason = "MEMBER_REMOVED",
+                actorId = actorId,
+                targetUserId = actorId,
+                recipientIds = recipientIds,
+            )
+        },
+    )
     // B01：周期维护循环本体在 MaintenanceRunner，路由只做装配与启停。
     val maintenanceRunner = com.maodouchat.server.service.MaintenanceRunner(
         orphanGcJob = services.orphanGcJob,
@@ -76,6 +97,7 @@ fun Application.configureRouting(
         reportRepo = services.reportRepo,
         authTokenRepo = services.authTokenRepo,
         mailboxRetention = com.maodouchat.server.messaging.retention.MailboxRetentionService(),
+        accountDeletionOrchestrator = accountDeletionOrchestrator,
     )
     val maintenanceJobs = maintenanceRunner.start(aiSummaryCleanupScope)
     val (cacheService, cacheLifecycleId) =
@@ -92,7 +114,6 @@ fun Application.configureRouting(
     }
     val limiters = buildRateLimiterAssembly()
     // 1-on-1 聊天创建锁：防止同一对用户并发创建多个聊天
-    val json = Json { ignoreUnknownKeys = true }
 
     // 管理后台路由（/admin/*）—— 首个「明确未完成」模块落地
     configureAdminRouting(userRepo, postRepo, services)
