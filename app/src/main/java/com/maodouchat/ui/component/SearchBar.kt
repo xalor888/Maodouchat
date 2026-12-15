@@ -6,9 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -38,11 +36,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -80,7 +86,7 @@ fun SearchBar(
     val backdrop = if (useGlass && glassEnabled) LocalLiquidGlassBackdrop.current else null
     val shape = RoundedCornerShape(MaodouDesign.Radius.sheet)
 
-    val borderColor by animateColorAsState(
+    val borderColor = animateColorAsState(
         targetValue = if (isFocused) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
         } else {
@@ -88,7 +94,7 @@ fun SearchBar(
         },
         label = "searchBarBorder"
     )
-    val iconColor by animateColorAsState(
+    val iconColor = animateColorAsState(
         targetValue = if (isFocused) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -96,6 +102,8 @@ fun SearchBar(
         },
         label = "searchBarIcon"
     )
+    val searchIconPainter = rememberVectorPainter(Icons.Rounded.Search)
+    val searchIconDescription = stringResource(R.string.contacts_search)
 
     val baseSurface = MaterialTheme.colorScheme.surfaceContainerHigh
     val glassSurfaceModifier = Modifier.glassSurface(
@@ -111,7 +119,25 @@ fun SearchBar(
             .fillMaxWidth()
             .height(MaodouDesign.Size.buttonHeight)
             .then(glassSurfaceModifier)
-            .border(BorderStroke(1.dp, borderColor), shape)
+            // 边框色只在 draw 阶段读：焦点颜色过渡期间只重画，不重组。
+            // 几何与 Modifier.border 一致：内容之后绘制，描边内缩半个线宽。
+            .drawWithContent {
+                drawContent()
+                val strokeWidthPx = 1.dp.toPx()
+                val halfStroke = strokeWidthPx / 2f
+                val borderSize = Size(
+                    width = (size.width - strokeWidthPx).coerceAtLeast(0f),
+                    height = (size.height - strokeWidthPx).coerceAtLeast(0f),
+                )
+                val outline = shape.createOutline(borderSize, layoutDirection, this)
+                translate(left = halfStroke, top = halfStroke) {
+                    drawOutline(
+                        outline = outline,
+                        color = borderColor.value,
+                        style = Stroke(width = strokeWidthPx),
+                    )
+                }
+            }
     ) {
         Row(
             modifier = Modifier
@@ -120,11 +146,19 @@ fun SearchBar(
                 .padding(start = MaodouDesign.Spacing.rowGutter, end = MaodouDesign.Spacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = stringResource(R.string.contacts_search),
-                tint = iconColor,
-                modifier = Modifier.size(MaodouDesign.Size.iconCompact)
+            Box(
+                modifier = Modifier
+                    .size(MaodouDesign.Size.iconCompact)
+                    .semantics { contentDescription = searchIconDescription }
+                    .drawBehind {
+                        val drawScope = this
+                        with(searchIconPainter) {
+                            drawScope.draw(
+                                size = drawScope.size,
+                                colorFilter = ColorFilter.tint(iconColor.value),
+                            )
+                        }
+                    }
             )
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.compact))
             Box(
