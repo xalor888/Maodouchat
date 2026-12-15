@@ -1,5 +1,7 @@
 package com.maodouchat.server.service
 
+import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.EncryptedAttachments
 import com.maodouchat.server.db.ModerationAuditLog
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
@@ -91,5 +93,53 @@ class OperationsQueryServiceTest {
         val exported = OperationsQueryService.auditLogsExport(10, 0)
         assertEquals(2, exported.size)
         assertTrue(exported[0].createdAt >= exported[1].createdAt, "descending by createdAt")
+    }
+
+    @Test
+    fun `storage aggregates committed attachments in SQL`() {
+        setupDb()
+        transaction {
+            Users.insert {
+                it[id] = "u1"
+                it[name] = "u1"
+                it[email] = "u1@test.local"
+                it[passwordHash] = "x"
+            }
+            Users.insert {
+                it[id] = "u2"
+                it[name] = "u2"
+                it[email] = "u2@test.local"
+                it[passwordHash] = "x"
+            }
+            Chats.insert {
+                it[id] = "c1"
+                it[chatType] = "DIRECT"
+            }
+            fun attachment(id: String, uploader: String, size: Long, messageId: String?, status: String = "COMMITTED") {
+                EncryptedAttachments.insert {
+                    it[EncryptedAttachments.id] = id
+                    it[chatId] = "c1"
+                    it[uploaderId] = uploader
+                    it[EncryptedAttachments.messageId] = messageId
+                    it[cipherSha256] = "sha-$id"
+                    it[cipherSize] = size
+                    it[createdAt] = 1L
+                    it[EncryptedAttachments.status] = status
+                }
+            }
+            attachment("a1", "u1", 60, "m1")
+            attachment("a2", "u1", 30, null)
+            attachment("a3", "u2", 50, "m2")
+            attachment("a4", "u2", 100, "m3", status = "UPLOADED")
+        }
+
+        val storage = OperationsQueryService.storage(quotaBytes = 100)
+        assertEquals(140L, storage.totalBytes)
+        assertEquals(3L, storage.totalFiles)
+        assertEquals(
+            listOf("encrypted" to 110L, "orphan" to 30L),
+            storage.byCategory.map { it.category to it.totalBytes },
+        )
+        assertEquals(1L, storage.usersNearQuota, "u1=90 >= 80，u2 只有 50")
     }
 }

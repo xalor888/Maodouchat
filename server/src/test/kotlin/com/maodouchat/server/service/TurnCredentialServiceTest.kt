@@ -87,6 +87,41 @@ class TurnCredentialServiceTest {
         assertTrue(noCallScope.turnEnabled)
     }
 
+    @Test
+    fun `revoked call keys are bounded by LRU capacity`() {
+        var now = 1_000L
+        val secret = "0123456789abcdef0123456789abcdef"
+        val service = TurnCredentialService(
+            turnUrls = listOf("turn:turn.example.com:3478"),
+            sharedSecret = secret,
+            ttlSeconds = 600,
+            nowSeconds = { now },
+            revokedCacheCapacity = 2,
+        )
+        service.revokeForCall("user-a", "call-1")
+        service.revokeForCall("user-a", "call-2")
+        service.revokeForCall("user-a", "call-3")
+
+        assertTrue(service.issue("user-a", "call-1").turnEnabled, "最旧撤销键应被容量淘汰")
+        assertFalse(service.issue("user-a", "call-2").turnEnabled)
+        assertFalse(service.issue("user-a", "call-3").turnEnabled)
+    }
+
+    @Test
+    fun `revoked call key expires after turn ttl`() {
+        var now = 1_000L
+        val service = TurnCredentialService(
+            turnUrls = listOf("turn:turn.example.com:3478"),
+            sharedSecret = "0123456789abcdef0123456789abcdef",
+            ttlSeconds = 600,
+            nowSeconds = { now },
+        )
+        service.revokeForCall("user-a", "call-1")
+        assertFalse(service.issue("user-a", "call-1").turnEnabled)
+        now += 600L
+        assertTrue(service.issue("user-a", "call-1").turnEnabled, "撤销键随 TURN 凭据 TTL 过期")
+    }
+
     private fun expectedCredential(secret: String, username: String): String {
         val mac = Mac.getInstance("HmacSHA1")
         mac.init(SecretKeySpec(secret.toByteArray(), "HmacSHA1"))

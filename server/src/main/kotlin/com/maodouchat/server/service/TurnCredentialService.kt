@@ -2,8 +2,8 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.model.IceConfigResponse
 import com.maodouchat.server.model.IceServerResponse
+import com.maodouchat.server.common.BoundedTtlCache
 import java.util.Base64
-import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -18,8 +18,16 @@ class TurnCredentialService(
     private val sharedSecret: String,
     private val ttlSeconds: Long = 3600,
     private val nowSeconds: () -> Long = { System.currentTimeMillis() / 1000 },
+    revokedCacheCapacity: Int = 100_000,
+    revokedCacheTtlMillis: Long = ttlSeconds.coerceIn(300, 86_400) * 1_000L,
 ) {
-    private val revokedCallKeys = ConcurrentHashMap.newKeySet<String>()
+    // TURN 凭据本身最多 ttlSeconds 有效；撤销键只需保留到旧凭据自然过期，
+    // 同时按容量淘汰，避免恶意 callId 把内存打满。
+    private val revokedCallKeys = BoundedTtlCache<String, Boolean>(
+        capacity = revokedCacheCapacity,
+        ttlMillis = revokedCacheTtlMillis,
+        nowMillis = { nowSeconds() * 1_000L },
+    )
     // Mac 非线程安全：ThreadLocal 每线程复用一个，取用前 reset 防脏状态。
     private val hmacSha1Mac = ThreadLocal.withInitial { Mac.getInstance("HmacSHA1") }
 
@@ -55,14 +63,14 @@ class TurnCredentialService(
         val safeUserId = sanitizeSegment(userId)
         val safeCallId = sanitizeSegment(callId)
         if (safeUserId.isBlank() || safeCallId.isBlank()) return
-        revokedCallKeys.add(revokeKey(safeUserId, safeCallId))
+        revokedCallKeys.put(revokeKey(safeUserId, safeCallId), true)
     }
 
     fun isRevoked(userId: String, callId: String): Boolean {
         val safeUserId = sanitizeSegment(userId)
         val safeCallId = sanitizeSegment(callId)
         if (safeUserId.isBlank() || safeCallId.isBlank()) return false
-        return revokedCallKeys.contains(revokeKey(safeUserId, safeCallId))
+        return revokedCallKeys.get(revokeKey(safeUserId, safeCallId)) == true
     }
 
     private fun revokeKey(userId: String, callId: String) = "$userId\u0000$callId"

@@ -1,10 +1,14 @@
 package com.maodouchat.server.watermark
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.util.Base64
 import javax.imageio.ImageIO
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Server-side blind watermark extraction for admin forensics.
@@ -17,7 +21,11 @@ object AdminWatermarkExtractor {
     const val MAX_DIMENSION = 8192
     const val MAX_PIXELS = 16_000_000
 
-    fun extractFromBase64(dataUrlOrBase64: String): ExtractResult {
+    fun extractFromBase64(
+        dataUrlOrBase64: String,
+        context: CoroutineContext = EmptyCoroutineContext,
+    ): ExtractResult {
+        context.throwIfCancelled()
         val raw = dataUrlOrBase64.trim()
         if (raw.isBlank()) return ExtractResult(false, message = "empty_payload")
         val b64 = when {
@@ -29,10 +37,14 @@ object AdminWatermarkExtractor {
         } catch (_: Exception) {
             return ExtractResult(false, message = "invalid_base64")
         }
-        return extractFromBytes(bytes)
+        return extractFromBytes(bytes, context)
     }
 
-    fun extractFromBytes(bytes: ByteArray): ExtractResult {
+    fun extractFromBytes(
+        bytes: ByteArray,
+        context: CoroutineContext = EmptyCoroutineContext,
+    ): ExtractResult {
+        context.throwIfCancelled()
         if (bytes.isEmpty()) return ExtractResult(false, message = "empty_bytes")
         // 解码前先读头部尺寸，超限直接拒绝，避免 ImageIO.read 完整解码直接 OOM
         probeImageSize(bytes)?.let { (w, h) ->
@@ -45,10 +57,14 @@ object AdminWatermarkExtractor {
         } catch (_: Exception) {
             null
         } ?: return ExtractResult(false, message = "unsupported_image")
-        return extractFromImage(image)
+        return extractFromImage(image, context)
     }
 
-    fun extractFromImage(image: BufferedImage): ExtractResult {
+    fun extractFromImage(
+        image: BufferedImage,
+        context: CoroutineContext = EmptyCoroutineContext,
+    ): ExtractResult {
+        context.throwIfCancelled()
         val w = image.width
         val h = image.height
         if (w < 64 || h < 64) {
@@ -63,6 +79,7 @@ object AdminWatermarkExtractor {
         g.dispose()
         val pixels = IntArray(w * h)
         argb.getRGB(0, 0, w, h, pixels, 0, w)
+        context.throwIfCancelled()
         // 客户端 SecretImageWatermark 已切到 DWT+SVD（ReferenceBlindWatermark）。
         // 管理端取证优先走同一算法，失败再回退 DCT-QIM，兼容旧截图。
         val dwtPayload = runCatching {
@@ -84,6 +101,7 @@ object AdminWatermarkExtractor {
         }
         val luma = FloatArray(w * h)
         for (i in pixels.indices) {
+            if (i % 4096 == 0) context.throwIfCancelled()
             val p = pixels[i]
             val r = (p shr 16) and 0xFF
             val gch = (p shr 8) and 0xFF
@@ -99,6 +117,12 @@ object AdminWatermarkExtractor {
             height = h,
             message = "ok"
         )
+    }
+
+    private fun CoroutineContext.throwIfCancelled() {
+        if (this[Job]?.isActive == false) {
+            throw CancellationException("watermark extraction cancelled")
+        }
     }
 
     /**
