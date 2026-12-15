@@ -14,6 +14,8 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -35,8 +37,11 @@ internal val pollLogger = LoggerFactory.getLogger("PollRouting")
 // internal 供测试引用同一份实例，钉住 pollJson 与默认 Json 在 parseToJsonElement 上的等价。
 internal val pollJson = Json { ignoreUnknownKeys = true }
 internal const val MAX_BODY_CHARS = 32_768
+/** 群玩法按成员生成 payload 时的最大并发，避免大群一次 async 抢空 DB 连接池。 */
+internal const val POLL_PLAY_FANOUT_MAX_CONCURRENCY = 16
 /** 群玩法写入频率限制：防止刷量放大。 */
 internal val pollRateLimiter = BoundedRateLimiter()
+internal val pollPlayFanoutSemaphore = Semaphore(POLL_PLAY_FANOUT_MAX_CONCURRENCY)
 internal val userRepoForSuspension = UserRepository()
 /** 8.33：封禁用户不得参与群玩法写入（签到/接龙/PK/投票）——与其余写路径 rejectIfSuspended 一致。 */
 internal suspend fun ApplicationCall.rejectIfSuspendedForPolls(userId: String): Boolean {
@@ -57,6 +62,14 @@ internal suspend inline fun <reified T> broadcastGroupPlayUpdate(
     crossinline payloadForViewer: suspend (String) -> T?
 ) {
     val members = PollRepository.memberIds(chatId)
+    broadcastGroupPlayUpdateForMembers(members, event, payloadForViewer)
+}
+
+internal suspend inline fun <reified T> broadcastGroupPlayUpdateForMembers(
+    members: List<String>,
+    event: String,
+    crossinline payloadForViewer: suspend (String) -> T?
+) {
     if (members.isEmpty()) return
     // 9.152：不得复用操作者视角 payload——CheckinDto.alreadyCheckedIn / ChainDto.myJoined /
     // PkDto.myChoice 均为按收件人计算（PK 投票本为隐私选择，myChoice 仅本人可见），
@@ -65,9 +78,11 @@ internal suspend inline fun <reified T> broadcastGroupPlayUpdate(
     coroutineScope {
         members.map { uid ->
             async {
-                val payload = payloadForViewer(uid) ?: return@async
-                runCatching { LocalRealtimeBus.publish(uid, groupPlayWsMessage(event, payload)) }
-                    .onFailure { pollLogger.debug("GROUP_PLAY_UPDATE push failed user={}: {}", uid, it.message) }
+                pollPlayFanoutSemaphore.withPermit {
+                    val payload = payloadForViewer(uid) ?: return@async
+                    runCatching { LocalRealtimeBus.publish(uid, groupPlayWsMessage(event, payload)) }
+                        .onFailure { pollLogger.debug("GROUP_PLAY_UPDATE push failed user={}: {}", uid, it.message) }
+                }
             }
         }.forEach { it.await() }
     }
