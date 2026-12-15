@@ -48,6 +48,14 @@ internal suspend fun WebSocketSession.handleWsMessage(
     wsTypingRateLimiter: BoundedRateLimiter,
     wsSignalingRateLimiter: BoundedRateLimiter
 ) {
+    // PING（客户端 20s 一次）与 PRESENCE 也必须计费：每用户每分钟 60 次，
+    // 防止恶意客户端用廉价控制帧刷满接收协程/广播路径。
+    if (wsMsg.type == "PING" || wsMsg.type == "PRESENCE") {
+        if (!allowWsControlFrame(wsMessageRateLimiter, senderId, wsMsg.type)) {
+            sendError("请求过于频繁，请稍后重试", json, code = "WS_RATE_LIMITED")
+            return
+        }
+    }
     when (wsMsg.type) {
         // 9.3xx（Ideaura 式应用层心跳）：客户端每 20s 发 PING，服务端回 PONG。
         // 协议层 WebSocket ping 经部分 NAT/代理会被吞掉，应用层心跳让客户端能确定性
@@ -138,3 +146,12 @@ internal suspend fun WebSocketSession.handleWsMessage(
         }
     }
 }
+
+internal const val WS_INBOUND_CONTROL_LIMIT_PER_MINUTE = 60
+
+/** PING/PRESENCE 控制帧按用户+类型独立计费，避免廉价帧绕过通用入站限流。 */
+internal fun allowWsControlFrame(
+    limiter: BoundedRateLimiter,
+    senderId: String,
+    type: String,
+): Boolean = limiter.acquire("$senderId:$type", maxPerMinute = WS_INBOUND_CONTROL_LIMIT_PER_MINUTE)
