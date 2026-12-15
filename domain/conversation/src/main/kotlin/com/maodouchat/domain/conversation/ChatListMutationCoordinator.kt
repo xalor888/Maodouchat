@@ -105,7 +105,8 @@ class ChatListMutationCoordinator(
                             cacheChats(listOf(chat))
                         } catch (cacheError: CancellationException) {
                             throw cacheError
-                        } catch (_: Exception) {
+                        } catch (cacheError: Exception) {
+                            logWarning("cacheChats failed for ${chat.id}", cacheError)
                         }
                         if (!sessionMayContinue(settingsOwnerUserId)) {
                             return@fold

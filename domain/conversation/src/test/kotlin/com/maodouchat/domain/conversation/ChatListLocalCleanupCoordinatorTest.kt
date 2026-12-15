@@ -157,4 +157,17 @@ class ChatListLocalCleanupCoordinatorTest {
 
         assertTrue(h.draftDeletes.isEmpty())
     }
+
+    @Test
+    fun clearChatDraftNonCancellationErrorLogsWarning() = runTest(dispatcher) {
+        val backend = FakeBackend()
+        val h = Harness(this, backend, deleteDraftError = IllegalStateException("x"))
+
+        h.coordinator.clearChatDraft("c1")
+        advanceUntilIdle()
+
+        assertTrue(h.draftDeletes.isEmpty())
+        assertEquals(1, h.warnings.size)
+        assertTrue(h.warnings.single().contains("c1"))
+    }
 }

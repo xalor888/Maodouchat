@@ -114,7 +114,8 @@ class ChatListMissedCallCoordinator(
                 deleteCall(callId)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                logWarning("deleteCall failed for $callId", error)
             }
             // 若该条已聚合在系统托盘，同步移除阴影
             runCatching { cancelMissedCallNotification(callId) }
@@ -127,7 +128,8 @@ class ChatListMissedCallCoordinator(
                 cancelMissedCallNotification(call.id)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                logWarning("cancelMissedCallNotification failed for ${call.id}", error)
             }
         }
         try {

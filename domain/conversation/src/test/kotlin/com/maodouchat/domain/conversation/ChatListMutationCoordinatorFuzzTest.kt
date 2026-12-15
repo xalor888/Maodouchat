@@ -369,7 +369,9 @@ private fun mutOracle210b(c: MutCase210b): String {
                         cacheChats(listOf(chat), op)
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        // P2-CATCH-01：非取消异常不再静默吞掉，留 WARN 痕迹。
+                        logWarning("cacheChats failed for " + chat.id, e)
                     }
                     if (!sessionMayContinue()) return
                     updateChats { list -> list.map { if (it.id == chat.id) chat else it } }
