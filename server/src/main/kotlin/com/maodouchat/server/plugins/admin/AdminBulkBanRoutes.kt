@@ -17,6 +17,7 @@ import kotlinx.serialization.json.put
 internal fun Route.configureAdminBulkBanRoutes(
     authTokenRepo: AuthTokenRepository,
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
+    sessionService: com.maodouchat.server.service.SessionService,
 ) {
     post("/users/bulk-ban") {
         if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("forbidden"))
@@ -34,7 +35,7 @@ internal fun Route.configureAdminBulkBanRoutes(
         val banned = result.updated
         val skipped = result.skipped
         banned.forEach { id ->
-            authTokenRepo.rotateAccessTokenVersion(id)
+            sessionService.revokeAllUserSessions(id)
             bestEffortAdminDisconnect { disconnectUserSessions(id, "admin bulk ban") }
         }
         call.respond(

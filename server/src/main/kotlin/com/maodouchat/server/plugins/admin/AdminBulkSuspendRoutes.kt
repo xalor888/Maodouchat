@@ -16,6 +16,7 @@ import kotlinx.serialization.json.put
 internal fun Route.configureAdminBulkSuspendRoutes(
     authTokenRepo: AuthTokenRepository,
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
+    sessionService: com.maodouchat.server.service.SessionService,
 ) {
     post("/users/bulk-suspend-days") {
         if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("forbidden"))
@@ -30,7 +31,7 @@ internal fun Route.configureAdminBulkSuspendRoutes(
         val updated = result.updated
         val skipped = result.skipped
         updated.forEach { id ->
-            authTokenRepo.rotateAccessTokenVersion(id)
+            sessionService.revokeAllUserSessions(id)
             bestEffortAdminDisconnect { disconnectUserSessions(id, "admin bulk suspend days") }
         }
         call.respond(
@@ -62,7 +63,7 @@ put("count", updated.size)
             val skipped = result.skipped
             if (until > now) {
                 updated.forEach { id ->
-                    authTokenRepo.rotateAccessTokenVersion(id)
+                    sessionService.revokeAllUserSessions(id)
                     bestEffortAdminDisconnect { disconnectUserSessions(id, "admin bulk suspend until") }
                 }
             }

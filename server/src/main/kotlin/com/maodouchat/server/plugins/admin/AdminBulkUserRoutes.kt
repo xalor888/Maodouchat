@@ -10,15 +10,18 @@ internal fun Route.configureAdminBulkUserRoutes(
     authTokenRepo: AuthTokenRepository,
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
     adminManagementRepo: com.maodouchat.server.repository.AdminManagementRepository,
+    sessionService: com.maodouchat.server.service.SessionService,
 ) {
     configureAdminBulkSessionRoutes(
         authTokenRepo = authTokenRepo,
         adminManagementRepo = adminManagementRepo,
         userDispositionService = userDispositionService,
+        sessionService = sessionService,
     )
     configureAdminBulkDispositionRoutes(
         authTokenRepo = authTokenRepo,
         userDispositionService = userDispositionService,
+        sessionService = sessionService,
     )
     configureAdminBulkProfileRoutes(
         userDispositionService = userDispositionService,

@@ -5,6 +5,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.ChatUserSettings
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.Users
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -110,6 +111,10 @@ fun GroupMembershipRepository.transferOwnership(
     val targetUser = Users.selectAll().where { Users.id eq targetUserId }.firstOrNull()
     if (targetUser == null || targetUser[Users.deletedAt] != null) {
         return@transaction com.maodouchat.server.repository.TransferOwnershipResult.TARGET_DEACTIVATED
+    }
+    // P1-SRV-13：群主不得把所有权转给 Bot 账号，避免群无人类可管理。
+    if (BotApps.selectAll().where { BotApps.id eq targetUserId }.limit(1).firstOrNull() != null) {
+        return@transaction com.maodouchat.server.repository.TransferOwnershipResult.TARGET_IS_BOT
     }
     ChatParticipants.update({
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq ownerId)

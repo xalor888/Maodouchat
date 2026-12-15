@@ -41,5 +41,6 @@ internal fun Route.configureSocialPostCoreRoutes(
         postRepo = postRepo,
         moderationRuleRepo = moderationRuleRepo,
         aiGateway = aiGateway,
+        postRateLimiter = postRateLimiter,
     )
 }

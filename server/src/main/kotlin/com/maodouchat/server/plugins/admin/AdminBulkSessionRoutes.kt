@@ -19,6 +19,7 @@ internal fun Route.configureAdminBulkSessionRoutes(
     authTokenRepo: AuthTokenRepository,
     adminManagementRepo: com.maodouchat.server.repository.AdminManagementRepository,
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
+    sessionService: com.maodouchat.server.service.SessionService,
 ) {
     post("/users/bulk-force-logout") {
         if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("forbidden"))
@@ -41,6 +42,7 @@ internal fun Route.configureAdminBulkSessionRoutes(
                 skippedMissing += id
                 return@forEach
             }
+            sessionService.revokeAllUserSessions(id)
             bestEffortAdminDisconnect { disconnectUserSessions(id, "admin bulk force logout") }
             okIds += id
         }
@@ -78,6 +80,7 @@ put("count", okIds.size)
                 }
                 val next = authTokenRepo.rotateAccessTokenVersion(id)
                 val ok = next > 0L
+                if (ok) sessionService.revokeAllUserSessions(id)
                 if (ok) {
                     bumped += Triple(id, next, System.currentTimeMillis())
                 }

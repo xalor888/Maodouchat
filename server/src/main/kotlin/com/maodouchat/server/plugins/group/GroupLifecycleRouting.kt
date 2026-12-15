@@ -101,6 +101,8 @@ internal suspend fun ApplicationCall.handleTransferGroupOwnership(
             respond(HttpStatusCode.NotFound, ErrorResponse("该用户不是群成员", code = "GROUP_TARGET_NOT_MEMBER"))
         com.maodouchat.server.repository.TransferOwnershipResult.TARGET_DEACTIVATED ->
             respond(HttpStatusCode.Conflict, ErrorResponse("该账号已注销，不能转让群主", code = "GROUP_TARGET_DEACTIVATED"))
+        com.maodouchat.server.repository.TransferOwnershipResult.TARGET_IS_BOT ->
+            respond(HttpStatusCode.BadRequest, ErrorResponse("不能将群主身份转让给机器人账号", code = "GROUP_TARGET_IS_BOT"))
         com.maodouchat.server.repository.TransferOwnershipResult.SAME_USER ->
             respond(HttpStatusCode.BadRequest, ErrorResponse("不能将群主身份转让给自己", code = "GROUP_SELF_ACTION_NOT_ALLOWED"))
     }

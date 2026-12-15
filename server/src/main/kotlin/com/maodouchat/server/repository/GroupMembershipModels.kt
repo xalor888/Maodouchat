@@ -7,6 +7,7 @@ enum class TransferOwnershipResult {
     NOT_OWNER,
     TARGET_NOT_PARTICIPANT,
     TARGET_DEACTIVATED,
+    TARGET_IS_BOT,
     SAME_USER,
 }
 

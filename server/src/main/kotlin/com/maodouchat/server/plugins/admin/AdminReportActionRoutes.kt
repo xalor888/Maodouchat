@@ -76,6 +76,13 @@ post("/reports/{reportId}/action") {
     }
     val commentsChangedAudience = commentPostIdForBroadcast?.let { postRepo.getPostBroadcastAudience(it) }
     var broadcastCommentsChangedFor: Pair<String, PostBroadcastAudience>? = null
+    // P1-SRV-13：审核删动态（POST）同样需要广播，避免在线客户端时间线残留已删违规动态。
+    val postDeleteAudience = if (action == "DELETE_CONTENT" && existingReport.targetType == "POST") {
+        postRepo.getPostBroadcastAudience(existingReport.targetId)
+    } else {
+        null
+    }
+    var broadcastPostDeletedFor: Pair<String, PostBroadcastAudience>? = null
     when (
         val mark = reportRepo.executeActionAfterBusinessSuccess(
             reportId = reportId,
@@ -86,7 +93,13 @@ post("/reports/{reportId}/action") {
                 when (action) {
                     "NO_ACTION" -> true
                     "DELETE_CONTENT" -> when (pending.targetType) {
-                        "POST" -> postRepo.deletePostForModeration(pending.targetId)
+                        "POST" -> {
+                            val deleted = postRepo.deletePostForModeration(pending.targetId)
+                            if (deleted && postDeleteAudience != null) {
+                                broadcastPostDeletedFor = pending.targetId to postDeleteAudience
+                            }
+                            deleted
+                        }
                         "COMMENT" -> {
                             val deleted = postRepo.deleteCommentForModeration(pending.targetId)
                             if (deleted && commentPostIdForBroadcast != null && commentsChangedAudience != null) {
@@ -126,6 +139,9 @@ post("/reports/{reportId}/action") {
         is ExecuteActionResult.BusinessActionFailed ->
             return@post call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("处置执行失败，请稍后重试"))
         is ExecuteActionResult.Completed -> {
+            broadcastPostDeletedFor?.let { (postId, audience) ->
+                broadcastPostDeleted(postId, audience)
+            }
             broadcastCommentsChangedFor?.let { (postId, audience) ->
                 broadcastPostCommentsChanged(postId, audience)
             }

@@ -66,6 +66,8 @@ internal fun Route.configureAccountAvatarRoutes(
 
         delete("/api/users/avatar") {
             val userId = call.requireUserId()
+            // P1-SRV-13：删头像与上传头像一致，封禁用户不得删除头像。
+            if (call.rejectIfSuspended(userRepo, userId)) return@delete
             val replacement = userRepo.replaceAvatar(userId, null)
             if (replacement == null) {
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("用户不存在"))

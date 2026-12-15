@@ -35,6 +35,9 @@ fun UserRepository.disableTotp(actorId: String, userId: String): Boolean = trans
     val changed = Users.update({ (Users.id eq userId) and Users.deletedAt.isNull() }) {
         it[Users.totpSecret] = null
         it[Users.totpEnabled] = false
+        // P1-SRV-13：关闭 TOTP 必须同时清空备份恢复码，
+        // 否则用户仍可用旧恢复码绕过 TOTP 状态。
+        it[Users.totpBackupCodes] = null
     }
     if (changed == 0) return@transaction false
     ModerationAuditLog.insert {
