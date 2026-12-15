@@ -4,6 +4,8 @@ import at.favre.lib.crypto.bcrypt.BCrypt
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.AccountDeactivationResult
+import com.maodouchat.server.repository.ConversationParticipantRepository
+import com.maodouchat.server.repository.GroupMediaReferenceRepository
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
@@ -48,6 +50,9 @@ class AccountLifecycleService {
 
             val now = System.currentTimeMillis()
             val avatarUrl = row[Users.avatar]
+            // 注销清理作业载荷：群头像候选与群成员快照必须在退群/转让之前采集。
+            val groupAvatarCandidates = GroupMediaReferenceRepository().avatarUrlsForParticipant(userId)
+            val groupSnapshots = ConversationParticipantRepository().groupMembershipSnapshotForDeletionInTx(userId)
             val deletedEmail = "deleted_${userId}_${now}@deleted.maodouchat.local"
             val randomPassword = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(48).also(secureRandom::nextBytes))
             val deletedHash = BCrypt.withDefaults().hashToString(12, randomPassword.toCharArray())
@@ -145,6 +150,16 @@ class AccountLifecycleService {
                 it[lastSeen] = now
             }
             onDeactivated(now)
+            // 清理作业与注销事实同事务落库：提交后由 AccountDeletionOrchestrator 幂等执行并按退避重试。
+            recordAccountDeletionCleanupInTx(
+                userId = userId,
+                deletedAt = now,
+                orphanedAttachmentIds = orphanedAttachmentIds,
+                avatarUrl = avatarUrl,
+                groupAvatarCandidates = groupAvatarCandidates,
+                groupSnapshots = groupSnapshots,
+                now = now,
+            )
             AccountDeactivationResult(
                 deletedAt = now,
                 orphanedAttachmentIds = orphanedAttachmentIds,

@@ -41,6 +41,7 @@ class MaintenanceRunner(
     private val authTokenRepo: AuthTokenRepository,
     private val mailboxRetention: MailboxRetentionService = MailboxRetentionService(),
     private val jobLease: JobLease = JobLease(),
+    private val accountDeletionOrchestrator: AccountDeletionOrchestrator? = null,
 ) {
     private val log = LoggerFactory.getLogger(MaintenanceRunner::class.java)
 
@@ -49,7 +50,7 @@ class MaintenanceRunner(
             log.info("Maintenance runner disabled ({}={})", ENABLED_PROPERTY, "false")
             return emptyList()
         }
-        return listOf(
+        val jobs = mutableListOf(
             scope.launch {
                 while (isActive) {
                     // B14：周期任务经 BackgroundTaskHealth 追踪成功/连续失败，供 readiness 覆盖。
@@ -91,6 +92,20 @@ class MaintenanceRunner(
                 }
             },
         )
+        if (accountDeletionOrchestrator != null) {
+            val orchestrator = accountDeletionOrchestrator
+            jobs += scope.launch {
+                while (isActive) {
+                    runLeased(
+                        "accountDeletionCleanup",
+                        5L * 60L * 1_000L,
+                        "Account deletion cleanup retry failed",
+                    ) { orchestrator.runDue() }
+                    delay(60L * 1_000L)
+                }
+            }
+        }
+        return jobs
     }
 
     /**

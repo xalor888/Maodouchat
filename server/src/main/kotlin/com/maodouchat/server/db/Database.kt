@@ -103,6 +103,8 @@ private fun createSchemaTablesUnlocked() {
             MessagingV2Messages, MessagingV2Envelopes, ServiceMessages, ServiceMessageReactions,
             // B01 后台周期任务租约（双实例下同一任务同时只跑一份）。
             JobLeases,
+            // B02 账号注销可重试清理作业。
+            AccountDeletionJobs,
     )
 }
 

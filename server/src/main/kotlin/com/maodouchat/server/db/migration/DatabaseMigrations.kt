@@ -186,5 +186,33 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 11
+            override val description = "Add account_deletion_jobs for retryable account deletion cleanup"
+
+            override fun apply() {
+                // 新库由 v1 基线建表时已包含该表（createSchemaTables），这里只给既有库补表。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS account_deletion_jobs (
+                        user_id VARCHAR(50) NOT NULL,
+                        deleted_at BIGINT NOT NULL,
+                        payload TEXT NOT NULL,
+                        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+                        attempts INTEGER NOT NULL DEFAULT 0,
+                        last_error TEXT NULL,
+                        next_attempt_at BIGINT NOT NULL,
+                        created_at BIGINT NOT NULL,
+                        updated_at BIGINT NOT NULL,
+                        CONSTRAINT pk_account_deletion_jobs PRIMARY KEY (user_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_account_deletion_jobs_due " +
+                        "ON account_deletion_jobs (status, next_attempt_at)"
+                )
+            }
+        },
     )
 }

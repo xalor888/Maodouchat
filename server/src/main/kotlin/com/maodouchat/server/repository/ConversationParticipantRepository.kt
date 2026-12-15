@@ -91,7 +91,7 @@ class ConversationParticipantRepository {
     suspend fun groupMembershipSnapshotForDeletion(userId: String): List<Pair<String, List<String>>> =
         serverTransaction { groupMembershipSnapshotForDeletionInTx(userId) }
 
-    private fun groupMembershipSnapshotForDeletionInTx(userId: String): List<Pair<String, List<String>>> {
+    internal fun groupMembershipSnapshotForDeletionInTx(userId: String): List<Pair<String, List<String>>> {
         val memberChatIds = ChatParticipants.select(ChatParticipants.chatId)
             .where { ChatParticipants.userId eq userId }
             .map { it[ChatParticipants.chatId] }

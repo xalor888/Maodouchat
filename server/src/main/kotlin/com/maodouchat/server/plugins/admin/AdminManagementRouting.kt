@@ -5,11 +5,13 @@ import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.service.AccountDeletionOrchestrator
 import com.maodouchat.server.service.UserDispositionService
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import kotlinx.serialization.json.Json
 
 /**
  * 独立管理后台 API。仅允许 MASTER_ADMINS 中配置的账号访问；普通内容审核员继续使用受限审核 API。
@@ -22,6 +24,26 @@ internal fun Application.configureAdminManagementRouting(
     services: RoutingServiceAssembly,
 ) {
     val userDispositionService = UserDispositionService(userRepo)
+    val adminJson = Json { ignoreUnknownKeys = true }
+    val adminDeletionOrchestrator = AccountDeletionOrchestrator(
+        sessionService = services.sessionService,
+        encryptedAttachmentRepo = services.encryptedAttachmentRepo,
+        postRepo = postRepo,
+        groupMediaReferenceRepo = services.groupMediaReferenceRepo,
+        disconnectSessions = { id, reason -> disconnectUserSessions(id, reason, userRepo) },
+        broadcastGroupRevision = { actorId, chatId, recipientIds ->
+            notifyGroupRevisionChanged(
+                queryRepository = services.conversationQueryRepo,
+                participantRepository = services.conversationParticipantRepo,
+                json = adminJson,
+                chatId = chatId,
+                reason = "MEMBER_REMOVED",
+                actorId = actorId,
+                targetUserId = actorId,
+                recipientIds = recipientIds,
+            )
+        },
+    )
     // 管理后台 SPA 静态资产与页面服务（HTML/CSS/JS/logo，见 AdminAssets.kt）
     configureAdminAssets()
     routing {
@@ -40,12 +62,11 @@ internal fun Application.configureAdminManagementRouting(
             // ─── 用户治理（见 AdminUsersRouting.kt） ───
             configureAdminUsersRoutes(
                 userRepo = userRepo,
-                postRepo = postRepo,
                 authTokenRepo = services.authTokenRepo,
                 sessionService = services.sessionService,
-                groupMediaReferenceRepo = services.groupMediaReferenceRepo,
                 userDispositionService = userDispositionService,
                 adminManagementRepo = services.adminManagementRepo,
+                accountDeletionOrchestrator = adminDeletionOrchestrator,
             )
 
             // ─── 内容管理（动态 / 评论，见 AdminContentRouting.kt） ───
