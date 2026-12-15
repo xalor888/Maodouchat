@@ -666,6 +666,8 @@ class ClientArchitectureTest {
         // （两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/screen/settings/SettingsScreenSections.kt" to 321,
         "com/maodouchat/ui/screen/settings/SettingsHomeList.kt" to 306,
+        "com/maodouchat/ui/screen/settings/SettingsProfileCluster.kt" to 316,
+        "com/maodouchat/ui/theme/MaodouDesign.kt" to 424,
         // 2026-10-10：ApiEndpointClients 按领域拆出 7 个簇文件（692 → 139 纯搬移；
         // 新文件最大 199 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         // 2026-11-06：SocialApiModels 迁入 :core:model，+6 import 由 createGroupPoll/getPostComments 并行对冲 -7 行（139 → 138），上限同步收紧（两份 map 一起改）。
@@ -988,6 +990,8 @@ class ClientArchitectureTest {
         // （两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         "com/maodouchat/ui/screen/settings/SettingsScreenSections.kt" to 321,
         "com/maodouchat/ui/screen/settings/SettingsHomeList.kt" to 306,
+        "com/maodouchat/ui/screen/settings/SettingsProfileCluster.kt" to 316,
+        "com/maodouchat/ui/theme/MaodouDesign.kt" to 424,
         // 2026-10-10：ApiEndpointClients 按领域拆出 7 个簇文件（692 → 139 纯搬移；
         // 新文件最大 199 行未进前 20，不纳管），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/network/api/ApiEndpointClients.kt" to 138,
