@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 class ChatDetailTokenLiteralRatchetTest {
-    // Ratchet cap: 21 numeric dp literals measured on 2026-12-08 (媒体中心网格改用 GridCells.Fixed 后 -1);
+    // Ratchet cap: 16 numeric dp literals measured on 2026-12-15 (群管理 5 处裸 dp 收进 MaodouDesign.Group 后 21→16);
     // only decreases are allowed.
 
     @Test
@@ -20,7 +20,7 @@ class ChatDetailTokenLiteralRatchetTest {
             .filter { it.isFile && it.extension == "kt" }
             .sumOf { file -> Regex("\\b\\d+(?:\\.\\d+)?\\.dp\\b").findAll(file.readText()).count() }
 
-        assertEquals(21, literalCount)
+        assertEquals(16, literalCount)
     }
 
     @Test

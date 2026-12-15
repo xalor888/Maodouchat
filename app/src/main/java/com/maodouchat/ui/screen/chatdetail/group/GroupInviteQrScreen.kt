@@ -53,7 +53,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
@@ -242,7 +241,7 @@ fun GroupInviteContent(
             modifier = Modifier
                 .background(Color.White, MaodouDesign.DesignShapes.small)
                 .padding(MaodouDesign.Spacing.rowGutter)
-                .size(248.dp),
+                .size(MaodouDesign.Group.inviteQr),
             contentAlignment = Alignment.Center
         ) {
             when {

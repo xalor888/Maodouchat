@@ -1,7 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail.group
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,28 +110,33 @@ fun AnnouncementRow(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(MaodouDesign.Spacing.lg, MaodouDesign.Spacing.compact),
-        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
+        modifier = modifier
+            .groupSettingsSurface(isTop = true, isBottom = true)
+            .padding(
+                horizontal = MaodouDesign.Group.itemHorizontal,
+                vertical = MaodouDesign.Group.itemVertical,
+            ),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Group.itemSubtitleGap)
     ) {
-        Text(stringResource(R.string.group_detail_announcement), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            minLines = 3,
-            maxLines = 6,
-            placeholder = { Text(if (canManage) stringResource(R.string.group_detail_announcement_input) else stringResource(R.string.group_detail_no_announcement)) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = groupTextFieldColors(),
-            shape = MaodouDesign.DesignShapes.chip
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${value.length}/${GroupAnnouncementPolicy.MAX_LENGTH}", style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint, modifier = Modifier.weight(1f))
-            if (canManage) {
-                TextButton(onClick = { onValueChange("") }, enabled = enabled && value.isNotBlank()) { Text(stringResource(R.string.common_clear)) }
-                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
-                Button(onClick = onSave, enabled = saveEnabled) { Text(stringResource(R.string.group_detail_save_announcement)) }
+            Text(stringResource(R.string.group_detail_announcement), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
+                enabled = enabled,
+                minLines = 3,
+                maxLines = 6,
+                placeholder = { Text(if (canManage) stringResource(R.string.group_detail_announcement_input) else stringResource(R.string.group_detail_no_announcement)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = groupTextFieldColors(),
+                shape = MaodouDesign.DesignShapes.chip
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${value.length}/${GroupAnnouncementPolicy.MAX_LENGTH}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                if (canManage) {
+                    TextButton(onClick = { onValueChange("") }, enabled = enabled && value.isNotBlank()) { Text(stringResource(R.string.common_clear)) }
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
+                    Button(onClick = onSave, enabled = saveEnabled) { Text(stringResource(R.string.group_detail_save_announcement)) }
+                }
             }
-        }
     }
 }

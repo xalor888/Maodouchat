@@ -122,6 +122,60 @@ object MaodouDesign {
         val radiusMidThreshold: Dp = 11.dp
     }
 
+    /**
+     * 群聊 / 群管理几何（对标 Murexide `ui/components/SettingsCard.kt` 与
+     * `ui/chat/components/GroupMemberSheet.kt`）。
+     *
+     * Murexide 的分段设置表面是「同组共享、组间分段」的圆角逻辑：
+     * 组外角 24dp、组内角 4dp，相邻表面之间只留 1dp 竖缝。分组标题用
+     * titleSmall + primary，左内边距 32dp。成员行用 20dp 横向 / 10dp 纵向内边距、
+     * 40dp 头像。这里把这些口径收成单一来源，群管理屏不再写裸 dp。
+     */
+    object Group {
+        /** 分段设置表面外圆角：Murexide `settingsItemShape` 的 `cornerRadius = 24.dp`。 */
+        val surfaceCorner: Dp = 24.dp
+        /** 分段设置表面内圆角：Murexide `settingsItemShape` 的 `smallRadius = 4.dp`。 */
+        val surfaceInnerCorner: Dp = 4.dp
+        /** 分组标题左内边距：Murexide `SettingsGroupHeader` 的 `padding(start = 32.dp)`。 */
+        val headerStart: Dp = 32.dp
+        /** 分组标题上内边距：Murexide `SettingsGroupHeader` 的 `top = 16.dp`。 */
+        val headerTop: Dp = 16.dp
+        /** 分组标题下内边距：Murexide `SettingsGroupHeader` 的 `bottom = 8.dp`。 */
+        val headerBottom: Dp = 8.dp
+        /** 分段表面左右内边距：Murexide `SettingsGroupSurface` 的 `padding(horizontal = 16.dp)`。 */
+        val surfaceHorizontal: Dp = 16.dp
+        /** 分段表面上下缝隙：Murexide `SettingsGroupSurface` 的 `vertical = 1.dp`。 */
+        val surfaceVertical: Dp = 1.dp
+        /** 设置项内容左右内边距：Murexide `SettingsItem` 的 `contentPadding(horizontal = 16.dp)`。 */
+        val itemHorizontal: Dp = 16.dp
+        /** 设置项内容上下内边距：Murexide `SettingsItem` 的 `contentPadding(vertical = 12.dp)`。 */
+        val itemVertical: Dp = 12.dp
+        /** 设置项副标题行间距：Murexide `SettingsItem` 副标题 `spacedBy(4.dp)`。 */
+        val itemSubtitleGap: Dp = 4.dp
+        /** 成员行左右内边距：Murexide `GroupMemberSheet` 成员行 `padding(horizontal = 20.dp)`。 */
+        val memberHorizontal: Dp = 20.dp
+        /** 成员行上下内边距：Murexide `GroupMemberSheet` 成员行 `padding(vertical = 10.dp)`。 */
+        val memberVertical: Dp = 10.dp
+        /** 成员行头像与文本间距：Murexide `GroupMemberSheet` 的 `Spacer(Modifier.width(12.dp))`。 */
+        val memberGap: Dp = 12.dp
+        /** 群设置头像：Murexide `GroupSettingsScreen` 的 `Avatar(size = 88.dp)`。 */
+        val avatar: Dp = 88.dp
+        /** 成员行头像：Murexide `GroupMemberSheet` 的 `Avatar(size = 40.dp)`。 */
+        val memberAvatar: Dp = 40.dp
+        /** 设置项图标：Murexide `SettingsItem` 的 `Modifier.size(24.dp)`。 */
+        val itemIcon: Dp = 24.dp
+        /** 设置项尾箭头：Murexide `SettingsItem` 的 endIcon `Modifier.size(20.dp)`。 */
+        val itemEndIcon: Dp = 20.dp
+        /** 邀请二维码容器：原 `GroupInviteContent` 的 `size(248.dp)`。 */
+        val inviteQr: Dp = 248.dp
+        /** 群玩法功能按钮高：原 `GroupFeatureButton` 的 `height(104.dp)`。 */
+        val featureHeight: Dp = 104.dp
+        /** 群详情媒体内容最大高：原 `GroupDetailScreen` 的 `heightIn(max = 560.dp)`。 */
+        val mediaMaxHeight: Dp = 560.dp
+        /** 审计行分隔线起点：原 `GroupDetailScreen` 的 `padding(start = 52.dp)`。 */
+        val auditDividerStart: Dp = 52.dp
+    }
+
     object Stroke {
         /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
         val hairline: Dp = 0.5.dp

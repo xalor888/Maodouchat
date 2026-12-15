@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail.group
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,122 +97,122 @@ fun MemberRow(
 ) {
     var actionsExpanded by remember(member.userId) { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
+        modifier = Modifier
+            .groupSettingsSurface(isTop = true, isBottom = true)
+                .padding(horizontal = MaodouDesign.Group.memberHorizontal, vertical = MaodouDesign.Group.memberVertical),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (!isMe) {
             Avatar(
                 name = member.name,
                 avatarUrl = member.avatar,
-                size = AvatarSize.SM,
+                size = AvatarSize.GROUP_MEMBER,
                 isOnline = member.isOnline,
-                modifier = Modifier.clickable { onOpenProfile() }
+                modifier = Modifier.clickable(enabled = !isMe) { onOpenProfile() }
             )
-        } else {
-            Avatar(name = member.name, avatarUrl = member.avatar, size = AvatarSize.SM, isOnline = member.isOnline)
-        }
-        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
-        Column(modifier = Modifier.weight(1f).then(if (!isMe) Modifier.clickable { onOpenProfile() } else Modifier)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(member.displayName)
-                    else highlightedText(member.displayName, highlightQuery),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (isMe) Text(stringResource(R.string.group_detail_me_marker), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            }
-            Text(
-                listOfNotNull(
-                    roleLabel(member.role),
-                    member.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.group_detail_no_title),
-                    if (GroupMemberMuteBadgePolicy.shouldShowMute(member.isMuted, member.role)) stringResource(R.string.group_detail_muted_until, formatMuteTime(member.mutedUntil)) else null
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (GroupMemberMuteBadgePolicy.shouldShowMute(member.isMuted, member.role)) UnreadRed else LocalChatPalette.current.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (canManage) {
-            Box {
-                IconButton(onClick = { actionsExpanded = true }, enabled = !isUpdating) {
-                    Icon(
-                        Icons.Outlined.MoreVert,
-                        contentDescription = stringResource(R.string.group_detail_member_actions, member.displayName),
-                        tint = LocalChatPalette.current.textSecondary
+            Spacer(modifier = Modifier.width(MaodouDesign.Group.memberGap))
+            Column(modifier = Modifier.weight(1f).then(if (!isMe) Modifier.clickable { onOpenProfile() } else Modifier)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(member.displayName)
+                        else highlightedText(member.displayName, highlightQuery),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (isMe) Text(stringResource(R.string.group_detail_me_marker), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
-                DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
-                    if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.group_detail_set_title)) },
-                            onClick = { actionsExpanded = false; onSetTitle() },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }
+                Text(
+                    listOfNotNull(
+                        roleLabel(member.role),
+                        member.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.group_detail_no_title),
+                        if (GroupMemberMuteBadgePolicy.shouldShowMute(member.isMuted, member.role)) stringResource(R.string.group_detail_muted_until, formatMuteTime(member.mutedUntil)) else null
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (GroupMemberMuteBadgePolicy.shouldShowMute(member.isMuted, member.role)) UnreadRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (canManage) {
+                Box {
+                    IconButton(onClick = { actionsExpanded = true }, enabled = !isUpdating) {
+                        Icon(
+                            Icons.Outlined.MoreVert,
+                            contentDescription = stringResource(R.string.group_detail_member_actions, member.displayName),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    if (GroupMemberActionPolicy.canManageMemberRole(isOwner, isMe, member.role)) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (member.role == "ADMIN") stringResource(R.string.group_detail_demote)
-                                    else stringResource(R.string.group_detail_promote_admin)
-                                )
-                            },
-                            onClick = {
-                                actionsExpanded = false
-                                if (member.role == "ADMIN") onDemote() else onPromote()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.group_detail_transfer_owner), color = LocalChatPalette.current.unreadRed) },
-                            onClick = { actionsExpanded = false; onTransferOwnership() },
-                            leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = LocalChatPalette.current.unreadRed) }
-                        )
-                    }
-                    if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (member.isMuted) stringResource(R.string.group_detail_unmute)
-                                    else stringResource(R.string.group_detail_mute)
-                                )
-                            },
-                            onClick = { actionsExpanded = false; onMute() }
-                        )
-                    }
-                    if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_remove), color = LocalChatPalette.current.unreadRed) },
-                            onClick = { actionsExpanded = false; onRemove() }
-                        )
+                    DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
+                        if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.group_detail_set_title)) },
+                                onClick = { actionsExpanded = false; onSetTitle() },
+                                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }
+                            )
+                        }
+                        if (GroupMemberActionPolicy.canManageMemberRole(isOwner, isMe, member.role)) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (member.role == "ADMIN") stringResource(R.string.group_detail_demote)
+                                        else stringResource(R.string.group_detail_promote_admin)
+                                    )
+                                },
+                                onClick = {
+                                    actionsExpanded = false
+                                    if (member.role == "ADMIN") onDemote() else onPromote()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.group_detail_transfer_owner), color = LocalChatPalette.current.unreadRed) },
+                                onClick = { actionsExpanded = false; onTransferOwnership() },
+                                leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = LocalChatPalette.current.unreadRed) }
+                            )
+                        }
+                        if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (member.isMuted) stringResource(R.string.group_detail_unmute)
+                                        else stringResource(R.string.group_detail_mute)
+                                    )
+                                },
+                                onClick = { actionsExpanded = false; onMute() }
+                            )
+                        }
+                        if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_remove), color = LocalChatPalette.current.unreadRed) },
+                                onClick = { actionsExpanded = false; onRemove() }
+                            )
+                        }
                     }
                 }
             }
-        }
     }
 }
 
 @Composable
 fun CandidateRow(user: User, enabled: Boolean, onAdd: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
+        modifier = Modifier
+            .groupSettingsSurface(isTop = true, isBottom = true)
+                .padding(horizontal = MaodouDesign.Group.memberHorizontal, vertical = MaodouDesign.Group.memberVertical),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.SM, isOnline = user.isOnline)
-        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(user.displayName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (user.status.isNotBlank()) Text(user.status, style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        TextButton(onClick = onAdd, enabled = enabled) {
-            Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
-            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-            Text(stringResource(R.string.chat_add))
-        }
+            Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.GROUP_MEMBER, isOnline = user.isOnline)
+            Spacer(modifier = Modifier.width(MaodouDesign.Group.memberGap))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(user.displayName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (user.status.isNotBlank()) Text(user.status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(onClick = onAdd, enabled = enabled) {
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                Text(stringResource(R.string.chat_add))
+            }
     }
 }
 
@@ -222,7 +221,7 @@ fun EmptyRow(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = LocalChatPalette.current.textHint,
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(MaodouDesign.Spacing.lg)
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Group.memberHorizontal, vertical = MaodouDesign.Group.memberVertical)
     )
 }

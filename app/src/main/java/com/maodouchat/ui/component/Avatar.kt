@@ -61,6 +61,10 @@ enum class AvatarSize(val dp: Dp, val fontSize: TextUnit) {
      * 首字母沿用 TG `AvatarDrawable` 的 18dp 基准按 50dp 等比放大后的观感。
      */
     CALL_PEER(MaodouDesign.Size.callPeerAvatar, 40.sp),
+    /**
+     * 群管理成员行头像 40dp：Murexide `GroupMemberSheet` 成员行 `Avatar(size = 40dp)`。
+     */
+    GROUP_MEMBER(MaodouDesign.Group.memberAvatar, 16.sp),
     LG(MaodouDesign.Size.avatarLarge, 24.sp)
 }
 
