@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.maodouchat.MaodouchatApp
@@ -54,11 +55,20 @@ class DisappearingMessageDestructionWorker(
         private const val TAG = "DisappearingDestruction"
         private const val WORK_PREFIX = "disappearing_destruction"
         internal const val TAG_ALL = "disappearing_messages"
+        private const val TAG_DEADLINE_PREFIX = "disappearing_deadline_at_"
         const val KEY_CHAT_ID = "chat_id"
         const val KEY_OWNER_USER_ID = "owner_user_id"
 
+        private val scheduleLock = Any()
+
+        /**
+         * 按「最早到期」调度同一 chat（或 global）的销毁任务：
+         * 已有更早到期的 pending 任务时保留它（KEEP），不让更晚到期的调度把它替换掉；
+         * 新到期更早时才 REPLACE 提前销毁。绝对到期时间写入 tag，用于比较。
+         */
         fun schedule(context: Context, delayMs: Long, chatId: String? = null, ownerUserId: String? = null) {
             val safeDelay = delayMs.coerceAtLeast(0L)
+            val deadlineAt = System.currentTimeMillis() + safeDelay
             val data = Data.Builder().apply {
                 if (!chatId.isNullOrBlank()) putString(KEY_CHAT_ID, chatId)
                 if (!ownerUserId.isNullOrBlank()) putString(KEY_OWNER_USER_ID, ownerUserId)
@@ -74,14 +84,35 @@ class DisappearingMessageDestructionWorker(
                 .setInitialDelay(safeDelay, TimeUnit.MILLISECONDS)
                 .setInputData(data)
                 .addTag(TAG_ALL)
+                .addTag("$TAG_DEADLINE_PREFIX$deadlineAt")
                 .build()
 
-            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
-                uniqueName,
-                ExistingWorkPolicy.REPLACE,
-                request
-            )
+            synchronized(scheduleLock) {
+                val workManager = WorkManager.getInstance(context.applicationContext)
+                val pending = workManager.getWorkInfosForUniqueWork(uniqueName).get()
+                    .filter { info ->
+                        info.state == WorkInfo.State.ENQUEUED ||
+                            info.state == WorkInfo.State.BLOCKED ||
+                            info.state == WorkInfo.State.RUNNING
+                    }
+                val keepExisting = pending.any { info ->
+                    info.state == WorkInfo.State.RUNNING ||
+                        info.deadlineAt()?.let { it <= deadlineAt } == true
+                }
+                workManager.enqueueUniqueWork(
+                    uniqueName,
+                    if (keepExisting) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE,
+                    request
+                ).result.get()
+            }
         }
+
+        private fun WorkInfo.deadlineAt(): Long? =
+            tags.firstNotNullOfOrNull { tag ->
+                tag.takeIf { it.startsWith(TAG_DEADLINE_PREFIX) }
+                    ?.removePrefix(TAG_DEADLINE_PREFIX)
+                    ?.toLongOrNull()
+            }
 
         fun cancel(context: Context, chatId: String? = null) {
             val uniqueName = if (!chatId.isNullOrBlank()) {

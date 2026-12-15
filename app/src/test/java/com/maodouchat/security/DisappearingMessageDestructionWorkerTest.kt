@@ -70,6 +70,95 @@ class DisappearingMessageDestructionWorkerTest {
     }
 
     @Test
+    fun `later schedule keeps earlier pending destruction work`() {
+        DisappearingMessageDestructionWorker.schedule(
+            context = context,
+            delayMs = 60_000L,
+            chatId = "secret-a",
+            ownerUserId = "u1",
+        )
+        val first = workManager
+            .getWorkInfosForUniqueWork("disappearing_destruction_secret-a")
+            .get()
+            .single { it.state == WorkInfo.State.ENQUEUED }
+
+        DisappearingMessageDestructionWorker.schedule(
+            context = context,
+            delayMs = 120_000L,
+            chatId = "secret-a",
+            ownerUserId = "u1",
+        )
+
+        val pending = workManager
+            .getWorkInfosForUniqueWork("disappearing_destruction_secret-a")
+            .get()
+            .filter { it.state == WorkInfo.State.ENQUEUED }
+        assertEquals(1, pending.size)
+        assertEquals(
+            "更晚到期的新消息不得替换已排队的最早销毁任务",
+            first.id,
+            pending.single().id,
+        )
+        assertEquals(60_000L, pending.single().initialDelayMillis)
+    }
+
+    @Test
+    fun `earlier schedule replaces later pending destruction work`() {
+        DisappearingMessageDestructionWorker.schedule(
+            context = context,
+            delayMs = 120_000L,
+            chatId = "secret-b",
+            ownerUserId = "u1",
+        )
+        val first = workManager
+            .getWorkInfosForUniqueWork("disappearing_destruction_secret-b")
+            .get()
+            .single { it.state == WorkInfo.State.ENQUEUED }
+
+        DisappearingMessageDestructionWorker.schedule(
+            context = context,
+            delayMs = 30_000L,
+            chatId = "secret-b",
+            ownerUserId = "u1",
+        )
+
+        val pending = workManager
+            .getWorkInfosForUniqueWork("disappearing_destruction_secret-b")
+            .get()
+            .filter { it.state == WorkInfo.State.ENQUEUED }
+        assertEquals(1, pending.size)
+        assertTrue(
+            "更早到期的新消息必须替换更晚的待销毁任务",
+            first.id != pending.single().id,
+        )
+        assertEquals(30_000L, pending.single().initialDelayMillis)
+    }
+
+    @Test
+    fun `cancel chat cancels the kept earliest destruction work`() {
+        DisappearingMessageDestructionWorker.schedule(
+            context = context,
+            delayMs = 60_000L,
+            chatId = "secret-c",
+            ownerUserId = "u1",
+        )
+        DisappearingMessageDestructionWorker.schedule(
+            context = context,
+            delayMs = 120_000L,
+            chatId = "secret-c",
+            ownerUserId = "u1",
+        )
+
+        DisappearingMessageDestructionWorker.cancel(context, "secret-c")
+
+        val infos = workManager
+            .getWorkInfosForUniqueWork("disappearing_destruction_secret-c")
+            .get()
+        assertEquals(1, infos.size)
+        assertEquals(WorkInfo.State.CANCELLED, infos.single().state)
+    }
+
+    @Test
     fun `logout purge is wired to cancel disappearing message work`() {
         val purgeSource = File("src/main/java/com/maodouchat/security/SecureSessionManager.kt").readText()
         val teardownSource = File("src/main/java/com/maodouchat/security/SessionPurgeTeardown.kt").readText()
