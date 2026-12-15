@@ -358,11 +358,6 @@ object MaodouDesign {
          * 垂直居中），TG `SettingsActivity.java:1240` 的 50dp 行在此基础上加高到 56dp。
          */
         val settingsRowHeight: Dp = 56.dp
-        /**
-         * 36dp 设置分组吸顶标题条内容高度：Murexide `SettingsCard.kt` 的
-         * `SettingsGroupHeader`（padding top 16 / bottom 8）在吸顶玻璃条内的行高。
-         */
-        val settingsSectionHeaderHeight: Dp = 36.dp
         /** 70dp 会话行高：TG `DialogCell.java:172` 的 `heightDefault`。 */
         val chatListRowHeight: Dp = 70.dp
         /** 32dp 分组标题条高度：吸顶玻璃条内容区。 */

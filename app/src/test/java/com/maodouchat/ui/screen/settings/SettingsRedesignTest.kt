@@ -93,11 +93,11 @@ class SettingsRedesignTest {
         }
         compose.onNodeWithText("Appearance").assertIsDisplayed()
         val bounds = compose.onNodeWithTag("header").getUnclippedBoundsInRoot()
-        // 内容 36dp + 上间距 8dp（chatListSectionTop）；只断言不小于 36dp。
+        // 48dp 最小触控目标（标题条可点折叠）。
         val headerHeight = bounds.bottom - bounds.top
         assertTrue(
-            "吸顶标题高度 $headerHeight 必须至少 36dp",
-            headerHeight >= MaodouDesign.Size.settingsSectionHeaderHeight,
+            "吸顶标题高度 $headerHeight 必须至少 48dp",
+            headerHeight >= MaodouDesign.Size.minTouchTarget,
         )
     }
 

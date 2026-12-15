@@ -1,13 +1,11 @@
 package com.maodouchat.ui.screen.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -31,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,9 +42,7 @@ import com.maodouchat.domain.messaging.ChatFontScale
 import com.maodouchat.domain.messaging.ChatWallpaperPreset
 import com.maodouchat.domain.messaging.formatDndTime
 import com.maodouchat.notification.NotificationPreferences
-import com.maodouchat.ui.theme.ACCENT_OPTIONS
 import com.maodouchat.ui.theme.GlassSurface
-import com.maodouchat.ui.theme.LocalDarkTheme
 import com.maodouchat.ui.theme.MaodouDesign
 
 /** 通知偏好快照：一次性读出，供设置一级页的开关行渲染与回写。 */
@@ -92,7 +87,8 @@ internal fun SettingsSectionHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(MaodouDesign.Size.settingsSectionHeaderHeight)
+                // 48dp 最小触控目标：整条标题可点折叠，须满足无障碍最小触控尺寸。
+                .heightIn(min = MaodouDesign.Size.minTouchTarget)
                 .padding(
                     start = MaodouDesign.Spacing.screenHorizontal,
                     end = MaodouDesign.Spacing.screenHorizontal,
@@ -171,9 +167,12 @@ internal fun AppearanceSection(
             value = fontScaleLabel(fontScale),
             onClick = onOpenGeneral,
         )
-        AccentColorInlineRow(current = accent) { id ->
-            com.maodouchat.util.ThemePreferences.setAccent(context, id)
-        }
+        SettingsItem(
+            icon = Icons.Outlined.Draw,
+            title = stringResource(R.string.general_accent_title),
+            value = accentLabel(accent),
+            onClick = onOpenGeneral,
+        )
     }
 }
 
@@ -259,80 +258,6 @@ internal fun NotificationSection(
     }
 }
 
-/**
- * 安全与隐私分组：应用锁 / 密聊 / 阅后即焚 / 数据导出。
- *
- * PIN/应用锁、密聊、阅后即焚的既有逻辑在安全中心页，这里只做入口对齐（不重复实现）；
- * 全局数据导出无既有后端，入口对齐到安全中心，不伪造状态。
- */
-@Composable
-private fun AccentColorInlineRow(
-    current: String,
-    onChange: (String) -> Unit,
-) {
-    val isDark = LocalDarkTheme.current
-    SettingsItem(
-        icon = Icons.Outlined.Draw,
-        title = stringResource(R.string.general_accent_title),
-        showChevron = false,
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AccentBall(
-                    label = stringResource(R.string.general_accent_default_short),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    selected = current == "none",
-                    onClick = { onChange("none") },
-                )
-                ACCENT_OPTIONS.forEach { option ->
-                    Spacer(Modifier.size(MaodouDesign.Spacing.xs))
-                    val color = if (isDark) option.dark else option.light
-                    AccentBall(
-                        label = null,
-                        color = color,
-                        selected = current == option.id,
-                        onClick = { onChange(option.id) },
-                    )
-                }
-            }
-        },
-        onClick = { },
-    )
-}
-
-/** 强调色球：有文字时显示文字，无文字时只显示色块；选中态加主题色描边。 */
-@Composable
-private fun AccentBall(
-    label: String?,
-    color: androidx.compose.ui.graphics.Color,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(MaodouDesign.Size.listRowIcon)
-            .clip(MaodouDesign.DesignShapes.control)
-            .background(color)
-            .border(
-                width = if (selected) MaodouDesign.Stroke.emphasis else MaodouDesign.Stroke.thin,
-                color = if (selected) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.outlineVariant,
-                shape = MaodouDesign.DesignShapes.control,
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        label?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 private fun readNotificationSnapshot(context: android.content.Context): NotificationPrefsSnapshot =
     NotificationPrefsSnapshot(
         enableNotifications = NotificationPreferences.notificationsEnabled(context),
@@ -381,5 +306,16 @@ private fun wallpaperLabel(preset: ChatWallpaperPreset): String = when (preset.i
     "sky" -> "天空蓝"
     "slate" -> "石板灰"
     "peach" -> "蜜桃"
+    else -> "默认"
+}
+
+private fun accentLabel(accent: String): String = when (accent) {
+    "blue" -> "蓝色"
+    "green" -> "绿色"
+    "purple" -> "紫色"
+    "orange" -> "橙色"
+    "pink" -> "粉色"
+    "red" -> "红色"
+    "teal" -> "青色"
     else -> "默认"
 }
