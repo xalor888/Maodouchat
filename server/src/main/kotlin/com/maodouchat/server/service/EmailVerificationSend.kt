@@ -25,6 +25,10 @@ fun EmailService.sendVerificationCode(toEmail: String, purpose: String = PURPOSE
     // 8.50 修复 M5：SMTP 发送移出 cacheKeyLock——原在锁内 Transport.send（最长
     // 15s×3 超时）会阻塞同邮箱所有注册/重置请求；锁只保护「预留槽位 + 写码」的原子性
     var codeToSend = code
+    // P1-SRV-05 缺口1：是否复用了缓存中未过期的旧码（重发路径）。
+    // 复用时走 storeCodePreserving——不重置 attemptCounter、不延长 TTL，
+    // 否则攻击者无限重发可把锁定计数清零，防爆破失效。
+    var reusedExisting = false
     try {
         withCacheKeyLock(cacheKey) {
             sweepExpired()
@@ -40,12 +44,16 @@ fun EmailService.sendVerificationCode(toEmail: String, purpose: String = PURPOSE
                     // 旧码已过期：沿用本次新生成的 code
                 } else {
                     codeToSend = existing.first
+                    reusedExisting = true
                 }
             }
         }
         val purposeLabel = if (purposeKey == PURPOSE_RESET) "重置密码" else "注册"
         if (isDevMode) {
-            withCacheKeyLock(cacheKey) { storeCode(cacheKey, codeToSend) }
+            withCacheKeyLock(cacheKey) {
+                if (reusedExisting) storeCodePreserving(cacheKey, codeToSend)
+                else storeCode(cacheKey, codeToSend)
+            }
             // 开发模式：不发送邮件。默认绝不把明文验证码写进日志（避免误配置的生产环境泄露账号）；
             // 仅当显式设置 DEV_LOG_CODES=true 时才打印，方便本地调试。
             if (devLogCodes) {
@@ -83,7 +91,10 @@ fun EmailService.sendVerificationCode(toEmail: String, purpose: String = PURPOSE
             }
 
             Transport.send(message)
-            withCacheKeyLock(cacheKey) { storeCode(cacheKey, codeToSend) }
+            withCacheKeyLock(cacheKey) {
+                if (reusedExisting) storeCodePreserving(cacheKey, codeToSend)
+                else storeCode(cacheKey, codeToSend)
+            }
             logger.info("Verification code email ({}) sent to {}", purposeKey, email)
             return codeToSend
         } catch (e: CancellationException) {

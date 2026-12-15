@@ -2,6 +2,8 @@ package com.maodouchat.server.service
 
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -59,5 +61,29 @@ class EmailVerificationCodeContractTest {
         val email = "ghost-${System.nanoTime()}@example.com"
         assertFalse(EmailService.verifyCode(email, "123456", EmailService.PURPOSE_REGISTER))
         assertFalse(EmailService.verifyCode(email, "", EmailService.PURPOSE_REGISTER))
+    }
+
+    @Test
+    fun `resend reusing existing code preserves attempt counter and TTL`() {
+        // P1-SRV-05 缺口1：重发旧验证码复用同码，却清零 attemptCounter 并延长 TTL，
+        // 攻击者可无限重发把锁定计数清零，防爆破形同虚设。
+        val email = "resend-${System.nanoTime()}@example.com"
+        val code = EmailService.sendVerificationCode(email, EmailService.PURPOSE_REGISTER)
+        val cacheKey = EmailService.cacheKey(EmailService.PURPOSE_REGISTER, email)
+        // 制造 3 次错误尝试（未达锁定阈值 MAX_ATTEMPTS=5）
+        repeat(3) {
+            assertFalse(EmailService.verifyCode(email, "000000", EmailService.PURPOSE_REGISTER))
+        }
+        assertEquals(3, EmailService.attemptCounter[cacheKey], "3 次错误后计数应为 3")
+        val expireBefore = EmailService.codeCache[cacheKey]?.second
+        assertNotNull(expireBefore)
+        // 重发：复用旧码（9.139 语义）
+        val resent = EmailService.sendVerificationCode(email, EmailService.PURPOSE_REGISTER)
+        assertEquals(code, resent, "重发应复用旧码，不生成新码")
+        // 新语义：attemptCounter 不被重置
+        assertEquals(3, EmailService.attemptCounter[cacheKey], "重发不得清零失败计数")
+        // 新语义：TTL 不被延长
+        val expireAfter = EmailService.codeCache[cacheKey]?.second
+        assertEquals(expireBefore, expireAfter, "重发不得延长 TTL")
     }
 }

@@ -104,6 +104,7 @@ fun Application.configureRouting(
         userRepo = userRepo,
         authTokenRepo = services.authTokenRepo,
         participantRepo = services.conversationParticipantRepo,
+        loginGate = limiters.loginGate,
     )
 
     routing {
@@ -194,6 +195,7 @@ fun Application.configureRouting(
             turnCredentialService = turnCredentialService,
             pushService = pushService,
             json = json,
+            accountSecurityActionGate = limiters.accountSecurityActionGate,
         )
         configureBotRoutes(
             userRepo = userRepo,
@@ -261,6 +263,7 @@ fun Application.configureRouting(
             nearbyQueryRateLimiter = limiters.nearbyQueryRateLimiter,
             avatarRateLimiter = limiters.avatarRateLimiter,
             json = json,
+            accountSecurityActionGate = limiters.accountSecurityActionGate,
         )
         configurePollLegacyRoutes(
             userRepo = userRepo,
