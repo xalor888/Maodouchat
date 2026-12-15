@@ -386,6 +386,7 @@ class NotificationIntentConsumerInstrumentedTest {
         assertEquals("", pending.ownerUserId)
         assertNull("消费后不得残留 data", intent.data)
         assertEquals(
+            "未登录深链 pending 登录后必须回放",
             NotificationTargetReplayDecision.Navigate,
             NotificationTargetReplayPolicy.evaluate(
                 target = pending,
@@ -395,7 +396,6 @@ class NotificationIntentConsumerInstrumentedTest {
                 liveSessionGeneration = pending.sessionGeneration,
                 liveUserId = "u1",
             ),
-            "未登录深链 pending 登录后必须回放",
         )
     }
 
