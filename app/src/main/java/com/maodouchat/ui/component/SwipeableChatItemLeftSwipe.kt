@@ -65,8 +65,8 @@ internal fun SingleLeftSwipeAction(
     isMuted: Boolean,
     isArchived: Boolean,
     isUnread: Boolean,
-    progress: Float,
-    highlight: Boolean,
+    progress: () -> Float,
+    highlight: () -> Boolean,
     onClick: () -> Unit
 ) {
     val icon = when (action) {
