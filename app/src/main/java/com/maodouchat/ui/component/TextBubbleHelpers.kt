@@ -1,5 +1,6 @@
 package com.maodouchat.ui.component
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +22,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maodouchat.R
+import com.maodouchat.core.model.MessageType
+import com.maodouchat.domain.messaging.MarkdownDetectionPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.RuntimeFlags
 
 /** TG ChatMessageCell.java:7401：气泡左右各留 40dp，合计 80dp。 */
 private val BubbleHorizontalGutter = 80.dp
@@ -49,6 +53,21 @@ internal val LocalBubbleGroupPosition = compositionLocalOf<BubbleGroupPosition> 
 
 internal fun bubbleMaxWidthFor(parentWidth: Dp, screenHeight: Dp): Dp =
     minOf(parentWidth, screenHeight) - BubbleHorizontalGutter
+
+/**
+ * 时间戳是否已内嵌在正文行尾（非 Markdown 文本消息）。
+ * 抽成普通函数，避免气泡布局里多一层 composable scope。
+ */
+internal fun isTimestampInlinedInBody(
+    context: Context,
+    type: MessageType,
+    markdown: Boolean,
+    body: String,
+): Boolean = !(RuntimeFlags.isEnabled(context, RuntimeFlags.MARKDOWN) && (
+    type == MessageType.MARKDOWN ||
+        markdown ||
+        MarkdownDetectionPolicy.looksLikeMarkdown(body)
+    ))
 
 // ─── bubbleTextHorizontalPadding ───
 /**

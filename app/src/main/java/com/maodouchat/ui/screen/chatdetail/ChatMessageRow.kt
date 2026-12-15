@@ -3,38 +3,27 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -44,19 +33,15 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.conversation.isMessageGestureEligible
-import com.maodouchat.domain.conversation.shouldTriggerSwipeReply
-import com.maodouchat.domain.messaging.MessageSwipeReplyPolicy
 import com.maodouchat.domain.messaging.displayedTranslation
 import com.maodouchat.ui.component.BubbleGroupPosition
 import com.maodouchat.ui.component.MessageBubble
-import com.maodouchat.ui.component.bubbleVerticalPaddingFor
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionTokens
 import com.maodouchat.ui.theme.Primary
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatMessageRow(
     state: ChatMessageRowState,
@@ -177,6 +162,7 @@ internal fun ChatMessageRow(
                 alpha = enter * (1f - removalProgress.value)
             }
     ) {
+        // 行级单一入场驱动经参数下发给贴纸（值只在 graphicsLayer 绘制阶段读）。
         if (message.type == MessageType.NUDGE) {
             MessageBubble(
                 message = message,
@@ -192,12 +178,9 @@ internal fun ChatMessageRow(
             // 回复指示器只在「这一行真的被拖过」之后才组合：没拖过的行（滚动时的绝大多数）
             // 不为它付 4 个 scope 的冷组合预算。拖过一次后常驻，保证回弹/再次拖动时动画连续。
             val swipeFeedbackUsed = remember(message.id) { mutableStateOf(false) }
-            var crossedReplyThreshold by remember(message.id) { mutableStateOf(false) }
+            val crossedReplyThreshold = remember(message.id) { mutableStateOf(false) }
             val replyThresholdPx = with(LocalDensity.current) { 52.dp.toPx() }
             val maxSwipePx = with(LocalDensity.current) { 76.dp.toPx() }
-            // 只拿 State，不在组合期读 `.value`：弹簧每推进一帧都会写这个状态，
-            // 组合期读一次就等于「回弹期间整行逐帧重组」（实测 30 帧 78 次 scope）。
-            // 所有读点都在 graphicsLayer / drawBehind 的 lambda 里（绘制阶段）。
             val displayedSwipeOffset = animateFloatAsState(
                 targetValue = swipeOffsetPx.floatValue,
                 animationSpec = motion.springSpec(dampingRatio = 0.82f, stiffness = 620f),
@@ -228,73 +211,27 @@ internal fun ChatMessageRow(
                 ) {
                 // 气泡拿到的 modifier 必须是**常量**（同一实例）：选中/搜索高亮是行内状态，
                 // 它们一变就重建 modifier 链，`MessageBubble`（冷组合 17 scope）必然重跑。
-                // 交互属性与这些视觉状态无关，用 remember 钉住身份；选中底色挪到下面的
-                // 装饰层（drawBehind）里按绘制阶段读。
-                val bubbleModifier = remember(
-                    message.id,
-                    selectionMode,
-                    gestureEligible,
-                    replyThresholdPx,
-                    maxSwipePx,
-                    groupPosition,
-                ) {
-                    val verticalPadding = bubbleVerticalPaddingFor(groupPosition)
-                    Modifier
-                        .pointerInput(message.id, selectionMode, gestureEligible) {
-                            if (gestureEligible && !selectionMode) {
-                                detectHorizontalDragGestures(
-                                    onHorizontalDrag = { change, dragAmount ->
-                                        change.consume()
-                                        swipeFeedbackUsed.value = true
-                                        swipeOffsetPx.floatValue = MessageSwipeReplyPolicy.clampSwipeOffset(
-                                            swipeOffsetPx.floatValue + dragAmount,
-                                            maxSwipePx,
-                                        )
-                                        val crossed = shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)
-                                        if (crossed && !crossedReplyThreshold) {
-                                            com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.TextHandleMove)
-                                        }
-                                        crossedReplyThreshold = crossed
-                                    },
-                                    onDragCancel = {
-                                        swipeOffsetPx.floatValue = 0f
-                                        crossedReplyThreshold = false
-                                    },
-                                    onDragEnd = {
-                                        if (shouldTriggerSwipeReply(swipeOffsetPx.floatValue, replyThresholdPx)) {
-                                            com.maodouchat.util.HapticGate.perform(hapticContext, haptic, HapticFeedbackType.LongPress)
-                                            onReply(message)
-                                        }
-                                        swipeOffsetPx.floatValue = 0f
-                                        crossedReplyThreshold = false
-                                    }
-                                )
-                            }
-                        }
-                        // Murexide：组内 0dp、跨组上下各 2dp（相邻两条合 4dp）。
-                        .padding(
-                            top = verticalPadding.top,
-                            bottom = verticalPadding.bottom,
-                        )
-                        .semantics {
-                            customActions = buildList {
-                                if (gestureEligible) {
-                                    add(CustomAccessibilityAction(replyActionLabel) { onReply(message); true })
-                                    add(CustomAccessibilityAction(reactActionLabel) { onQuickReaction(message); true })
-                                }
-                                add(CustomAccessibilityAction(selectActionLabel) { onToggleSelection(message); true })
-                            }
-                        }
-                        .combinedClickable(
-                            onClick = { if (selectionMode) onToggleSelection(message) },
-                            onDoubleClick = if (gestureEligible && !selectionMode) {
-                                { onQuickReaction(message) }
-                            } else null,
-                            onLongClick = {
-                                if (selectionMode) onToggleSelection(message) else onLongPress(message)
-                            }
-                        )
-                }
+                // 手势/无障碍修饰抽到 ChatMessageRowInteraction.kt（热点文件先拆再改）。
+                val bubbleModifier = Modifier.rememberChatBubbleModifier(
+                    message = message,
+                    selectionMode = selectionMode,
+                    gestureEligible = gestureEligible,
+                    groupPosition = groupPosition,
+                    swipeOffsetPx = swipeOffsetPx,
+                    swipeFeedbackUsed = swipeFeedbackUsed,
+                    crossedReplyThreshold = crossedReplyThreshold,
+                    replyThresholdPx = replyThresholdPx,
+                    maxSwipePx = maxSwipePx,
+                    hapticContext = hapticContext,
+                    haptic = haptic,
+                    replyActionLabel = replyActionLabel,
+                    reactActionLabel = reactActionLabel,
+                    selectActionLabel = selectActionLabel,
+                    onReply = onReply,
+                    onQuickReaction = onQuickReaction,
+                    onToggleSelection = onToggleSelection,
+                    onLongPress = onLongPress,
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -364,6 +301,7 @@ internal fun ChatMessageRow(
                     onContactCardClick = onContactCardClick,
                     onSenderClick = onSenderClick,
                     showStatusIcon = true,
+                    entryProgress = { entryProgress.value },
                     onStatusClick = { msg ->
                         if (msg.status == MessageStatus.FAILED) onLongPress(msg) else onStatusClick?.invoke(msg)
                     },

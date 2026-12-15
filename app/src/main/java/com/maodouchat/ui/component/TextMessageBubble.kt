@@ -5,14 +5,9 @@ import com.maodouchat.domain.conversation.CaptureAlertPolicy
 import com.maodouchat.domain.groups.GroupPlayPolicy
 import com.maodouchat.domain.messaging.ReplyPreview
 import android.annotation.SuppressLint
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,36 +18,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.domain.messaging.LinkPreviewPolicy
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.ui.theme.Error
+import com.maodouchat.ui.theme.LocalBubbleShapes
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.Primary
@@ -157,25 +144,31 @@ internal fun TextBubble(
             // 0.67 新功能：已转发标记（E2EE meta 内传输，密聊转发仅标记不露来源名）
             val forwardedFrom = presentation.meta.forwardedFrom
             if (forwardedFrom != null) {
-                Text(
-                    text = stringResource(R.string.message_forwarded_from, forwardedFrom),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                    modifier = Modifier.padding(start = MaodouDesign.Spacing.xs, bottom = MaodouDesign.Spacing.xxs)
+                BubbleForwardedHeader(
+                    forwardedFrom = forwardedFrom,
+                    isOwnMessage = isOwnMessage,
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.xs),
                 )
             }
 
             if (replyToPreview != null) {
-                ReplyQuoteBlock(
-                    preview = replyToPreview,
+                BubbleReplyQuoteBlock(
+                    quotedSender = replyToPreview.senderName,
+                    quotedPreview = replyToPreview.preview,
                     isOwnMessage = isOwnMessage,
                     onClick = onReplyPreviewClick?.let { click -> { click(message) } },
-                    modifier = Modifier.padding(bottom = MaodouDesign.Spacing.xs),
                 )
             }
 
-            // 9.267：TG 式角尾——showAvatar 即组尾（含单条消息组），尾角侧用小圆角
-            val bubbleShape = resolveBubbleShape(isOwnMessage, isGroupEdge = isGroupEdge)
+            // 9.267：TG 式角尾——showAvatar 即组尾（含单条消息组），尾角侧用小圆角。
+            // 形状/内边距都在本作用域直接派生，不再多调 composable，少两个冷组合 scope。
+            val bubbleShapes = LocalBubbleShapes.current
+            val bubbleShape = bubbleShapeFor(
+                if (isOwnMessage) bubbleShapes.sent else bubbleShapes.received,
+                isOwnMessage,
+                LocalBubbleGroupPosition.current,
+            )
+            val bubbleRadius = bubbleShapes.radius
             Column(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
@@ -184,7 +177,10 @@ internal fun TextBubble(
                         if (isOwnMessage) LocalChatBubbleColor.current.copy(alpha = 0.9f)
                         else palette.chatBubbleReceived
                     )
-                    .padding(horizontal = rememberBubbleTextHorizontalPadding(isOwnMessage, isGroupEdge), vertical = MaodouDesign.Spacing.sm)
+                    .padding(
+                        horizontal = bubbleTextHorizontalPadding(isOwnMessage, isGroupEdge, bubbleRadius),
+                        vertical = MaodouDesign.Spacing.sm,
+                    )
             ) {
                 if (isAiAssisted) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -366,74 +362,35 @@ internal fun TextBubble(
                 )
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = MaodouDesign.Spacing.xxs, end = MaodouDesign.Spacing.xs)
-            ) {
-                if (replyCount > 0) {
-                    ReplyCountBadge(count = replyCount, isOwnMessage = isOwnMessage)
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                }
-                if (message.starred) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = stringResource(R.string.chat_starred_status),
-                        tint = if (isOwnMessage) LocalSentBubbleContentSecondary.current else Primary,
-                        modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
-                    )
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
-                }
-                if (presentation.meta.silent) {
-                    Icon(
-                        imageVector = Icons.Outlined.NotificationsOff,
-                        contentDescription = null,
-                        tint = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint,
-                        modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon)
-                    )
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
-                }
-                // 9.266：非 Markdown 文本消息时间戳已内嵌正文行尾，此处不重复；
-                // Markdown/其它类型仍走底部时间行（判定与正文渲染分支同构）
-                val timeInline = !(RuntimeFlags.isEnabled(LocalContext.current, RuntimeFlags.MARKDOWN) && (
-                    message.type == MessageType.MARKDOWN ||
-                        presentation.meta.markdown ||
-                        MarkdownDetectionPolicy.looksLikeMarkdown(displayBody)
-                    ))
-                if (!timeInline) {
-                    Text(
-                        text = ChatDateDisplay.formatHourMinute(message.timestamp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
-                    )
-                }
-                // 条件调用：普通消息不该为倒计时的冷组合 scope 买单（§12）。
-                if (hasDisappearCountdown(message.expiresAt)) DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
-                if (message.editedAt != null) {
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                    Text(
-                        text = stringResource(R.string.message_edited),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
-                    )
-                }
-                if (isOwnMessage && showStatusIcon) {
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                    if (onStatusClick != null) {
-                        Box(modifier = Modifier.clickable { onStatusClick(message) }) {
-                            MessageStatusIcon(message.status)
-                        }
-                    } else {
-                        MessageStatusIcon(message.status)
-                    }
-                }
-            }
+            // 9.266：非 Markdown 文本消息时间戳已内嵌正文行尾，此处不重复。
+            val timeInline = isTimestampInlinedInBody(
+                LocalContext.current,
+                message.type,
+                presentation.meta.markdown,
+                displayBody,
+            )
+            // 状态行统一走 UnifiedBubbleChrome：时间 / 已编辑 / 收藏 / 静音 / 倒计时 / 状态图标。
+            BubbleFooterMetaRow(
+                timestampMs = message.timestamp,
+                status = message.status,
+                isOwnMessage = isOwnMessage,
+                showStatusIcon = showStatusIcon,
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.xxs, end = MaodouDesign.Spacing.xs),
+                editedAt = message.editedAt,
+                isStarred = message.starred,
+                isSilent = presentation.meta.silent,
+                expiresAt = message.expiresAt,
+                showTimestamp = !timeInline,
+                onStatusClick = onStatusClick?.let { click -> { click(message) } },
+                replyCount = replyCount,
+            )
             }
         }
         if (onReply != null && message.type != MessageType.SYSTEM) {
             androidx.compose.material3.TextButton(
                 onClick = { onReply(message) },
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = MaodouDesign.Spacing.xs),
-                modifier = Modifier.padding(start = if (isOwnMessage) 0.dp else MaodouDesign.Size.composerButton)
+                modifier = Modifier.padding(start = if (isOwnMessage) MaodouDesign.Elevation.none else MaodouDesign.Size.composerButton)
             ) {
                 Text(
                     stringResource(R.string.message_reply),

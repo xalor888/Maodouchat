@@ -42,12 +42,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
-import com.maodouchat.domain.messaging.ChatDateDisplay
+import com.maodouchat.domain.messaging.ReplyPreview
 import com.maodouchat.util.MediaCache
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -91,7 +90,10 @@ internal fun ImageBubble(
     /** 9.302：图片/GIF 气泡此前不渲染发送状态图标（文本/语音/文件都有），
      * 用户发图后看不到已发送/已送达反馈，误以为发图卡死。 */
     onStatusClick: ((Message) -> Unit)? = null,
-    showStatusIcon: Boolean = true
+    showStatusIcon: Boolean = true,
+    /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */
+    replyToPreview: ReplyPreview? = null,
+    onReplyPreviewClick: ((Message) -> Unit)? = null,
 ) {
     val palette = LocalChatPalette.current
     val context = LocalContext.current
@@ -125,6 +127,14 @@ internal fun ImageBubble(
         }
 
         Column(horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start) {
+            if (replyToPreview != null) {
+                BubbleReplyQuoteBlock(
+                    quotedSender = replyToPreview.senderName,
+                    quotedPreview = replyToPreview.preview,
+                    isOwnMessage = isOwnMessage,
+                    onClick = onReplyPreviewClick?.let { click -> { click(message) } },
+                )
+            }
             Box(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
@@ -286,35 +296,24 @@ internal fun ImageBubble(
                     )
                 }
 
-                // 右下角时间 + 阅后即焚倒计时
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                // 右下角时间 + 阅后即焚倒计时：统一走 UnifiedBubbleChrome（媒体遮罩取色）
+                BubbleFooterMetaRow(
+                    timestampMs = message.timestamp,
+                    status = message.status,
+                    isOwnMessage = isOwnMessage,
+                    showStatusIcon = showStatusIcon,
+                    tokens = mediaOverlayBubblePaletteColors(),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .background(
                             Color.Black.copy(alpha = 0.3f),
                             RoundedCornerShape(MaodouDesign.Radius.sm)
                         )
-                        .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs)
-                ) {
-                    Text(
-                        text = ChatDateDisplay.formatHourMinute(message.timestamp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White
-                    )
-                    DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = true)
-                    // 9.302：自己的媒体消息补上发送状态图标（与文本/语音/文件气泡一致）
-                    if (isOwnMessage && showStatusIcon) {
-                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.dense))
-                        if (onStatusClick != null) {
-                            Box(modifier = Modifier.clickable { onStatusClick(message) }) {
-                                MessageStatusIcon(message.status)
-                            }
-                        } else {
-                            MessageStatusIcon(message.status)
-                        }
-                    }
-                }
+                        .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs),
+                    expiresAt = message.expiresAt,
+                    onStatusClick = onStatusClick?.let { click -> { click(message) } },
+                    countdownAsOwn = true,
+                )
             }
             ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)
         }

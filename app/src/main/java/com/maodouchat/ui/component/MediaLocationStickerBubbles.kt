@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,13 +40,12 @@ import androidx.core.net.toUri
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
-import com.maodouchat.domain.messaging.ChatDateDisplay
+import com.maodouchat.domain.messaging.ReplyPreview
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.domain.messaging.LiveLocationPolicy
 import java.util.Locale
 import android.widget.Toast
@@ -73,7 +71,10 @@ internal fun LocationBubble(
     onReactionClick: ((String) -> Unit)? = null,
     /** 1.70：点击已读状态图标打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
-    showStatusIcon: Boolean = true
+    showStatusIcon: Boolean = true,
+    /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */
+    replyToPreview: ReplyPreview? = null,
+    onReplyPreviewClick: ((Message) -> Unit)? = null,
 ) {
     val palette = LocalChatPalette.current
     val payload = presentation.location
@@ -107,12 +108,8 @@ internal fun LocationBubble(
     val displayLocationLabel = if (liveActive) {
         stringResource(R.string.message_location_live_active, liveRemain)
     } else locationLabel
-    val pulse by rememberMotionPulse(
-        initialValue = 0.72f,
-        targetValue = 1f,
-        durationMillis = 1_100,
-        label = "locationPulse"
-    )
+    // 位置图标的呼吸脉冲读列表级单一驱动（不再每行一条 infinite transition）。
+    val bubbleMotion = LocalBubbleMotion.current
     val bubbleShape = resolveBubbleShape(isOwnMessage, LocalBubbleGroupEdge.current)
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -125,6 +122,15 @@ internal fun LocationBubble(
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
         }
         Column(horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start) {
+            if (replyToPreview != null) {
+                BubbleReplyQuoteBlock(
+                    quotedSender = replyToPreview.senderName,
+                    quotedPreview = replyToPreview.preview,
+                    // 位置气泡没有独立底色承接引用块，取中性（对方气泡）次级文字色。
+                    isOwnMessage = false,
+                    onClick = onReplyPreviewClick?.let { click -> { click(message) } },
+                )
+            }
             Column(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
@@ -145,7 +151,16 @@ internal fun LocationBubble(
                     modifier = Modifier.fillMaxWidth().height(104.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = if (isOwnMessage) 0.22f else 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(modifier = Modifier.size(58.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape))
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .graphicsLayer {
+                                val pulse = 0.72f + 0.28f * (bubbleMotion?.sendingPulse?.value ?: 1f)
+                                scaleX = pulse
+                                scaleY = pulse
+                            }
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape)
+                    )
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = if (isOwnMessage) Color.White else Primary, modifier = Modifier.size(42.dp))
                 }
                 Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = 9.dp)) {
@@ -160,30 +175,18 @@ internal fun LocationBubble(
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = MaodouDesign.Spacing.xxs, end = MaodouDesign.Spacing.xs)) {
-                if (presentation.meta.silent) {
-                    Icon(
-                        imageVector = Icons.Outlined.NotificationsOff,
-                        contentDescription = null,
-                        tint = LocalChatPalette.current.textHint,
-                        modifier = Modifier.size(MaodouDesign.Spacing.md)
-                    )
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xxs))
-                }
-                Text(ChatDateDisplay.formatHourMinute(message.timestamp), style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint)
-                DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
-                // 1.51：点击已读状态图标打开阅读详情（仅自己消息可看）
-                if (isOwnMessage && showStatusIcon) {
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                    if (onStatusClick != null) {
-                        Box(modifier = Modifier.clickable { onStatusClick(message) }) {
-                            MessageStatusIcon(message.status)
-                        }
-                    } else {
-                        MessageStatusIcon(message.status)
-                    }
-                }
-            }
+            // 状态行统一走 UnifiedBubbleChrome（静音/时间/倒计时/状态图标）。
+            BubbleFooterMetaRow(
+                timestampMs = message.timestamp,
+                status = message.status,
+                isOwnMessage = isOwnMessage,
+                showStatusIcon = showStatusIcon,
+                modifier = Modifier.padding(top = MaodouDesign.Spacing.xxs, end = MaodouDesign.Spacing.xs),
+                isSilent = presentation.meta.silent,
+                expiresAt = message.expiresAt,
+                onStatusClick = onStatusClick?.let { click -> { click(message) } },
+                neutralTint = true,
+            )
             ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)
         }
     }

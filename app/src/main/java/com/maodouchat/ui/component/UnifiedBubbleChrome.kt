@@ -6,9 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,17 +27,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.domain.messaging.MessagePreviewText
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.UnreadRed
 
@@ -99,9 +100,11 @@ internal fun BubbleSenderHeader(
 @Composable
 internal fun BubbleForwardedHeader(
     forwardedFrom: String,
-    tokens: BubblePaletteColors,
+    isOwnMessage: Boolean,
     modifier: Modifier = Modifier,
+    tokens: BubblePaletteColors? = null,
 ) {
+    val resolvedTokens = tokens ?: rememberBubblePaletteColors(isOwnMessage)
     val label = if (forwardedFrom.isBlank()) {
         stringResource(R.string.chat_forwarded)
     } else {
@@ -115,14 +118,14 @@ internal fun BubbleForwardedHeader(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.Reply,
             contentDescription = null,
-            tint = tokens.accentColor,
+            tint = resolvedTokens.accentColor,
             modifier = Modifier.size(MaodouDesign.Size.chatPinIcon),
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             fontStyle = FontStyle.Italic,
-            color = tokens.accentColor,
+            color = resolvedTokens.accentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -133,27 +136,35 @@ internal fun BubbleForwardedHeader(
 internal fun BubbleReplyQuoteBlock(
     quotedSender: String,
     quotedPreview: String,
-    tokens: BubblePaletteColors,
+    isOwnMessage: Boolean,
     modifier: Modifier = Modifier,
+    tokens: BubblePaletteColors? = null,
     onClick: (() -> Unit)? = null,
 ) {
     if (quotedPreview.isBlank() && quotedSender.isBlank()) return
+    val resolvedTokens = tokens ?: rememberBubblePaletteColors(isOwnMessage)
+    val quoteDescription = if (quotedSender.isBlank()) {
+        quotedPreview
+    } else {
+        stringResource(R.string.message_reply_preview, quotedSender, quotedPreview)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .fillMaxWidth()
             .padding(bottom = MaodouDesign.Spacing.tight)
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
             .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
-            .background(tokens.quoteBackground)
+            .background(resolvedTokens.quoteBackground)
+            .semantics(mergeDescendants = true) { contentDescription = quoteDescription }
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.tight),
     ) {
         Box(
             modifier = Modifier
                 .width(MaodouDesign.Size.actionProgressWidth)
-                .heightIn(min = MaodouDesign.Size.iconWide)
+                .fillMaxHeight()
                 .clip(RoundedCornerShape(MaodouDesign.Radius.xxs))
-                .background(tokens.accentColor),
+                .background(resolvedTokens.accentColor),
         )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
@@ -162,7 +173,7 @@ internal fun BubbleReplyQuoteBlock(
                     text = quotedSender,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = tokens.accentColor,
+                    color = resolvedTokens.accentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -170,7 +181,7 @@ internal fun BubbleReplyQuoteBlock(
             Text(
                 text = quotedPreview,
                 style = MaterialTheme.typography.bodySmall,
-                color = tokens.secondaryText,
+                color = resolvedTokens.secondaryText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -179,31 +190,51 @@ internal fun BubbleReplyQuoteBlock(
 }
 
 @Composable
-internal fun BubbleFooterMetaRow(
+internal inline fun BubbleFooterMetaRow(
     timestampMs: Long,
     status: MessageStatus,
     isOwnMessage: Boolean,
     showStatusIcon: Boolean,
-    tokens: BubblePaletteColors,
     modifier: Modifier = Modifier,
+    tokens: BubblePaletteColors? = null,
     editedAt: Long? = null,
     isStarred: Boolean = false,
     isSilent: Boolean = false,
     expiresAt: Long? = null,
     readByCount: Int = 0,
     isGroup: Boolean = false,
-    onReadReceiptsClick: (() -> Unit)? = null,
+    noinline onReadReceiptsClick: (() -> Unit)? = null,
+    /** 文本气泡把时间内嵌在正文行尾时置 false，避免重复。 */
+    showTimestamp: Boolean = true,
+    /** 点状态图标（重试/阅读详情）；为空时图标不可点。 */
+    noinline onStatusClick: (() -> Unit)? = null,
+    /** 语音等类型的时间前附加内容（时长、未播红点）。 */
+    noinline leading: (@Composable RowScope.() -> Unit)? = null,
+    /** 状态图标之前附加的尾部控件（倍速、听筒切换）；可含 weight 占位。 */
+    noinline trailing: (@Composable RowScope.() -> Unit)? = null,
+    /** 贴纸/位置等没有气泡底色的行：状态行取中性（对方气泡）次级文字色。 */
+    neutralTint: Boolean = false,
+    /** 媒体右下角深色遮罩上的倒计时始终用浅色字（与旧实现一致）。 */
+    countdownAsOwn: Boolean = false,
+    /** 回复话题串：该根消息的直接回复条数（0 = 不显示徽章）。 */
+    replyCount: Int = 0,
 ) {
+    val resolvedTokens = tokens ?: rememberBubblePaletteColors(if (neutralTint) false else isOwnMessage)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
         modifier = modifier,
     ) {
+        if (replyCount > 0) {
+            ReplyCountBadge(count = replyCount, isOwnMessage = isOwnMessage)
+            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+        }
+        leading?.invoke(this)
         if (isSilent) {
             Icon(
                 imageVector = Icons.Filled.NotificationsOff,
                 contentDescription = stringResource(R.string.chat_silent_active),
-                tint = tokens.secondaryText,
+                tint = resolvedTokens.secondaryText,
                 modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
             )
         }
@@ -213,8 +244,8 @@ internal fun BubbleFooterMetaRow(
                 contentDescription = stringResource(R.string.chat_star),
                 tint = ensureAccessibleForeground(
                     preferred = Color(0xFFF59E0B),
-                    background = tokens.containerColor,
-                    isDarkBackground = tokens.isDarkContainer,
+                    background = resolvedTokens.containerColor,
+                    isDarkBackground = resolvedTokens.isDarkContainer,
                 ),
                 modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
             )
@@ -224,37 +255,49 @@ internal fun BubbleFooterMetaRow(
                 text = stringResource(R.string.message_edited),
                 style = MaterialTheme.typography.labelSmall,
                 fontStyle = FontStyle.Italic,
-                color = tokens.secondaryText,
+                color = resolvedTokens.secondaryText,
             )
         }
-        DisappearCountdownLabel(expiresAt = expiresAt, isOwnMessage = isOwnMessage)
-        Text(
-            text = ChatDateDisplay.formatHourMinute(timestampMs),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (status == MessageStatus.FAILED && isOwnMessage) {
-                ensureAccessibleForeground(UnreadRed, tokens.containerColor, tokens.isDarkContainer)
-            } else {
-                tokens.secondaryText
-            },
-        )
+        // 条件调用：没有倒计时的消息不为它付一个冷组合 scope（§12）。
+        if (hasDisappearCountdown(expiresAt)) {
+            DisappearCountdownLabel(expiresAt = expiresAt, isOwnMessage = isOwnMessage || countdownAsOwn)
+        }
+        if (showTimestamp) {
+            Text(
+                text = ChatDateDisplay.formatHourMinute(timestampMs),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (status == MessageStatus.FAILED && isOwnMessage) {
+                    ensureAccessibleForeground(UnreadRed, resolvedTokens.containerColor, resolvedTokens.isDarkContainer)
+                } else {
+                    resolvedTokens.secondaryText
+                },
+            )
+        }
         if (isGroup && isOwnMessage && readByCount > 0 && onReadReceiptsClick != null) {
             Text(
                 text = stringResource(R.string.chat_read_by_count, readByCount),
                 style = MaterialTheme.typography.labelSmall,
-                color = tokens.accentColor,
+                color = resolvedTokens.accentColor,
                 modifier = Modifier
                     .clip(RoundedCornerShape(MaodouDesign.Radius.xs))
                     .clickable(onClick = onReadReceiptsClick)
                     .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.bubbleBadgeInset),
             )
         }
+        trailing?.invoke(this)
         if (isOwnMessage && showStatusIcon) {
             val statusTint = when (status) {
-                MessageStatus.READ -> tokens.accentColor
-                MessageStatus.FAILED -> ensureAccessibleForeground(UnreadRed, tokens.containerColor, tokens.isDarkContainer)
-                else -> tokens.secondaryText
+                MessageStatus.READ -> resolvedTokens.accentColor
+                MessageStatus.FAILED -> ensureAccessibleForeground(UnreadRed, resolvedTokens.containerColor, resolvedTokens.isDarkContainer)
+                else -> resolvedTokens.secondaryText
             }
-            MessageStatusIcon(status = status, tint = statusTint)
+            if (onStatusClick != null) {
+                Box(modifier = Modifier.clickable(onClick = onStatusClick)) {
+                    MessageStatusIcon(status = status, tint = statusTint)
+                }
+            } else {
+                MessageStatusIcon(status = status, tint = statusTint)
+            }
         }
     }
 }

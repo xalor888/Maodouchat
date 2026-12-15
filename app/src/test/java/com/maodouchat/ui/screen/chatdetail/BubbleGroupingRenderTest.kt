@@ -21,7 +21,8 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.ChatMessageRowState
 import com.maodouchat.domain.messaging.ReplyPreview
 import com.maodouchat.ui.component.BubbleGroupPosition
-import com.maodouchat.ui.component.ReplyQuoteBlock
+import com.maodouchat.ui.component.BubbleReplyQuoteBlock
+import com.maodouchat.ui.component.rememberBubblePaletteColors
 import com.maodouchat.ui.component.bubbleShapeFor
 import com.maodouchat.ui.component.bubbleVerticalPaddingFor
 import com.maodouchat.ui.theme.BUBBLE_SHAPE_DEFAULT
@@ -116,11 +117,12 @@ class BubbleGroupingRenderTest {
             "再加一段确保它一定超过两行，不能把整段原文撑进气泡。"
         compose.setContent {
             CompositionLocalProvider(LocalChatPalette provides LightChatPalette) {
-                ReplyQuoteBlock(
-                    preview = ReplyPreview(senderName = "Alice", preview = longPreview),
+                BubbleReplyQuoteBlock(
+                    quotedSender = "Alice",
+                    quotedPreview = longPreview,
                     isOwnMessage = false,
+                    tokens = rememberBubblePaletteColors(isOwnMessage = false),
                     onClick = {},
-                    modifier = Modifier,
                 )
             }
         }

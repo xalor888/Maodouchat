@@ -552,7 +552,8 @@ class ClientArchitectureTest {
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
         // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（473 → 471）。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 457,
+        // 2026-12-15（气泡 chrome 统一 + reply-thread 抽翻译行）：状态行/引用块收进 UnifiedBubbleChrome（471 → 414）。
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 414,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 277,
@@ -598,10 +599,12 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt" to 146,
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（459 → 457）。
-        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 457,
+        // 2026-12-15（气泡 chrome 统一）：状态行尾部控件抽出 MediaVoiceFooterControls（457 → 429）。
+        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 429,
         // 2026-12-14：气泡连发分组/状态行接线后 ChatMessageRow（415 → 430）挤进前 20——
         // 按实测值纳管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
-        "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 391,
+        // 2026-12-15（气泡 chrome 统一 + reply-thread 抽等待设备行）：手势/无障碍修饰抽出 ChatMessageRowInteraction（424 → 329）。
+        "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 329,
         // 拆小后 MainActivity（497）滑进前 20——按实测值纳入监管（两份 map 一起加）。
         // 2026-12-14：PiP 路由判定与参数构建抽到 CallPictureInPicture.kt（497 → 486 纯搬移+删行），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/MainActivity.kt" to 486,
@@ -889,7 +892,7 @@ class ClientArchitectureTest {
         // 2026-10-17：辅助声明族 → TextBubbleHelpers（resolveBubbleShape/
         // ReplyTargetBar/RoleBadge 纯搬移；删 2 个闲置 import），上限同步收紧。
         // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（473 → 471）。
-        "com/maodouchat/ui/component/TextMessageBubble.kt" to 457,
+        "com/maodouchat/ui/component/TextMessageBubble.kt" to 414,
         // 本轮：分类内容簇搬出 MediaCenterCategoryContent（1048 → 377，纯搬移；
         // 另修 CI：同上，两段 import 头拼接，合并去重 417 → 377），上限同步收紧。
         "com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt" to 277,
@@ -935,10 +938,10 @@ class ClientArchitectureTest {
         "com/maodouchat/ui/screen/chatdetail/ChatDetailMessageActionsSheet.kt" to 146,
         // 拆小后 MediaVoiceBubble（473）滑进前 20——按实测值纳入监管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
         // 2026-12-15（P1-UI-05）：静态浅色常量改主题色，删 2 行 import（459 → 457）。
-        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 457,
+        "com/maodouchat/ui/component/MediaVoiceBubble.kt" to 429,
         // 2026-12-14：气泡连发分组/状态行接线后 ChatMessageRow（415 → 430）挤进前 20——
         // 按实测值纳管（两份 map 一起加；新条目无历史基线，G165 自动跳过）。
-        "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 391,
+        "com/maodouchat/ui/screen/chatdetail/ChatMessageRow.kt" to 329,
         // 拆小后 MainActivity（497）滑进前 20——按实测值纳入监管（两份 map 一起加）。
         // 2026-12-14：PiP 路由判定与参数构建抽到 CallPictureInPicture.kt（497 → 486 纯搬移+删行），上限同步收紧（两份 map 一起改）。
         "com/maodouchat/MainActivity.kt" to 486,

@@ -74,3 +74,53 @@ Robolectric NATIVE 绘制（`BubbleScreenshotEvidenceTest` / baseline worktree �
 | `device-after/02-other-messages.png` | 对方发送的气泡（左侧，u3 视角） |
 | `device-after/03-consecutive-three.png` | 同一发送者连发三条（第一条大圆角、中间 6dp、末条大圆角） |
 | `device-after/04-reply-quote.png` | 回复引用块（发送者名 + 单行截断 + 左侧竖线） |
+
+## 气泡 Chrome 统一（2026-12-15，`xalor888/md-bubble-chrome`）
+
+分支：`xalor888/md-bubble-chrome`，已 rebase 到 `origin/main` `7a79c837e`（原始分支 base
+`4e96d05a0`）。
+目标：文本 / 图片视频 / 语音 / 贴纸 / 文件五种气泡的状态行与引用块统一走
+`UnifiedBubbleChrome`；`MessageStatusIcon` 与贴纸入场动效改为 `graphicsLayer`
+绘制阶段读取单驱动（列表级 `BubbleMotion` + 行级单一入场 `Animatable`）。
+
+### 设备与账号
+
+- 设备：`emulator-5558`（AVD `test`，API 36，1080×2424 / 420dpi）。每张截图前执行
+  `adb -s emulator-5558 shell wm size reset && adb -s emulator-5558 shell wm density reset`。
+- 服务端：本机 `18081`（H2 内存库、`SEED_DEMO_USERS=true`），宿主 `8080 → 18081` 转发。
+- 双账号：Android User 0 登录 `u4`（Elena Rodriguez，深色主题）；User 10 登录
+  `u5`（Sarah Jenkins，浅色主题）。两账号均为首设备自动 `CONFIRMED`。
+- 同一会话由 `u5` 先发 `Hi Elena`，`u4` 连发 3 条文本、图片、贴纸、文件、2 秒语音，
+  并长按 `Hi Elena` 回复 `This is a reply to your greeting`。
+- APK：before 为 `4e96d05a0` 构建（sha256 `f0fc6c387951fb538bcf237b1f69b3b7789d1cb690638af0f8ad1f5a06bea194`）；
+  after 为 rebase 后本分支构建（sha256 `0949910f702996d0dedfa44c1baf701f8bda71dc73fa869f3486a0cd25752f78`）。
+  均用 `adb -s emulator-5558 install -r` 覆盖安装，保留同一会话数据。
+
+### 前后截图
+
+| before | after | 内容 |
+|---|---|---|
+| `chrome-before/01-burst-text.png` | `chrome-after/01-burst-text.png` | 深色会话：`Hi Elena` + 连发文本气泡（after 同时可见 reply-thread 回复数徽章 `1` 与统一 footer 共存） |
+| `chrome-before/02-image-sticker.png` | `chrome-after/02-image-sticker.png` | 图片（含右下角时间/状态胶囊）+ 贴纸 + 文件卡片 |
+| `chrome-before/03-file-voice-reply.png` | `chrome-after/03-file-voice-reply.png` | 文件卡片 + 语音（时长/未播点/倍速/听筒/状态）+ 引用回复块 |
+| `chrome-before/04-incoming-bubbles.png` | `chrome-after/04-incoming-bubbles.png` | 浅色对方视角：文本 / 图片 / 贴纸 / 文件 / 语音 / 引用回复全部为左侧接收气泡 |
+
+说明：before 截图中部分文本/贴纸处于「乐观发送 + 回显」并存状态（带转圈的重复气泡）；
+升级 after APK 后本地状态收敛，after 截图中同一内容只保留已送达气泡。两张前后图覆盖的
+会话内容、消息类型、引用关系一致；差异主要来自 chrome 统一（引用块样式/宽度、状态行
+取色与顺序、图片/贴纸状态行等）。
+
+### 数值与回归
+
+- 冷组合 scope：`ChatDetailTimelineItem` **33**（上限 33）、`MessageBubble` **14**（上限 14）、
+  `ChatMessageRow` **15**（上限 15）；棘轮未放宽。
+- `ClientArchitectureTest` 热点上限（两份 map 同步收紧，相对最新 `origin/main`）：
+  `TextMessageBubble.kt` 457 → **414**，`MediaVoiceBubble.kt` 436 → **429**，
+  `ChatMessageRow.kt` 391 → **329**。
+- 硬编码 dp（`\b[0-9]+(\.[0-9]+)?\.dp\b`）：六个气泡文件 **4 → 3**；本轮改动气泡文件合计
+  **18 → 17**；`ui/component` **106 → 105**；`chatdetail` **16 → 16**；`app/src/main`
+  **451 → 450**（均相对最新 `origin/main`）。
+- 未修改 `app/lint-baseline.xml`。
+- 设备截图验证的是静态渲染（五类气泡、引用块、连发分组、双主题）；滚动流畅度未在模拟器上
+  做帧耗时测量，动效路径由 `BubbleChromeUnificationTest`（无逐行 `animate*AsState` /
+  `rememberInfiniteTransition`）与 `ChatDetailRowCompositionBudgetTest` 覆盖。
