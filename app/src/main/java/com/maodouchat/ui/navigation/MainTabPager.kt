@@ -250,6 +250,7 @@ private fun MainTabPage(
             onOpenModeration = { navController.navigate(Routes.SETTINGS_MODERATION) },
             onOpenGeneral = { navController.navigate(Routes.SETTINGS_GENERAL) },
             onOpenMyQrCode = { navController.navigate(Routes.MY_QR_CODE) },
+            onOpenProfile = { navController.navigate(Routes.PROFILE) },
             onOpenStarredMessages = { navController.navigate(Routes.starredMessages()) },
             onOpenServer = { navController.navigate(Routes.SETTINGS_SERVER) },
             onOpenAbout = { navController.navigate(Routes.SETTINGS_ABOUT) },

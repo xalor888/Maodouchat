@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +62,12 @@ internal fun CallContactHeader(
             Box(
                 modifier = Modifier
                     .size(MaodouDesign.Size.callPeerAvatar)
+                    // 对端头像外圈发丝描边：深色渐变背景上给出边界，避免头像与远端视频融成一片。
+                    .border(
+                        width = MaodouDesign.Stroke.bubbleBorder,
+                        color = Color.White.copy(alpha = 0.14f),
+                        shape = CircleShape,
+                    )
                     .graphicsLayer {
                         val active = callState == CallState.CALLING || callState == CallState.RINGING
                         scaleX = if (active) pulseScale else 1f

@@ -1,9 +1,12 @@
 package com.maodouchat.ui.screen.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.maodouchat.R
@@ -42,6 +45,11 @@ class SettingsScreenUiTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     private val session = SettingsSession("owner-1")
+
+    /** 设置页已改为 LazyColumn：先滚动到目标行，再断言可见性与行为。 */
+    private fun scrollTo(label: String) {
+        compose.onNodeWithTag(SettingsScreenListTestTag).performScrollToNode(hasText(label))
+    }
 
     /** 7 方法接口，全部返回空/成功值——本测试只关心 UI 渲染与回调。 */
     private fun createFakeSettingsRepository() = object : SettingsRepository {
@@ -117,6 +125,7 @@ class SettingsScreenUiTest {
         compose.waitForIdle()
 
         val label = str(R.string.settings_account_security)
+        scrollTo(label)
         compose.onNodeWithText(label).assertIsDisplayed()
         compose.onNodeWithText(label).performClick()
         assert(opened == 1) { "点「账号安全」后 onOpenAccountSecurity 应为 1，实际 $opened" }
@@ -131,6 +140,7 @@ class SettingsScreenUiTest {
         compose.waitForIdle()
 
         val label = str(R.string.settings_my_reports)
+        scrollTo(label)
         compose.onNodeWithText(label).assertIsDisplayed()
         compose.onNodeWithText(label).performClick()
         assert(opened == 1) { "点「我的举报」后 onOpenMyReports 应为 1，实际 $opened" }
@@ -145,6 +155,7 @@ class SettingsScreenUiTest {
         compose.waitForIdle()
 
         val label = str(R.string.settings_blocked_users)
+        scrollTo(label)
         compose.onNodeWithText(label).assertIsDisplayed()
         compose.onNodeWithText(label).performClick()
         assert(opened == 1) { "点「黑名单」后 onOpenBlockedUsers 应为 1，实际 $opened" }
@@ -159,6 +170,7 @@ class SettingsScreenUiTest {
         compose.waitForIdle()
 
         val label = str(R.string.profile_my_qr)
+        scrollTo(label)
         compose.onNodeWithText(label).assertIsDisplayed()
         compose.onNodeWithText(label).performClick()
         assert(opened == 1) { "点「我的二维码」后 onOpenMyQrCode 应为 1，实际 $opened" }
@@ -173,6 +185,7 @@ class SettingsScreenUiTest {
         compose.waitForIdle()
 
         val label = str(R.string.settings_starred_messages)
+        scrollTo(label)
         compose.onNodeWithText(label).assertIsDisplayed()
         compose.onNodeWithText(label).performClick()
         assert(opened == 1) { "点「我的收藏」后 onOpenStarredMessages 应为 1，实际 $opened" }

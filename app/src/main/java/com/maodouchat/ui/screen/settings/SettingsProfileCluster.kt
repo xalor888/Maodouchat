@@ -78,7 +78,8 @@ internal fun ProfileCard(
     onRemoveAvatar: () -> Unit,
     onOpenMyQr: () -> Unit = {},
     onEditStatus: () -> Unit = {},
-    onSetUsername: () -> Unit = {}
+    onSetUsername: () -> Unit = {},
+    onOpenProfile: (() -> Unit)? = null,
 ) {
     var showAvatarMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -292,12 +293,23 @@ internal fun ProfileCard(
                         modifier = Modifier.size(MaodouDesign.Size.iconAction),
                     )
                 }
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowForwardIos,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator),
-                )
+                if (onOpenProfile != null) {
+                    IconButton(onClick = onOpenProfile) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowForwardIos,
+                            contentDescription = stringResource(R.string.profile_screen_title),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(MaodouDesign.Size.iconCompact),
+                        )
+                    }
+                } else {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowForwardIos,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator),
+                    )
+                }
             }
         }
     }

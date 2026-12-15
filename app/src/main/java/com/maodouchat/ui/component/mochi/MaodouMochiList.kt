@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -95,11 +96,12 @@ fun MaodouLeadingIconTile(
     containerColor: Color = tint.copy(alpha = 0.14f),
     size: Dp = MaodouDesign.Size.leadingTileSize,
     iconSize: Dp = 18.dp,
+    shape: Shape = MaodouDesign.DesignShapes.small,
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .clip(MaodouDesign.DesignShapes.small)
+            .clip(shape)
             .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
