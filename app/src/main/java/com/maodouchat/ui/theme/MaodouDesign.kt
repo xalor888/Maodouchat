@@ -352,6 +352,17 @@ object MaodouDesign {
 
         /** 56dp 会话列表头像：表 1 A 组目标值（TG 三行布局 `ui/Cells/DialogCell.java:2449`）。 */
         val chatListAvatar: Dp = 56.dp
+        /**
+         * 56dp 设置一级页行高：Murexide `SettingsScreen.kt` 的 `SettingsItem` 行
+         * （`contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)` + 24dp 图标
+         * 垂直居中），TG `SettingsActivity.java:1240` 的 50dp 行在此基础上加高到 56dp。
+         */
+        val settingsRowHeight: Dp = 56.dp
+        /**
+         * 36dp 设置分组吸顶标题条内容高度：Murexide `SettingsCard.kt` 的
+         * `SettingsGroupHeader`（padding top 16 / bottom 8）在吸顶玻璃条内的行高。
+         */
+        val settingsSectionHeaderHeight: Dp = 36.dp
         /** 70dp 会话行高：TG `DialogCell.java:172` 的 `heightDefault`。 */
         val chatListRowHeight: Dp = 70.dp
         /** 32dp 分组标题条高度：吸顶玻璃条内容区。 */

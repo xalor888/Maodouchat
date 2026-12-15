@@ -1556,6 +1556,17 @@
     <string name="settings_username_updated">用户名已更新</string>
     <string name="settings_username_update_failed">用户名更新失败</string>
     <string name="settings_share_profile">分享个人主页</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_section_notifications">通知</string>
+    <string name="settings_section_security_privacy">安全与隐私</string>
+    <string name="settings_section_chat_storage">聊天与存储</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_search_hint">搜索设置</string>
+    <string name="settings_group_collapse">折叠分组</string>
+    <string name="settings_group_expand">展开分组</string>
+    <string name="settings_data_export">导出本机数据</string>
+    <string name="profile_screen_title">个人资料</string>
+    <string name="profile_screen_subtitle">头像、昵称、签名与用户名会显示给联系人；点二维码可分享你的主页。</string>
     <string name="privacy_show_online_title">在线状态可见范围</string>
     <string name="privacy_online_visibility_subtitle">谁可以看到你在使用毛豆聊天</string>
     <string name="privacy_online_everyone">所有人</string>

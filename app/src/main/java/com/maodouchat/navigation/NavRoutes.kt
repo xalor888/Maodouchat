@@ -36,6 +36,7 @@ object Routes {
     const val SETTINGS_THEME_EDITOR = "settings/theme_editor"
     const val SETTINGS_THEME_WORKBENCH = "settings/theme_workbench"
     const val SETTINGS_SERVER = "settings/server"
+    const val PROFILE = "profile"
     const val WATERMARK_FORENSIC = "watermark_forensic"
     const val DEVELOPER_BOTS = "developer_bots"
     const val MY_QR_CODE = "my_qr_code"

@@ -4,6 +4,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import android.content.res.Configuration
@@ -240,7 +243,11 @@ class ConfigRobustnessTest {
         }
         // 设置页的标题与若干分组入口在 RTL 下仍须渲染
         compose.onNodeWithText(str(R.string.settings_title)).assertExists()
+        compose.onNodeWithTag(com.maodouchat.ui.screen.settings.SettingsScreenListTestTag)
+            .performScrollToNode(hasText(str(R.string.settings_account_security)))
         compose.onNodeWithText(str(R.string.settings_account_security)).assertExists()
+        compose.onNodeWithTag(com.maodouchat.ui.screen.settings.SettingsScreenListTestTag)
+            .performScrollToNode(hasText(str(R.string.settings_my_reports)))
         compose.onNodeWithText(str(R.string.settings_my_reports)).assertExists()
     }
 
@@ -252,6 +259,8 @@ class ConfigRobustnessTest {
             "大字体覆盖未生效：实际捕获到 fontScale=$capturedFontScale"
         }
         compose.onNodeWithText(str(R.string.settings_title)).assertExists()
+        compose.onNodeWithTag(com.maodouchat.ui.screen.settings.SettingsScreenListTestTag)
+            .performScrollToNode(hasText(str(R.string.settings_account_security)))
         compose.onNodeWithText(str(R.string.settings_account_security)).assertExists()
     }
 

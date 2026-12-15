@@ -9,6 +9,12 @@ import androidx.navigation.compose.composable
  * 只依赖 `navController`；逐字搬运，行为不变。
  */
 fun NavGraphBuilder.settingsDestinations(navController: NavHostController) {
+    composable(Routes.PROFILE) {
+        com.maodouchat.ui.screen.profile.ProfileScreen(
+            onBack = { navController.popBackStack() },
+            onOpenMyQrCode = { navController.navigate(Routes.MY_QR_CODE) },
+        )
+    }
     composable(Routes.SETTINGS_ACCOUNT_SECURITY) {
         com.maodouchat.ui.screen.settings.AccountSecurityScreen(
             onBack = { navController.popBackStack() },

@@ -1577,6 +1577,17 @@
     <string name="settings_username_updated">Username updated</string>
     <string name="settings_username_update_failed">Could not update username</string>
     <string name="settings_share_profile">Share profile</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_section_security_privacy">Security &amp; privacy</string>
+    <string name="settings_section_chat_storage">Chats &amp; storage</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_group_collapse">Collapse section</string>
+    <string name="settings_group_expand">Expand section</string>
+    <string name="settings_data_export">Export local data</string>
+    <string name="profile_screen_title">Profile</string>
+    <string name="profile_screen_subtitle">Your avatar, nickname, status and username are visible to contacts. Tap the QR code to share your profile.</string>
     <string name="privacy_show_online_title">Who can see you online</string>
     <string name="privacy_online_visibility_subtitle">Who can see when you are using Maodouchat</string>
     <string name="privacy_online_everyone">Everyone</string>

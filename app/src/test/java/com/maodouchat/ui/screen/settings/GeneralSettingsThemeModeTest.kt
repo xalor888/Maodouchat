@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.maodouchat.util.ThemePreferences
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -26,6 +27,13 @@ class GeneralSettingsThemeModeTest {
             .edit()
             .clear()
             .commit()
+        // ThemePreferences 是进程级单例，其它 Compose 测试可能已经 seeded 并缓存了旧主题；
+        // 这里重置 seeded，确保本用例真正从刚写入的 prefs 做归一化（断言不变）。
+        runCatching {
+            val field = ThemePreferences::class.java.getDeclaredField("seeded")
+            field.isAccessible = true
+            field.setBoolean(ThemePreferences, false)
+        }
     }
 
     @Test
