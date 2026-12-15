@@ -13,7 +13,7 @@ dependencies {
     implementation(project(":core:realtime"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
-    implementation("org.json:json:20260814")
+    implementation("org.json:json:20261213")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test:2.5.0")

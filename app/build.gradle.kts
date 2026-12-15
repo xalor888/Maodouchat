@@ -413,7 +413,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.5.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("io.mockk:mockk:1.14.13")
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
     // G173b：Compose UI 测试——12 个抽出的 dialog 此前零 UI 覆盖（只有编译 + JVM + 协议层 E2E）。
     // debugImplementation 里本来就有 ui-test-manifest，缺的就是这条。
     val composeBomAndroidTest = platform("androidx.compose:compose-bom:2026.05.00")
