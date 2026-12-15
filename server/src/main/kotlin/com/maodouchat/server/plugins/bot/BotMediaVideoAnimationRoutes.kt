@@ -2,7 +2,9 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
+import com.maodouchat.server.service.isGifSendEnabled
 import com.maodouchat.server.service.isMediaUploadEnabled
+import com.maodouchat.server.service.isVideoSendEnabled
 import io.ktor.http.*
 import io.ktor.server.application.call
 import io.ktor.server.request.*
@@ -24,6 +26,9 @@ internal fun Route.configureBotMediaVideoAnimationRoutes(
         val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
         if (!com.maodouchat.server.service.RuntimeConfigService.isMediaUploadEnabled()) {
             return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
+        }
+        if (!com.maodouchat.server.service.RuntimeConfigService.isVideoSendEnabled()) {
+            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("video_send_disabled"))
         }
         val body = call.receiveBoundedTextOrEmpty()
         val obj = call.requireJsonObjectOr400(body) ?: return@post
@@ -71,6 +76,9 @@ put("type", "VIDEO")
         val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
         if (!com.maodouchat.server.service.RuntimeConfigService.isMediaUploadEnabled()) {
             return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
+        }
+        if (!com.maodouchat.server.service.RuntimeConfigService.isGifSendEnabled()) {
+            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("gif_send_disabled"))
         }
         val body = call.receiveBoundedTextOrEmpty()
         val obj = call.requireJsonObjectOr400(body) ?: return@post

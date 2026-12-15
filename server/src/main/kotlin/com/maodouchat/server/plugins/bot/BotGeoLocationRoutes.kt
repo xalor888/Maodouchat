@@ -74,6 +74,9 @@ internal fun Route.configureBotGeoLocationRoutes(
 
         post("/api/bot/sendVenue") {
             val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
+            if (!com.maodouchat.server.service.RuntimeConfigService.isStaticLocationEnabled()) {
+                return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("static_location_disabled"))
+            }
             val body = call.receiveBoundedTextOrEmpty()
             val obj = call.requireJsonObjectOr400(body) ?: return@post
             val fields = when (val parsed = parseBotSendVenueFields(obj)) {
