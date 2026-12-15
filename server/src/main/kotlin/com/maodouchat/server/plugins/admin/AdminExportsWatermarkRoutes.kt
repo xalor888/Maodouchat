@@ -6,9 +6,12 @@ import io.ktor.server.application.call
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 
 /** B14：水印提取执行时间上限（毫秒），超时返回 504。 */
 private const val WATERMARK_EXTRACT_TIMEOUT_MS = 30_000L
@@ -18,8 +21,16 @@ internal fun Route.configureAdminExportsWatermarkRoutes() {
 post("/watermark/extract") {
     if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("需要管理员权限"))
     val adminId = call.requireUserId()
-    val bodyText = runCatching { call.receiveBoundedText(MAX_ADMIN_WATERMARK_BODY_CHARS) }.getOrNull().orEmpty()
-    if (bodyText.length > MAX_ADMIN_WATERMARK_BODY_CHARS) {
+    // receiveBoundedText 在 Content-Length 或实际读取超过上限时返回 null，这里必须回 413；
+    // 原实现把 null 变成空串后再判 length > MAX，413 分支永远不可达。
+    val bodyText = try {
+        call.receiveBoundedText(MAX_ADMIN_WATERMARK_BODY_CHARS)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+    if (bodyText == null) {
         return@post call.respond(HttpStatusCode.PayloadTooLarge, ErrorResponse("请求体过大"))
     }
     val imageB64 = parseAdminWatermarkImageBase64(bodyText)
@@ -28,13 +39,19 @@ post("/watermark/extract") {
     }
     // B14：水印提取为 CPU 密集（DWT+SVD / DCT-QIM），异步到 Default 线程池，
     // 并用超时兜底，避免阻塞 Ktor 事件循环、恶意大图拖垮请求线程。
-    val result = withContext(Dispatchers.Default) {
-        withTimeoutOrNull(WATERMARK_EXTRACT_TIMEOUT_MS) {
-            com.maodouchat.server.watermark.AdminWatermarkExtractor.extractFromBase64(imageB64)
+    val result = try {
+        withContext(Dispatchers.Default) {
+            withTimeout(WATERMARK_EXTRACT_TIMEOUT_MS) {
+                com.maodouchat.server.watermark.AdminWatermarkExtractor.extractFromBase64(
+                    imageB64,
+                    currentCoroutineContext(),
+                )
+            }
         }
-    }
-    if (result == null) {
+    } catch (_: TimeoutCancellationException) {
         return@post call.respond(HttpStatusCode.GatewayTimeout, ErrorResponse("水印提取超时，请重试"))
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     }
     recordAdminAudit(
         actorId = adminId,
