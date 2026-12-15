@@ -15,3 +15,9 @@ data class ToggleOutcome(
     val result: PinResult,
     val pins: List<PinnedMessageResponse> = emptyList()
 )
+
+data class UnpinOutcome(
+    val result: PinResult,
+    val pins: List<PinnedMessageResponse> = emptyList(),
+    val alreadyUnpinned: Boolean = false,
+)

@@ -11,8 +11,7 @@ import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.isBotDeliverable
 import com.maodouchat.server.repository.logCommand
-import com.maodouchat.server.repository.list
-import com.maodouchat.server.repository.toggle
+import com.maodouchat.server.repository.unpin
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.response.respond
@@ -51,20 +50,7 @@ internal fun Route.configureBotGeoMiscPinRoutes(
         val chat = conversationQueryRepo.getById(chatId)
             ?: return@post call.respond(HttpStatusCode.NotFound, ErrorResponse("chat not found"))
         val actorIsManager = if (chat.isGroup) conversationParticipantRepo.isOwnerOrAdmin(chatId, bot.id) else true
-        // toggle: if currently pinned -> unpins; if not pinned, pin then toggle again would pin — force unpin via toggle only when pinned
-        val before = pinnedMessageRepo.list(chatId).any { it.messageId == messageId }
-        if (!before) {
-            com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, null, "unpinChatMessage")
-            return@post call.respond(
-        buildJsonObject {
-put("ok", true)
-put("pinned", false)
-put("messageId", messageId)
-put("alreadyUnpinned", true)
-        }
-    )
-        }
-        val outcome = pinnedMessageRepo.toggle(
+        val outcome = pinnedMessageRepo.unpin(
             chatId = chatId,
             messageId = messageId,
             actorId = bot.id,
@@ -73,8 +59,17 @@ put("alreadyUnpinned", true)
         )
         com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, null, "unpinChatMessage")
         when (outcome.result) {
-            PinResult.UNPINNED,
-            PinResult.PINNED -> {
+            PinResult.UNPINNED -> {
+                if (outcome.alreadyUnpinned) {
+                    return@post call.respond(
+                        buildJsonObject {
+                            put("ok", true)
+                            put("pinned", false)
+                            put("messageId", messageId)
+                            put("alreadyUnpinned", true)
+                        }
+                    )
+                }
                 val payload = PinnedMessagesUpdatedPayload(chatId, bot.id, outcome.pins)
                 val pinJson = json.encodeToString(
                     WsMessage.serializer(),

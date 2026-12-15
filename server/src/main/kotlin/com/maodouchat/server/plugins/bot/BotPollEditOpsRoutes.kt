@@ -4,6 +4,7 @@ import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.repository.closePoll
+import com.maodouchat.server.service.isMessageEditEnabled
 import io.ktor.http.*
 import io.ktor.server.application.call
 import io.ktor.server.request.*
@@ -51,6 +52,9 @@ put("alias", "closePoll")
 
     post("/api/bot/editMessageCaption") {
         val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
+        if (!com.maodouchat.server.service.RuntimeConfigService.isMessageEditEnabled()) {
+            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("message_edit_disabled"))
+        }
         val body = call.receiveBoundedTextOrEmpty()
         val obj = call.requireJsonObjectOr400(body) ?: return@post
         val fields = when (val parsed = parseBotEditMessageCaptionFields(obj)) {

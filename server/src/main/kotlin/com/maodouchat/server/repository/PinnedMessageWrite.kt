@@ -102,6 +102,36 @@ suspend fun PinnedMessageRepository.toggle(
     }
 }
 
+suspend fun PinnedMessageRepository.unpin(
+    chatId: String,
+    messageId: String,
+    actorId: String,
+    actorIsManager: Boolean,
+    requireBotDeliverable: Boolean = false,
+): UnpinOutcome = serverTransaction {
+    if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
+        return@serverTransaction UnpinOutcome(PinResult.FORBIDDEN)
+    }
+    val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
+        ?: return@serverTransaction UnpinOutcome(PinResult.NOT_FOUND)
+    if (chat[Chats.isGroup] && !actorIsManager) {
+        return@serverTransaction UnpinOutcome(PinResult.FORBIDDEN)
+    }
+    val isMember = ChatParticipants.selectAll()
+        .where { (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq actorId) }
+        .firstOrNull() != null
+    if (!isMember) return@serverTransaction UnpinOutcome(PinResult.FORBIDDEN)
+
+    val removed = PinnedMessages.deleteWhere {
+        (PinnedMessages.chatId eq chatId) and (PinnedMessages.messageId eq messageId)
+    }
+    UnpinOutcome(
+        result = PinResult.UNPINNED,
+        pins = listInTx(chatId),
+        alreadyUnpinned = removed == 0,
+    )
+}
+
 
 /**
  * Clear all pins for a chat (bot/admin). Returns remaining list (empty on success).

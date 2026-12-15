@@ -21,6 +21,7 @@ import kotlinx.serialization.json.put
 internal fun Route.configureBotInteractionCallbackRoutes(
     userRepo: UserRepository,
     conversationParticipantRepo: ConversationParticipantRepository,
+    botCreateRateLimiter: BoundedRateLimiter,
 ) {
 
     post("/api/chats/{chatId}/bot-callback") {
@@ -31,6 +32,10 @@ internal fun Route.configureBotInteractionCallbackRoutes(
         val chatId = call.requirePathParamOr400("chatId", "缺少聊天 ID") ?: return@post
         if (!conversationParticipantRepo.isParticipant(chatId, userId)) {
             call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该聊天"))
+            return@post
+        }
+        if (!botCreateRateLimiter.acquire("bot-callback:$userId", maxPerMinute = 60)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
             return@post
         }
         val body = call.receiveBoundedTextOrEmpty(16_384)

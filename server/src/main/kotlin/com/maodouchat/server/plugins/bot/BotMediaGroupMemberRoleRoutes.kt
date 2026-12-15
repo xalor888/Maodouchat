@@ -91,9 +91,10 @@ post("/api/bot/setChatPermissions") {
     // Group default: mute-all via member mute of non-admins is not stored as a single flag.
     // Approximate Telegram setChatPermissions by muting all non-admin members when canSend=false.
     val members = conversationParticipantRepo.participantIds(chatId)
+    val now = System.currentTimeMillis()
     val muteUntil = if (canSend) 0L else {
-        if (until > System.currentTimeMillis()) until
-        else System.currentTimeMillis() + 24L * 3600_000L
+        if (until > now) until.coerceAtMost(now + MAX_MUTE_DURATION_MS)
+        else now + 24L * 3600_000L
     }
     // 8.48 修复 M8：一次事务批量静音非管理员成员（此前逐成员 isOwnerOrAdmin +
     // 独立事务静音 ≈5 次查询/人，500 人群 ≈2500 次）

@@ -30,5 +30,6 @@ internal fun Route.configureBotInteractionDeliveryRoutes(
     configureBotInteractionCallbackRoutes(
         userRepo = userRepo,
         conversationParticipantRepo = conversationParticipantRepo,
+        botCreateRateLimiter = botCreateRateLimiter,
     )
 }
