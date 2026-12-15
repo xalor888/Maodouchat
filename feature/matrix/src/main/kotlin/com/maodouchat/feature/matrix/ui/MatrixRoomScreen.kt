@@ -297,7 +297,6 @@ fun MatrixRoomScreen(
             if (searchVisible) {
                 MatrixMessageSearchResults(
                     state = messageSearch,
-                    messages = messages,
                     onJumpToMessage = { eventId ->
                         searchVisible = false
                         searchQuery = ""

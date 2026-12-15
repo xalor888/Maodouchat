@@ -20,13 +20,14 @@ import com.maodouchat.feature.matrix.domain.MatrixAttachmentPolicy
 import com.maodouchat.feature.matrix.domain.MatrixAttachmentTransfer
 import com.maodouchat.feature.matrix.domain.MatrixAttachmentValidation
 import com.maodouchat.feature.matrix.domain.MatrixDownloadResult
+import com.maodouchat.feature.matrix.domain.MatrixHistorySearchPolicy
 import com.maodouchat.feature.matrix.domain.MatrixLoginResult
 import com.maodouchat.feature.matrix.domain.MatrixMessage
 import com.maodouchat.feature.matrix.domain.MatrixMessageSearchHit
 import com.maodouchat.feature.matrix.domain.MatrixRoomSummary
 import com.maodouchat.feature.matrix.domain.MatrixRuntimeHooks
+import com.maodouchat.feature.matrix.domain.MatrixRoomHistoryPager
 import com.maodouchat.feature.matrix.domain.MatrixSdkResult
-import com.maodouchat.feature.matrix.domain.MatrixSearchPolicy
 import com.maodouchat.feature.matrix.domain.MatrixSession
 import com.maodouchat.feature.matrix.domain.MatrixSessionStore
 import com.maodouchat.feature.matrix.domain.MatrixSyncBackend
@@ -54,7 +55,7 @@ data class MatrixImageViewer(
 
 sealed interface MatrixMessageSearchState {
     data object Idle : MatrixMessageSearchState
-    data class Searching(val query: String) : MatrixMessageSearchState
+    data class Searching(val query: String, val pagesLoaded: Int = 0) : MatrixMessageSearchState
     data class Results(
         val query: String,
         val hits: List<MatrixMessageSearchHit>,
@@ -134,6 +135,7 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
     private var searchJob: Job? = null
     private var highlightJob: Job? = null
     private var pendingRoomId: String? = null
+    private var sdkTimeline: MatrixSdkTimeline? = null
 
     init {
         viewModelScope.launch {
@@ -192,6 +194,8 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
         roomJob?.cancel()
         searchJob?.cancel()
         highlightJob?.cancel()
+        sdkTimeline?.close()
+        sdkTimeline = null
         MatrixRuntimeHooks.openRoomId = room.roomId
         _state.update { current ->
             current.copy(
@@ -230,10 +234,16 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun openSdkTimeline(timeline: MatrixSdkTimeline) {
-        timeline.subscribe()
-        _state.update { it.copy(isLoading = false, backend = MatrixSyncBackend.SDK) }
-        timeline.messages.collect { messages ->
-            _state.update { it.copy(messages = messages, isLoading = false) }
+        sdkTimeline = timeline
+        try {
+            timeline.subscribe()
+            _state.update { it.copy(isLoading = false, backend = MatrixSyncBackend.SDK) }
+            timeline.messages.collect { messages ->
+                _state.update { it.copy(messages = messages, isLoading = false) }
+            }
+        } finally {
+            if (sdkTimeline === timeline) sdkTimeline = null
+            timeline.close()
         }
     }
 
@@ -256,6 +266,8 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
         roomJob?.cancel()
         searchJob?.cancel()
         highlightJob?.cancel()
+        sdkTimeline?.close()
+        sdkTimeline = null
         roomJob = null
         MatrixRuntimeHooks.openRoomId = null
         _state.update {
@@ -281,8 +293,28 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
         _state.update { it.copy(messageSearch = MatrixMessageSearchState.Searching(trimmed)) }
         searchJob = viewModelScope.launch {
             try {
+                // 先查已加载窗口，再按页回溯 SDK 加密存储里的历史；命中的历史
+                // 事件会进入同一条 live timeline，所以点击后仍能滚到原消息。
                 val hits = withContext(Dispatchers.Default) {
-                    MatrixSearchPolicy.searchMessages(snapshot, trimmed)
+                    MatrixHistorySearchPolicy.search(
+                        pager = historyPager(),
+                        loaded = snapshot,
+                        query = trimmed,
+                        onProgress = { pages ->
+                            _state.update { current ->
+                                val searching = current.messageSearch
+                                if (searching is MatrixMessageSearchState.Searching &&
+                                    searching.query == trimmed
+                                ) {
+                                    current.copy(
+                                        messageSearch = MatrixMessageSearchState.Searching(trimmed, pages),
+                                    )
+                                } else {
+                                    current
+                                }
+                            }
+                        },
+                    )
                 }
                 val current = _state.value.messageSearch
                 if (current !is MatrixMessageSearchState.Searching || current.query != trimmed) return@launch
@@ -310,6 +342,15 @@ class MatrixViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
             }
+        }
+    }
+
+    private fun historyPager(): MatrixRoomHistoryPager? {
+        val timeline = sdkTimeline ?: return null
+        return object : MatrixRoomHistoryPager {
+            override fun currentMessages(): List<MatrixMessage> = timeline.messages.value
+
+            override suspend fun loadOlderPage(): Boolean = timeline.loadOlderPage()
         }
     }
 

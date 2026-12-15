@@ -33,18 +33,44 @@ class MatrixSearchPolicyTest {
     }
 
     @Test
-    fun `message search returns chronological hits with local indexes`() {
+    fun `message search returns newest first hits`() {
         val messages = listOf(
-            message("\$a", "hello world"),
+            message("\$a", "hello world", timestamp = 1_700_000_000_000),
             message("\$b", "unrelated"),
-            message("\$c", "World domination meeting"),
+            message("\$c", "World domination meeting", timestamp = 1_700_000_002_000),
         )
 
         val hits = MatrixSearchPolicy.searchMessages(messages, "world")
 
-        assertEquals(listOf("\$a", "\$c"), hits.map { it.eventId })
-        assertEquals(listOf(0, 2), hits.map { it.messageIndex })
-        assertTrue(hits.first().snippet.contains("hello world"))
+        assertEquals(listOf("\$c", "\$a"), hits.map { it.eventId })
+        assertTrue(hits.first { it.eventId == "\$a" }.snippet.contains("hello world"))
+    }
+
+    @Test
+    fun `matching folds full width latin and composed accents`() {
+        val messages = listOf(
+            message("\$wide", "ＷＯＲＬＤ domination"),
+            message("\$accent", "caf\u00e9 meeting"),
+            message("\$plain", "plain text"),
+        )
+
+        assertEquals(listOf("\$wide"), MatrixSearchPolicy.searchMessages(messages, "world").map { it.eventId })
+        assertEquals(listOf("\$accent"), MatrixSearchPolicy.searchMessages(messages, "CAFE\u0301").map { it.eventId })
+        assertTrue(MatrixSearchPolicy.searchMessages(messages, "ＷＯＲＬＤ").single().snippet.isNotEmpty())
+    }
+
+    @Test
+    fun `regex metacharacters are treated as literal text`() {
+        val messages = listOf(
+            message("\$regex", "price is 10.5 (approx) [draft]"),
+            message("\$other", "unrelated"),
+        )
+
+        assertEquals(
+            listOf("\$regex"),
+            MatrixSearchPolicy.searchMessages(messages, "10.5 (approx) [draft]").map { it.eventId },
+        )
+        assertEquals(listOf("\$regex"), MatrixSearchPolicy.searchMessages(messages, "(").map { it.eventId })
     }
 
     @Test
@@ -133,13 +159,14 @@ class MatrixSearchPolicyTest {
         body: String,
         kind: MatrixMessageKind = MatrixMessageKind.TEXT,
         decryptionFailed: Boolean = false,
+        timestamp: Long = 1_700_000_000_000,
     ) = MatrixMessage(
         eventId = id,
         roomId = "!room",
         senderId = "@alice:matrix.org",
         senderName = "Alice",
         body = body,
-        timestamp = 1_700_000_000_000,
+        timestamp = timestamp,
         isOwn = false,
         kind = kind,
         decryptionFailed = decryptionFailed,

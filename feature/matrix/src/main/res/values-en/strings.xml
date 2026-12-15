@@ -42,7 +42,8 @@
     <string name="matrix_room_send_failed">Failed</string>
     <string name="matrix_room_image">Image message</string>
     <string name="matrix_room_encrypted_description">End-to-end encrypted</string>
-    <string name="matrix_room_search_idle_hint">Type to search messages already loaded in this room</string>
+    <string name="matrix_room_search_idle_hint">Type to search this room, including history</string>
+    <string name="matrix_room_search_scanning_history">Searching history (page %1$d)</string>
     <string name="matrix_room_search_empty">No matching messages</string>
     <string name="matrix_room_search_failed">Search failed: %1$s</string>
     <string name="matrix_room_search_retry">Retry</string>

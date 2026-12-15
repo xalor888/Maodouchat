@@ -35,11 +35,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.matrix.rustcomponents.sdk.AttachmentKind
 import org.matrix.rustcomponents.sdk.Client
 import org.matrix.rustcomponents.sdk.ClientBuilder
@@ -997,6 +999,10 @@ sealed interface MatrixVerificationState {
     data class Failed(val reason: String) : MatrixVerificationState
 }
 
+/** Back-pagination page size and the wait for the SDK listener to apply it. */
+private const val DEFAULT_HISTORY_PAGE_SIZE = 50
+private const val HISTORY_PAGE_TIMEOUT_MS = 8_000L
+
 /**
  * One live room timeline. The SDK pushes `TimelineDiff`s; this class reduces
  * them into an immutable list the Compose layer can observe.
@@ -1027,6 +1033,27 @@ class MatrixSdkTimeline internal constructor(
         if (task == null && !closed) {
             task = timeline.addListener(listener)
         }
+    }
+
+    /**
+     * Loads one older page into this timeline.
+     *
+     * Returns the SDK's "more history may exist" flag so a caller can stop
+     * paging. The listener applies the new page as a diff on the SDK thread,
+     * so wait briefly for [messages] to grow before returning; otherwise a
+     * search loop could re-scan the same window.
+     */
+    suspend fun loadOlderPage(pageSize: Int = DEFAULT_HISTORY_PAGE_SIZE): Boolean {
+        if (closed) return false
+        val before = _messages.value.size
+        val more = withContext(Dispatchers.IO) {
+            timeline.paginateBackwards(pageSize.toUShort())
+        }
+        if (_messages.value.size != before) return more
+        withTimeoutOrNull(HISTORY_PAGE_TIMEOUT_MS) {
+            messages.first { it.size != before }
+        }
+        return more
     }
 
     fun close() {

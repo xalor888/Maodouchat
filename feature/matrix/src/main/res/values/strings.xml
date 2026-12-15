@@ -42,7 +42,8 @@
     <string name="matrix_room_send_failed">发送失败</string>
     <string name="matrix_room_image">图片消息</string>
     <string name="matrix_room_encrypted_description">端到端加密</string>
-    <string name="matrix_room_search_idle_hint">输入关键字搜索本房间已加载的消息</string>
+    <string name="matrix_room_search_idle_hint">输入关键字搜索本房间消息（含历史记录）</string>
+    <string name="matrix_room_search_scanning_history">正在回溯历史（已加载 %1$d 页）</string>
     <string name="matrix_room_search_empty">没有找到匹配的消息</string>
     <string name="matrix_room_search_failed">搜索失败：%1$s</string>
     <string name="matrix_room_search_retry">重试</string>

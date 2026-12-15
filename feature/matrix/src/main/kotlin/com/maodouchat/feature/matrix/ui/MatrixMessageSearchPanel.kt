@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.feature.matrix.R
-import com.maodouchat.feature.matrix.domain.MatrixMessage
 import com.maodouchat.feature.matrix.domain.MatrixMessageSearchHit
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -35,7 +34,6 @@ import java.util.Locale
 @Composable
 fun MatrixMessageSearchResults(
     state: MatrixMessageSearchState,
-    messages: List<MatrixMessage>,
     onJumpToMessage: (String) -> Unit,
     onRetry: (String) -> Unit,
 ) {
@@ -53,7 +51,19 @@ fun MatrixMessageSearchResults(
             ) {
                 CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(MatrixDesign.Spacing.md))
-                Text(state.query, style = MaterialTheme.typography.bodyMedium)
+                Column {
+                    Text(state.query, style = MaterialTheme.typography.bodyMedium)
+                    if (state.pagesLoaded > 0) {
+                        Text(
+                            text = stringResource(
+                                R.string.matrix_room_search_scanning_history,
+                                state.pagesLoaded,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             is MatrixMessageSearchState.Empty -> CenteredHint(
                 stringResource(R.string.matrix_room_search_empty),
@@ -87,11 +97,7 @@ fun MatrixMessageSearchResults(
                 )
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(items = state.hits, key = { it.eventId }) { hit ->
-                        SearchHitRow(
-                            hit = hit,
-                            message = messages.firstOrNull { it.eventId == hit.eventId },
-                            onClick = { onJumpToMessage(hit.eventId) },
-                        )
+                        SearchHitRow(hit = hit, onClick = { onJumpToMessage(hit.eventId) })
                         HorizontalDivider(
                             thickness = 0.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
@@ -106,7 +112,6 @@ fun MatrixMessageSearchResults(
 @Composable
 private fun SearchHitRow(
     hit: MatrixMessageSearchHit,
-    message: MatrixMessage?,
     onClick: () -> Unit,
 ) {
     Column(
@@ -117,8 +122,8 @@ private fun SearchHitRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = message?.senderName
-                    ?: message?.senderId?.substringBefore(':')?.removePrefix("@")
+                text = hit.senderName
+                    ?: hit.senderId?.substringBefore(':')?.removePrefix("@")
                     ?: "",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.primary,
@@ -126,7 +131,7 @@ private fun SearchHitRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            message?.timestamp?.let {
+            hit.timestamp?.let {
                 Text(
                     text = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(it)),
                     style = MaterialTheme.typography.labelSmall,
