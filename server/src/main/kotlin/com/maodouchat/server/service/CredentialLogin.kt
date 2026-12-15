@@ -44,7 +44,8 @@ fun CredentialService.loginWithFactors(email: String, password: String, totpCode
             user = if (passwordOk && totpOk) user.toPrivateUser(isOnlineOverride = false) else null,
             passwordOk = true,
             totpEnabled = enabled,
-            totpOk = totpOk
+            totpOk = totpOk,
+            userId = user[Users.id],
         )
     }
 }

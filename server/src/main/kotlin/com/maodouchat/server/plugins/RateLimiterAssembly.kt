@@ -1,5 +1,6 @@
 package com.maodouchat.server.plugins
 
+import com.maodouchat.server.service.AccountSecurityActionGate
 import com.maodouchat.server.service.LoginAttemptGate
 
 // 路由层限流器的一次性装配：构造参数即策略，Routing.kt 只做接线。
@@ -29,6 +30,7 @@ internal class RateLimiterAssembly(
     val postLikeRateLimiter: BoundedRateLimiter,
     val commentLikeRateLimiter: BoundedRateLimiter,
     val totpManageRateLimiter: BoundedRateLimiter,
+    val accountSecurityActionGate: AccountSecurityActionGate,
 )
 
 internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
@@ -76,6 +78,8 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
     /** 1.83：评论点赞独立限流（与动态点赞预算隔离）。 */
     val commentLikeRateLimiter = BoundedRateLimiter()
     val totpManageRateLimiter = BoundedRateLimiter()
+    // P1-SRV-05 缺口3：改密/删号/设备重置的账号级低阈值频控门禁
+    val accountSecurityActionGate = AccountSecurityActionGate()
     return RateLimiterAssembly(
         preKeyFetchTracker = preKeyFetchTracker,
         sendCodeRateLimiter = sendCodeRateLimiter,
@@ -102,5 +106,6 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
         postLikeRateLimiter = postLikeRateLimiter,
         commentLikeRateLimiter = commentLikeRateLimiter,
         totpManageRateLimiter = totpManageRateLimiter,
+        accountSecurityActionGate = accountSecurityActionGate,
     )
 }

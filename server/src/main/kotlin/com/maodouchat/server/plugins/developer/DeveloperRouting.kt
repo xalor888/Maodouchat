@@ -4,6 +4,7 @@ import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.DeveloperAnalyticsService
+import com.maodouchat.server.service.LoginAttemptGate
 import io.ktor.server.application.Application
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -26,6 +27,7 @@ fun Application.configureDeveloperRouting(
     userRepo: UserRepository = UserRepository(),
     authTokenRepo: AuthTokenRepository = AuthTokenRepository(),
     participantRepo: ConversationParticipantRepository = ConversationParticipantRepository(),
+    loginGate: LoginAttemptGate = LoginAttemptGate(),
 ) {
     // configureRouting 已装配过开发者路由时不再重复注册（测试常 configureRouting 与
     // configureDeveloperRouting 混调；与 RoutingInstalledKey 同款守卫）。
@@ -46,6 +48,7 @@ fun Application.configureDeveloperRouting(
                 userRepo = userRepo,
                 authTokenRepo = authTokenRepo,
                 devParticipantRepo = participantRepo,
+                loginGate = loginGate,
             )
         }
     }

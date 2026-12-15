@@ -4,6 +4,7 @@ import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.SignalKeyRepository
 import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.service.AccountSecurityActionGate
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -15,6 +16,7 @@ internal fun Route.configureSignalKeyDeviceRoutes(
     conversationQueryRepository: ConversationQueryRepository,
     preKeyFetchLimiter: BoundedRateLimiter,
     userRepo: UserRepository,
+    actionGate: AccountSecurityActionGate,
 ) {
     configureSignalKeyDeviceQueryRoutes(
         signalKeyRepository = signalKeyRepository,
@@ -27,6 +29,7 @@ internal fun Route.configureSignalKeyDeviceRoutes(
     configureSignalKeyDeviceResetRoutes(
         signalKeyRepository = signalKeyRepository,
         userRepo = userRepo,
+        actionGate = actionGate,
     )
 }
 

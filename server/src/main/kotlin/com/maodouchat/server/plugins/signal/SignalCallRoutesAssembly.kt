@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.*
+import com.maodouchat.server.service.AccountSecurityActionGate
 import com.maodouchat.server.service.CallInviteRateLimiter
 import com.maodouchat.server.service.CallSignalingService
 import com.maodouchat.server.service.FcmPushService
@@ -19,12 +20,14 @@ internal fun Route.configureSignalCallRoutes(
     turnCredentialService: TurnCredentialService,
     pushService: FcmPushService,
     json: Json,
+    accountSecurityActionGate: AccountSecurityActionGate,
 ) {
     configureSignalKeyMaterialRoutes(
         signalKeyRepository = signalKeyRepository,
         conversationQueryRepository = conversationQueryRepository,
         preKeyFetchLimiter = preKeyFetchLimiter,
         userRepo = userRepo,
+        accountSecurityActionGate = accountSecurityActionGate,
     )
     configureSealedSenderRoutes()
     configureCallSignalingRoutes(

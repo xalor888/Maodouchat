@@ -7,6 +7,7 @@ import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.resetDeviceIdentity
 import com.maodouchat.server.repository.verifyPassword
+import com.maodouchat.server.service.AccountSecurityActionGate
 import com.maodouchat.server.service.EmailService
 import com.maodouchat.server.service.verifyCode
 import io.ktor.http.HttpStatusCode
@@ -27,10 +28,18 @@ import io.ktor.server.routing.post
 internal fun Route.configureSignalKeyDeviceResetRoutes(
     signalKeyRepository: SignalKeyRepository,
     userRepo: UserRepository,
+    actionGate: AccountSecurityActionGate,
 ) {
 
     post("/api/keys/devices/reset") {
         val requesterId = call.requireUserId()
+        // P1-SRV-05 缺口3：账号级低阈值频控。超限返回统一错误，不泄露具体哪一步被限。
+        actionGate.sweep()
+        if (actionGate.isLocked(requesterId)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试", code = "ACCOUNT_ACTION_LOCKED"))
+            return@post
+        }
+        actionGate.clearIfExpired(requesterId)
         val request = call.receiveJsonOr400<ResetDeviceIdentityRequest>() ?: return@post
         val password = request.password.trim()
         val code = request.code.trim()
@@ -47,9 +56,11 @@ internal fun Route.configureSignalKeyDeviceResetRoutes(
             }
         }
         if (!credentialOk) {
+            actionGate.recordFailure(requesterId)
             call.respond(HttpStatusCode.Forbidden, ErrorResponse("密码或验证码错误", code = "WRONG_PASSWORD"))
             return@post
         }
+        actionGate.clear(requesterId)
 
         val outcome = signalKeyRepository.deviceRegistry.resetDeviceIdentity(requesterId)
         if (outcome == null) {

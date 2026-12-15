@@ -39,6 +39,21 @@ internal fun EmailService.storeCode(cacheKey: String, code: String) {
     attemptCounter.remove(cacheKey)
 }
 
+/**
+ * P1-SRV-05 缺口1 修复：重发复用旧验证码时的存储路径。
+ *
+ * 与 [storeCode] 的区别：**不清除 attemptCounter、不延长 TTL**。
+ * 重发复用同码时若清零失败计数并刷新过期时间，攻击者可无限重发把锁定计数
+ * 清零，防爆破形同虚设。此处沿用缓存中已有的过期时间（条目已被并发 verify
+ * 移除时才回退到全新 TTL），且保留既有失败计数。
+ */
+internal fun EmailService.storeCodePreserving(cacheKey: String, code: String) {
+    val existing = codeCache[cacheKey]
+    val expireAt = existing?.second ?: System.currentTimeMillis() + CODE_EXPIRE_MS
+    codeCache[cacheKey] = code to expireAt
+    // 不清除 attemptCounter：保留既有失败计数，使 MAX_ATTEMPTS 锁定持续生效。
+}
+
 internal fun EmailService.reserveCacheSlot(cacheKey: String): Boolean = synchronized(cacheCapacityLock) {
     if (codeCache.containsKey(cacheKey)) return@synchronized false
     if (pendingCacheKeys.contains(cacheKey)) return@synchronized false

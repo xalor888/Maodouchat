@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.*
+import com.maodouchat.server.service.AccountSecurityActionGate
 import com.maodouchat.server.service.CacheService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
@@ -17,7 +18,8 @@ internal fun Route.configureAccountProfileRoutes(
     conversationQueryRepo: ConversationQueryRepository,
     userSearchRateLimiter: BoundedRateLimiter,
     avatarRateLimiter: BoundedRateLimiter,
-    json: Json
+    json: Json,
+    accountSecurityActionGate: AccountSecurityActionGate,
 ) {
     configureAccountProfileReadRoutes(userRepo = userRepo)
     configureAccountProfileWriteRoutes(
@@ -35,5 +37,6 @@ internal fun Route.configureAccountProfileRoutes(
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         json = json,
+        actionGate = accountSecurityActionGate,
     )
 }

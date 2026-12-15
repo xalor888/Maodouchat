@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.*
+import com.maodouchat.server.service.AccountSecurityActionGate
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
 
@@ -14,8 +15,9 @@ internal fun Route.configureAccountSecurityRoutes(
     conversationParticipantRepo: ConversationParticipantRepository,
     conversationQueryRepo: ConversationQueryRepository,
     json: Json,
+    actionGate: AccountSecurityActionGate,
 ) {
-    configureAccountSecurityPasswordRoutes(userRepo, sessionService)
+    configureAccountSecurityPasswordRoutes(userRepo, sessionService, actionGate)
     configureAccountSecurityDeleteRoutes(
         userRepo,
         postRepo,
@@ -25,5 +27,6 @@ internal fun Route.configureAccountSecurityRoutes(
         conversationParticipantRepo,
         conversationQueryRepo,
         json,
+        actionGate,
     )
 }

@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.*
+import com.maodouchat.server.service.AccountSecurityActionGate
 import com.maodouchat.server.service.CacheService
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
@@ -24,6 +25,7 @@ internal fun Route.configureAccountRoutes(
     nearbyQueryRateLimiter: BoundedRateLimiter,
     avatarRateLimiter: BoundedRateLimiter,
     json: Json,
+    accountSecurityActionGate: AccountSecurityActionGate,
 ) {
 
     configureAccountProfileRoutes(
@@ -38,6 +40,7 @@ internal fun Route.configureAccountRoutes(
         userSearchRateLimiter = userSearchRateLimiter,
         avatarRateLimiter = avatarRateLimiter,
         json = json,
+        accountSecurityActionGate = accountSecurityActionGate,
     )
 
     configureAccountPushRoutes(
