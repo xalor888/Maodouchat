@@ -12,8 +12,11 @@ import com.maodouchat.server.model.OnlineUserAdminResponse
 import com.maodouchat.server.model.RankingEntryResponse
 import com.maodouchat.server.model.StorageBreakdownEntry
 import org.jetbrains.exposed.sql.JoinType
+import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNotNull
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.innerJoin
@@ -101,27 +104,42 @@ fun OperationsQueryService.ranking(topN: Int): AdminRankingResponse = transactio
     AdminRankingResponse(topMessagers, topPosters, topStorageUsers, mostActiveGroups)
 }
 fun OperationsQueryService.storage(quotaBytes: Long): AdminStorageResponse = transaction {
-    val allAttachments = EncryptedAttachments.selectAll()
-        .where { EncryptedAttachments.status eq "COMMITTED" }
-        .toList()
-    val totalBytes = allAttachments.sumOf { it[EncryptedAttachments.cipherSize] }
-    val totalFiles = allAttachments.size.toLong()
-    val byMime = allAttachments.groupBy { att ->
-        if (att[EncryptedAttachments.messageId] == null) "orphan" else "encrypted"
-    }.map { (category, list) ->
-        StorageBreakdownEntry(
-            category = category,
-            fileCount = list.size.toLong(),
-            totalBytes = list.sumOf { it[EncryptedAttachments.cipherSize] }
+    // SQL 聚合：禁止把 encrypted_attachments 整表读进内存（行数可被上传路径放大）。
+    val committed = EncryptedAttachments.status eq "COMMITTED"
+    fun aggregate(name: String, category: Op<Boolean>): StorageBreakdownEntry {
+        val sumExpr = EncryptedAttachments.cipherSize.sum()
+        val countExpr = EncryptedAttachments.id.count()
+        val row = EncryptedAttachments
+            .slice(sumExpr, countExpr)
+            .selectAll()
+            .where { committed and category }
+            .single()
+        return StorageBreakdownEntry(
+            category = name,
+            fileCount = row[countExpr],
+            totalBytes = row[sumExpr] ?: 0L,
         )
-    }.sortedByDescending { it.totalBytes }
-    val perUserBytes = allAttachments.groupBy { it[EncryptedAttachments.uploaderId] }
-        .mapValues { it.value.sumOf { att -> att[EncryptedAttachments.cipherSize] } }
-    val usersNearQuota = perUserBytes.count { it.value >= quotaBytes * 0.8 }
+    }
+    val encrypted = aggregate("encrypted", EncryptedAttachments.messageId.isNotNull())
+    val orphan = aggregate("orphan", EncryptedAttachments.messageId.isNull())
+    val byCategory = listOf(encrypted, orphan)
+        .filter { it.fileCount > 0L }
+        .sortedByDescending { it.totalBytes }
+    val totalBytes = byCategory.sumOf { it.totalBytes }
+    val totalFiles = byCategory.sumOf { it.fileCount }
+    // per-user 只聚合到「每用户一行」，行数上限是用户数，而不是附件行数。
+    val perUserSum = EncryptedAttachments.cipherSize.sum()
+    val perUserBytes = EncryptedAttachments
+        .slice(EncryptedAttachments.uploaderId, perUserSum)
+        .selectAll()
+        .where { committed }
+        .groupBy(EncryptedAttachments.uploaderId)
+        .map { it[perUserSum] ?: 0L }
+    val usersNearQuota = perUserBytes.count { it >= quotaBytes * 0.8 }
     AdminStorageResponse(
         totalBytes = totalBytes,
         totalFiles = totalFiles,
-        byCategory = byMime,
+        byCategory = byCategory,
         quotaPerUserBytes = quotaBytes,
         usersNearQuota = usersNearQuota.toLong()
     )
