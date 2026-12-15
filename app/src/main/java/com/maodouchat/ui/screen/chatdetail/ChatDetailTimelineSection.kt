@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,10 +44,14 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageType
 import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.domain.conversation.UnreadBadgePolicy
 import com.maodouchat.domain.conversation.timelineContentType
+import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.perf.CoalescedScroller
+import com.maodouchat.ui.component.BubbleMotionState
+import com.maodouchat.ui.component.LocalBubbleMotion
 import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.component.LocalChatBubbleParentWidth
 import com.maodouchat.core.model.EmptyStateType
@@ -54,6 +59,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionSettings
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
+import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.util.RuntimeFlags
@@ -175,8 +181,24 @@ internal fun BoxScope.ChatDetailTimelineSection(
         )
     }
     // 双栏右栏可能窄于窗口：气泡最大宽取「父宽」而不是窗口宽（TG ChatMessageCell.java:7401）。
+    // 气泡动效的**列表级单一驱动**：整条时间线只创建一条 infinite transition，
+    // 各状态图标/位置脉冲/语音转写都读它，且只在 graphicsLayer 绘制阶段读值。
+    val hasBubblePulse = remember(state.messages, state.transcribingVoiceMessageIds) {
+        state.messages.any { it.status == MessageStatus.SENDING || it.type == MessageType.LOCATION } ||
+            state.transcribingVoiceMessageIds.isNotEmpty()
+    }
+    val sendingPulse = rememberMotionPulse(
+        initialValue = 0f,
+        targetValue = 1f,
+        durationMillis = 900,
+        label = "bubbleListSendingPulse",
+        active = hasBubblePulse,
+        staticValue = 1f,
+    )
+    val bubbleMotion = remember(sendingPulse) { BubbleMotionState(sendingPulse) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalChatBubbleParentWidth provides maxWidth) {
+    CompositionLocalProvider(LocalBubbleMotion provides bubbleMotion) {
     LazyColumn(
         state = listState,
         reverseLayout = true,
@@ -222,6 +244,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
         }
     }
     item(key = "message_list_footer", contentType = "footer") { Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm)) }
+    }
     }
     }
     }

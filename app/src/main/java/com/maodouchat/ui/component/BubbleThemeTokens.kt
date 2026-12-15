@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import com.maodouchat.theme.ChatPalette
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalDarkTheme
@@ -35,11 +36,32 @@ internal data class BubblePaletteColors(
 )
 
 @Composable
+@androidx.compose.runtime.NonRestartableComposable
 internal fun rememberBubblePaletteColors(isOwnMessage: Boolean): BubblePaletteColors {
     val palette = LocalChatPalette.current
     val darkTheme = LocalDarkTheme.current
     val scheme = MaterialTheme.colorScheme
     val rawSentBg = LocalChatBubbleColor.current
+    val sentContent = LocalSentBubbleContent.current
+    val sentSecondary = LocalSentBubbleContentSecondary.current
+    // `remember` 是 inline composable：不新增 RecomposeScope，气泡状态行可放心调用。
+    return androidx.compose.runtime.remember(
+        isOwnMessage, palette, darkTheme, scheme, rawSentBg, sentContent, sentSecondary,
+    ) {
+        bubblePaletteColorsFor(isOwnMessage, palette, darkTheme, scheme, rawSentBg, sentContent, sentSecondary)
+    }
+}
+
+/** [rememberBubblePaletteColors] 的纯函数版本：不读 CompositionLocal、不产生 scope。 */
+internal fun bubblePaletteColorsFor(
+    isOwnMessage: Boolean,
+    palette: ChatPalette,
+    darkTheme: Boolean,
+    scheme: androidx.compose.material3.ColorScheme,
+    rawSentBg: Color,
+    sentContent: Color,
+    sentSecondary: Color,
+): BubblePaletteColors {
     val rawContainer = if (isOwnMessage) {
         if (rawSentBg != Color.Unspecified && rawSentBg.alpha > 0f) rawSentBg.copy(alpha = 1f)
         else palette.chatBubbleReceived
@@ -50,12 +72,12 @@ internal fun rememberBubblePaletteColors(isOwnMessage: Boolean): BubblePaletteCo
 
     val isDarkContainer = rawContainer.luminance() < 0.38f
     val preferredPrimary = if (isOwnMessage) {
-        LocalSentBubbleContent.current
+        sentContent
     } else {
         scheme.onSurface
     }
     val preferredSecondary = if (isOwnMessage) {
-        LocalSentBubbleContentSecondary.current
+        sentSecondary
     } else {
         scheme.onSurfaceVariant
     }
@@ -126,6 +148,24 @@ internal fun rememberBubblePaletteColors(isOwnMessage: Boolean): BubblePaletteCo
         chipContent = chipContent,
     )
 }
+
+/**
+ * 媒体气泡（图片/视频）右下角时间胶囊的取色：白色前景叠在黑色半透明遮罩上。
+ * 与 [BubbleFooterMetaRow] 共用同一套状态行渲染，只是换一组高对比前景色。
+ */
+internal fun mediaOverlayBubblePaletteColors(): BubblePaletteColors = BubblePaletteColors(
+    containerColor = Color.Black.copy(alpha = 0.3f),
+    isDarkContainer = true,
+    primaryText = Color.White,
+    secondaryText = Color.White,
+    linkColor = Color.White,
+    accentColor = Color.White,
+    quoteBackground = Color.White.copy(alpha = 0.15f),
+    codeBackground = Color.Black.copy(alpha = 0.24f),
+    dividerColor = Color.White.copy(alpha = 0.2f),
+    chipBackground = Color.White.copy(alpha = 0.15f),
+    chipContent = Color.White,
+)
 
 /**
  * Adjusts [preferred] towards high-contrast ink until WCAG AA [minRatio] is satisfied on [background].

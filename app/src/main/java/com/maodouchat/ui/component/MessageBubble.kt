@@ -75,7 +75,9 @@ fun MessageBubble(
     /** Allows the chat row to render the status in its shared action column. */
     showStatusIcon: Boolean = true,
     /** 回复话题串：该根消息的直接回复条数（0 = 不显示徽章）。 */
-    replyCount: Int = 0
+    replyCount: Int = 0,
+    /** 行级单一入场进度（0..1），仅供贴纸入场缩放使用；无该驱动的调用点传 null。 */
+    entryProgress: (() -> Float)? = null,
 ) {
     val message = if (isGroupChat) {
         message.copy(
@@ -127,21 +129,26 @@ fun MessageBubble(
             message, presentation, isOwnMessage, modifier, showAvatar, senderName, onImageClick, onBoundsMeasured,
             fileTransferProgress, fileTransferState, fileTransferError,
             onPauseFileTransfer, onResumeFileTransfer, onCancelFileTransfer, onRequestMediaAttachment, mediaDownloadFailed,
-            currentUserId, onReactionClick, secretChatId, onViewOnceOpened, onRevealSpoiler, onStatusClick, showStatusIcon
+            currentUserId, onReactionClick, secretChatId, onViewOnceOpened, onRevealSpoiler, onStatusClick, showStatusIcon,
+            replyToPreview = replyToPreview, onReplyPreviewClick = onReplyPreviewClick,
         )
         MessageType.GIF -> ImageBubble(
             message, presentation, isOwnMessage, modifier, showAvatar, senderName, onImageClick, onBoundsMeasured,
             fileTransferProgress, fileTransferState, fileTransferError,
             onPauseFileTransfer, onResumeFileTransfer, onCancelFileTransfer, onRequestMediaAttachment, mediaDownloadFailed,
-            currentUserId, onReactionClick, secretChatId, onViewOnceOpened, onRevealSpoiler, onStatusClick, showStatusIcon
+            currentUserId, onReactionClick, secretChatId, onViewOnceOpened, onRevealSpoiler, onStatusClick, showStatusIcon,
+            replyToPreview = replyToPreview, onReplyPreviewClick = onReplyPreviewClick,
         )
         MessageType.STICKER -> StickerBubble(
             message, presentation, isOwnMessage, modifier, showAvatar, senderName, onBoundsMeasured, currentUserId, onReactionClick, onStatusClick,
-            showStatusIcon
+            showStatusIcon,
+            replyToPreview = replyToPreview, onReplyPreviewClick = onReplyPreviewClick,
+            entryProgress = entryProgress,
         )
         MessageType.LOCATION -> LocationBubble(
             message, presentation, isOwnMessage, modifier, showAvatar, senderName, onBoundsMeasured, currentUserId, onReactionClick, onStatusClick,
-            showStatusIcon
+            showStatusIcon,
+            replyToPreview = replyToPreview, onReplyPreviewClick = onReplyPreviewClick,
         )
         MessageType.VOICE -> VoiceBubble(
             message, presentation, isOwnMessage, modifier, showAvatar, senderName, onBoundsMeasured,
@@ -149,13 +156,15 @@ fun MessageBubble(
             fileTransferProgress, fileTransferState,
             fileTransferError, onPauseFileTransfer, onResumeFileTransfer,
             onCancelFileTransfer, onRequestMediaAttachment, mediaDownloadFailed,
-            currentUserId, onReactionClick, onStatusClick, showStatusIcon
+            currentUserId, onReactionClick, onStatusClick, showStatusIcon,
+            replyToPreview = replyToPreview, onReplyPreviewClick = onReplyPreviewClick,
         )
         MessageType.VIDEO -> VideoBubble(
             message, presentation, isOwnMessage, modifier, showAvatar, senderName, onVideoClick, onBoundsMeasured,
             fileTransferProgress, fileTransferState, fileTransferError,
             onPauseFileTransfer, onResumeFileTransfer, onCancelFileTransfer, onRequestMediaAttachment, mediaDownloadFailed,
-            currentUserId, onReactionClick, secretChatId, onViewOnceOpened, onRevealSpoiler, onStatusClick, showStatusIcon
+            currentUserId, onReactionClick, secretChatId, onViewOnceOpened, onRevealSpoiler, onStatusClick, showStatusIcon,
+            replyToPreview = replyToPreview, onReplyPreviewClick = onReplyPreviewClick,
         )
         MessageType.FILE -> FileMessageRenderer(
             message,
@@ -175,7 +184,9 @@ fun MessageBubble(
             currentUserId,
             onReactionClick,
             onStatusClick,
-            showStatusIcon
+            showStatusIcon,
+            replyToPreview = replyToPreview,
+            onReplyPreviewClick = onReplyPreviewClick,
         )
         MessageType.SK_DIST -> Unit
     }

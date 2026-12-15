@@ -30,10 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.domain.messaging.MediaCenterDisplay
+import com.maodouchat.domain.messaging.ReplyPreview
 import com.maodouchat.data.local.entity.AttachmentTransferState
 import com.maodouchat.core.model.Message
 import com.maodouchat.ui.theme.LocalChatBubbleColor
@@ -66,6 +66,9 @@ internal fun FileMessageRenderer(
     onReactionClick: ((String) -> Unit)? = null,
     onStatusClick: ((Message) -> Unit)? = null,
     showStatusIcon: Boolean = true,
+    /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */
+    replyToPreview: ReplyPreview? = null,
+    onReplyPreviewClick: ((Message) -> Unit)? = null,
 ) {
     val palette = LocalChatPalette.current
     val file = presentation.file
@@ -97,6 +100,14 @@ internal fun FileMessageRenderer(
         }
 
         Column(horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start) {
+            if (replyToPreview != null) {
+                BubbleReplyQuoteBlock(
+                    quotedSender = replyToPreview.senderName,
+                    quotedPreview = replyToPreview.preview,
+                    isOwnMessage = isOwnMessage,
+                    onClick = onReplyPreviewClick?.let { click -> { click(message) } },
+                )
+            }
             Box(
                 modifier = Modifier
                     .captureBubbleBounds(onBoundsMeasured)
@@ -173,15 +184,16 @@ internal fun FileMessageRenderer(
                             onCancel = onCancelTransfer,
                         )
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        DisappearCountdownLabel(expiresAt = presentation.expiresAt, isOwnMessage = isOwnMessage)
-                        if (isOwnMessage && showStatusIcon) {
-                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.tight))
-                            Box(modifier = Modifier.clickable(enabled = onStatusClick != null) { onStatusClick?.invoke(message) }) {
-                                MessageStatusIcon(presentation.status)
-                            }
-                        }
-                    }
+                    // 时间已并入 fileDetails 行，这里只统一渲染倒计时 + 状态图标。
+                    BubbleFooterMetaRow(
+                        timestampMs = presentation.timestamp,
+                        status = presentation.status,
+                        isOwnMessage = isOwnMessage,
+                        showStatusIcon = showStatusIcon,
+                        showTimestamp = false,
+                        expiresAt = presentation.expiresAt,
+                        onStatusClick = onStatusClick?.let { click -> { click(message) } },
+                    )
                 }
             }
             ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)

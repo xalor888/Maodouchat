@@ -1,7 +1,6 @@
 package com.maodouchat.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,28 +35,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
-import com.maodouchat.domain.messaging.ChatDateDisplay
+import com.maodouchat.domain.messaging.ReplyPreview
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
-import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
-import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.util.MediaCache
 import com.maodouchat.domain.messaging.VoiceTranscriptPolicy
 /**
@@ -94,7 +89,10 @@ internal fun VoiceBubble(
     onReactionClick: ((String) -> Unit)? = null,
     /** 1.70：点击已读状态图标打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
-    showStatusIcon: Boolean = true
+    showStatusIcon: Boolean = true,
+    /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */
+    replyToPreview: ReplyPreview? = null,
+    onReplyPreviewClick: ((Message) -> Unit)? = null,
 ) {
     val palette = LocalChatPalette.current
     val context = LocalContext.current
@@ -146,6 +144,14 @@ internal fun VoiceBubble(
         }
 
         Column(horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start) {
+            if (replyToPreview != null) {
+                BubbleReplyQuoteBlock(
+                    quotedSender = replyToPreview.senderName,
+                    quotedPreview = replyToPreview.preview,
+                    isOwnMessage = isOwnMessage,
+                    onClick = onReplyPreviewClick?.let { click -> { click(message) } },
+                )
+            }
             Box(modifier = Modifier.rememberVoiceBubbleSurface(isOwnMessage, palette, onBoundsMeasured)) {
                 Column {
                     Row(
@@ -257,73 +263,41 @@ internal fun VoiceBubble(
                     }
 
                     Spacer(modifier = Modifier.height(MaodouDesign.Spacing.tight))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = displayText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = ChatDateDisplay.formatHourMinute(message.timestamp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint
-                        )
-                        DisappearCountdownLabel(expiresAt = message.expiresAt, isOwnMessage = isOwnMessage)
-                        // 1.176：未播语音红点（他人消息、未播放且未在播放中）
-                        if (!isOwnMessage && !isVoicePlayed && !isThisPlaying) {
-                            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(UnreadRed))
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        if (!needsDownload && transferState == null) {
+                    // 状态行统一走 UnifiedBubbleChrome：时长/未播红点走 leading，
+                    // 倍速与听筒切换走 trailing，时间/倒计时/状态图标由统一行渲染。
+                    BubbleFooterMetaRow(
+                        timestampMs = message.timestamp,
+                        status = message.status,
+                        isOwnMessage = isOwnMessage,
+                        showStatusIcon = showStatusIcon,
+                        modifier = Modifier.fillMaxWidth(),
+                        expiresAt = message.expiresAt,
+                        onStatusClick = onStatusClick?.let { click -> { click(message) } },
+                        leading = {
                             Text(
-                                text = speedLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (isOwnMessage) LocalSentBubbleContent.current else Primary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
-                                    .clickable {
-                                        com.maodouchat.util.VoicePlayer.ensureContext(context)
-                                        if (!isThisActive) {
-                                            com.maodouchat.util.VoicePlayer.play(
-                                                message.id,
-                                                mediaContent,
-                                                context,
-                                            )
-                                        }
-                                        com.maodouchat.util.VoicePlayer.cycleSpeed()
-                                    }
-                                    .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs)
+                                text = displayText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
                             )
-                            // 无障碍：可见字形只有「S」/「T」，TalkBack 念不出是扬声器还是听筒——补一条名字。
-                            val routeLabel = stringResource(if (earpiece) R.string.message_voice_earpiece else R.string.message_voice_speaker)
-                            Text(
-                                text = if (earpiece) "T" else "S",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (isOwnMessage) LocalSentBubbleContent.current else Primary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(MaodouDesign.Radius.sm))
-                                    .clickable(onClickLabel = stringResource(if (earpiece) R.string.message_voice_speaker else R.string.message_voice_earpiece)) {
-                                        com.maodouchat.util.VoicePlayer.ensureContext(context)
-                                        com.maodouchat.util.VoicePlayer.toggleEarpiece(context)
-                                    }
-                                    .semantics { contentDescription = routeLabel }
-                                    .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs),
-                            )
-                        }
-                        if (isOwnMessage && showStatusIcon) {
-                            if (onStatusClick != null) {
-                                Box(modifier = Modifier.clickable { onStatusClick(message) }) {
-                                    MessageStatusIcon(message.status)
-                                }
-                            } else {
-                                MessageStatusIcon(message.status)
+                            // 1.176：未播语音红点（他人消息、未播放且未在播放中）
+                            if (!isOwnMessage && !isVoicePlayed && !isThisPlaying) {
+                                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(UnreadRed))
                             }
-                        }
-                    }
+                        },
+                        trailing = {
+                            Spacer(modifier = Modifier.weight(1f))
+                            VoiceSpeedControls(
+                                isOwnMessage = isOwnMessage,
+                                messageId = message.id,
+                                mediaContent = mediaContent,
+                                speedLabel = speedLabel,
+                                earpiece = earpiece,
+                                isThisActive = isThisActive,
+                                enabled = !needsDownload && transferState == null,
+                                context = context,
+                            )
+                        },
+                    )
                 }
                 if (transferState != null) {
                     AttachmentTransferOverlay(
@@ -398,14 +372,12 @@ internal fun VoiceBubble(
                             contentAlignment = Alignment.CenterStart
                         ) {
                             if (isTranscribing) {
-                                val pulseAlpha by rememberMotionPulse(
-                                    initialValue = 0.45f,
-                                    targetValue = 1f,
-                                    durationMillis = 800,
-                                    label = "voicePulse"
-                                )
+                                // 转写中的呼吸读列表级单一驱动（不再每行一条 infinite transition）。
+                                val bubbleMotion = LocalBubbleMotion.current
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator).graphicsLayer { alpha = pulseAlpha },
+                                    modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator).graphicsLayer {
+                                        alpha = 0.45f + 0.55f * (bubbleMotion?.sendingPulse?.value ?: 1f)
+                                    },
                                     strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                     color = if (isOwnMessage) LocalSentBubbleContent.current else Primary
                                 )
