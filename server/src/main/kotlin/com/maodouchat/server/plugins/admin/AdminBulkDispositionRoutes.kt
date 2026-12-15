@@ -7,9 +7,10 @@ import io.ktor.server.routing.Route
 internal fun Route.configureAdminBulkDispositionRoutes(
     authTokenRepo: AuthTokenRepository,
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
+    sessionService: com.maodouchat.server.service.SessionService,
 ) {
-    configureAdminBulkBanRoutes(authTokenRepo, userDispositionService)
-    configureAdminBulkSuspendRoutes(authTokenRepo, userDispositionService)
+    configureAdminBulkBanRoutes(authTokenRepo, userDispositionService, sessionService)
+    configureAdminBulkSuspendRoutes(authTokenRepo, userDispositionService, sessionService)
     configureAdminBulkMessageRestrictRoutes(userDispositionService)
     configureAdminBulkPostRestrictRoutes(userDispositionService)
     configureAdminBulkClearRestrictionsRoutes(userDispositionService)

@@ -28,6 +28,9 @@ fun UserRepository.applyBulkDisableTotp(actorId: String, ids: List<String>): Bul
             Users.update({ (Users.id eq id) and Users.deletedAt.isNull() }) {
                 it[Users.totpSecret] = null
                 it[Users.totpEnabled] = false
+                // P1-SRV-13：关闭 TOTP 必须同时清空备份恢复码，
+                // 否则用户仍可用旧恢复码绕过 TOTP 状态。
+                it[Users.totpBackupCodes] = null
             }
             updated += id
         }

@@ -15,7 +15,10 @@ internal fun Route.configureCallSignalingRoutes(
     pushService: FcmPushService,
     json: Json,
 ) {
-    configureCallSignalingIceRoutes(turnCredentialService)
+    configureCallSignalingIceRoutes(
+        userRepo = userRepository,
+        turnCredentialService = turnCredentialService,
+    )
     configureCallSignalingMessageRoutes(
         userRepository = userRepository,
         callSignalingService = callSignalingService,

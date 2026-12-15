@@ -15,7 +15,7 @@ suspend fun ReportWorkflow.updateReportStatus(reportId: String, reviewerId: Stri
     val normalizedStatus = status.trim().uppercase()
     if (normalizedId.isBlank()) return@serverTransaction UpdateResult.Failure("举报不存在")
     if (normalizedStatus !in ALLOWED_STATUSES) return@serverTransaction UpdateResult.Failure("举报状态无效")
-    val existing = Reports.selectAll().where { Reports.id eq normalizedId }.firstOrNull()
+    val existing = Reports.selectAll().where { Reports.id eq normalizedId }.forUpdate().firstOrNull()
         ?: return@serverTransaction UpdateResult.Failure("举报不存在")
     // 8.34 修复：已执行处置动作的举报状态不可变——此前 RESOLVED（已封禁/已删内容）
     // → REJECTED 翻转畅通无阻：处罚副作用仍在，举报状态却读作「未违规」，审核视图

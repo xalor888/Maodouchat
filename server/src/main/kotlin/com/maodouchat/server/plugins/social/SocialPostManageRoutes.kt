@@ -19,6 +19,7 @@ internal fun Route.configureSocialPostManageRoutes(
     postRepo: PostRepository,
     moderationRuleRepo: ModerationRuleRepository,
     aiGateway: AiGateway,
+    postRateLimiter: BoundedRateLimiter,
 ) {
     authenticate("auth-jwt") {
             delete("/api/posts/{id}") {
@@ -47,6 +48,13 @@ put("status", "ok")
             put("/api/posts/{id}") {
                 val userId = call.requireUserId()
                 val postId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@put
+                // P1-SRV-13：编辑动态同样受禁发动态门禁与频控约束，
+                // 被限制发动态的用户不得通过编辑旧动态绕过。
+                if (call.rejectIfPostRestricted(userRepo, userId)) return@put
+                if (!postRateLimiter.acquire(userId, maxPerMinute = 10)) {
+                    call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("动态操作过于频繁，请稍后再试"))
+                    return@put
+                }
                 if (!postRepo.exists(postId)) {
                     call.respond(HttpStatusCode.NotFound, ErrorResponse("动态不存在"))
                     return@put

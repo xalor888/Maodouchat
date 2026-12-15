@@ -8,6 +8,7 @@ internal fun Route.configureAdminUserSessionRoutes(
     userRepo: UserRepository,
     authTokenRepo: AuthTokenRepository,
     adminManagementRepo: com.maodouchat.server.repository.AdminManagementRepository,
+    sessionService: com.maodouchat.server.service.SessionService,
 ) {
     configureAdminUserSessionQueryRoutes(
         authTokenRepo = authTokenRepo,
@@ -18,6 +19,7 @@ internal fun Route.configureAdminUserSessionRoutes(
         userRepo = userRepo,
         authTokenRepo = authTokenRepo,
         adminManagementRepo = adminManagementRepo,
+        sessionService = sessionService,
     )
 
     configureAdminUserSessionTotpRoutes(

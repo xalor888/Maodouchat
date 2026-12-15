@@ -77,11 +77,17 @@ internal fun Application.configureAdminManagementRouting(
                 authTokenRepo = services.authTokenRepo,
                 userDispositionService = userDispositionService,
                 adminManagementRepo = services.adminManagementRepo,
+                sessionService = services.sessionService,
             )
             configureAdminBulkChatRoutes(
                 groupInvitationService = services.groupInvitationService,
             )
-            configureAdminUserSessionRoutes(userRepo, services.authTokenRepo, services.adminManagementRepo)
+            configureAdminUserSessionRoutes(
+                userRepo,
+                services.authTokenRepo,
+                services.adminManagementRepo,
+                services.sessionService,
+            )
             configureAdminOpsRoutes(userRepo, services.adminManagementRepo)
             }
         }

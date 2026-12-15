@@ -19,6 +19,7 @@ internal fun Route.configureAdminUserSessionRevokeRoutes(
     userRepo: UserRepository,
     authTokenRepo: AuthTokenRepository,
     adminManagementRepo: com.maodouchat.server.repository.AdminManagementRepository,
+    sessionService: com.maodouchat.server.service.SessionService,
 ) {
 
 post("/users/{id}/sessions/revoke") {
@@ -71,6 +72,7 @@ post("/users/{id}/sessions/revoke") {
     val (revoked, revokedSessionIds) = if (revokeAll) {
         val activeCount = authTokenRepo.countActiveRefreshSessions(id)
         authTokenRepo.rotateAccessTokenVersion(id)
+        sessionService.revokeAllUserSessions(id)
         activeCount to emptySet<String>()
     } else {
         val result = authTokenRepo.revokeByHashPrefixWithSessions(id, prefix)
@@ -108,6 +110,7 @@ post("/users/{id}/force-logout") {
                 if (authTokenRepo.rotateAccessTokenVersion(id) == 0L) {
                     return@post call.respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))
                 }
+                sessionService.revokeAllUserSessions(id)
                 bestEffortAdminDisconnect { disconnectUserSessions(id, "admin force logout", userRepo) }
                 adminManagementRepo.recordAudit(actorId, id, "ADMIN_FORCE_LOGOUT", "force logout")
                 call.respond(
