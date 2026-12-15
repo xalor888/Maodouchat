@@ -482,7 +482,8 @@ class ClientArchitectureTest {
         // 2026-10-18：GroupDetailScreen 拆小（499 → 367）后 DeveloperBotsScreen（495）挤进前 20——按实测值纳入监管（先纳管，后续再拆；新条目无历史基线，G165 自动跳过）。
         // 2026-12-14（P1-SEC-03）：敏感 token 复制改走 SensitiveClipboard，顺带删 LocalClipboardManager/AnnotatedString import（494 → 492）。
         "com/maodouchat/ui/screen/settings/DeveloperBotsScreen.kt" to 492,
-        "com/maodouchat/ui/screen/chatdetail/GroupDetailScreen.kt" to 366,
+        // 2026-12-15：群管理改为分段表面后删掉 3 条 HorizontalDivider（366 → 362），上限同步收紧。
+        "com/maodouchat/ui/screen/chatdetail/GroupDetailScreen.kt" to 362,
         // 通话 VM 瘦身第一批：WebRtcNativeLoadException/CallUiState/NetworkQuality/
         // GroupCallParticipantUi 纯搬移到同包 CallUiModels.kt（1536 → 1500），两处同步收紧。
         // 通话 VM 瘦身第二批：出站信令发送簇（sendSdp/sendIceCandidate/sendSignalWithFallback）
@@ -821,7 +822,7 @@ class ClientArchitectureTest {
             // 2026-10-18：GroupDetailScreen 拆小（499 → 367）后 DeveloperBotsScreen（495）挤进前 20——按实测值纳入监管（先纳管，后续再拆；新条目无历史基线，G165 自动跳过）。
             // 2026-12-14（P1-SEC-03）：敏感 token 复制改走 SensitiveClipboard，顺带删 LocalClipboardManager/AnnotatedString import（494 → 492）。
             "com/maodouchat/ui/screen/settings/DeveloperBotsScreen.kt" to 492,
-            "com/maodouchat/ui/screen/chatdetail/GroupDetailScreen.kt" to 366,
+            "com/maodouchat/ui/screen/chatdetail/GroupDetailScreen.kt" to 362,
             // 通话 VM 瘦身第二批：出站信令发送簇纯搬移到同包 CallSignalingSender（1500 → 1449）。
             // 通话 VM 瘦身第三批：群组通话网格状态簇（成员连接状态/超时重连/确定性 mesh 建边）纯搬移到
             // 同包 CallGroupMesh（1449 → 1346，调用点改走 groupMesh）。

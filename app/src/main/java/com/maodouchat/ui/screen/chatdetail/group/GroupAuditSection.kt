@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail.group
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +22,6 @@ import com.maodouchat.core.model.GroupAuditLogDto
 import com.maodouchat.domain.groups.GroupAuditActionLabelKind
 import com.maodouchat.domain.groups.groupAuditActionLabelKind
 import com.maodouchat.domain.messaging.ChatDateDisplay
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
@@ -31,35 +29,34 @@ fun GroupAuditRow(audit: GroupAuditLogDto) {
     val locale = LocalConfiguration.current.locales[0]
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
+            .groupSettingsSurface(isTop = true, isBottom = true)
+                .padding(horizontal = MaodouDesign.Group.itemHorizontal, vertical = MaodouDesign.Group.itemVertical),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            Icons.Outlined.History,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(MaodouDesign.Size.iconMedium)
-        )
-        Spacer(Modifier.width(MaodouDesign.Spacing.md))
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(
-                    R.string.group_detail_audit_event,
-                    audit.actorName.ifBlank { audit.actorId },
-                    groupAuditActionLabel(audit.action),
-                    audit.targetUserName?.takeIf(String::isNotBlank) ?: audit.targetUserId.orEmpty()
-                ),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium
+            Icon(
+                Icons.Outlined.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(MaodouDesign.Group.itemIcon)
             )
-            Text(
-                ChatDateDisplay.formatMonthDayTime(audit.createdAt, locale),
-                color = LocalChatPalette.current.textHint,
-                style = MaterialTheme.typography.labelSmall
-            )
-        }
+            Spacer(Modifier.width(MaodouDesign.Group.itemSubtitleGap))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(
+                        R.string.group_detail_audit_event,
+                        audit.actorName.ifBlank { audit.actorId },
+                        groupAuditActionLabel(audit.action),
+                        audit.targetUserName?.takeIf(String::isNotBlank) ?: audit.targetUserId.orEmpty()
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    ChatDateDisplay.formatMonthDayTime(audit.createdAt, locale),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
     }
 }
 

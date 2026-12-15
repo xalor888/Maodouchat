@@ -42,7 +42,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
@@ -268,7 +267,7 @@ fun GroupEditAvatar(
     ) {
         Box(
             modifier = Modifier
-                .size(88.dp)
+                .size(MaodouDesign.Group.avatar)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape)
                 .clickable(
                     enabled = (canChangeAvatar && !isUploadingAvatar) || (!canChangeAvatar && !groupAvatar.isNullOrBlank())

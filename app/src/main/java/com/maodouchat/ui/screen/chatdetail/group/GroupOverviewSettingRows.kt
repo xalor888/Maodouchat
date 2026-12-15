@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail.group
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +20,13 @@ import com.maodouchat.ui.theme.MaodouDesign
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.secondary,
-        modifier = modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md)
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.fillMaxWidth().padding(
+            start = MaodouDesign.Group.headerStart,
+            top = MaodouDesign.Group.headerTop,
+            bottom = MaodouDesign.Group.headerBottom,
+        )
     )
 }
 
@@ -38,19 +41,24 @@ fun SettingTextFieldRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(MaodouDesign.Spacing.lg, MaodouDesign.Spacing.compact),
+        modifier = modifier
+            .groupSettingsSurface(isTop = true, isBottom = true)
+            .padding(
+                horizontal = MaodouDesign.Group.itemHorizontal,
+                vertical = MaodouDesign.Group.itemVertical,
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            singleLine = true,
-            label = { Text(label) },
-            modifier = Modifier.weight(1f),
-            colors = groupTextFieldColors(),
-            shape = MaodouDesign.DesignShapes.chip
-        )
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
+                enabled = enabled,
+                singleLine = true,
+                label = { Text(label) },
+                modifier = Modifier.weight(1f),
+                colors = groupTextFieldColors(),
+                shape = MaodouDesign.DesignShapes.chip
+            )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Button(onClick = onSave, enabled = saveEnabled) { Text(stringResource(R.string.common_save)) }
     }

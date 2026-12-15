@@ -53,10 +53,9 @@ fun GroupSenderKeyStatusSection(
     SectionTitle(stringResource(R.string.group_detail_sender_key))
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm)
+            .groupSettingsSurface(isTop = true, isBottom = true)
+                .padding(horizontal = MaodouDesign.Group.itemHorizontal, vertical = MaodouDesign.Group.itemVertical),
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Group.itemSubtitleGap)
     ) {
         val targetStatuses = status?.targets?.map { it.status }.orEmpty()
         val assessment = remember(status, memberRevision, targetStatuses) {

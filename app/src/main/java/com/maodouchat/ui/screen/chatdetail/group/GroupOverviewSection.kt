@@ -28,7 +28,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
@@ -54,7 +53,7 @@ fun GroupHeader(
     ) {
         Box(
             modifier = Modifier
-                .size(MaodouDesign.Size.taskIcon)
+                .size(MaodouDesign.Group.avatar)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
@@ -128,7 +127,7 @@ fun GroupFeaturesCard(
 fun GroupFeatureButton(action: GroupFeatureAction, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .height(104.dp)
+            .height(MaodouDesign.Group.featureHeight)
             .clickable(onClick = action.onClick)
             .padding(horizontal = MaodouDesign.Spacing.sm, vertical = MaodouDesign.Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,

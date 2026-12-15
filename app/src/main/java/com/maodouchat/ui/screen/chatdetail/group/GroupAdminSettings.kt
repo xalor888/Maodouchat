@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail.group
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,37 +48,39 @@ fun GroupMemberLimitRow(
     }
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable(enabled = canManage && enabled, onClick = onClick)
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact),
+            .groupSettingsSurface(isTop = true, isBottom = true)
+                .clickable(enabled = canManage && enabled, onClick = onClick)
+                .padding(
+                    horizontal = MaodouDesign.Group.itemHorizontal,
+                    vertical = MaodouDesign.Group.itemVertical,
+                ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.hairline)) {
-            Text(
-                stringResource(R.string.group_member_limit),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-            Text(
-                stringResource(
-                    R.string.group_member_limit_hint,
-                    GroupMemberLimitPolicy.MIN,
-                    GroupMemberLimitPolicy.upperBound(defaultLimit),
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = LocalChatPalette.current.textHint,
-            )
-        }
-        if (canManage) {
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = LocalChatPalette.current.textHint,
-                modifier = Modifier.size(MaodouDesign.Size.iconDense),
-            )
-        }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MaodouDesign.Group.itemSubtitleGap)) {
+                Text(
+                    stringResource(R.string.group_member_limit),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(
+                        R.string.group_member_limit_hint,
+                        GroupMemberLimitPolicy.MIN,
+                        GroupMemberLimitPolicy.upperBound(defaultLimit),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (canManage) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(MaodouDesign.Group.itemEndIcon),
+                )
+            }
     }
 }
 
@@ -88,13 +89,15 @@ fun GroupMemberLimitRow(
 fun GroupDissolveRow(enabled: Boolean, onClick: () -> Unit) {
     Text(
         text = stringResource(R.string.group_dissolve),
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.titleMedium,
         color = LocalChatPalette.current.unreadRed,
         modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .groupSettingsSurface(isTop = true, isBottom = true)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.lg),
+            .padding(
+                horizontal = MaodouDesign.Group.itemHorizontal,
+                vertical = MaodouDesign.Group.itemVertical,
+            ),
     )
 }
 

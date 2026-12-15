@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -217,7 +216,6 @@ fun GroupDetailScreen(
                                         onOpenProfile = { onOpenProfile(member.userId) },
                                         highlightQuery = memberSearch
                                     )
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndent))
                                 }
                             }
                             if (!membersExpanded && searchDerived.filteredMembers.size > GroupDetailSearch.MEMBER_PAGE_SIZE) {
@@ -260,7 +258,6 @@ fun GroupDetailScreen(
                                 } else {
                                     items(searchDerived.visibleCandidates, key = { it.id }, contentType = { "group_candidate" }) { user ->
                                         CandidateRow(user = user, enabled = !state.isUpdating, onAdd = { viewModel.addMember(user.id) })
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), modifier = Modifier.padding(start = MaodouDesign.Size.listIndent))
                                     }
                                     if (searchDerived.filteredCandidates.size > GroupDetailSearch.CANDIDATE_PAGE_SIZE) {
                                         item(key = "candidates_toggle", contentType = "toggle") {
@@ -314,7 +311,6 @@ fun GroupDetailScreen(
                             } else {
                                 items(searchDerived.visibleAuditLogs, key = { it.id }, contentType = { "audit_log" }) { audit ->
                                     GroupAuditRow(audit)
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), modifier = Modifier.padding(start = 52.dp))
                                 }
                                 if (searchDerived.filteredAuditLogs.size > GroupDetailSearch.AUDIT_PAGE_SIZE || state.hasMoreAudit) {
                                     item(key = "audit_toggle", contentType = "toggle") {
@@ -354,7 +350,7 @@ fun GroupDetailScreen(
                                     onOpenMessage = onOpenMessage,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = MaodouDesign.Size.themeBubbleMaxWidth, max = 560.dp),
+                                        .heightIn(min = MaodouDesign.Size.themeBubbleMaxWidth, max = MaodouDesign.Group.mediaMaxHeight),
                                 )
                             }
                         }
