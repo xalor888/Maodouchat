@@ -12,6 +12,8 @@ import com.maodouchat.core.model.AppLinkRouter
 import com.maodouchat.domain.calls.PendingIncomingCall
 import com.maodouchat.core.model.CallType
 import com.maodouchat.domain.conversation.NotificationTarget
+import com.maodouchat.domain.conversation.NotificationTargetReplayDecision
+import com.maodouchat.domain.conversation.NotificationTargetReplayPolicy
 import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
 import com.maodouchat.telecom.TelecomHelper
@@ -368,6 +370,33 @@ class NotificationIntentConsumerInstrumentedTest {
         assertNotNull("生产邀请协议必须导航到群邀请目标", target)
         assertEquals(token, target!!.code)
         assertNull("消费后不得残留 data", intent.data)
+    }
+
+    // ---- 8. 未登录深链：入队 pending，登录后回放 --------------------------------
+
+    @Test
+    fun loggedOutChatDeepLinkEnqueuesPendingTargetThatReplaysAfterLogin() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("maodouchat://chat/c1"))
+
+        consumer.consume(intent, callingPackage = selfPackage, callingActivityPackage = null)
+
+        val pending = targets.singleOrNull() as? NotificationTarget.Chat
+        assertNotNull("未登录深链必须入队 pending 目标", pending)
+        assertEquals("c1", pending!!.id)
+        assertEquals("", pending.ownerUserId)
+        assertNull("消费后不得残留 data", intent.data)
+        assertEquals(
+            "未登录深链 pending 登录后必须回放",
+            NotificationTargetReplayDecision.Navigate,
+            NotificationTargetReplayPolicy.evaluate(
+                target = pending,
+                isLoggedIn = true,
+                currentRoute = "main",
+                loginRoute = "login",
+                liveSessionGeneration = pending.sessionGeneration,
+                liveUserId = "u1",
+            ),
+        )
     }
 
     // ---- helpers ----------------------------------------------------------------
