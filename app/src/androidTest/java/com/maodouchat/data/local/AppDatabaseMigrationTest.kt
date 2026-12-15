@@ -1038,6 +1038,83 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
+    fun migrate49To50AddsReplyToIdColumnAndBackfillsFromMetaJson() {
+        helper.createDatabase(REPLY_THREAD_TEST_DB, 49).apply {
+            execSQL(
+                """
+                INSERT INTO chats (
+                    id, lastMessage, lastMessageType, lastMessageTime, unreadCount, isGroup,
+                    chatType, memberRevision, pinnedAt, notificationsMuted, archived,
+                    markedUnread, settingsUpdatedAt, disappearingMessageSeconds, participantIds
+                ) VALUES ('c1', '', 'TEXT', 0, 0, 0, 'DIRECT', 0, 0, 0, 0, 0, 0, 0, 'u1,u2')
+                """.trimIndent(),
+            )
+            execSQL(
+                """
+                INSERT INTO messages (
+                    id, chatId, senderId, content, type, timestamp, status,
+                    starred, reactionsJson, sealedSender, metaJson
+                )
+                VALUES
+                    ('m_root', 'c1', 'u1', 'root', 'TEXT', 100, 'SENT', 0, '[]', 0, ''),
+                    ('m_r1', 'c1', 'u2', 'reply1', 'TEXT', 200, 'SENT', 0, '[]', 0,
+                     '{"replyToId":"m_root"}'),
+                    ('m_r2', 'c1', 'u2', 'reply2', 'TEXT', 300, 'SENT', 0, '[]', 0, '')
+                """.trimIndent(),
+            )
+            close()
+        }
+
+        val database = helper.runMigrationsAndValidate(
+            REPLY_THREAD_TEST_DB,
+            50,
+            true,
+            DatabaseMigrationsV49.MIGRATION_49_50,
+        )
+        try {
+            assertTableColumns(
+                database,
+                "messages",
+                listOf(
+                    Triple("id", "TEXT", true),
+                    Triple("chatId", "TEXT", true),
+                    Triple("senderId", "TEXT", true),
+                    Triple("content", "TEXT", true),
+                    Triple("type", "TEXT", true),
+                    Triple("timestamp", "INTEGER", true),
+                    Triple("status", "TEXT", true),
+                    Triple("editedAt", "INTEGER", false),
+                    Triple("starred", "INTEGER", true),
+                    Triple("reactionsJson", "TEXT", true),
+                    Triple("expiresAt", "INTEGER", false),
+                    Triple("sealedSender", "INTEGER", true),
+                    Triple("metaJson", "TEXT", true),
+                    Triple("replyToId", "TEXT", false),
+                ),
+                primaryKey = listOf("id"),
+            )
+            assertTableIndex(
+                database,
+                "index_messages_chatId_replyToId",
+                "messages",
+                listOf("chatId", "replyToId"),
+            )
+            // metaJson 里的 replyToId 回填到列
+            database.query("SELECT replyToId FROM messages WHERE id = 'm_r1'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("m_root", cursor.getString(0))
+            }
+            // 无 metaJson 的行留 NULL
+            database.query("SELECT replyToId FROM messages WHERE id = 'm_root'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(null, cursor.getString(0))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun migrate42To46FullChainKeepsAllAiTables() {
         helper.createDatabase(FULL_AI_CHAIN_TEST_DB, 42).apply {
             execSQL(
@@ -1150,6 +1227,7 @@ class AppDatabaseMigrationTest {
         const val PENDING_APPROVAL_TEST_DB = "migration-45-46-pending-approval"
         const val PENDING_READ_RECEIPT_TEST_DB = "migration-47-48-pending-read-receipt"
         const val SEND_IDEMPOTENCY_TEST_DB = "migration-48-49-send-idempotency"
+        const val REPLY_THREAD_TEST_DB = "migration-49-50-reply-thread"
         const val FULL_AI_CHAIN_TEST_DB = "migration-42-46-full-ai-chain"
     }
 }

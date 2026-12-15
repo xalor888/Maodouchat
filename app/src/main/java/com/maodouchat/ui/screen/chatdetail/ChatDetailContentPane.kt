@@ -265,6 +265,20 @@ internal fun ChatDetailContentPane(
     }
     }
 
+    // 回复话题串：全屏覆盖层（根 + 后代回复；发送自动 replyTo 根；点回复回主列表定位）。
+    if (state.threadRootMessageId != null) {
+        ChatDetailThreadView(
+            state = state,
+            resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel, msg.senderId == state.currentUserId) },
+            onClose = { viewModel.closeThread() },
+            onSend = { target, body -> viewModel.sendMessage(replyTarget = target, forceText = body) },
+            onJumpToMessage = { messageId ->
+                viewModel.closeThread()
+                viewModel.jumpToMessage(messageId)
+            },
+        )
+    }
+
     // G352：下半区弹窗簇（公告/消息操作/AI/预览/确认/粒子等）抽到 ChatDetailDialogHosts.kt，
     // 纯搬移不改判断。
     ChatDetailLowerDialogHost(

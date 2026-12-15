@@ -212,7 +212,7 @@
 | 聊天列表三行模式 | 可切到三行布局（行高 76dp，全局设置） | TG:`ui/Cells/DialogCell.java:1058`、TG:`ui/ThemeActivity.java:2388` | 不适用（第 15 轮，见 15.2）：MD 副标题本就最多 2 行、行高自然 74dp，已是三行密度 |
 | 长按会话的「文件夹」动作 | 长按菜单第一项是「加入文件夹」（`FilterAddTo`） | TG:`ui/DialogsActivity.java:8652`–TG:`ui/DialogsActivity.java:8660` | 位次已对齐（第 16 轮：文件夹排第一项）；仍是 MD 的「移动到文件夹」对话框，TG 的多文件夹体系未建 |
 | 消息「在主题中查看」 | 长按消息可跳到该消息所属话题 | TG:`ui/ChatActivity.java:46015`（同分支 `ViewInTopic`） | 无 |
-| 消息「查看回复 / 查看讨论串」 | 群聊内可进入话题串 | TG:`ui/ChatActivity.java:46005` | 无 |
+| 消息「查看回复 / 查看讨论串」 | 群聊内可进入话题串 | TG:`ui/ChatActivity.java:46005` | 有（客户端本地话题串第一期）：长按菜单「查看回复」（回复/复制之后、转发之前，仅该消息有回复时出现）打开全屏串视图：根 + 全部后代回复（含嵌套，时间升序、按层级缩进），底部输入自动 replyTo 根消息，点回复关闭串并回主列表定位高亮。MD:`ui/screen/chatdetail/ChatDetailMessageActionsReplies.kt`、`ChatDetailThreadView.kt` |
 | 消息「翻译」内置 | 长按消息可翻译 | TG:`ui/ChatActivity.java:46024` | 有 AI 翻译入口，但不在长按菜单的固定位次上（MD:`ui/screen/chatdetail/ChatDetailMessageAiActions.kt:64`） |
 | 消息「举报」 | 长按消息可举报（删除前一项） | TG:`ui/ChatActivity.java:46044` | 有且位次一致（MD:`ui/screen/chatdetail/ChatDetailMessageManageActions.kt:150`，紧接「删除」`MD:...:157`）；TG 的引用行号已漂移，见第 16 轮说明 |
 | 面板项副标题 | 操作项支持 13sp 副标题 | TG:`ui/ActionBar/ActionBarMenuSubItem.java:365` | 无 |
@@ -225,7 +225,7 @@
 | Telegram Passport | KYC 身份认证 | — （Passport 为独立 WebApp 模块） | 无 |
 | 故事（Stories） | 会话列表顶部故事条、故事录制 | TG:`ui/DialogsActivity.java:5166`、TG:`ui/DialogsActivity.java:5189` | 无 |
 | 消息搜索面板 | 聊天内搜索面板 + 过滤标签 | TG:`ui/DialogsActivity.java:8294` | 有独立搜索页，非面板 |
-| 消息线程回复计数徽章 | 消息旁显示回复数 | TG:`ui/ChatActivity.java:46005` | 无 |
+| 消息线程回复计数徽章 | 消息旁显示回复数 | TG:`ui/ChatActivity.java:46005` | 有：气泡时间戳行显示直接回复数（0 条不显示），数据来自本地 Room 一次 GROUP BY 批量查询（`messages.replyToId` 列 + `(chatId, replyToId)` 索引，Room 49→50）。MD:`ui/component/ReplyCountBadge.kt`、`TextMessageBubble.kt`、`data/local/dao/MessageTimelineDao.kt` |
 | 通话结束评分 | 结束态弹 1–5 星评分（`RateCallLayout`） | TG:`ui/VoIPFragment.java:1049`、TG:`ui/Components/voip/RateCallLayout.java:32` | 无（需要服务端评分接口） |
 | 通话页表情 / 贴纸动画 | 通话中可发动画表情（`EmojiRationalLayout`，304dp 宽） | TG:`ui/VoIPFragment.java:1056` | 无（需要表情资源与发送通道） |
 

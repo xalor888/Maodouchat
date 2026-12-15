@@ -4,6 +4,9 @@ import androidx.room.Query
 import com.maodouchat.data.local.entity.MessageEntity
 import kotlinx.coroutines.flow.Flow
 
+/** 回复话题串统计行：replyToId → 直接回复条数。 */
+data class ReplyCountRow(val replyToId: String, val replyCount: Int)
+
 interface MessageTimelineDao {
     @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY timestamp ASC")
     fun getMessagesByChatId(chatId: String): Flow<List<MessageEntity>>
@@ -137,4 +140,52 @@ interface MessageTimelineDao {
         """
     )
     suspend fun getStarredMessagesForChat(chatId: String, limit: Int): List<MessageEntity>
+
+    /**
+     * 回复话题串·回复数徽章：一次 GROUP BY 批量取当前页消息的回复条数，消除 N+1。
+     * 只统计直接回复（replyToId == 根 id），收到/发出都算。
+     */
+    @Query(
+        """
+        SELECT replyToId, COUNT(*) as replyCount
+        FROM messages
+        WHERE chatId = :chatId
+          AND replyToId IN (:rootIds)
+          AND replyToId IS NOT NULL
+        GROUP BY replyToId
+        """
+    )
+    suspend fun getReplyCounts(chatId: String, rootIds: List<String>): List<ReplyCountRow>
+
+    /** 回复话题串·回复数徽章（响应式）：整会话一次 GROUP BY，随消息表变化自动重算。 */
+    @Query(
+        """
+        SELECT replyToId, COUNT(*) as replyCount
+        FROM messages
+        WHERE chatId = :chatId
+          AND replyToId IS NOT NULL
+        GROUP BY replyToId
+        """
+    )
+    fun observeReplyCounts(chatId: String): Flow<List<ReplyCountRow>>
+
+    /**
+     * 回复话题串·整串拉取：根消息 + 全部后代回复（含嵌套回复的回复），按时间升序。
+     * 递归 CTE 沿 replyToId 链展开；根被删除后（replyToId 指向已删根）后代仍能收齐。
+     */
+    @Query(
+        """
+        WITH RECURSIVE thread(id) AS (
+            SELECT :rootId
+            UNION
+            SELECT m.id FROM messages m, thread t
+            WHERE m.chatId = :chatId
+              AND m.replyToId = t.id
+        )
+        SELECT * FROM messages
+        WHERE id IN (SELECT id FROM thread)
+        ORDER BY timestamp ASC, id ASC
+        """
+    )
+    suspend fun getThreadMessages(chatId: String, rootId: String): List<MessageEntity>
 }

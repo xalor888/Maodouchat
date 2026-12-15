@@ -163,5 +163,14 @@ data class ChatDetailUiState(
     val sealedSenderReady: Boolean = false,
     val sealedSenderExpiresInSec: Long = 0L,
     /** 本会话已入群/私聊的 bot 斜杠命令（明文 inbox，不碰成员密文）。 */
-    val botCommands: List<BotCommandItem> = emptyList()
+    val botCommands: List<BotCommandItem> = emptyList(),
+    /**
+     * 回复话题串·回复数徽章：messageId → 直接回复条数。来自本地 Room 一次 GROUP BY
+     * 批量查询，0 条不出现在结果里（不显示徽章）。收到/发出都算。
+     */
+    val replyCounts: Map<String, Int> = emptyMap(),
+    /** 当前打开的话题串根消息 id；null = 未打开串。 */
+    val threadRootMessageId: String? = null,
+    /** 话题串整串消息（根 + 后代，时间升序）；打开串时填充。 */
+    val threadMessages: List<Message> = emptyList()
 )

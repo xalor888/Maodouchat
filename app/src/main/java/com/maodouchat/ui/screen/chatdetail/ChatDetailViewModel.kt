@@ -239,6 +239,7 @@ class ChatDetailViewModel(
             refreshSecretChatState()
             loadChat()
             observeLocalMessages()
+            observeReplyCounts()
             observeAuthoritativeMessageMutations()
             realtimeController.start()
             observeMessageStatus()
@@ -615,24 +616,8 @@ class ChatDetailViewModel(
 
     internal fun String.isSenderKeyMessage(): Boolean = signalProtocol.isSenderKeyEnvelope(this)
 
-    /**
-     * G328c：解密状态判定（失败文案 / 占位符识别 / 能否跳过）已抽到
-     * [ChatDetailDecryptStatus]——那里的依赖是显式注入的，因此能在纯 JVM 单测里覆盖；
-     * 留在 ViewModel 里时它们要走 `getApplication()` 取文案，本机（无 Robolectric）测不了。
-     * 这里只保留同名转发，调用点不变。
-     */
-    private val decryptStatus get() = deps.decryptStatus
-
-    internal fun Message.mediaDecryptFailedText(): String = mediaDecryptFailedTextForType(type)
-
-    internal fun isSyncDecryptFailurePlaceholder(message: Message): Boolean =
-        decryptStatus.isSyncFailurePlaceholder(message)
-
-    internal fun canAdvancePastSyncDecryptFailure(message: Message): Boolean =
-        decryptStatus.canAdvancePastSyncFailure(message)
-
-    internal fun mediaDecryptFailedTextForType(type: MessageType): String =
-        decryptStatus.failedTextFor(type)
+    /** G328c：解密状态判定本体在 [ChatDetailDecryptStatus]；转发与回复串扩展见同包独立文件。 */
+    internal val decryptStatus get() = deps.decryptStatus
 
     /** 合并本地备注名（服务端 UserDto 不含 nickname） */
     internal suspend fun withLocalNickname(user: User): User =

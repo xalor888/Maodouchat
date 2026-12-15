@@ -262,4 +262,26 @@ class LocalMessageStore(
     /** 删除指定聊天的所有消息 */
     suspend fun deleteMessagesByChatId(chatId: String) =
         messageDao.deleteMessagesByChatId(chatId)
+
+    /**
+     * 回复话题串·回复数徽章：一次 GROUP BY 批量取当前页消息的回复条数，消除 N+1。
+     * 返回 replyToId → 直接回复条数（收到/发出都算，0 条不出现在结果里）。
+     */
+    suspend fun getReplyCounts(chatId: String, rootIds: List<String>): Map<String, Int> {
+        if (rootIds.isEmpty()) return emptyMap()
+        return messageDao.getReplyCounts(chatId, rootIds).associate { it.replyToId to it.replyCount }
+    }
+
+    /**
+     * 回复话题串·整串拉取：根消息 + 全部后代回复（含嵌套），按时间升序。
+     * 根被删除后后代仍能收齐（根行本身不在结果里，由调用方补占位）。
+     */
+    suspend fun getThreadMessages(chatId: String, rootId: String): List<Message> =
+        messageDao.getThreadMessages(chatId, rootId).map { it.toDomain() }
+
+    /** 回复话题串·回复数徽章（响应式）：整会话一次 GROUP BY，随消息表变化自动重算。 */
+    fun observeReplyCounts(chatId: String): Flow<Map<String, Int>> =
+        messageDao.observeReplyCounts(chatId).map { rows ->
+            rows.associate { it.replyToId to it.replyCount }
+        }
 }

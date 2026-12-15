@@ -237,6 +237,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 memberRole = if (row.isGroupChat) row.memberRoleByUser[message.senderId] else null,
                 secretChatId = if (row.isSecretChat) row.chatId else null,
                 waitingForDevice = message.id in row.waitingDeviceMessageIds,
+                replyCount = row.replyCounts[message.id] ?: 0,
             ),
             groupPosition = groupPosition,
             onImageClick = { callbacks.onShowFullscreenImage(it) },

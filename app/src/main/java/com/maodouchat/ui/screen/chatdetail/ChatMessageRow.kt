@@ -4,22 +4,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -376,37 +367,13 @@ internal fun ChatMessageRow(
                     onStatusClick = { msg ->
                         if (msg.status == MessageStatus.FAILED) onLongPress(msg) else onStatusClick?.invoke(msg)
                     },
+                    replyCount = state.replyCount,
                     secretChatId = secretChatId,
                     modifier = bubbleModifier
                 )
                 }
                     if (waitingForDevice && isOwn) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
-                            modifier = Modifier.padding(
-                                top = MaodouDesign.Spacing.xxs,
-                                end = MaodouDesign.Spacing.rowGutter,
-                            ).then(
-                                if (onWaitingDeviceClick != null) {
-                                    Modifier.clickable { onWaitingDeviceClick(message) }
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
-                            )
-                            Text(
-                                text = stringResource(R.string.chat_send_waiting_device),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        ChatMessageRowWaitingDevice(message, onWaitingDeviceClick)
                     }
                     // 条件调用：rows that never render the footnote shouldn't pay its cold
                     // composition scope (第 10 轮 §12)。
