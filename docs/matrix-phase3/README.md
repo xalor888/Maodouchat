@@ -12,11 +12,16 @@
   alternative aliases 和房间 topic，大小写不敏感。SDK 房间映射读取
   `RoomInfo.canonicalAlias` / `alternativeAliases`；HTTP 降级路径解析
   `m.room.canonical_alias`。
-- 消息搜索（跨历史）：先搜已加载窗口，再通过 SDK 的
-  `Timeline.paginateBackwards` 按页回溯房间历史（每页 50 条，最多 30 页 ≈ 1500 条；
-  命中满 200 条即提前停止），因此能搜到从未加载进内存的历史消息。
+- 消息搜索（跨历史）：先搜已加载窗口，再按页回溯房间历史（每页 50 条，最多 30 页
+  ≈ 1500 条；命中满 200 条即提前停止），因此能搜到从未加载进内存的历史消息。
+  SDK 路径用 `Timeline.paginateBackwards`；HTTP 降级路径用
+  `HttpMatrixApi.fetchMessagesPage(session, roomId, from, limit)` 解析
+  `/messages?dir=b` 响应里的 `end` 分页 token（缺失/为空即到尽头），
+  两条路径共用 `MatrixHttpHistoryPager` 的合并规则（event id 去重 + 时间排序）
+  与 `MatrixHistorySearchPolicy` 的分页上限/提前停止。
   Matrix 切片没有自己的消息表：SDK 的加密 SQLite store 就是持久层，翻页是唯一的
-  历史读取方式，所以没有 Room schema 变更、也不需要迁移。
+  历史读取方式，所以没有 Room schema 变更、也不需要迁移；HTTP 降级是明文 JSON，
+  不落盘。
   `hasSearchableText` 会跳过未解密成功的加密占位消息（正文是本地占位文案，
   不是对话内容），同一 event id 只产出一条结果；匹配对双方做 NFKC + 小写归一
   （全角拉丁 `ＷＯＲＬＤ`、组合重音 `CAFÉ` 都能命中），结果按时间倒序。
@@ -25,7 +30,7 @@
 - 跳转：点击结果关闭搜索、滚到对应消息并高亮 2.5 秒。
 - 状态：`Idle / Searching / Results / Empty / Failed` 五态；失败显示错误和
   重试（按页回溯期间 `Searching` 会带上已加载页数），`CancellationException`
-  原样重抛，不吞取消。HTTP 降级路径（无 SDK timeline）只能搜已加载窗口。
+  原样重抛，不吞取消。HTTP 降级路径的畸形响应按「空页 + 到尽头」处理，不崩进程。
 - 证据：`screenshots/01-room-alias-search.png`、`02-message-search.png`、
   `03-message-jump-highlight.png`、`04-message-search-empty-zh.png`。
 
@@ -86,7 +91,7 @@ JVM：
 ./gradlew :feature:matrix:testDebugUnitTest --max-workers=2 --offline
 ```
 
-结果：69 个测试，68 通过，1 跳过（`MatrixLiveHomeserverTest` 需要显式环境变量），
+结果：81 个测试，80 通过，1 跳过（`MatrixLiveHomeserverTest` 需要显式环境变量），
 0 失败。
 
 App 宿主测试（Matrix 适配层 + 设置 + 通知）：

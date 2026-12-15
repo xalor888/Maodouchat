@@ -25,9 +25,10 @@
     "placeholderExcluded": "undecryptable encrypted messages are not search hits",
     "duplicateEventDeduped": "one hit per event id",
     "history": "pages Timeline.paginateBackwards, 50 per page, max 30 pages, stops at 200 hits; newest first",
+    "historyHttpFallback": "HttpMatrixApi.fetchMessagesPage parses the /messages end token; MatrixHttpHistoryPager merges pages by event id and timestamp; malformed body is an empty last page",
     "unicode": "NFKC + lowercase (full width latin, composed accents)",
     "persistence": "no app message table; the SDK encrypted SQLite store is the history source, no Room migration",
-    "verifiedBy": "MatrixSearchPolicyTest + MatrixHistorySearchTest (JVM)"
+    "verifiedBy": "MatrixSearchPolicyTest + MatrixHistorySearchTest + MatrixHttpHistoryPagerTest + HttpMatrixApiTest (JVM)"
   },
   "notification": {
     "channel": "messages_v4",
@@ -53,7 +54,7 @@
     "notVerifiedKind": "环境阻塞"
   },
   "tests": {
-    "featureMatrix": "69 total, 68 passed, 1 skipped (opt-in live homeserver), 0 failed",
+    "featureMatrix": "81 total, 80 passed, 1 skipped (opt-in live homeserver), 0 failed",
     "appMatrix": "11 passed (AppMatrixAiServiceTest 5, MatrixNotificationCenterTest 4, MatrixHostSettingsTest 2)",
     "appGates": "ClientArchitectureTest 27 + LintBaselineRatchetTest 2 passed",
     "command": "JAVA_HOME=<JBR-21> ./gradlew :feature:matrix:testDebugUnitTest :app:testDebugUnitTest --max-workers=2 --offline",
