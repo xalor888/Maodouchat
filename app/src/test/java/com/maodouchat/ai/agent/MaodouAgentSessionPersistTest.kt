@@ -29,6 +29,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -51,7 +52,8 @@ class MaodouAgentSessionPersistTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val owner = "u-persist"
-    private val mainDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val mainExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val mainDispatcher = mainExecutor.asCoroutineDispatcher()
 
     private lateinit var database: AppDatabase
     private lateinit var persistScope: CoroutineScope
@@ -124,6 +126,8 @@ class MaodouAgentSessionPersistTest {
         MaodouAgentService.ballState.value = BallState.IDLE
         MaodouAgentService.errorMessage.value = null
         persistScope.cancel()
+        mainDispatcher.close()
+        mainExecutor.shutdownNow()
         database.close()
         StatementRecorder.reset()
     }
@@ -193,30 +197,32 @@ class MaodouAgentSessionPersistTest {
         seedFullStore()
         installCurrentSession()
         repeat(200) { MaodouAgentService.messages.add(AgentChatMessage(role = "user", content = "新增消息 $it")) }
-        LocalAiSessionStorage.writeHook = { Thread.sleep(200) }
-
-        val mainScope = CoroutineScope(SupervisorJob() + mainDispatcher)
-        val ticks = TickProbe(mainScope)
-        val before = ticks.count()
-
-        // 事件收集处本来就在 Main 上：这里同样在主调度器线程里调用。
-        val writeStartedAt = System.nanoTime()
-        val tickBeforeCounter = ticks.count()
-        withContext(mainDispatcher) {
-            MaodouAgentService.persistSuspend(context)
-            markTickDuring = ticks.count() - tickBeforeCounter
+        val writeStarted = java.util.concurrent.CountDownLatch(1)
+        val releaseWrite = java.util.concurrent.CountDownLatch(1)
+        LocalAiSessionStorage.writeHook = {
+            writeStarted.countDown()
+            releaseWrite.await(5, TimeUnit.SECONDS)
         }
-        val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - writeStartedAt)
-        val duringWrite = markTickDuring
 
-        delay(400)
-        ticks.stop()
-        LocalAiSessionStorage.writeHook = null
+        // 生产调用点在 Main 上；这里同样从 Main 发起，但用独立协程观察它是否阻塞调度器。
+        val persistJob = launch(mainDispatcher) { MaodouAgentService.persistSuspend(context) }
+        try {
+            assertTrue("慢写必须已经开始", writeStarted.await(5, TimeUnit.SECONDS))
 
-        assertTrue(
-            "慢写共 ${elapsedMs}ms，期间主线程心跳只跑了 $duringWrite 次——被同步写库占用了",
-            duringWrite >= 10,
-        )
+            // 写还挂在 IO 上时，Main 必须能跑一个任务。若 persistSuspend 同步占用 Main，
+            // 这个 withContext 会一直排到写结束，超时即证明阻塞。
+            val mainSchedulable = runCatching {
+                withTimeout(1_000) { withContext(mainDispatcher) { } }
+            }.isSuccess
+            assertTrue(
+                "写盘期间 Main 无法调度——persistSuspend 同步占用了主线程",
+                mainSchedulable,
+            )
+        } finally {
+            releaseWrite.countDown()
+            persistJob.join()
+            LocalAiSessionStorage.writeHook = null
+        }
     }
 
     @Test

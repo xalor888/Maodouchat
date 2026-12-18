@@ -7,6 +7,8 @@ import com.maodouchat.domain.conversation.RegistrationState
 import com.maodouchat.network.TokenManager
 import com.maodouchat.network.WebSocketClient
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * 安装级设备标识 + 长连接通道健康度。
@@ -51,16 +53,16 @@ object PushRegistrationManager {
             .getLong(KEY_LAST_REGISTERED_AT, 0L)
     }
 
-    fun initialize(context: Context): Boolean {
+    suspend fun initialize(context: Context): Boolean = withContext(Dispatchers.IO) {
         installationId(context)
         val tokenManager = TokenManager.getInstance(context)
-        val loggedIn = !tokenManager.getToken().isNullOrBlank()
+        val loggedIn = !tokenManager.getTokenWithBackoff().isNullOrBlank()
         if (loggedIn) {
             markKeepAliveReady(context)
             PushKeepAlive.ensureForUser(context)
         }
         Log.i(TAG, "push channel = websocket keepalive (FCM removed)")
-        return true
+        true
     }
 
     fun refreshRegistration(context: Context) {
