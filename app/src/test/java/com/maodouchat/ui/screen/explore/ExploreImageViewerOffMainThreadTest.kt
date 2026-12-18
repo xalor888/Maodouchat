@@ -77,6 +77,7 @@ class ExploreImageViewerOffMainThreadTest {
     @Test
     fun saveRunsExportOffTheMainThreadAndDeletesTheTempFile() {
         var cleaned: File? = null
+        val cleanedSignal = java.util.concurrent.CountDownLatch(1)
         val saveOnMain = AtomicBoolean(true)
         val saveThread = AtomicReference<String>()
         showGallery(
@@ -90,17 +91,20 @@ class ExploreImageViewerOffMainThreadTest {
                 assertTrue("保存前临时文件必须存在：$raw", File(android.net.Uri.parse(raw).path!!).isFile)
                 true
             },
-            cleanup = { cleaned = it },
+            cleanup = {
+                cleaned = it
+                cleanedSignal.countDown()
+            },
         )
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.explore_save_image)).performClick()
-        compose.waitForIdle()
-        compose.waitUntil(timeoutMillis = 15_000) { saveThread.get() != null }
+        // 协程推进依赖主线程调度：先把 click 触发的 launch 跑起来，再逐段 pump，
+        // 直到 finally 里的 cleanup 真正回调；不靠拉长超时。
+        awaitOnMainUntil { saveThread.get() != null }
+        awaitOnMainUntil { cleanedSignal.count == 0L }
 
         assertNotNull("保存未被调用", saveThread.get())
         assertFalse("保存不能在主线程执行，实际=${saveThread.get()}", saveOnMain.get())
-        // 清理同样在 IO 上，晚于 saveImage 回调；等它真正发生再断言。
-        compose.waitUntil(timeoutMillis = 15_000) { cleaned != null }
         assertNotNull("保存成功后临时文件必须回收", cleaned)
     }
 
@@ -121,10 +125,23 @@ class ExploreImageViewerOffMainThreadTest {
         )
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.chat_share)).performClick()
-        compose.waitForIdle()
-        compose.waitUntil(timeoutMillis = 15_000) { shareThread.get() != null }
+        awaitOnMainUntil { shareThread.get() != null }
 
         assertNotNull("分享未被调用", shareThread.get())
         assertFalse("分享不能在主线程执行，实际=${shareThread.get()}", shareOnMain.get())
+    }
+
+    /**
+     * Robolectric 主线程空闲 + 显式 idle，让 IO 回包后的协程续体有机会被调度；
+     * 直到 [condition] 成立。只推进调度，不放宽任何断言。
+     */
+    private fun awaitOnMainUntil(timeoutMs: Long = 15_000, condition: () -> Boolean) {
+        val deadlineNs = System.nanoTime() + timeoutMs * 1_000_000L
+        while (!condition()) {
+            check(System.nanoTime() < deadlineNs) { "等待超时：${timeoutMs}ms 内条件仍未成立" }
+            compose.waitForIdle()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
     }
 }
