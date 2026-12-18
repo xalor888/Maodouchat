@@ -255,7 +255,7 @@ class MaodouchatApp : Application() {
         TokenManager.getInstance(this)
         WebSocketClient.install(realtimeConnectionManager)
         webSocketEventBridge.start(WebSocketClient.events, applicationScope)
-        PushRegistrationManager.initialize(this)
+        applicationScope.launch { PushRegistrationManager.initialize(this@MaodouchatApp) }
         runCatching {
             val uid = TokenManager.getInstance(this).getUserId().orEmpty()
             if (uid.isNotBlank()) {

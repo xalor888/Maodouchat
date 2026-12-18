@@ -95,30 +95,25 @@ class TokenManager private constructor(private val context: Context) {
     fun getToken(): String? =
         readPrefsWithRetry(Prefs.TOKEN_KEY) { it.getString(Prefs.TOKEN_KEY, null) }
 
+    /** IO 协程专用：保留 40/80ms 协程退避，不阻塞线程。 */
+    suspend fun getTokenWithBackoff(): String? =
+        readPrefsWithBackoff(Prefs.TOKEN_KEY) { it.getString(Prefs.TOKEN_KEY, null) }
+
     /**
      * 9.3xx：EncryptedSharedPreferences 在部分机型冷启动首次读取可能瞬时失败（Keystore 未就绪），
      * 此前 runCatching 静默吞掉 → isLoggedIn() 误判 false → 启动路由落 LOGIN，闪登录页；
-     * 这里做 3 次小间隔重试，仍失败才返回 null 并打日志。
+     * 这里保留 3 次重试，仍失败才返回 null 并打日志。
+     *
+     * 同步调用方只做三次快速尝试、绝不退避（可能在主线程：冷启动链曾累计 sleep 120ms）；
+     * 需要间隔重试的调用方走 [getTokenWithBackoff]，用协程 delay 退避。
      */
-    private fun <T> readPrefsWithRetry(key: String, block: (android.content.SharedPreferences) -> T): T? {
-        var lastError: Throwable? = null
-        repeat(3) { attempt ->
-            try {
-                return block(prefs)
-            } catch (error: Throwable) {
-                lastError = error
-                if (attempt < 2) {
-                    try {
-                        Thread.sleep(40L * (attempt + 1))
-                    } catch (ignored: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                    }
-                }
-            }
-        }
-        Log.w(TAG, "TokenManager read failed after retries (key=$key)", lastError)
-        return null
-    }
+    private fun <T> readPrefsWithRetry(key: String, block: (android.content.SharedPreferences) -> T): T? =
+        PrefsReadPolicy.readWithRetry(key, TAG) { block(prefs) }
+
+    private suspend fun <T> readPrefsWithBackoff(
+        key: String,
+        block: (android.content.SharedPreferences) -> T,
+    ): T? = PrefsReadPolicy.readWithBackoff(key, TAG) { block(prefs) }
 
     fun saveRefreshToken(refreshToken: String): Boolean {
         return runCatching { prefs.edit { putString(Prefs.REFRESH_TOKEN_KEY, refreshToken) } }
