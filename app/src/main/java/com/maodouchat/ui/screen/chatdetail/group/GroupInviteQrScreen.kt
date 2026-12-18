@@ -66,6 +66,9 @@ import com.maodouchat.ui.screen.chatdetail.GroupDetailViewModel
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.QrCodeGenerator
+import android.graphics.Bitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -222,13 +225,24 @@ fun GroupInviteContent(
     expiresInSeconds: Long,
     selectedMaxUses: Int,
     onExpiryChange: (Long) -> Unit,
-    onMaxUsesChange: (Int) -> Unit
+    onMaxUsesChange: (Int) -> Unit,
+    // 仅供 JVM/Robolectric 测试观察生成线程与时机；生产走 QrCodeGenerator。
+    generateQr: (String, Int) -> Bitmap? = { content, size -> QrCodeGenerator.generateBitmap(content, size) },
 ) {
     val context = LocalContext.current
     val inviteCopiedMessage = stringResource(R.string.group_detail_invite_copied)
     val locale = LocalConfiguration.current.locales[0]
-    val bitmap = remember(payload) {
-        payload.takeIf { it.isNotBlank() }?.let { QrCodeGenerator.generateBitmap(it, 720) }
+    var bitmap by remember(payload) { mutableStateOf<Bitmap?>(null) }
+    var qrGenerationFinished by remember(payload) { mutableStateOf(payload.isBlank()) }
+    LaunchedEffect(payload, generateQr) {
+        if (payload.isBlank()) {
+            bitmap = null
+            qrGenerationFinished = true
+            return@LaunchedEffect
+        }
+        qrGenerationFinished = false
+        bitmap = withContext(Dispatchers.Default) { generateQr(payload, 720) }
+        qrGenerationFinished = true
     }
     Column(
         modifier = modifier
@@ -245,9 +259,9 @@ fun GroupInviteContent(
             contentAlignment = Alignment.Center
         ) {
             when {
-                isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                isLoading || !qrGenerationFinished -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 bitmap != null -> Image(
-                    bitmap = bitmap.asImageBitmap(),
+                    bitmap = bitmap!!.asImageBitmap(),
                     contentDescription = stringResource(R.string.group_detail_invite_qr),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
