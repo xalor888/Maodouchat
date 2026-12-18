@@ -73,7 +73,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
     // 9.290：launcher 回调只记录结果，字符串在组合期用 stringResource 解析——
     // 回调里用捕获的 LocalContext 查资源会被 compose lint（LocalContextGetResourceValueCall）判为 error 导致 CI 挂
     var importOutcome by remember { mutableStateOf<Int?>(null) } // null=无事件，0=导入空，n=导入 n 槽位
-    var exportDone by remember { mutableStateOf(false) }
+    var exportOutcome by remember { mutableStateOf<ThemeExportOutcome?>(null) }
     var savedSlotCount by remember { mutableStateOf<Int?>(null) }
 
     // .attheme 导入（SAF）
@@ -90,12 +90,10 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
     // .attheme 导出（SAF）
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(CustomThemeStore.exportAtTheme(context, variant).toByteArray())
-                }
-            }
-            exportDone = true
+            exportOutcome = writeAtThemeExport(
+                text = CustomThemeStore.exportAtTheme(context, variant),
+                openOutputStream = { context.contentResolver.openOutputStream(uri) },
+            )
         }
     }
 
@@ -103,7 +101,8 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
     val toastMsg: String? = when {
         outcome == 0 -> stringResource(R.string.theme_import_no_keys)
         outcome != null && outcome > 0 -> pluralStringResource(R.plurals.theme_import_ok, outcome, outcome)
-        exportDone -> stringResource(R.string.theme_export_ok)
+        exportOutcome == ThemeExportOutcome.SUCCESS -> stringResource(R.string.theme_export_ok)
+        exportOutcome == ThemeExportOutcome.FAILURE -> stringResource(R.string.theme_export_failed)
         savedSlotCount != null && savedSlotCount!! > 0 -> pluralStringResource(R.plurals.theme_import_ok, savedSlotCount!!, savedSlotCount!!)
         else -> null
     }
@@ -112,7 +111,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
         if (msg != null) {
             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
             importOutcome = null
-            exportDone = false
+            exportOutcome = null
             savedSlotCount = null
         }
     }
