@@ -42,6 +42,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import com.maodouchat.ui.component.SearchHighlightSurface
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.getValue
@@ -72,6 +73,8 @@ import kotlinx.coroutines.launch
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.calls.Direction
 import com.maodouchat.domain.calls.State
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** 1.29：通话记录页——展示本地 CallLogStore 全量历史，点击回拨，可清空。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,13 +85,22 @@ fun CallHistoryScreen(
     onBack: () -> Unit,
     onCall: (peerId: String, peerName: String, callType: String) -> Unit,
     // 1.366：长按单条支持查看对方资料（与联系人/未接来电交互一致）
-    onOpenProfile: (userId: String) -> Unit = {}
+    onOpenProfile: (userId: String) -> Unit = {},
+    // 仅供 JVM/Robolectric 测试注入可观察的读盘实现；生产走 CallLogStore。
+    listCalls: (android.content.Context) -> List<com.maodouchat.domain.calls.CallLogEntry> =
+        { context -> CallLogStore.list(context) },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // clear 后通过 revision 触发重读
     var revision by remember { mutableIntStateOf(0) }
-    val logs = remember(revision) { CallLogStore.list(context) }
+    var logs by remember { mutableStateOf<List<com.maodouchat.domain.calls.CallLogEntry>>(emptyList()) }
+    var logsLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(context, revision, listCalls) {
+        // 通话记录 JSON 解析与 SharedPreferences 读取都在 IO；组合首帧只画骨架。
+        logs = withContext(Dispatchers.IO) { listCalls(context) }
+        logsLoaded = true
+    }
     // 1.282：长按单条弹出操作菜单（删除该条 / 查看对方资料）
     var entryMenuId by rememberSaveable { mutableStateOf<String?>(null) }
     // 1.323：通话记录搜索（对端名/ID）
@@ -129,6 +141,12 @@ fun CallHistoryScreen(
             )
         }
     ) { padding ->
+        if (!logsLoaded) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            }
+            return@Scaffold
+        }
         if (logs.isEmpty()) {
             EmptyState(
                 modifier = Modifier.fillMaxSize().padding(padding),
