@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import com.maodouchat.ui.theme.MaodouDesign
@@ -177,7 +176,7 @@ internal suspend fun pasteClipboardPostImage(context: Context, onAdded: (Uri) ->
         val pasted = withContext(Dispatchers.IO) {
             runCatching {
                 val bmp = item.uri?.let { uri ->
-                    context.contentResolver.openInputStream(uri)?.use { stream -> BitmapFactory.decodeStream(stream) }
+                    decodeClipboardBitmap(openStream = { context.contentResolver.openInputStream(uri) })
                 } ?: return@runCatching null
                 val dir = File(context.cacheDir, "attachment-sources").apply { mkdirs() }
                 val file = File(dir, "explore_paste_${System.currentTimeMillis()}.png")

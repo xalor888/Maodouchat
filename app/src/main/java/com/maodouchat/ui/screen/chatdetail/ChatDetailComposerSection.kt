@@ -157,9 +157,9 @@ internal fun ChatDetailComposerSection(
                         return@runCatching uri
                     }
                     val bmp = uri?.let { source ->
-                        context.contentResolver.openInputStream(source)?.use { stream ->
-                            android.graphics.BitmapFactory.decodeStream(stream)
-                        }
+                        com.maodouchat.ui.screen.explore.decodeClipboardBitmap(
+                            openStream = { context.contentResolver.openInputStream(source) },
+                        )
                     } ?: return@runCatching null
                     val dir = java.io.File(context.cacheDir, "attachment-sources").apply { mkdirs() }
                     val file = java.io.File(dir, "paste_${System.currentTimeMillis()}.png")
