@@ -3083,6 +3083,7 @@
     </plurals>
     <string name="theme_import_no_keys">No applicable theme colors found</string>
     <string name="theme_export_ok">Theme exported</string>
+    <string name="theme_export_failed">Theme export failed</string>
     <string name="theme_slot_in_text">Incoming text</string>
     <string name="theme_slot_input_background">Input background</string>
     <string name="theme_slot_unread_badge">Unread badge</string>
