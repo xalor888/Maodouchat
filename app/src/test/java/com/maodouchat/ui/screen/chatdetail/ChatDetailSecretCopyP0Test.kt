@@ -125,7 +125,7 @@ class ChatDetailSecretCopyP0Test {
             secretChat = false,
         )
 
-        val shareLabel = compose.activity.getString(R.string.chat_share)
+        val shareLabel = compose.activity.getString(R.string.chat_share_message)
         compose.onNodeWithText(shareLabel).performScrollTo().performClick()
         compose.waitForIdle()
 
@@ -133,11 +133,13 @@ class ChatDetailSecretCopyP0Test {
         assertTrue("分享入口应启动系统 chooser", chooser != null)
         @Suppress("DEPRECATION")
         val inner = chooser!!.getParcelableExtra(Intent.EXTRA_INTENT) as Intent?
+        val sharedText = inner?.getStringExtra(Intent.EXTRA_TEXT)
         assertEquals(
             "wire envelope 必须先 redactedIfWire 再分享，不能把密文 JSON 交给外部应用",
             compose.activity.getString(R.string.chat_decrypt_failed),
-            inner?.getStringExtra(Intent.EXTRA_TEXT),
+            sharedText,
         )
+        assertFalse("密文 JSON 不得原样出现在分享内容里", sharedText == wireEnvelope)
     }
 
     @Test

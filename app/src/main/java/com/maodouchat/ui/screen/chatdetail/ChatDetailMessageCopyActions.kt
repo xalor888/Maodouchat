@@ -8,7 +8,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatMarkdown
 import com.maodouchat.core.model.Message
@@ -18,10 +17,12 @@ import com.maodouchat.domain.conversation.ContactCardMarkerPolicy
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.domain.messaging.MessageShareMimePolicy
 import com.maodouchat.domain.messaging.MessageSharePreviewKind
+import com.maodouchat.domain.messaging.MessageSharePolicy
 import com.maodouchat.domain.messaging.WireEnvelopePreviewPolicy
 import com.maodouchat.domain.messaging.copyMessageLabelWithSender
 import com.maodouchat.domain.messaging.copyMessageLabelWithSenderTime
 import com.maodouchat.domain.messaging.messageSharePreviewKind
+import com.maodouchat.util.MediaExport
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.core.model.ChatDetailUiState
@@ -106,53 +107,6 @@ internal fun ChatDetailMessageCopyActions(
             },
             modifier = MessageActionSheetRowModifier
         ) { Text(stringResource(R.string.chat_copy_with_sender_time), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
-        // 1.169：分享消息到系统其他应用（密聊与复制同款门控，防外泄）
-        if (isMessageCopyable(message.type, isSecretChat = state.isSecretChat == true, copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK))) {
-        val chatShareMessageTitle = stringResource(R.string.chat_share_message_title)
-        val previewImageLabel = stringResource(R.string.message_preview_image)
-        val previewGifLabel = stringResource(R.string.message_preview_gif)
-        val previewStickerLabel = stringResource(R.string.message_preview_sticker)
-        val previewLocationLabel = stringResource(R.string.message_preview_location)
-        val previewFileLabel = stringResource(R.string.message_preview_file)
-        TextButton(
-            onClick = {
-                // 1.197：图片/GIF 且本地可读时直接分享原图；1.198：扩展到视频/文件
-                val contentUri = message.parsedContent()
-                val fileMime = MessageShareMimePolicy.shareMimeType(message.type)
-                val shareFile = fileMime != null &&
-                    runCatching { com.maodouchat.util.MediaCache.isReadableLocalUri(context, contentUri) }.getOrDefault(false)
-                if (shareFile) {
-                    val fileIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = fileMime
-                        putExtra(android.content.Intent.EXTRA_STREAM, contentUri.toUri())
-                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    val fileChooser = android.content.Intent.createChooser(fileIntent, chatShareMessageTitle)
-                    if (context !is android.app.Activity) fileChooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runCatching { context.startActivity(fileChooser) }
-                } else {
-                    val shareText = ChatMarkdown.toPlainText(contentUri).ifBlank {
-                        when (messageSharePreviewKind(message.type)) {
-                            MessageSharePreviewKind.IMAGE -> previewImageLabel
-                            MessageSharePreviewKind.GIF -> previewGifLabel
-                            MessageSharePreviewKind.STICKER -> previewStickerLabel
-                            MessageSharePreviewKind.LOCATION -> previewLocationLabel
-                            MessageSharePreviewKind.FILE -> previewFileLabel
-                        }
-                    }
-                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT, shareText)
-                    }
-                    val chooser = android.content.Intent.createChooser(shareIntent, chatShareMessageTitle)
-                    if (context !is android.app.Activity) chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(chooser)
-                }
-                onMessageToActions(null)
-            },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_share_message), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
-        }
         // 0.71：Markdown 消息提供「复制为纯文本」（剥离 **、# 等标记）
         if (message.type == MessageType.MARKDOWN) {
             TextButton(
@@ -186,30 +140,6 @@ internal fun ChatDetailMessageCopyActions(
                 modifier = MessageActionSheetRowModifier
             ) { Text(stringResource(R.string.chat_copy_contact_card), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         }
-        // 0.97：消息分享到系统（ACTION_SEND 文本分享）
-        TextButton(
-            onClick = {
-                val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    // P0-02：wire envelope 可能是密文 JSON，交给外部应用前必须先脱敏。
-                    putExtra(
-                        android.content.Intent.EXTRA_TEXT,
-                        WireEnvelopePreviewPolicy.redactedIfWire(
-                            message.parsedContent(),
-                            context.getString(R.string.chat_decrypt_failed)
-                        )
-                    )
-                }
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent.createChooser(sendIntent, context.getString(R.string.chat_share))
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-                onMessageToActions(null)
-            },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_share), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         if (!displayedTranslation.isNullOrBlank()) {
             TextButton(
                 onClick = {
@@ -225,6 +155,65 @@ internal fun ChatDetailMessageCopyActions(
                 modifier = MessageActionSheetRowModifier
             ) { Text(stringResource(R.string.chat_copy_translation), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
         }
+    }
+    // P1-UI-09：只保留一个分享入口；文本分享与复制同门禁，媒体分享走 FileProvider，
+    // 阅后即焚媒体（无论是否已打开）一律不得分享。
+    val shareMime = MessageShareMimePolicy.shareMimeType(message.type)
+    val blocksViewOnceMedia = MessageSharePolicy.blocksViewOnceMedia(message)
+    val canShareText = MessageSharePolicy.canShareText(
+        textCopyable = isMessageCopyable(
+            message.type,
+            isSecretChat = state.isSecretChat == true,
+            copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
+        ),
+        blocksViewOnceMedia = blocksViewOnceMedia,
+    )
+    val canShareMedia = MessageSharePolicy.canShareMedia(
+        hasFileMime = shareMime != null,
+        isSecretChat = state.isSecretChat == true,
+        blocksViewOnceMedia = blocksViewOnceMedia,
+    )
+    if (canShareText || canShareMedia) {
+        val chatShareMessageTitle = stringResource(R.string.chat_share_message_title)
+        val previewImageLabel = stringResource(R.string.message_preview_image)
+        val previewGifLabel = stringResource(R.string.message_preview_gif)
+        val previewStickerLabel = stringResource(R.string.message_preview_sticker)
+        val previewLocationLabel = stringResource(R.string.message_preview_location)
+        val previewFileLabel = stringResource(R.string.message_preview_file)
+        val shareFailedLabel = stringResource(R.string.chat_message_share_failed)
+        TextButton(
+            onClick = {
+                val content = message.parsedContent()
+                val shared = if (shareMime != null) {
+                    MediaExport.share(context, content, shareMime, chatShareMessageTitle)
+                } else {
+                    val shareText = WireEnvelopePreviewPolicy.redactedIfWire(
+                        ChatMarkdown.toPlainText(content).ifBlank {
+                            when (messageSharePreviewKind(message.type)) {
+                                MessageSharePreviewKind.IMAGE -> previewImageLabel
+                                MessageSharePreviewKind.GIF -> previewGifLabel
+                                MessageSharePreviewKind.STICKER -> previewStickerLabel
+                                MessageSharePreviewKind.LOCATION -> previewLocationLabel
+                                MessageSharePreviewKind.FILE -> previewFileLabel
+                            }
+                        },
+                        context.getString(R.string.chat_decrypt_failed),
+                    )
+                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                    }
+                    val chooser = android.content.Intent.createChooser(shareIntent, chatShareMessageTitle)
+                    if (context !is android.app.Activity) chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(chooser) }.isSuccess
+                }
+                if (!shared) {
+                    Toast.makeText(context, shareFailedLabel, Toast.LENGTH_SHORT).show()
+                }
+                onMessageToActions(null)
+            },
+            modifier = MessageActionSheetRowModifier
+        ) { Text(stringResource(R.string.chat_share_message), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     if (message.type == MessageType.VOICE && !voiceTranscript.isNullOrBlank() && !secretCopyBlocked) {
         TextButton(

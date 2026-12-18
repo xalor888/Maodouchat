@@ -84,10 +84,11 @@ internal fun VideoBubble(
     val context = LocalContext.current
     val attachment = presentation.attachment
     val mediaContent = attachment?.uri.orEmpty()
-    val needsDownload = remember(presentation.id, attachment?.attachmentId, mediaContent) {
-        attachment?.attachmentId != null && !MediaCache.isReadableLocalUri(context, mediaContent)
-    }
     val viewOnceLocked = attachment?.viewOnce == true && !isOwnMessage && attachment.viewOnceOpened
+    // P1-UI-09：已打开的阅后即焚视频本地文件已销毁，锁定态不得再触发一次下载。
+    val needsDownload = remember(presentation.id, attachment?.attachmentId, mediaContent, viewOnceLocked) {
+        !viewOnceLocked && attachment?.attachmentId != null && !MediaCache.isReadableLocalUri(context, mediaContent)
+    }
     val viewOnce = attachment?.viewOnce == true
     val spoilerHidden = attachment?.let { it.spoiler && !it.spoilerRevealed && !isOwnMessage } == true
     LaunchedEffect(presentation.id, attachment?.attachmentId, needsDownload) {

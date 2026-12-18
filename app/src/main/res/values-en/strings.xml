@@ -84,6 +84,7 @@
     <string name="chat_copy_with_sender_time">Copy with sender and time</string>
     <string name="chat_share_message">Share to system</string>
     <string name="chat_share_message_title">Share message</string>
+    <string name="chat_message_share_failed">Could not share. The file is unavailable</string>
     <string name="chat_copy_contact_card">Copy card text</string>
     <string name="chat_rechoose">Choose again</string>
     <string name="chat_load_failed_title">Could not load chats</string>
