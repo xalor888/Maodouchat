@@ -2,6 +2,9 @@ package com.maodouchat.ui.screen.chatdetail.group
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.util.QrCodeGenerator
@@ -37,9 +40,11 @@ class GroupInviteQrOffMainThreadTest {
         val generated = AtomicInteger(0)
         val onMainThread = AtomicBoolean(false)
         val threadName = AtomicReference<String>()
+        var tick by mutableIntStateOf(0)
 
         compose.setContent {
             MaterialTheme {
+                tick
                 GroupInviteContent(
                     modifier = androidx.compose.ui.Modifier,
                     payload = payload,
@@ -67,5 +72,9 @@ class GroupInviteQrOffMainThreadTest {
         compose.waitForIdle()
         assertEquals("加载完成后应只生成一次", 1, generated.get())
         assertTrue("二维码必须在工作线程生成，实际线程=${threadName.get()}", !onMainThread.get())
+
+        compose.runOnIdle { tick++ }
+        compose.waitForIdle()
+        assertEquals("重组不应重新生成二维码", 1, generated.get())
     }
 }

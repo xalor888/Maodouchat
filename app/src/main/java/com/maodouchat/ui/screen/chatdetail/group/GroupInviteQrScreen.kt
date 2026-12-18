@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -234,14 +235,15 @@ fun GroupInviteContent(
     val locale = LocalConfiguration.current.locales[0]
     var bitmap by remember(payload) { mutableStateOf<Bitmap?>(null) }
     var qrGenerationFinished by remember(payload) { mutableStateOf(payload.isBlank()) }
-    LaunchedEffect(payload, generateQr) {
+    val currentGenerateQr by rememberUpdatedState(generateQr)
+    LaunchedEffect(payload) {
         if (payload.isBlank()) {
             bitmap = null
             qrGenerationFinished = true
             return@LaunchedEffect
         }
         qrGenerationFinished = false
-        bitmap = withContext(Dispatchers.Default) { generateQr(payload, 720) }
+        bitmap = withContext(Dispatchers.Default) { currentGenerateQr(payload, 720) }
         qrGenerationFinished = true
     }
     Column(

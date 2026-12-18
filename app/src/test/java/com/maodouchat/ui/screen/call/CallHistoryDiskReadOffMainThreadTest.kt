@@ -2,15 +2,19 @@ package com.maodouchat.ui.screen.call
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.domain.calls.CallLogEntry
 import com.maodouchat.domain.calls.Direction
 import com.maodouchat.domain.calls.State
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,17 +48,21 @@ class CallHistoryDiskReadOffMainThreadTest {
     @Test
     fun firstCompositionDoesNotReadDiskOnMainThread() {
         val reads = AtomicInteger(0)
+        val readOnMain = AtomicBoolean(false)
         val readThread = AtomicReference<String>()
         val logs = List(50) { entry(it) }
+        var tick by mutableIntStateOf(0)
 
         compose.setContent {
             MaterialTheme {
+                tick
                 CallHistoryScreen(
                     onBack = {},
                     onCall = { _, _, _ -> },
                     listCalls = {
                         reads.incrementAndGet()
                         readThread.set(Thread.currentThread().name)
+                        readOnMain.set(android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
                         logs
                     },
                 )
@@ -63,9 +71,13 @@ class CallHistoryDiskReadOffMainThreadTest {
 
         compose.waitForIdle()
         assertEquals("加载完成后只应读一次", 1, reads.get())
-        assertTrue(
+        assertFalse(
             "读盘必须离开主线程，实际线程=${readThread.get()}",
-            readThread.get() != "main",
+            readOnMain.get(),
         )
+
+        compose.runOnIdle { tick++ }
+        compose.waitForIdle()
+        assertEquals("重组不应重新读盘", 1, reads.get())
     }
 }

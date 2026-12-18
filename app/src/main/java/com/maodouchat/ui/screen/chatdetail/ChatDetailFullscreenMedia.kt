@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,12 @@ import androidx.core.net.toUri
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.RuntimeFlags
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,8 +66,14 @@ internal fun FullscreenImageDialog(
     msg: Message,
     isSecretChat: Boolean,
     onDismiss: () -> Unit,
+    // 仅供 JVM/Robolectric 测试注入可观察的分享实现；生产走 MediaExport.share。
+    shareMedia: (Context, String, String?, String) -> Boolean = { ctx, rawUri, mime, title ->
+        MediaExport.share(ctx, rawUri, mime, title)
+    },
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var imageSharing by remember { mutableStateOf(false) }
     val mediaExportBlockedTip = stringResource(R.string.secret_chat_media_export_blocked)
     val mediaExportNeedCacheTip = stringResource(R.string.media_export_need_cache)
     val mediaExportSavedTip = stringResource(R.string.media_export_saved)
@@ -71,7 +81,6 @@ internal fun FullscreenImageDialog(
     val commonShareTitle = stringResource(R.string.common_share)
     val mediaShareFailedTip = stringResource(R.string.media_export_share_failed)
     val mediaSavedTip = stringResource(R.string.media_saved)
-    val scope = rememberCoroutineScope()
     androidx.compose.ui.window.Dialog(
         onDismissRequest = { onDismiss() },
         properties = androidx.compose.ui.window.DialogProperties(
@@ -156,7 +165,9 @@ internal fun FullscreenImageDialog(
                     }
                 },
                 onShare = {
+                    if (imageSharing) return@FullscreenImageActionBar
                     if (isSecretChat == true) {
+                        imageSharing = false
                         Toast.makeText(context, mediaExportBlockedTip, Toast.LENGTH_SHORT).show()
                         return@FullscreenImageActionBar
                     }
@@ -165,17 +176,29 @@ internal fun FullscreenImageDialog(
                             secretChat = isSecretChat == true,
                             exportBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_MEDIA_EXPORT_BLOCK)
                         )) {
+                        imageSharing = false
                         Toast.makeText(context, mediaExportNeedCacheTip, Toast.LENGTH_SHORT).show()
                         return@FullscreenImageActionBar
                     }
-                    val ok = com.maodouchat.util.MediaExport.share(
-                        context = context,
-                        rawUri = msg.parsedContent(),
-                        mimeType = mime,
-                        chooserTitle = commonShareTitle
-                    )
-                    if (!ok) {
-                        Toast.makeText(context, mediaShareFailedTip, Toast.LENGTH_SHORT).show()
+                    imageSharing = true
+                    scope.launch {
+                        try {
+                            val ok = withContext(Dispatchers.IO) {
+                                shareMedia(
+                                    context,
+                                    msg.parsedContent(),
+                                    mime,
+                                    commonShareTitle,
+                                )
+                            }
+                            withContext(Dispatchers.Main) {
+                                if (!ok) {
+                                    Toast.makeText(context, mediaShareFailedTip, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        } finally {
+                            imageSharing = false
+                        }
                     }
                 },
             )
@@ -238,8 +261,14 @@ internal fun FullscreenVideoDialog(
     msg: Message,
     isSecretChat: Boolean,
     onDismiss: () -> Unit,
+    // 仅供 JVM/Robolectric 测试注入可观察的存盘实现；生产走 MediaExport.saveToGallery。
+    saveMedia: (Context, String, String?, String) -> Boolean = { ctx, rawUri, mime, name ->
+        MediaExport.saveToGallery(ctx, rawUri, mime, name)
+    },
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var videoSaving by remember { mutableStateOf(false) }
     val mediaExportBlockedTip = stringResource(R.string.secret_chat_media_export_blocked)
     val mediaExportNeedCacheTip = stringResource(R.string.media_export_need_cache)
     val mediaExportSavedTip = stringResource(R.string.media_export_saved)
@@ -249,8 +278,6 @@ internal fun FullscreenVideoDialog(
     val mediaSavedTip = stringResource(R.string.media_saved)
     val mediaSaveFailedVideoTip = stringResource(R.string.media_save_failed)
     val videoContent = msg.content
-    // 内容为空/非法时直接关闭弹窗，避免 Uri.parse 失败或 VideoView 加载异常
-    if (videoContent.isNullOrBlank()) { onDismiss(); return }
     // 0.82：视频保存到相册所需 meta
     val videoMeta = remember(msg.id, msg.content) { msg.parsedMeta() }
     val videoMime = MediaViewerPolicy.defaultMime("VIDEO", videoMeta.fileMimeType)
@@ -258,6 +285,10 @@ internal fun FullscreenVideoDialog(
     val videoLocalOk = remember(msg.content) {
         com.maodouchat.util.MediaCache.isReadableLocalUri(context, videoContent)
     }
+    LaunchedEffect(videoContent) {
+        if (videoContent.isNullOrBlank()) onDismiss()
+    }
+    if (videoContent.isNullOrBlank()) return
     // 9.150：引用放入 remember 状态，避免内容重组时被重置为 null 导致 onDispose 跳过 stopPlayback
     val videoViewRef = remember { mutableStateOf<android.widget.VideoView?>(null) }
     androidx.compose.ui.window.Dialog(
@@ -307,7 +338,9 @@ internal fun FullscreenVideoDialog(
             FullscreenVideoActionBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 onSave = {
+                    if (videoSaving) return@FullscreenVideoActionBar
                     if (isSecretChat == true) {
+                        videoSaving = false
                         Toast.makeText(context, mediaExportBlockedTip, Toast.LENGTH_SHORT).show()
                         return@FullscreenVideoActionBar
                     }
@@ -316,20 +349,32 @@ internal fun FullscreenVideoDialog(
                             secretChat = isSecretChat == true,
                             exportBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_MEDIA_EXPORT_BLOCK)
                         )) {
+                        videoSaving = false
                         Toast.makeText(context, mediaExportNeedCacheTip, Toast.LENGTH_SHORT).show()
                         return@FullscreenVideoActionBar
                     }
-                    val saved = com.maodouchat.util.MediaExport.saveToGallery(
-                        context = context,
-                        rawUri = videoContent,
-                        mimeType = videoMime,
-                        displayName = videoName
-                    )
-                    Toast.makeText(
-                        context,
-                        if (saved) mediaSavedTip else mediaSaveFailedVideoTip,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    videoSaving = true
+                    scope.launch {
+                        try {
+                            val saved = withContext(Dispatchers.IO) {
+                                saveMedia(
+                                    context,
+                                    videoContent,
+                                    videoMime,
+                                    videoName,
+                                )
+                            }
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(
+                                    context,
+                                    if (saved) mediaSavedTip else mediaSaveFailedVideoTip,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        } finally {
+                            videoSaving = false
+                        }
+                    }
                 },
             )
         }

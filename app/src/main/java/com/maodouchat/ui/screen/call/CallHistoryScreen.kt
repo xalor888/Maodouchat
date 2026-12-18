@@ -43,6 +43,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import com.maodouchat.ui.component.SearchHighlightSurface
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.getValue
@@ -96,9 +97,10 @@ fun CallHistoryScreen(
     var revision by remember { mutableIntStateOf(0) }
     var logs by remember { mutableStateOf<List<com.maodouchat.domain.calls.CallLogEntry>>(emptyList()) }
     var logsLoaded by remember { mutableStateOf(false) }
-    LaunchedEffect(context, revision, listCalls) {
+    val currentListCalls by rememberUpdatedState(listCalls)
+    LaunchedEffect(context, revision) {
         // 通话记录 JSON 解析与 SharedPreferences 读取都在 IO；组合首帧只画骨架。
-        logs = withContext(Dispatchers.IO) { listCalls(context) }
+        logs = withContext(Dispatchers.IO) { currentListCalls(context) }
         logsLoaded = true
     }
     // 1.282：长按单条弹出操作菜单（删除该条 / 查看对方资料）
