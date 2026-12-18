@@ -70,6 +70,7 @@ class GroupInviteQrOffMainThreadTest {
         }
 
         compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 15_000) { generated.get() >= 1 }
         assertEquals("加载完成后应只生成一次", 1, generated.get())
         assertTrue("二维码必须在工作线程生成，实际线程=${threadName.get()}", !onMainThread.get())
 

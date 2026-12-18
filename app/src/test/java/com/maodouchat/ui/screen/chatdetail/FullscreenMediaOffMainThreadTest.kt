@@ -72,6 +72,7 @@ class FullscreenMediaOffMainThreadTest {
         compose.waitForIdle()
         compose.onNodeWithTag(FULLSCREEN_SHARE_BUTTON_TAG).performClick()
         compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 15_000) { thread.get() != null }
 
         assertNotNull("分享未被调用", thread.get())
         assertFalse("分享不能在主线程执行，实际=${thread.get()}", onMain.get())
@@ -100,6 +101,7 @@ class FullscreenMediaOffMainThreadTest {
         compose.waitForIdle()
         compose.onNodeWithTag(FULLSCREEN_VIDEO_SAVE_BUTTON_TAG).performClick()
         compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 15_000) { thread.get() != null }
 
         assertNotNull("视频存盘未被调用", thread.get())
         assertFalse("视频存盘不能在主线程执行，实际=${thread.get()}", onMain.get())

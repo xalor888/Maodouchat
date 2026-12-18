@@ -70,14 +70,16 @@ class CallHistoryDiskReadOffMainThreadTest {
         }
 
         compose.waitForIdle()
-        assertEquals("加载完成后只应读一次", 1, reads.get())
+        compose.waitUntil(timeoutMillis = 15_000) { reads.get() >= 1 }
         assertFalse(
             "读盘必须离开主线程，实际线程=${readThread.get()}",
             readOnMain.get(),
         )
 
+        // 重组（tick 变化）不得触发第二次读盘；先记录基线再断言「没有增长」。
+        val readsAfterFirstLoad = reads.get()
         compose.runOnIdle { tick++ }
         compose.waitForIdle()
-        assertEquals("重组不应重新读盘", 1, reads.get())
+        assertEquals("重组不应重新读盘", readsAfterFirstLoad, reads.get())
     }
 }

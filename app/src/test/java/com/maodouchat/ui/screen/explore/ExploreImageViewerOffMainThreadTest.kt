@@ -95,6 +95,7 @@ class ExploreImageViewerOffMainThreadTest {
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.explore_save_image)).performClick()
         compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 15_000) { saveThread.get() != null }
 
         assertNotNull("保存未被调用", saveThread.get())
         assertFalse("保存不能在主线程执行，实际=${saveThread.get()}", saveOnMain.get())
@@ -119,6 +120,7 @@ class ExploreImageViewerOffMainThreadTest {
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.chat_share)).performClick()
         compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 15_000) { shareThread.get() != null }
 
         assertNotNull("分享未被调用", shareThread.get())
         assertFalse("分享不能在主线程执行，实际=${shareThread.get()}", shareOnMain.get())
