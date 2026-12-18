@@ -16,7 +16,7 @@
   --border-strong: #d8dde8;
   --text: #111827;
   --text-2: #4b5563;
-  --text-3: #8b93a3;
+  --text-3: #656d7d;
   --text-inverse: #ffffff;
   --brand: #4f63f6;
   --brand-2: #7b5cf0;
@@ -64,7 +64,7 @@ html[data-theme="dark"] {
   --border-strong: #333d4f;
   --text: #f2f4f8;
   --text-2: #b6bfce;
-  --text-3: #7f8a9d;
+  --text-3: #9aa4b5;
   --brand: #7c8cff;
   --brand-2: #a78bfa;
   --brand-soft: #1d2440;
@@ -200,7 +200,10 @@ h1, h2, h3, h4, p { margin: 0; }
 .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
 .btn:active { transform: translateY(1px); }
 .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .nav-item:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  /* 焦点环必须是「实色 + 3px」：原 26% 透明的强调色叠在白卡片上几乎看不见，
+     indigo 实色对白也只有 2.57:1（非文本 AA 要求 3:1）。用正文色作描边，
+     浅色主题 #111827 对白 17.7:1、暗色主题 #f2f4f8 对深底 16.4:1，两套都过。 */
+  outline: 3px solid var(--text);
   outline-offset: 2px;
 }
 .btn:disabled { opacity: .48; pointer-events: none; }
@@ -241,9 +244,15 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.6; }
 input::placeholder, textarea::placeholder { color: var(--text-3); }
 input:hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var(--border-strong) 70%, var(--text-3)); }
 input:focus, select:focus, textarea:focus {
-  outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+/* 键盘焦点必须在输入框上也可见：上面 `input:focus` 的 box-shadow 会覆盖
+   通用 `:focus-visible` 的描边观感，这里补一条同等特指度的声明。
+   鼠标点击不显示（`:focus-visible` 不匹配），Tab 进入显示。 */
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
 }
 select {
   appearance: none;
@@ -771,7 +780,16 @@ input[type="checkbox"] {
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr { transition: background .14s var(--ease); }
 .table tbody tr:hover { background: var(--surface-2); }
+/* 数据行 hover 只改行底色；表头/操作列的自适应宽度由 th 类控制。 */
 .table td.cell-actions { white-space: nowrap; }
+/* 状态列窄而稳定、操作列不参与换行；给桌面表头也加同一批类，让列宽在
+   768–1440 之间不会因某行内容突然变长而整体跳动。 */
+.th-status { width: 1%; white-space: nowrap; }
+.th-actions { width: 1%; white-space: nowrap; }
+.th-message { width: 36%; }
+@media (max-width: 720px) {
+  .th-status, .th-actions, .th-message { width: auto; }
+}
 .table .cell-main { color: var(--text); font-weight: 650; }
 .cell-sub { margin-top: 2px; color: var(--text-3); font-size: .72rem; line-height: 1.45; }
 .cell-id { display: inline-block; max-width: 100%; color: var(--text-3); font-family: var(--mono); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
@@ -856,7 +874,18 @@ input[type="checkbox"] {
   background: var(--danger-soft);
   color: var(--danger);
 }
-.error-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+.error-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  /* SVG 用 currentColor 描边；红色底纹上必须显式给文字色，
+     否则暗色主题下继承的正文色会让三角形消失。 */
+  color: var(--danger);
+}
 .error-icon .icon { width: 17px; height: 17px; }
 .error-copy { min-width: 0; flex: 1; }
 .error-copy strong { display: block; color: var(--danger); font-size: .83rem; font-weight: 700; }
@@ -1094,6 +1123,75 @@ html[data-theme="light"] .code-block { background: #101828; }
 
 @media (max-width: 720px) {
   :root { --pad-page: 14px; --pad-card: 15px; --gap: 12px; }
+  /* 窄屏管理台优先保证可读与可操作：表格改为卡片式行，不靠横向滚动
+     把五列硬挤进 390px（实测用户表需要 560px，正文只剩 148px）。
+     每一个 td 都从 `data-label` 取出列名，读屏与视觉都保留字段语义。 */
+  .table-wrap { overflow-x: visible; }
+  .table, .table thead, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table { min-width: 0; }
+  .table thead {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+  .table tbody { display: grid; gap: 10px; padding: 0 0 12px; }
+  .table tbody tr {
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+  .table td {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--border);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .table tbody tr:last-child td:last-child { border-bottom: 0; padding-bottom: 0; }
+  .table tbody tr:has(td[data-label=""]) { padding: 0; border: 0; background: transparent; }
+  .table td::before {
+    content: attr(data-label);
+    color: var(--text-3);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    /* 窄屏卡片里字段名和值等宽可比：固定一列（74px），长系统标签
+       （如「最近活跃」）不会被压成两行导致行高抖动。 */
+    white-space: nowrap;
+  }
+  .table td[data-label=""]::before { content: ""; }
+  .table td.cell-actions {
+    grid-template-columns: 1fr;
+    padding-top: 10px;
+  }
+  .table td.cell-actions::before { display: none; }
+  .table td.cell-actions .btn-row { justify-content: stretch; }
+  .table td.cell-actions .btn { flex: 1; min-height: 36px; }
+  .table .cell-clip, .table .cell-wrap { max-width: none; white-space: normal; }
+  .table .cell-id { max-width: 100%; }
+  .cell-sub { font-size: .7rem; }
+  .table td > .badge, .table td > .cell-main { justify-self: start; }
+  /* 空态行是表格里唯一一个无标签 td：卡片背景上再叠一层虚线框 + 内边距，
+     看起来像「一行数据缺了内容」。让它横跨整张卡片、和卡片同底色。 */
+  .table td[data-label=""] {
+    grid-template-columns: 1fr;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .table td[data-label=""] .empty-state { width: 100%; }
+  .empty-state { padding: 34px 12px; }
+  .empty-state strong { font-size: .84rem; }
+  .empty-state p { font-size: .74rem; }
+  .error-banner { padding: 12px; gap: 9px; }
+  .error-copy p { font-size: .75rem; }
+  .error-actions { width: 100%; }
+  .error-actions .btn { width: 100%; }
   .content { gap: 12px; padding-top: 16px; padding-bottom: 28px; }
   .topbar { padding: 9px 14px; gap: 8px; }
   .topbar-title { font-size: 1.05rem; }
@@ -1122,7 +1220,9 @@ html[data-theme="light"] .code-block { background: #101828; }
   .filter-row { padding-bottom: 10px; }
   .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
-  .table { min-width: 560px; }
+  /* 卡片式行不需要桌面表格的 560px 最小宽度（上面 720px 块已设为 0）；
+     这条后出现会把它改回去，导致卡片右移、操作按钮被裁掉。 */
+  .table { min-width: 0; }
   .pager { padding-top: 10px; }
   .pager-btns { width: 100%; justify-content: flex-end; }
   .health-grid, .ops-grid { grid-template-columns: 1fr; }

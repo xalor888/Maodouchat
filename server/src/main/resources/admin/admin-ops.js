@@ -52,9 +52,22 @@
   }
 
   function table(headers, rows) {
+    var labels = headers.map(function (h) { return Array.isArray(h) ? h[0] : h; });
+    var labelledRows = String(rows).replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, function (row) {
+      var i = 0;
+      return row.replace(/<td\b([^>]*)>/g, function (tag, attrs) {
+        var label = /colspan\s*=/.test(attrs) ? '' : (labels[i] || '');
+        i += 1;
+        return '<td' + attrs + ' data-label="' + esc(label) + '">';
+      });
+    });
     return '<div class="table-wrap"><table class="table"><thead><tr>' +
-      headers.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
-      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      headers.map(function (h) {
+        var label = Array.isArray(h) ? h[0] : h;
+        var cls = Array.isArray(h) && h[1] ? ' class="' + esc(h[1]) + '"' : '';
+        return '<th' + cls + '>' + esc(label) + '</th>';
+      }).join('') +
+      '</tr></thead><tbody>' + labelledRows + '</tbody></table></div>';
   }
 
   function emptyRow(colspan, title, desc, iconName) {
