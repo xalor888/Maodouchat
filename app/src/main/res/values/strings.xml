@@ -82,6 +82,7 @@
     <string name="chat_copy_with_sender_time">复制带发送者与时间</string>
     <string name="chat_share_message">分享到系统</string>
     <string name="chat_share_message_title">分享消息</string>
+    <string name="chat_message_share_failed">分享失败，无法读取文件</string>
     <string name="chat_copy_contact_card">复制名片文本</string>
     <string name="chat_rechoose">重新选择</string>
     <string name="chat_load_failed_title">聊天列表加载失败</string>
