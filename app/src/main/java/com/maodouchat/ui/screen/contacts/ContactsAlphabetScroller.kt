@@ -20,11 +20,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,6 +37,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.maodouchat.util.HapticGate
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -102,12 +105,19 @@ internal fun AlphabetScroller(
                 shape = RoundedCornerShape(MaodouDesign.Radius.control)
             )
     ) {
-        val bubbleScale by animateFloatAsState(
+        val bubbleScale = animateFloatAsState(
             targetValue = if (activeLetter != null) 1f else 0f,
             animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
             label = "letterBubbleScale"
         )
-        if (bubbleScale > 0.01f) {
+        // 结构开关只在气泡弹簧跨 0.01 阈值时翻转；连续缩放只在 graphicsLayer 里读。
+        var bubbleVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            snapshotFlow { bubbleScale.value > 0.01f }
+                .distinctUntilChanged()
+                .collect { bubbleVisible = it }
+        }
+        if (bubbleVisible) {
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
@@ -117,9 +127,10 @@ internal fun AlphabetScroller(
                     .offset(x = -MaodouDesign.Size.composerButton)
                     .size(MaodouDesign.Size.controlTile)
                     .graphicsLayer {
-                        scaleX = bubbleScale
-                        scaleY = bubbleScale
-                        alpha = bubbleScale
+                        val scale = bubbleScale.value
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = scale
                     }
             ) {
                 Box(contentAlignment = Alignment.Center) {
