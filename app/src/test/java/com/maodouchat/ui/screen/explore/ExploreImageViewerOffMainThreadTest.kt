@@ -99,6 +99,8 @@ class ExploreImageViewerOffMainThreadTest {
 
         assertNotNull("保存未被调用", saveThread.get())
         assertFalse("保存不能在主线程执行，实际=${saveThread.get()}", saveOnMain.get())
+        // 清理同样在 IO 上，晚于 saveImage 回调；等它真正发生再断言。
+        compose.waitUntil(timeoutMillis = 15_000) { cleaned != null }
         assertNotNull("保存成功后临时文件必须回收", cleaned)
     }
 
