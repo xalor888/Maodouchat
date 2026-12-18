@@ -211,9 +211,22 @@
   }
 
   function table(headers, rows) {
+    var labels = headers.map(function (h) { return Array.isArray(h) ? h[0] : h; });
+    var labelledRows = String(rows).replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, function (row) {
+      var i = 0;
+      return row.replace(/<td\b([^>]*)>/g, function (tag, attrs) {
+        var label = /colspan\s*=/.test(attrs) ? '' : (labels[i] || '');
+        i += 1;
+        return '<td' + attrs + ' data-label="' + esc(label) + '">';
+      });
+    });
     return '<div class="table-wrap"><table class="table"><thead><tr>' +
-      headers.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
-      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      headers.map(function (h) {
+        var label = Array.isArray(h) ? h[0] : h;
+        var cls = Array.isArray(h) && h[1] ? ' class="' + esc(h[1]) + '"' : '';
+        return '<th' + cls + '>' + esc(label) + '</th>';
+      }).join('') +
+      '</tr></thead><tbody>' + labelledRows + '</tbody></table></div>';
   }
 
   function emptyRow(colspan, title, desc, iconName) {
@@ -902,7 +915,7 @@
       '<button class="btn" type="button" id="users-export">' + icon('download') + '导出 CSV</button>') +
       '<section class="card"><div class="card-head">' + searchBar('users', '搜索用户名或邮箱…') + '</div>' +
       '<div class="filter-row">' + statusChips + '<span class="muted" style="font-size:.72rem">停用不可逆；审计日志会保留。</span></div>' +
-      '<div class="card-body flush">' + table(['用户', '邮箱', '状态', '最近活跃', '操作'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['用户', '邮箱', ['状态', 'th-status'], '最近活跃', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('users', rows.length) + '</div></section>';
 
     if (!setContent(seq, html)) return;
@@ -1252,7 +1265,7 @@
     var html = pageHead('内容管理', '审核公开动态，必要时删除内容。', '') + contentTabs() +
       '<section class="card"><div class="card-head">' + searchBar('posts', '搜索动态内容…') + '</div>' +
       '<div class="filter-row">' + statusChips + '<span class="muted" style="font-size:.72rem">聊天密文不在这里展示。</span></div>' +
-      '<div class="card-body flush">' + table(['作者', '内容', '状态', '发布时间', '操作'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['作者', '内容', ['状态', 'th-status'], '发布时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('posts', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
     bindSubtabs(el('content'));
@@ -1287,7 +1300,7 @@
     if (!body) body = emptyRow(5, '暂无评论', '当前筛选条件下没有评论。', 'content');
     var html = pageHead('内容管理', '审核公开动态，必要时删除内容。', '') + contentTabs() +
       '<section class="card"><div class="card-head">' + searchBar('comments', '搜索评论内容或作者…') + '</div>' +
-      '<div class="card-body flush">' + table(['作者', '评论内容', '动态 ID', '时间', '操作'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['作者', ['评论内容', 'th-message'], '动态 ID', '时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('comments', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
     bindSubtabs(el('content'));
@@ -1320,7 +1333,7 @@
     if (!body) body = emptyRow(5, '暂无群聊', '当前没有匹配的群聊。', 'group');
     var html = pageHead('内容管理', '审核公开动态，必要时删除内容。', '') + contentTabs() +
       '<section class="card"><div class="card-head">' + searchBar('chats', '搜索群名称…') + '</div>' +
-      '<div class="card-body flush">' + table(['群名称', '类型', '成员数', '最后活动', '操作'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['群名称', '类型', '成员数', '最后活动', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('chats', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
     bindSubtabs(el('content'));
@@ -1435,7 +1448,7 @@
     var html = pageHead('举报审核', '处理用户举报。消息类举报请让审核员在 App 内处理。', '') +
       '<section class="card"><div class="filter-row" style="padding-top:16px">' + statusChips +
       '<span class="muted" style="font-size:.72rem">聊天密文后台不可见；消息举报应在 App「审核与风控」处理。</span></div>' +
-      '<div class="card-body flush">' + table(['目标', '原因', '状态', '时间', '处置'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['目标', ['原因', 'th-message'], ['状态', 'th-status'], '时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('reports', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
     bindChips('filter-reports', render, 'reports');
@@ -1521,7 +1534,7 @@
     var html = pageHead('风控中心', '规则命中后的待处理队列，可直接封禁、禁言或删除内容。', '') + riskTabs() +
       '<section class="card"><div class="filter-row" style="padding-top:16px">' + statusChips +
       '<span class="muted" style="font-size:.72rem">封禁 7 天 / 禁言 1 天会立即生效。</span></div>' +
-      '<div class="card-body flush">' + table(['用户', '来源', '动作', '匹配', '状态', '时间', '操作'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['用户', '来源', '动作', ['匹配', 'th-message'], ['状态', 'th-status'], '时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('risk-events', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
     bindSubtabs(el('content'));
@@ -1621,7 +1634,7 @@
       '<div class="card-body">' + form + '</div></section>' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">全部规则</h2></div>' +
       '<div class="card-tools"><span class="badge badge-blue">' + rows.length + ' RULES</span></div></div>' +
-      '<div class="card-body flush">' + table(['名称', '范围', '匹配', '动作', '状态', '操作'], body) + '</div></section>';
+      '<div class="card-body flush">' + table(['名称', '范围', ['匹配', 'th-message'], ['状态', 'th-status'], ['操作', 'th-actions']], body) + '</div></section>';
 
     if (!setContent(seq, html)) return;
     bindSubtabs(el('content'));
@@ -1734,7 +1747,7 @@
       '<div class="toolbar"><label class="search-field">' + icon('search') +
       '<input id="ai-usage-search" type="search" value="' + esc(q) + '" placeholder="按用户 ID 筛选"/></label>' +
       '<button class="btn btn-primary btn-sm" type="button" id="ai-usage-search-btn">筛选</button></div></div>' +
-      '<div class="card-body flush">' + table(['用户', '功能', '模型', '状态', '输入字符', '估算 tokens', '上下文', '耗时', '时间', '错误'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['用户', '功能', '模型', ['状态', 'th-status'], '输入字符', '估算 tokens', '上下文', '耗时', '时间', '错误'], body) + '</div>' +
       '<div class="card-body">' + pager('ai-usage', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
     bindSubtabs(el('content'));
@@ -1874,7 +1887,7 @@
     var html = pageHead('在线用户', '当前 WebSocket 在线会话对应的账号快照。',
       '<span class="badge badge-green">' + users.length + ' 在线</span>' +
       '<button class="btn" type="button" id="online-refresh">' + icon('refresh') + '刷新</button>') +
-      '<section class="card"><div class="card-body flush">' + table(['用户', 'ID', '邮箱', '最后活跃', '角色'], body) + '</div></section>';
+      '<section class="card"><div class="card-body flush">' + table(['用户', 'ID', '邮箱', '最后活跃', ['状态', 'th-status']], body) + '</div></section>';
     if (!setContent(seq, html)) return;
     el('online-refresh').onclick = render;
   }
@@ -2295,7 +2308,7 @@
       '<button class="btn" type="button" id="bots-exports">' + icon('export') + '去导出中心</button>') + systemTabs() +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">全部机器人</h2>' +
       '<p class="card-sub">管理后台不另开创建接口。</p></div><div class="card-tools"><span class="badge badge-blue">' + list.length + ' BOTS</span></div></div>' +
-      '<div class="card-body flush">' + table(['名称', '所有者', '令牌前缀', 'Webhook', '状态', '创建时间', '操作'], body) + '</div>' +
+      '<div class="card-body flush">' + table(['名称', '所有者', '令牌前缀', 'Webhook', ['状态', 'th-status'], '创建时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body"><h3 class="card-title" style="font-size:.82rem;margin-bottom:8px">最近指令日志</h3>' +
       '<pre id="bot-logs-view" class="code-block" style="max-height:280px">选择「日志」查看最近 80 条指令。</pre></div></section>';
     if (!setContent(seq, html)) return;
