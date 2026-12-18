@@ -1,0 +1,126 @@
+package com.maodouchat.ui.screen.explore
+
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.maodouchat.R
+import com.maodouchat.domain.messaging.SessionSnapshot
+import com.maodouchat.session.CurrentSession
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * P1-UI-10 发现页全屏图：保存/分享不得在主线程做磁盘写入与系统导出。
+ *
+ * 改前保存/分享在 `saveScope.launch` 的 Main 调度器里直接调用
+ * `MediaDownloadNetworkRepository.downloadPostImage`（内部再切 IO）之后的
+ * `MediaExport.saveToGallery` / `share`，且保存临时文件从不删除。
+ * 判据：注入实现记录执行线程；保存后临时文件必须被回收。
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class ExploreImageViewerOffMainThreadTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @After
+    fun clearSessionOverride() {
+        CurrentSession.override = null
+    }
+
+    private fun isMainThread(): Boolean =
+        android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+
+    private fun showGallery(
+        download: suspend (String, String, File) -> Result<Unit>,
+        save: (android.content.Context, String, String?) -> Boolean = { _, _, _ -> true },
+        share: (android.content.Context, String, String?) -> Boolean = { _, _, _ -> true },
+        resolveShareUri: (android.content.Context, File) -> String = { _, file -> "content://probe/${file.name}" },
+        cleanup: (File) -> Unit = { runCatching { it.delete() } },
+    ) {
+        CurrentSession.override = { SessionSnapshot(token = "probe-token", userId = "probe-user") }
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalContext provides compose.activity) {
+                    ExploreImageGalleryDialog(
+                        imageUrls = listOf("https://example.com/probe.jpg"),
+                        selectedIndex = 0,
+                        onIndexChange = {},
+                        onDismiss = {},
+                        downloadPostImage = download,
+                        saveImage = save,
+                        shareImage = share,
+                        resolveShareUri = resolveShareUri,
+                        cleanupCacheFile = cleanup,
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun saveRunsExportOffTheMainThreadAndDeletesTheTempFile() {
+        var cleaned: File? = null
+        val saveOnMain = AtomicBoolean(true)
+        val saveThread = AtomicReference<String>()
+        showGallery(
+            download = { _, _, target ->
+                target.writeBytes(ByteArray(8) { 1 })
+                Result.success(Unit)
+            },
+            save = { _, raw, _ ->
+                saveThread.set(Thread.currentThread().name)
+                saveOnMain.set(isMainThread())
+                assertTrue("保存前临时文件必须存在：$raw", File(android.net.Uri.parse(raw).path!!).isFile)
+                true
+            },
+            cleanup = { cleaned = it },
+        )
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.explore_save_image)).performClick()
+        compose.waitForIdle()
+
+        assertNotNull("保存未被调用", saveThread.get())
+        assertFalse("保存不能在主线程执行，实际=${saveThread.get()}", saveOnMain.get())
+        assertNotNull("保存成功后临时文件必须回收", cleaned)
+    }
+
+    @Test
+    fun shareRunsExportOffTheMainThread() {
+        val shareOnMain = AtomicBoolean(true)
+        val shareThread = AtomicReference<String>()
+        showGallery(
+            download = { _, _, target ->
+                target.writeBytes(ByteArray(8) { 1 })
+                Result.success(Unit)
+            },
+            share = { _, _, _ ->
+                shareThread.set(Thread.currentThread().name)
+                shareOnMain.set(isMainThread())
+                true
+            },
+        )
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.chat_share)).performClick()
+        compose.waitForIdle()
+
+        assertNotNull("分享未被调用", shareThread.get())
+        assertFalse("分享不能在主线程执行，实际=${shareThread.get()}", shareOnMain.get())
+    }
+}

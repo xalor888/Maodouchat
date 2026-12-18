@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import com.maodouchat.ui.theme.MaodouDesign
@@ -57,7 +56,25 @@ internal fun ExploreImageGalleryDialog(
     imageUrls: List<String>,
     selectedIndex: Int,
     onIndexChange: (Int) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    // 仅供 JVM/Robolectric 测试注入可观察的下载/存盘/分享实现；生产走真实仓库与 MediaExport。
+    downloadPostImage: suspend (String, String, File) -> Result<Unit> = { token, url, target ->
+        MediaDownloadNetworkRepository().downloadPostImage(token, url, target)
+    },
+    saveImage: (Context, String, String?) -> Boolean = { ctx, rawUri, mime ->
+        MediaExport.saveToGallery(ctx, rawUri, mime, "maodouchat-post-${System.currentTimeMillis()}.jpg")
+    },
+    shareImage: (Context, String, String?) -> Boolean = { ctx, rawUri, mime ->
+        MediaExport.share(ctx, rawUri, mime, ctx.getString(R.string.chat_share))
+    },
+    resolveShareUri: (Context, File) -> String = { ctx, file ->
+        androidx.core.content.FileProvider.getUriForFile(
+            ctx,
+            "${ctx.packageName}.fileprovider",
+            file,
+        ).toString()
+    },
+    cleanupCacheFile: (File) -> Unit = { file -> runCatching { file.delete() } },
 ) {
     val index = ExploreFeedPolicy.clampImageIndex(selectedIndex, imageUrls.size)
     val imageUrl = imageUrls.getOrNull(index) ?: return
@@ -119,13 +136,25 @@ internal fun ExploreImageGalleryDialog(
                                 return@launch
                             }
                             val file = File(viewerContext.cacheDir, "post_${System.currentTimeMillis()}.jpg")
-                            MediaDownloadNetworkRepository().downloadPostImage(token, imageUrl, file).fold(
-                                onSuccess = {
-                                    val saved = MediaExport.saveToGallery(viewerContext, Uri.fromFile(file).toString(), "image/jpeg", "maodouchat-post-${System.currentTimeMillis()}.jpg")
-                                    Toast.makeText(viewerContext, if (saved) R.string.explore_saved_to_gallery else R.string.explore_save_failed, Toast.LENGTH_SHORT).show()
-                                },
-                                onFailure = { Toast.makeText(viewerContext, R.string.explore_save_failed, Toast.LENGTH_SHORT).show() }
-                            )
+                            try {
+                                downloadPostImage(token, imageUrl, file).fold(
+                                    onSuccess = {
+                                        val saved = withContext(Dispatchers.IO) {
+                                            saveImage(
+                                                viewerContext,
+                                                Uri.fromFile(file).toString(),
+                                                "image/jpeg",
+                                            )
+                                        }
+                                        withContext(Dispatchers.Main) {
+                                            Toast.makeText(viewerContext, if (saved) R.string.explore_saved_to_gallery else R.string.explore_save_failed, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    onFailure = { withContext(Dispatchers.Main) { Toast.makeText(viewerContext, R.string.explore_save_failed, Toast.LENGTH_SHORT).show() } }
+                                )
+                            } finally {
+                                withContext(Dispatchers.IO) { cleanupCacheFile(file) }
+                            }
                         } finally { savingImage = false }
                     }
                 },
@@ -143,12 +172,20 @@ internal fun ExploreImageGalleryDialog(
                             val token = CurrentSession.snapshot().token.orEmpty()
                             if (token.isBlank()) return@launch
                             val file = File(viewerContext.cacheDir, "post_share_${System.currentTimeMillis()}.jpg")
-                            MediaDownloadNetworkRepository().downloadPostImage(token, imageUrl, file).fold(
+                            downloadPostImage(token, imageUrl, file).fold(
                                 onSuccess = {
-                                    val shared = MediaExport.share(viewerContext, Uri.fromFile(file).toString(), "image/jpeg", viewerContext.getString(R.string.chat_share))
-                                    if (!shared) Toast.makeText(viewerContext, R.string.explore_save_failed, Toast.LENGTH_SHORT).show()
+                                    val shared = withContext(Dispatchers.IO) {
+                                        shareImage(
+                                            viewerContext,
+                                            resolveShareUri(viewerContext, file),
+                                            "image/jpeg",
+                                        )
+                                    }
+                                    if (!shared) withContext(Dispatchers.Main) {
+                                        Toast.makeText(viewerContext, R.string.explore_save_failed, Toast.LENGTH_SHORT).show()
+                                    }
                                 },
-                                onFailure = { Toast.makeText(viewerContext, R.string.explore_save_failed, Toast.LENGTH_SHORT).show() }
+                                onFailure = { withContext(Dispatchers.Main) { Toast.makeText(viewerContext, R.string.explore_save_failed, Toast.LENGTH_SHORT).show() } }
                             )
                         } finally { sharingImage = false }
                     }
@@ -177,7 +214,7 @@ internal suspend fun pasteClipboardPostImage(context: Context, onAdded: (Uri) ->
         val pasted = withContext(Dispatchers.IO) {
             runCatching {
                 val bmp = item.uri?.let { uri ->
-                    context.contentResolver.openInputStream(uri)?.use { stream -> BitmapFactory.decodeStream(stream) }
+                    decodeClipboardBitmap(openStream = { context.contentResolver.openInputStream(uri) })
                 } ?: return@runCatching null
                 val dir = File(context.cacheDir, "attachment-sources").apply { mkdirs() }
                 val file = File(dir, "explore_paste_${System.currentTimeMillis()}.png")
