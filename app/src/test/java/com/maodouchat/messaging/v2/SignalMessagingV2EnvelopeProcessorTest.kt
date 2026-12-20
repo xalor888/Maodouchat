@@ -7,9 +7,11 @@ import com.maodouchat.domain.messaging.MessagingV2ContentPolicy
 import com.maodouchat.crypto.SignalProtocol
 import com.maodouchat.data.local.dao.MessagingV2Dao
 import com.maodouchat.data.local.entity.MessagingV2InboxEntity
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
@@ -67,6 +69,7 @@ class SignalMessagingV2EnvelopeProcessorTest {
         onSenderKeyMissing: suspend (MessagingV2InboxEntity, Long) -> Unit = { _, _ -> },
         onContentRejected: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
         onContentDegraded: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
+        onFutureGroupEpoch: suspend (MessagingV2InboxEntity, Long?) -> Long? = { _, _ -> null },
     ) = SignalMessagingV2EnvelopeProcessor(
         signalProtocol = protocol,
         domainSink = sink,
@@ -75,6 +78,7 @@ class SignalMessagingV2EnvelopeProcessorTest {
         inboxDao = dao,
         onContentRejected = onContentRejected,
         onContentDegraded = onContentDegraded,
+        onFutureGroupEpoch = onFutureGroupEpoch,
     )
 
     @Test
@@ -132,6 +136,106 @@ class SignalMessagingV2EnvelopeProcessorTest {
         }
 
         assertEquals(0, asked, "拿不到 epoch 就不该发起修复（否则会用错误的 epoch 请求 sender key）")
+    }
+
+    @Test
+    fun `a future epoch group envelope requests repair when revision refresh is unavailable`() = runTest {
+        every { protocol.decryptGroupContentEnvelope(any(), any(), any(), 5L) } returns DecryptResult.FutureEpoch
+        val asked = mutableListOf<Pair<String, Long>>()
+
+        val error = assertFailsWith<IllegalStateException> {
+            processor(
+                revision = 5L,
+                onSenderKeyMissing = { e, epoch -> asked += e.envelopeId to epoch },
+            ).process(envelope(kind = "DATA", ciphertextType = "SENDER_KEY", groupRevision = 6L))
+        }
+
+        assertTrue(error.message!!.contains("messaging_v2_future_group_revision"), error.message!!)
+        assertEquals(listOf("e1" to 6L), asked, "FutureEpoch 不能只抛错丢弃，应触发 sender key 修复请求：$asked")
+        assertTrue(commits.isEmpty(), "没解开就不能提交")
+    }
+
+    @Test
+    fun `a future epoch group envelope refreshes revision and retries decrypt to commit`() = runTest {
+        every { protocol.decryptGroupContentEnvelope(any(), any(), any(), 5L) } returns DecryptResult.FutureEpoch
+        every { protocol.clearDecryptRetryStateForSender("u2") } just Runs
+        every { protocol.decryptGroupContentEnvelope(any(), any(), any(), 6L) } returns
+            DecryptResult.Success(validDataPayload)
+        val refreshed = mutableListOf<Pair<String, Long?>>()
+        var asked = 0
+
+        processor(
+            revision = 5L,
+            onSenderKeyMissing = { _, _ -> asked++ },
+            onFutureGroupEpoch = { e, staleEpoch ->
+                refreshed += e.envelopeId to staleEpoch
+                6L
+            },
+        ).process(envelope(kind = "DATA", ciphertextType = "SENDER_KEY", groupRevision = 6L))
+
+        assertEquals(listOf<Pair<String, Long?>>("e1" to 5L), refreshed)
+        verify(exactly = 1) { protocol.clearDecryptRetryStateForSender("u2") }
+        assertEquals(0, asked, "刷新 revision 后直接解密成功，不应多发 KEY_REQUEST")
+        assertEquals(1, commits.size)
+        assertEquals("hello", commits.single().body)
+    }
+
+    @Test
+    fun `a future epoch group envelope that lacks the new sender key requests repair with the refreshed epoch`() = runTest {
+        every { protocol.decryptGroupContentEnvelope(any(), any(), any(), 5L) } returns DecryptResult.FutureEpoch
+        every { protocol.clearDecryptRetryStateForSender("u2") } just Runs
+        every { protocol.decryptGroupContentEnvelope(any(), any(), any(), 6L) } returns DecryptResult.NoSession
+        val asked = mutableListOf<Pair<String, Long>>()
+
+        val error = assertFailsWith<IllegalStateException> {
+            processor(
+                revision = 5L,
+                onSenderKeyMissing = { e, epoch -> asked += e.envelopeId to epoch },
+                onFutureGroupEpoch = { _, _ -> 6L },
+            ).process(envelope(kind = "DATA", ciphertextType = "SENDER_KEY", groupRevision = 6L))
+        }
+
+        assertTrue(error.message!!.contains("messaging_v2_no_session"), error.message!!)
+        verify(exactly = 1) { protocol.clearDecryptRetryStateForSender("u2") }
+        assertEquals(listOf("e1" to 6L), asked)
+        assertTrue(commits.isEmpty())
+    }
+
+    @Test
+    fun `a future epoch group envelope beyond the refreshed authoritative revision does not request a bogus key`() = runTest {
+        every { protocol.decryptGroupContentEnvelope(any(), any(), any(), 5L) } returns DecryptResult.FutureEpoch
+        var asked = 0
+
+        val error = assertFailsWith<IllegalStateException> {
+            processor(
+                revision = 5L,
+                onSenderKeyMissing = { _, _ -> asked++ },
+                onFutureGroupEpoch = { _, _ -> 5L },
+            ).process(envelope(kind = "DATA", ciphertextType = "SENDER_KEY", groupRevision = 99L))
+        }
+
+        assertTrue(error.message!!.contains("messaging_v2_future_group_revision"), error.message!!)
+        assertEquals(0, asked, "服务端权威 revision 仍低于信封时，不得为未确认 epoch 发起 KEY_REQUEST")
+        verify(exactly = 0) { protocol.clearDecryptRetryStateForSender(any()) }
+        assertTrue(commits.isEmpty())
+    }
+
+    @Test
+    fun `a future epoch group envelope without envelope revision does not request the stale local epoch`() = runTest {
+        every { protocol.decryptGroupContentEnvelope(any(), any(), any(), 5L) } returns DecryptResult.FutureEpoch
+        var asked = 0
+
+        val error = assertFailsWith<IllegalStateException> {
+            processor(
+                revision = 5L,
+                onSenderKeyMissing = { _, _ -> asked++ },
+                onFutureGroupEpoch = { _, _ -> null },
+            ).process(envelope(kind = "DATA", ciphertextType = "SENDER_KEY", groupRevision = null))
+        }
+
+        assertTrue(error.message!!.contains("messaging_v2_future_group_revision"), error.message!!)
+        assertEquals(0, asked, "刷新失败且信封未带新 epoch 时，不得用已知陈旧的本地 revision 请求 KEY_REQUEST")
+        assertTrue(commits.isEmpty())
     }
 
     @Test

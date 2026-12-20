@@ -166,6 +166,7 @@ class SignalMessagingV2EnvelopeProcessor(
     private val inboxDao: com.maodouchat.data.local.dao.MessagingV2Dao? = null,
     private val onContentRejected: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
     private val onContentDegraded: suspend (MessagingV2InboxEntity, String) -> Unit = { _, _ -> },
+    private val onFutureGroupEpoch: suspend (MessagingV2InboxEntity, Long?) -> Long? = { _, _ -> null },
 ) : MessagingV2EnvelopeProcessor {
     override suspend fun process(envelope: MessagingV2InboxEntity) {
         if (envelope.kind == EnvelopeKind.SERVICE) {
@@ -185,19 +186,50 @@ class SignalMessagingV2EnvelopeProcessor(
             }
             return
         }
-        val decrypted = when (decideDecryptPath(envelope.ciphertextType)) {
-            DecryptPath.GROUP -> signalProtocol.decryptGroupContentEnvelope(
-                senderId = envelope.senderUserId,
-                content = envelope.ciphertext,
-                expectedGroupId = envelope.conversationId,
-                currentEpoch = groupRevisionProvider(envelope.conversationId),
-            )
+        val decryptPath = decideDecryptPath(envelope.ciphertextType)
+        var currentEpoch: Long? = null
+        var decrypted = when (decryptPath) {
+            DecryptPath.GROUP -> {
+                currentEpoch = groupRevisionProvider(envelope.conversationId)
+                signalProtocol.decryptGroupContentEnvelope(
+                    senderId = envelope.senderUserId,
+                    content = envelope.ciphertext,
+                    expectedGroupId = envelope.conversationId,
+                    currentEpoch = currentEpoch,
+                )
+            }
             DecryptPath.DEVICE -> signalProtocol.decryptDeviceCiphertext(
                 senderId = envelope.senderUserId,
                 senderDeviceId = envelope.senderDeviceId,
                 ciphertextType = envelope.ciphertextType,
                 ciphertext = envelope.ciphertext,
             )
+        }
+        if (decrypted == DecryptResult.FutureEpoch && decryptPath == DecryptPath.GROUP) {
+            val refreshedRevision = onFutureGroupEpoch(envelope, currentEpoch)
+            if (refreshedRevision != null && refreshedRevision > (currentEpoch ?: 0L)) {
+                currentEpoch = refreshedRevision
+                signalProtocol.clearDecryptRetryStateForSender(envelope.senderUserId)
+                decrypted = signalProtocol.decryptGroupContentEnvelope(
+                    senderId = envelope.senderUserId,
+                    content = envelope.ciphertext,
+                    expectedGroupId = envelope.conversationId,
+                    currentEpoch = refreshedRevision,
+                )
+            }
+            if (decrypted == DecryptResult.FutureEpoch) {
+                val authoritativeRevision = refreshedRevision?.takeIf { it > 0L }
+                val envelopeRevision = envelope.groupRevision ?: 0L
+                val canRequestSenderKey = authoritativeRevision == null || envelopeRevision <= authoritativeRevision
+                if (canRequestSenderKey) {
+                    // Never fall back to the known-stale local currentEpoch when requesting a newer key.
+                    resolveSenderKeyMissingEpoch(
+                        ciphertextType = envelope.ciphertextType,
+                        envelopeGroupRevision = envelope.groupRevision,
+                        providedRevision = { authoritativeRevision },
+                    )?.let { onSenderKeyMissing(envelope, it) }
+                }
+            }
         }
         when (decrypted) {
             is DecryptResult.Success -> {
@@ -268,7 +300,7 @@ class SignalMessagingV2EnvelopeProcessor(
                 resolveSenderKeyMissingEpoch(
                     ciphertextType = envelope.ciphertextType,
                     envelopeGroupRevision = envelope.groupRevision,
-                    providedRevision = { groupRevisionProvider(envelope.conversationId) },
+                    providedRevision = { currentEpoch ?: groupRevisionProvider(envelope.conversationId) },
                 )?.let { onSenderKeyMissing(envelope, it) }
                 error(decryptFailureMessage(decrypted))
             }

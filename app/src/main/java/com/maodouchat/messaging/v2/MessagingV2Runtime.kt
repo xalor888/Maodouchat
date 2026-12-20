@@ -4,9 +4,12 @@ import android.util.Log
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.data.repository.LocalMessageStore
+import com.maodouchat.domain.messaging.SenderKeyRetrySessionPolicy
+import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
 import com.maodouchat.network.WebSocketClient
 import com.maodouchat.core.model.WebSocketEvent
+import com.maodouchat.security.SecureSessionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -80,6 +83,9 @@ class MessagingV2Runtime(
             },
         )
     }
+    private val groupMessagingCoordinator by lazy {
+        createAndroidGroupMessagingCoordinator(app, app.signalProtocol, tokenManager)
+    }
     private val inboxSynchronizer by lazy {
         MessagingV2InboxSynchronizer(
             dao = app.database.messagingV2Dao(),
@@ -97,6 +103,9 @@ class MessagingV2Runtime(
                         groupRevision = epoch,
                         failedMessageId = envelope.messageId,
                     )
+                },
+                onFutureGroupEpoch = { envelope, _ ->
+                    refreshGroupRevisionForFutureEpoch(envelope.conversationId)
                 },
                 onContentRejected = { envelope, reason ->
                     Log.w(
@@ -274,6 +283,37 @@ class MessagingV2Runtime(
             wakeJobs += job
             job.start()
         }
+    }
+
+    private suspend fun refreshGroupRevisionForFutureEpoch(conversationId: String): Long? {
+        val owner = tokenManager.getUserId()?.takeIf(String::isNotBlank) ?: return null
+        val token = tokenManager.getToken()?.takeIf(String::isNotBlank) ?: return null
+        val snapshot = ApiService.getConversationSnapshotV2(token, conversationId)
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.w(TAG, "v2 future epoch snapshot refresh failed for $conversationId: ${error.message}")
+            }
+            .getOrNull() ?: return null
+        if (!snapshot.isGroup || snapshot.memberRevision <= 0L) return null
+        if (
+            !SenderKeyRetrySessionPolicy.mayContinueBatch(
+                owner,
+                tokenManager.getToken().orEmpty(),
+                tokenManager.getUserId(),
+                SecureSessionManager.isPurgeInProgress(),
+            )
+        ) {
+            return null
+        }
+        val advanced = app.database.chatDao().advanceMemberRevision(conversationId, snapshot.memberRevision) > 0
+        if (advanced) {
+            groupMessagingCoordinator.invalidateSenderKey(
+                chatId = conversationId,
+                ownerUserId = owner,
+                newRevision = snapshot.memberRevision,
+            )
+        }
+        return snapshot.memberRevision
     }
 
     @Synchronized

@@ -91,6 +91,10 @@ interface ChatDao {
     @Query("UPDATE chats SET unreadCount = unreadCount + :delta, settingsUpdatedAt = :now WHERE id = :chatId")
     suspend fun incrementUnread(chatId: String, delta: Int, now: Long = System.currentTimeMillis())
 
+    /** 仅向前推进本地缓存的群成员版本（避免 FutureEpoch 刷新与并发会话更新相互覆盖）。 */
+    @Query("UPDATE chats SET memberRevision = :memberRevision WHERE id = :chatId AND memberRevision < :memberRevision")
+    suspend fun advanceMemberRevision(chatId: String, memberRevision: Long): Int
+
     /** Atomically advances the durable local conversation projection for a newly inserted v2 row. */
     @Query("""
         UPDATE chats SET
