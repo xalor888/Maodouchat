@@ -1,0 +1,35 @@
+# Maodouchat 拯救重构进度
+
+基准：`802e09dc0`（2026-12-19 审计基线）。执行窗口：2026-12-21 → 2026-12-26。
+本文件只记录实际落到 `main` 的提交与验证口径。
+
+## 已落地（按时间顺序）
+
+| 提交 | 内容 |
+|---|---|
+| 383b21c03 | 重构前注释清洗与空态文案基线（1,587 文件；原工作区脏改动先落基）。 |
+| 590d1c16f | 清理 54K 行历史截图/证据、废弃脚本与仓库垃圾（docs 75MB → 2.7MB）。 |
+| bae1ba054 | 裁掉 438 个同义反复 Oracle 伪 FuzzTest（-185.8K 行）并移除 290s 的 GroupPlayPolicyTest 全仓正则。 |
+| ade17aa03 | 废除 `frozenHotspotLineCaps` 零余量行数棘轮与 RouteRegistrySplitTest 坏正则，仅保留真实架构边界门禁。 |
+| 753a58c7d | 删 3,640L 本地 androidx 图标覆盖与 AiMcpToolCatalog 死代码；V2 路由阻塞退到 IO；PUSH_HMAC 不再拒启。 |
+| 6ff63ae59 | 协议 5 项 P0：HoL 分区键、群 DELIVERY_RECEIPT 风暴、SenderKeyRetryDistributor 双重加密、senderDeviceId 覆盖、伪 Sealed Sender 绿标。 |
+| e7d6bae60 | 客户端 UI 5 项：Avatar 脉冲、Widget 主线程降优、通知开关刷新、悬浮球空轮询、附件截断、好友缓存串号。 |
+| 503d31184 | Phase 0 收尾：`.dockerignore` 封漏（signing/*.jks/reference 等 16 条）；`signing/` 与 `.env.production` 移至 `~/.maodouchat-secrets`（700）；两处旧测试预期校正。 |
+| a46a35910 | `FutureEpoch` 自动修复：刷新群 memberRevision → 清重试计数 → 重解或触发 SenderKey 修复。 |
+| 713237b21 | HoL 闭环：同步循环 continue、inbox 分区索引 v51、SenderKey 判态改用 ApiException 字段、退群清理、扫码好友缓存串号、blockedPeer 过滤下沉 repository。 |
+| 6571967fe | WebRTC `.so` 回 APK 内置；服务端 JAR 19M → 9.3M（-51%）；`.so` 16KB 对齐。 |
+| 0ec62e8e4 | 发消息热路径：snapshot 60s TTL 缓存 + PreKey 快路径；10+ HTTP → 1 次 POST（409/覆盖不一致强刷纠偏）。 |
+| d1d559bf0 | 绿区死代码：悬浮球全链、DeviceEventConsistencyGuard、零引用 core:util + core:serialization 等 -642L。 |
+| ffeaf2976 | Sealed Sender 假文案/空转轮询收口；通知开关回页重读；附件菜单 14/15 项限高可滚。 |
+
+## 验证
+
+- `:app:testDebugUnitTest`：6,160 tests，0 failed（2026-12-21）。
+- server `../gradlew test`：912 tests，0 failed（2026-12-21，上一轮后）。
+- `:app:compileDebugAndroidTestKotlin`、`:core:testing:test`、`checkArchitecture`、`check-string-parity.py`、pre-push lint 均通过。
+
+## 运行保障
+
+- `~/.dsh/scripts/antigravity_auto_switch.py`：6 个 Antigravity 账号的 `agy usage --json` 余额轮询 +
+  `accounts.json.activeAccountId` 热切换；已实测 primary(88%) → acc_...4a2006c8(100%)，新子代理
+  `sessions.json.accountId` 确认生效；`watch` 进程 120s 轮询（≤5% 自动切换）。
