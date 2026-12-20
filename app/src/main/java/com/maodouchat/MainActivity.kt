@@ -152,9 +152,6 @@ class MainActivity : FragmentActivity() {
         foregroundLifecycleController.onHostCreated()
         windowPrivacyController.refreshWindowPrivacy()
         observeCallLockScreenFlags()
-        // 会话失效/账号切换时回退移除悬浮球，避免跨账号残留窗口。
-        // 悬浮球仅承载通用小球，不展示会话内容；此处只负责生命周期清理。
-        observeFloatingBallLifespan()
         // 密聊防泄漏看门狗（SIM 变更防护，幂等注册周期任务）。
         com.maodouchat.security.SecretSurfaceWatchdogWorker.schedule(this)
         // 断线窗口消息收敛（WS 断开/Doze 期间按游标拉增量消息 + 补通知）。
@@ -459,13 +456,5 @@ class MainActivity : FragmentActivity() {
         // Activity instances must never hand lock-screen visibility to a later instance.
         callLockScreenFlagController.onHostDestroyed()
         super.onDestroy()
-    }
-
-    /**
-     * 悬浮球已退役：启动时一次性停止并禁用遗留服务，不再起 1000ms 空轮询协程。
-     */
-    private fun observeFloatingBallLifespan() {
-        com.maodouchat.floating.FloatingBallController.stop(this@MainActivity)
-        com.maodouchat.floating.FloatingBallController.setEnabled(this@MainActivity, false)
     }
 }

@@ -83,20 +83,6 @@ object SealedSenderSupport {
     const val HEADER = "X-Maodouchat-Sealed-Sender-Cert"
 
     /**
-     * True only when real libsignal `SealedSessionCipher` support is implemented AND a non-expired
-     * certificate is cached (within refresh skew).
-     *
-     * Because [isImplemented] is currently `false`, this always returns `false` so callers/UI
-     * never misreport HMAC delivery-header tokens as full Sealed Sender protection.
-     * Use [peekCached] directly when checking the cached HTTP/WS header token.
-     */
-    fun isReady(
-        userId: String,
-        deviceId: Int,
-        nowMs: Long = System.currentTimeMillis()
-    ): Boolean = isImplemented() && peekCached(userId, deviceId, nowMs) != null
-
-    /**
      * Seconds until cache expiry, or 0 if missing/expired.
      * Used by secret-chat UI to show sealed readiness health.
      */

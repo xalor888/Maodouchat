@@ -10,7 +10,6 @@ kotlin {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:crypto"))
-    implementation(project(":core:serialization"))
     implementation(project(":core:session"))
     implementation(project(":core:realtime"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")

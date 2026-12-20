@@ -24,9 +24,7 @@ rootProject.name = "Maodouchat"
 // 「声明了却没用的架构」。空壳已删除；要继续走多模块，就从真的搬一个 feature 出去开始，
 // 而不是先占位。
 //
-// 留下的 core/util、core/serialization 有真实内容
-// （clock/id/dispatcher、MaodouJson），
-// 但目前只被 :core:testing 的 testImplementation 引用，即「已冻结的共享契约，尚未被生产代码采纳」。
+// core/util、core/serialization 零生产引用，已在 Phase 1 绿区清理中移除。
 // core/session 自本轮起被生产代码采纳：SessionContext / SessionContextProvider / MutableSessionContextProvider 已迁入，:app 直接依赖。
 // core/network 自本轮起被生产代码采纳：分域 API 契约 AuthApi / MessagingApi / ConversationApi / GroupApi / KeyDeviceApi / CallSignalingApi / MediaApi（含 MediaUploadApi / MediaDownloadApi / MediaImageApi）已迁入，:app 直接依赖。
 // domain:conversation 自本轮起被生产代码采纳：会话创建端口实现 DefaultConversationCreationPort 已迁入，:app 直接依赖。
@@ -37,8 +35,6 @@ rootProject.name = "Maodouchat"
 include(":app")
 include(
     ":core:model",
-    ":core:util",
-    ":core:serialization",
     ":core:network",
     ":core:realtime",
     ":core:crypto",

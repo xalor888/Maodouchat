@@ -2921,8 +2921,6 @@
     <string name="quick_reply_action">Reply</string>
     <string name="quick_reply_hint">Type a reply…</string>
     <string name="quick_reply_rejected">Quick reply is unavailable for this chat (secret or locked)</string>
-    <!-- Floating ball copy -->
-    <string name="floating_ball_removed">Floating ball removed</string>
     <!-- System announcements -->
     <string name="announcement_level_emergency">Emergency</string>
     <string name="announcement_level_maintenance">Maintenance</string>

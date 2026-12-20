@@ -40,12 +40,4 @@ object PushKeepAliveModeStore {
 
     /** PushKeepAlivePolicy.MODE_OFF 或非法模式视为关闭，避免 logout/stop 后 daemon 仍复活 FGS。 */
     fun isEnabled(context: Context): Boolean = PushKeepAlivePolicy.isEnabled(mode(context))
-
-    /** @deprecated 媒体伪装已退役；恒为 false。 */
-    fun wantsMedia(context: Context): Boolean =
-        PushKeepAlivePolicy.wantsMediaSession(mode(context))
-
-    /** @deprecated 假来电伪装已退役；恒为 false。 */
-    fun wantsFakeCall(context: Context): Boolean =
-        PushKeepAlivePolicy.wantsFakeCall(mode(context))
 }

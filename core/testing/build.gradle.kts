@@ -23,8 +23,6 @@ dependencies {
     // 往这里加依赖会直接「No matching variant」编译失败。
     // 所以 A01 的 ArchUnit 规则对那 4 个 Android core 模块结构上照不到，
     // 只能靠 :app 侧的 ClientArchitectureTest 补（它扫 app/src/main，而 app 依赖这些模块）。
-    // `core/util` 是 JVM 且此前漏在表外，G222b 已补。
-    testImplementation(project(":core:util"))
     // core:crypto 原本是 Android library，纯 JVM 的 :core:testing 依赖不了。
     // 实测它源码里零 import android / androidx，G222c 已把它的 build.gradle.kts
     // 改成 org.jetbrains.kotlin.jvm，因此可以纳入 ArchUnit 的扫描范围。
@@ -34,7 +32,6 @@ dependencies {
     testImplementation(project(":core:network"))
     testImplementation(project(":core:realtime"))
     testImplementation(project(":core:session"))
-    testImplementation(project(":core:serialization"))
     testImplementation(project(":domain:messaging"))
 }
 

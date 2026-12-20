@@ -2884,8 +2884,6 @@
     <string name="quick_reply_action">回复</string>
     <string name="quick_reply_hint">输入回复内容…</string>
     <string name="quick_reply_rejected">当前会话不可快捷回复（密聊或已锁定）</string>
-    <!-- 悬浮球文案 -->
-    <string name="floating_ball_removed">悬浮球已移除</string>
     <!-- 系统公告 -->
     <string name="announcement_level_emergency">紧急</string>
     <string name="announcement_title_default">系统公告</string>
