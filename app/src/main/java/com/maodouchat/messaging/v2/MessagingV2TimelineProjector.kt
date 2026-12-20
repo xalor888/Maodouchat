@@ -69,6 +69,7 @@ internal class MessagingV2TimelineProjector(
             appInForeground = MaodouchatApp.appInForeground,
             activeChatId = MaodouchatApp.activeChatId,
             openChatDetailId = MaodouchatApp.openChatDetailId,
+            isGroup = envelope.groupRevision != null,
         )
         val inserted = app.database.withTransaction {
             val chatDao = app.database.chatDao()

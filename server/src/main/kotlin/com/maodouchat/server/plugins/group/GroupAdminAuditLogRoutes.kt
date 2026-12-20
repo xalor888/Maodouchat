@@ -66,7 +66,15 @@ internal fun Route.configureGroupAdminAuditLogRoutes(
                 }
                 .toSet()
             val epoch = parseOptionalLong(call.request.queryParameters, "epoch")
-            call.respond(senderKeyRepository.getStatus(chatId, userId, epoch, expectedTargets))
+            call.respond(
+                senderKeyRepository.getStatus(
+                    chatId = chatId,
+                    senderId = userId,
+                    epoch = epoch,
+                    expectedTargets = expectedTargets,
+                    senderDeviceId = currentDeviceId,
+                )
+            )
         }
     }
 }

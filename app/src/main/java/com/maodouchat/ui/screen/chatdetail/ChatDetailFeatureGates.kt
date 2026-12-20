@@ -112,7 +112,10 @@ internal fun ChatDetailViewModel.requireGroupPlay(): Boolean {
     internal fun ChatDetailViewModel.refreshSealedSenderCertificate() {
         viewModelScope.launch(Dispatchers.IO) {
             if (_uiState.value.isSecretChat != true) return@launch
-            if (!RuntimeFlags.isEnabled(getApplication(), RuntimeFlags.SEALED_SENDER)) {
+            // 真实 libsignal SealedSessionCipher 尚未实现，不再以 HMAC token 误报“密封发送人已就绪”。
+            if (!com.maodouchat.crypto.SealedSenderSupport.isImplemented() ||
+                !RuntimeFlags.isEnabled(getApplication(), RuntimeFlags.SEALED_SENDER)
+            ) {
                 _uiState.update { it.copy(sealedSenderReady = false, sealedSenderExpiresInSec = 0L) }
                 return@launch
             }

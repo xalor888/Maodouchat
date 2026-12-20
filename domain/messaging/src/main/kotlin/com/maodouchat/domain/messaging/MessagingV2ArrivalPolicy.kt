@@ -15,6 +15,7 @@ object MessagingV2ArrivalPolicy {
         appInForeground: Boolean,
         activeChatId: String?,
         openChatDetailId: String?,
+        isGroup: Boolean = false,
     ): MessagingV2ArrivalDecision {
         val isVisibleIncoming = isNew &&
             ownerUserId.isNotBlank() &&
@@ -26,7 +27,8 @@ object MessagingV2ArrivalPolicy {
                 !appInForeground &&
                 activeChatId != conversationId &&
                 openChatDetailId != conversationId,
-            shouldSendDeliveryReceipt = isVisibleIncoming && envelopeKind != "SERVICE",
+            // 群聊不回发全群 DELIVERY_RECEIPT，避免 O(N^2) 回执风暴（1:1 保持送达回执）。
+            shouldSendDeliveryReceipt = isVisibleIncoming && envelopeKind != "SERVICE" && !isGroup,
         )
     }
 }

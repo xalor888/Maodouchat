@@ -50,18 +50,23 @@ class SenderKeyRetryDistributor(
             error("sender_key_session_changed")
         }
         var liveToken = tokenManager.getToken().orEmpty().ifBlank { token }
-        val chat = ApiService.getChats(liveToken).getOrThrow().firstOrNull { it.id == task.chatId }
-            ?: run {
+        val snapshot = ApiService.getConversationSnapshotV2(liveToken, task.chatId).getOrElse { error ->
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            // 会话不存在（404）时清理重试任务，其它错误交由外层退避重试。
+            val msg = error.message.orEmpty()
+            if (msg.contains("404") || msg.contains("CONVERSATION_NOT_FOUND")) {
                 check(sessionActive(expectedOwnerUserId)) { "sender_key_session_changed" }
                 retryDao.delete(expectedOwnerUserId, task.chatId)
                 return task.epoch
             }
-        if (!chat.isGroup) {
+            throw error
+        }
+        if (!snapshot.isGroup) {
             check(sessionActive(expectedOwnerUserId)) { "sender_key_session_changed" }
             retryDao.delete(expectedOwnerUserId, task.chatId)
-            return chat.memberRevision
+            return snapshot.memberRevision
         }
-        val epoch = chat.memberRevision
+        val epoch = snapshot.memberRevision
         // Do not send coverage under a different epoch than the retry task expected —
         // that mis-labels server coverage rows and leaves encrypt path on a stale distribution.
         // epoch 0 任务/未知 revision 一律 fail closed，禁止静默用 live epoch 顶替
@@ -76,9 +81,7 @@ class SenderKeyRetryDistributor(
         ) {
             error("sender_key_session_changed")
         }
-        liveToken = tokenManager.getToken().orEmpty().ifBlank { liveToken }
-        val members = ApiService.getGroupMembers(liveToken, task.chatId).getOrThrow()
-        val recipientIds = members.map { it.userId }
+        val recipientIds = snapshot.participantUserIds
             .filter { it.isNotBlank() && !BotCommandPolicy.isBotUserId(it) }
             .distinct()
         // 始终先 mint 本地 distribution：单成员群 / 仅本机多设备也必须有本地 SK，
@@ -90,37 +93,14 @@ class SenderKeyRetryDistributor(
             payload.message,
             payload.epoch
         )
-        if (!SenderKeyRetrySessionPolicy.mayContinueBatch(
-                expectedOwnerUserId,
-                tokenManager.getToken().orEmpty().ifBlank { liveToken },
-                tokenManager.getUserId(), SecureSessionManager.isPurgeInProgress(),
-            )
-        ) {
-            error("sender_key_session_changed")
+        // 直接基于服务端 snapshot.targets 判断是否存在可投递设备，不再试加密再丢弃密文（避免空烧双棘轮与 PreKey）。
+        val targetDevices = snapshot.targets.filter {
+            it.userId.isNotBlank() && !BotCommandPolicy.isBotUserId(it.userId)
         }
-        liveToken = tokenManager.getToken().orEmpty().ifBlank { liveToken }
-        val distribution = try {
-            signalProtocol.encryptMultiRecipientContentEnvelopeWithTargets(
-                token = liveToken,
-                recipientIds = recipientIds,
-                plaintext = rawEnvelope,
-                payloadType = MessageType.SK_DIST.name,
-                includeCurrentUserDevices = true
-            ).getOrThrow()
-        } catch (error: kotlinx.coroutines.CancellationException) {
-            throw error
-        } catch (error: NoRecipientDevicesException) {
-            // 群内还有其他成员、但他们的设备会话尚未建立时，绝不能把本 epoch 视为
-            // "覆盖完成"，否则这些成员永远拿不到 Sender Key（用户侧表现为"缺少 senderKey"、
-            // 群消息永远解密失败）。只有真正没有任何外部收件人（单人/仅自己设备）时才允许
-            // 本地-only 覆盖完成；其余情况抛出并按退避重试（外层 catch 记失败）。
+        if (targetDevices.isEmpty()) {
             val hasOtherRecipients = recipientIds.any { it.isNotBlank() && it != expectedOwnerUserId }
             if (!hasOtherRecipients) return epoch
-            throw error
-        }
-        if (distribution.targets.isEmpty()) {
-            // 本地 mint 成功且无 peer/其它设备目标：本地-only 覆盖
-            return epoch
+            throw NoRecipientDevicesException(task.chatId)
         }
 
         if (!SenderKeyRetrySessionPolicy.mayContinueBatch(

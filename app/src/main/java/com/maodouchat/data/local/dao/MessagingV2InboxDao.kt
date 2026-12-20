@@ -23,6 +23,8 @@ interface MessagingV2InboxDao {
             SELECT 1 FROM messaging_v2_inbox AS earlier
             WHERE earlier.ownerUserId = messaging_v2_inbox.ownerUserId
               AND earlier.deviceId = messaging_v2_inbox.deviceId
+              AND earlier.conversationId = messaging_v2_inbox.conversationId
+              AND earlier.senderUserId = messaging_v2_inbox.senderUserId
               AND earlier.sequence < messaging_v2_inbox.sequence
               AND earlier.state IN ('RECEIVED', 'FAILED', 'PROCESSING')
           )

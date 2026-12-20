@@ -25,13 +25,14 @@ class SenderKeyDistributionRepository {
         senderId: String,
         epoch: Long? = null,
         expectedTargets: Set<Pair<String, Int>>? = null,
+        senderDeviceId: Int? = null,
     ): SenderKeyDistributionStatusResponse = transaction {
-        val effectiveEpoch = epoch ?: latestDurableEpoch(chatId, senderId)
+        val effectiveEpoch = epoch ?: latestDurableEpoch(chatId, senderId, senderDeviceId)
         if (effectiveEpoch == null) {
             return@transaction SenderKeyDistributionStatusResponse(chatId, 0, 0, 0, 0, 0, emptyList())
         }
 
-        val durableTargets = durableSenderKeyTargets(chatId, senderId, effectiveEpoch)
+        val durableTargets = durableSenderKeyTargets(chatId, senderId, effectiveEpoch, senderDeviceId)
         val targetKeys = expectedTargets ?: durableTargets
         val targets = targetKeys
             .map { target ->
@@ -66,13 +67,14 @@ class SenderKeyDistributionRepository {
         )
     }
 
-    private fun latestDurableEpoch(chatId: String, senderId: String): Long? =
+    private fun latestDurableEpoch(chatId: String, senderId: String, senderDeviceId: Int?): Long? =
         MessagingV2Messages
             .selectAll()
             .where {
-                (MessagingV2Messages.conversationId eq chatId) and
+                val base = (MessagingV2Messages.conversationId eq chatId) and
                     (MessagingV2Messages.senderUserId eq senderId) and
                     (MessagingV2Messages.kind eq KIND_SENDER_KEY)
+                if (senderDeviceId != null) base and (MessagingV2Messages.senderDeviceId eq senderDeviceId) else base
             }
             .orderBy(MessagingV2Messages.serverTimestamp to SortOrder.DESC)
             .limit(1)
@@ -83,14 +85,16 @@ class SenderKeyDistributionRepository {
         chatId: String,
         senderId: String,
         epoch: Long,
+        senderDeviceId: Int?,
     ): Set<Pair<String, Int>> =
         (MessagingV2Envelopes innerJoin MessagingV2Messages)
             .selectAll()
             .where {
-                (MessagingV2Messages.conversationId eq chatId) and
+                val base = (MessagingV2Messages.conversationId eq chatId) and
                     (MessagingV2Messages.senderUserId eq senderId) and
                     (MessagingV2Messages.kind eq KIND_SENDER_KEY) and
                     (MessagingV2Messages.groupRevision eq epoch)
+                if (senderDeviceId != null) base and (MessagingV2Messages.senderDeviceId eq senderDeviceId) else base
             }
             .mapTo(linkedSetOf()) {
                 it[MessagingV2Envelopes.recipientUserId] to it[MessagingV2Envelopes.recipientDeviceId]
