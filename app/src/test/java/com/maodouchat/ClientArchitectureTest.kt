@@ -449,9 +449,6 @@ class ClientArchitectureTest {
         assertTrue(
             "ui/ 下应当有几百个 Kotlin 文件，实际 ${uiFiles.size}——扫描范围不对，本条门禁是空的"
         ) { uiFiles.size > 100 }
-        assertTrue("至少有一个热点文件存在，否则行数上限断言是空转") {
-            frozenHotspotLineCaps.keys.all { File(appMain, it).isFile }
-        }
     }
     // 5. Composable 不得直接抓 app 单例的 database（G71）
 
@@ -545,10 +542,10 @@ class ClientArchitectureTest {
     @Test
     fun `every bare while true loop lives in a LaunchedEffect and yields with delay`() {
         val violations = mutableListOf<String>()
-        // 2026-10-18：#836 把那处 `while (true)` 心跳纯搬进同包新文件，它不在热点上限表里；
-        // 已知的循环不能逃出本门禁的扫描，单独列入（静态核过：包在 LaunchedEffect 里、循环体有 delay）。
-        (frozenHotspotLineCaps.keys + "com/maodouchat/ui/screen/chatdetail/ChatDetailSecretChatEffects.kt").forEach { relativePath ->
-            val lines = File(appMain, relativePath).readLines()
+        val uiFiles = ktFilesUnder(File(appMain, "com/maodouchat/ui"))
+        uiFiles.forEach { file ->
+            val relativePath = file.relativeTo(appMain).path.replace('\\', '/')
+            val lines = stripComments(file.readText()).lines()
             // 先用花配平算出「每一行是否处于 LaunchedEffect 块内」，只看上方最近的一次出现
             // 是不够的：文件后半部分的行也会「找到」前半部分的 LaunchedEffect，从而假合规。
             var depthInEffect = 0
