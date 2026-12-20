@@ -32,6 +32,7 @@ class MessagingV2OutboxCoordinator(
      */
     private val terminalPort: OutboxTerminalPort? = null,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val onSendInvalidation: (ownerUserId: String, conversationId: String, refreshPreKeys: Boolean) -> Unit = { _, _, _ -> },
 ) {
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
@@ -125,6 +126,15 @@ class MessagingV2OutboxCoordinator(
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Exception) {
+            when (OutboxFailurePolicy.serverCode(error)) {
+                "DEVICE_COVERAGE_MISMATCH" ->
+                    onSendInvalidation(message.ownerUserId, message.conversationId, true)
+                "GROUP_REVISION_MISMATCH",
+                "CONVERSATION_NOT_FOUND",
+                "NOT_PARTICIPANT",
+                "CONVERSATION_BLOCKED",
+                -> onSendInvalidation(message.ownerUserId, message.conversationId, false)
+            }
             if (OutboxFailurePolicy.shouldDiscardStaleGroupControl(error, message.kind)) {
                 check(
                     dao.discardOutbox(

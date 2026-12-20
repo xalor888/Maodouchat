@@ -118,7 +118,9 @@ internal class SignalContentEnvelopeEncryptor(
         plaintext: String,
         payloadType: String,
         includeCurrentUserDevices: Boolean = false,
-        requiredRecipientIds: Set<String> = emptySet()
+        requiredRecipientIds: Set<String> = emptySet(),
+        expectedDeviceIdsByRecipient: Map<String, Set<Int>>? = null,
+        forceRefreshSessions: Boolean = false,
     ): Result<MultiRecipientEnvelopePayload> {
         return try {
             val targets = mutableListOf<MultiRecipientDeviceTarget>()
@@ -137,7 +139,12 @@ internal class SignalContentEnvelopeEncryptor(
                 }
                 .distinct()
                 .flatMap { recipientId ->
-                    val coverage = sessionManager.ensureSessionsDetailed(token, recipientId).getOrElse { error ->
+                    val coverage = sessionManager.ensureSessionsDetailed(
+                        token = token,
+                        recipientId = recipientId,
+                        expectedDeviceIds = expectedDeviceIdsByRecipient?.get(recipientId),
+                        forceRefresh = forceRefreshSessions,
+                    ).getOrElse { error ->
                         sessionFailures.putIfAbsent(recipientId, error)
                         null
                     }

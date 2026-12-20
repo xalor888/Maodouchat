@@ -118,8 +118,13 @@ class SignalProtocol(
     suspend fun ensureSessions(token: String, recipientId: String): Result<List<Int>> =
         sessionManager.ensureSessions(token, recipientId)
 
-    internal suspend fun ensureSessionsDetailed(token: String, recipientId: String): Result<SessionCoverage> =
-        sessionManager.ensureSessionsDetailed(token, recipientId)
+    internal suspend fun ensureSessionsDetailed(
+        token: String,
+        recipientId: String,
+        expectedDeviceIds: Set<Int>? = null,
+        forceRefresh: Boolean = false,
+    ): Result<SessionCoverage> =
+        sessionManager.ensureSessionsDetailed(token, recipientId, expectedDeviceIds, forceRefresh)
 
     override fun cleanupStaleSessions(activeContactIds: Set<String>) =
         sessionManager.cleanupStaleSessions(activeContactIds)
@@ -183,6 +188,26 @@ class SignalProtocol(
         requiredRecipientIds: Set<String> = emptySet()
     ): Result<MultiRecipientEnvelopePayload> = directCipher.encryptMultiRecipientContentEnvelopeWithTargets(
         token, recipientIds, plaintext, payloadType, includeCurrentUserDevices, requiredRecipientIds
+    )
+
+    internal suspend fun encryptMultiRecipientContentEnvelopeForTargets(
+        token: String,
+        recipientIds: List<String>,
+        plaintext: String,
+        payloadType: String,
+        includeCurrentUserDevices: Boolean = false,
+        requiredRecipientIds: Set<String> = emptySet(),
+        expectedDeviceIdsByRecipient: Map<String, Set<Int>>? = null,
+        forceRefreshSessions: Boolean = false,
+    ): Result<MultiRecipientEnvelopePayload> = directCipher.encryptMultiRecipientContentEnvelopeForTargets(
+        token = token,
+        recipientIds = recipientIds,
+        plaintext = plaintext,
+        payloadType = payloadType,
+        includeCurrentUserDevices = includeCurrentUserDevices,
+        requiredRecipientIds = requiredRecipientIds,
+        expectedDeviceIdsByRecipient = expectedDeviceIdsByRecipient,
+        forceRefreshSessions = forceRefreshSessions,
     )
 
     suspend fun encryptContentEnvelopes(

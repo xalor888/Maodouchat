@@ -8,6 +8,8 @@ import com.maodouchat.domain.messaging.MessagingV2ConversationSnapshotProvider
 import com.maodouchat.domain.messaging.MessagingV2DeviceTarget
 import com.maodouchat.domain.messaging.MessagingV2GroupControlPolicy
 import com.maodouchat.domain.messaging.MessagingV2StaleGroupControlException
+import com.maodouchat.domain.messaging.NoRecipientDevicesException
+import com.maodouchat.domain.messaging.OutboxFailurePolicy
 import com.maodouchat.crypto.SignalProtocol
 import com.maodouchat.data.local.entity.MessagingV2InboxEntity
 import com.maodouchat.data.local.entity.MessagingV2OutboxEntity
@@ -34,7 +36,9 @@ import com.maodouchat.domain.messaging.resolveSenderKeyMissingEpoch
 import com.maodouchat.domain.messaging.senderKeyEnvelopes
 import com.maodouchat.domain.messaging.targetUserIds
 import com.maodouchat.network.ApiService
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 
 class ApiMessagingV2ConversationSnapshotProvider(
     private val ownerUserId: () -> String,
@@ -63,9 +67,94 @@ class SignalMessagingV2EnvelopePreparer(
 ) : MessagingV2EnvelopePreparer {
     // Json 线程安全，每次发消息都 new 会重复走构建开销，实例级复用（本类由 MessagingV2Runtime 懒加载单例持有）。
     private val json = Json { ignoreUnknownKeys = false }
+    private val pendingPreKeyRefreshKeys = ConcurrentHashMap.newKeySet<SnapshotCacheKey>()
+
+    fun invalidateSnapshot(ownerUserId: String, conversationId: String) {
+        (snapshotProvider as? CachingMessagingV2ConversationSnapshotProvider)
+            ?.invalidate(ownerUserId, conversationId)
+    }
+
+    fun requestForceRefresh(ownerUserId: String, conversationId: String) {
+        invalidateSnapshot(ownerUserId, conversationId)
+        if (ownerUserId.isNotBlank() && conversationId.isNotBlank()) {
+            pendingPreKeyRefreshKeys.add(SnapshotCacheKey(ownerUserId, conversationId))
+        }
+    }
 
     override suspend fun prepare(token: String, message: MessagingV2OutboxEntity): PreparedMessageV2 {
-        val snapshot = snapshotProvider.get(token, message.conversationId)
+        val cacheKey = SnapshotCacheKey(message.ownerUserId, message.conversationId)
+        val forceRefreshRequested = pendingPreKeyRefreshKeys.contains(cacheKey)
+        val lookup = fetchSnapshot(
+            token = token,
+            ownerUserId = message.ownerUserId,
+            conversationId = message.conversationId,
+            forceRefresh = forceRefreshRequested,
+        )
+        return try {
+            val prepared = prepareWithSnapshot(
+                token = token,
+                message = message,
+                snapshot = lookup.snapshot,
+                forceRefreshSessions = forceRefreshRequested,
+            )
+            if (forceRefreshRequested) {
+                pendingPreKeyRefreshKeys.remove(cacheKey)
+            }
+            prepared
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            if (lookup.fromCache && shouldRetryWithFreshSnapshot(error)) {
+                invalidateSnapshot(message.ownerUserId, message.conversationId)
+                val refreshed = fetchSnapshot(
+                    token = token,
+                    ownerUserId = message.ownerUserId,
+                    conversationId = message.conversationId,
+                    forceRefresh = true,
+                )
+                val prepared = prepareWithSnapshot(
+                    token = token,
+                    message = message,
+                    snapshot = refreshed.snapshot,
+                    forceRefreshSessions = true,
+                )
+                if (forceRefreshRequested) {
+                    pendingPreKeyRefreshKeys.remove(cacheKey)
+                }
+                prepared
+            } else {
+                throw error
+            }
+        }
+    }
+
+    private suspend fun fetchSnapshot(
+        token: String,
+        ownerUserId: String,
+        conversationId: String,
+        forceRefresh: Boolean,
+    ): SnapshotLookupResult {
+        val caching = snapshotProvider as? CachingMessagingV2ConversationSnapshotProvider
+        if (caching != null) {
+            return caching.getWithOrigin(
+                token = token,
+                expectedOwnerUserId = ownerUserId,
+                conversationId = conversationId,
+                forceRefresh = forceRefresh,
+            )
+        }
+        return SnapshotLookupResult(
+            snapshot = snapshotProvider.get(token, conversationId),
+            fromCache = false,
+        )
+    }
+
+    private suspend fun prepareWithSnapshot(
+        token: String,
+        message: MessagingV2OutboxEntity,
+        snapshot: MessagingV2ConversationSnapshot,
+        forceRefreshSessions: Boolean,
+    ): PreparedMessageV2 {
         require(snapshot.conversationId == message.conversationId) { "messaging_v2_snapshot_mismatch" }
         require(snapshot.ownerUserId == message.ownerUserId) { "messaging_v2_snapshot_owner_mismatch" }
         if (
@@ -91,13 +180,15 @@ class SignalMessagingV2EnvelopePreparer(
                 val recipientUserIds = targetUserIds(snapshot.targets)
                 val content = decodeContent(message)
                 val payload = decideGroupControlPayload(message.kind)
-                val encrypted = signalProtocol.encryptMultiRecipientContentEnvelopeWithTargets(
+                val encrypted = signalProtocol.encryptMultiRecipientContentEnvelopeForTargets(
                     token = token,
                     recipientIds = recipientUserIds.toList(),
                     plaintext = if (payload.useDecodedBody) content.body else message.localPayload,
                     payloadType = payload.payloadType,
                     includeCurrentUserDevices = true,
                     requiredRecipientIds = requiredRecipientIds(recipientUserIds, snapshot.ownerUserId),
+                    expectedDeviceIdsByRecipient = targetDeviceIdsByUser(snapshot.targets),
+                    forceRefreshSessions = forceRefreshSessions,
                 ).getOrThrow()
                 val envelopes = deviceEnvelopes(encrypted.ciphertexts)
                 check(envelopeTargetsCovered(envelopes, snapshot.targets)) { "messaging_v2_group_control_coverage_mismatch" }
@@ -131,19 +222,34 @@ class SignalMessagingV2EnvelopePreparer(
                     )
                 }
                 val recipientUserIds = targetUserIds(snapshot.targets)
-                val encrypted = signalProtocol.encryptMultiRecipientContentEnvelopeWithTargets(
+                val encrypted = signalProtocol.encryptMultiRecipientContentEnvelopeForTargets(
                     token = token,
                     recipientIds = recipientUserIds.toList(),
                     plaintext = message.localPayload,
                     payloadType = message.kind,
                     includeCurrentUserDevices = true,
                     requiredRecipientIds = requiredRecipientIds(recipientUserIds, snapshot.ownerUserId),
+                    expectedDeviceIdsByRecipient = targetDeviceIdsByUser(snapshot.targets),
+                    forceRefreshSessions = forceRefreshSessions,
                 ).getOrThrow().ciphertexts
                 val envelopes = deviceEnvelopes(encrypted)
                 check(envelopeTargetsCovered(envelopes, snapshot.targets)) { "messaging_v2_crypto_coverage_mismatch" }
                 PreparedMessageV2(groupRevision = null, attachmentIds = outboxAttachmentIds(message.localPayload), envelopes = envelopes)
             }
         }
+    }
+
+    private fun targetDeviceIdsByUser(targets: Set<MessagingV2DeviceTarget>): Map<String, Set<Int>> =
+        targets.groupBy(keySelector = { it.userId }, valueTransform = { it.deviceId })
+            .mapValues { (_, deviceIds) -> deviceIds.toSet() }
+
+    private fun shouldRetryWithFreshSnapshot(error: Exception): Boolean {
+        val message = error.message.orEmpty()
+        return error is NoRecipientDevicesException ||
+            message.contains("messaging_v2_crypto_coverage_mismatch") ||
+            message.contains("messaging_v2_group_control_coverage_mismatch") ||
+            message.startsWith("sender_key_epoch_changed") ||
+            OutboxFailurePolicy.needsFreshEncryption(error)
     }
 
     // Retained for the E2E test; the rule itself lives in OutboxWireFormat.

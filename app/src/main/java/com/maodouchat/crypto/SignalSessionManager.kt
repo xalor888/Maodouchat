@@ -146,20 +146,10 @@ internal class SignalSessionManager(
     suspend fun ensureSessionsDetailed(
         token: String,
         recipientId: String,
+        expectedDeviceIds: Set<Int>? = null,
+        forceRefresh: Boolean = false,
     ): Result<SessionCoverage> {
         return try {
-            val knownSessionDeviceIds = getKnownSessionDeviceIds(recipientId)
-                .filter {
-                    SignalSessionPolicy.shouldEstablishSession(
-                        recipientId,
-                        it,
-                        context.currentUserId,
-                        context.localDeviceId,
-                    )
-                }
-            val bundlesResult = SignalKeyExchange.fetchCompatibleDevicePreKeyBundles(token, recipientId)
-            val bundles = bundlesResult.getOrNull()
-            val authoritativeBundles = bundles ?: emptyList()
             val failuresByDevice = linkedMapOf<Int, Throwable>()
             val establishedDeviceIds = linkedSetOf<Int>()
 
@@ -177,6 +167,65 @@ internal class SignalSessionManager(
                     onFailure = { error -> failuresByDevice[deviceId] = error },
                 )
             }
+
+            if (!forceRefresh && expectedDeviceIds != null) {
+                val normalizedExpected = expectedDeviceIds
+                    .filter {
+                        it in 1..255 &&
+                            SignalSessionPolicy.shouldEstablishSession(
+                                recipientId,
+                                it,
+                                context.currentUserId,
+                                context.localDeviceId,
+                            )
+                    }
+                    .distinct()
+                    .sorted()
+                if (normalizedExpected.isEmpty()) throw NoRecipientDevicesException()
+
+                // 快路径：快照已知目标设备且本地活跃会话齐全时，不再拉取全量 PreKey bundle；
+                // 若仅部分设备缺失/待重建，只对缺失设备建立会话。
+                normalizedExpected.forEach { deviceId ->
+                    if (sessionNeedsSetup(recipientId, deviceId)) {
+                        attempt(deviceId)
+                    } else {
+                        establishedDeviceIds += deviceId
+                    }
+                }
+                return Result.success(
+                    SessionCoverage(
+                        candidateDeviceIds = normalizedExpected,
+                        establishedDeviceIds = establishedDeviceIds.toList().sorted(),
+                        failuresByDevice = failuresByDevice.toMap(),
+                    )
+                )
+            }
+
+            val knownSessionDeviceIds = getKnownSessionDeviceIds(recipientId)
+                .filter {
+                    SignalSessionPolicy.shouldEstablishSession(
+                        recipientId,
+                        it,
+                        context.currentUserId,
+                        context.localDeviceId,
+                    )
+                }
+            if (!forceRefresh &&
+                knownSessionDeviceIds.isNotEmpty() &&
+                knownSessionDeviceIds.none { sessionNeedsSetup(recipientId, it) }
+            ) {
+                return Result.success(
+                    SessionCoverage(
+                        candidateDeviceIds = knownSessionDeviceIds,
+                        establishedDeviceIds = knownSessionDeviceIds,
+                        failuresByDevice = emptyMap(),
+                    )
+                )
+            }
+
+            val bundlesResult = SignalKeyExchange.fetchCompatibleDevicePreKeyBundles(token, recipientId)
+            val bundles = bundlesResult.getOrNull()
+            val authoritativeBundles = bundles ?: emptyList()
 
             val discoveredDeviceIds = authoritativeBundles
                 .map { it.deviceId }

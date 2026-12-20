@@ -73,6 +73,26 @@ class SignalDirectCipher internal constructor(
         token, recipientIds, plaintext, payloadType, includeCurrentUserDevices, requiredRecipientIds
     )
 
+    internal suspend fun encryptMultiRecipientContentEnvelopeForTargets(
+        token: String,
+        recipientIds: List<String>,
+        plaintext: String,
+        payloadType: String,
+        includeCurrentUserDevices: Boolean = false,
+        requiredRecipientIds: Set<String> = emptySet(),
+        expectedDeviceIdsByRecipient: Map<String, Set<Int>>? = null,
+        forceRefreshSessions: Boolean = false,
+    ): Result<MultiRecipientEnvelopePayload> = encryptor.encryptMultiRecipientContentEnvelopeWithTargets(
+        token = token,
+        recipientIds = recipientIds,
+        plaintext = plaintext,
+        payloadType = payloadType,
+        includeCurrentUserDevices = includeCurrentUserDevices,
+        requiredRecipientIds = requiredRecipientIds,
+        expectedDeviceIdsByRecipient = expectedDeviceIdsByRecipient,
+        forceRefreshSessions = forceRefreshSessions,
+    )
+
     suspend fun encryptContentEnvelopes(
         token: String,
         recipientId: String,

@@ -3,6 +3,7 @@ package com.maodouchat.messaging.v2
 import android.util.Log
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.core.model.MessageStatus
+import com.maodouchat.core.realtime.RealtimeConnectionState
 import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.domain.messaging.SenderKeyRetrySessionPolicy
 import com.maodouchat.network.ApiService
@@ -122,27 +123,44 @@ class MessagingV2Runtime(
             ),
         )
     }
+    private val snapshotCache = MessagingV2ConversationSnapshotCache()
+    private val envelopePreparer by lazy {
+        SignalMessagingV2EnvelopePreparer(
+            signalProtocol = app.signalProtocol,
+            snapshotProvider = CachingMessagingV2ConversationSnapshotProvider(
+                delegate = ApiMessagingV2ConversationSnapshotProvider {
+                    tokenManager.getUserId().orEmpty()
+                },
+                ownerUserId = { tokenManager.getUserId().orEmpty() },
+                cache = snapshotCache,
+            ),
+            ensureGroupReady = { groupId, epoch ->
+                app.senderKeyRetryManager.ensureCoverageNow(groupId, epoch).getOrThrow()
+            },
+        )
+    }
     private val outboxCoordinator by lazy {
         MessagingV2OutboxCoordinator(
             dao = app.database.messagingV2Dao(),
-            preparer = SignalMessagingV2EnvelopePreparer(
-                signalProtocol = app.signalProtocol,
-                snapshotProvider = ApiMessagingV2ConversationSnapshotProvider {
-                    tokenManager.getUserId().orEmpty()
-                },
-                ensureGroupReady = { groupId, epoch ->
-                    app.senderKeyRetryManager.ensureCoverageNow(groupId, epoch).getOrThrow()
-                },
-            ),
+            preparer = envelopePreparer,
             onCompleted = { message ->
                 messageStore.updateMessageStatus(message.messageId, MessageStatus.SENT)
             },
             terminalPort = MessagingV2OutboxTerminalStore(app.database),
+            onSendInvalidation = { ownerUserId, conversationId, refreshPreKeys ->
+                if (refreshPreKeys) {
+                    envelopePreparer.requestForceRefresh(ownerUserId, conversationId)
+                } else {
+                    envelopePreparer.invalidateSnapshot(ownerUserId, conversationId)
+                }
+            },
         )
     }
     private var started = false
     private var lifecycleGeneration = 0L
     private var eventJob: Job? = null
+    private var revisionEventJob: Job? = null
+    private var connectionStateJob: Job? = null
     private var pollJob: Job? = null
     private val wakeJobs = mutableSetOf<Job>()
     private val syncMutex = Mutex()
@@ -153,15 +171,36 @@ class MessagingV2Runtime(
         started = true
         val generation = ++lifecycleGeneration
         Log.i(TAG, "started generation=$generation")
-        eventJob = scope.launch {
-            val wakeEvents = realtimeDispatcher?.wakeEvents
-            if (wakeEvents != null) {
-                wakeEvents.collect {
+        val dispatcher = realtimeDispatcher
+        if (dispatcher != null) {
+            eventJob = scope.launch {
+                dispatcher.wakeEvents.collect {
                     syncOnce(generation)
                 }
-            } else {
+            }
+            revisionEventJob = scope.launch {
+                dispatcher.groupRevisionEvents.collect { event ->
+                    snapshotCache.invalidateConversation(event.chatId)
+                }
+            }
+            connectionStateJob = scope.launch {
+                dispatcher.connectionState.collect { state ->
+                    if (state == RealtimeConnectionState.CONNECTED) {
+                        snapshotCache.clear()
+                    }
+                }
+            }
+        } else {
+            eventJob = scope.launch {
                 WebSocketClient.events.collect { event ->
-                    if (event is WebSocketEvent.InboxAvailableV2) syncOnce(generation)
+                    when (event) {
+                        is WebSocketEvent.InboxAvailableV2 -> syncOnce(generation)
+                        is WebSocketEvent.GroupRevisionChanged ->
+                            snapshotCache.invalidateConversation(event.chatId)
+                        is WebSocketEvent.Connected ->
+                            if (event.success) snapshotCache.clear()
+                        else -> Unit
+                    }
                 }
             }
         }
@@ -179,19 +218,34 @@ class MessagingV2Runtime(
      */
     internal suspend fun stop() {
         val jobs = synchronized(this) {
-            if (!started && eventJob == null && pollJob == null && wakeJobs.isEmpty()) return
+            if (
+                !started &&
+                eventJob == null &&
+                revisionEventJob == null &&
+                connectionStateJob == null &&
+                pollJob == null &&
+                wakeJobs.isEmpty()
+            ) {
+                snapshotCache.clear()
+                return
+            }
             started = false
             lifecycleGeneration++
             buildList {
                 eventJob?.let(::add)
+                revisionEventJob?.let(::add)
+                connectionStateJob?.let(::add)
                 pollJob?.let(::add)
                 addAll(wakeJobs)
             }.also {
                 eventJob = null
+                revisionEventJob = null
+                connectionStateJob = null
                 pollJob = null
                 wakeJobs.clear()
             }
         }
+        snapshotCache.clear()
         jobs.forEach(Job::cancel)
         jobs.joinAll()
         syncMutex.withLock { /* wait for a cancelled transport call that was already claimed */ }
@@ -245,6 +299,7 @@ class MessagingV2Runtime(
         ) {
             throw CancellationException("messaging_v2_cleanup_session_changed")
         }
+        snapshotCache.invalidate(ownerUserId, conversationId)
         app.database.messagingV2Dao().clearConversationState(
             ownerUserId = ownerUserId,
             conversationId = conversationId,
@@ -307,6 +362,7 @@ class MessagingV2Runtime(
         }
         val advanced = app.database.chatDao().advanceMemberRevision(conversationId, snapshot.memberRevision) > 0
         if (advanced) {
+            snapshotCache.invalidate(owner, conversationId)
             groupMessagingCoordinator.invalidateSenderKey(
                 chatId = conversationId,
                 ownerUserId = owner,
