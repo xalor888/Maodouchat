@@ -98,7 +98,7 @@ class ChatDetailComposerGeometryTest {
     }
 
     @Test
-    fun `attach panel exposes eight grid entries`() {
+    fun `attach panel exposes every grid entry`() {
         compose.setContent {
             MaterialTheme {
                 ChatDetailAttachMenu(
@@ -135,6 +135,6 @@ class ChatDetailComposerGeometryTest {
                 )
             }
         }
-        compose.onAllNodesWithTag(ChatAttachItemTestTag, useUnmergedTree = true).assertCountEquals(8)
+        compose.onAllNodesWithTag(ChatAttachItemTestTag, useUnmergedTree = true).assertCountEquals(14)
     }
 }

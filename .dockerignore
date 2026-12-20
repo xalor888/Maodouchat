@@ -18,6 +18,10 @@ uploads
 local.properties
 .env
 .env.*
+signing/
+*.jks
+*.keystore
+*password*
 secrets
 *service-account*.json
 !/.env.example
@@ -40,3 +44,15 @@ _tools
 logo*.png
 maodouchat-server-deploy.zip
 *.zip
+# Never send the local reference clones or QA leftovers into the Docker build context.
+.git
+.gitignore
+reference/
+.tmp-qa/
+.qa-screenshots/
+.qa-live/
+.agent-teams/
+.v2c/
+.video_agent/
+.tmp-*.png
+emulator-*.png

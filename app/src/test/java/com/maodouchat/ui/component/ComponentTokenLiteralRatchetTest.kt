@@ -41,6 +41,7 @@ class ComponentTokenLiteralRatchetTest {
         // 先降低实测值，再同步下调该棘轮值。
         // 2026-12-08：Avatar.kt 两处 KDoc 里的「56.dp / 44.dp / 135.dp」改成不带点的
         // 「56dp / 44dp / 135dp」，实测 97 → 96，棘轮同步收紧（只降不升）。
-        assertEquals("component 硬编码 dp 出现次数只许下调", 96, literalCount)
+        // 2026-12-21：Avatar 无限脉冲修复删掉两块静态 dp 后，实测 96 → 95。
+        assertEquals("component 硬编码 dp 出现次数只许下调", 95, literalCount)
     }
 }
