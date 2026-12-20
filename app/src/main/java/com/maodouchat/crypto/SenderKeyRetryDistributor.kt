@@ -100,7 +100,7 @@ class SenderKeyRetryDistributor(
         if (targetDevices.isEmpty()) {
             val hasOtherRecipients = recipientIds.any { it.isNotBlank() && it != expectedOwnerUserId }
             if (!hasOtherRecipients) return epoch
-            throw NoRecipientDevicesException(task.chatId)
+            throw NoRecipientDevicesException()
         }
 
         if (!SenderKeyRetrySessionPolicy.mayContinueBatch(
