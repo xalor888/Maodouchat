@@ -10,7 +10,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AttachFile
@@ -125,6 +128,8 @@ AnimatedVisibility(
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(max = MaodouDesign.Size.minTouchTarget * 8)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
     ) {
         attachKinds.forEach { kind ->

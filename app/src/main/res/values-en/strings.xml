@@ -2744,7 +2744,7 @@
     <string name="message_location_open_map_failed">No app can open this map</string>
     <string name="secret_chat_sealed_ready_ttl" tools:ignore="PluralsCandidate">Sealed-sender ready (~%1$d h left)</string>
     <string name="secret_chat_sealed_chip" tools:ignore="PluralsCandidate">Sealed · ~%1$dh</string>
-    <string name="secret_chat_sealed_chip_pending">Sealed cert refreshing…</string>
+    <string name="secret_chat_sealed_chip_pending">Sealed sender not enabled</string>
     <string name="voice_messages_disabled">Voice messages are disabled by the server</string>
     <string name="reactions_disabled">Reactions are disabled by the server</string>
     <string name="chat_media_upload_disabled">Media upload is disabled by the server</string>

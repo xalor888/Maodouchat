@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatFontScale
 import com.maodouchat.domain.messaging.ChatWallpaperPreset
@@ -190,6 +191,11 @@ internal fun NotificationSection(
 ) {
     val context = LocalContext.current
     var prefs by remember(context) { mutableStateOf(readNotificationSnapshot(context)) }
+    // 从通知子页改完开关返回时，本页可能仍在组合树里：回前台/恢复时重读一次真实存储。
+    LifecycleResumeEffect(context) {
+        prefs = readNotificationSnapshot(context)
+        onPauseOrDispose { }
+    }
 
     SettingsGroup {
         SettingsSwitchItem(

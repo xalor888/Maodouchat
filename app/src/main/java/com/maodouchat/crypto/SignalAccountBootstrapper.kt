@@ -185,7 +185,7 @@ class SignalAccountBootstrapper internal constructor(
                 throw kotlinx.coroutines.CancellationException("signal_init_account_changed")
             }
 
-            if (accountId != null) {
+            if (accountId != null && SealedSenderSupport.isImplemented()) {
                 SealedSenderSupport.fetchCertificate(token, accountId, context.localDeviceId)
                     .onFailure { e ->
                         Log.d(SignalProtocolConstants.TAG, "Sealed sender certificate prefetch skipped: ${e.message}")

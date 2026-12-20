@@ -2714,7 +2714,7 @@
     <string name="message_location_open_map_failed">没有可打开地图的应用</string>
     <string name="secret_chat_sealed_ready_ttl">密封发送就绪，约 %1$d 小时内有效</string>
     <string name="secret_chat_sealed_chip">密封 · 约%1$d时</string>
-    <string name="secret_chat_sealed_chip_pending">密封证书刷新中…</string>
+    <string name="secret_chat_sealed_chip_pending">密封发送未启用</string>
     <string name="voice_messages_disabled">语音消息已被管理员关闭</string>
     <string name="reactions_disabled">消息回应已被管理员关闭</string>
     <string name="chat_media_upload_disabled">媒体上传已被管理员关闭</string>

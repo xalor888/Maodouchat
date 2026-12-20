@@ -31,6 +31,8 @@ internal fun ChatDetailSecretChatEffects(
 
     LaunchedEffect(secretActive, state.chat?.id) {
         if (!secretActive) return@LaunchedEffect
+        // SealedSessionCipher 尚未实现：不再空转刷新一个用户永远等不到的“就绪”证书。
+        if (!com.maodouchat.crypto.SealedSenderSupport.isImplemented()) return@LaunchedEffect
         while (true) {
             viewModel.refreshSealedSenderCertificate()
             kotlinx.coroutines.delay(10 * 60 * 1000L)
