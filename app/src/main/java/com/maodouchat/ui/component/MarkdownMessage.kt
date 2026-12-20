@@ -10,8 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +22,24 @@ import androidx.compose.ui.unit.sp
 import com.maodouchat.domain.messaging.MdBlock
 import com.maodouchat.domain.messaging.parseMarkdownBlocks
 import com.maodouchat.ui.theme.MaodouDesign
+
+/**
+ * Inline Markdown 解析是逐字符扫描（93 分支），此前每次重组都重跑。
+ * 按 (text, bodyColor, linkColor) remember；onLinkClick 用 rememberUpdatedState 保持最新引用。
+ */
+@Composable
+private fun rememberMarkdownInline(
+    text: String,
+    baseColor: Color,
+    onLinkClick: (String) -> Unit,
+    linkColor: Color,
+): AnnotatedString {
+    val currentOnLinkClick = rememberUpdatedState(onLinkClick)
+    return remember(text, baseColor, linkColor) {
+        inlineMarkdown(text, baseColor, { url -> currentOnLinkClick.value(url) }, linkColor)
+    }
+}
+
 /**
  * Lightweight chat Markdown subset:
  * headings, bold, italic, strike, inline code, fenced code, links, lists, quotes.
@@ -85,7 +105,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.Quote -> {
                     Text(
-                        text = inlineMarkdown(block.text, bodyColor, onLinkClick, linkColor),
+                        text = rememberMarkdownInline(block.text, bodyColor, onLinkClick, linkColor),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             lineHeight = 22.sp,
                             fontStyle = FontStyle.Italic
@@ -100,7 +120,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.Heading -> {
                     Text(
-                        text = inlineMarkdown(block.text, bodyColor, onLinkClick, linkColor),
+                        text = rememberMarkdownInline(block.text, bodyColor, onLinkClick, linkColor),
                         style = when (block.level) {
                             1 -> MaterialTheme.typography.titleLarge
                             2 -> MaterialTheme.typography.titleMedium
@@ -112,7 +132,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.ListItem -> {
                     Text(
-                        text = inlineMarkdown("${block.bullet} ${block.text}", bodyColor, onLinkClick),
+                        text = rememberMarkdownInline("${block.bullet} ${block.text}", bodyColor, onLinkClick, Color(0xFF0B57D0)),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
                         color = bodyColor,
                         modifier = Modifier.padding(vertical = 1.dp)
@@ -120,7 +140,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.Paragraph -> {
                     Text(
-                        text = inlineMarkdown(block.text, bodyColor, onLinkClick, linkColor),
+                        text = rememberMarkdownInline(block.text, bodyColor, onLinkClick, linkColor),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
                         color = bodyColor
                     )
