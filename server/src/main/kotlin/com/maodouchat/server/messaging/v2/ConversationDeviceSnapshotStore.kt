@@ -54,6 +54,7 @@ class ConversationDeviceSnapshotStore(
         if (!chat[Chats.isGroup] && blockedPeerIds.isNotEmpty()) {
             throw MessagingV2BlockedConversationException()
         }
+        val deliverableParticipantIds = participantIds.filterNot { it in blockedPeerIds }
         val targets = confirmedEncryptableDeviceTargets(participantIds).map { target ->
             target.takeUnless {
                 (it.userId == requesterUserId && it.deviceId == requesterDeviceId) ||
@@ -66,6 +67,7 @@ class ConversationDeviceSnapshotStore(
             memberRevision = chat[Chats.memberRevision],
             participantUserIds = participantIds,
             targets = targets.map { ConversationDeviceTargetV2(it.userId, it.deviceId) },
+            deliverableParticipantUserIds = deliverableParticipantIds,
         )
     }
 

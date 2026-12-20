@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
     indices = [
         Index(value = ["ownerUserId", "deviceId", "sequence"], unique = true),
         Index(value = ["ownerUserId", "deviceId", "state", "nextAttemptAt", "sequence"]),
+        Index(value = ["ownerUserId", "deviceId", "conversationId", "senderUserId", "senderDeviceId", "state", "sequence"]),
         Index("messageId"),
     ],
 )

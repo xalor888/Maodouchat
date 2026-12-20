@@ -107,6 +107,7 @@ class GroupEncryptionHealthController(
     private val tokenProvider: () -> String,
     private val gateway: GroupNetworkGateway,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val currentDeviceIdProvider: () -> Int? = { null },
 ) {
     suspend fun runManual(
         chatId: String,
@@ -127,9 +128,15 @@ class GroupEncryptionHealthController(
     suspend fun fetchSenderKeyStatus(
         chatId: String,
         epoch: Long? = null,
+        currentDeviceId: Int? = currentDeviceIdProvider(),
     ): Result<SenderKeyDistributionStatusDto> = withContext(ioDispatcher) {
         val token = tokenProvider().trim()
         if (token.isBlank()) return@withContext Result.failure(IllegalStateException("session_missing"))
-        gateway.getSenderKeyDistributionStatus(token, chatId, epoch = epoch)
+        gateway.getSenderKeyDistributionStatus(
+            token,
+            chatId,
+            epoch = epoch,
+            currentDeviceId = currentDeviceId,
+        )
     }
 }

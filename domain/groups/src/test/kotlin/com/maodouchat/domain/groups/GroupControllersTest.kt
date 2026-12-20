@@ -102,4 +102,40 @@ class GroupControllersTest {
         assertTrue(result.isFailure)
         assertEquals("session_missing", result.exceptionOrNull()?.message)
     }
+
+    @Test
+    fun `encryption health controller forwards currentDeviceId from provider`() = runTest {
+        var capturedDeviceId: Int? = null
+        val gateway = FakeGroupNetworkGateway().apply {
+            getSenderKeyDistributionStatus = { _, _, _, deviceId ->
+                capturedDeviceId = deviceId
+                Result.success(
+                    com.maodouchat.core.model.SenderKeyDistributionStatusDto(
+                        chatId = "c1",
+                        epoch = 1L,
+                        total = 0,
+                        sent = 0,
+                        failed = 0,
+                        pending = 0,
+                        targets = emptyList(),
+                    )
+                )
+            }
+        }
+        val coordinator = GroupSenderKeyMaintenanceCoordinator(
+            ensureCoverage = { _, _ -> Result.success(null) },
+            redistribute = { _, _ -> Result.success(null) },
+            hasLocalSenderKey = { _, _ -> false },
+            enqueueRetry = { _, _, _ -> },
+        )
+        val controller = GroupEncryptionHealthController(
+            maintenanceCoordinator = coordinator,
+            tokenProvider = { "tok" },
+            gateway = gateway,
+            currentDeviceIdProvider = { 3 },
+        )
+
+        assertTrue(controller.fetchSenderKeyStatus("c1", epoch = 1L).isSuccess)
+        assertEquals(3, capturedDeviceId)
+    }
 }

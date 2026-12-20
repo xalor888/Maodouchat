@@ -100,7 +100,7 @@ import com.maodouchat.data.local.entity.VoicePlayedEntity
         PendingReadReceiptEntity::class,
         SendIdempotencyEntity::class,
     ],
-    version = 50,
+    version = 51,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

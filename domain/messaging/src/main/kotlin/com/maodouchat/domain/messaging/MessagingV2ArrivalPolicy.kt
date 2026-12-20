@@ -15,7 +15,7 @@ object MessagingV2ArrivalPolicy {
         appInForeground: Boolean,
         activeChatId: String?,
         openChatDetailId: String?,
-        isGroup: Boolean = false,
+        isGroup: Boolean,
     ): MessagingV2ArrivalDecision {
         val isVisibleIncoming = isNew &&
             ownerUserId.isNotBlank() &&

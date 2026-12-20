@@ -394,6 +394,45 @@ class MessagingV2InboxSynchronizerTest {
     }
 
     @Test
+    fun `a retryable failure still drains other runnable partitions before stopping pagination`() = runTest {
+        val dao = mockk<MessagingV2Dao>()
+        val events = mutableListOf<String>()
+        val processed = mutableListOf<String>()
+        val pulls = mutableListOf<Int>()
+        dao.stubMultiPageDao(events)
+        val badPartitionA = dto("p1_bad_a").toEntity("u1", 1, 0)
+            .copy(conversationId = "conv-a", senderUserId = "alice", senderDeviceId = 1)
+        val goodPartitionB = dto("p1_good_b").toEntity("u1", 1, 0)
+            .copy(conversationId = "conv-b", senderUserId = "bob", senderDeviceId = 2)
+        coEvery { dao.claimNextInbox(any(), any(), any()) } returnsMany listOf(badPartitionA, goodPartitionB, null)
+        coEvery { dao.markInboxFailed(any(), any(), any(), any()) } returns 1
+        coEvery { dao.markInboxAckPending(any(), any()) } returns 1
+        mockkObject(ApiService)
+        coEvery { ApiService.getPendingInboxV2(any(), any()) } answers {
+            pulls += secondArg<Int>()
+            Result.success(
+                PendingInboxResponseV2(
+                    envelopes = if (pulls.size == 1) listOf(dto("p1_bad_a"), dto("p1_good_b")) else listOf(dto("p2_never")),
+                    hasMore = true,
+                ),
+            )
+        }
+
+        MessagingV2InboxSynchronizer(
+            dao = dao,
+            processor = { envelope ->
+                if (envelope.envelopeId == "p1_bad_a") error("transient_ratchet_failure")
+                processed += envelope.envelopeId
+            },
+        ).sync(token = "token", ownerUserId = "u1", deviceId = 1)
+
+        coVerify(exactly = 1) { dao.markInboxFailed("p1_bad_a", any(), any(), any()) }
+        coVerify(exactly = 1) { dao.markInboxAckPending("p1_good_b", any()) }
+        assertEquals(listOf("p1_good_b"), processed)
+        assertEquals(1, pulls.size, "仍有 retryable 失败行时不得继续拉下一页：$pulls")
+    }
+
+    @Test
     fun `a server that always claims more pages cannot spin forever`() = runTest {
         val dao = mockk<MessagingV2Dao>()
         val events = mutableListOf<String>()

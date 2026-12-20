@@ -52,9 +52,10 @@ class MessagingV2InboxSynchronizer(
     }
 
     private suspend fun processAvailable(ownerUserId: String, deviceId: Int): Boolean {
+        var allSucceeded = true
         while (true) {
             val now = clock()
-            val envelope = dao.claimNextInbox(ownerUserId, deviceId, now) ?: return true
+            val envelope = dao.claimNextInbox(ownerUserId, deviceId, now) ?: return allSucceeded
             try {
                 processor.process(envelope)
                 check(dao.markInboxAckPending(envelope.envelopeId, clock()) == 1) {
@@ -82,8 +83,10 @@ class MessagingV2InboxSynchronizer(
                             nextAttemptAt = decision.nextAttemptAt,
                             now = clock(),
                         )
-                        // Preserve delivery order. A later envelope may share the failed ratchet.
-                        return false
+                        // 同分区顺序已由 MessagingV2InboxDao (owner, device, conversation, sender, senderDevice)
+                        // 的 NOT EXISTS 子查询保证；这里继续排空其它可运行分区，但记录批次未全成功以停止继续翻页。
+                        allSucceeded = false
+                        continue
                     }
                 }
             }

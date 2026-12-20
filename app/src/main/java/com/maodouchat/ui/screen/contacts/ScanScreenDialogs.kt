@@ -56,8 +56,10 @@ internal fun ScanResultDialogs(state: ScanScreenUiState) {
     val user = state.scannedUser
     if (state.scannedTarget is QrTarget.User && user != null) {
         val context = state.context
-        val alreadyFriend = remember(user.id) {
-            com.maodouchat.data.repository.FriendCacheStore.getFriendIds(context).contains(user.id)
+        val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
+        val alreadyFriend = remember(ownerUserId, user.id) {
+            ownerUserId.isNotBlank() &&
+                com.maodouchat.data.repository.FriendCacheStore.getFriendIds(context, ownerUserId).contains(user.id)
         }
         MaodouDialog(
             onDismissRequest = { state.scannedTarget = null; state.scannedUser = null; state.scannedUserFriendMessage = null },

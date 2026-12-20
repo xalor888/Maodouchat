@@ -70,4 +70,5 @@ data class ConversationSnapshotV2Dto(
     val memberRevision: Long,
     val participantUserIds: List<String>,
     val targets: List<ConversationDeviceTargetV2Dto>,
+    val deliverableParticipantUserIds: List<String>? = null,
 )

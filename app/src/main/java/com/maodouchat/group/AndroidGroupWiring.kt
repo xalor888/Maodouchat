@@ -48,6 +48,9 @@ internal fun createAndroidGroupEncryptionHealthController(
     maintenanceCoordinator = maintenanceCoordinator,
     tokenProvider = { CurrentSession.snapshot().token.orEmpty() },
     gateway = AndroidGroupNetworkGateway,
+    currentDeviceIdProvider = {
+        com.maodouchat.MaodouchatApp.instance.signalProtocol.getDeviceId().takeIf { it in 1..255 }
+    },
 )
 
 /** 群域端口的唯一 app 侧实现：逐方法委托给 ApiService（分域契约已逐一对应）。 */

@@ -3,6 +3,7 @@ package com.maodouchat.crypto
 import android.content.Context
 import android.util.Log
 import com.maodouchat.core.crypto.SenderKeyCoveragePolicy
+import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.BotCommandPolicy
 import com.maodouchat.domain.messaging.NoRecipientDevicesException
 import com.maodouchat.domain.messaging.SenderKeyRetrySessionPolicy
@@ -52,9 +53,9 @@ class SenderKeyRetryDistributor(
         var liveToken = tokenManager.getToken().orEmpty().ifBlank { token }
         val snapshot = ApiService.getConversationSnapshotV2(liveToken, task.chatId).getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
-            // 会话不存在（404）时清理重试任务，其它错误交由外层退避重试。
-            val msg = error.message.orEmpty()
-            if (msg.contains("404") || msg.contains("CONVERSATION_NOT_FOUND")) {
+            // 会话不存在（404 CONVERSATION_NOT_FOUND）或已非会话成员（403 NOT_PARTICIPANT）时清理重试任务，
+            // 其它错误交由外层退避重试。ApiException.message 仅含中文错误文案，必须检查 statusCode / serverCode。
+            if (shouldClearRetryTask(error)) {
                 check(sessionActive(expectedOwnerUserId)) { "sender_key_session_changed" }
                 retryDao.delete(expectedOwnerUserId, task.chatId)
                 return task.epoch
@@ -81,7 +82,8 @@ class SenderKeyRetryDistributor(
         ) {
             error("sender_key_session_changed")
         }
-        val recipientIds = snapshot.participantUserIds
+        // 优先使用服务端剔除拉黑对端后的可投递成员列表，避免仅剩拉黑成员时永久抛 NoRecipientDevicesException。
+        val recipientIds = (snapshot.deliverableParticipantUserIds ?: snapshot.participantUserIds)
             .filter { it.isNotBlank() && !BotCommandPolicy.isBotUserId(it) }
             .distinct()
         // 始终先 mint 本地 distribution：单成员群 / 仅本机多设备也必须有本地 SK，
@@ -182,5 +184,12 @@ class SenderKeyRetryDistributor(
 
     companion object {
         private const val TAG = "SenderKeyRetryDistributor"
+
+        internal fun shouldClearRetryTask(error: Throwable): Boolean =
+            error is ApiException && (
+                error.statusCode == 404 ||
+                    error.serverCode == "CONVERSATION_NOT_FOUND" ||
+                    (error.statusCode == 403 && error.serverCode == "NOT_PARTICIPANT")
+                )
     }
 }

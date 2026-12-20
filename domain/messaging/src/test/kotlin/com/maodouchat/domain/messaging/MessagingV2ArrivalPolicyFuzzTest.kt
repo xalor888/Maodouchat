@@ -50,7 +50,8 @@ internal fun evaluateProduction169(
     val d = MessagingV2ArrivalPolicy.evaluate(
         isNew, ownerUserId, senderUserId, conversationId,
         MessageType.entries[messageType], envelopeKind,
-        isConversationOccupied, appInForeground, activeChatId, openChatDetailId
+        isConversationOccupied, appInForeground, activeChatId, openChatDetailId,
+        isGroup = false
     )
     return Triple(d.unreadDelta, d.shouldAttemptNotification, d.shouldSendDeliveryReceipt)
 }

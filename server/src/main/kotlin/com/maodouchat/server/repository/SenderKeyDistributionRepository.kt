@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.messaging.v2.ConversationDeviceSnapshotStore
 import com.maodouchat.server.model.SenderKeyDistributionStatusResponse
 import com.maodouchat.server.model.SenderKeyDistributionTargetResponse
 import org.jetbrains.exposed.sql.SortOrder
@@ -19,6 +20,11 @@ import org.jetbrains.exposed.sql.transactions.transaction
  * report/write API and no mutable telemetry table that can claim delivery.
  */
 class SenderKeyDistributionRepository {
+
+    /** 拉黑对端不参与覆盖判定；在 repository 的 transaction 内完成，route 层不碰 Exposed。 */
+    fun blockedPeerIds(userId: String, participantIds: List<String>): Set<String> = transaction {
+        ConversationDeviceSnapshotStore().blockedPeerIds(userId, participantIds)
+    }
 
     fun getStatus(
         chatId: String,

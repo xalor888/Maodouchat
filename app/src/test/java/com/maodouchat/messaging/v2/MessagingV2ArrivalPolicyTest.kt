@@ -184,6 +184,15 @@ class MessagingV2ArrivalPolicyTest {
         assertFalse(decision.shouldSendDeliveryReceipt)
     }
 
+    @Test
+    fun `group incoming message suppresses automatic delivery receipt`() {
+        val decision = evaluate(isGroup = true)
+
+        assertEquals(1, decision.unreadDelta)
+        assertTrue(decision.shouldAttemptNotification)
+        assertFalse(decision.shouldSendDeliveryReceipt)
+    }
+
     private fun evaluate(
         isNew: Boolean = true,
         envelopeKind: String = "DATA",
@@ -194,6 +203,7 @@ class MessagingV2ArrivalPolicyTest {
         messageType: MessageType = MessageType.TEXT,
         appInForeground: Boolean = false,
         openChatDetailId: String? = null,
+        isGroup: Boolean = false,
     ) = MessagingV2ArrivalPolicy.evaluate(
         isNew = isNew,
         ownerUserId = ownerUserId,
@@ -205,6 +215,7 @@ class MessagingV2ArrivalPolicyTest {
         appInForeground = appInForeground,
         activeChatId = activeChatId,
         openChatDetailId = openChatDetailId,
+        isGroup = isGroup,
     )
 
     private companion object {

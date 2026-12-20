@@ -93,6 +93,7 @@ data class ConversationSnapshotV2Response(
     val memberRevision: Long,
     val participantUserIds: List<String>,
     val targets: List<ConversationDeviceTargetV2>,
+    val deliverableParticipantUserIds: List<String> = participantUserIds,
 )
 
 data class DeviceTarget(val userId: String, val deviceId: Int)

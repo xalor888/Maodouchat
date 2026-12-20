@@ -164,6 +164,7 @@ class MessagingV2RepositoryTest {
         val repository = MessagingV2Repository { 10_000L }
 
         val snapshot = repository.conversationSnapshot("group-1", "alice", 1)
+        assertEquals(listOf("alice", "carol"), snapshot.deliverableParticipantUserIds)
         assertEquals(
             setOf(DeviceTarget("carol", 1)),
             snapshot.targets.mapTo(linkedSetOf()) { DeviceTarget(it.userId, it.deviceId) },

@@ -25,6 +25,7 @@ interface MessagingV2InboxDao {
               AND earlier.deviceId = messaging_v2_inbox.deviceId
               AND earlier.conversationId = messaging_v2_inbox.conversationId
               AND earlier.senderUserId = messaging_v2_inbox.senderUserId
+              AND earlier.senderDeviceId = messaging_v2_inbox.senderDeviceId
               AND earlier.sequence < messaging_v2_inbox.sequence
               AND earlier.state IN ('RECEIVED', 'FAILED', 'PROCESSING')
           )

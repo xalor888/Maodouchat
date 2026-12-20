@@ -86,6 +86,7 @@ class MessagingV2ContentModelsTest {
             appInForeground = false,
             activeChatId = "c2",
             openChatDetailId = null,
+            isGroup = false,
         )
         assertEquals(1, decision.unreadDelta)
         assertTrue(decision.shouldAttemptNotification)
@@ -105,6 +106,7 @@ class MessagingV2ContentModelsTest {
             appInForeground = false,
             activeChatId = "c2",
             openChatDetailId = null,
+            isGroup = false,
         )
         assertEquals(0, own.unreadDelta)
         assertFalse(own.shouldAttemptNotification)
@@ -119,6 +121,7 @@ class MessagingV2ContentModelsTest {
             appInForeground = false,
             activeChatId = "c2",
             openChatDetailId = null,
+            isGroup = false,
         )
         assertEquals(0, keyDist.unreadDelta)
     }

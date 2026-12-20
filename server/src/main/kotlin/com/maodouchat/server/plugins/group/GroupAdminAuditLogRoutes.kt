@@ -58,10 +58,13 @@ internal fun Route.configureGroupAdminAuditLogRoutes(
                 return@get
             }
             val currentDeviceId = requestedDeviceId ?: call.authDeviceId()
+            val participantIds = participantRepository.participantIds(chatId)
+            val blockedPeerIds = senderKeyRepository.blockedPeerIds(userId, participantIds)
             val expectedTargets = signalKeyRepository
-                .getConfirmedDeviceTargets(participantRepository.participantIds(chatId))
+                .getConfirmedDeviceTargets(participantIds)
                 .filterNot { (targetUserId, deviceId) ->
                     targetUserId.startsWith("bot_") ||
+                        targetUserId in blockedPeerIds ||
                         (targetUserId == userId && currentDeviceId != null && deviceId == currentDeviceId)
                 }
                 .toSet()
