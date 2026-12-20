@@ -12,13 +12,13 @@ import com.maodouchat.core.model.UpdateChatSettingsRequest
 import com.maodouchat.core.realtime.RealtimeEventDispatcher
 import com.maodouchat.crypto.PersistentSignalProtocolStore
 import com.maodouchat.data.local.entity.ChatDraftEntity
-import com.maodouchat.data.repository.AnnouncementNetworkRepository
 import com.maodouchat.data.repository.ChatNetworkRepository
+import com.maodouchat.data.repository.currentAccessToken
+import com.maodouchat.network.ApiService
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.data.repository.ChatRepository
 import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.data.repository.MissedCallRepository
-import com.maodouchat.data.repository.PushNetworkRepository
 import com.maodouchat.data.repository.NotificationCenterRepository
 import com.maodouchat.data.repository.SecretChatRepository
 import com.maodouchat.domain.conversation.ArchiveSuggestion
@@ -125,11 +125,8 @@ internal object AndroidChatListPorts {
             scheduleCoordinator = scheduleCoordinator,
         )
         val outbox: MessagingV2Outbox = app.messagingV2Outbox
-        // 下面这七处调用此前直接打 ApiService；现在统一经 data 层仓库。
-        // 三个都是无状态的薄包装，只在这次装配里用到，所以是局部值而不是字段。
+        // 聊天相关四处仍经 ChatNetworkRepository；单调用方的公告与推送校验密钥已内联直调 ApiService。
         val chatNetwork = ChatNetworkRepository()
-        val announcements = AnnouncementNetworkRepository()
-        val push = PushNetworkRepository()
         return ChatListPorts(
             chatRepository = chatRepository,
             messageStore = messageStore,
@@ -145,9 +142,9 @@ internal object AndroidChatListPorts {
             chatMessageSentEvents = MaodouchatApp.chatMessageSentEvents,
             withRoomTransaction = { block -> database.withTransaction { block() } },
             fetchRemoteChats = { chatNetwork.chats() },
-            fetchActiveAnnouncements = { announcements.active() },
-            ackAnnouncementRemote = { id -> announcements.ack(announcementId = id) },
-            fetchPushVerifyKeyRaw = { push.verifyKey() },
+            fetchActiveAnnouncements = { ApiService.getActiveAnnouncements(currentAccessToken()) },
+            ackAnnouncementRemote = { id -> ApiService.ackAnnouncement(currentAccessToken(), id) },
+            fetchPushVerifyKeyRaw = { ApiService.getPushVerifyKey(currentAccessToken()) },
             applyPushVerifyKey = { raw ->
                 when (val action = parsePushVerifyKeyPayload(raw)) {
                     PushVerifyKeyAction.Clear -> PushVerifyPrefs.clearKey(application)
