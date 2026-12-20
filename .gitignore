@@ -86,3 +86,10 @@ emulator-*.png
 
 # QA 截图产物（不应入库）
 .qa-live/
+
+# 本地参考仓库（不入库）
+reference/
+
+# 历史证据截图与渲染对比图（已保留在 pre-rescue-baseline 标签，不再膨胀主分支）
+docs/evidence/
+docs/screenshots/

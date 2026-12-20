@@ -1,7 +1,0 @@
-# 2026-12-14 12:34:19 CST physical device 68d27120 (Android 37, user)
-$ adb install -r app-debug.apk -> Success (earlier step)
-package:/data/app/~~tukzuw2moLHFUDGA5n5fbw==/com.maodouchat-wXiPVVmLQMZpf6r2k1ikfQ==/base.apk
-$ adb shell am startservice -n com.maodouchat/com.maodouchat.push.PushDaemonService
-Starting service: Intent { cmp=com.maodouchat/.push.PushDaemonService }
-Error: Requires permission not exported from uid 10292
-$ adb shell ps -A | grep maodouchat

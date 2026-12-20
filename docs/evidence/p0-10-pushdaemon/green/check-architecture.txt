@@ -1,7 +1,0 @@
-
-> Task :checkArchitecture
-架构检查通过：模块依赖单向无环（core <- domain <- app；feature 层规则保留，但当前没有 feature 模块——空壳已在 G328c 删除）。
-
-BUILD SUCCESSFUL in 2s
-1 actionable task: 1 executed
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html

@@ -1,2 +1,0 @@
-$ rg -n "ThemePreferences.getMode|themeMode =" app/src/main/java/com/maodouchat/ui/screen/settings/SettingsGeneralSettingsViewModel.kt
-24:            themeMode = com.maodouchat.util.ThemePreferences.getMode(application),

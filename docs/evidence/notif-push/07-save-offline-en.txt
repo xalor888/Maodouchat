@@ -1,5 +1,0 @@
-text="Could not save notification settings"
-text="Allow message notifications"
-text="Send test notification"
-text="Notification previews"
-text="Notifications"

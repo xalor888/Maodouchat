@@ -1,3 +1,0 @@
-text="Maodouchat"
-text="All Maodouchat notifications"
-text="You haven't allowed notifications from this app"

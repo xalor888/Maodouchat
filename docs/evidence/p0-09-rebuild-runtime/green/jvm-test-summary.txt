@@ -1,3 +1,0 @@
-<testsuite name="com.maodouchat.session.RebuildStorageLifecycleSourceTest" tests="4" skipped="0" failures="0" errors="0"
-<testsuite name="com.maodouchat.session.LocalStorageRebuildCoordinatorTest" tests="3" skipped="0" failures="0" errors="0"
-<testsuite name="com.maodouchat.ClientArchitectureTest" tests="27" skipped="0" failures="0" errors="0"

@@ -1,4 +1,0 @@
-<testsuite name="com.maodouchat.ui.navigation.TwoPaneChatDetailReuseSourceTest" tests="3" skipped="0" failures="0" errors="0"
-<testsuite name="com.maodouchat.ui.navigation.TwoPaneChatDetailNavigationTest" tests="2" skipped="0" failures="0" errors="0"
-<testsuite name="com.maodouchat.ui.navigation.AdaptiveShellLayoutTest" tests="5" skipped="0" failures="0" errors="0"
-<testsuite name="com.maodouchat.ClientArchitectureTest" tests="27" skipped="0" failures="0" errors="0"
