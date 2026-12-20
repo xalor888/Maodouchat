@@ -15,10 +15,10 @@ import com.maodouchat.util.RuntimeFlags
  * - `forwardableMessages`：选中里可转发的（密聊 + 开关可禁转发）；
  * - `shouldStar`：存在未置星的就显示「置星」，否则「取消置星」；
  * - `shouldPin` / `canBatchPin`：置顶入口只在有权限且选中可置顶时出现（1.20）；
- * - `selectableIds`：**排除 SYSTEM/SK_DIST、在途 SENDING、附件上传中**（8.53，
+ * - `selectableIds`：排除 SYSTEM/SK_DIST、在途 SENDING、附件上传中（8.53，
  *   删了会与服务端 404 竞态，outbox flusher 仍可能把消息发出去）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入，`Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  *
  * @param visible 是否处于多选模式
@@ -73,7 +73,7 @@ internal fun ChatDetailSelectionToolbar(
             onCancel = { onClearSelection() },
             onForward = { onForward(forwardableMessages) },
             onToggleStar = {
-                // 9.227：改串行批量，避免逐条并发触发 toggleStarMessage 扇出 N 个 REST
+                // 改串行批量，避免逐条并发触发 toggleStarMessage 扇出 N 个 REST
                 onToggleStar(selectedMessages.map { it.id }, shouldStar)
                 onClearSelection()
             },
@@ -89,7 +89,7 @@ internal fun ChatDetailSelectionToolbar(
                     }
                 }
             },
-            // 1.10：批量置顶/取消置顶选中消息（1.20：无权限时不显示入口）
+            // 批量置顶/取消置顶选中消息（1.20：无权限时不显示入口）
             shouldPin = shouldPin,
             onTogglePin = if (canBatchPin) {
                 {

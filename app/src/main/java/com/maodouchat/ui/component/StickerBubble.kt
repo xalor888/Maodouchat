@@ -19,7 +19,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ReplyPreview
 
-// ─── StickerBubble ───
+// StickerBubble
 @Composable
 internal fun StickerBubble(
     message: Message,
@@ -31,7 +31,7 @@ internal fun StickerBubble(
     onBoundsMeasured: ((IntOffset, IntSize) -> Unit)?,
     currentUserId: String?,
     onReactionClick: ((String) -> Unit)? = null,
-    /** 1.70：点击已读状态图标打开阅读详情。 */
+    /** 点击已读状态图标打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
     showStatusIcon: Boolean = true,
     /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */

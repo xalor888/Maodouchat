@@ -28,7 +28,7 @@ internal data class WsSessionGuard(
  * 微秒级，Postgres 生产则是多次网络往返 + 多次解析/绑定，JFR 里
  * `isAccessTokenAllowed` 占到 11.7%（最深用户帧）。
  *
- * 改法：会话有效性与 token 吊销都是**与用户行无关**的 EXISTS 子查询（只引用绑定参数），
+ * 改法：会话有效性与 token 吊销都是与用户行无关的 EXISTS 子查询（只引用绑定参数），
  * 放进同一条 SELECT 的投影里。拒绝顺序与旧实现逐字一致：用户不存在/已删除 → 封禁中 →
  * 版本不符 → 会话不活跃 → token 已吊销。EXISTS 为 false 时含义与旧代码「查不到行」相同。
  */
@@ -57,7 +57,7 @@ suspend fun AuthTokenRepository.isAccessTokenAllowed(
  * 现在一条 Users 主键查询带 auth_sessions / revoked_access_tokens 两个 EXISTS 子查询，同时返回
  * 失效原因。access token 已过期是纯内存比较，0 次查询。
  *
- * 关闭原因依赖 suspendedUntil 的**真实值**：只有 > now 才算封禁中。注意 `getSuspendedUntil`
+ * 关闭原因依赖 suspendedUntil 的真实值：只有 > now 才算封禁中。注意 `getSuspendedUntil`
  * 会把过期值归一成 0，所以合并查询必须自己跟 now 比较，不能照抄「> 0 即封禁」。
  */
 internal suspend fun AuthTokenRepository.checkWsSession(

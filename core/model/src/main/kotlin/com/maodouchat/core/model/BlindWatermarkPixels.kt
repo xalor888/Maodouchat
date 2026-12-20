@@ -168,7 +168,7 @@ class WatermarkCore(private val passwordImg: Long) {
         return result
     }
 
-    // ── 变换与嵌入/提取原语 ─────────────────────────────
+    // 变换与嵌入/提取原语
 
     private fun blockAddWm(block: Array<FloatArray>, perm: IntArray, wmBit: Double): Array<FloatArray> {
         val dctBlock = BlindWatermarkMath.dct2(block)

@@ -15,7 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * B13：AdminIdentity 角色解析（master / moderator / 内容审核权限继承）。
+ * AdminIdentity 角色解析（master / moderator / 内容审核权限继承）。
  */
 class AdminIdentityTest {
 

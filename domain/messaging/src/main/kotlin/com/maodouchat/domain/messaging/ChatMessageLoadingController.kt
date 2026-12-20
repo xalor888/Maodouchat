@@ -76,7 +76,7 @@ class ChatMessageLoadingController(
         loadChat()
     }
 
-    /** G65：纯决策产出的副作用清单真正执行掉（判定在 coordinator）。 */
+    /** 纯决策产出的副作用清单真正执行掉（判定在 coordinator）。 */
     private suspend fun applyLoadEffects(
         plan: ChatLoadPlan,
         chat: Chat,
@@ -141,7 +141,7 @@ class ChatMessageLoadingController(
                     }
                     val previousRevision = uiState.value.chat?.memberRevision ?: cachedChat?.memberRevision
                     cacheChats(listOf(chat))
-                    // G65：纯决策交给 ChatDetailLoadCoordinator（可单测），这里只编排副作用。
+                    // 纯决策交给 ChatDetailLoadCoordinator（可单测），这里只编排副作用。
                     // 函数类型端口不支持具名实参，这里一律用位置实参（顺序与端口声明一致）。
                     val loadInput = ChatLoadInput(
                         chat = chat,
@@ -154,7 +154,7 @@ class ChatMessageLoadingController(
                 } else {
                     // API 失败时从本地缓存加载聊天信息
                     if (cachedChat != null) {
-                        // G65：缓存回退同样走纯决策（fromCache = true），行为与 API 成功路径一致。
+                        // 缓存回退同样走纯决策（fromCache = true），行为与 API 成功路径一致。
                         val cached = cachedChat.copy(
                             participants = cachedChat.participants.map { p -> withLocalNickname(p) }
                         )
@@ -178,7 +178,7 @@ class ChatMessageLoadingController(
                     }
                 }
                 withContext(Dispatchers.IO) {
-                    // G70：复制粘贴遗留的重复门禁已删，这里只留一次。
+                    // 复制粘贴遗留的重复门禁已删，这里只留一次。
                     if (!sessionMayContinue(loadOwnerUserId)
                     ) {
                         return@withContext
@@ -186,7 +186,7 @@ class ChatMessageLoadingController(
                     val messages = getRecentMessages(effectiveChatId, HISTORY_PAGE_SIZE)
                     val unreadCount = chatUnreadCount(effectiveChatId)
                     val readBoundary = getLatestIncomingMessage(effectiveChatId, loadOwnerUserId)?.id
-                    // G70：收尾判定（分隔线/阅后即焚/回执）下沉到纯策略，这里只执行
+                    // 收尾判定（分隔线/阅后即焚/回执）下沉到纯策略，这里只执行
                     val historyPlan = ChatHistoryLoadPolicy.planHistoryLoad(
                         messages = messages,
                         unreadCount = unreadCount,

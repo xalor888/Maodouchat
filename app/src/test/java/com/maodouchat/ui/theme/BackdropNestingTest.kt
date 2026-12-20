@@ -38,9 +38,9 @@ import org.robolectric.annotation.GraphicsMode
  * 回归：嵌套 Backdrop 采样层导致 `StackOverflowError`。
  *
  * 真实拓扑：`MainContainerRoute` 把整个 pager 录进 `liquidBackdrop` 采样层，设置页
- * `GlassScaffold` 又在里面建了**第二层** `contentBackdrop`。页内玻璃控件从
- * `LocalLiquidGlassBackdrop` 拿到的仍是**外层 pager 的** backdrop，而它自己已经画在
- * 内层 `contentBackdrop` 的 GraphicsLayer 里——内层采样外层祖先 = 绘制链自引用，
+ * `GlassScaffold` 又在里面建了第二层 `contentBackdrop`。页内玻璃控件从
+ * `LocalLiquidGlassBackdrop` 拿到的仍是外层 pager 的 backdrop，而它自己已经画在
+ * 内层 `contentBackdrop` 的 GraphicsLayer 里，内层采样外层祖先 = 绘制链自引用，
  * `RenderNode::prepareTreeImpl` 一路递归到栈溢出。
  *
  * 旧修法只有一个 boolean（`LocalBackdropLayerScope`）：内层标 true 就全部降级（丢玻璃），

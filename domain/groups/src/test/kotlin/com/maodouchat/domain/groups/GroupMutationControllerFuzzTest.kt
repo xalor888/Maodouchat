@@ -172,7 +172,7 @@ private fun grpStateEnc210a(state: GroupDetailUiState, hasRetry: Boolean): Strin
 
 private fun grpText210a(msg: GroupMutationMessage): String = "T:" + msg.name
 
-// GroupMutationController.errorMessage 的纯镜像：先按 serverCode，再按反馈类型兜底。
+// GroupMutationController.errorMessage 的纯镜像：先按 serverCode，再按反馈类型回退。
 private fun grpErrorText210a(fb: GroupMutationFeedback, fallback: GroupMutationMessage): String =
     when (fb.serverCode) {
         "GROUP_PERMISSION_DENIED" -> grpText210a(GroupMutationMessage.ERROR_PERMISSION_DENIED)

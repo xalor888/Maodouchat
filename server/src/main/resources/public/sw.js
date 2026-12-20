@@ -28,8 +28,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return;
   const path = new URL(request.url).pathname;
-  // 管理后台不在站点 SW 职责范围：不缓存、不兜底（旧实现曾把 /admin/assets/* 一并永久缓存，
-  // 且离线访问 /admin 会误回营销首页）
+  // 管理后台不由站点 SW 缓存，避免离线访问 /admin 时误回首页
   if (path === '/admin' || path.startsWith('/admin/')) return;
 
   if (request.mode === 'navigate') {
@@ -51,8 +50,7 @@ self.addEventListener('fetch', (event) => {
   const isSiteAsset = path.startsWith('/assets/');
   event.respondWith(
     caches.match(request).then((cached) => {
-      // 8.48 修复：/assets/ 文件名无版本号，cache-first 会让发版后的老用户无限期拿到旧资源——
-      // 改为 stale-while-revalidate：先回缓存，同时后台刷新
+      // /assets/ 文件名不含版本号，改用 stale-while-revalidate，先返回缓存同时后台更新
       if (cached && isSiteAsset) {
         fetch(request).then((response) => {
           if (response.ok) {

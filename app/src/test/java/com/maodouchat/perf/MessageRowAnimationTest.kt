@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
  * 背景：行内外层原来是 `AnimatedVisibility`，它给每个可见行都付一份内部 scope
  * （`AnimatedEnterExitImpl` 6 + `Transition.animateTo` 3）。第 11 轮改成两条
  * `Animatable`（值只在绘制/测量阶段读），冷组合 55 → 34、逐行滚动 20 行 600 → 500。
- * 结构指标更好看的前提是**动画没被弄丢**，所以这里用真实绘制证明两条动画都还在跑：
+ * 结构指标更好看的前提是动画没被弄丢，所以这里用真实绘制证明两条动画都还在跑：
  *
  * 1. 入场：`animateEntry=true` 的第 0 帧完全透明，中途有内容，结束时不透明；
  * 2. 删除：`isAnimatingRemoval=true` 后高度逐帧收缩（不是瞬间消失），播完为 0；

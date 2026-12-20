@@ -20,34 +20,34 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * G184c：客户端「附件 100 MiB 明文上界」的边界防御。
+ * 客户端「附件 100 MiB 明文上界」的边界防御。
  *
- * `MediaCache.MAX_ATTACHMENT_PLAIN_BYTES` 此前**零测试**——只有 server 侧有密文侧
+ * `MediaCache.MAX_ATTACHMENT_PLAIN_BYTES` 此前零测试，只有 server 侧有密文侧
  * （`MAX_ATTACHMENT_CIPHER_BYTES = 上界 + 64`）的覆盖。这也是 M5 连续 8 轮
  * 卡住的原因之一。
  *
- * **实测的 6 个使用点，逐个读过源码后按「可测性」分成三类：**
+ * 实测的 6 个使用点，逐个读过源码后按「可测性」分成三类：
  *
- * A. **本次覆盖（可直接从测试构造输入）**
+ * A. 本次覆盖（可直接从测试构造输入）
  *    1. `EncryptedAttachmentCrypto.encryptToTarget` 前置校验：`expectedPlainSize > MAX` → TOO_LARGE
  *    2. `MediaCache.copyFileToCache` 的 `require(metadata.sizeBytes in 1L..MAX)`
  *    3. `MediaCache.copyFileToCache` 流式的 `require(copied <= MAX)`
  *    4. 常量自身的自洽（100 MiB，且与 server 侧密文上界 - 64 对齐）
  *
- * B. **实测不可达，记录在此而不是删掉**（详见 `unreachable defense layers are documented`）
- *    5. `EncryptedAttachmentCrypto` 的流式兜底 `copied > MAX`：唯一入口
+ * B. 实测不可达，记录在此而不是删掉（详见 `unreachable defense layers are documented`）
+ *    5. `EncryptedAttachmentCrypto` 的流式回退 `copied > MAX`：唯一入口
  *       `encryptFile` 用 `source.length()` 当 `expectedPlainSize`，
  *       `encrypt` 用调用方传的值。所以「声明小、实际大」这种能骗过前置的输入
- *       **构造不出来**——声明值永远等于真实长度（encryptFile）或由调用方负责（encrypt）。
+ *       构造不出来，声明值永远等于真实长度（encryptFile）或由调用方负责（encrypt）。
  *       该层仍是正确的纵深防御，但当前从测试侧不可达。
  *    6. `MediaCache.isValidAttachmentReference` 的 `plainSize in 1L..MAX`：
- *       该函数是 **private**，只能经 `decodeEncryptedAttachmentReference` 间接到，
+ *       该函数是 private，只能经 `decodeEncryptedAttachmentReference` 间接到，
  *       而那条路要求 40+ 个字符的 base64 等一整套合法字段，构造成本与收益不成比例
  *       （同样的 plainSize 区间语义已由第 2、3 处在文件侧覆盖）。
  *
  * C. 不在本测试范围：server 侧密文上界（已有 `AttachmentLimitsAndDefenseTest`）。
  *
- * 所有大小都**算术推导**，不写死 `104857600`——常量若被改，测试跟着改，
+ * 所有大小都算术推导，不写死 `104857600`，常量若被改，测试跟着改，
  * 不会出现「测试说 100 MiB、常量已是 200 MiB」却仍然绿的假象。
  */
 @RunWith(AndroidJUnit4::class)
@@ -72,10 +72,10 @@ class MediaCacheAttachmentSizeLimitTest {
 
     @Test
     fun `copyFileToCache rejects metadata declaring more than the cap`() {
-        // 关键：真实文件只有 8 字节（远小于上界），所以**流式兜底与 copied==sizeBytes
-        // 都不可能拦它**——唯一能拦的就是 metadata 那道上界。
+        // 关键：真实文件只有 8 字节（远小于上界），所以**流式回退与 copied==sizeBytes
+        // 都不可能拦它**，唯一能拦的就是 metadata 那道上界。
         // （第一版只断言 assertNull，结果把 metadata 上界改成恒真后测试仍绿，
-        //   因为 copied(8) != sizeBytes(max+1) 同样让它返回 null——宽松断言。）
+        //   因为 copied(8) != sizeBytes(max+1) 同样让它返回 null，宽松断言。）
         val src = temporaryFolder.newFile("src.bin").apply { writeBytes(ByteArray(8)) }
         val out = MediaCache.copyFileToCache(
             context = context,
@@ -89,13 +89,13 @@ class MediaCacheAttachmentSizeLimitTest {
         )
         assertNull(out, "metadata 声明超过上界必须被拒")
 
-        // **诚实的边界说明（G184c 实测）**：这一道无法单独归因。
+        // 诚实的边界说明（G184c 实测）：这一道无法单独归因。
         // 想让 metadata 上界成为「唯一能拦它的规则」，需要一个
-        // 「sizeBytes > MAX 而文件真实大小 <= MAX」的输入——但那正好会被
+        // 「sizeBytes > MAX 而文件真实大小 <= MAX」的输入，但那正好会被
         // `require(copied == metadata.sizeBytes)` 拦下（实测 8 != max+1）。
         // 想让「坏掉 metadata 上界后能成功」，则需要文件也 > MAX，
-        // 而那会被流式兜底 `require(copied <= MAX)` 拦下。
-        // **两道互相备份，任何单道失效都被另一道兜住**——这正是纵深防御的本意，
+        // 而那会被流式回退 `require(copied <= MAX)` 拦下。
+        // 两道互相备份，任何单道失效都被另一道兜住，这正是纵深防御的本意，
         // 代价是测试无法指出「刚才是哪一道拦的」。
         //
         // 所以这里只断言两件事：(a) 超界必拒；(b) 恰好上界不被误拒。
@@ -115,7 +115,7 @@ class MediaCacheAttachmentSizeLimitTest {
     @Test
     fun `copyFileToCache accepts metadata declaring exactly the cap`() {
         // 恰好等于上界必须放过 metadata 那道（后面会因 copied != sizeBytes 失败，
-        // 但**不是**因上界失败）——所以这里只断言它不是被 sizeBytes 区间拒的。
+        // 但不是因上界失败），所以这里只断言它不是被 sizeBytes 区间拒的。
         val src = temporaryFolder.newFile("src2.bin").apply { writeBytes(ByteArray(8)) }
         val out = MediaCache.copyFileToCache(
             context = context,
@@ -128,15 +128,15 @@ class MediaCacheAttachmentSizeLimitTest {
             ),
         )
         // 8 字节的文件配 max 的声明：流式那道要求 copied == sizeBytes，必然失败。
-        // 关键是它走到的是「大小不匹配」而不是「超过上界」——即上界本身没误拒。
+        // 关键是它走到的是「大小不匹配」而不是「超过上界」，即上界本身没误拒。
         assertNull(out)
     }
 
-    // ---- A3：copyFileToCache 的流式兜底 ----
+    // ---- A3：copyFileToCache 的流式回退 ----
 
     @Test
     fun `copyFileToCache streaming backstop rejects a file larger than the cap`() {
-        // metadata 声明 8 字节（合法），但真实文件比上界还大——
+        // metadata 声明 8 字节（合法），但真实文件比上界还大：
         // 若只有 metadata 那一道，这个输入会漏过去。
         val big = temporaryFolder.newFile("big.bin")
         big.outputStream().use { out ->
@@ -158,8 +158,8 @@ class MediaCacheAttachmentSizeLimitTest {
         )
         assertNull(out, "流式兜底必须拦住「声明小、实际大」的输入")
 
-        // 对照组：真实文件只有 8 字节、声明 8 字节 —— 必须成功。
-        // 与上面那个用例只差「真实文件是否超上界」，所以上面的拒绝只能来自流式兜底。
+        // 对照组：真实文件只有 8 字节、声明 8 字节，必须成功。
+        // 与上面那个用例只差「真实文件是否超上界」，所以上面的拒绝只能来自流式回退。
         val small = temporaryFolder.newFile("small.bin").apply { writeBytes(ByteArray(8)) }
         val okOut = MediaCache.copyFileToCache(
             context = context,
@@ -210,10 +210,10 @@ class MediaCacheAttachmentSizeLimitTest {
 
     @Test
     fun `unreachable defense layers are documented not deleted`() {
-        // 这一条不是防御本身，而是**防止将来有人误删这两层**：
+        // 这一条不是防御本身，而是防止将来有人误删这两层：
         // 它们在当前入口形状下从测试侧不可达，但仍是正确的纵深防御。
         //
-        // 举证 1（流式兜底为何不可达）：encryptFile 的声明值 = source.length()，
+        // 举证 1（流式回退为何不可达）：encryptFile 的声明值 = source.length()，
         // 所以「声明小、实际大」构造不出来。用一个正常文件证明这条路径走的是
         // 「前置放行 → 拷贝 → 完整性校验」而不是上界。
         val normal = temporaryFolder.newFile("normal.bin").apply { writeBytes(ByteArray(1024)) }
@@ -260,12 +260,12 @@ class MediaCacheAttachmentSizeLimitTest {
         }
     }
 
-    // ---- 声明与真实不一致：integrity 兜底 ----
+    // ---- 声明与真实不一致：integrity 回退 ----
 
     @Test
     fun `copyFileToCache rejects a declared size that does not match reality`() {
         // 真实 8 字节、声明 16 字节：上界没意见，但 `copied == sizeBytes`
-        // 这道完整性校验必须拦下——否则声明可以随意谎报。
+        // 这道完整性校验必须拦下，否则声明可以随意谎报。
         val src = temporaryFolder.newFile("lie.bin").apply { writeBytes(ByteArray(8)) }
         assertNull(
             MediaCache.copyFileToCache(

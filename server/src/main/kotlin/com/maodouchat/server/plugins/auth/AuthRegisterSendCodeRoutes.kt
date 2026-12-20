@@ -58,7 +58,7 @@ internal fun Route.configureAuthRegisterSendCodeRoutes(
                     }
                     // 重置密码：账号不存在时仍返回 ok，避免邮箱枚举；内部跳过发信
                     if (isReset && userRepo.getByEmail(email) == null) {
-                        // 8.47 修复：等价延迟抗时间侧信道——已注册邮箱走 SMTP（数百 ms~数秒），
+                        // 等价延迟抗时间侧信道，已注册邮箱走 SMTP（数百 ms~数秒），
                         // 不存在邮箱即时返回可被攻击者测量时差枚举注册邮箱。统一延迟到可比量级。
                         withContext(Dispatchers.IO) { kotlinx.coroutines.delay(400L) }
                         call.respond(

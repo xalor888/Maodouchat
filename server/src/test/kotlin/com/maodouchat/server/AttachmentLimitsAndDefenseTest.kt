@@ -26,18 +26,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 附件管道的**极限与异常边界**防御。
+ * 附件管道的极限与异常边界防御。
  *
- * **本轮修复说明**（重要，别把这份文件当成"一直是绿的"）：
+ * 本轮修复说明（重要，别把这份文件当成"一直是绿的"）：
  * 这个文件此前是从未编译过的（装配用了不存在的 `configureSecurity`），而且它的请求形状
- * 与真实契约**系统性不符**——注册体缺 `name`（所以 5 个用例全部卡在注册 400）、建会话用
+ * 与真实契约系统性不符，注册体缺 `name`（所以 5 个用例全部卡在注册 400）、建会话用
  * `{"targetUserId":"u2"}`（真实是 `{"participantIds":[...]}`）、会话创建用 `sha256`/`totalChunks`
  * （真实是 `messageId`/`cipherSha256`，没有 `totalChunks`）、直传用 `X-Sha256`（真实是
  * `X-Content-SHA256`）、上传会话返回里读 `uploadId`（真实字段是 `id`）。
  *
- * 这会带来一种最坏的绿：**请求因为"参数不合法"被 400 拒掉，而断言恰好也在期望 400**，
- * 测试于是通过，却什么都没证明。所以下面每个用例都刻意让**被断言的那条规则成为唯一被违反的规则**
- * ——其他入参全部合法（真实 messageId、真实 64 位十六进制哈希、正确的 Content-Type、
+ * 这会带来一种最坏的绿：请求因为"参数不合法"被 400 拒掉，而断言恰好也在期望 400，
+ * 测试于是通过，却什么都没证明。所以下面每个用例都刻意让被断言的那条规则成为唯一被违反的规则
+ * 其他入参全部合法（真实 messageId、真实 64 位十六进制哈希、正确的 Content-Type、
  * 正确的分块哈希）。
  */
 class AttachmentLimitsAndDefenseTest {
@@ -77,7 +77,7 @@ class AttachmentLimitsAndDefenseTest {
 
     private fun parseJson(text: String): JsonObject = Json.parseToJsonElement(text) as JsonObject
 
-    /** 注册一个真实账号，返回 (token, userId)。注册体必须带 `name`；成功状态码是 **200**（不是 201）。 */
+    /** 注册一个真实账号，返回 (token, userId)。注册体必须带 `name`；成功状态码是 200（不是 201）。 */
     private suspend fun ApplicationTestBuilder.register(name: String, email: String): Pair<String, String> {
         val res = client.post("/api/auth/register") {
             contentType(ContentType.Application.Json)
@@ -108,18 +108,18 @@ class AttachmentLimitsAndDefenseTest {
     }
 
     // ------------------------------------------------------------------
-    // 直传（POST /api/attachments）——声明长度走 Content-Length
+    // 直传（POST /api/attachments），声明长度走 Content-Length
     // ------------------------------------------------------------------
 
     /**
-     * 直传路径的**长度欺骗**防御：声明的 Content-Length 与实际送达的字节数不符时必须拒收。
+     * 直传路径的长度欺骗防御：声明的 Content-Length 与实际送达的字节数不符时必须拒收。
      *
-     * **诚实标注证明边界**：这个用例**不是**「>100 MiB 上界」的证明。上界分支
+     * 诚实标注证明边界：这个用例不是「>100 MiB 上界」的证明。上界分支
      * （`declaredLength !in 17L..MAX_ATTACHMENT_CIPHER_BYTES` → 413）在代码里是真实的，
-     * 而且发生在读 body **之前**；但要通过 Ktor 测试客户端触发它，就得让客户端发出一个
-     * 与实际 body 不符的 `Content-Length`——实测做不到：引擎会用真实 body 长度覆盖我们显式设置的
+     * 而且发生在读 body 之前；但要通过 Ktor 测试客户端触发它，就得让客户端发出一个
+     * 与实际 body 不符的 `Content-Length`，实测做不到：引擎会用真实 body 长度覆盖我们显式设置的
      * header，于是请求反而落到了「长度/哈希校验失败」这条更靠后的防线上（就是本用例钉住的那条）。
-     * 因此 >100 MiB 上界由下面的**分块会话**用例覆盖（`cipherSize` 走 JSON，不受此限制），
+     * 因此 >100 MiB 上界由下面的分块会话用例覆盖（`cipherSize` 走 JSON，不受此限制），
      * 那条是可信的。
      */
     @Test
@@ -165,7 +165,7 @@ class AttachmentLimitsAndDefenseTest {
     }
 
     // ------------------------------------------------------------------
-    // 分块会话（POST /api/attachment-uploads）——声明长度走 JSON，最可信
+    // 分块会话（POST /api/attachment-uploads），声明长度走 JSON，最可信
     // ------------------------------------------------------------------
 
     private suspend fun ApplicationTestBuilder.createSession(
@@ -223,7 +223,7 @@ class AttachmentLimitsAndDefenseTest {
     }
 
     // ------------------------------------------------------------------
-    // 分块写入（PUT /api/attachment-uploads/{id}?offset=）——越界写
+    // 分块写入（PUT /api/attachment-uploads/{id}?offset=），越界写
     // ------------------------------------------------------------------
 
     @Test
@@ -237,7 +237,7 @@ class AttachmentLimitsAndDefenseTest {
             assertEquals(HttpStatusCode.Created, init.status, "建会话失败：${init.bodyAsText()}")
             val uploadId = parseJson(init.bodyAsText())["id"]!!.jsonPrimitive.content
 
-            // offset=50 + 60 B = 110 > 100：**唯一被违反的规则就是越界**
+            // offset=50 + 60 B = 110 > 100：唯一被违反的规则就是越界
             // （Content-Type 正确、分块哈希是这 60 字节的真实 sha256、长度 ≤ 4 MiB 上界）
             val chunk = ByteArray(60) { it.toByte() }
             val res = client.put("/api/attachment-uploads/$uploadId?offset=50") {

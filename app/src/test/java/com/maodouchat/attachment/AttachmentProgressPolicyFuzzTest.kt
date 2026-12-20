@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * the production op order (Float segment width, Double ratio, Float
  * rounding of the result, Double delta check against `0.01f`). Two traps
  * it nails down, both verified offline before this file was written:
- * - the segment width is `end - start` in **Float**: for
+ * - the segment width is `end - start` in Float: for
  *   `(55, 100, 0.2f, 0.4f, 0.3f)` the true delta is 0.0099999927, below
  *   the `0.01f` threshold, so the update is suppressed — a naive Double
  *   model would wrongly expect `0.31f` to publish;

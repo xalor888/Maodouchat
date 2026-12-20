@@ -95,7 +95,7 @@
 - **严重度**：P1 · 主路径不可用（相册里最常见的截图格式 PNG 完全无法发送）
 ✅ **已修复** — PR #2303（`d9ec01306`）`AttachmentContentPolicy.kt` 的 IMAGE 分支已接受 JPEG + PNG 签名 + WebP（RIFF…WEBP）
 - **位置**：`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/AttachmentContentPolicy.kt:8`
-  `MessageType.IMAGE -> header.startsWith(0xFF, 0xD8, 0xFF)` —— **只接受 JPEG**
+  `MessageType.IMAGE -> header.startsWith(0xFF, 0xD8, 0xFF)`，**只接受 JPEG**
 - **复现**：
   1. 把一张 PNG 放到相册（本次用 `/sdcard/Pictures/audit-test.png`，已 media scan）
   2. 进入单聊 → 点 `+`（Attachments）→ `Image` → 选该 PNG → `Send`
@@ -129,7 +129,7 @@
 - **严重度**：P1 · 主路径不可用（页面在深色模式下不可读；页面唯一功能「拖拽排序」无效）
 ✅ **已修复** — PR #2301（`d4e071614`）：深色判定改 `LocalDarkTheme.current`；拖拽改 `draggable(startDragImmediately = true)`，手柄一按下就消费事件，父级 `verticalScroll` 抢不到手势
 - **位置**：
-  - 深色判定：`app/src/main/java/com/maodouchat/ui/screen/settings/ThemeWorkbenchScreen.kt:72` `val isDark = currentMode == "dark"` —— 忽略 `system` / `scheduled`
+  - 深色判定：`app/src/main/java/com/maodouchat/ui/screen/settings/ThemeWorkbenchScreen.kt:72` `val isDark = currentMode == "dark"`，忽略 `system` / `scheduled`
   - 拖拽阈值：同文件 `:221` `val thresholdPx = 220f`（与 `ThemeWorkbenchWidgets.kt:110` 的 `detectDragGestures` 组合）
 - **复现**：
   1. 设置 → General → Theme 选 `System`（设备 `general_settings.xml` 中 `theme_mode=system`）
@@ -154,7 +154,7 @@
 - **期望**：三个选项 `Everyone / Contacts / Nobody` 单行显示
 - **实际**：第三个选项断行为 `Nobod` + `y`（uiautomator 中该节点 bounds 为 131×89，其余两个为 154×45，高度翻倍即为断行证据）
 - **证据**：`/tmp/md/audit/C12-privacy.png`、`/tmp/md/audit/C15-privacy-reopen.png`、`/tmp/md/audit/C19-priv-reopen2.png`
-- **说明**：功能本身正常——点 `Contacts` 再 `Save`，重开对话框仍保持 `Contacts`（已实测持久化）
+- **说明**：功能本身正常，点 `Contacts` 再 `Save`，重开对话框仍保持 `Contacts`（已实测持久化）
 
 #### D7 · 会话列表草稿前缀与内容粘连：「Draftaudit test 001」
 
@@ -186,7 +186,7 @@
 - **期望**：发送成功后附件九宫格自动收起，回到正常输入栏
 - **实际**：九宫格仍停留在屏幕上，需再点一次 `+` 或返回键才消失
 - **证据**：`/tmp/md/audit/B29-state.png`、`/tmp/md/audit/B35-jpegsent.png`
-- **二次复现（2026-11-30 09:40，独立账号）**：`/tmp/md/audit/R24-after-send.png`——图片 `Send` 之后（且这次还发送失败）附件九宫格仍然展开并占据约半屏（Image / Send view-once / Spoiler / Paste / Video / File / Voice / Location / Live location / Schedule / Quick phrase / Contact / Silent send 全部可见），消息区被压到只剩一条缝。用户必须再点一次 `+` 才能收起
+- **二次复现（2026-11-30 09:40，独立账号）**：`/tmp/md/audit/R24-after-send.png`，图片 `Send` 之后（且这次还发送失败）附件九宫格仍然展开并占据约半屏（Image / Send view-once / Spoiler / Paste / Video / File / Voice / Location / Live location / Schedule / Quick phrase / Contact / Silent send 全部可见），消息区被压到只剩一条缝。用户必须再点一次 `+` 才能收起
 
 #### D9 · 全局搜索的类型筛选（Images / Files）结果为空时无空态文案
 
@@ -205,19 +205,19 @@
 
 ## 已排除的误报（保留排查记录，防止后人重复踩坑）
 
-### X1 · 「发送失败的图片气泡渲染成空会话列表占位 UI」——**误报，非缺陷**
+### X1 · 「发送失败的图片气泡渲染成空会话列表占位 UI」，**误报，非缺陷**
 
 - **曾被当成**：图片消息气泡里出现了 `No chats yet` / `Add friend or scan a code to start your first encrypted chat` / `Add contact` + `Scan`，看起来像把聊天列表的空态 Composable 误用成了图片占位符（P1，功能不可用）
-- **排查结论**：**气泡渲染是正确的**——它显示的就是我选中的那张图片本身
+- **排查结论**：**气泡渲染是正确的**，它显示的就是我选中的那张图片本身
 - **证据链**：
   1. `/tmp/md/audit/R24-after-send.png`：气泡内是 `No chats yet` 卡片 + 右下角 `Send failed`
-  2. `/tmp/md/audit/R26-picker.png`：重新打开同一个相册选图器，`Recent` 九宫格里全是审计过程中留在设备上的 **App 截图**——包括登录页（还带着输入到一半的 `a@test.local`）、注册页、以及**一张内容就是 `No chats yet` 空会话列表**的截图
+  2. `/tmp/md/audit/R26-picker.png`：重新打开同一个相册选图器，`Recent` 九宫格里全是审计过程中留在设备上的 **App 截图**，包括登录页（还带着输入到一半的 `a@test.local`）、注册页、以及**一张内容就是 `No chats yet` 空会话列表**的截图
   3. 也就是说，我选中的那张「照片」本身就是一张 App 截图，气泡如实渲染了它
 - **为什么容易误判**：审计设备 `/sdcard/Pictures` 里混入了大量 App 自身截图，选图时从缩略图分辨不出内容；再加上该消息同时处于 `Send failed` 状态，视觉上很像「占位 UI 错乱」
 - **如何避免**：真机验证图片气泡时，必须先把一张**内容已知且唯一**的测试图推入相册（本次的 `audit-test.jpg` / `audit-test.png`），不要用设备上来源不明的截图
 - **结论**：不计入缺陷清单，D1–D10 编号不变
 
-### X2 · 「应用锁在进程恢复后被绕过」——**主 Activity 不成立；小组件配置页成立并已修**
+### X2 · 「应用锁在进程恢复后被绕过」，**主 Activity 不成立；小组件配置页成立并已修**
 
 - **曾被当成**：`AppLockGate` 用 `rememberSaveable(locked) { mutableStateOf(!locked) }`，
   解锁后 `unlocked=true` 进入 Activity saved state，进程重建后直接渲染 content。
@@ -295,12 +295,12 @@
 
 | 功能簇 | 未覆盖原因 |
 |---|---|
-| 1. 注册 / 找回密码完整闭环 | ✅ **2026-12-02 已补测跑通**（`qa/auth-register-reset-loop`，独立 8081 实例 + `DEV_LOG_CODES=true`）：注册 API 与 UI 均完成、注册后自动登录；找回密码重置后新密码登录 200、旧密码登录 401；账号枚举无泄漏，5 次失败 / 15 分钟锁定实测生效。首轮发现的 4 条已处理：弱密码返回 `PASSWORD_TOO_SHORT`、邮箱格式先于验证码校验、7 位强度最高 `FAIR`；重复邮箱 409 复核为正确 REST 语义且客户端已映射，无需修改。红绿输出与 8081 复跑证据见 `docs/evidence/qa-auth/`。 |
+| 1. 注册 / 找回密码完整流程 | ✅ **2026-12-02 已补测跑通**（`qa/auth-register-reset-loop`，独立 8081 实例 + `DEV_LOG_CODES=true`）：注册 API 与 UI 均完成、注册后自动登录；找回密码重置后新密码登录 200、旧密码登录 401；账号枚举无泄漏，5 次失败 / 15 分钟锁定实测生效。首轮发现的 4 条已处理：弱密码返回 `PASSWORD_TOO_SHORT`、邮箱格式先于验证码校验、7 位强度最高 `FAIR`；重复邮箱 409 复核为正确 REST 语义且客户端已映射，无需修改。红绿输出与 8081 复跑证据见 `docs/evidence/qa-auth/`。 |
 | 3. 聊天详情：语音 / 文件 / 位置 / 贴纸 / 回复 / 转发 / 编辑 / 撤回 / 删除 / 复制 / 翻译 / @提及 / 已读回执 | 只验证了附件菜单入口存在与图片发送；其余需要双端可见性（已读回执、撤回、回复）或时间不足。**注意**：所有这些操作都要经过 D1 的输入栏，发送侧大概率同样受阻 |
 | 4. 群聊：拉人 / 踢人 / 管理员 / 群公告 / 群设置 / 退群 | 只测了建群；成员管理需要第二个可交互账号 |
 | 5. 通讯录：好友申请 / 备注 / 分组 / 拉黑 / 举报 / 二维码 | 只看了列表渲染与 `New group` 入口 |
 | 6. 发现：发帖 / 点赞 / 评论 / 附近 / 朋友圈 | ✅ **2026-12-02 已补测**（`qa/explore-feed-audit`）：发帖/点赞/评论/举报/作者主页/我的动态/空态错误态完成 API+UI 实测；修复内部 code 直显、801 字评论静默失败、自赞中文原文、错误空态重复标题 4 条缺陷。附近 UI 被 `RuntimeFlagPolicy.FORCED_OFF_KEYS` 硬关闭，仅完成 API 验证。证据与红绿输出见 `docs/explore-audit.md`、`docs/evidence/explore/`。 |
-| 8. 通话：音频 / 视频 / 来电 / 拒接 / 挂断 / 群通话 | ✅ **2026-12-02 已补测单端可验证部分**（`qa/call-secretchat-audit`）：入口与功能开关、来电拒接/挂断/超时三条终态（fake 状态机）、静音/视频/切摄像头接线、弱网/CONNECTION_STATS 提示、权限拒绝降级、客户端通话记录与未接计数全部由单测覆盖；服务端信令用真实 REST 验证了 offer/pending/reject/hang-up、自呼 400、目标不存在 404、无共同会话 403、被拉黑 403、邀请限流 429（`Retry-After: 60`）、ICE 配置 200。**发现并修复 2 条错误文案缺陷**：普通 `Throwable.message` 与控制器 catch 的 `e.message` 会经 `%1$s` 模板直出（原始 socket 主机名 / WebRTC 内部 token），中英同步修掉（commit `df390d327`、`6a21db821`）。**环境阻塞**：双端 WebRTC 媒体面（麦克风/摄像头/编解码/弱网恢复）与通知点击→来电页真实链路需第二台设备，本机只有一台 AVD 且被其它 worker 占用；服务端**没有**通话历史/未接计数 REST 存储，计数只在客户端本地。详见 `docs/call-secretchat-audit.md`。 |
+| 8. 通话：音频 / 视频 / 来电 / 拒接 / 挂断 / 群通话 | ✅ **2026-12-02 已补测单端可验证部分**（`qa/call-secretchat-audit`）：入口与功能开关、来电拒接/挂断/超时三条终态（fake 状态机）、静音/视频/切摄像头接线、弱网/CONNECTION_STATS 提示、权限拒绝降级、客户端通话记录与未接计数全部由单测覆盖；服务端信令用真实 REST 验证了 offer/pending/reject/hang-up、自呼 400、目标不存在 404、无共同会话 403、被拉黑 403、邀请限流 429（`Retry-After: 60`）、ICE 配置 200。**发现并修复 2 条错误文案缺陷**：普通 `Throwable.message` 与控制器 catch 的 `e.message` 会经 `%1$s` 模板直出（原始 socket 主机名 / WebRTC 内部 token），中英同步修掉（commit `df390d327`、`6a21db821`）。**环境阻塞**：双端 WebRTC 媒体面（麦克风/摄像头/编解码/弱网恢复）与通知点击→来电页真实链路需第二台设备，本机只有一台 AVD 且被其它 worker 占用；服务端没有通话历史/未接计数 REST 存储，计数只在客户端本地。详见 `docs/call-secretchat-audit.md`。 |
 | 9. 群玩：接龙 / 打卡 / PK / 投票 | ✅ **2026-12-02 已补测**（`qa/groupplay-ai-audit`，`localhost:8080` 真实双账号）：投票创建/投票/改票/关闭/票数一致/0 票无 NaN/非成员拦截、接龙发起/参与/重复幂等/顺序、打卡重复与连续天数、PK 双方计分/改票/结束态均通过；发现并修复 1 条内部 code 直出（`polls_disabled`），接龙无结束入口/端点、投票选项上限 12 与任务书 2~10 不一致记为存疑。证据 `docs/groupplay-ai-audit.md`、`docs/evidence/groupplay-ai/`。 |
 | 10. AI：对话 / 摘要 / 翻译 / 智能回复 | ✅ **2026-12-02 已静态审计 + 离线验证**（`qa/groupplay-ai-audit`）：确认本地服务端无 chat inference 端点（`/api/ai/chat` 404）、宿主无模型 key、设备侧无 provider，**AI 后端未配置，无法端到端验证流式/停止/重试**；已修复 Agent 错误横幅直出上游 JSON，并补齐 401/403、429、超时、断网、5xx、禁用/未配置 provider 的分类文案（中英同步，7 个单测通过）。摘要/翻译/智能回复的无上下文提示、4000 字截断与 chatdetail 错误文案过滤已静态核对；工具审批无超时、Agent 无显式重试记为存疑。证据 `docs/groupplay-ai-audit.md`、`docs/evidence/groupplay-ai/`。 |
 | 11. 锁屏 / 应用锁 / 密聊 | ✅ **2026-12-02 已补测单端可验证部分**（`qa/call-secretchat-audit`）：应用锁开/关、错误 PIN 5 次→30s 锁定、进程恢复仍锁定（X2/#2401 已修，未重复修）、密聊入口条件提示、`secret_chat_disabled`→「密聊已由管理员关闭」（修复 commit `bd140dad0`）、盲水印嵌取 7/7、密聊拒绝转发/复制/导出/搜索 21/21、`FLAG_SECURE`+最近任务快照隐藏、通知正文打码、发送失败三分类本地化全部由单测/静态核对覆盖；`POST /api/chats chatType=SECRET` 实测 201。**环境阻塞**：真实 Signal `CONFIRMED` 下的密聊收发（本机 PENDING、无第二台已确认设备）；设备 PENDING 的自助恢复卡片存在，但其失败对话框仍直出 `exception.message`（`DeviceIdentityResetCard.kt` 在允许编辑边界外，记为存疑）。详见 `docs/call-secretchat-audit.md`。 |
@@ -309,10 +309,10 @@
 
 ### 测试环境限制（与真实缺陷严格区分）
 
-1. **无法做双端收发**：乙账号（`b@test.local`）在服务端 `GET /api/keys/{userId}/devices` 下**没有任何 Signal 设备**；甲账号设备为 `91(CONFIRMED)` + `246/252(PENDING)`。`PENDING` 设备需在另一端批准才能建立加密会话，本次无法自助批准。因此**所有 E2EE 发送都会失败**——这是 D2 的触发条件，但「发不出去」本身不是 bug，D2 的 bug 是错误码泄漏 + 无恢复入口；「为什么会永久 PENDING」的根因是 D10。
+1. **无法做双端收发**：乙账号（`b@test.local`）在服务端 `GET /api/keys/{userId}/devices` 下**没有任何 Signal 设备**；甲账号设备为 `91(CONFIRMED)` + `246/252(PENDING)`。`PENDING` 设备需在另一端批准才能建立加密会话，本次无法自助批准。因此**所有 E2EE 发送都会失败**，这是 D2 的触发条件，但「发不出去」本身不是 bug，D2 的 bug 是错误码泄漏 + 无恢复入口；「为什么会永久 PENDING」的根因是 D10。
 2. **只有一台模拟器**：宿主 24GB 内存，第二台 AVD 启动后数十秒即被系统回收（已试 headless 与带窗口两次），因此所有需要双端的场景（通话、已读回执、群成员管理）都无法验证。
 3. **审计期间设备曾被他人覆盖安装**：08:20 左右设备上被装过另一分支（PR #2294）的包，导致登录态下冷启动 100% 崩溃（RenderThread 栈溢出，`libhwui.so prepareTreeImpl` 递归）。恢复为 `origin/main` 基线包后恢复正常，**本文档所有结论均基于恢复后的基线包**。该崩溃属另一分支问题，不计入 main 的缺陷清单。
-4. **本地 H2 服务端账号被重置过**：09:30 复查时 `POST /api/auth/login` 用 `a@test.local / Test1234!` 返回的是 `u_be95d3c3-10fe-4152-be93-39186a02ca19`（`atest`），`b@test.local` 不存在——即服务端已不是审计开始时的数据集，甲的会话列表为空。为完成 D3/D7/D8 的真机复现，我通过公开 API 重新注册了 `b@test.local` 并建了一条 `a↔b` 单聊（`c_08d464a4-b7ef-4c47-af2c-9acd337a0434`）。**这是测试数据重建，不是产品缺陷**；也因此 D7/D8 的会话 ID 与首轮（`c_1681bdd0-…`）不同。
+4. **本地 H2 服务端账号被重置过**：09:30 复查时 `POST /api/auth/login` 用 `a@test.local / Test1234!` 返回的是 `u_be95d3c3-10fe-4152-be93-39186a02ca19`（`atest`），`b@test.local` 不存在，即服务端已不是审计开始时的数据集，甲的会话列表为空。为完成 D3/D7/D8 的真机复现，我通过公开 API 重新注册了 `b@test.local` 并建了一条 `a↔b` 单聊（`c_08d464a4-b7ef-4c47-af2c-9acd337a0434`）。**这是测试数据重建，不是产品缺陷**；也因此 D7/D8 的会话 ID 与首轮（`c_1681bdd0-…`）不同。
 
 ---
 

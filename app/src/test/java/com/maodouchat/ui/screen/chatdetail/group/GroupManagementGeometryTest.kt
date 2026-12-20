@@ -44,7 +44,7 @@ class GroupManagementGeometryTest {
 
     private fun CornerSize.px(): Float = toPx(Size(100f, 100f), Density(1f))
 
-    // ─── 分段表面圆角 ───
+    // 分段表面圆角
 
     @Test
     fun `group settings shape rounds outer corners 24dp and inner corners 4dp`() {
@@ -69,7 +69,7 @@ class GroupManagementGeometryTest {
         assertEquals("单行四角全圆 24dp", 24f, solo.bottomEnd.px(), 0.01f)
     }
 
-    // ─── 分段表面内边距 ───
+    // 分段表面内边距
 
     @Test
     fun `group settings surface has 16dp horizontal and 1dp vertical padding`() {
@@ -90,7 +90,7 @@ class GroupManagementGeometryTest {
         assertEquals("表面右内边距 16dp", 16f, 411f - inner.right.value, 0.5f)
     }
 
-    // ─── 分组标题 ───
+    // 分组标题
 
     @Test
     fun `group settings header pads 32dp start 16dp top 8dp bottom`() {
@@ -107,7 +107,7 @@ class GroupManagementGeometryTest {
         assertEquals("标题上内边距 16dp", 16f, header.top.value, 0.5f)
     }
 
-    // ─── 成员行几何 ───
+    // 成员行几何
 
     @Test
     fun `group member row uses 20dp horizontal and 10dp vertical padding`() {
@@ -136,7 +136,7 @@ class GroupManagementGeometryTest {
         assertEquals("成员行上缘 = 表面 1 + 行 10", 11f, inner.top.value, 0.5f)
     }
 
-    // ─── token 值守卫 ───
+    // token 值守卫
 
     @Test
     fun `group geometry tokens match the Murexide reference values`() {

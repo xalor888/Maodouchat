@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * G182c：`SecretSimChangePrefs` —— SIM 变更检测的「时间戳只在真变更时刷新」。
+ * `SecretSimChangePrefs`，SIM 变更检测的「时间戳只在真变更时刷新」。
  * 写反的后果是「同一张卡被重复上报」被当成「换了卡」，触发不必要的安全告警。
  */
 @RunWith(AndroidJUnit4::class)

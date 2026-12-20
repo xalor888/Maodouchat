@@ -162,7 +162,7 @@ class BotSendNudgeParseFuzzTest {
 
     @Test
     fun `sendNudge explicit null keeps legacy semantics`() {
-        // 「怪」语义钉住：JsonNull.content 为 "null" 字符串，isBlank() 判不住——
+        // 「怪」语义钉住：JsonNull.content 为 "null" 字符串，isBlank() 判不住：
         // 显式 null 的 chatId 被当成合法非空 id（零行为改动），显式 null 的 text
         // 组装出 "👋 null"。
         val nullChat = fieldsOf(

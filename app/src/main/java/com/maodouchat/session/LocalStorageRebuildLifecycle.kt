@@ -1,7 +1,7 @@
 package com.maodouchat.session
 
 /**
- * P0-09：本地加密存储重建的固定顺序。
+ * 本地加密存储重建的固定顺序。
  *
  * 任何一步都不能依赖上一步留下的旧 DB/DAO/Runtime 引用；顺序本身是契约，
  * 新增步骤必须显式插进这份枚举与 [LocalStorageRebuildCoordinator.rebuild]。

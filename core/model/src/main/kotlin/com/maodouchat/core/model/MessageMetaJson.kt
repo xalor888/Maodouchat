@@ -18,7 +18,7 @@ object MessageMetaJson {
     fun messageMetaMap(meta: MessageMeta): Map<String, Any?> = mapOf(
         "mentions" to meta.mentions,
         "replyToId" to meta.replyToId,
-        // 9.143：forwardedFrom 此前漏在编解码两侧——转发来源显示名在
+        // forwardedFrom 此前漏在编解码两侧，转发来源显示名在
         // composeContentWithMeta 编码时被丢弃，收件方「转发自 X」永不显示
         "forwardedFrom" to meta.forwardedFrom,
         "voiceTranscript" to meta.voiceTranscript,
@@ -59,13 +59,13 @@ object MessageMetaJson {
     fun fromJsonString(text: String): MessageMeta {
         if (text.isBlank()) return MessageMeta()
         val element = json.parseToJsonElement(text).jsonObject
-        // 8.49 修复：全部容器字段用安全转型——jsonArray/jsonObject 扩展在类型混淆时抛
+        // 全部容器字段用安全转型，jsonArray/jsonObject 扩展在类型混淆时抛
         // IllegalStateException，parsedMeta 的 runCatching 会把整段 meta（含附件解密
         // 密钥）回退为空，媒体永久无法解密；单字段损坏只应丢该字段（对齐 inlineKeyboard 写法）
         val mentions = (element["mentions"] as? kotlinx.serialization.json.JsonArray)
             ?.mapNotNull { it.asStringOrNull() } ?: emptyList()
         val replyToId = element["replyToId"]?.asStringOrNull()
-        // 9.143：与 messageMetaMap 配对，恢复转发来源显示名
+        // 与 messageMetaMap 配对，恢复转发来源显示名
         val forwardedFrom = element["forwardedFrom"]?.asStringOrNull()
         val voiceTranscript = element["voiceTranscript"]?.asStringOrNull()
         val voiceDurationMs = element["voiceDurationMs"]?.asStringOrNull()?.toLongOrNull()
@@ -177,7 +177,7 @@ object MessageMetaJson {
     /**
      * 安全地从任意 JsonElement 取字符串：JsonPrimitive（含 JsonNull，其 contentOrNull 为 null）
      * 返回 contentOrNull；非基础类型（对象/数组）返回 null，绝不抛 IllegalStateException。
-     * 用于防御畸形 meta —— 单字段损坏不应导致整段 MessageMeta（含附件解密密钥）被丢弃。
+     * 用于防御畸形 meta，单字段损坏不应导致整段 MessageMeta（含附件解密密钥）被丢弃。
      */
     private fun JsonElement.asStringOrNull(): String? =
         if (this is JsonPrimitive) contentOrNull else null

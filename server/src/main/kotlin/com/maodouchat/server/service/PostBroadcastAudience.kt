@@ -15,7 +15,7 @@ internal suspend fun FeedQueryService.getPostBroadcastAudience(postId: String): 
     }
 
 /**
- * P1-SRV-12：动态事件（POST_DELETED / POST_COMMENTS_CHANGED）的在线收件人。
+ * 动态事件（POST_DELETED / POST_COMMENTS_CHANGED）的在线收件人。
  * PRIVATE 只发作者；CONTACTS 发作者 + 非拉黑联系人；PUBLIC 剔除与作者双向拉黑的在线用户。
  * 联系人集合与拉黑集合均一次性批量读取，避免逐在线用户回查（N+1）。
  */

@@ -148,7 +148,7 @@
 
 - 现象：无权限置顶时横幅显示 `pin_forbidden`，而不是“没有权限”一类本地化文案。
 - 根因：`ChatPinStarController` 在 `domain/conversation` 内直接写 `error.message`；该模块不在本轮允许修改的共享边界。
-- 修复：app 侧 `PinStarNetworkGateway` 对 `Result.failure` 统一过滤；不安全 message 替换为无 message 异常，让 controller 落到自己的本地化兜底；`CancellationException` 不包装。过滤函数放在 `ChatDetailErrorCopy.kt` 适配器，满足 `UserFacingErrorDirectReadGuardTest` 的静态门禁。
+- 修复：app 侧 `PinStarNetworkGateway` 对 `Result.failure` 统一过滤；不安全 message 替换为无 message 异常，让 controller 落到自己的本地化回退；`CancellationException` 不包装。过滤函数放在 `ChatDetailErrorCopy.kt` 适配器，满足 `UserFacingErrorDirectReadGuardTest` 的静态门禁。
 - 证据：`pin-star-copy-red.txt`（内部码与 `boom` 两例失败）→ `pin-star-copy-green.txt`；`PinStarFailureSanitizerTest`。
 
 ### D5 表情回应失败横幅直出异常文本

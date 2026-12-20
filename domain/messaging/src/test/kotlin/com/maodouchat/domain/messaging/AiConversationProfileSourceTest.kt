@@ -11,10 +11,10 @@ import kotlin.test.assertTrue
 /**
  * G73 契约测试：`AiConversationProfileSource` 端口的行为约定。
  *
- * 端口本身只是 `suspend build(chatId)`，但它有三条**调用方依赖**的语义，
+ * 端口本身只是 `suspend build(chatId)`，但它有三条调用方依赖的语义，
  * 换成实现时容易被悄悄破坏：
  * 1. `chatId` 必须原样透传（传错会话 → 画像张冠李戴，且 UI 上看不出来）；
- * 2. 异常必须**向上传播**（Route 靠 `catch` 显示失败态；实现若自己吞掉，UI 会转圈到超时）；
+ * 2. 异常必须向上传播（Route 靠 `catch` 显示失败态；实现若自己吞掉，UI 会转圈到超时）；
  * 3. 取消必须继续是取消（吞掉 `CancellationException` 会让协程泄漏、UI 卡死）。
  */
 class AiConversationProfileSourceTest {
@@ -107,7 +107,7 @@ class AiConversationProfileSourceTest {
 
     @Test
     fun `an empty profile is still a success not a failure`() = runTest {
-        // 空画像（0 条消息、无摘要）是**成功**：Route 自己决定这算不算失败态。
+        // 空画像（0 条消息、无摘要）是成功：Route 自己决定这算不算失败态。
         val source = FakeSource(result = profile("c1", 0))
 
         val built = source.build("c1")

@@ -21,7 +21,7 @@ interface ChatDraftDao {
     @Query("DELETE FROM chat_drafts WHERE ownerUserId = :ownerUserId AND chatId = :chatId")
     suspend fun delete(ownerUserId: String, chatId: String)
 
-    // 8.48 修复：删除会话草稿按 owner 隔离（此前仅按 chatId 全删，切换账号窗口期
+    // 删除会话草稿按 owner 隔离（此前仅按 chatId 全删，切换账号窗口期
     // 会清掉上一账号同名会话的草稿，违反主键 (ownerUserId, chatId) 的隔离契约）
     @Query("DELETE FROM chat_drafts WHERE ownerUserId = :ownerUserId AND chatId = :chatId")
     suspend fun deleteForChat(ownerUserId: String, chatId: String)

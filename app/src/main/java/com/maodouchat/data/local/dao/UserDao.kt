@@ -19,7 +19,7 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE id = :userId")
     suspend fun getUserById(userId: String): UserEntity?
 
-    /** 批量读取用户（8.31 性能修复 F14：cacheChats 逐用户 N+1 → 一次 SQL）。 */
+    /** 批量读取用户（cacheChats 逐用户 N+1 → 一次 SQL）。 */
     @Query("SELECT * FROM users WHERE id IN (:userIds)")
     suspend fun getUsersByIds(userIds: List<String>): List<UserEntity>
 
@@ -48,7 +48,7 @@ interface UserDao {
     )
 
     // [keyword] must be escaped via LikeQueryPolicy.escapeForContains (ESCAPE '\').
-    // 8.48 修复：去掉 LOWER() 包裹（SQLite LIKE 对 ASCII 默认大小写不敏感，语义等价且 name
+    // 去掉 LOWER() 包裹（SQLite LIKE 对 ASCII 默认大小写不敏感，语义等价且 name
     // 列可直接参与索引）；IFNULL 保留以处理 NULL
     @Query(
         """

@@ -16,7 +16,7 @@ internal data class BotCreateFields(
  */
 internal fun parseBotCreateFields(obj: JsonObject): BotCreateFields {
     // 注意：三字段均无 trim；缺席/显式 null 语义逐字；对象/数组型在
-    // ?.jsonPrimitive 处大声失败。抽取顺序 name → username → description。
+    // ?.jsonPrimitive 处显式失败。抽取顺序 name → username → description。
     val name = obj["name"]?.jsonPrimitive?.content.orEmpty()
     val username = obj["username"]?.jsonPrimitive?.content.orEmpty()
     val description = obj["description"]?.jsonPrimitive?.content

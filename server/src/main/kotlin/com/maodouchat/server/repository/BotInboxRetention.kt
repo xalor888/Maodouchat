@@ -31,10 +31,10 @@ internal fun BotRepository.evictOldestInboxLocked(botId: String) {
 }
 
 /**
- * 一批 bot 的 FIFO 淘汰：一条 SQL 删掉每个**已积压到上限**的 bot 的最旧一行。
+ * 一批 bot 的 FIFO 淘汰：一条 SQL 删掉每个已积压到上限的 bot 的最旧一行。
  *
- * 第 21 轮 p50 修复：`fold` 掉的不是 count，而是 64 次 count+order+DELETE 在
- * `bot_update_inbox` 上的逐行扫描；这里改成一次分组计数 + LATERAL 批量删除。
+ * 合并 64 次 count+order+DELETE 在 `bot_update_inbox` 上的逐行扫描，
+ * 改为一次分组计数 + LATERAL 批量删除。
  * 每个 bot 删除的条数与单条入口完全一致：`pending - (500 - newRowsPerBot)`；
  * 未满 500 的 bot 不删（`count >= 500` 子句逐 bot 判定）。
  * 计数走 `(bot_id, id)` 索引的 `LATERAL` 单 bot 精确扫描，不用 `= ANY(array)`

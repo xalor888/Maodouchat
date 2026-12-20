@@ -8,7 +8,7 @@ import com.maodouchat.theme.ChatPalette
 import com.maodouchat.theme.SentBubbleSpec
 import com.maodouchat.theme.ThemePaint
 
-// ─── Telegram 经典浅色（Classic） ──────────────────────────────
+// Telegram 经典浅色（Classic）
 private val TgClassicScheme = lightColorScheme(
     primary = Color(0xFF3390EC), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFD6E9FF), onPrimaryContainer = Color(0xFF00325B),
@@ -42,7 +42,7 @@ private val TgClassicPalette = ChatPalette(
     chatBubbleReceivedBorder = Color(0xFFE1E5EA),
     chatInputBackground = Color(0xFFF4F4F5),
     chatInputBorder = Color(0xFFD9DCE0),
-    // 9.263：TG 浅色文字对比度校准——TG 官方 #9BA1A6 时间戳仅 2.18:1，
+    // TG 浅色文字对比度校准，TG 官方 #9BA1A6 时间戳仅 2.18:1，
     // 保持同色相提亮到 #6D7378（浅背景 4.3:1 / 白气泡 4.8:1）
     chatInputPlaceholder = Color(0xFF6D7378),
     systemMessageBackground = Color(0x26FFFFFF),
@@ -58,7 +58,7 @@ private val TgClassicPalette = ChatPalette(
     chatElevatedSurfaceHigh = Color(0xFFEFF0F2)
 )
 
-// ─── Telegram Dark（Android 经典深色 #0E1621） ─────────────────
+// Telegram Dark（Android 经典深色 #0E1621）
 private val TgDarkScheme = darkColorScheme(
     primary = Color(0xFF5EB5F7), onPrimary = Color(0xFF0E1621),
     primaryContainer = Color(0xFF1E3A52), onPrimaryContainer = Color(0xFFCFE8FF),
@@ -105,7 +105,7 @@ private val TgDarkPalette = ChatPalette(
     chatElevatedSurfaceHigh = Color(0xFF1F2C3A)
 )
 
-// ─── Telegram Midnight（午夜 · 深蓝） ──────────────────────────
+// Telegram Midnight（午夜 · 深蓝）
 private val TgMidnightScheme = darkColorScheme(
     primary = Color(0xFF5288C1), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFF2B5278), onPrimaryContainer = Color(0xFFD7E7F7),
@@ -152,7 +152,7 @@ private val TgMidnightPalette = ChatPalette(
     chatElevatedSurfaceHigh = Color(0xFF2A3848)
 )
 
-// ─── Telegram Graphite（石墨 · 灰黑深色） ──────────────────────
+// Telegram Graphite（石墨 · 灰黑深色）
 private val TgGraphiteScheme = darkColorScheme(
     primary = Color(0xFF7CB3EF), onPrimary = Color(0xFF101010),
     primaryContainer = Color(0xFF333C46), onPrimaryContainer = Color(0xFFD8E7F7),

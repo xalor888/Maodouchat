@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
- * W83：错误码 → 文案。等待收件人设备必须和通用「发送失败」给出不同解释，
+ * 错误码 → 文案。等待收件人设备必须和通用「发送失败」给出不同解释，
  * 否则用户只会看到又一次失败、反复点重发。
  */
 class RetryDialogCopyTest {

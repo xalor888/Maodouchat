@@ -31,16 +31,16 @@ internal object WebSocketTransport : RealtimeTransport {
 
     private const val INITIAL_RECONNECT_DELAY_MS = 1_000L
     private const val MAX_RECONNECT_DELAY_MS = 30_000L
-    // 9.3xx：借鉴 Ideaura 的保活思路——重连永不"永久死亡"。
+    // 借鉴 Ideaura 的保活思路，重连永不"永久死亡"。
     // 前 MAX_FAST_RECONNECT_ATTEMPTS 次按指数退避快速重试；超出后改为每 RECONNECT_SLOW_INTERVAL_MS 的低频保活重试（网络恢复/服务端重启后自动恢复），彻底杜绝"断线 20 次后永久静默"。
     private const val MAX_FAST_RECONNECT_ATTEMPTS = 20
     private const val RECONNECT_SLOW_INTERVAL_MS = 60_000L
 
-    // ── 9.3xx：Ideaura 式应用层心跳 + 连接看门狗 ─────────────────────
+    // Ideaura 式应用层心跳 + 连接看门狗
     // Ideaura 的做法：MQTT-over-WebSocket 订阅个人 inbox 主题，OkHttp ping 5s、读不超时、5s 看门狗，收到 publish 直接弹通知。我们对应实现：
     // ① 握手即绑定用户（等价于"订阅个人 inbox 主题"，少一次 SUBSCRIBE 往返，服务端 sendToUser 定向投递）；
-    // ② 应用层 PING/PONG 帧——协议层 ping 可能被 NAT/代理吞掉，应用层心跳确定性检测死连接（20s 发 PING，30s 无流量即掐断重连）；
-    // ③ 连接看门狗——发起连接 8s 内未 onOpen 即取消并重试（Ideaura 为 5s）。
+    // ② 应用层 PING/PONG 帧，协议层 ping 可能被 NAT/代理吞掉，应用层心跳确定性检测死连接（20s 发 PING，30s 无流量即掐断重连）；
+    // ③ 连接看门狗，发起连接 8s 内未 onOpen 即取消并重试（Ideaura 为 5s）。
     private const val HEARTBEAT_INTERVAL_MS = 20_000L
     private const val HEARTBEAT_DEAD_AFTER_MS = 30_000L
     private const val CONNECT_WATCHDOG_MS = 8_000L
@@ -81,7 +81,7 @@ internal object WebSocketTransport : RealtimeTransport {
         onRefreshFailureRetry = { delayMs -> scheduleReconnectWithBaseDelay(delayMs) },
         onSessionDead = { shouldReconnect = false },
     )
-    // 9.3xx：应用层心跳——最近一次收到任何帧（含 PONG）的时刻；心跳协程据此判定死连接
+    // 应用层心跳，最近一次收到任何帧（含 PONG）的时刻；心跳协程据此判定死连接
     private val lastTrafficAt = java.util.concurrent.atomic.AtomicLong(0L)
     private var heartbeatJob: Job? = null
     private var connectWatchdogJob: Job? = null
@@ -116,17 +116,17 @@ internal object WebSocketTransport : RealtimeTransport {
 
     @Synchronized
     internal fun connect(newServerUrl: String, newToken: String, isReconnect: Boolean = false, reconnectSession: Long? = null): Boolean {
-        // 8.33 修复（登出↔重连竞态）：重连 job 在 delay 后可能晚于 disconnect() 执行——
+        // 8.33 修复（登出↔重连竞态）：重连 job 在 delay 后可能晚于 disconnect() 执行：
         // disconnect() 先置 shouldReconnect=false，此时任何自动重连都必须放弃，否则
         // 会用旧 token 复活一个「当前会话」（旧账号持续在线直至 1008，事件污染新账号）。
         // 手动连接（登录/换号）isReconnect=false 不受此守卫影响。
         if (isReconnect && !shouldReconnect) return false
-        // 8.33 修复：重连 job 捕获其失败时的会话代号；若期间发生过 disconnect/换号/刷新
+        // 重连 job 捕获其失败时的会话代号；若期间发生过 disconnect/换号/刷新
         // （nextSession 递增代号），该 job 已过期，即使 shouldReconnect 再次为 true 也拒绝，
         // 杜绝「旧 job 在用户重新登录后仍用旧 token 拆掉新连接」的窗口。
         if (isReconnect && reconnectSession != null && !sessionGate.isCurrent(reconnectSession)) return false
-        // 8.33 修复：空白 token 一律拒绝（登出清理顺序为 shouldReconnect→parent cancel→token 清空，
-        // 此守卫兜底任何晚到路径，杜绝「Bearer null」僵尸连接）。
+        // 空白 token 一律拒绝（登出清理顺序为 shouldReconnect→parent cancel→token 清空，
+        // 此守卫回退任何晚到路径，杜绝「Bearer null」僵尸连接）。
         if (newToken.isBlank()) return false
         // 上一次 disconnect() 已 cancel 旧 parent Job，重置以便重连子协程可以重新启动
         if (!connectionParent.isActive) resetConnectionScope()
@@ -188,7 +188,7 @@ internal object WebSocketTransport : RealtimeTransport {
                 connecting.set(false)
                 lastTrafficAt.set(System.currentTimeMillis())
                 reconnectDelayMs.set(INITIAL_RECONNECT_DELAY_MS)
-                // 8.45 修复：不再在 onOpen 立即重置重连计数——「连接建立后立即被关闭」的循环
+                // 不再在 onOpen 立即重置重连计数，「连接建立后立即被关闭」的循环
                 // （服务端重启、握手成功即 1006/1011）会让 20 次上限永远达不到，退避封顶后
                 // 无限重连耗电。改为连接稳定存活 30s 后才重置，异常循环仍受上限约束。
                 val openedSession = session
@@ -200,7 +200,7 @@ internal object WebSocketTransport : RealtimeTransport {
                 }
                 reconnectJob?.cancel()
                 refreshCoordinator.resetBackoff()
-                // 9.3xx：连接看门狗完成使命；启动应用层心跳（Ideaura 式保活）
+                // 连接看门狗完成使命；启动应用层心跳（Ideaura 式保活）
                 connectWatchdogJob?.cancel()
                 startHeartbeat(session)
                 postEvent(WebSocketEvent.Connected(true), ownerGeneration)
@@ -227,10 +227,10 @@ internal object WebSocketTransport : RealtimeTransport {
                 // 1008 POLICY：封禁/登出/密码修改/会话失效 — 勿用旧 token 无限重连；
                 // 同时立即触发登录失效流程（purge + 跳登录），避免停留在假登录态直到
                 // 下一次 API 401（远端踢线/设备被删时用户应立刻感知）。
-                // 例外一：reason 指明「会话已过期」（access token 到期，服务端 1008/1013 关闭）——
+                // 例外一：reason 指明「会话已过期」（access token 到期，服务端 1008/1013 关闭）：
                 // 这是可恢复状态，走刷新 token 后重连，绝不 purge 加密库。
-                // 例外二（8.45 修复）：1008 但 reason 为空/无法解析 —— 先强制刷新 token 重连一次；
-                // 刷新失败才放弃（REST 401 路径会兜底 purge）。原先直接 purge 会把
+                // 例外二（8.45 修复）：1008 但 reason 为空/无法解析，先强制刷新 token 重连一次；
+                // 刷新失败才放弃（REST 401 路径会回退 purge）。原先直接 purge 会把
                 // 「access token 到期但服务端只回裸 1008」误判为登录失效，强制用户重登。
                 // 1008 + 「过期/token」reason：可恢复（刷新 token 后重连），不得视为登出。
                 // 8.52 接入 isRecoverableExpiryReason（此前为死代码）：服务端通常用 1013 表示
@@ -254,7 +254,7 @@ internal object WebSocketTransport : RealtimeTransport {
                     return
                 }
                 // 8.52 契约审计收尾：单用户连接数超限（服务端 1008）时立即重连只会叠加
-                // 连接数——用固定长退避等待其他连接释放，而非默认指数退避的立即重连
+                // 连接数，用固定长退避等待其他连接释放，而非默认指数退避的立即重连
                 if (code == 1008 && reason.orEmpty().contains("连接数超限") && shouldReconnect) {
                     scheduleReconnectWithBaseDelay(8_000L)
                     return
@@ -268,7 +268,7 @@ internal object WebSocketTransport : RealtimeTransport {
                 connecting.set(false)
                 emitError(WebSocketErrorKind.CONNECTION, t, ownerGeneration)
                 postEvent(WebSocketEvent.Disconnected, ownerGeneration)
-                // 8.45 修复：WS 升级请求被 HTTP 401/403 拒绝（token 失效）——原先无视
+                // WS 升级请求被 HTTP 401/403 拒绝（token 失效），原先无视
                 // response code 直接用旧 token 重试 20 次（约 10 分钟耗电）；改为先刷新
                 // token 再重连；刷新失败则停止（REST 401 路径负责 purge）。
                 if (response != null) {
@@ -315,9 +315,9 @@ internal object WebSocketTransport : RealtimeTransport {
     private fun refreshTokenThenReconnect() = refreshCoordinator.refreshThenReconnect()
 
     /**
-     * 9.3xx：Ideaura 式应用层心跳。
+     * Ideaura 式应用层心跳。
      * 每 HEARTBEAT_INTERVAL_MS 发一帧 PING（服务端回 PONG）；若 HEARTBEAT_DEAD_AFTER_MS
-     * 内没有任何流量（含 PONG 与业务帧），判定死连接并主动取消 socket——
+     * 内没有任何流量（含 PONG 与业务帧），判定死连接并主动取消 socket：
      * OkHttp onFailure 随即触发既有退避重连，推送链路不会"看起来连着实际已死"。
      */
     private fun startHeartbeat(session: Long) {
@@ -345,7 +345,7 @@ internal object WebSocketTransport : RealtimeTransport {
 
     private fun scheduleReconnect() {
         if (!shouldReconnect || reconnectJob?.isActive == true) return
-        // 9.3xx：超过快速重试预算后切换为低频保活重连（每分钟一次），不再永久停止。
+        // 超过快速重试预算后切换为低频保活重连（每分钟一次），不再永久停止。
         val attempt = reconnectAttempts.incrementAndGet()
         val url = serverUrl.get() ?: return
         if (attempt > MAX_FAST_RECONNECT_ATTEMPTS) {
@@ -372,7 +372,7 @@ internal object WebSocketTransport : RealtimeTransport {
         // 添加 ±20% jitter，防止服务器恢复时大量客户端同时重连（thundering herd）
         val jitter = (baseDelay * 0.2 * (Math.random() - 0.5) * 2).toLong()
         val delayMs = (baseDelay + jitter).coerceAtLeast(0)
-        // 8.33：捕获失败时的会话代号，connect 时校验仍为当前会话（防登出/换号后旧 job 复活）
+        // 捕获失败时的会话代号，connect 时校验仍为当前会话（防登出/换号后旧 job 复活）
         val failedSession = sessionGate.current()
         reconnectJob = scope.launch {
             delay(delayMs)

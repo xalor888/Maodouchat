@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 // 真实缺陷的端到端回归：模型调 create_local_task 带「明天下午3点」，
-// 必须同时落 dueAt 并把提醒排进 WorkManager——此前只有原文、队列里什么都没有。
+// 必须同时落 dueAt 并把提醒排进 WorkManager，此前只有原文、队列里什么都没有。
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class AgentTaskReminderEndToEndTest {

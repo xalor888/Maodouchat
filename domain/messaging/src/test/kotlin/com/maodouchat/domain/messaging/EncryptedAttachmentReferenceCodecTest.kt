@@ -152,11 +152,11 @@ class EncryptedAttachmentReferenceCodecTest {
             encodeEncryptedAttachmentReference(validRef(fileName = nasty))
         )
         assertNotNull(decoded)
-        // ⚠️ 这里断言的**不是**「不得残留 ..」——`sanitizeFileName` 的替换表是
-        // `[\\/:*?"<>|\p{Cntrl}]`，**不含 '.'**。所以 "../../etc/passwd" 会变成
+        // 注意：这里断言的不是「不得残留 ..」，`sanitizeFileName` 的替换表是
+        // `[\\/:*?"<>|\p{Cntrl}]`，不含 '.'。所以 "../../etc/passwd" 会变成
         // "_.._etc_passwd"：点号留着，但分隔符全没了。
         // 没有分隔符的 ".." 只是文件名里的两个字符，`File(dir, name)` 仍被关在 dir 内，
-        // 所以这个防御是**够的**。我第一版按「不得残留 ..」写，失败了——
+        // 所以这个防御是够的。我第一版按「不得残留 ..」写，失败了：
         // 那是把断言写得比实现更强，不是实现有洞。
         assertFalse(decoded.fileName.contains("/"), "文件名不得残留 '/'（有它才跳得出目录），实际 ${decoded.fileName}")
         assertFalse(decoded.fileName.contains("\\"), "文件名不得残留 '\\'（Windows 分隔符），实际 ${decoded.fileName}")

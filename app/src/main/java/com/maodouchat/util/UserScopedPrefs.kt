@@ -14,7 +14,7 @@ import android.content.SharedPreferences
 /**
  * 取 Store 的 SharedPreferences。
  *
- * 用 `applicationContext` 而不是传入的 context——调用方可能是 Activity，
+ * 用 `applicationContext` 而不是传入的 context，调用方可能是 Activity，
  * 直接持有会在旋转/重建后持有一个已死的 Context。
  */
 internal fun userScopedPrefs(context: Context, prefsName: String): SharedPreferences =

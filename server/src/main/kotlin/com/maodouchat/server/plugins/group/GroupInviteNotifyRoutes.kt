@@ -8,7 +8,7 @@ import com.maodouchat.server.service.enqueueGroupInvite
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** 9.3xx：群邀请事件（CREATED/ACCEPTED/DECLINED/CANCELLED）实时推送；CREATED 额外 FCM 唤醒离线被邀请人。 */
+/** 群邀请事件（CREATED/ACCEPTED/DECLINED/CANCELLED）实时推送；CREATED 额外 FCM 唤醒离线被邀请人。 */
 internal suspend fun notifyGroupInvite(
     json: Json,
     invite: GroupInvitationDto,

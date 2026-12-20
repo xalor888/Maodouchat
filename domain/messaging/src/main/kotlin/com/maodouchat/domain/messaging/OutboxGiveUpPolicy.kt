@@ -4,7 +4,7 @@ package com.maodouchat.domain.messaging
  * 发件箱的「放弃」终态判据。纯逻辑：不碰 DAO、不碰时钟，调用方把消息上的
  * `attempts` / `createdAt` 与当前时刻传进来。
  *
- * 背景：重试策略（[OutboxRetryPolicy]）只决定「怎么再试一次」，没有终止条件——
+ * 背景：重试策略（[OutboxRetryPolicy]）只决定「怎么再试一次」，没有终止条件：
  * 一条永久失败的消息会每 5 分钟重试一次、永远占着 outbox 槽位，用户界面上就是
  * 一个永远转圈的发送中图标。这里补上「什么时候该停止重试」。
  *
@@ -17,9 +17,9 @@ package com.maodouchat.domain.messaging
  * 行必须留在 outbox，网络恢复后由既有 flush/wake 自动补发；只有 24 小时绝对年龄仍生效。
  *
  * 例外：`DEVICE_COVERAGE_MISMATCH` 表示 1:1 对方还没有 CONFIRMED 设备，等设备注册即可
- * 自愈，不适用上面两条判据——调用方必须保留 outbox 行，转入 [DEVICE_WAIT_RETRY_MS] 长退避。
+ * 自愈，不适用上面两条判据，调用方必须保留 outbox 行，转入 [DEVICE_WAIT_RETRY_MS] 长退避。
  *
- * 「哪些错误永不重试」不在这里——那是 [OutboxFailurePolicy.isPermanentFailure]。
+ * 「哪些错误永不重试」不在这里，那是 [OutboxFailurePolicy.isPermanentFailure]。
  */
 object OutboxGiveUpPolicy {
     /**

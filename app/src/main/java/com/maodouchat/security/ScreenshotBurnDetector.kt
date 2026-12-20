@@ -22,10 +22,10 @@ import java.util.concurrent.atomic.AtomicLong
  * （[MediaCache.deleteSecretChatMedia]），并通过 [onBurned] 通知 UI 提示。
  *
  * 与 [ScreenshotDetector] 并存：前者负责「告警 + 对端 CAPTURE_ALERT」，
- * 后者负责「即焚」——只清理本机解密缓存，不触碰服务端（服务端只有密文）。
+ * 后者负责「即焚」，只清理本机解密缓存，不触碰服务端（服务端只有密文）。
  *
  * 限制与 ScreenshotDetector 相同：ContentObserver ~1s 延迟；外置相机 / 无权限路径可能漏检；
- * FLAG_SECURE 已挡住系统截屏，本类是绕过路径的兜底。
+ * FLAG_SECURE 已挡住系统截屏，本类是绕过路径的回退。
  */
 class ScreenshotBurnDetector(
     private val context: Context,

@@ -27,21 +27,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 服务端**存储边界**证据（G11 原结论在 G32/G33 被审计推翻并收窄）。
+ * 服务端存储边界证据（G11 原结论在 G32/G33 被审计推翻并收窄）。
  *
- * 这个文件能证明什么：人类 V2 提交的那串 opaque 载荷，在**这条 repository 路径**上
- * 只落进它自己的每设备信封列；metadata 行存在；发送不会改写会话里**已经存在**的
+ * 这个文件能证明什么：人类 V2 提交的那串 opaque 载荷，在这条 repository 路径上
+ * 只落进它自己的每设备信封列；metadata 行存在；发送不会改写会话里已经存在的
  * `chats.last_message` 预览；也不会生成同 messageId 的 `service_messages` 正文。
  *
- * 这个文件**不能**证明什么（不要引用它去支撑这些结论）：
+ * 这个文件不能证明什么（不要引用它去支撑这些结论）：
  * - 真实客户端 Signal 加密是否正确（载荷是测试直接构造的，没经过任何加密器）；
- * - 「服务端全库不含人类明文」——本用例只扫一个进程内 H2 库的当前表/列，
+ * - 「服务端全库不含人类明文」，本用例只扫一个进程内 H2 库的当前表/列，
  *   不含日志、导出、备份、崩溃报告、代理或生产 PostgreSQL 的其它表；
- * - 预览列永远为空（`ServiceMessageRepository` 的 bot/service 路径**会**写它）；
+ * - 预览列永远为空（`ServiceMessageRepository` 的 bot/service 路径会写它）；
  * - 真实双设备 E2EE / 离线投递（见 `MessagingV2TwoDeviceDeliveryTest`）。
  *
- * 正对照的必要性：没有正对照的「找不到」是自证——一个永远返回空的扫描器也能「通过」。
- * 所以 bot/service 用例先证明扫描器确实能发现服务端**按设计保存**的内容。
+ * 正对照的必要性：没有正对照的「找不到」是自证，一个永远返回空的扫描器也能「通过」。
+ * 所以 bot/service 用例先证明扫描器确实能发现服务端按设计保存的内容。
  */
 class ServerPlaintextSweepTest {
 
@@ -57,9 +57,9 @@ class ServerPlaintextSweepTest {
     @Test
     fun `human v2 payload stays inside its own envelope and leaves existing preview alone`() {
         seedGroup()
-        // 这个标记**真的**进了发送命令，所以才值得追它到底落在哪。
+        // 这个标记真的进了发送命令，所以才值得追它到底落在哪。
         // 旧版本这里另取一个从未进入任何加密/发送路径的随机「明文哨兵」，
-        // 再断言扫不到它——那不是证据，只是一个永远为真的自证（G32 审计结论）。
+        // 再断言扫不到它，那不是证据，只是一个永远为真的自证（G32 审计结论）。
         val payload = "OPAQUE-PAYLOAD-" + java.util.UUID.randomUUID()
         val existingPreview = "pre-existing-service-preview"
         transaction {
@@ -129,10 +129,10 @@ class ServerPlaintextSweepTest {
         }
 
         // 正对照：bot/service 消息按设计是服务端可见的（服务端要能替 bot 生成与审计），
-        // 所以这里**应当**能在库里找到这段内容。
+        // 所以这里应当能在库里找到这段内容。
         //
-        // 它证明的只有「扫描器不是恒空」这一件事。它**不能**被用来论证人类消息的
-        // Signal 加密正确性、整库无明文、或日志/备份安全——那些是另外的证据面。
+        // 它证明的只有「扫描器不是恒空」这一件事。它不能被用来论证人类消息的
+        // Signal 加密正确性、整库无明文、或日志/备份安全，那些是另外的证据面。
         val result = runBlocking {
             ServiceMessageRepository().publish(
                 id = "sweep-service-message",
@@ -160,7 +160,7 @@ class ServerPlaintextSweepTest {
      * 枚举当前 schema 的全部表与全部列，逐行搜索 [needle]（按字符串形式比较，
      * 因此不依赖列类型，也不会漏掉非 VARCHAR 列里的值）。返回 `表.列` 命中清单。
      *
-     * 刻意用一条**独立的 JDBC 连接**（而不是 Exposed 的 transaction 上下文）来枚举：
+     * 刻意用一条独立的 JDBC 连接（而不是 Exposed 的 transaction 上下文）来枚举：
      * 扫描器要能看见「库里实际存了什么」，不该受 ORM 映射层的影响。
      */
     private fun sweep(needle: String): List<String> {

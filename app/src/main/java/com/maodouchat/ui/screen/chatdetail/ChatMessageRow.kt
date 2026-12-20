@@ -70,11 +70,11 @@ internal fun ChatMessageRow(
     onLongPress: (Message) -> Unit,
     /** 点击「等待对方设备」提示：打开解释弹窗，而不是把消息误报成发送失败。 */
     onWaitingDeviceClick: ((Message) -> Unit)? = null,
-    /** 1.17：点击消息内联系人名片 → 打开该用户资料。 */
+    /** 点击消息内联系人名片 → 打开该用户资料。 */
     onContactCardClick: ((String) -> Unit)? = null,
-    /** 1.44：点击消息发送者名称 → 打开其资料。 */
+    /** 点击消息发送者名称 → 打开其资料。 */
     onSenderClick: ((String) -> Unit)? = null,
-    /** 1.51：点击已读状态图标（✓✓）→ 打开阅读详情。 */
+    /** 点击已读状态图标（✓✓）→ 打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null
 ) {
     val message = state.message
@@ -118,7 +118,7 @@ internal fun ChatMessageRow(
     }
     // 行内“装饰态”（选中 / 搜索高亮）之外的所有字段，先在这里取成局部量。
     // 原因：`AnimatedVisibility` 的 content lambda 只要有一个捕获值的身份变了，
-    // 整棵子树就会被重新 invoke——实测切一行选中态会让气泡（冷组合 17 scope）重跑。
+    // 整棵子树就会被重新 invoke，实测切一行选中态会让气泡（冷组合 17 scope）重跑。
     // 提到局部量后，选中/高亮切换不改变任何捕获值，子树就能按参数跳过。
     val isOwn = state.isOwn
     val senderName = state.senderName
@@ -209,7 +209,7 @@ internal fun ChatMessageRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = if (isOwn) Alignment.End else Alignment.Start
                 ) {
-                // 气泡拿到的 modifier 必须是**常量**（同一实例）：选中/搜索高亮是行内状态，
+                // 气泡拿到的 modifier 必须是常量（同一实例）：选中/搜索高亮是行内状态，
                 // 它们一变就重建 modifier 链，`MessageBubble`（冷组合 17 scope）必然重跑。
                 // 手势/无障碍修饰抽到 ChatMessageRowInteraction.kt（热点文件先拆再改）。
                 val bubbleModifier = Modifier.rememberChatBubbleModifier(

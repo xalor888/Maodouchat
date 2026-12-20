@@ -17,7 +17,7 @@ class AppUpdateDownloadRetryPolicyTest {
     }
 
     /**
-     * G340：瞬态 socket 类必须可重试——实测在 AVD 上对官方域名不可达端口得到的就是
+     * 瞬态 socket 类必须可重试，实测在 AVD 上对官方域名不可达端口得到的就是
      * `Connection reset`（旧分类漏了它 → 更新静默放弃）。同类还包括服务端重启
      * （connection abort）与截断下载（broken pipe / unexpected end of stream）。
      */
@@ -30,7 +30,7 @@ class AppUpdateDownloadRetryPolicyTest {
     }
 
     /**
-     * G340：类型优先——端口探测实测同一失败会给出不同 message（`Connection reset` /
+     * 类型优先，端口探测实测同一失败会给出不同 message（`Connection reset` /
      * `connection closed`），逐个枚举字符串列不全；IOException 一族一律可重试。
      * 非 IO 异常必须回落到文本判据（不能把校验类失败也当成瞬态）。
      */

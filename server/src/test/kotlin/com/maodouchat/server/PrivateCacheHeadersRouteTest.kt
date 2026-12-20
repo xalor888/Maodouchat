@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 /**
- * P1-SRV-04：开发者私有端点不得被共享代理/CDN 缓存；公共状态与静态资源保持 public。
+ * 开发者私有端点不得被共享代理/CDN 缓存；公共状态与静态资源保持 public。
  */
 class PrivateCacheHeadersRouteTest {
 

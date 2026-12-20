@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  *
  * 生产修复（main @ d9ec01306，PR #2303）：
  * - `SendFailurePresenter.classify(error)` 只按异常类型归到
- *   `SendFailureKind.CRYPTO_NOT_READY / NETWORK / UNKNOWN`，**从不读 `message`**；
+ *   `SendFailureKind.CRYPTO_NOT_READY / NETWORK / UNKNOWN`，从不读 `message`；
  * - `ChatDetailGateways.sendFailureMessageResId(kind)` 把 kind 映射到
  *   `chat_send_crypto_not_ready / chat_send_network_failed / chat_send_failed`；
  * - `ChatDetailDeps` 注入 `sendFailureText = { host.text(sendFailureMessageResId(it)) }`。
@@ -96,7 +96,7 @@ class SendFailureMessageMapperTest {
         val text = textFor(SendFailureKind.UNKNOWN)
         assertTrue(text.isNotBlank(), "UNKNOWN 的兜底文案不能为空")
         assertNoInternalReason(text, "UNKNOWN")
-        // 负向断言：兜底不能误吞成「加密未就绪」或「网络失败」，否则用户会被误导。
+        // 负向断言：回退不能误吞成「加密未就绪」或「网络失败」，否则用户会被误导。
         assertNotEquals(
             R.string.chat_send_crypto_not_ready,
             sendFailureMessageResId(SendFailureKind.UNKNOWN),
@@ -138,7 +138,7 @@ class SendFailureMessageMapperTest {
 
     @Test
     fun `unknown exception falls back without leaking its message`() {
-        // 负向：一个 message 恰好是内部码形状的普通异常，也必须归到 UNKNOWN 并显示兜底文案。
+        // 负向：一个 message 恰好是内部码形状的普通异常，也必须归到 UNKNOWN 并显示回退文案。
         val kind = SendFailurePresenter.classify(RuntimeException("signal_device_pending_approval"))
         assertEquals(SendFailureKind.UNKNOWN, kind, "普通异常必须是 UNKNOWN，不能因 message 内容改分类")
         assertEquals(

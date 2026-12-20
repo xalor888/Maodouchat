@@ -21,12 +21,12 @@ object ChatReadWatermarkPolicy {
     /**
      * 决定本轮要不要标已读、标哪些、水印是哪条。
      *
-     * 返回 null 表示「本轮整体跳过」——调用方不应改任何状态，也不该写 seen-set
+     * 返回 null 表示「本轮整体跳过」，调用方不应改任何状态，也不该写 seen-set
      * （否则下次真的该报时反而被自己挡掉）。
      */
     fun plan(input: ChatReadWatermarkInput, seen: SeenSet): Plan? {
         // 没有会话 / 不在这个会话 / owner 不可用 / 会话门禁不通过 → 一律整体跳过。
-        // 放在最前面且**不碰 seen**：这些是「暂时不该报」，不是「已经报过」。
+        // 放在最前面且不碰 seen：这些是「暂时不该报」，不是「已经报过」。
         if (!input.hasChat) return null
         if (!input.isActiveChat) return null
         if (input.ownerUserId.isBlank() || input.ownerUserId == PLACEHOLDER_OWNER) return null
@@ -40,7 +40,7 @@ object ChatReadWatermarkPolicy {
         }
         if (unread.isEmpty()) return null
 
-        // 水印：timestamp 优先，id 兜底。同 timestamp 时必须按 id 稳定决胜，
+        // 水印：timestamp 优先，id 回退。同 timestamp 时必须按 id 稳定决胜，
         // 否则水印会随列表顺序抖动，「已读到哪」在两次运行之间不一致。
         val watermark = unread.maxWithOrNull(
             compareBy<Message> { it.timestamp }.thenBy { it.id },

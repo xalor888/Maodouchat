@@ -51,7 +51,7 @@ class NotificationCenterRepository internal constructor(
 
     private val appContext = context.applicationContext ?: context
     private val tokenManager by lazy(tokenManagerProvider)
-    /** P0-09：每次操作都取当前 DB；删库重建后旧实例不得继续持有已关闭的 AppDatabase。 */
+    /** 每次操作都取当前 DB；删库重建后旧实例不得继续持有已关闭的 AppDatabase。 */
     private fun database(): AppDatabase = databaseProvider()
     private fun legacyMigration(): NotificationCenterLegacyMigration =
         NotificationCenterLegacyMigration(appContext, database())
@@ -152,7 +152,7 @@ class NotificationCenterRepository internal constructor(
     }
 
     /**
-     * 1.280：标为未读 —— 反悔误点已读，未读角标/过滤恢复对应条目。
+     * 标为未读，反悔误点已读，未读角标/过滤恢复对应条目。
      */
     fun markUnread(itemId: String) {
         withCurrentAccount { ownerUserId ->
@@ -202,7 +202,7 @@ class NotificationCenterRepository internal constructor(
     }
 
     /**
-     * 1.121：打开某条动态时，将该动态的全部互动通知（点赞/评论/回复/评论赞）标记已读。
+     * 打开某条动态时，将该动态的全部互动通知（点赞/评论/回复/评论赞）标记已读。
      * mergeKey `post_{postId}` 或 extra.postId 匹配。
      */
     fun markPostInteractionsRead(postId: String) {
@@ -254,7 +254,7 @@ class NotificationCenterRepository internal constructor(
         } ?: false
     }
 
-    /** 批量移除引用这批消息的通知中心条目（8.32 修复 F9：阅后即焚到期清理）。 */
+    /** 批量移除引用这批消息的通知中心条目（阅后即焚到期清理）。 */
     fun deleteItemsForMessages(messageIds: List<String>) {
         if (messageIds.isEmpty()) return
         withCurrentAccount { ownerUserId ->

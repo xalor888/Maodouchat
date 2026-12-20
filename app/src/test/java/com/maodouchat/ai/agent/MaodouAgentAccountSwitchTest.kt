@@ -48,7 +48,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * P0-08：A 账号的会话/待审批不能跨到 B，A 的在途轮次也不能借 B 的令牌继续执行工具。
+ * A 账号的会话/待审批不能跨到 B，A 的在途轮次也不能借 B 的令牌继续执行工具。
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)

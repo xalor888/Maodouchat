@@ -19,8 +19,8 @@ import org.robolectric.annotation.Config
  *
  * 改前 `MaodouAgentScreen` 在组合体顶部读 `streamingText.value`，并在 LazyColumn 前
  * 直接 `messages.filter { it.role != "system" }`：每个 token 都让整屏重组一次，
- * 重新过滤整段消息（并让每个可见项重算 `hashCode`——[AgentChatMessage] 的 hashCode
- * 是 O(内容长度)）。这里用**列表实例同一性**断言：读流式状态引起的重组必须复用
+ * 重新过滤整段消息（并让每个可见项重算 `hashCode`，[AgentChatMessage] 的 hashCode
+ * 是 O(内容长度)）。这里用列表实例同一性断言：读流式状态引起的重组必须复用
  * 同一份过滤结果；只有消息列表本身变化才允许重算。
  */
 @RunWith(AndroidJUnit4::class)

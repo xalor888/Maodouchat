@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicLong
  * 认证/地址/账号 helper、Signal 密钥 helper 与共享常量已按域拆出（零行为改动）。
  */
 
-// ── 限流器扩展 ────────────────────────
+// 限流器扩展
 
 internal class BoundedRateLimiter(
     private val maxBuckets: Int = 10_000,
@@ -95,7 +95,7 @@ internal class BoundedRateLimiter(
 
 }
 
-// ── 杂项辅助 ──────────────────────────
+// 杂项辅助
 
 internal fun hasContentModerationAccess(userRepo: com.maodouchat.server.repository.UserRepository, userId: String): Boolean =
     com.maodouchat.server.service.AdminIdentityResolver.resolve(userId, userRepo).hasContentModerationAccess

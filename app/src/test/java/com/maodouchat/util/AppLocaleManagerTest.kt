@@ -14,15 +14,15 @@ import kotlin.test.assertTrue
 import java.util.Locale
 
 /**
- * G209b：`AppLocaleManager` 的语言模式归一化。
+ * `AppLocaleManager` 的语言模式归一化。
  *
- * 被 6 个文件引用，此前零测试。这里的性质听起来很小，但它是**唯一**决定
- * 「界面到底用中文还是英文」的那个值，而且它来自 SharedPreferences——
+ * 被 6 个文件引用，此前零测试。这里的性质听起来很小，但它是唯一决定
+ * 「界面到底用中文还是英文」的那个值，而且它来自 SharedPreferences：
  * 一个能被人手工改坏/被旧版本写脏的持久化字段。
  *
  * 两条双向防线都值得钉：
- * 1. `setMode` **写入前**归一化：垃圾模式 → `MODE_SYSTEM`（绝不把 "fr" 存进去）；
- * 2. `getMode` **读出时**再校验一次（`takeIf { it in supportedModes }`）——
+ * 1. `setMode` 写入前归一化：垃圾模式 → `MODE_SYSTEM`（绝不把 "fr" 存进去）；
+ * 2. `getMode` 读出时再校验一次（`takeIf { it in supportedModes }`）：
  *    防的是 prefs 被外部写脏的情况（卸载残留 / 手工 adb 注入 / 旧版本写过别的值）。
  *
  * 两道同时存在是纵深防御：任何一道失效，另一道仍会把界面拉回「跟随系统」，

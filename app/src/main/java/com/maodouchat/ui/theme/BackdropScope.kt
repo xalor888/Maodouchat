@@ -21,7 +21,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.vibrancy
 
 /**
- * `true` 表示当前子树正处在某个 `Modifier.layerBackdrop(...)` 的采样层**内部**。
+ * `true` 表示当前子树正处在某个 `Modifier.layerBackdrop(...)` 的采样层内部。
  *
  * kyant 的 `layerBackdrop` 会在绘制时把子树录进一个 `GraphicsLayer`，而 `drawBackdrop`
  * 又会去 `drawLayer` 那个同一层。层内再对同一层采样 = 自引用，`RenderNode` 树会被无限展开
@@ -37,7 +37,7 @@ val LocalBackdropLayerScope = staticCompositionLocalOf { false }
  * 当前子树外层所有 `layerBackdrop` 采样层的 backdrop，由近到远。
  *
  * 采样层可以嵌套（页面层里再套 `GlassScaffold` 的内容层），而「能否采样」取决于
- * **被采样的那一层是不是自己的祖先**：
+ * 被采样的那一层是不是自己的祖先：
  * - 采样祖先层 = 绘制链自引用，`RenderNode` 无限展开 → `StackOverflowError`；
  * - 采样非祖先层（兄弟层、外层页面之外的层）= 合法，应保留玻璃效果。
  *

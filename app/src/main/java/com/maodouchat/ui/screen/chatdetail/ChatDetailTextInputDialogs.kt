@@ -7,7 +7,7 @@ package com.maodouchat.ui.screen.chatdetail
  * 留守：`GifSearchDialog`（GIF 网格 + 搜索 + 点击发送）。
  * 文本辅助对话框簇（翻译目标语言多选/快捷短语管理）已拆到同包 `ChatDetailTextAssistDialogs.kt`。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 
@@ -80,7 +80,7 @@ internal fun GifSearchDialog(
     var queryDenied by remember { mutableStateOf(false) }
     val needsPermission = !granted || queryDenied
 
-    // 系统权限弹窗关闭后本 Activity 会走 ON_RESUME——那时权限才真正落地。
+    // 系统权限弹窗关闭后本 Activity 会走 ON_RESUME，那时权限才真正落地。
     // 这里重新判定一次，列表才会自动重扫；否则用户授权完还得把弹窗关掉再打开
     // 才看得到 GIF，看起来像「授权了也没用」。
     DisposableEffect(lifecycleOwner) {

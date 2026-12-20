@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G155：`CallScreen.groupParticipantStatusLabel` 的测试。
+ * `CallScreen.groupParticipantStatusLabel` 的测试。
  *
- * 群通话里每个成员的状态文案。最容易错的是 **DISCONNECTED 显示「已离开」而不是「已断开」**——
+ * 群通话里每个成员的状态文案。最容易错的是 DISCONNECTED 显示「已离开」而不是「已断开」：
  * 前者是用户主动退群，后者是网络问题，文案说错会让用户误判。
  */
 class GroupParticipantStatusLabelTest {
@@ -34,7 +34,7 @@ class GroupParticipantStatusLabelTest {
 
     @Test
     fun `disconnected reads as left not as disconnected`() {
-        // 「已离开」而不是「已断开」——语义差别必须钉住
+        // 「已离开」而不是「已断开」，语义差别必须钉住
         assertEquals(R.string.call_group_member_left, groupParticipantStatusLabel(GroupPeerConnectionState.DISCONNECTED))
         assertTrue(groupParticipantStatusLabel(GroupPeerConnectionState.DISCONNECTED) != R.string.call_group_member_reconnecting)
     }

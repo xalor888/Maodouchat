@@ -45,7 +45,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * P1-SRV-11：AI 内容审核审计必须落到真实用户外键上，管理员能看到 MODERATE_CONTENT 用量；
+ * AI 内容审核审计必须落到真实用户外键上，管理员能看到 MODERATE_CONTENT 用量；
  * 审计写入失败也必须留下带上下文的 WARN，不能静默。
  *
  * H2 无法复现 `ai_audit_logs.user_id -> users.id` 的严格外键行为，因此使用独立 PG schema。

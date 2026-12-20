@@ -46,7 +46,7 @@ object ServerIdentity {
         _current.value = null
     }
 
-    // 9.286：首页第三方服务器提醒「我知道了」记录——按服务器地址隔离，
+    // 首页第三方服务器提醒「我知道了」记录，按服务器地址隔离，
     // 换到另一个第三方服务器会重新提醒
     private const val ACK_PREF_NAME = "server_identity_ack_prefs"
     private const val ACK_KEY = "acknowledged_base_urls"

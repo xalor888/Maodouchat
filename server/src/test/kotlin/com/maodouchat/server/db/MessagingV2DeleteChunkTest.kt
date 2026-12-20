@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** P1-SRV-07：删除路径的 `IN (...)` 切分边界。 */
+/** 删除路径的 `IN (...)` 切分边界。 */
 class MessagingV2DeleteChunkTest {
 
     @Test

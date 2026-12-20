@@ -15,7 +15,7 @@ import org.jetbrains.exposed.sql.selectAll
 /**
  * 把同一事件对 N 个 bot 的收件箱写入按 `FANOUT_INBOX_CHUNK_SIZE` 分组，每组一个事务。
  *
- * 第 20 轮把 64 个 bot 放进**一个**事务，`BotApps ... FOR UPDATE` 持锁到提交，
+ * 第 20 轮把 64 个 bot 放进一个事务，`BotApps ... FOR UPDATE` 持锁到提交，
  * 同一群的 64 并发全在 `bot_apps` 行锁上排队（round20 p50 1009ms）。
  * 第 21 轮改为分组：每组只锁 16 个 bot，锁一释放下一组的请求就能拿到
  * 不同 bot 集合；总事务数 1→4（≤16 bot 的 fanout 仍是 1），500 FIFO 语义不变。
@@ -25,7 +25,7 @@ import org.jetbrains.exposed.sql.selectAll
  * - 每个 bot 先 `BotApps ... forUpdate()`，bot 禁用或 owner 不可投递则跳过；
  * - 写前执行 [evictOldestInboxLocked] 的 FIFO 规则，上限 [MAX_INBOX_PENDING_PER_BOT] 不变。
  *
- * 锁序：**每个分片内**按 botId 升序先取该片 `BotApps` 行锁，再按调用方顺序插入。
+ * 锁序：每个分片内按 botId 升序先取该片 `BotApps` 行锁，再按调用方顺序插入。
  * 两个群共享 bot 时不会因目标列表顺序不同而反向加锁；跨分片按升序串行推进。
  */
 suspend fun BotRepository.enqueueUpdates(items: List<Pair<String, String>>) {

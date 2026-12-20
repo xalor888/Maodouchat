@@ -19,7 +19,7 @@ class UserRepository {
 
     internal val privacyService = PrivacyService()
 
-    /** 通过唯一用户名查找用户（不含 @ 前缀，大小写不敏感）——公开主页专用（匿名脱敏）。 */
+    /** 通过唯一用户名查找用户（不含 @ 前缀，大小写不敏感），公开主页专用（匿名脱敏）。 */
     internal val profileService = ProfileService()
 
     internal val blockService = BlockService()

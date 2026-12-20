@@ -32,10 +32,10 @@ import com.maodouchat.ui.theme.MaodouDesign
  *
  * 覆盖空态、列表 + 相对时间、单条取消（取消后本地同步移除，不等刷新）、全部清除。
  *
- * 内含一条**竞态防护**：9.219 要求捕获局部 `chatId`——回调延迟执行时 `state.chat` 可能已变空
+ * 内含一条竞态防护：9.219 要求捕获局部 `chatId`，回调延迟执行时 `state.chat` 可能已变空
  * （会话被删除），用构造时捕获的 id 才不会取消错会话的提醒。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入。纯搬移，不改判断。
  *
  * @param reminders 提醒列表（由调用方持有，删除后同步更新）
@@ -51,7 +51,7 @@ internal fun ChatDetailReminderListDialog(
     onClearAll: (String) -> Unit,
     onRemindersChange: (List<MessageReminder>) -> Unit,
 ) {
-    // 9.219：调用方传入的 chatId 已是构造时捕获的局部值（防会话删除竞态）
+    // 调用方传入的 chatId 已是构造时捕获的局部值（防会话删除竞态）
     val reminderChatId = chatId
     var visible by remember(reminderChatId) { mutableStateOf(reminders) }
     MaodouDialog(
@@ -98,7 +98,7 @@ internal fun ChatDetailReminderListDialog(
                             }
                         }
                     }
-                    // 1.32：清除该会话全部提醒
+                    // 清除该会话全部提醒
                     TextButton(
                         onClick = {
                             onClearAll(reminderChatId)

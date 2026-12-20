@@ -6,8 +6,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * G371：通话期间的三个后台循环（网络质量轮询 / 时长计时 / TURN 凭据 ICE 热刷新）从
- * `CallViewModel` 抽出（纯搬移不改判断）——三个 Job 的所有权随之内聚，
+ * 通话期间的三个后台循环（网络质量轮询 / 时长计时 / TURN 凭据 ICE 热刷新）从
+ * `CallViewModel` 抽出（纯搬移不改判断），三个 Job 的所有权随之内聚，
  * endCall/onCleared 经 `cancelTimers()` 统一取消；WebRTC 与时钟走端口
  *（getConnectionStats / refreshIceServers / fetchIceServers / elapsedRealtimeMs）。
  */
@@ -53,7 +53,7 @@ class CallSessionTimersController(
 
     fun startDurationTimer() {
         if (durationJob?.isActive == true) return
-        // 8.52：接通即回写通话记录为「已接」（幂等，ICE 重连恢复再次触发无副作用）
+        // 接通即回写通话记录为「已接」（幂等，ICE 重连恢复再次触发无副作用）
         onLogAnswered()
         // 基于真实 elapsedRealtime 计算已连接秒数，避免 delay(1000) 累积漂移
         val connectedAtMs = elapsedRealtimeMs()
@@ -67,7 +67,7 @@ class CallSessionTimersController(
                 delay(1000)
             }
         }
-        // 8.35：TURN 短期凭据 1 小时过期后断线重连会因旧凭据失败——通话中每 30 分钟
+        // TURN 短期凭据 1 小时过期后断线重连会因旧凭据失败，通话中每 30 分钟
         // 重新获取 ICE 配置并热替换（新 PeerConnection / 重建使用新凭据）
         iceRefreshJob?.cancel()
         iceRefreshJob = scope.launch {

@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G153：`MessagePersistencePolicy.preserveLocalMediaFlags` 的测试。
+ * `MessagePersistencePolicy.preserveLocalMediaFlags` 的测试。
  *
  * 它守护四个「本地才有意义」的旗标：合并消息时，任一侧为真就不能被另一侧抹掉。
  * 否则「阅后即焚已焚」会在一次普通同步后被重置，用户能再看一次。

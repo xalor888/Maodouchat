@@ -27,7 +27,7 @@ fun AuthTokenRepository.revokeSession(userId: String, sessionId: String): Boolea
 
 fun AuthTokenRepository.revokeByHashPrefixWithSessions(userId: String, prefix: String): RevokeByPrefixResult {
     val p = prefix.trim().lowercase()
-    // 8.34 修复：8 字符（32bit）SHA-256 前缀可碰撞误吊销无关会话 → 下限提高到 12 字符
+    // 8 字符（32bit）SHA-256 前缀可碰撞误吊销无关会话 → 下限提高到 12 字符
     if (p.length < 12) return RevokeByPrefixResult(0, emptySet())
     val now = System.currentTimeMillis()
     return transaction {

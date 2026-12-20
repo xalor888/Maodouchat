@@ -102,7 +102,7 @@ class GroupPlayUpdatePayloadTest {
         assertTrue(shouldRefreshScreen(parsed.chatId, "g7"))
     }
 
-    // contentOrNull 只在 JSON null 时给 null，数字/布尔会按字面转成字符串（"42"）——与生产分支同行为。
+    // contentOrNull 只在 JSON null 时给 null，数字/布尔会按字面转成字符串（"42"），与生产分支同行为。
     @Test
     fun nonStringEventIsStringified() {
         val parsed = parseGroupPlayUpdate("""{"event":42,"data":{"chatId":"g1"}}""")

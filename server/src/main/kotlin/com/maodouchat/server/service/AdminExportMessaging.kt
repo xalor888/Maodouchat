@@ -12,7 +12,7 @@ import com.maodouchat.server.repository.pollVotes
 import com.maodouchat.server.repository.polls
 
 /**
- * 消息统计导出。排序刻意放在**编码之后**：原实现是
+ * 消息统计导出。排序刻意放在编码之后：原实现是
  * `map { listOf(csvCell(t), csvCell(c)).joinToString(",") }.sorted()`，
  * 排的是编码后的整行字符串，不是原始 kind。为保持逐字一致，这里照搬。
  */

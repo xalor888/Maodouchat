@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
  * 钉死 [MaodouSwitch] 真的把 `contentDescription` 挂到语义树上。
  *
  * 背景：封装层曾经把带名字/不带名字两个分支写成同一个 `Modifier`（形参被静默丢弃），
- * 传了无障碍名称的调用点等于没传——TalkBack 只会念「开关，已关闭」。这类 bug 不会编译失败、
+ * 传了无障碍名称的调用点等于没传，TalkBack 只会念「开关，已关闭」。这类 bug 不会编译失败、
  * 不会崩、语义审计也只看到「有个开关」，只有断言名字才抓得到。
  */
 @RunWith(AndroidJUnit4::class)

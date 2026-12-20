@@ -46,7 +46,7 @@ override suspend fun setupTotp(token: String): Result<String> = executeForText(
     "totp_setup"
 )
 
-/** 0.77：查询 2FA 是否已启用。 */
+/** 查询 2FA 是否已启用。 */
 
 override suspend fun totpStatus(token: String): Result<Boolean> = try {
     val body = executeForText(
@@ -64,7 +64,7 @@ override suspend fun totpStatus(token: String): Result<Boolean> = try {
     Result.failure(error)
 }
 
-/** 0.77：验证当前 TOTP 后重新生成恢复码（返回新恢复码）。 */
+/** 验证当前 TOTP 后重新生成恢复码（返回新恢复码）。 */
 
 override suspend fun regenerateTotpCodes(token: String, code: String): Result<List<String>> = try {
     val body = executeForText(
@@ -91,7 +91,7 @@ override suspend fun confirmTotp(token: String, code: String): Result<List<Strin
             .build(),
         "totp_confirm"
     ).getOrThrow()
-    // 0.75：解析恢复码（启用成功后一次性返回）
+    // 解析恢复码（启用成功后一次性返回）
     Result.success(TotpResponsePolicy.parseBackupCodes(body))
 } catch (error: CancellationException) {
     throw error
@@ -143,7 +143,7 @@ override suspend fun registerWithCode(name: String, email: String, password: Str
 override suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> =
     sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/auth/reset-password").post(jsonBody(json.encodeToString(ResetPasswordRequest.serializer(), ResetPasswordRequest(email, code, newPassword)))).build())
 
-// ─── 好友申请 ──────────────────────────
+// 好友申请
 
 override suspend fun changePassword(token: String, oldPassword: String, newPassword: String): Result<Unit> =
     sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/users/change-password").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(ChangePasswordRequest.serializer(), ChangePasswordRequest(oldPassword, newPassword)))).build())

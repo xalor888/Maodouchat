@@ -16,7 +16,7 @@ import com.maodouchat.util.LinkPreviewPreferences
 import com.maodouchat.util.LinkPreviewRepository
 import com.maodouchat.util.RuntimeFlags
 
-// ─── LinkPreviewSlot ───
+// LinkPreviewSlot
 @Composable
 @SuppressLint("LocalContextGetResourceValueCall") // 资源字符串均在回调/协程内读取，非组合作用域
 internal fun LinkPreviewSlot(

@@ -28,7 +28,7 @@ class LikeQueryPolicyTest {
 
     @Test
     fun prefixEscapeKeepsBlankButFoldsWildcards() {
-        // 9.236：前缀转义不归空（空白也是合法前缀内容），通配符同样转义
+        // 前缀转义不归空（空白也是合法前缀内容），通配符同样转义
         assertEquals("", LikeQueryPolicy.escapeForPrefix(""))
         assertEquals("  ", LikeQueryPolicy.escapeForPrefix("  "))
         assertEquals("user\\_id", LikeQueryPolicy.escapeForPrefix("user_id"))

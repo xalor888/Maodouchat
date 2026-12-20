@@ -43,7 +43,7 @@ internal fun Route.configureAuthLoginLoginRoutes(
                 return@post
             }
             // 单账号失败锁定检查：锁定期间直接拒绝，不泄露密码正误（与失败提示一致）
-            // 8.51 修复 M1：锁定按「账号|源 IP」隔离，远程失败不影响受害者自身 IP 登录
+            // 锁定按「账号|源 IP」隔离，远程失败不影响受害者自身 IP 登录
             val ip = call.remoteHost()
             loginGate.sweep()
             val accountLockKey = loginGate.key(emailKey, ip)
@@ -51,16 +51,16 @@ internal fun Route.configureAuthLoginLoginRoutes(
                 call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("该账号已被临时锁定，请稍后再试", code = "ACCOUNT_LOCKED"))
                 return@post
             }
-            // 8.40：锁定期满即清除失败计数——此前计数只随成功登录清空，期满后任意一次
+            // 锁定期满即清除失败计数，此前计数只随成功登录清空，期满后任意一次
             // 失败会立即重新锁定 15 分钟，攻击者只需周期性错 1 次即可无限期锁死账号（可用性 DoS）。
             // 仅清除「确实锁定过且已过期」的条目：lockUntil=0 表示从未锁定，不得移除，
             // 否则每次失败后计数被清空、锁定永远不会触发。
             loginGate.clearIfExpired(accountLockKey)
             val loginResult = userRepo.loginWithFactors(req.email, req.password, req.totpCode)
             val authed = loginResult.user != null
-            // 9.5xx：登录全链路日志——管理后台「登不进」排障：每次尝试记录账号/来源/结果
+            // 登录全链路日志，管理后台「登不进」排障：每次尝试记录账号/来源/结果
             loginAuditLogger.info(
-                // G328c：邮箱脱敏后再落 INFO——排障要的是「哪个账号」，不是明文邮箱。
+                // 邮箱脱敏后再落 INFO，排障要的是「哪个账号」，不是明文邮箱。
                 // 完整地址只在 DEBUG（默认不落盘）可用，见 maskEmail 的说明。
                 "login attempt email={} ip={} user={} passwordOk={} totpEnabled={} totpOk={}",
                 maskEmail(emailKey),
@@ -87,8 +87,8 @@ internal fun Route.configureAuthLoginLoginRoutes(
                 authed -> {
                     // 登录成功：清除失败计数（按 IP 隔离），避免历史失败触发误锁
                     loginGate.clear(accountLockKey)
-                    // G328c：这里原先每次登录成功都跑 `deleteExpired()`，而它按 refresh_tokens
-                    // 逐行开事务（审计点名的 N+1）——过期积压时登录会变成事务风暴。
+                    // 这里原先每次登录成功都跑 `deleteExpired()`，而它按 refresh_tokens
+                    // 逐行开事务（审计点名的 N+1），过期积压时登录会变成事务风暴。
                     // `MaintenanceRunner` 已有 15 分钟一轮的 `authSessionExpiry` 在做同一件事，
                     // 登录路径上这次调用纯属重复，删掉。
                     call.respond(issueAuthResponse(checkNotNull(loginResult.user), authTokenRepo).copy(totpEnabled = loginResult.totpEnabled))

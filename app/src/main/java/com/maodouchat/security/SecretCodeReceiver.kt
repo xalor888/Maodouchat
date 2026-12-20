@@ -35,7 +35,7 @@ class SecretCodeReceiver : BroadcastReceiver() {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
-        // 广播接收器里不能直接弹 Toast 上下文，延迟用 applicationContext 兜底即可
+        // 广播接收器里不能直接弹 Toast 上下文，延迟用 applicationContext 回退即可
         runCatching {
             Toast.makeText(
                 context.applicationContext,

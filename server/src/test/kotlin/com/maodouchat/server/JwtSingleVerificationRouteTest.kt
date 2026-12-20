@@ -48,7 +48,7 @@ import kotlin.test.assertEquals
  * 阶段又验一次，于是同一请求做了两次 HMAC-SHA256（上轮 JFR 里验签占 12%）。修法是
  * 限流器把验签结果挂到 call 上，access token provider 直接复用。
  *
- * 这里钉住的是**次数**而不是耗时：`JwtSignatureVerifications` 在 `JwtConfig.verifier`
+ * 这里钉住的是次数而不是耗时：`JwtSignatureVerifications` 在 `JwtConfig.verifier`
  * 内计数，限流器、access provider、管理员 provider 都经过它。改造前一条带合法 token
  * 的请求 delta = 2，改造后 delta = 1。
  */
@@ -213,7 +213,7 @@ class JwtSingleVerificationRouteTest {
             authenticate("auth-jwt") {
                 get("/api/ping") { call.respondText("ok") }
             }
-            // 非 /api 前缀：限流拦截会跳过，用来钉住 provider 的兜底解析路径。
+            // 非 /api 前缀：限流拦截会跳过，用来钉住 provider 的回退解析路径。
             authenticate("auth-jwt") {
                 get("/ping") { call.respondText("ok") }
             }

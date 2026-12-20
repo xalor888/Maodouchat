@@ -5,10 +5,10 @@ import org.junit.Test
 import com.maodouchat.domain.messaging.normalizeVideoMetadata
 
 /**
- * G155：`AttachmentPreparationModel.normalizeVideoMetadata` 的测试。
+ * `AttachmentPreparationModel.normalizeVideoMetadata` 的测试。
  *
- * 它决定落库视频的「扩展名 + mime」：**声明 mime 优先，文件名扩展名次之，最后兜底 mp4**。
- * 顺序错了会让 `video/quicktime` 的文件被存成 `.mp4`——某些播放器就打不开。
+ * 它决定落库视频的「扩展名 + mime」：声明 mime 优先，文件名扩展名次之，最后回退 mp4。
+ * 顺序错了会让 `video/quicktime` 的文件被存成 `.mp4`，某些播放器就打不开。
  */
 class NormalizeVideoMetadataTest {
 
@@ -34,7 +34,7 @@ class NormalizeVideoMetadataTest {
 
     @Test
     fun `declared mime wins even when the file name extension is also a known video`() {
-        // 两侧都可识别且互相矛盾时，必须是声明 mime 赢——
+        // 两侧都可识别且互相矛盾时，必须是声明 mime 赢：
         // 这条是唯一能区分「声明优先」与「文件名优先」两种回退顺序的用例。
         val out = normalize("clip.mkv", "video/quicktime")
         assertEquals("clip.mov", out.fileName)

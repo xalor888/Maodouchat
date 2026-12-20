@@ -100,7 +100,7 @@ class TokenManager private constructor(private val context: Context) {
         readPrefsWithBackoff(Prefs.TOKEN_KEY) { it.getString(Prefs.TOKEN_KEY, null) }
 
     /**
-     * 9.3xx：EncryptedSharedPreferences 在部分机型冷启动首次读取可能瞬时失败（Keystore 未就绪），
+     * EncryptedSharedPreferences 在部分机型冷启动首次读取可能瞬时失败（Keystore 未就绪），
      * 此前 runCatching 静默吞掉 → isLoggedIn() 误判 false → 启动路由落 LOGIN，闪登录页；
      * 这里保留 3 次重试，仍失败才返回 null 并打日志。
      *
@@ -282,7 +282,7 @@ class TokenManager private constructor(private val context: Context) {
         return runCatching {
             val key = chatSyncKey(chatId)
             if (!prefs.contains(key)) {
-                // 8.40：不再回退到旧全局游标——旧安装中该键保留历史最新同步时刻，
+                // 不再回退到旧全局游标，旧安装中该键保留历史最新同步时刻，
                 // 任何「从未同步过的新会话」（新入群/新加会话）会从旧时间点起步，
                 // 服务端更早的历史消息被静默跳过；无 per-chat 键时从 0 全量拉取。
                 return@runCatching SyncCursor(0L)

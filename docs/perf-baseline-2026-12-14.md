@@ -94,7 +94,7 @@ rebase 前的旧基线上这三项仍存在，本分支先做了修复；rebase 
 这几组数字不能用来声称「快了」或「慢了」。
 
 尝试过用 instrumentation 场景（8 行骨架 + 输入中三点持续 60s）量同一动画本身：
-在 `emulator-5558` 上 `gfxinfo` 读到 `Total frames rendered: 0`——Compose 测试规则会停掉
+在 `emulator-5558` 上 `gfxinfo` 读到 `Total frames rendered: 0`，Compose 测试规则会停掉
 无限动画，场景不产生连续帧。因此动画路径的设备帧统计**本轮未拿到**。
 
 ## 5. 视觉回归

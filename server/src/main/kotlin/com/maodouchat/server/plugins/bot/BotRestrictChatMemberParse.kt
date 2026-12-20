@@ -24,7 +24,7 @@ internal fun parseBotRestrictChatMemberFields(obj: JsonObject): BotRestrictChatM
     // 注意：两字段均无 trim；任一键显式 null → 字面量 "null"（不判空）；抽取顺序 chatId 先、userId 后。
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
     val userId = obj["userId"]?.jsonPrimitive?.content.orEmpty()
-    // until 的抽取必须先于必填校验：坏类型 untilDate 在这里大声失败，与原处理器顺序逐字。
+    // until 的抽取必须先于必填校验：坏类型 untilDate 在这里显式失败，与原处理器顺序逐字。
     val until = obj["untilDate"]?.jsonPrimitive?.content?.toLongOrNull()
         ?: obj["mutedUntil"]?.jsonPrimitive?.content?.toLongOrNull()
         ?: 0L

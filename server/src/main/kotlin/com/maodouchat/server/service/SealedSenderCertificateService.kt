@@ -58,10 +58,10 @@ object SealedSenderCertificateService {
     }
 
     private fun sign(userId: String, deviceId: Int, expiresAt: Long): String? {
-        // 8.39：secret 为空时 fail-closed——此前回退到公开硬编码密钥，任何人可用
+        // secret 为空时 fail-closed，此前回退到公开硬编码密钥，任何人可用
         // 该已知字符串为任意 userId/deviceId 签发合法证书，伪造 sealed-sender 认证。
-        // G328c：改用用途子密钥（默认由主密钥派生，可用 SEALED_SENDER_SECRET 独立轮换），
-        // 不再与 access token 共用 JWT_SECRET——否则换密钥等于把所有登录态一起作废。
+        // 改用用途子密钥（默认由主密钥派生，可用 SEALED_SENDER_SECRET 独立轮换），
+        // 不再与 access token 共用 JWT_SECRET，否则换密钥等于把所有登录态一起作废。
         val secret = ServerConfig.sealedSenderSecret.ifBlank { return null }
         return try {
             val mac = hmacSha256Mac.get().apply { reset() }

@@ -2,7 +2,7 @@ package com.maodouchat.domain.messaging
 
 import com.maodouchat.core.model.Chat
 
-// 转发目标名解析：纯判定；群人数复数文案与私聊兜底文案由调用方取字符串资源。
+// 转发目标名解析：纯判定；群人数复数文案与私聊回退文案由调用方取字符串资源。
 sealed interface ForwardTargetName {
     data class GroupNamed(val name: String) : ForwardTargetName
     data class GroupCount(val count: Int) : ForwardTargetName
@@ -13,7 +13,7 @@ sealed interface ForwardTargetName {
 object ForwardTargetNamePolicy {
 
     // 群聊：有群名直接用（空串也照用，只判 null）；无群名回退到人数。
-    // 单聊：首个非己参与者的展示名；没有对方回落兜底。
+    // 单聊：首个非己参与者的展示名；没有对方回落回退。
     fun resolve(chat: Chat, currentUserId: String): ForwardTargetName {
         if (chat.isGroup) {
             val name = chat.groupName

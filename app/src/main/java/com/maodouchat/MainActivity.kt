@@ -65,7 +65,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private val notificationTarget = MutableStateFlow<NotificationTarget?>(null)
-    // P08：系统入口消费逻辑在 NotificationIntentConsumer，Activity 只提供宿主依赖。
+    // 系统入口消费逻辑在 NotificationIntentConsumer，Activity 只提供宿主依赖。
     private val notificationIntentConsumer by lazy {
         NotificationIntentConsumer(
             appContext = applicationContext,
@@ -80,7 +80,7 @@ class MainActivity : FragmentActivity() {
     private var showFakeChat by mutableStateOf(false)
     /** 当前是否位于含消息内容的界面（由 Nav 回写） */
     private var onChatSurface by mutableStateOf(false)
-    // P08：窗口隐私状态与落旗逻辑在 WindowPrivacyController，Activity 只供给 App 锁/假聊天/会话状态。
+    // 窗口隐私状态与落旗逻辑在 WindowPrivacyController，Activity 只供给 App 锁/假聊天/会话状态。
     val windowPrivacyController by lazy {
         com.maodouchat.security.WindowPrivacyController(
             activity = this,
@@ -89,7 +89,7 @@ class MainActivity : FragmentActivity() {
             onChatSurface = { onChatSurface },
         )
     }
-    // P08：App 锁 / 假聊天门闩决策在 AppSurfaceGateController；Activity 只持 Compose 状态与 Screen。
+    // App 锁 / 假聊天门闩决策在 AppSurfaceGateController；Activity 只持 Compose 状态与 Screen。
     private val surfaceGateController by lazy {
         AppSurfaceGateController(
             shouldShowFake = { FakeChatManager.shouldShowFake(this) },
@@ -105,11 +105,11 @@ class MainActivity : FragmentActivity() {
             hasActiveSecretSurface = { SecretChatSession.hasActiveSecretSurface() },
         )
     }
-    /** 8.48：当前导航路由（供通话 PiP 判断） */
+    /** 当前导航路由（供通话 PiP 判断） */
     @Volatile
     private var currentNavRoute: String? = null
 
-    // P08：前台/后台 presence 与 activeChat 清理在 AppForegroundLifecycleController。
+    // 前台/后台 presence 与 activeChat 清理在 AppForegroundLifecycleController。
     private val foregroundLifecycleController by lazy {
         AppForegroundLifecycleController(
             setAppInForeground = { MaodouchatApp.appInForeground = it },
@@ -123,10 +123,10 @@ class MainActivity : FragmentActivity() {
         )
     }
 
-    // P03/P08：通话系统集成（FGS/Telecom/锁屏判定）；Activity 只落 Window flags。
+    // 通话系统集成（FGS/Telecom/锁屏判定）；Activity 只落 Window flags。
     private val callSystemIntegration by lazy { CallSystemIntegration(applicationContext) }
 
-    // P08：来电锁屏旗标轮询决策在 CallLockScreenFlagController；Activity 只落 Window flags。
+    // 来电锁屏旗标轮询决策在 CallLockScreenFlagController；Activity 只落 Window flags。
     private val callLockScreenFlagController by lazy {
         CallLockScreenFlagController(
             flagsNeeded = { callSystemIntegration.lockScreenFlagsNeeded() },
@@ -152,12 +152,12 @@ class MainActivity : FragmentActivity() {
         foregroundLifecycleController.onHostCreated()
         windowPrivacyController.refreshWindowPrivacy()
         observeCallLockScreenFlags()
-        // B5 新增（仅追加）：会话失效/账号切换时兜底移除悬浮球，避免跨账号残留窗口。
+        // 会话失效/账号切换时回退移除悬浮球，避免跨账号残留窗口。
         // 悬浮球仅承载通用小球，不展示会话内容；此处只负责生命周期清理。
         observeFloatingBallLifespan()
-        // B2 新增（仅追加）：密聊防泄漏看门狗（SIM 变更防护，幂等注册周期任务）。
+        // 密聊防泄漏看门狗（SIM 变更防护，幂等注册周期任务）。
         com.maodouchat.security.SecretSurfaceWatchdogWorker.schedule(this)
-        // 8.29 新增（仅追加）：断线窗口消息收敛（WS 断开/Doze 期间按游标拉增量消息 + 补通知）。
+        // 断线窗口消息收敛（WS 断开/Doze 期间按游标拉增量消息 + 补通知）。
         com.maodouchat.sync.BacklogSyncWorker.schedule(this)
 
         // 系统认证会暂停 Activity；锁屏已显示时不能把认证弹窗误记成普通后台离开。
@@ -168,8 +168,8 @@ class MainActivity : FragmentActivity() {
                 }
             }
             override fun onStop(owner: LifecycleOwner) {
-                // 8.32 修复 F2：App 真正离开前台（onStop，非权限弹窗/指纹认证等瞬时遮挡）时清空
-                // activeChatId——否则停留在聊天页期间新消息既不弹通知也不计未读（零提醒）。
+                // App 真正离开前台（onStop，非权限弹窗/指纹认证等瞬时遮挡）时清空
+                // activeChatId，否则停留在聊天页期间新消息既不弹通知也不计未读（零提醒）。
                 // onPause 会在系统认证/权限框/通知栏下拉时误触发，此时仍是前台，不应清空
                 //（否则聊天页被指纹弹窗遮挡时到的新消息会被误判为后台消息而弹托盘通知）。
                 // ChatDetailViewModel 回前台会重新设置。
@@ -244,7 +244,7 @@ class MainActivity : FragmentActivity() {
             val map = keys.associateWith { key -> args?.getString(key) }
             ScreenSecurePolicy.fillRoutePattern(entry.destination.route, map)
         } ?: routePattern
-        // 8.48：记录当前路由供 onUserLeaveHint 判断是否在通话（进 PiP 的前提）
+        // 记录当前路由供 onUserLeaveHint 判断是否在通话（进 PiP 的前提）
         currentNavRoute = filledRoute ?: routePattern
         CallPictureInPictureRouteEffect(filledRoute ?: routePattern)
         // 首帧渲染完成后通知系统，让 startup 指标更准确
@@ -285,8 +285,8 @@ class MainActivity : FragmentActivity() {
                     true
                 }
             } else false
-            // 8.42：路由变化只清 surface 标记（FLAG_SECURE 释放依据），不删磁盘/索引。
-            // 父 NavHost 是 chat_detail_list_pane 时没有 chatId——不得清空嵌套 ChatDetail 刚写入的标记。
+            // 路由变化只清 surface 标记（FLAG_SECURE 释放依据），不删磁盘/索引。
+            // 父 NavHost 是 chat_detail_list_pane 时没有 chatId，不得清空嵌套 ChatDetail 刚写入的标记。
             // 离开全部聊天表面时才全清，避免 FLAG_SECURE 残留。
             val keepChatId = if (isSecret && chatId != null) chatId else null
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -309,7 +309,7 @@ class MainActivity : FragmentActivity() {
         }
         LaunchedEffect(navController) {
             notificationTarget.filterNotNull().collect { target ->
-                // P08：等待/丢弃/导航决策在 NotificationTargetReplayPolicy；Activity 只注入宿主态。
+                // 等待/丢弃/导航决策在 NotificationTargetReplayPolicy；Activity 只注入宿主态。
                 while (true) {
                     val tokenManager = TokenManager.getInstance(this@MainActivity)
                     when (
@@ -330,9 +330,9 @@ class MainActivity : FragmentActivity() {
                         NotificationTargetReplayDecision.Navigate -> break
                     }
                 }
-                // P08：目标→路由字符串经 AppLinkDestination 统一映射（与 Routes builder 同构，见单测）。
+                // 目标→路由字符串经 AppLinkDestination 统一映射（与 Routes builder 同构，见单测）。
                 navController.navigate(target.toDestination().toRoute()) { launchSingleTop = true }
-                // 8.47 修复：仅当仍是刚处理的目标时才清空——等待登录/导航期间新通知到达会
+                // 仅当仍是刚处理的目标时才清空，等待登录/导航期间新通知到达会
                 // 覆盖 value（TargetB）；无条件置 null 会把尚未处理的 TargetB 一并丢弃。
                 if (notificationTarget.value == target) {
                     notificationTarget.value = null
@@ -353,7 +353,7 @@ class MainActivity : FragmentActivity() {
         consumeNotificationIntent(intent)
     }
 
-    // 8.48：通话中画中画（PiP）——按 HOME 时若在通话路由，进入 PiP 小窗保持通话可见
+    // 通话中画中画（PiP），按 HOME 时若在通话路由，进入 PiP 小窗保持通话可见
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         val route = currentNavRoute
@@ -462,14 +462,14 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * B5 新增（仅追加）：会话失效/账号切换（sessionGeneration 变化）时移除悬浮球，
+     * 会话失效/账号切换（sessionGeneration 变化）时移除悬浮球，
      * 保证悬浮球不跨账号残留。悬浮球不承载会话内容，密聊/锁定门禁由其打开路径
      * （MainActivity 既有 App 锁/假聊天/密聊流程）在进入界面时执行。
      */
     private fun observeFloatingBallLifespan() {
         lifecycleScope.launch {
             var lastGeneration = MaodouchatApp.currentSessionGeneration()
-            // 8.40：冷启动也按账号设置恢复悬浮球（此前仅代际变化时处理，进程重启后永不恢复）
+            // 冷启动也按账号设置恢复悬浮球（此前仅代际变化时处理，进程重启后永不恢复）
             com.maodouchat.floating.FloatingBallController.stop(this@MainActivity)
             com.maodouchat.floating.FloatingBallController.setEnabled(this@MainActivity, false)
             while (true) {

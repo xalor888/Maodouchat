@@ -35,7 +35,7 @@ import ui.feice.mochi.theme.defaultTextStyles
 import ui.feice.mochi.theme.lightColorScheme as mochiLightColorScheme
 
 /**
- * 真实渲染 [AuthorProfileScreen]，让**生产里的** `AuthorProfileRefreshEffect` 自己去订阅事件流。
+ * 真实渲染 [AuthorProfileScreen]，让生产里的 `AuthorProfileRefreshEffect` 自己去订阅事件流。
  *
  * 这是对上一轮的整改：只直接调 `viewModel.refreshOnForeground` 的测试删掉整个 Effect 也照样绿，
  * 等于没打到生产调用点。这里从 `RealtimeEventDispatcher.socialEvents` 上派发事件，
@@ -106,7 +106,7 @@ class AuthorProfileEffectRenderTest {
         assertEquals("1", renderedCommentCount())
     }
 
-    /** 读屏幕上**真正渲染出来**的评论数（点赞数是另一个节点，不会被误读）。 */
+    /** 读屏幕上真正渲染出来的评论数（点赞数是另一个节点，不会被误读）。 */
     private fun renderedCommentCount(): String =
         compose.onNodeWithTag(AuthorProfileTags.commentCount, useUnmergedTree = true)
             .fetchSemanticsNode()

@@ -47,7 +47,7 @@ object ConversationWidgetData {
     }
 
     fun saveConfig(context: Context, widgetId: Int, config: WidgetConfig) {
-        // 8.40：保存配置即置「已配置」标记——onUpdate 不再无条件抹掉既有实例配置
+        // 保存配置即置「已配置」标记，onUpdate 不再无条件抹掉既有实例配置
         prefs(context).edit {
             putString(configKey(widgetId), WidgetConfigJsonPolicy.encodeConfig(config))
             putBoolean(configuredKey(widgetId), true)
@@ -189,7 +189,7 @@ object ConversationWidgetData {
         prefs.edit { putLong(KEY_LAST_PUSH_MS, now) }
         // Android 8+ 后台 startService 抛 IllegalStateException（被吞掉后小组件静默不更新）。
         // refreshAll 在 applicationScope 协程内跑（本地 DB 读取 + RemoteViews 更新），
-        // 无需服务进程；进程被杀场景由 AlarmManager 周期同步兜底。
+        // 无需服务进程；进程被杀场景由 AlarmManager 周期同步回退。
         refreshAll(context)
     }
 

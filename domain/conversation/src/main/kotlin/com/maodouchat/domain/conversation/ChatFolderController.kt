@@ -158,7 +158,7 @@ class ChatFolderController(
         return true
     }
 
-    /** 拖拽排序——把文件夹移到目标位置（插入语义，云端同步）。 */
+    /** 拖拽排序，把文件夹移到目标位置（插入语义，云端同步）。 */
     fun reorderFolder(folderId: String, targetIndex: Int): Boolean {
         val next = ChatFolderPolicy.reorderFolder(getFolders(), folderId, targetIndex)
             ?: return false

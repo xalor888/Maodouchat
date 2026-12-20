@@ -99,7 +99,7 @@
 | `list_notifications` | 通知中心条目 | 总闸 | 总闸（degraded 直接空） | 总闸接线 |
 | `list_missed_calls` | 未接来电 | 对端 id 总闸 | 不适用（无 chatId） | 总闸接线 |
 | 会话画像 | 单会话最近 800 条 | 总闸 | 总闸 | `AiConversationScopeTest` |
-| 画像叙事摘要 | 单会话最近 200 条 | 总闸（兜底） | 总闸 | `AiConversationScopeTest` |
+| 画像叙事摘要 | 单会话最近 200 条 | 总闸（回退） | 总闸 | `AiConversationScopeTest` |
 | 群周报 | 单会话本周消息 | 总闸（取数与缓存前） | 总闸 | `AiConversationScopeTest` |
 | 智能归档建议 | **全部会话** × 4000 条 | 总闸 | 总闸 | `AiArchiveScopeTest` |
 | 分类统计 | 单会话最近 2000 条 | 总闸 | 总闸 | 本轮补门 |
@@ -127,7 +127,7 @@ AiEmotionReply）；接线后两条全绿。
 不存消息正文；写工具与 `rewrite_text` 不记（审批卡已覆盖写入路径）。
 
 查询入口 `AiToolAudit.recent(context)` / `AiToolAudit.forChat(context, chatId)`，
-按当前登录账号隔离，最多保留每账号 500 条。审计只在本机，不上传服务端——
+按当前登录账号隔离，最多保留每账号 500 条。审计只在本机，不上传服务端：
 所以“管理员远程查用户读过什么”在架构上不存在，用户本人可随时在设备上查。
 
 条数规则在 `AgentToolAuditPolicy`：逐行计数，`Error:` 行与既有「无结果」文案计 0。
@@ -139,7 +139,7 @@ AiEmotionReply）；接线后两条全绿。
 `cancel_friend_request` / `remove_friend`。
 
 `AgentToolPreviewCoverageTest` 遍历工具目录里所有 `WRITE` / `SEND` 工具，
-缺可读预览即红——以后新增写工具不会静默绕过审批卡的可读说明。
+缺可读预览即红，以后新增写工具不会静默绕过审批卡的可读说明。
 
 执行后仍由工具状态条展示结果摘要（`AgentServiceMessagePolicy.toolResultStored`
 截断到 500 字符，状态条展示前 80 字符）；本轮不做写操作撤销。
@@ -160,7 +160,7 @@ AiEmotionReply）；接线后两条全绿。
 | 跳转 | 成功态列出参与摘要的会话，点击关闭面板并跳到对应会话 |
 
 失败语义：模型调用失败按既有 `AgentErrorPresentationPolicy` 分类显示本地化文案；
-读范围事实取不到（`degraded`）时**不**显示「没有未读」，而是报「读取范围暂不可用」。
+读范围事实取不到（`degraded`）时不显示「没有未读」，而是报「读取范围暂不可用」。
 
 未做：第 15 轮的第二项「@我 / 问题 / 时间约定提取成可勾选清单」留到下一轮。
 现有的 `ai_tasks` + `AiTasksScreen` 已具备清单与完成态，但把自然语言消息可靠地
@@ -277,7 +277,7 @@ AiEmotionReply）；接线后两条全绿。
 ### 13.1 「查看待办」跳转（补 §12.2 的降级项）
 
 `Routes.AGENT` 与 `Routes.AI_TASKS` 注册在同一个 `NavHost` 里，`Routes.aiTasks(chatId)`
-也早已存在——第 18 轮认为的「穿透 3 层导航」实际只有回调透传一条路径：
+也早已存在，第 18 轮认为的「穿透 3 层导航」实际只有回调透传一条路径：
 
 | 层 | 改动 |
 | --- | --- |
@@ -304,7 +304,7 @@ AiEmotionReply）；接线后两条全绿。
 ### 13.3 建待办失败不再静默
 
 门禁拒绝时 `persistTask` 返回 false，而 `buildTask` 忽略返回值：`building` 移除、
-`built` 不加入，按钮恢复可点——用户点了没有任何反馈。本轮为两类失败各给一个可见状态：
+`built` 不加入，按钮恢复可点，用户点了没有任何反馈。本轮为两类失败各给一个可见状态：
 
 | 失败 | 状态 | 文案 |
 | --- | --- | --- |
@@ -313,7 +313,7 @@ AiEmotionReply）；接线后两条全绿。
 
 `buildErrors` 是 `Map<item.key, BuildFailure>`（同一清单可多条同时失败），在该条目下方以
 `labelMedium` + `colorScheme.error` 展示，按钮保持可点；`close()` / `retry()` / 进程内
-复位时清空。门禁口径未改——拒绝是正确的，缺的只是反馈。
+复位时清空。门禁口径未改，拒绝是正确的，缺的只是反馈。
 
 ## 14. 第 20 轮：提醒生命周期（打开待办页不再取消未来提醒）
 
@@ -335,8 +335,8 @@ AiEmotionReply）；接线后两条全绿。
 ### 14.2 打开待办页会取消未来提醒（已修）
 
 缺陷链：`AiTasksScreen` 的 `LaunchedEffect(Unit)` 除了清托盘，还调用
-`AiTaskReminderCleanup.cancelForChatAsync`；后者取 `getIdsByChatId(chatId)` 的**全部**任务 id
-逐个 `cancelTask`，而 `cancelTask` 会 `WorkManager.cancelUniqueWork(taskWorkName)`——包括
+`AiTaskReminderCleanup.cancelForChatAsync`；后者取 `getIdsByChatId(chatId)` 的全部任务 id
+逐个 `cancelTask`，而 `cancelTask` 会 `WorkManager.cancelUniqueWork(taskWorkName)`，包括
 `dueAt` 还在未来、`remindedAt == null`、从未发过提醒的任务。
 
 影响面：用户只是打开「AI 待办」页看一眼（包括从提醒通知点进来），该会话所有未来提醒的
@@ -349,7 +349,7 @@ AiEmotionReply）；接线后两条全绿。
 | --- | --- |
 | 托盘与作业分开 | `AiTaskReminderCleanup.cancelForChatAsync(context, chatId)` 先整会话清托盘，再只回收「已结算」任务的作业，两条路径不再共用一个全量 id 列表 |
 | 已结算口径 | 新增 `AiTaskDao.getSettledIdsByChatId`：`remindedAt IS NOT NULL OR isCompleted = 1`。未提醒且未完成的任务（含已到期但还没成功发出的）不进集合 |
-| 未到期任务 | 一律不取消：它们是用户的未来提醒。已到期但 `remindedAt == null` 的也保留——马上就会触发，失败由 Worker 自己的退避重排负责，不需要「看一眼列表」替它取消 |
+| 未到期任务 | 一律不取消：它们是用户的未来提醒。已到期但 `remindedAt == null` 的也保留，马上就会触发，失败由 Worker 自己的退避重排负责，不需要「看一眼列表」替它取消 |
 | 打开页面 | `AiTasksScreen` 只调 `cancelForChatAsync` 这一条清理路径；页面本身不再直接取消任何作业 |
 | 降级 | App 单例/仓库暂时不可用时 `daoProvider` 返回 null，跳过作业回收但仍清托盘，不抛 NPE |
 
@@ -420,7 +420,7 @@ execute 该工具 → 删除行（审批已消费）
 
 本分支的引擎批准路径是 `runTurn(approvedCall = ...)`：审批凭证只存在于引擎进程内，
 一旦进程结束就无法证明「这次批准确实来自当时那张卡」。如果恢复后允许直接重放旧的
-`approvedCall`，等于把任意落库行变成一次免审批执行——这正是 #2453 要堵住的绕过。
+`approvedCall`，等于把任意落库行变成一次免审批执行，这正是 #2453 要堵住的绕过。
 因此恢复行只做两件事：展示（告诉用户上一轮被打断）与拒绝（清理并留审计）；
 继续执行必须由用户明确重发请求，让引擎重新签发凭证。
 

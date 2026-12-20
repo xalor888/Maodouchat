@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 // 开发者登录（/api/developer-account/login）请求体字段：
-// 缺键/显式 null → ""；非原语值 ?.jsonPrimitive 大声失败，路由层 StatusPages 映射为 400。
+// 缺键/显式 null → ""；非原语值 ?.jsonPrimitive 显式失败，路由层 StatusPages 映射为 400。
 internal data class DeveloperLoginFields(
     val email: String,
     val password: String,

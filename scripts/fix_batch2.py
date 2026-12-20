@@ -1,6 +1,6 @@
 from pathlib import Path
 
-# ── 1) ChatDetailViewModel: 观察 WebSocket 事件（吞了 StatusChanged/Connected/Disconnected/Error）
+# 1) ChatDetailViewModel: 观察 WebSocket 事件（吞了 StatusChanged/Connected/Disconnected/Error）
 p = Path('D:/Maodouchat/app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt')
 s = p.read_text()
 

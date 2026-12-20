@@ -56,7 +56,7 @@ fun ReportWorkflow.createReport(reporterId: String, request: CreateReportRequest
                 "POST" -> {
                     val exists = Posts.selectAll().where { Posts.id eq targetId }.firstOrNull() != null
                     if (!exists) return@transaction CreateResult.Failure("动态不存在")
-                    // 8.38：不可见的动态不得举报（PRIVATE/被拉黑），防止对被拉黑用户刷审核负载
+                    // 不可见的动态不得举报（PRIVATE/被拉黑），防止对被拉黑用户刷审核负载
                     if (!com.maodouchat.server.repository.PostVisibility.canViewInTransaction(targetId, reporterId, lockPost = false)) {
                         return@transaction CreateResult.Failure("无权举报该动态")
                     }
@@ -110,8 +110,8 @@ fun ReportWorkflow.createReport(reporterId: String, request: CreateReportRequest
             CreateResult.Success(Reports.selectAll().where { Reports.id eq id }.first().toResponse())
         }
     } catch (conflict: org.jetbrains.exposed.exceptions.ExposedSQLException) {
-        // 部分唯一索引 uidx_reports_open_dedup 兜底：并发提交同一目标的 OPEN 举报时，
-        // 后提交者冲突。PG 上冲突已 abort 本事务、同事务回读必 500——必须在 Exposed
+        // 部分唯一索引 uidx_reports_open_dedup 回退：并发提交同一目标的 OPEN 举报时，
+        // 后提交者冲突。PG 上冲突已 abort 本事务、同事务回读必 500，必须在 Exposed
         // 回滚后的全新事务里回读已有行返回，保证幂等且不 500。
         if (!isUniqueViolation(conflict)) throw conflict
         transaction {

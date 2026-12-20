@@ -5,18 +5,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * G207b：`ImagePicker.calculateInSampleSize` —— 图片解码的采样率计算。
+ * `ImagePicker.calculateInSampleSize`，图片解码的采样率计算。
  *
- * 为什么值得测：它是 `BitmapFactory` 风格的降采样决策，直接决定**解码时占多少内存**。
- * 上游有 `MAX_IMAGE_PIXELS = 4_000_000` 这道**解压炸弹**防线——
+ * 为什么值得测：它是 `BitmapFactory` 风格的降采样决策，直接决定解码时占多少内存。
+ * 上游有 `MAX_IMAGE_PIXELS = 4_000_000` 这道解压炸弹防线：
  * 一张号称 40000×40000（16 亿像素）的图，若不先按 sampleSize 降采样就直接解码，
  * 光位图就是数 GB，OOM。
  *
  * 这里断言三件事：
- * 1. **返回值必须真的满足两个约束**（最长边 ≤ maxWidth **且** 像素数 ≤ maxPixels）——
+ * 1. 返回值必须真的满足两个约束（最长边 ≤ maxWidth 且 像素数 ≤ maxPixels）：
  *    否则这道防线就是摆设；
- * 2. **必须是 2 的幂**（`BitmapFactory.Options.inSampleSize` 的硬要求，非幂会被忽略）；
- * 3. **必须终止**（循环里有 `sampleSize > Int.MAX_VALUE / 2` 的兜底，
+ * 2. 必须是 2 的幂（`BitmapFactory.Options.inSampleSize` 的硬要求，非幂会被忽略）；
+ * 3. 必须终止（循环里有 `sampleSize > Int.MAX_VALUE / 2` 的回退，
  *    退化输入不能让它挂死）。
  */
 class ImagePickerInSampleSizeTest {

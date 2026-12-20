@@ -5,7 +5,7 @@ import com.maodouchat.webrtc.WebRTCManager
 import org.webrtc.SurfaceViewRenderer
 
 /**
- * P03：通话媒体控制端口。ViewModel 只提交 mute/video/camera/route/renderer 意图；
+ * 通话媒体控制端口。ViewModel 只提交 mute/video/camera/route/renderer 意图；
  * [WebRTCManager] 生命周期与媒体侧操作由本桥接器持有。
  */
 class CallMediaBridge {

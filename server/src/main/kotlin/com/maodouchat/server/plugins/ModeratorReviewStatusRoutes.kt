@@ -30,7 +30,7 @@ internal fun Route.configureModeratorReviewStatusRoutes(
             when (val result = reportRepo.updateReportStatus(reportId, uid, req.status, req.resolutionNote)) {
                 is UpdateResult.Success -> call.respond(result.report)
                 is UpdateResult.Failure -> {
-                    // 8.42：资源不存在 404、状态冲突 409 与参数错误 400 分离
+                    // 资源不存在 404、状态冲突 409 与参数错误 400 分离
                     val status = when (result.message) {
                         "举报不存在" -> HttpStatusCode.NotFound
                         "已处置的举报不能变更状态" -> HttpStatusCode.Conflict

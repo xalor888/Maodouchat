@@ -73,9 +73,9 @@ internal fun ChatListScreenDialogs(
     val sensitiveAuthFailed = stringResource(R.string.sensitive_auth_failed)
 
     menuChat?.let { menuSnapshot ->
-        // 9.150：菜单文案与动作均以 state.chats 最新快照为准，避免长按瞬间的 Chat 快照在 WS 刷新后陈旧
+        // 菜单文案与动作均以 state.chats 最新快照为准，避免长按瞬间的 Chat 快照在 WS 刷新后陈旧
         val chat = state.chats.firstOrNull { it.id == menuSnapshot.id } ?: menuSnapshot
-        // P1-PRIV-06：密聊 / PIN 锁定会话收敛菜单，禁止复制真实名称、查看真实资料、直接清空历史。
+        // 密聊 / PIN 锁定会话收敛菜单，禁止复制真实名称、查看真实资料、直接清空历史。
         val menuVisibility = ChatListMenuPolicy.visibility(
             isSecret = chat.id in state.secretChatIds,
             isLocked = chat.id in state.lockedChatIds,
@@ -83,7 +83,7 @@ internal fun ChatListScreenDialogs(
         // 第 16 轮：TG 长按菜单的顺序是「加入文件夹 → 标记已读 → 置顶 → 免打扰 → 删除」
         // （DialogsActivity.java:8660/8689/8809/8830/8844 的 addView 顺序），每项
         // setMinimumWidth(160)（:8656/:8680/:8758/:8819/:8839）。MD 保留 17 项超集，
-        // 把 TG 的前 4 个非破坏性项按原顺序排最前；「删除」仍留末位——TG 自己也把它放在最后，
+        // 把 TG 的前 4 个非破坏性项按原顺序排最前；「删除」仍留末位，TG 自己也把它放在最后，
         // 前移会把危险操作夹在中间。
         DropdownMenu(
             expanded = true,
@@ -98,12 +98,12 @@ internal fun ChatListScreenDialogs(
             DropdownMenuItem(text = { Text(stringResource(if (chat.pinnedAt > 0) R.string.chat_unpin else R.string.chat_pin)) }, onClick = { viewModel.togglePinned(chat.id); onMenuChatChange(null)})
             // TG Mute / Unmute
             DropdownMenuItem(text = { Text(stringResource(if (chat.notificationsMuted) R.string.chat_unmute_notifications else R.string.chat_mute_notifications)) }, onClick = { viewModel.toggleNotificationsMuted(chat.id); onMenuChatChange(null)})
-            // 1.31：临时静音至快捷项（本地，1/8/24 小时），跟在免打扰后面
+            // 临时静音至快捷项（本地，1/8/24 小时），跟在免打扰后面
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_silent_until_menu)) },
                 onClick = { onSilentUntilChatChange(chat); onMenuChatChange(null)}
             )
-            // 1.368：多选（长按菜单进入批量模式，先勾选当前会话）
+            // 多选（长按菜单进入批量模式，先勾选当前会话）
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_multi_select)) },
                 onClick = {
@@ -112,7 +112,7 @@ internal fun ChatListScreenDialogs(
                     viewModel.toggleSelectChat(chat.id)
                 }
             )
-            // 1.267：全部已读（所有未读会话）
+            // 全部已读（所有未读会话）
             if (state.unreadChatCount > 0) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.chat_mark_all_read)) }, onClick = { viewModel.markAllUnreadChatsRead(); onMenuChatChange(null)})
             }
@@ -132,23 +132,23 @@ internal fun ChatListScreenDialogs(
                 )
             }
             DropdownMenuItem(text = { Text(stringResource(if (chat.archived) R.string.chat_unarchive else R.string.chat_archive)) }, onClick = { viewModel.toggleArchived(chat.id); onMenuChatChange(null)})
-            // 1.142：有草稿时清除草稿（本地）
+            // 有草稿时清除草稿（本地）
             if (state.drafts[chat.id]?.text?.isNotBlank() == true) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.chat_clear_draft)) }, onClick = { viewModel.clearChatDraft(chat.id); onMenuChatChange(null)})
             }
-            // 1.171：清空本地聊天记录（保留会话）——密聊 / PIN 会话不提供列表直清入口
+            // 清空本地聊天记录（保留会话），密聊 / PIN 会话不提供列表直清入口
             if (menuVisibility.canClearHistory) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_clear_local_history), color = LocalChatPalette.current.unreadRed) },
                     onClick = { onClearHistoryChatChange(chat); onMenuChatChange(null)}
                 )
             }
-            // 1.185：查看共享媒体
+            // 查看共享媒体
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_view_shared_media)) },
                 onClick = { onOpenMediaCenter(chat.id); onMenuChatChange(null)}
             )
-            // 1.223：复制会话名称——密聊 / PIN 会话禁止复制真实姓名
+            // 复制会话名称，密聊 / PIN 会话禁止复制真实姓名
             if (menuVisibility.canCopyName) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_copy_chat_name)) },
@@ -167,7 +167,7 @@ internal fun ChatListScreenDialogs(
                     }
                 )
             }
-            // 1.249：复制会话 ID（便于反馈/排查）
+            // 复制会话 ID（便于反馈/排查）
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_copy_chat_id)) },
                 onClick = {
@@ -181,7 +181,7 @@ internal fun ChatListScreenDialogs(
                     onMenuChatChange(null)
                 }
             )
-            // 1.251：查看资料（群聊进群详情，单聊进作者主页）——密聊 / PIN 会话禁止直达真实资料
+            // 查看资料（群聊进群详情，单聊进作者主页），密聊 / PIN 会话禁止直达真实资料
             if (menuVisibility.canViewProfile) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_view_profile)) },
@@ -195,7 +195,7 @@ internal fun ChatListScreenDialogs(
                     }
                 )
             }
-            // 1.215：查看收藏
+            // 查看收藏
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_view_starred)) },
                 onClick = { onOpenStarredMessages(chat.id); onMenuChatChange(null)}
@@ -215,8 +215,8 @@ internal fun ChatListScreenDialogs(
         }
     }
 
-    // 1.373：多选批量删除确认（显示选中数，确认后才执行）
-    // 9.286：第三方服务器提醒弹窗——确认名/地址与信任提示，「我知道了」后不再显示
+    // 多选批量删除确认（显示选中数，确认后才执行）
+    // 第三方服务器提醒弹窗，确认名/地址与信任提示，「我知道了」后不再显示
     if (showThirdPartyServerDialog) {
         val thirdPartyInfo by com.maodouchat.network.ServerIdentity.current.collectAsState()
         MaodouDialog(
@@ -266,7 +266,7 @@ internal fun ChatListScreenDialogs(
         )
     }
 
-    // 1.171：清空本地聊天记录确认——P1-PRIV-06：密聊/PIN 会话不提供；其余会话须过 SensitiveActionGate
+    // 清空本地聊天记录确认，P1-PRIV-06：密聊/PIN 会话不提供；其余会话须过 SensitiveActionGate
     clearHistoryChat?.let { chat ->
         val canClearHistory = ChatListMenuPolicy.visibility(
             isSecret = chat.id in state.secretChatIds,

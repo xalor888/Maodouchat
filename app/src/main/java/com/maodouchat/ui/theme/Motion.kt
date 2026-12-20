@@ -46,7 +46,7 @@ data class MotionSettings(
         return if (millis <= 0) snap() else tween(durationMillis = millis)
     }
 
-    // ── 统一 LazyItem animateItem 规格（所有列表复用，消除跳变） ──
+    // 统一 LazyItem animateItem 规格（所有列表复用，消除跳变）
 
     /** 列表项重排/位移规格：轻弹 spring，接近 Telegram/微信列表滑动质感。 */
     fun listItemPlacementSpec(): FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? =
@@ -63,7 +63,7 @@ data class MotionSettings(
         if (!animationsEnabled) null
         else tween(durationMillis = duration(MotionTokens.Fast))
 
-    // ── 统一消息气泡进出场过渡 ──
+    // 统一消息气泡进出场过渡
 
     /** 新消息入场：fade + 微缩放，接近 Telegram 气泡弹入感。 */
     fun messageEnterTransition(): EnterTransition {
@@ -79,7 +79,7 @@ data class MotionSettings(
         return fadeOut(tween(ms)) + scaleOut(tween(ms), targetScale = 0.9f)
     }
 
-    // ── 统一页面/Sheet 转场 ──
+    // 统一页面/Sheet 转场
 
     /** 页面入场：从右侧滑入 + 淡入，标准 Material 推入感。 */
     fun pageEnterTransition(): EnterTransition {

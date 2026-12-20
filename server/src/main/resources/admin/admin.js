@@ -1,10 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   毛豆聊天管理后台 — 主应用
+/*
+   毛豆聊天管理后台：主应用
 
-   八个分组：概览 / 用户 / 群组 / 内容审核 / 举报 / AI / 运营 / 系统。
-   所有数据都来自 /api/admin 现有接口；这里只重建展示与交互，不改变任何
-   接口路径、请求体或后端语义。
-   ═══════════════════════════════════════════════════════════════════════ */
+   八个分组：概览、用户、群组、内容审核、举报、AI、运营、系统。
+   数据来自 /api/admin 现有接口；这里只负责展示与交互，不改接口路径、
+   请求体或后端语义。
+*/
 (function () {
   'use strict';
 
@@ -78,31 +78,31 @@
   };
 
   var META = {
-    dashboard: { title: '概览', desc: '站点关键指标、近 7 日趋势与最近管理动作。' },
-    users: { title: '用户管理', desc: '搜索、查看与处置账号。默认列表不包含已注销用户。' },
-    online: { title: '在线用户', desc: '当前 WebSocket 在线会话对应的账号快照。' },
-    'user-tags': { title: '用户标签', desc: '自定义标签与风控级别，可按标签查看归属用户。' },
-    'content/posts': { title: '动态管理', desc: '审核公开动态，必要时删除内容。' },
-    'content/comments': { title: '评论管理', desc: '按评论内容或作者检索并删除。' },
-    'content/chats': { title: '群组管理', desc: '查看群聊规模与活跃时间，必要时解散群聊。' },
-    'content/messages': { title: '消息检索', desc: '只检索消息元数据；端到端加密正文不可读。' },
-    'risk/events': { title: '风控事件', desc: '规则命中后的待处理队列，可直接封禁、禁言或删除内容。' },
-    'risk/rules': { title: '风控规则', desc: '规则只扫描动态与评论，不扫描聊天密文。' },
-    moderation: { title: '举报审核', desc: '处理用户举报。消息类举报请让审核员在 App 内处理。' },
-    ranking: { title: '活跃排行', desc: '消息、动态、存储与群活跃 Top 20，以及近 7 日趋势。' },
-    announcements: { title: '公告广播', desc: '可回看的系统公告（含已读确认），区别于在线 WebSocket 广播。' },
-    'rate-limit': { title: '限流仪表盘', desc: '全局 IP 限流的分钟桶、实时桶占用与拒绝峰值。' },
-    'system/settings': { title: '运营开关', desc: '常用开关一键切换；高级运行时 key 收纳在折叠区。' },
-    'system/bots': { title: '机器人', desc: '查看机器人、启停与最近指令日志。' },
-    'system/channels': { title: '密钥与通道', desc: '只显示是否配置与掩码，绝不返回密钥明文。' },
-    'system/device': { title: '设备一致性', desc: '设备事件序列与 STALE / DUPLICATE / OUT_OF_ORDER 异常。' },
-    'system/exports': { title: '数据导出', desc: '按域导出 CSV / JSON。导出含敏感元数据，仅主管理员可用。' },
-    'diagnostics/ai-usage': { title: 'AI 使用审计', desc: '只有模型、token、延迟与状态等元数据，不展示 prompt 或正文。' },
-    'diagnostics/push-tokens': { title: '推送令牌', desc: '设备推送登记快照，可按用户 ID 检索。' },
-    'diagnostics/storage': { title: '存储用量', desc: '附件总占用、配额与分类明细。' },
-    'diagnostics/watermark': { title: '水印取证', desc: '从疑似密聊截图提取 DCT-QIM 盲水印。' },
-    'ai-settings': { title: 'AI 设置', desc: 'AI 入口、审帖开关、重试与每日 token 预算。' },
-    audit: { title: '操作审计', desc: '管理动作的不可变流水，可按动作与关键词筛选。' }
+    dashboard: { title: '概览', desc: '' },
+    users: { title: '用户管理', desc: '' },
+    online: { title: '在线用户', desc: '' },
+    'user-tags': { title: '用户标签', desc: '' },
+    'content/posts': { title: '动态管理', desc: '' },
+    'content/comments': { title: '评论管理', desc: '' },
+    'content/chats': { title: '群组管理', desc: '' },
+    'content/messages': { title: '消息检索', desc: '加密正文不可读。' },
+    'risk/events': { title: '风控事件', desc: '' },
+    'risk/rules': { title: '风控规则', desc: '只扫动态与评论，不扫聊天密文。' },
+    moderation: { title: '举报审核', desc: '消息类举报在 App 内处理。' },
+    ranking: { title: '活跃排行', desc: '' },
+    announcements: { title: '公告广播', desc: '用户在 App 内可回看并确认已读。' },
+    'rate-limit': { title: '限流仪表盘', desc: '' },
+    'system/settings': { title: '运营开关', desc: '' },
+    'system/bots': { title: '机器人', desc: '' },
+    'system/channels': { title: '密钥与通道', desc: '只显示配置状态与掩码。' },
+    'system/device': { title: '设备一致性', desc: '' },
+    'system/exports': { title: '数据导出', desc: '含敏感元数据，仅主管理员可用。' },
+    'diagnostics/ai-usage': { title: 'AI 使用审计', desc: '只有元数据，没有正文。' },
+    'diagnostics/push-tokens': { title: '推送令牌', desc: '' },
+    'diagnostics/storage': { title: '存储用量', desc: '' },
+    'diagnostics/watermark': { title: '水印取证', desc: '' },
+    'ai-settings': { title: 'AI 设置', desc: '' },
+    audit: { title: '操作审计', desc: '记录只追加，不可修改。' }
   };
 
   function pageMeta() {
@@ -196,7 +196,7 @@
 
   function pager(kind, count) {
     var p = pageOf(kind);
-    return '<div class="pager"><span class="pager-info">第 <strong>' + (p + 1) + '</strong> 页 · 本页 <strong>' + count + '</strong> 条</span>' +
+    return '<div class="pager"><span class="pager-info">第 <strong>' + (p + 1) + '</strong> 页，本页 <strong>' + count + '</strong> 条</span>' +
       '<div class="pager-btns">' +
       '<button class="btn btn-ghost btn-sm" type="button" data-prev="' + kind + '"' + (p === 0 ? ' disabled' : '') + '>' + icon('arrow-left') + '上一页</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-next="' + kind + '"' + (count < PAGE_SIZE ? ' disabled' : '') + '>下一页' + icon('arrow-right') + '</button>' +
@@ -256,7 +256,7 @@
     } catch (e) { return ''; }
   }
 
-  /* ─── 导航 ───────────────────────────────────────────────────────── */
+  /* 导航 */
   function buildNav() {
     var html = '';
     NAV.forEach(function (group) {
@@ -337,7 +337,7 @@
     return { page: parts[0] || 'dashboard', sub: parts[1] || '' };
   }
 
-  /* ─── 页面渲染 ───────────────────────────────────────────────────── */
+  /* 页面渲染 */
   function loadingMarkup() {
     return '<div class="page-stack" aria-busy="true">' +
       '<div><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-line w80" style="margin-top:10px"></div></div>' +
@@ -361,7 +361,7 @@
     }
   }
 
-  /* ─── 登录与会话 ─────────────────────────────────────────────────── */
+  /* 登录与会话 */
   function showLoginError(msg) {
     el('login-error').textContent = msg || '';
   }
@@ -381,12 +381,12 @@
       var info = await r.json();
       var host = location.hostname;
       var local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local');
-      var label = (local ? '本地环境' : '线上环境') + (info.version ? ' · v' + info.version : '');
+      var label = (local ? '本地环境' : '线上环境') + (info.version ? ' v' + info.version : '');
       var badge = el('env-badge');
       badge.querySelector('span').textContent = label;
       badge.classList.toggle('prod', !local);
       var loginEnv = el('login-env-label');
-      if (loginEnv) loginEnv.textContent = local ? '本地开发环境 · H2 / 隔离端口' : '线上入口 · ' + host;
+      if (loginEnv) loginEnv.textContent = local ? '本地开发环境' : '线上入口 ' + host;
       if (info.name) {
         brandName = String(info.name).slice(0, 60);
         el('login-mobile-brand-name').textContent = info.name;
@@ -500,7 +500,7 @@
     }
   });
 
-  /* ─── Canvas 趋势图 ──────────────────────────────────────────────── */
+  /* Canvas 趋势图 */
   function queueChart(canvas, points, color, label) {
     if (!canvas || !points || !points.length) return;
     chartJobs.push({ canvas: canvas, points: points, color: color, label: label });
@@ -631,7 +631,7 @@
       });
       var p = job.points[best];
       var dt = new Date(Number(p.timestamp));
-      tip.textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + ' · ' + fmtNumber(p.value);
+      tip.textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + '，' + fmtNumber(p.value);
       tip.style.left = Math.max(42, Math.min(job.geom.w - 42, job.geom.xAt(best))) + 'px';
       tip.style.top = Math.max(16, job.geom.yAt(Number(p.value) || 0)) + 'px';
       tip.classList.add('show');
@@ -650,7 +650,7 @@
     requestAnimationFrame(function () { chartJobs.forEach(drawChart); });
   }
 
-  /* ─── 概览 ───────────────────────────────────────────────────────── */
+  /* 概览 */
   function kpi(label, value, sub, iconName, tone, flag) {
     return '<article class="kpi stat-card"><div class="kpi-icon ' + (tone || '') + '">' + icon(iconName || 'chart') + '</div>' +
       '<div class="kpi-meta"><span class="kpi-label">' + esc(label) + '</span>' +
@@ -699,7 +699,7 @@
       return '<div class="chart-card"><div class="chart-card-head"><h3>' + esc(title) + '</h3></div><div class="chart-empty">暂无数据</div></div>';
     }
     var total = points.reduce(function (sum, p) { return sum + (Number(p.value) || 0); }, 0);
-    return '<div class="chart-card"><div class="chart-card-head"><h3>' + esc(title) + '</h3><span class="chart-total">7d ' + fmtNumber(total) + '</span></div>' +
+    return '<div class="chart-card"><div class="chart-card-head"><h3>' + esc(title) + '</h3><span class="chart-total">7 日 ' + fmtNumber(total) + '</span></div>' +
       '<div class="chart-canvas-wrap"><canvas class="chart-canvas" id="' + id + '"></canvas></div></div>';
   }
 
@@ -733,9 +733,9 @@
     }
 
     var kpis = '<div class="kpi-grid">' +
-      kpi('总用户', d.totalUsers, '<strong>' + fmtNumber(d.activeUsers24h) + '</strong> 人 24h 活跃', 'users', '', 'USERS') +
+      kpi('总用户', d.totalUsers, '<strong>' + fmtNumber(d.activeUsers24h) + '</strong> 人 24 小时活跃', 'users', '', 'USERS') +
       kpi('日活', d.activeUsers24h, '占总用户 <strong>' + activePct + '%</strong>', 'online', 'green', 'DAU') +
-      kpi('消息总数', s.totalMessages, '<strong>' + fmtNumber(s.totalGroups) + '</strong> 个群聊 · <strong>' + fmtNumber(s.totalChats) + '</strong> 个会话', 'message', 'blue', 'MSG') +
+      kpi('消息总数', s.totalMessages, '<strong>' + fmtNumber(s.totalGroups) + '</strong> 个群聊，<strong>' + fmtNumber(s.totalChats) + '</strong> 个会话', 'message', 'blue', 'MSG') +
       kpi('待审举报', d.pendingReports, '共 <strong>' + fmtNumber(d.totalReports) + '</strong> 条举报', 'flag', d.pendingReports > 0 ? 'red' : 'green', 'REPORT') +
       kpi('动态', d.totalPosts, '<strong>' + fmtNumber(s.totalComments) + '</strong> 条评论', 'content', '', 'POST') +
       kpi('附件存储', fmtBytes(s.attachmentStorageBytes), '<strong>' + fmtNumber(s.totalAttachments) + '</strong> 个文件', 'storage', 'orange', 'MEDIA') +
@@ -744,7 +744,7 @@
       '</div>';
 
     var trend = '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">近 7 日趋势</h2>' +
-      '<p class="card-sub">新增用户 / 消息量 / 动态量，Canvas 手绘，无外部图表库。</p></div>' +
+      '</div>' +
       '<div class="card-tools"><span class="badge badge-blue">7 DAYS</span></div></div>' +
       '<div class="card-body"><div class="chart-grid">' +
       chartCard('ch-users', '新增用户', t.newUsers, '#4f63f6') +
@@ -759,10 +759,10 @@
         '<div class="cell-sub">' + esc(r.actorId || '—') + (r.targetUserId ? ' → ' + esc(r.targetUserId) : '') + '</div></div>' +
         '<span class="cell-id" style="white-space:nowrap">' + esc(timeAgo(r.createdAt)) + '</span></div>';
     }).join('');
-    if (!auditRows) auditRows = UI.empty('暂无审计记录', '管理动作会写入这里。', 'audit');
+    if (!auditRows) auditRows = UI.empty('暂无审计记录', '', 'audit');
 
     var recent = '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">最近审计</h2>' +
-      '<p class="card-sub">最近 7 条管理动作</p></div><div class="card-tools"><button class="btn btn-ghost btn-sm" type="button" id="dash-audit-more">查看全部' + icon('arrow-right') + '</button></div></div>' +
+      '</div><div class="card-tools"><button class="btn btn-ghost btn-sm" type="button" id="dash-audit-more">查看全部' + icon('arrow-right') + '</button></div></div>' +
       '<div class="card-body tight">' + auditRows + '</div></section>';
 
     var flags = sec && sec.flags ? sec.flags : null;
@@ -785,23 +785,23 @@
         '<div><div class="label">开放投票</div><div class="value">' + fmtNumber(ops.pollsOpen) + '/' + fmtNumber(ops.pollsTotal) + '</div></div>' +
         '<div><div class="label">投票参与</div><div class="value">' + fmtNumber(ops.pollVotes) + '</div></div>' +
         '</div>' : '') +
-      (limits.maxBotsPerUser != null ? '<p class="card-sub" style="margin-top:10px">每用户机器人上限 ' + esc(limits.maxBotsPerUser) + ' · 待审风控 ' + esc((sec && sec.openRiskEvents) || 0) + '</p>' : '') +
+      (limits.maxBotsPerUser != null ? '<p class="card-sub" style="margin-top:10px">每用户机器人上限 ' + esc(limits.maxBotsPerUser) + '，待审风控 ' + esc((sec && sec.openRiskEvents) || 0) + '</p>' : '') +
       '</div></section>';
 
     var system = '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">系统健康</h2>' +
-      '<p class="card-sub">JVM、线程与累计计数</p></div><div class="card-tools"><span class="badge ' + (memPct > 85 ? 'badge-red' : 'badge-green') + '">MEM ' + memPct + '%</span></div></div>' +
+      '</div><div class="card-tools"><span class="badge ' + (memPct > 85 ? 'badge-red' : 'badge-green') + '">MEM ' + memPct + '%</span></div></div>' +
       '<div class="card-body"><div class="detail-grid">' +
       '<div class="detail-item"><span class="label">服务器运行时间</span><span class="value">' + esc(fmtDuration(s.serverUptimeMs)) + '</span></div>' +
       '<div class="detail-item"><span class="label">JVM 内存</span><span class="value mono">' + esc(fmtBytes(s.jvmUsedMemoryBytes)) + ' / ' + esc(fmtBytes(s.jvmMaxMemoryBytes)) + '</span></div>' +
       '<div class="detail-item"><span class="label">活跃线程</span><span class="value mono">' + fmtNumber(s.activeThreads) + '</span></div>' +
-      '<div class="detail-item"><span class="label">AI 调用</span><span class="value mono">' + fmtNumber(s.totalAiCalls) + (s.aiErrorCount > 0 ? ' · ' + fmtNumber(s.aiErrorCount) + ' 错误' : '') + '</span></div>' +
-      '<div class="detail-item"><span class="label">风控事件</span><span class="value mono">' + fmtNumber(s.totalRiskEvents) + (s.pendingRiskEvents > 0 ? ' · ' + fmtNumber(s.pendingRiskEvents) + ' 待处理' : '') + '</span></div>' +
+      '<div class="detail-item"><span class="label">AI 调用</span><span class="value mono">' + fmtNumber(s.totalAiCalls) + (s.aiErrorCount > 0 ? '，' + fmtNumber(s.aiErrorCount) + ' 次错误' : '') + '</span></div>' +
+      '<div class="detail-item"><span class="label">风控事件</span><span class="value mono">' + fmtNumber(s.totalRiskEvents) + (s.pendingRiskEvents > 0 ? '，' + fmtNumber(s.pendingRiskEvents) + ' 条待处理' : '') + '</span></div>' +
       '<div class="detail-item"><span class="label">推送令牌</span><span class="value mono">' + fmtNumber(s.totalPushTokens) + '</span></div>' +
       '<div class="detail-item"><span class="label">点赞总数</span><span class="value mono">' + fmtNumber(s.totalPostLikes) + '</span></div>' +
       '<div class="detail-item"><span class="label">已注销用户</span><span class="value mono">' + fmtNumber(d.deactivatedUsers) + '</span></div>' +
       '</div><div class="mem-bar"><div class="mem-bar-fill" style="width:' + Math.min(100, memPct) + '%"></div></div></div></section>';
 
-    var html = pageHead('运营概览', '站点关键指标、近 7 日趋势与最近管理动作。',
+    var html = pageHead('运营概览', '',
       '<button class="btn btn-primary" type="button" id="dash-broadcast">' + icon('megaphone') + '广播给在线用户</button>' +
       '<button class="btn" type="button" id="dash-refresh">' + icon('refresh') + '刷新数据</button>') +
       kpis + trend +
@@ -821,7 +821,7 @@
     if (more) more.onclick = function () { navigate('audit'); };
   }
 
-  /* ─── 用户 ───────────────────────────────────────────────────────── */
+  /* 用户 */
   var dispositionTemplates = {
     banReasons: [
       { code: 'spam', labelZh: '垃圾广告 / 引流', defaultDays: 7, requiresCustomNote: false },
@@ -841,17 +841,17 @@
       { code: 'other', labelZh: '其他（须填写备注）', defaultDays: 1, requiresCustomNote: true }
     ],
     messageRestrictReasons: [
-      { code: 'spam_chat', labelZh: 'spam / flood', defaultDays: 1, requiresCustomNote: false },
-      { code: 'harassment_chat', labelZh: 'harassment in chat', defaultDays: 3, requiresCustomNote: false },
-      { code: 'scam_chat', labelZh: 'scam / fraud chat', defaultDays: 7, requiresCustomNote: false },
-      { code: 'illegal_chat', labelZh: 'illegal content chat', defaultDays: 14, requiresCustomNote: false },
-      { code: 'abuse_api', labelZh: 'api / bot abuse', defaultDays: 3, requiresCustomNote: false },
-      { code: 'other', labelZh: 'other (note required)', defaultDays: 1, requiresCustomNote: true }
+      { code: 'spam_chat', labelZh: '垃圾消息 / 刷屏', defaultDays: 1, requiresCustomNote: false },
+      { code: 'harassment_chat', labelZh: '骚扰 / 辱骂', defaultDays: 3, requiresCustomNote: false },
+      { code: 'scam_chat', labelZh: '诈骗 / 欺诈', defaultDays: 7, requiresCustomNote: false },
+      { code: 'illegal_chat', labelZh: '违法违规内容', defaultDays: 14, requiresCustomNote: false },
+      { code: 'abuse_api', labelZh: '滥用接口 / 自动化', defaultDays: 3, requiresCustomNote: false },
+      { code: 'other', labelZh: '其他（须填写备注）', defaultDays: 1, requiresCustomNote: true }
     ],
     unbanReasonCode: 'unban',
     unrestrictPostsReasonCode: 'unrestrict_posts',
     unrestrictMessagesReasonCode: 'unrestrict_messages',
-    appealNoticeZh: '申诉说明：用户可通过应用内「帮助与反馈」提交申诉；运营在审计日志中检索 reasonCode / note 后复核。当前版本不提供自动解封工单。',
+    appealNoticeZh: '用户可在 App「帮助与反馈」里提交申诉。',
     maxBanDays: 3650,
     maxPostRestrictDays: 90,
     maxMessageRestrictDays: 90
@@ -909,12 +909,12 @@
         '<td>' + esc(u.email) + '</td><td>' + userStatusBadge(u) + '</td>' +
         '<td>' + esc(timeAgo(u.lastActiveAt)) + '</td><td class="cell-actions"><div class="btn-row">' + actions + '</div></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '没有匹配的用户', '换一个关键词或筛选条件试试。', 'users');
+    if (!body) body = emptyRow(5, '没有匹配的用户', '', 'users');
 
-    var html = pageHead('用户管理', '搜索、查看与处置账号。默认列表不包含已注销用户。',
+    var html = pageHead('用户管理', '',
       '<button class="btn" type="button" id="users-export">' + icon('download') + '导出 CSV</button>') +
       '<section class="card"><div class="card-head">' + searchBar('users', '搜索用户名或邮箱…') + '</div>' +
-      '<div class="filter-row">' + statusChips + '<span class="muted" style="font-size:.72rem">停用不可逆；审计日志会保留。</span></div>' +
+      '<div class="filter-row">' + statusChips + '<span class="muted" style="font-size:.72rem">停用不可逆。</span></div>' +
       '<div class="card-body flush">' + table(['用户', '邮箱', ['状态', 'th-status'], '最近活跃', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('users', rows.length) + '</div></section>';
 
@@ -938,7 +938,7 @@
     document.querySelectorAll('[data-user-deactivate]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-user-deactivate');
-        showConfirm('停用账号', '停用后账号将被匿名化，所有登录凭据撤销，此操作不可逆。确认停用账号 ' + id + '？', 'danger', async function () {
+        showConfirm('停用账号', '停用 ' + id + '？账号会被匿名化，不能恢复。', 'danger', async function () {
           await api('/api/admin/users/' + encodeURIComponent(id), { method: 'DELETE' });
           toast('账号已停用');
           render();
@@ -961,12 +961,12 @@
     await ensureDispositionTemplates();
     var maxDays = dispositionTemplates.maxBanDays || 3650;
     var appeal = dispositionTemplates.appealNoticeZh || '';
-    showSelect('用户处置', '选择操作（封禁须选原因模板；解封可选备注）\n' + appeal,
+    showSelect('用户处置', appeal,
       [{ value: 'unban', label: '解封' }].concat((dispositionTemplates.banReasons || []).map(function (r) {
         return { value: r.code, label: r.labelZh + '（默认 ' + r.defaultDays + ' 天）' };
       })), 'spam', async function (reasonCode) {
         if (reasonCode === 'unban' || reasonCode === dispositionTemplates.unbanReasonCode) {
-          showPrompt('解封用户', '可选备注（写入审计，最多 400 字）', '', '备注', async function (note) {
+          showPrompt('解封用户', '可选备注，最多 400 字', '', '备注', async function (note) {
             await api('/api/admin/users/' + encodeURIComponent(userId) + '/status', {
               method: 'PUT',
               body: JSON.stringify({ bannedUntil: 0, reasonCode: dispositionTemplates.unbanReasonCode || 'unban', note: note || null })
@@ -978,7 +978,7 @@
           return true;
         }
         var tpl = (dispositionTemplates.banReasons || []).find(function (r) { return r.code === reasonCode; });
-        showPrompt('封禁天数', '原因：' + (tpl ? tpl.labelZh : reasonCode) + '（1–' + maxDays + ' 天）\n' + appeal,
+        showPrompt('封禁天数', (tpl ? tpl.labelZh : reasonCode) + '，可填 1–' + maxDays + ' 天\n' + appeal,
           String(tpl ? tpl.defaultDays : 7), '天数', async function (val) {
             var n = Number(val);
             if (!Number.isFinite(n) || n < 1 || n > maxDays) { toast('天数无效', 'error'); return false; }
@@ -989,12 +989,12 @@
                 method: 'PUT',
                 body: JSON.stringify({ bannedUntil: until, reasonCode: reasonCode, note: note ? String(note).trim() : null })
               });
-              toast('已封禁 ' + n + ' 天（' + reasonCode + '）');
+              toast('已封禁 ' + n + ' 天（' + (tpl ? tpl.labelZh : reasonCode) + '）');
               render();
               return true;
             };
             if (tpl && tpl.requiresCustomNote) {
-              showPrompt('处置备注', '该原因须填写备注（审计元数据，无聊天正文）', '', '备注', finish);
+              showPrompt('处置备注', '该原因须填写备注', '', '备注', finish);
               return true;
             }
             return finish(null);
@@ -1008,12 +1008,12 @@
     var maxDays = dispositionTemplates.maxPostRestrictDays || 90;
     var appeal = dispositionTemplates.appealNoticeZh || '';
     var reasons = dispositionTemplates.postRestrictReasons || [];
-    showSelect('禁动态处置', '限制发布动态（不封禁登录）\n' + appeal,
+    showSelect('禁动态处置', '登录不受影响。\n' + appeal,
       [{ value: 'unrestrict_posts', label: '解除禁动态' }].concat(reasons.map(function (r) {
         return { value: r.code, label: r.labelZh + '（默认 ' + r.defaultDays + ' 天）' };
       })), 'spam_feed', async function (reasonCode) {
         if (reasonCode === 'unrestrict_posts' || reasonCode === dispositionTemplates.unrestrictPostsReasonCode) {
-          showPrompt('解除禁动态', '可选备注（写入审计，最多 400 字）', '', '备注', async function (note) {
+          showPrompt('解除禁动态', '可选备注，最多 400 字', '', '备注', async function (note) {
             await api('/api/admin/users/' + encodeURIComponent(userId) + '/post-restriction', {
               method: 'PUT',
               body: JSON.stringify({ postRestrictedUntil: 0, reasonCode: dispositionTemplates.unrestrictPostsReasonCode || 'unrestrict_posts', note: note || null })
@@ -1025,7 +1025,7 @@
           return true;
         }
         var tpl = reasons.find(function (r) { return r.code === reasonCode; });
-        showPrompt('禁动态天数', '原因：' + (tpl ? tpl.labelZh : reasonCode) + '（1–' + maxDays + ' 天）\n' + appeal,
+        showPrompt('禁动态天数', (tpl ? tpl.labelZh : reasonCode) + '，可填 1–' + maxDays + ' 天\n' + appeal,
           String(tpl ? tpl.defaultDays : 1), '天数', async function (val) {
             var n = Number(val);
             if (!Number.isFinite(n) || n < 1 || n > maxDays) { toast('天数无效', 'error'); return false; }
@@ -1036,7 +1036,7 @@
                 method: 'PUT',
                 body: JSON.stringify({ postRestrictedUntil: until, reasonCode: reasonCode, note: note ? String(note).trim() : null })
               });
-              toast('已禁动态 ' + n + ' 天（' + reasonCode + '）');
+              toast('已禁动态 ' + n + ' 天（' + (tpl ? tpl.labelZh : reasonCode) + '）');
               render();
               return true;
             };
@@ -1055,7 +1055,7 @@
     var maxDays = dispositionTemplates.maxMessageRestrictDays || 90;
     var appeal = dispositionTemplates.appealNoticeZh || '';
     var reasons = dispositionTemplates.messageRestrictReasons || [];
-    showSelect('Message restriction', '限制发送消息（enforced by rejectIfMessageRestricted）。\n' + appeal,
+    showSelect('禁言处置', appeal,
       [{ value: 'unrestrict_messages', label: '解除禁言' }].concat(reasons.map(function (r) {
         return { value: r.code, label: (r.labelZh || r.code) + '（默认 ' + r.defaultDays + ' 天）' };
       })), 'spam_chat', async function (reasonCode) {
@@ -1072,7 +1072,7 @@
           return true;
         }
         var tpl = reasons.find(function (r) { return r.code === reasonCode; });
-        showPrompt('禁言天数', '原因：' + (tpl ? tpl.labelZh : reasonCode) + '（1–' + maxDays + ' 天）\n' + appeal,
+        showPrompt('禁言天数', (tpl ? tpl.labelZh : reasonCode) + '，可填 1–' + maxDays + ' 天\n' + appeal,
           String(tpl ? tpl.defaultDays : 1), '天数', async function (val) {
             var n = Number(val);
             if (!Number.isFinite(n) || n < 1 || n > maxDays) { toast('天数无效', 'error'); return false; }
@@ -1083,7 +1083,7 @@
                 method: 'PUT',
                 body: JSON.stringify({ messageRestrictedUntil: until, reasonCode: reasonCode, note: note ? String(note).trim() : null })
               });
-              toast('已禁言 ' + n + ' 天（' + reasonCode + '）');
+              toast('已禁言 ' + n + ' 天（' + (tpl ? tpl.labelZh : reasonCode) + '）');
               render();
               return true;
             };
@@ -1125,8 +1125,7 @@
 
     if (deleted) {
       html += '<div class="detail-section"><h4>注销与数据保留</h4><div class="detail-note">' +
-        '注销时间：' + esc(date(d.deletedAt)) + '。资料已匿名化，登录会话、推送令牌、好友关系、动态与 Signal 密钥已删除；' +
-        '其他会话中的消息仍为密文，后台不可解密。此操作不可恢复。</div></div>';
+        '注销时间 ' + esc(date(d.deletedAt)) + '，资料已匿名化，不能恢复。</div></div>';
     } else {
       html += '<div class="detail-section"><h4>角色与处置</h4>' +
         '<div class="btn-row" style="margin-top:8px">' +
@@ -1163,7 +1162,7 @@
   }
 
   async function adminForceLogout(userId) {
-    showConfirm('强制下线', '强制下线用户 ' + userId + ' 的所有设备？', 'warn', async function () {
+    showConfirm('强制下线', '让 ' + userId + ' 的所有设备立即退出登录？', 'warn', async function () {
       await api('/api/admin/users/' + encodeURIComponent(userId) + '/force-logout', { method: 'POST', body: '{}' });
       toast('已强制下线');
     });
@@ -1174,14 +1173,14 @@
     var lines = [];
     lines.push('有效刷新会话：' + (data.activeRefreshCount || 0));
     (data.refreshSessions || []).slice(0, 20).forEach(function (s) {
-      lines.push((s.active ? '[active] ' : '[revoked] ') + s.tokenHashPrefix + ' · exp ' + date(s.expiresAt));
+      lines.push((s.active ? '[active] ' : '[revoked] ') + s.tokenHashPrefix + '，过期 ' + date(s.expiresAt));
     });
     lines.push('Signal 设备：' + ((data.signalDevices || []).length));
     (data.signalDevices || []).slice(0, 12).forEach(function (d) {
-      lines.push('#' + d.deviceId + ' ' + (d.deviceName || '') + ' ' + (d.status || '') + ' · ' + date(d.lastSeenAt));
+      lines.push('#' + d.deviceId + ' ' + (d.deviceName || '') + ' ' + (d.status || '') + '，' + date(d.lastSeenAt));
     });
     lines.push('推送令牌：' + ((data.pushTokens || []).length));
-    showPrompt('用户会话', (lines.join('\n') || '无会话') + '\n\n输入 session prefix 撤销一条，或 ALL 强制下线全部', '', 'prefix 或 ALL', async function (action) {
+    showPrompt('用户会话', (lines.join('\n') || '无会话') + '\n\n填会话前缀撤销单条，填 ALL 全部下线', '', '前缀或 ALL', async function (action) {
       action = String(action || '').trim();
       if (!action) return false;
       if (action.toUpperCase() === 'ALL') {
@@ -1197,7 +1196,7 @@
 
   async function adminSetModerator(userId, enabled) {
     showConfirm(enabled ? '授予审核员' : '撤销审核员',
-      enabled ? '对方不会进入网页后台。用 App 登录后，设置里会出现「审核与风控」，用于处理举报和风控队列。' : '撤销后，对方 App 设置里不再出现「审核与风控」。',
+      enabled ? '只在对方 App 内生效，网页后台不变。' : '对方 App 内的「审核与风控」入口会消失。',
       enabled ? 'info' : 'warn', async function () {
         await api('/api/admin/users/' + encodeURIComponent(userId) + '/moderator', {
           method: 'PUT', body: JSON.stringify({ enabled: !!enabled })
@@ -1209,13 +1208,13 @@
   }
 
   async function adminDisableTotp(userId) {
-    showConfirm('关闭 TOTP', '关闭用户 ' + userId + ' 的动态验证码？', 'warn', async function () {
+    showConfirm('关闭 TOTP', '关闭 ' + userId + ' 的动态验证码？对方下次登录不再需要验证码。', 'warn', async function () {
       await api('/api/admin/users/' + encodeURIComponent(userId) + '/disable-totp', { method: 'POST', body: '{}' });
       toast('已关闭 TOTP');
     });
   }
 
-  /* ─── 内容：动态 / 评论 / 群组 / 消息 ────────────────────────────── */
+  /* 内容：动态 / 评论 / 群组 / 消息 */
   function contentTabs() {
     var defs = [
       { id: 'posts', label: '动态' },
@@ -1260,11 +1259,11 @@
         '<td>' + badge + '</td><td>' + esc(date(p.createdAt)) + '</td>' +
         '<td class="cell-actions"><button class="btn btn-danger btn-sm" type="button" data-post-delete="' + esc(p.id) + '">' + icon('trash') + '删除</button></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '暂无动态', '当前筛选条件下没有动态。', 'content');
+    if (!body) body = emptyRow(5, '暂无动态', '', 'content');
 
-    var html = pageHead('内容管理', '审核公开动态，必要时删除内容。', '') + contentTabs() +
+    var html = pageHead('内容管理', '', '') + contentTabs() +
       '<section class="card"><div class="card-head">' + searchBar('posts', '搜索动态内容…') + '</div>' +
-      '<div class="filter-row">' + statusChips + '<span class="muted" style="font-size:.72rem">聊天密文不在这里展示。</span></div>' +
+      '<div class="filter-row">' + statusChips + '</div>' +
       '<div class="card-body flush">' + table(['作者', '内容', ['状态', 'th-status'], '发布时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('posts', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
@@ -1274,7 +1273,7 @@
     bindPager('posts', rows.length, render);
     document.querySelectorAll('[data-post-delete]').forEach(function (b) {
       b.onclick = function () {
-        showConfirm('删除动态', '确认删除这条动态？此操作不可逆。', 'danger', async function () {
+        showConfirm('删除动态', '删除这条动态？删掉就不能恢复。', 'danger', async function () {
           await api('/api/admin/posts/' + encodeURIComponent(b.getAttribute('data-post-delete')), { method: 'DELETE' });
           toast('动态已删除');
           render();
@@ -1297,8 +1296,8 @@
         '<td><span class="cell-id">' + esc(c.postId) + '</span></td><td>' + esc(date(c.createdAt)) + '</td>' +
         '<td class="cell-actions"><button class="btn btn-danger btn-sm" type="button" data-comment-delete="' + esc(c.id) + '">' + icon('trash') + '删除</button></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '暂无评论', '当前筛选条件下没有评论。', 'content');
-    var html = pageHead('内容管理', '审核公开动态，必要时删除内容。', '') + contentTabs() +
+    if (!body) body = emptyRow(5, '暂无评论', '', 'content');
+    var html = pageHead('内容管理', '', '') + contentTabs() +
       '<section class="card"><div class="card-head">' + searchBar('comments', '搜索评论内容或作者…') + '</div>' +
       '<div class="card-body flush">' + table(['作者', ['评论内容', 'th-message'], '动态 ID', '时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('comments', rows.length) + '</div></section>';
@@ -1308,7 +1307,7 @@
     bindPager('comments', rows.length, render);
     document.querySelectorAll('[data-comment-delete]').forEach(function (b) {
       b.onclick = function () {
-        showConfirm('删除评论', '确认删除这条评论？', 'danger', async function () {
+        showConfirm('删除评论', '删除这条评论？删掉就不能恢复。', 'danger', async function () {
           await api('/api/admin/comments/' + encodeURIComponent(b.getAttribute('data-comment-delete')), { method: 'DELETE' });
           toast('评论已删除');
           render();
@@ -1330,8 +1329,8 @@
         '<td>' + esc(c.lastActivity ? timeAgo(c.lastActivity) : '—') + '</td>' +
         '<td class="cell-actions">' + (c.isGroup ? '<button class="btn btn-danger btn-sm" type="button" data-chat-dissolve="' + esc(c.id) + '">' + icon('trash') + '解散</button>' : '—') + '</td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '暂无群聊', '当前没有匹配的群聊。', 'group');
-    var html = pageHead('内容管理', '审核公开动态，必要时删除内容。', '') + contentTabs() +
+    if (!body) body = emptyRow(5, '暂无群聊', '', 'group');
+    var html = pageHead('内容管理', '', '') + contentTabs() +
       '<section class="card"><div class="card-head">' + searchBar('chats', '搜索群名称…') + '</div>' +
       '<div class="card-body flush">' + table(['群名称', '类型', '成员数', '最后活动', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('chats', rows.length) + '</div></section>';
@@ -1342,7 +1341,7 @@
     document.querySelectorAll('[data-chat-dissolve]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-chat-dissolve');
-        showConfirm('解散群聊', '解散后所有成员将被移除，聊天记录将被删除，此操作不可逆。确认解散群聊 ' + id + '？', 'danger', async function () {
+        showConfirm('解散群聊', '解散群聊 ' + id + '？聊天记录会一起删除，不能恢复。', 'danger', async function () {
           await api('/api/admin/chats/' + encodeURIComponent(id), { method: 'DELETE' });
           toast('群聊已解散');
           render();
@@ -1353,16 +1352,16 @@
 
   async function loadMessages(seq) {
     var q = searches.messages || '';
-    var html = pageHead('内容管理', '审核公开动态，必要时删除内容。', '') + contentTabs() +
+    var html = pageHead('内容管理', '', '') + contentTabs() +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">消息元数据检索</h2>' +
-      '<p class="card-sub">端到端加密载荷不可读。可按消息 ID、类型、系统/拍一拍文本、会话 ID 或发送者 ID 检索元数据。</p></div></div>' +
+      '<p class="card-sub">端到端加密内容不可读。</p></div></div>' +
       '<div class="card-body">' +
       '<div class="toolbar" style="margin-bottom:14px">' +
       '<label class="search-field"><span style="position:absolute;left:11px;color:var(--text-3)">' + icon('search') + '</span><input id="msg-q" value="' + esc(q) + '" placeholder="关键词 / ID / 类型"/></label>' +
       '<input id="msg-chat" placeholder="会话 ID" style="max-width:180px"/>' +
       '<input id="msg-user" placeholder="发送者 ID" style="max-width:180px"/>' +
       '<button class="btn btn-primary btn-sm" type="button" id="msg-search-btn">搜索</button>' +
-      '</div><div id="msg-results">' + UI.empty('输入筛选条件后搜索', '至少填写关键词、会话 ID 或发送者 ID 之一。', 'search') + '</div>' +
+      '</div><div id="msg-results">' + UI.empty('填写条件后搜索', '', 'search') + '</div>' +
       '</div></section>';
     if (!setContent(seq, html)) return;
     bindSubtabs(el('content'));
@@ -1390,9 +1389,9 @@
             '<td><span class="cell-clip" style="max-width:300px;white-space:normal;word-break:break-all">' + esc(m.contentPreview || '—') + '</span></td>' +
             '<td>' + esc(flags.join(', ') || '—') + '</td></tr>';
         }).join('');
-        if (!rows) rows = emptyRow(6, '没有命中', '换一个关键词或缩小筛选范围。', 'search');
+        if (!rows) rows = emptyRow(6, '没有命中', '', 'search');
         var out = table(['时间', '会话', '发送者', '类型', '预览', '标记'], rows);
-        if (data && data.count >= 50) out += '<p class="card-sub" style="margin-top:10px">结果可能被截断（仅显示前 50 条），请细化筛选条件后重试。</p>';
+        if (data && data.count >= 50) out += '<p class="card-sub" style="margin-top:10px">仅显示前 50 条，缩小范围可看全。</p>';
         el('msg-results').innerHTML = out;
       } catch (e) {
         el('msg-results').innerHTML = UI.errorBanner(e);
@@ -1404,7 +1403,7 @@
     if (q) run();
   }
 
-  /* ─── 举报 ───────────────────────────────────────────────────────── */
+  /* 举报 */
   var reportReasonLabels = {
     SPAM: '垃圾信息', HARASSMENT: '骚扰', HATE_SPEECH: '仇恨言论', VIOLENCE: '暴力',
     ILLEGAL_CONTENT: '违法内容', INAPPROPRIATE: '不当内容', OTHER: '其他'
@@ -1432,8 +1431,8 @@
       var typeLabel = { MESSAGE: '消息', POST: '动态', COMMENT: '评论', USER: '用户' }[r.targetType] || r.targetType;
       var actionSelect = '<select class="filter-select" data-action-select="' + esc(r.id) + '" style="font-size:.74rem;min-width:148px">' +
         '<option value="NO_ACTION">仅关闭</option><option value="DELETE_CONTENT">删除内容</option>' +
-        '<option value="RESTRICT_MESSAGES_24H">禁发消息 24h</option><option value="RESTRICT_POSTS_7D">禁发动态 7d</option>' +
-        '<option value="SUSPEND_24H">停用 24h</option></select>';
+        '<option value="RESTRICT_MESSAGES_24H">禁发消息 24 小时</option><option value="RESTRICT_POSTS_7D">禁发动态 7 天</option>' +
+        '<option value="SUSPEND_24H">停用 24 小时</option></select>';
       return '<tr><td><div class="cell-main">' + esc(typeLabel) + '</div><div class="cell-id">' + esc(r.targetId) + '</div></td>' +
         '<td><div class="cell-main">' + esc(reportReasonLabel(r.reason)) + '</div><div class="cell-sub">' + esc(r.description || '—') + '</div></td>' +
         '<td>' + statusBadge + (r.actionTaken ? '<div class="cell-sub">' + esc(r.actionTaken) + '</div>' : '') + '</td>' +
@@ -1443,11 +1442,11 @@
           '<button class="btn btn-ghost btn-sm" type="button" data-report-reject="' + esc(r.id) + '">驳回</button></div>' : '<span class="muted">—</span>') +
         '</div></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '暂无举报', '当前状态下没有举报记录。', 'flag');
+    if (!body) body = emptyRow(5, '暂无举报', '', 'flag');
 
-    var html = pageHead('举报审核', '处理用户举报。消息类举报请让审核员在 App 内处理。', '') +
+    var html = pageHead('举报审核', '', '') +
       '<section class="card"><div class="filter-row" style="padding-top:16px">' + statusChips +
-      '<span class="muted" style="font-size:.72rem">聊天密文后台不可见；消息举报应在 App「审核与风控」处理。</span></div>' +
+      '<span class="muted" style="font-size:.72rem">消息类举报在 App「审核与风控」处理。</span></div>' +
       '<div class="card-body flush">' + table(['目标', ['原因', 'th-message'], ['状态', 'th-status'], '时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('reports', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
@@ -1458,7 +1457,8 @@
         var id = b.getAttribute('data-report-action');
         var select = document.querySelector('[data-action-select="' + id + '"]');
         showPrompt('处置举报', '处置备注（可留空）', '', '备注', async function (note) {
-          showConfirm('执行处置', '确认执行 ' + select.value + '？', 'warn', async function () {
+          var actionLabel = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : select.value;
+          showConfirm('执行处置', '对这条举报执行「' + actionLabel + '」？', 'warn', async function () {
             await api('/api/admin/reports/' + encodeURIComponent(id) + '/action', {
               method: 'POST', body: JSON.stringify({ action: select.value, resolutionNote: note })
             });
@@ -1486,7 +1486,7 @@
     });
   }
 
-  /* ─── 风控：事件 / 规则 ──────────────────────────────────────────── */
+  /* 风控：事件 / 规则 */
   function riskTabs() {
     return '<div class="subtabs">' +
       '<button type="button" class="subtab' + (activeSub === 'events' ? ' active' : '') + '" data-goto-page="risk" data-goto-sub="events">待处理事件</button>' +
@@ -1529,11 +1529,10 @@
         '<td>' + statusBadge + '</td><td>' + esc(date(r.createdAt)) + '</td>' +
         '<td class="cell-actions">' + actions + '</td></tr>';
     }).join('');
-    if (!body) body = emptyRow(7, '暂无风控事件', '当前筛选条件下没有事件。', 'moderation');
+    if (!body) body = emptyRow(7, '暂无风控事件', '', 'moderation');
 
-    var html = pageHead('风控中心', '规则命中后的待处理队列，可直接封禁、禁言或删除内容。', '') + riskTabs() +
-      '<section class="card"><div class="filter-row" style="padding-top:16px">' + statusChips +
-      '<span class="muted" style="font-size:.72rem">封禁 7 天 / 禁言 1 天会立即生效。</span></div>' +
+    var html = pageHead('风控中心', '', '') + riskTabs() +
+      '<section class="card"><div class="filter-row" style="padding-top:16px">' + statusChips + '</div>' +
       '<div class="card-body flush">' + table(['用户', '来源', '动作', ['匹配', 'th-message'], ['状态', 'th-status'], '时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('risk-events', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
@@ -1548,7 +1547,7 @@
           toast('事件已标记为已处理');
           render();
           loadNavBadges();
-        } catch (e) { toast('操作失败：' + errText(e), 'error'); }
+        } catch (e) { toast('标记失败：' + errText(e), 'error'); }
       };
     });
     document.querySelectorAll('[data-risk-ban]').forEach(function (b) {
@@ -1601,12 +1600,15 @@
     var rows = asList(await api('/api/admin/moderation-rules'));
     var byId = {};
     rows.forEach(function (r) { byId[r.id] = r; });
+    var SCOPE_TEXT = { ALL: '动态和评论', POST: '仅动态', COMMENT: '仅评论' };
+    var MATCH_TEXT = { KEYWORD: '关键词', URL: '链接', REGEX: '正则', FREQUENCY: '刷屏次数' };
+    var ACTION_TEXT = { WARN_MOD: '进待审队列', AUTO_HOLD: '扣留内容', AUTO_DELETE: '自动删除', AUTO_RATE_LIMIT: '自动限流' };
 
     var body = rows.map(function (r) {
       return '<tr><td><div class="cell-main">' + esc(r.name) + '</div><div class="cell-id">' + esc(r.id) + '</div></td>' +
-        '<td><span class="badge">' + esc(r.scope) + '</span></td>' +
-        '<td><div class="cell-main">' + esc(r.matchType) + '</div><div class="cell-id">' + esc(r.pattern || '') + '</div></td>' +
-        '<td><span class="badge badge-purple">' + esc(r.action) + '</span></td>' +
+        '<td><span class="badge">' + esc(SCOPE_TEXT[r.scope] || r.scope) + '</span></td>' +
+        '<td><div class="cell-main">' + esc(MATCH_TEXT[r.matchType] || r.matchType) + '</div><div class="cell-id">' + esc(r.pattern || '') + '</div></td>' +
+        '<td><span class="badge badge-purple">' + esc(ACTION_TEXT[r.action] || r.action) + '</span></td>' +
         '<td>' + (r.enabled ? '<span class="badge badge-green">启用</span>' : '<span class="badge">停用</span>') + '</td>' +
         '<td class="cell-actions"><div class="btn-row">' +
         '<button class="btn btn-ghost btn-sm" type="button" data-rule-edit="' + esc(r.id) + '">' + icon('edit') + '编辑</button>' +
@@ -1614,13 +1616,13 @@
         '<button class="btn btn-danger btn-sm" type="button" data-rule-delete="' + esc(r.id) + '">' + icon('trash') + '删除</button>' +
         '</div></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(6, '暂无风控规则', '创建第一条规则来扫描动态与评论。', 'moderation');
+    if (!body) body = emptyRow(6, '暂无风控规则', '', 'moderation');
 
     var form = '<form id="rule-form" class="stack-sm">' +
       '<div class="grid-3">' +
       '<div class="field"><label>规则名称</label><input id="rule-name" placeholder="如：广告引流" required/></div>' +
       '<div class="field"><label>范围</label><select id="rule-scope"><option value="ALL">动态 + 评论</option><option value="POST">仅动态</option><option value="COMMENT">仅评论</option></select></div>' +
-      '<div class="field"><label>怎么匹配</label><select id="rule-type"><option value="KEYWORD">关键词</option><option value="URL">链接</option><option value="REGEX">正则</option><option value="FREQUENCY">刷屏次数</option></select></div>' +
+      '<div class="field"><label>匹配方式</label><select id="rule-type"><option value="KEYWORD">关键词</option><option value="URL">链接</option><option value="REGEX">正则</option><option value="FREQUENCY">刷屏次数</option></select></div>' +
       '</div><div class="grid-3">' +
       '<div class="field"><label>匹配内容</label><input id="rule-pattern" placeholder="关键词、URL 或正则" required/></div>' +
       '<div class="field"><label>命中后</label><select id="rule-action"><option value="WARN_MOD">进待审队列</option><option value="AUTO_HOLD">扣留内容</option><option value="AUTO_DELETE">自动删除</option><option value="AUTO_RATE_LIMIT">自动限流</option></select></div>' +
@@ -1628,9 +1630,9 @@
       '</div><div class="btn-row"><button id="rule-submit" class="btn btn-primary btn-sm" type="submit">' + icon('plus') + '新增规则</button>' +
       '<button id="rule-cancel" class="btn btn-ghost btn-sm hidden" type="button">取消编辑</button></div></form>';
 
-    var html = pageHead('风控中心', '规则只扫描动态与评论，不扫描聊天密文。', '') + riskTabs() +
+    var html = pageHead('风控中心', '只扫动态与评论，不扫聊天密文。', '') + riskTabs() +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">新建 / 编辑规则</h2>' +
-      '<p class="card-sub">命中后会出现在「风控事件」，可封禁 / 禁言 / 删内容。</p></div></div>' +
+      '</div></div>' +
       '<div class="card-body">' + form + '</div></section>' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">全部规则</h2></div>' +
       '<div class="card-tools"><span class="badge badge-blue">' + rows.length + ' RULES</span></div></div>' +
@@ -1658,9 +1660,12 @@
         action: el('rule-action').value,
         priority: Number(el('rule-priority').value)
       };
-      var summary = (editing ? '更新' : '创建') + '规则「' + bodyObj.name + '」\n范围 ' + bodyObj.scope + ' · ' + bodyObj.matchType + ' · 动作 ' + bodyObj.action +
-        (bodyObj.action === 'AUTO_DELETE' || bodyObj.action === 'AUTO_RATE_LIMIT' ? '\n该动作为自动处置，请二次确认。' : '');
-      showConfirm(editing ? '确认更新规则' : '确认创建规则', summary, bodyObj.action === 'AUTO_DELETE' ? 'danger' : 'warn', async function () {
+      var effect = bodyObj.action === 'AUTO_DELETE' ? '命中后会直接删除内容，不能恢复。'
+        : (bodyObj.action === 'AUTO_RATE_LIMIT' ? '命中后会限流。' : '');
+      var summary = (editing ? '更新' : '创建') + '规则「' + bodyObj.name + '」\n范围 ' + (SCOPE_TEXT[bodyObj.scope] || bodyObj.scope) +
+        '，匹配 ' + (MATCH_TEXT[bodyObj.matchType] || bodyObj.matchType) + '，命中后 ' + (ACTION_TEXT[bodyObj.action] || bodyObj.action) +
+        (effect ? '\n' + effect : '');
+      showConfirm(editing ? '更新规则' : '创建规则', summary, bodyObj.action === 'AUTO_DELETE' ? 'danger' : 'warn', async function () {
         try {
           if (editing) {
             await api('/api/admin/moderation-rules/' + encodeURIComponent(editing), { method: 'PUT', body: JSON.stringify(bodyObj) });
@@ -1693,9 +1698,9 @@
       b.onclick = function () {
         var r = byId[b.getAttribute('data-rule-toggle')];
         var enabling = !r.enabled;
-        showConfirm(enabling ? '确认启用规则' : '确认停用规则',
-          (enabling ? '启用' : '停用') + '「' + r.name + '」（' + r.action + '）？' +
-          (enabling && (r.action === 'AUTO_DELETE' || r.action === 'AUTO_RATE_LIMIT') ? '\n启用后将自动处置匹配内容，请确认已评估误伤。' : ''),
+        showConfirm(enabling ? '启用规则' : '停用规则',
+          (enabling ? '启用' : '停用') + '「' + r.name + '」？命中后 ' + (ACTION_TEXT[r.action] || r.action) +
+          (enabling && (r.action === 'AUTO_DELETE' || r.action === 'AUTO_RATE_LIMIT') ? '\n启用后命中的内容会被自动处置。' : ''),
           enabling ? 'warn' : 'info', async function () {
             try {
               await api('/api/admin/moderation-rules/' + encodeURIComponent(r.id), { method: 'PUT', body: JSON.stringify({ enabled: enabling }) });
@@ -1709,7 +1714,7 @@
     document.querySelectorAll('[data-rule-delete]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-rule-delete');
-        showConfirm('删除规则', '确认删除风控规则 ' + id + '？', 'danger', async function () {
+        showConfirm('删除规则', '删除规则 ' + id + '？', 'danger', async function () {
           await api('/api/admin/moderation-rules/' + encodeURIComponent(id), { method: 'DELETE' });
           toast('规则已删除');
           render();
@@ -1719,7 +1724,7 @@
     });
   }
 
-  /* ─── AI 使用审计 ────────────────────────────────────────────────── */
+  /* AI 使用审计 */
   async function loadAiUsage(seq) {
     var q = searches['ai-usage'] || '';
     var offset = pageOf('ai-usage') * PAGE_SIZE;
@@ -1740,9 +1745,9 @@
         '<td>' + esc(date(r.createdAt)) + '</td>' +
         '<td><span class="cell-clip" style="max-width:200px;white-space:normal">' + esc(r.error || '—') + '</span></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(10, '暂无 AI 调用记录', '当前筛选条件下没有审计记录。', 'ai');
+    if (!body) body = emptyRow(10, '暂无 AI 调用记录', '', 'ai');
 
-    var html = pageHead('AI 使用审计', '只有模型、token、延迟与状态等元数据，不展示 prompt 或正文。', '') + diagnosticsTabs() +
+    var html = pageHead('AI 使用审计', '只有元数据，不展示 prompt 或正文。', '') + diagnosticsTabs() +
       '<section class="card"><div class="card-head">' +
       '<div class="toolbar"><label class="search-field">' + icon('search') +
       '<input id="ai-usage-search" type="search" value="' + esc(q) + '" placeholder="按用户 ID 筛选"/></label>' +
@@ -1763,7 +1768,7 @@
     input.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } };
   }
 
-  /* ─── AI 设置 ────────────────────────────────────────────────────── */
+  /* AI 设置 */
   async function loadAiSettings(seq) {
     var data = await api('/api/admin/settings');
     var health = await optional(api('/api/admin/channel-health'));
@@ -1781,15 +1786,15 @@
         '<span class="switch"><input type="checkbox" data-setting="' + esc(key) + '"' + (on(key) ? ' checked' : '') + '/><i></i></span></label>';
     }
     var budget = valOf('ai_daily_token_budget_per_user');
-    var html = pageHead('AI 设置', 'AI 入口、审帖开关、重试与每日 token 预算。',
+    var html = pageHead('AI 设置', '',
       '<button class="btn btn-primary" type="button" id="ai-settings-save">' + icon('check') + '保存 AI 设置</button>') +
       '<div class="grid-2"><section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">客户端 AI 入口</h2>' +
-      '<p class="card-sub">关闭后用户无法在 App 打开助手 / 翻译 / 摘要。聊天密文不进毛豆云，模型由用户在设置里自配。</p></div></div>' +
-      '<div class="card-body stack-sm">' + switchRow('ai_enabled', '客户端 AI 入口', '运行时 kill switch') + '</div></section>' +
+      '<p class="card-sub">关闭后 App 内的助手、翻译、摘要不可用。</p></div></div>' +
+      '<div class="card-body stack-sm">' + switchRow('ai_enabled', '客户端 AI 入口', '总开关') + '</div></section>' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">AI 审帖</h2>' +
-      '<p class="card-sub">只审动态与评论明文；聊天密文永远不送。未配 API Key 时不拦截。</p></div></div>' +
+      '<p class="card-sub">只审动态与评论，聊天内容不送审。</p></div></div>' +
       '<div class="card-body stack-sm">' + switchRow('ai_content_moderation_enabled', 'AI 审帖（动态 / 评论）', '命中后进入风控待审队列') +
-      switchRow('ai_retry_enabled', '审帖上游重试', '上游 5xx / 超时重试一次') +
+      switchRow('ai_retry_enabled', '审帖上游重试', '上游出错时重试一次') +
       '</div></section></div>' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">预算与通道</h2></div>' +
       '<div class="card-tools"><span class="badge ' + (health && health.openaiConfigured ? 'badge-green' : 'badge-red') + '">' +
@@ -1799,7 +1804,7 @@
       '<input type="number" min="0" data-setting="ai_daily_token_budget_per_user" value="' + esc(budget == null ? '' : budget) + '"/></label>' +
       '<div class="detail-grid" style="margin-top:14px">' +
       '<div class="detail-item"><span class="label">模型</span><span class="value">' + esc((health && health.openaiModel) || '—') + '</span></div>' +
-      '<div class="detail-item"><span class="label">AI 调用总数</span><span class="value mono">见概览 / 系统健康</span></div>' +
+      '<div class="detail-item"><span class="label">AI 调用总数</span><span class="value mono">见概览「系统健康」</span></div>' +
       '</div></div></section>';
     if (!setContent(seq, html)) return;
     var save = el('ai-settings-save');
@@ -1815,9 +1820,9 @@
     };
   }
 
-  /* ─── 活跃排行 ───────────────────────────────────────────────────── */
+  /* 活跃排行 */
   function rankRows(entries, valueFmt) {
-    if (!entries || !entries.length) return emptyRow(4, '暂无数据', '还没有可以排行的记录。', 'ranking');
+    if (!entries || !entries.length) return emptyRow(4, '暂无数据', '', 'ranking');
     return entries.map(function (e, i) {
       var medal = i < 3 ? '<span class="rank-medal ' + ['gold', 'silver', 'bronze'][i] + '">' + (i + 1) + '</span>'
         : '<span class="rank-medal">' + (i + 1) + '</span>';
@@ -1847,7 +1852,7 @@
       chartDefs.slice(3).map(function (d) { return chartCard('rk-' + d.key, d.title, d.points, d.color); }).join('') +
       '</div>' : '';
 
-    var html = pageHead('活跃排行', '消息、动态、存储与群活跃 Top 20，以及近 7 日趋势。', '') +
+    var html = pageHead('活跃排行', '', '') +
       '<div class="kpi-grid">' +
       kpi('消息排行', (r.topMessagers || []).length, 'Top 20 发消息用户', 'message', 'blue', 'TOP') +
       kpi('动态排行', (r.topPosters || []).length, 'Top 20 发动态用户', 'content', 'green', 'TOP') +
@@ -1855,7 +1860,7 @@
       kpi('群活跃', (r.mostActiveGroups || []).length, 'Top 20 活跃群', 'group', '', 'TOP') +
       '</div>' +
       (charts ? '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">近 7 日趋势</h2>' +
-        '<p class="card-sub">活跃用户 / 消息 / 附件 / 举报 / AI 调用。</p></div></div><div class="card-body">' + charts + '</div></section>' : '') +
+        '</div></div><div class="card-body">' + charts + '</div></section>' : '') +
       '<div class="grid-2">' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">消息发送排行</h2></div></div><div class="card-body flush">' +
       table(['#', '用户', '数值'], rankRows(r.topMessagers)) + '</div></section>' +
@@ -1871,7 +1876,7 @@
     flushCharts();
   }
 
-  /* ─── 在线用户 ───────────────────────────────────────────────────── */
+  /* 在线用户 */
   async function loadOnline(seq) {
     var users = asList(await api('/api/admin/online?limit=500'));
     var body = users.map(function (u) {
@@ -1883,8 +1888,8 @@
         '<td>' + esc(timeAgo(u.lastSeen)) + '</td>' +
         '<td>' + (u.isModerator ? '<span class="badge badge-purple">审核员</span>' : '<span class="muted">普通用户</span>') + '</td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '当前无在线用户', '没有活跃的 WebSocket 会话。', 'online');
-    var html = pageHead('在线用户', '当前 WebSocket 在线会话对应的账号快照。',
+    if (!body) body = emptyRow(5, '当前无在线用户', '', 'online');
+    var html = pageHead('在线用户', '',
       '<span class="badge badge-green">' + users.length + ' 在线</span>' +
       '<button class="btn" type="button" id="online-refresh">' + icon('refresh') + '刷新</button>') +
       '<section class="card"><div class="card-body flush">' + table(['用户', 'ID', '邮箱', '最后活跃', ['状态', 'th-status']], body) + '</div></section>';
@@ -1892,7 +1897,7 @@
     el('online-refresh').onclick = render;
   }
 
-  /* ─── 运营开关 ───────────────────────────────────────────────────── */
+  /* 运营开关 */
   var SETTING_GROUPS = [
     { title: '接入与注册', keys: [
       ['maintenance_mode', '维护模式', 'bool'], ['maintenance_message', '维护提示文案', 'textarea'],
@@ -1956,14 +1961,14 @@
       ['secret_read_receipt_block_enabled', '密聊隐藏已读', 'bool'], ['secret_presence_block_enabled', '密聊隐藏在线', 'bool'],
       ['secret_last_seen_block_enabled', '密聊隐藏最后上线', 'bool']
     ]},
-    { title: '通知与体验', keys: [
+    { title: '通知与交互', keys: [
       ['push_notifications_enabled', '推送总开关', 'bool'], ['notification_sound_enabled', '通知声音', 'bool'],
       ['notification_preview_enabled', '通知预览', 'bool'], ['ringtone_enabled', '铃声设置', 'bool'],
       ['task_reminders_enabled', '任务提醒', 'bool'], ['dnd_enabled', '免打扰时段', 'bool'],
       ['in_app_sounds_enabled', '应用内音效', 'bool'], ['haptics_enabled', '触感反馈', 'bool'],
       ['chat_animations_enabled', '聊天动画', 'bool'], ['nav_transitions_enabled', '导航转场', 'bool']
     ]},
-    { title: '密聊防泄漏（B2 · Surface #71–#78）', keys: [
+    { title: '密聊防泄漏', keys: [
       ['secret_screenshot_burn_enabled', '密聊截屏后烧毁', 'bool', true],
       ['secret_auto_destroy_enabled', '密聊会话到期自动销毁', 'bool', true],
       ['secret_forward_whitelist_enabled', '密聊转发白名单', 'bool', true],
@@ -1996,7 +2001,7 @@
   function opsCard(key, title, hint, on) {
     return '<div class="ops-card ' + (on ? 'on' : 'off') + '"><div class="ops-card-copy">' +
       '<div class="ops-card-title">' + esc(title) + '</div><div class="ops-card-hint">' + esc(hint) + '</div>' +
-      '<div class="ops-card-state">当前：' + (on ? '开' : '关') + '</div></div>' +
+      '<div class="ops-card-state">' + (on ? '已开启' : '已关闭') + '</div></div>' +
       '<button class="btn ' + (on ? 'btn-danger' : 'btn-primary') + ' btn-sm" type="button" data-ops-toggle="' + esc(key) + '" data-ops-on="' + (on ? '1' : '0') + '">' +
       (on ? '关闭' : '开启') + '</button></div>';
   }
@@ -2018,21 +2023,21 @@
     }
 
     var opsKeys = [
-      ['maintenance_mode', '维护模式', '开：客户端拒绝登录 / 注册，只显示维护文案'],
-      ['allow_registration', '开放注册', '关：只允许已有账号登录'],
-      ['media_upload_enabled', '媒体上传', '关：不能发图 / 视频 / 文件'],
-      ['calls_enabled', '音视频通话', '关：不能发起通话'],
-      ['posts_enabled', '动态 / 朋友圈', '关：发现页发帖入口关闭'],
-      ['ai_enabled', '客户端 AI 入口', '关：用户无法打开助手 / 翻译 / 摘要'],
-      ['ai_content_moderation_enabled', 'AI 审帖（动态 / 评论）', '开：公开内容再过一遍模型，聊天密文不送'],
-      ['secret_chat_enabled', '密聊', '关：不能新建密聊会话'],
-      ['allow_bots', '机器人平台', '关：不能创建 / 调用机器人']
+      ['maintenance_mode', '维护模式', '客户端拒绝登录和注册，只显示维护文案'],
+      ['allow_registration', '开放注册', '关闭后只允许已有账号登录'],
+      ['media_upload_enabled', '媒体上传', '关闭后不能发图、视频、文件'],
+      ['calls_enabled', '音视频通话', '关闭后不能发起通话'],
+      ['posts_enabled', '动态 / 朋友圈', '关闭后发现页的发帖入口消失'],
+      ['ai_enabled', '客户端 AI 入口', '关闭后 App 内的助手、翻译、摘要不可用'],
+      ['ai_content_moderation_enabled', 'AI 审帖（动态 / 评论）', '公开内容送模型再审一遍，聊天内容不送'],
+      ['secret_chat_enabled', '密聊', '关闭后不能新建密聊会话'],
+      ['allow_bots', '机器人平台', '关闭后不能创建和调用机器人']
     ];
 
-    var html = pageHead('运营开关', '常用开关一键切换；高级运行时 key 收纳在折叠区。',
+    var html = pageHead('运营开关', '',
       '<span class="badge badge-blue">env allowRegistration: ' + esc(String(data.envAllowRegistration)) + '</span>') + systemTabs() +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">常用开关</h2>' +
-      '<p class="card-sub">点卡片上的按钮立刻改一项，约 5 秒生效。</p></div></div>' +
+      '<p class="card-sub">约 5 秒生效。</p></div></div>' +
       '<div class="card-body"><div class="ops-grid">' + opsKeys.map(function (k) { return opsCard(k[0], k[1], k[2], isOn(k[0])); }).join('') + '</div>' +
       '<div class="ops-copy">' +
       '<label class="field"><span class="label">维护提示</span><textarea data-ops-text="maintenance_message" rows="2">' + esc(valOf('maintenance_message') || '') + '</textarea></label>' +
@@ -2040,12 +2045,12 @@
       '<div><button class="btn btn-primary btn-sm" id="ops-copy-save" type="button">' + icon('check') + '保存文案</button></div>' +
       '</div></div></section>' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">高级运行时设置</h2>' +
-      '<p class="card-sub">覆盖环境默认值。勾选 = 开。搜不到表示当前页没有这项。</p></div>' +
+      '<p class="card-sub">覆盖环境默认值。</p></div>' +
       '<div class="card-tools"><button class="btn btn-primary btn-sm" id="settings-save" type="button">' + icon('check') + '保存全部</button></div></div>' +
       '<div class="card-body">' +
       '<label class="search-field" style="max-width:none;margin-bottom:12px">' + icon('search') +
       '<input class="search-input" id="settings-filter" placeholder="搜索开关名称或 key…"/></label>' +
-      '<details class="settings-advanced"><summary>全部运行时 key（开发 / 排障用，日常不要动）</summary>' +
+      '<details class="settings-advanced"><summary>全部运行时 key（排障用，日常不要动）</summary>' +
       '<div class="settings-body">' +
       SETTING_GROUPS.map(function (group, gi) {
         return '<details class="settings-group"' + (gi === 0 ? ' open' : '') + '><summary>' + esc(group.title) + '</summary>' +
@@ -2066,7 +2071,8 @@
         var next = b.getAttribute('data-ops-on') === '1' ? 'false' : 'true';
         var patch = {};
         patch[key] = next;
-        try { await putSettings(patch, (next === 'true' ? '已开启 ' : '已关闭 ') + key); }
+        var label = (opsKeys.find(function (k) { return k[0] === key; }) || [])[1] || key;
+        try { await putSettings(patch, (next === 'true' ? '已开启 ' : '已关闭 ') + label); }
         catch (e) { toast('切换失败：' + errText(e), 'error'); }
       };
     });
@@ -2106,7 +2112,7 @@
     };
   }
 
-  /* ─── 内容 / 诊断 / 系统 分发 ────────────────────────────────────── */
+  /* 内容 / 诊断 / 系统 分发 */
   function loadContent(seq) {
     if (activeSub === 'comments') return loadComments(seq);
     if (activeSub === 'chats') return loadChats(seq);
@@ -2167,7 +2173,7 @@
     if (result.bind) result.bind(el('content'));
   }
 
-  /* ─── 存储用量 ───────────────────────────────────────────────────── */
+  /* 存储用量 */
   async function loadStorage(seq) {
     var s = await api('/api/admin/storage');
     var maxBytes = Math.max.apply(null, (s.byCategory || []).map(function (c) { return c.totalBytes; }).concat([1]));
@@ -2180,8 +2186,8 @@
         '<td class="num" style="text-align:right;font-weight:650">' + esc(fmtBytes(c.totalBytes)) + '</td>' +
         '<td style="width:34%"><div class="mem-bar" style="margin:0"><div class="mem-bar-fill" style="width:' + pct + '%;background:' + col + '"></div></div></td></tr>';
     }).join('');
-    if (!catRows) catRows = emptyRow(4, '暂无附件', '还没有上传任何附件。', 'storage');
-    var html = pageHead('存储用量', '附件总占用、配额与分类明细。', '') + diagnosticsTabs() +
+    if (!catRows) catRows = emptyRow(4, '暂无附件', '', 'storage');
+    var html = pageHead('存储用量', '', '') + diagnosticsTabs() +
       '<div class="kpi-grid">' +
       kpi('总存储', fmtBytes(s.totalBytes), '<strong>' + fmtNumber(s.totalFiles) + '</strong> 个文件', 'storage', 'blue', 'TOTAL') +
       kpi('用户配额', fmtBytes(s.quotaPerUserBytes), '每用户上限', 'users', '', 'QUOTA') +
@@ -2193,7 +2199,7 @@
     bindSubtabs(el('content'));
   }
 
-  /* ─── 推送令牌 ───────────────────────────────────────────────────── */
+  /* 推送令牌 */
   async function loadPushTokens(seq) {
     var q = searches['push-tokens'] || '';
     var offset = pageOf('push-tokens') * PAGE_SIZE;
@@ -2209,8 +2215,8 @@
         '<td><span class="cell-id">' + esc(r.deviceId) + '</span></td><td>' + platform + '</td>' +
         '<td class="mono">' + esc(tz) + '</td><td>' + esc(date(r.updatedAt)) + '</td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '暂无推送令牌', '还没有设备登记推送。', 'push');
-    var html = pageHead('推送令牌', '设备推送登记快照，可按用户 ID 检索。', '') + diagnosticsTabs() +
+    if (!body) body = emptyRow(5, '暂无推送令牌', '', 'push');
+    var html = pageHead('推送令牌', '', '') + diagnosticsTabs() +
       '<section class="card"><div class="card-head">' + searchBar('push-tokens', '按用户 ID 搜索…') + '</div>' +
       '<div class="card-body flush">' + table(['用户 ID', '设备 ID', '平台', '时区偏移', '更新时间'], body) + '</div>' +
       '<div class="card-body">' + pager('push-tokens', rows.length) + '</div></section>';
@@ -2220,7 +2226,7 @@
     bindPager('push-tokens', rows.length, render);
   }
 
-  /* ─── 水印取证 ───────────────────────────────────────────────────── */
+  /* 水印取证 */
   function fileToBase64(file) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
@@ -2234,11 +2240,11 @@
   }
 
   async function loadWatermark(seq) {
-    var html = pageHead('水印取证', '从疑似密聊截图提取 DCT-QIM 盲水印。',
+    var html = pageHead('水印取证', '',
       '<button class="btn" type="button" id="wm-selftest">' + icon('activity') + '算法自检</button>') +
       diagnosticsTabs() +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">上传截图</h2>' +
-      '<p class="card-sub">服务端与客户端使用同一套 DCT-QIM 算法（48-bit 用户 / 会话 / 设备哈希）。屏幕水印还会带用户 id 与时间戳。</p></div></div>' +
+      '</div></div>' +
       '<div class="card-body"><div class="toolbar" style="margin-bottom:12px">' +
       '<input type="file" id="wm-file" accept="image/*"/>' +
       '<button class="btn btn-primary" type="button" id="wm-extract">' + icon('watermark') + '提取水印</button>' +
@@ -2251,7 +2257,7 @@
     var preview = el('wm-preview');
     fileInput.onchange = function () {
       var f = fileInput.files && fileInput.files[0];
-      preview.textContent = f ? (f.name + ' · ' + fmtBytes(f.size)) : '暂无图片';
+      preview.textContent = f ? (f.name + '（' + fmtBytes(f.size) + '）') : '暂无图片';
     };
     el('wm-extract').onclick = async function () {
       var f = fileInput.files && fileInput.files[0];
@@ -2285,7 +2291,7 @@
     };
   }
 
-  /* ─── 机器人 ─────────────────────────────────────────────────────── */
+  /* 机器人 */
   async function loadBots(seq) {
     var rows = asList(await api('/api/admin/bots?limit=100'));
     var list = Array.isArray(rows) ? rows : [];
@@ -2303,11 +2309,11 @@
         '<button class="btn btn-ghost btn-sm" type="button" data-bot-logs="' + esc(b.id) + '">' + icon('audit') + '日志</button>' +
         '</div></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(7, '还没有机器人', '开发者可在客户端开发者中心创建，或调用 POST /api/bots。', 'bot');
-    var html = pageHead('机器人', '查看机器人、启停与最近指令日志。',
+    if (!body) body = emptyRow(7, '还没有机器人', '', 'bot');
+    var html = pageHead('机器人', '',
       '<button class="btn" type="button" id="bots-exports">' + icon('export') + '去导出中心</button>') + systemTabs() +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">全部机器人</h2>' +
-      '<p class="card-sub">管理后台不另开创建接口。</p></div><div class="card-tools"><span class="badge badge-blue">' + list.length + ' BOTS</span></div></div>' +
+      '</div><div class="card-tools"><span class="badge badge-blue">' + list.length + ' BOTS</span></div></div>' +
       '<div class="card-body flush">' + table(['名称', '所有者', '令牌前缀', 'Webhook', ['状态', 'th-status'], '创建时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body"><h3 class="card-title" style="font-size:.82rem;margin-bottom:8px">最近指令日志</h3>' +
       '<pre id="bot-logs-view" class="code-block" style="max-height:280px">选择「日志」查看最近 80 条指令。</pre></div></section>';
@@ -2344,15 +2350,15 @@
     });
   }
 
-  /* ─── 密钥与通道 ─────────────────────────────────────────────────── */
+  /* 密钥与通道 */
   async function loadChannels(seq) {
     var health = await api('/api/admin/channel-health');
     function lamp(on) {
       return '<span class="health-dot ' + (on ? 'on' : 'off') + '"></span><span>' + (on ? '已配置' : '未配置') + '</span>';
     }
-    var html = pageHead('密钥与通道', '只显示是否配置与掩码，绝不返回密钥明文。', '') + systemTabs() +
+    var html = pageHead('密钥与通道', '只显示配置状态与掩码。', '') + systemTabs() +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">通道状态</h2>' +
-      '<p class="card-sub">探测失败只会显示未配置，不影响其余管理功能。</p></div></div>' +
+      '</div></div>' +
       '<div class="card-body"><div class="health-grid">' +
       '<div class="health-card">' + lamp(!!health.openaiConfigured) + '<div class="health-copy"><div class="health-name">OpenAI</div><div class="health-sub">' + esc(health.openaiModel || '—') + '</div></div></div>' +
       '<div class="health-card">' + lamp(!!health.turnConfigured) + '<div class="health-copy"><div class="health-name">TURN</div><div class="health-sub">' + (health.turnUrlCount || 0) + ' 个 relay URL</div></div></div>' +
@@ -2363,7 +2369,7 @@
     bindSubtabs(el('content'));
   }
 
-  /* ─── 数据导出 ───────────────────────────────────────────────────── */
+  /* 数据导出 */
   var EXPORT_GROUPS = [
     { title: '用户与身份', items: [
       ['users-export?limit=5000', '用户 CSV'],
@@ -2405,7 +2411,7 @@
   ];
 
   async function loadExports(seq) {
-    var html = pageHead('数据导出', '按域导出 CSV / JSON。导出含敏感元数据，仅主管理员可用。',
+    var html = pageHead('数据导出', '含敏感元数据，仅主管理员可用。',
       '<span class="badge badge-orange">敏感数据</span>') +
       systemTabs() +
       '<div class="grid-2">' + EXPORT_GROUPS.map(function (g) {
@@ -2443,7 +2449,7 @@
     });
   }
 
-  /* ─── 操作审计 ───────────────────────────────────────────────────── */
+  /* 操作审计 */
   async function loadAudit(seq) {
     var offset = pageOf('audit') * PAGE_SIZE;
     var actionF = filters.audit || '';
@@ -2463,8 +2469,8 @@
         '<td><span class="badge badge-purple">' + esc(auditLabel(r.action)) + '</span></td>' +
         '<td><span class="cell-clip mono" style="max-width:340px;white-space:normal">' + esc(r.detail || '—') + '</span></td></tr>';
     }).join('');
-    if (!body) body = emptyRow(5, '暂无审计日志', '管理动作会写入这里。', 'audit');
-    var html = pageHead('操作审计', '管理动作的不可变流水，可按动作与关键词筛选。',
+    if (!body) body = emptyRow(5, '暂无审计日志', '', 'audit');
+    var html = pageHead('操作审计', '记录只追加，不可修改。',
       '<button class="btn" type="button" id="audit-export">' + icon('download') + '导出 CSV</button>') +
       '<section class="card"><div class="card-head">' + searchBar('audit', '搜索操作者、目标、动作或详情…') + '</div>' +
       '<div class="filter-row"><div class="chips" id="filter-audit">' + chips.map(function (c) {
@@ -2483,22 +2489,22 @@
     };
   }
 
-  /* ─── 在线广播 ───────────────────────────────────────────────────── */
+  /* 在线广播 */
   function adminBroadcast() {
-    showPrompt('广播给在线用户', '只推当前 WebSocket 在线会话，会在客户端弹出对话框。离线用户收不到，也不是公告页那套可回看的系统公告。', '', '广播正文', async function (text) {
+    showPrompt('广播给在线用户', '只到达当前在线的用户，离线收不到。', '', '广播正文', async function (text) {
       if (!text || !String(text).trim()) { toast('消息不能为空', 'error'); return false; }
       try {
         var res = await api('/api/admin/broadcast', {
           method: 'POST', body: JSON.stringify({ text: String(text).trim(), title: '系统通知' })
         });
-        toast('已推给 ' + (res.delivered || 0) + ' / ' + (res.onlineTargets || 0) + ' 个在线会话');
+        toast('已推给 ' + (res.delivered || 0) + ' 个在线会话（共 ' + (res.onlineTargets || 0) + ' 个）');
       } catch (e) {
         toast('广播失败：' + errText(e), 'error');
       }
     });
   }
 
-  /* ─── 加载器注册 ─────────────────────────────────────────────────── */
+  /* 加载器注册 */
   var LOADERS = {
     dashboard: loadDashboard,
     users: loadUsers,
@@ -2516,7 +2522,7 @@
     'rate-limit': function (seq) { return loadOpsPage('rate-limit', seq); }
   };
 
-  /* ─── 框架事件 ───────────────────────────────────────────────────── */
+  /* 框架事件 */
   function bindChrome() {
     el('menu-toggle').onclick = function () {
       el('sidebar').classList.toggle('open');

@@ -24,15 +24,15 @@ class MessageSearchRepository(private val database: AppDatabase) {
     /**
      * 全量重建搜索索引（8.31 性能优化 F18 的快速路径）：
      * 若索引已非空且文档数与可搜索消息数偏差在阈值内（增量索引在解密/编辑时已维护），
-     * 直接跳过全量重建——避免每次打开全局搜索都全表扫描 + 全量比对。
+     * 直接跳过全量重建，避免每次打开全局搜索都全表扫描 + 全量比对。
      */
     suspend fun refreshIndexIfStale(): Int {
         val docCount = searchDao.countDocuments()
-        // 8.48 修复：用「可搜索且正文非空」的消息数做基准——空白/密文消息 indexMessage
+        // 用「可搜索且正文非空」的消息数做基准，空白/密文消息 indexMessage
         // 时 deleteDocument 不产生文档，用全部可搜索消息数会导致 msgCount 恒 > docCount，
         // 每次打开全局搜索都误判漂移触发全量重建
         val msgCount = messageDao.countSearchableWithContent()
-        // 8.49 修复：全库都无可索引内容（如新设备上全部消息仍是 backlog 密文）时直接短路，
+        // 全库都无可索引内容（如新设备上全部消息仍是 backlog 密文）时直接短路，
         // 否则 docCount==0 分支会让每次打开全局搜索都触发全表游标扫描
         // v25→v26 initialized every existing document as TEXT. The counts still match,
         // so also verify type metadata before taking the fast path.

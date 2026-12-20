@@ -56,7 +56,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * P0-18：管理后台排行在**真 PostgreSQL** 上的回归证据。
+ * 管理后台排行在真 PostgreSQL 上的回归证据。
  *
  * 根因是 `messaging_v2_messages.sender_user_id` 为兼容 `system` 发件人已没有指向
  * `users.id` 的外键，而排行查询用 Exposed 无参 `innerJoin` 依赖该外键推导连接条件。

@@ -47,7 +47,7 @@ fun SettingsViewModel.changePassword(old: String, new: String, confirm: String, 
                 expectedUserId = ownerUserId,
             )
             ) {
-                // 8.38：门禁失败需复位 isSaving，否则弹窗转圈且无法关闭
+                // 门禁失败需复位 isSaving，否则弹窗转圈且无法关闭
                 _uiState.update { it.copy(isSaving = false, errorMessage = text(R.string.error_session_expired)) }
                 return@launch
             }
@@ -57,7 +57,7 @@ fun SettingsViewModel.changePassword(old: String, new: String, confirm: String, 
                         expectedUserId = ownerUserId,
                     )
                     ) {
-                        // 8.38：成功路径二次门禁失败也需复位，否则弹窗无法关闭
+                        // 成功路径二次门禁失败也需复位，否则弹窗无法关闭
                         _uiState.update { it.copy(isSaving = false) }
                         return@fold
                     }
@@ -70,7 +70,7 @@ fun SettingsViewModel.changePassword(old: String, new: String, confirm: String, 
                         ) {
                             return@withContext false
                         }
-                        // 9.140：带账号归属校验 purge——此前无 expectedOwnerUserId，
+                        // 带账号归属校验 purge，此前无 expectedOwnerUserId，
                         // 断连窗口内换号会把新账号的会话一并清掉
                         com.maodouchat.security.SecureSessionAccess.manager
                             .purgeLocalSession(
@@ -129,6 +129,6 @@ fun SettingsViewModel.changePassword(old: String, new: String, confirm: String, 
 
 /**
  * 改密码互斥锁（G121 从 `SettingsSubViewModels.kt` 删档时按 git 记录恢复）。
- * 只服务 `SettingsViewModel.changePassword`——防止重复提交。
+ * 只服务 `SettingsViewModel.changePassword`，防止重复提交。
  */
 private val passwordChangeMutex = Mutex()

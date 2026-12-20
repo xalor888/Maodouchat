@@ -96,7 +96,7 @@ class ChatListMissedCallCoordinator(
     }
 
     /**
-     * 1.289：从会话列表移除单条通话记录。
+     * 从会话列表移除单条通话记录。
      * 同步删除 Room missed_calls（保持角标一致）+ 更新本地 state（弹窗即时消失）。
      * CallLogStore 已由调用方删除。
      */

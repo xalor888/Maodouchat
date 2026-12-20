@@ -2,7 +2,7 @@ package com.maodouchat.domain.messaging
 
 import org.json.JSONObject
 
-// 服务端功能开关批量解析：86 项 optBoolean 直取；默认值不是统一的——
+// 服务端功能开关批量解析：86 项 optBoolean 直取；默认值不是统一的：
 // chatExportEnabled/nearbyEnabled/secretExternalLinkBlockEnabled 三项默认 false（新功能默认关），其余默认 true。
 fun parseServerFeatureFlags(o: JSONObject): Map<String, Boolean> = mapOf(
         "appLockEnabled" to o.optBoolean("appLockEnabled", true),

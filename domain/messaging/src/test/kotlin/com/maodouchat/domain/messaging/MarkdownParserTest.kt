@@ -8,7 +8,7 @@ class MarkdownParserTest {
 
     private fun blocks(src: String) = parseMarkdownBlocks(src)
 
-    // ─── 标题 ───
+    // 标题
 
     @Test
     fun `headings of three levels`() {
@@ -25,20 +25,20 @@ class MarkdownParserTest {
         assertEquals(listOf(MdBlock.Paragraph("#A")), blocks("#A"))
     }
 
-    // ─── 分割线 ───
+    // 分割线
 
     @Test
     fun `horizontal rules in three spellings`() {
         assertEquals(listOf(MdBlock.Hr, MdBlock.Hr, MdBlock.Hr), blocks("---\n***\n___"))
     }
 
-    // ─── 引用 ───
+    // 引用
 
     @Test
     fun `quote requires a space or a bare marker`() {
         assertEquals(listOf(MdBlock.Quote("hello")), blocks("> hello"))
         assertEquals(listOf(MdBlock.Quote("")), blocks(">"))
-        // 9.230：`>abc`（无空格，如「>3 即大于 3」）不是引用
+        // `>abc`（无空格，如「>3 即大于 3」）不是引用
         assertEquals(listOf(MdBlock.Paragraph(">3 即大于 3")), blocks(">3 即大于 3"))
     }
 
@@ -47,7 +47,7 @@ class MarkdownParserTest {
         assertEquals(listOf(MdBlock.Quote("a\nb")), blocks("> a\n> b"))
     }
 
-    // ─── 列表 ───
+    // 列表
 
     @Test
     fun `unordered list items`() {
@@ -81,7 +81,7 @@ class MarkdownParserTest {
         )
     }
 
-    // ─── 表格 ───
+    // 表格
 
     @Test
     fun `table skips its separator row`() {
@@ -102,7 +102,7 @@ class MarkdownParserTest {
         )
     }
 
-    // ─── 围栏代码块 ───
+    // 围栏代码块
 
     @Test
     fun `fenced code block keeps its body verbatim`() {
@@ -141,7 +141,7 @@ class MarkdownParserTest {
         assertEquals(listOf(MdBlock.Code("x\ny")), blocks("```\nx\ny"))
     }
 
-    // ─── 段落 ───
+    // 段落
 
     @Test
     fun `adjacent text lines merge into one paragraph`() {
@@ -164,7 +164,7 @@ class MarkdownParserTest {
         )
     }
 
-    // ─── isClosingFence ───
+    // isClosingFence
 
     @Test
     fun `is closing fence only for exact-length pure backticks`() {

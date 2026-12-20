@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * G185b：三个 `Secret*Prefs` 的判定与边界覆盖——2FA 门的时间窗、自动销毁 TTL 的钳制、
+ * 三个 `Secret*Prefs` 的判定与边界覆盖，2FA 门的时间窗、自动销毁 TTL 的钳制、
  * 对端徽标的「三重与」。之所以现在能测：G185b 给 `AccountFeatureSwitch` 加了
  * `userIdOverrideForTest`，一个改动解锁整个 `Secret*Prefs` 家族。
  */
@@ -49,7 +49,7 @@ class SecretGateAndTtlPolicyTest {
 
     @Test
     fun gateIsOpenRightAfterVerificationAndClosesAfterTimeout() {
-        // ⚠️ 必须先打开开关：`Secret2faGatePrefs` 的 defaultEnabled = **false**，
+        // 注意：必须先打开开关：`Secret2faGatePrefs` 的 defaultEnabled = false，
         // 开关关着时 isGateOpen 直接 fail-open 返回 true，压根走不到时间窗判断。
         Secret2faGatePrefs.setEnabled(ctx, true)
         Secret2faGatePrefs.setGateTimeoutMs(ctx, 60_000L)
@@ -65,9 +65,9 @@ class SecretGateAndTtlPolicyTest {
     }
 
     /**
-     * 时间窗本身：验证完成后**过多久过期**。
+     * 时间窗本身：验证完成后过多久过期。
      *
-     * ⚠️ 这条是第一版漏掉的，也是负控制没打红的原因：上面那条只走到
+     * 注意：这条是第一版漏掉的，也是负控制没打红的原因：上面那条只走到
      * `last > 0L`，从没让时钟走过超时点，所以「去掉时间窗」它照样绿。
      * 这里用 Robolectric 的 ShadowSystemClock 把时钟往前拨。
      */

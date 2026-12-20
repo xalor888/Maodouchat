@@ -21,7 +21,7 @@ import com.maodouchat.network.TokenManager
 import com.maodouchat.telecom.TelecomHelper
 
 /**
- * 系统入口 Intent 消费（P08：自 `MainActivity` 逐字迁出）。
+ * 系统入口 Intent 消费（自 `MainActivity` 逐字迁出）。
  *
  * 覆盖外部深链、Telecom 接听/拉起、通知托盘三路入口；全部安全注释（8.34/8.41/8.49/8.56）
  * 随逻辑原样保留。Activity 只提供宿主依赖（上下文、调用方身份、目标槽位、锁屏旗标）。
@@ -44,7 +44,7 @@ class NotificationIntentConsumer(
         val caller = callingPackage ?: callingActivityPackage
         if (caller != null && caller != packageName) {
             NotificationIntents.clearFrom(intent)
-            // 8.34 修复：外部调用者的合法 ACTION_VIEW 深链必须放行——浏览器/系统 resolver
+            // 外部调用者的合法 ACTION_VIEW 深链必须放行，浏览器/系统 resolver
             // 打开 chat.mdou.me/u/{username} 或 maodouchat://u/{username} 时 callingPackage
             // 恒为外部包，此前直接 return 导致 manifest BROWSABLE 外部深链 100% 失效。
             // 通知 extra 已清（防注入面），深链数据继续走下方白名单字符校验；非 VIEW 仍丢弃。
@@ -61,7 +61,7 @@ class NotificationIntentConsumer(
             when (val parsed = AppLinkRouter.parseDeepLink(data.toString())) {
                 is AppLinkParseResult.Accepted -> {
                     val dest = parsed.destination
-                    // P08：业务导航前先过认证门闩并消费决策结果：
+                    // 业务导航前先过认证门闩并消费决策结果：
                     // - Proceed：已登录或目标免登录，按原逻辑构造目标（owner=当前登录用户）并导航；
                     // - RequireLogin：未登录，入队 pending（owner 未知置空），由 MainActivity 的
                     //   NotificationTargetReplayPolicy 等登录后回放，不立即导航。
@@ -126,7 +126,7 @@ class NotificationIntentConsumer(
         }
         if (isTelecomAction) {
             applyCallLockScreenFlags(true)
-            // P08：Telecom 唤醒 callId 同样经严格清洗（非法值按空串走通用轮询，不定向响铃）。
+            // Telecom 唤醒 callId 同样经严格清洗（非法值按空串走通用轮询，不定向响铃）。
             val wakeTelecomCallId = AppLinkRouter.sanitizeCallIdStrict(telecomCallId).orEmpty()
             if (wakeTelecomCallId.isNotBlank()) {
                 CallNotificationService.cancelIncomingCall(appContext, wakeTelecomCallId)
@@ -136,7 +136,7 @@ class NotificationIntentConsumer(
                     callId = wakeTelecomCallId,
                     senderId = "",
                     isVideo = intent.getBooleanExtra(com.maodouchat.telecom.TelecomHelper.EXTRA_IS_VIDEO, false),
-                    // 8.56：系统 Telecom「接听」≠「来电拉起」——标记自动接听，应用内不再要求二次点击
+                    // 系统 Telecom「接听」≠「来电拉起」，标记自动接听，应用内不再要求二次点击
                     autoAnswer = telecomAction == TelecomHelper.ACTION_ANSWER_CALL,
                 )
             )
@@ -144,11 +144,11 @@ class NotificationIntentConsumer(
             NotificationIntents.clearFrom(intent)
         }
         val rawChatId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_CHAT_ID)?.takeIf(String::isNotBlank)
-        // 8.41：消息「稍后提醒」点击 → 打开聊天后高亮原消息
+        // 消息「稍后提醒」点击 → 打开聊天后高亮原消息
         val rawMessageId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_MESSAGE_ID)?.takeIf(String::isNotBlank)
         val rawAiTasksChatId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_AI_TASKS_CHAT_ID)?.takeIf(String::isNotBlank)
         val rawPostId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_POST_ID)?.takeIf(String::isNotBlank)
-        // P08：通知/Widget 入口 ID 经 AppLinkRouter 严格清洗（含 /?# 直接拒收；
+        // 通知/Widget 入口 ID 经 AppLinkRouter 严格清洗（含 /?# 直接拒收；
         // 合法 UUID/服务端 ID 不受影响）。messageId 非法时仅丢弃高亮、仍打开会话。
         val chatId = rawChatId?.let { AppLinkRouter.sanitizeChatIdStrict(it) }
         val messageId = rawMessageId?.let { AppLinkRouter.sanitizeMessageIdStrict(it) }
@@ -179,7 +179,7 @@ class NotificationIntentConsumer(
             // Lock-screen / full-screen intent: keep screen on while user answers.
             // Cleared when CallForegroundService stops (see observeCallLockScreenFlags).
             applyCallLockScreenFlags(true)
-            // P08：FCM 唤醒 callId/senderId 同样经严格清洗（非法值按空串走通用轮询）。
+            // FCM 唤醒 callId/senderId 同样经严格清洗（非法值按空串走通用轮询）。
             val wakeCallId = AppLinkRouter.sanitizeCallIdStrict(
                 intent.getStringExtra(NotificationIntents.EXTRA_INCOMING_CALL_ID).orEmpty()
             ).orEmpty()

@@ -44,7 +44,7 @@ import org.robolectric.annotation.Config
  * 「Telegram 水平」回归基线（GPU 无关，Robolectric mdpi 320×470dp）。
  *
  * 与 [RecompositionBaselineTest] 的区别：那边固定「跳 10 行」的硬上限；这里按任务书
- * 第 7 轮口径**逐行滚动 20 行**、切换 4 个 tab、并输出 TSV 供脚本汇总。数字同样取
+ * 第 7 轮口径逐行滚动 20 行、切换 4 个 tab、并输出 TSV 供脚本汇总。数字同样取
  * `onScopeEnter`，只允许变小（上限 = 本次实测值）。
  */
 @RunWith(AndroidJUnit4::class)

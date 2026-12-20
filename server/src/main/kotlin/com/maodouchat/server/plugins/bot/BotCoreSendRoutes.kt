@@ -28,7 +28,7 @@ internal fun Route.configureBotCoreSendRoutes(
         post("/api/bot/sendMessage") {
             val bot = call.requireBot() ?: return@post
             // 每 bot 限流：防单 bot 向 200 人群高频广播（WS fanout + FCM push 风暴）
-            // 9.138：此前 60/min 与 30/min 两次 acquire 打在同一 limiter/bucket 上——
+            // 此前 60/min 与 30/min 两次 acquire 打在同一 limiter/bucket 上：
             // 每次调用烧 2 个 token，60 档完全被 30 档遮蔽且语义混乱；只保留 30/min 档
             if (!botSendRateLimiter.acquire(bot.id, maxPerMinute = 30)) {
                 return@post call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("发送太频繁，请稍后再试"))

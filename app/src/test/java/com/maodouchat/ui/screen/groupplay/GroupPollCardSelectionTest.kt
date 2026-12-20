@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 /**
  * 多选投票的选中态是乐观更新：点击后先把选项画成选中，再发请求。
  * 请求失败时 poll.myVotes 不变；若本地 pendingSelection 不随 voting 结束回滚，
- * 用户会看到「已选」但服务端并没有这一票——刷新前后都是错的。
+ * 用户会看到「已选」但服务端并没有这一票，刷新前后都是错的。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -99,7 +99,7 @@ class GroupPollCardSelectionTest {
         compose.onNodeWithText("B").assertIsSelected()
 
         // 断网：ViewModel 的 voting=true 与 false 落在同一帧，Compose 只看到 false，
-        // 但投票序号已递增——仍必须回滚。
+        // 但投票序号已递增，仍必须回滚。
         compose.runOnIdle { voteAttempt = 1 }
 
         compose.onNodeWithText("B").assertIsNotSelected()

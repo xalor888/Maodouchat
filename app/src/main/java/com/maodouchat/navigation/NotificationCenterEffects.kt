@@ -30,7 +30,7 @@ object NotificationCenterEffects {
                 SocialNotificationService.cancelPostInteraction(appContext, postId)
             },
             markPostInteractionsRead = { postId ->
-                // 1.121：打开动态时将该动态的全部互动通知标记已读（角标/未读同步归零）
+                // 打开动态时将该动态的全部互动通知标记已读（角标/未读同步归零）
                 runCatching {
                     (appContext as? MaodouchatApp)
                         ?.notificationCenter

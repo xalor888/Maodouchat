@@ -12,7 +12,7 @@
 
 | 文件 | 对应修复 | 说明 |
 | --- | --- | --- |
-| `01-image-loading-placeholder.png` | #1 图片气泡加载占位 | 加载中的圆角骨架占位（不再是与背景同色的空白方块）——中央为既有的「附件下载失败」重试浮层 |
+| `01-image-loading-placeholder.png` | #1 图片气泡加载占位 | 加载中的圆角骨架占位（不再是与背景同色的空白方块），中央为既有的「附件下载失败」重试浮层 |
 | `02-image-retry-success.png` | #1 图片气泡加载失败 | 点按 “Tap to retry” 后图片恢复渲染 |
 | `03-call-history-empty.png` | #2 通话历史空态 | 空态改用统一 `EmptyState`（图标 + 标题 + 副标题 + 行动按钮） |
 | `04-call-history-directions.png` | #2 通话历史方向图标 | 来电 `CallReceived`（红色 = 未接）、去电 `CallMade` |

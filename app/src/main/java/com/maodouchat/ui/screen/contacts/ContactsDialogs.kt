@@ -118,7 +118,7 @@ internal fun ContactsDialogs(
                         onClick = { onContactActionTargetChange(null); onRemoveFriendTargetChange(user) },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.contacts_action_remove_friend), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.textSecondary) }
-                    // 1.291：拉黑（隐私入口，与设置页黑名单管理配套）
+                    // 拉黑（隐私入口，与设置页黑名单管理配套）
                     TextButton(
                         onClick = { onContactActionTargetChange(null); onBlockContactTargetChange(user) },
                         modifier = Modifier.fillMaxWidth()
@@ -148,7 +148,7 @@ internal fun ContactsDialogs(
         )
     }
 
-    // 1.291：拉黑确认
+    // 拉黑确认
     blockContactTarget?.let { user ->
         MaodouDialog(
             onDismissRequest = { onBlockContactTargetChange(null) },

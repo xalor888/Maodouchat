@@ -4,17 +4,17 @@ import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.getById
 
 /**
- * G45：通话信令校验的**唯一**归属地。
+ * 通话信令校验的唯一归属地。
  *
  * 这族判定原先住在 `plugins/Validation.kt`（route 装配层）。`CallSignalingService` 需要它们，
  * 而 `service/ → plugins/` 是架构棘轮禁止的反向依赖，所以整族下沉到中立包。
  *
- * **语义逐字保留**，尤其是三个最容易被"顺手改好"的地方：
- * - 信令类型是**小写**的 `offer` / `answer` / `ice-candidate` / `hang-up` / `busy` / `reject`
- *   —— 线上客户端就是按这个形状发的，写成 `CALL_OFFER` 会让每一通真实通话被判成非法；
- * - 载荷只校验「非终端类型必须非空 + 长度上限」，**不解析 SDP 结构**
- *   —— SDP 是否合法由 WebRTC 层负责，在这里加格式校验等于凭空收紧协议；
- * - `callId` 上限是 **100**，不是 64。
+ * 语义逐字保留，尤其是三个最容易被"顺手改好"的地方：
+ * - 信令类型是小写的 `offer` / `answer` / `ice-candidate` / `hang-up` / `busy` / `reject`
+ *   线上客户端就是按这个形状发的，写成 `CALL_OFFER` 会让每一通真实通话被判成非法；
+ * - 载荷只校验「非终端类型必须非空 + 长度上限」，不解析 SDP 结构
+ *   SDP 是否合法由 WebRTC 层负责，在这里加格式校验等于凭空收紧协议；
+ * - `callId` 上限是 100，不是 64。
  */
 object CallSignalingValidators {
 

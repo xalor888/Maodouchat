@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * P0-15: WebSocket 401/1008 must refresh with the rejected JWT, never reuse it.
+ * WebSocket 401/1008 must refresh with the rejected JWT, never reuse it.
  *
  * The coordinator is deliberately transport-free so these tests are pure JVM.
  */

@@ -29,7 +29,7 @@ class FriendRepository {
             }
             .toSet()
 
-    // 8.48 修复 H1：批量映射——此前 mapRequest 逐行查 Users（limit 100 → 100 次查询）
+    // 批量映射，此前 mapRequest 逐行查 Users（limit 100 → 100 次查询）
     internal fun mapRequestList(rows: List<ResultRow>): List<FriendRequestResponse> {
         if (rows.isEmpty()) return emptyList()
         val userIds = rows.flatMap { listOf(it[FriendRequests.fromUserId], it[FriendRequests.toUserId]) }.distinct()

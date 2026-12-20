@@ -50,7 +50,7 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
     // 用户目录查询按用户限流：防止整库抓取/枚举（/api/users 空 q 返回全量、/api/users/search 可遍历）
     val userSearchRateLimiter = BoundedRateLimiter()
     // 全局消息搜索按用户限流：底层 LIKE 全表扫描成本高，10/min 防止搜索 DoS
-    // 0.98：公开主页接口按 IP 限流（/api/public/profile、/u/{username} 匿名可被枚举）
+    // 公开主页接口按 IP 限流（/api/public/profile、/u/{username} 匿名可被枚举）
     val publicProfileRateLimiter = BoundedRateLimiter()
     // 附近的人更新/查询按用户限流：10/min 更新 + 30/min 查询，防高频 DB 写与 haversine 计算
     val nearbyUpdateRateLimiter = BoundedRateLimiter()
@@ -75,7 +75,7 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
     // 动态评论频率限制：每用户每分钟最多 30 次，防止评论洪水 / 通知轰炸作者
     val commentRateLimiter = BoundedRateLimiter()
     val postLikeRateLimiter = BoundedRateLimiter()
-    /** 1.83：评论点赞独立限流（与动态点赞预算隔离）。 */
+    /** 评论点赞独立限流（与动态点赞预算隔离）。 */
     val commentLikeRateLimiter = BoundedRateLimiter()
     val totpManageRateLimiter = BoundedRateLimiter()
     // P1-SRV-05 缺口3：改密/删号/设备重置的账号级低阈值频控门禁

@@ -40,7 +40,7 @@ data class BubbleShapes(
 
 val BUBBLE_SHAPE_DEFAULT = BubbleShapes(
     // TG：SharedConfig.java:320 bubbleRadius 默认 17，ChatMessageCell.java:11002-11003
-    // 取 rad = dp(bubbleRadius - 2) = dp(15) —— 这里对齐 15dp
+    // 取 rad = dp(bubbleRadius - 2) = dp(15)，这里对齐 15dp
     sent = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
     received = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
     radius = 15.dp,
@@ -84,7 +84,7 @@ data class SentBubbleColors(
  * 计算生效的发送气泡配色：
  * - 当前主题有专属发送气泡（TG 系列）且用户未自定义过气泡色 → 主题接管（1:1 还原）；
  * - 否则沿用用户自选气泡色，按 WCAG 4.5:1 对比度自动选深/浅文字
- *   （9.255：借鉴 Murexide 对比度保证机制——旧 0.6 亮度阈值在中灰气泡上
+ *   （9.255：借鉴 Murexide 对比度保证机制，旧 0.6 亮度阈值在中灰气泡上
  *   两种文字都不够清晰，现直接算对比度达标性）。
  */
 fun resolveSentBubble(spec: SentBubbleSpec?, userCustomized: Boolean, userColor: Color): SentBubbleColors {
@@ -98,7 +98,7 @@ fun resolveSentBubble(spec: SentBubbleSpec?, userCustomized: Boolean, userColor:
     } else if (whiteTextContrast >= MIN_TEXT_CONTRAST) {
         SentBubbleColors(userColor, TextWhite, TextWhiteSecondary)
     } else {
-        // 两边都不达标时取对比度更高的一侧（兜底，实际中灰以上必有一侧达标）
+        // 两边都不达标时取对比度更高的一侧（回退，实际中灰以上必有一侧达标）
         if (darkTextContrast >= whiteTextContrast) {
             SentBubbleColors(userColor, Color(0xFF212121), Color(0x99212121))
         } else {

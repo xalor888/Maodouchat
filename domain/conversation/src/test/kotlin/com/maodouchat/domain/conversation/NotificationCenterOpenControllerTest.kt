@@ -29,7 +29,7 @@ class NotificationCenterOpenControllerTest {
             emitOpenContacts = { contactsEmits += 1 },
         )
 
-        /** 托盘清理/标记已读全部未发生（不检查 emit 计数——有的用例就该 emit）。 */
+        /** 托盘清理/标记已读全部未发生（不检查 emit 计数，有的用例就该 emit）。 */
         fun assertNoTraySideEffects() {
             assertTrue(clearedMessages.isEmpty())
             assertTrue(clearedMissedCalls.isEmpty())

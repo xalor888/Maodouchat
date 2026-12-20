@@ -4,7 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * G367：群邀请链接的拉取/轮换从 `GroupDetailViewModel` 抽出（纯搬移不改判断）——
+ * 群邀请链接的拉取/轮换从 `GroupDetailViewModel` 抽出（纯搬移不改判断）：
  * 邀请控制器由调用方注入，pendingRetry 经 set lambda 共享。
  */
 class GroupInviteLoadController(

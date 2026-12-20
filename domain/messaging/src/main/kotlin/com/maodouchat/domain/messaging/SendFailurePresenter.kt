@@ -11,9 +11,9 @@ import java.net.UnknownHostException
 /**
  * 发送失败 → 用户可理解的文案种类。
  *
- * D2：`ChatComposerSendController` / `ChatInlineSendController` 此前把 `error.message`
+ * `ChatComposerSendController` / `ChatInlineSendController` 此前把 `error.message`
  * 直接塞进 `groupEncryptionWarning`，于是 `LocalCryptoNotReadyException` 的内部 reason
- * （`signal_local_crypto_not_ready`）被原样渲染给用户。这里只产出**种类**，
+ * （`signal_local_crypto_not_ready`）被原样渲染给用户。这里只产出种类，
  * 文案由 app 侧资源提供（编排层注入 `(SendFailureKind) -> String`）；原始异常信息只允许进日志。
  */
 enum class SendFailureKind {
@@ -30,7 +30,7 @@ enum class SendFailureKind {
 object SendFailurePresenter {
 
     /**
-     * 只按类型分类，**从不**读取 `message`：内部 reason 不能成为展示文案。
+     * 只按类型分类，从不读取 `message`：内部 reason 不能成为展示文案。
      * 沿 cause 链判断，包装过的异常同样要认出来。
      */
     fun classify(error: Throwable): SendFailureKind = when {

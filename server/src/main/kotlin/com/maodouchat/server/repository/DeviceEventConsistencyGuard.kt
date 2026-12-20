@@ -15,8 +15,8 @@ import org.jetbrains.exposed.sql.update
  * 拒绝 STALE（seq 落后）/ DUPLICATE（重复投递）事件；seq 跳号记为 OUT_OF_ORDER。
  * 单进程内按 key 加条纹锁串行化读-改-写；多实例部署需换 DB 行级锁（与 GlobalRateLimiter 同约束）。
  *
- * M2：从 plugins/AdminEnhanceRouting.kt 迁到 repository/（它整体是 SQL 逻辑）。
- * 注意：迁入时实测**全仓没有任何调用方**（`grep -rn "applyEvent" server/src` 只命中定义本身），
+ * 从 plugins/AdminEnhanceRouting.kt 迁到 repository/（它整体是 SQL 逻辑）。
+ * 注意：迁入时实测全仓没有任何调用方（`grep -rn "applyEvent" server/src` 只命中定义本身），
  * 保留而非删除是因为它看起来是预留的设备事件加固扩展点。
  */
 object DeviceEventConsistencyGuard {

@@ -51,7 +51,7 @@ fun OperationsQueryService.systemStats(
         totalChats = Chats.selectAll().count(),
         totalGroups = Chats.selectAll().where { Chats.isGroup eq true }.count(),
         totalAttachments = EncryptedAttachments.selectAll().count(),
-        // 8.48 修复 M12：SQL 聚合 sum（此前整表载入 JVM 求和，大表 OOM）
+        // SQL 聚合 sum（此前整表载入 JVM 求和，大表 OOM）
         attachmentStorageBytes = EncryptedAttachments.slice(EncryptedAttachments.cipherSize.sum())
             .selectAll()
             .firstOrNull()

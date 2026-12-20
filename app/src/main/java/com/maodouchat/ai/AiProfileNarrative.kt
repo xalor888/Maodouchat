@@ -20,10 +20,10 @@ internal object AiProfileNarrative {
         chatId: String,
         stats: LocalStats
     ): String {
-        // 门禁兜底：即使上层漏判，叙事摘要也不读密聊 / 未解锁会话。
+        // 门禁回退：即使上层漏判，叙事摘要也不读密聊 / 未解锁会话。
         if (AgentReadableScopes.forDatabase(database).blocksChat(chatId)) return ""
         val messages = withContext(Dispatchers.IO) {
-            // 9.231：同上按会话查询，仅保留对方消息供叙事摘要
+            // 同上按会话查询，仅保留对方消息供叙事摘要
             database.messageDao().getSearchableMessagesForChat(chatId, limit = 200)
                 .map { it.toDomain() }
                 .filter { it.senderId != selfSenderId() }

@@ -14,8 +14,8 @@ import com.maodouchat.core.model.UserFacingErrorPolicy
  * `Exception.message`），客户端此前原样展示 `error.message`，于是英文界面出现中文。
  *
  * 映射顺序（与 [com.maodouchat.ui.screen.login.AuthErrorPolicy] 同一策略）：
- * 1. **error code**（稳定、与语言无关）→ 当前语言的文案；
- * 2. **服务端原文**精确匹配 → 当前语言的文案；
+ * 1. error code（稳定、与语言无关）→ 当前语言的文案；
+ * 2. 服务端原文精确匹配 → 当前语言的文案；
  * 3. 认不出的原文若含中日韩字符 → 在非中文界面回退到本地化的通用文案（不外泄中文）；
  * 4. 认不出且不含中文的原文 → 原样保留（保留服务端原始细节）。
  */
@@ -86,7 +86,7 @@ internal object SettingsServerErrorText {
         val raw = (api?.serverMessage ?: error?.message)?.trim().orEmpty()
         if (raw.isEmpty()) return fallback
         knownMessageIds[raw]?.let { id -> knownStrings(id)?.let { return it } }
-        // 兜底文案本身是按当前语言取的：它含中文说明界面就是中文，此时保留服务端中文
+        // 回退文案本身是按当前语言取的：它含中文说明界面就是中文，此时保留服务端中文
         // 原文（信息更具体）；英文界面则把中文原文换成本地化的通用文案，不外泄中文。
         val chineseUi = fallback.any { it.isCjk() }
         if (!chineseUi && raw.any { it.isCjk() }) return fallback

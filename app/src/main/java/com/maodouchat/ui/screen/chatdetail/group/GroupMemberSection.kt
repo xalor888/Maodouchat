@@ -61,7 +61,7 @@ object GroupMemberSectionUtils {
         return ChatDateDisplay.formatMonthDayTime(timestamp, LocalConfiguration.current.locales[0])
     }
 
-    // G156：原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
+    // 原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
     @Composable
     internal fun highlightedText(text: String, query: String): AnnotatedString {
         val (c, bg) = SearchHighlightAccent

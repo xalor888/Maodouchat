@@ -113,7 +113,7 @@ fun ChatDetailViewModel.requestAiSummary(
     }
     val safeStyle = normalizeAiSummaryStyle(style, scope)
     viewModelScope.launch {
-        // 9.148：快照账号与目标会话，DB 读取后过门禁——换号后不得把旧会话消息
+        // 快照账号与目标会话，DB 读取后过门禁，换号后不得把旧会话消息
         // 送进新会话的 AI 汇总流（其余 AI 路径均已有快照+门禁）
         val summaryOwnerUserId = currentUserId
         val summaryChatId = activeChatId

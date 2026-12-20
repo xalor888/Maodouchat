@@ -46,7 +46,7 @@ internal fun Route.configureAccountNearbyRoutes(
                 return@put
             }
             val userId = call.requireUserId()
-            // 8.33 修复：封禁用户不得更新附近位置（位置 = 实时行踪，封禁期间必须消失）
+            // 封禁用户不得更新附近位置（位置 = 实时行踪，封禁期间必须消失）
             if (call.rejectIfSuspended(userRepo, userId)) return@put
             // 每用户限流：位置更新是 DB 写，防高频轮询刷写
             if (!nearbyUpdateRateLimiter.acquire(userId, maxPerMinute = 10)) {
@@ -77,7 +77,7 @@ internal fun Route.configureAccountNearbyRoutes(
                 return@get
             }
             val userId = call.requireUserId()
-            // 8.33 修复：封禁用户不得查询附近的人（位置隐私双向一致）
+            // 封禁用户不得查询附近的人（位置隐私双向一致）
             if (call.rejectIfSuspended(userRepo, userId)) return@get
             // 每用户限流：附近查询是范围扫描 + haversine 计算，防高频轮询打 CPU
             if (!nearbyQueryRateLimiter.acquire(userId, maxPerMinute = 30)) {

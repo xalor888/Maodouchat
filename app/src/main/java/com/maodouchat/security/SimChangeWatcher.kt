@@ -63,7 +63,7 @@ class SimChangeWatcher(
         val current = currentSimId()
         val previous = SecretSimChangePrefs.lastSimId(context)
         if (current == null) {
-            // 8.40：SIM 被拔出时 subscriberId/simSerial/subscriptionId 全为空 → currentSimId() 返回 null。
+            // SIM 被拔出时 subscriberId/simSerial/subscriptionId 全为空 → currentSimId() 返回 null。
             // 此前直接 return false 使「SIM 消失」分支永不生效（文档承诺的「消失或更换」只剩更换）；
             // 有已登记基线时视为「SIM 已移除」并清除，插回后重新登记新基线。
             if (!previous.isNullOrBlank()) {

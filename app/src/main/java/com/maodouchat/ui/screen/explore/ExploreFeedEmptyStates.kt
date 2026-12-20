@@ -44,7 +44,7 @@ internal fun FeedEmptyState(onCompose: () -> Unit) {
 internal fun FeedSearchEmptyState(modifier: Modifier = Modifier, onClear: () -> Unit) {
     MaodouEmptyState(
         title = stringResource(R.string.explore_feed_search_empty),
-        message = stringResource(R.string.chat_empty_search_subtitle),
+        message = stringResource(R.string.chat_empty_search_subtitle).takeIf { it.isNotBlank() },
         icon = { ExploreEmptyStateIcon(EmptyStateType.SEARCH) },
         action = {
             MaodouButton(onClick = onClear, style = MaodouButtonStyle.Tonal) {

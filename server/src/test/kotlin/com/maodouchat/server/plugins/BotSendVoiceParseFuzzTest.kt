@@ -260,7 +260,7 @@ class BotSendVoiceParseFuzzTest {
     @Test
     fun `sendVoice bad base64 degrades to size zero not an error`() {
         // 宽容语义（原处理器 getOrDefault(0)）：坏 base64 的 voice 只走「size = 0」分支，
-        // 内容模板里不拼体积段，不触发 400——与 sendDocument 的 InvalidBase64 故意不同
+        // 内容模板里不拼体积段，不触发 400，与 sendDocument 的 InvalidBase64 故意不同
         assertEquals(0, measureBotVoiceSize("!!!not-base64!!!"), "坏 base64 必须返回 0 而不是抛错")
         assertEquals(0, measureBotVoiceSize(""), "空输入必须返回 0")
         // data-URI 前缀剥离与空白剔除仍生效

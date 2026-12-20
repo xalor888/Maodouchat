@@ -7,7 +7,7 @@ private val chainRepository = GroupChainRepository()
 
 private val pkRepository = GroupPkRepository()
 
-// ── 群接龙（委托 GroupChainRepository）────────────────
+// 群接龙（委托 GroupChainRepository）
 
 fun GroupCheckinRepository.createChain(chatId: String, creatorId: String, title: String, topic: String, maxEntries: Int): ChainDto? = chainRepository.createChain(chatId, creatorId, title, topic, maxEntries)
 
@@ -17,7 +17,7 @@ fun GroupCheckinRepository.getChain(chainId: String, viewerId: String): ChainDto
 
 fun GroupCheckinRepository.joinChain(chainId: String, userId: String, content: String): ChainDto? = chainRepository.joinChain(chainId, userId, content)
 
-// ── 群 PK（委托 GroupPkRepository）────────────────────
+// 群 PK（委托 GroupPkRepository）
 
 fun GroupCheckinRepository.createPk(chatId: String, creatorId: String, leftTitle: String, rightTitle: String): PkDto? = pkRepository.createPk(chatId, creatorId, leftTitle, rightTitle)
 

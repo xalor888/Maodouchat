@@ -195,7 +195,7 @@ class BotSendMentionNudgeParseFuzzTest {
 
             // text 显式 null 且 label 缺席 → 回退链到默认文案（text 的 JsonNull 是 JsonPrimitive，得 "null"……）
             // 注意：(obj["text"]?.jsonPrimitive?.content) 对显式 null 是字面 "null"（非 null），
-            // 所以不回退到 defaultLabel——这里钉住该语义。
+            // 所以不回退到 defaultLabel，这里钉住该语义。
             val nullText = fieldsOf(
                 JsonObject(mapOf("chatId" to JsonPrimitive("c"), "text" to JsonNull)),
                 spec,
@@ -240,28 +240,28 @@ class BotSendMentionNudgeParseFuzzTest {
     @Test
     fun `mentionNudge wrong-typed known fields fail loudly`() {
         for (spec in MENTION_NUDGE_SPECS) {
-            // 对象型 chatId → 大声失败（不是吞掉）
+            // 对象型 chatId → 显式失败（不是吞掉）
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 对象型 chatId") {
                 parseBotMentionNudgeFields(
                     JsonObject(mapOf("chatId" to JsonObject(emptyMap()), "label" to JsonPrimitive("l"))),
                     spec.defaultLabel,
                 )
             }
-            // 数组型 chatId → 大声失败
+            // 数组型 chatId → 显式失败
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 数组型 chatId") {
                 parseBotMentionNudgeFields(
                     JsonObject(mapOf("chatId" to JsonArray(emptyList()), "label" to JsonPrimitive("l"))),
                     spec.defaultLabel,
                 )
             }
-            // 对象型 label → 大声失败（即使 chatId 合法）
+            // 对象型 label → 显式失败（即使 chatId 合法）
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 对象型 label") {
                 parseBotMentionNudgeFields(
                     JsonObject(mapOf("chatId" to JsonPrimitive("c"), "label" to JsonObject(emptyMap()))),
                     spec.defaultLabel,
                 )
             }
-            // 数组型 text → 大声失败（回退链里的第二位）
+            // 数组型 text → 显式失败（回退链里的第二位）
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 数组型 text") {
                 parseBotMentionNudgeFields(
                     JsonObject(mapOf("chatId" to JsonPrimitive("c"), "text" to JsonArray(emptyList()))),

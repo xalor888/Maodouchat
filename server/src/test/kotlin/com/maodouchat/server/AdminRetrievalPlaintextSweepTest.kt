@@ -65,18 +65,18 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
- * G61：把「服务端不得把人类聊天明文返回给管理端」从**一个入口**扩展到**全部管理端入口**。
+ * 把「服务端不得把人类聊天明文返回给管理端」从一个入口扩展到全部管理端入口。
  *
  * G38/G40 只扫了 `/api/admin/messages/search`。但管理后台有二十多个能返回
  * 会话/消息相邻数据的端点（chats 列表、会话详情、用户详情、bot 列表、看板、排行、导出 CSV、
- * AI 用量……）。任何**新加**的端点只要顺手 `selectAll()` 一遍、或者把 `ciphertext` 塞进响应，
- * 就会在没有任何用例看守的情况下把人类明文送回管理端——这正是本条要堵的洞。
+ * AI 用量……）。任何新加的端点只要顺手 `selectAll()` 一遍、或者把 `ciphertext` 塞进响应，
+ * 就会在没有任何用例看守的情况下把人类明文送回管理端，这正是本条要堵的洞。
  *
- * 做法：用**真实发送**（`MessagingV2Repository.send`）提交一个带唯一标记的人类载荷，
- * 然后**逐一请求全部管理端点**，断言响应里绝不出现该标记。
+ * 做法：用真实发送（`MessagingV2Repository.send`）提交一个带唯一标记的人类载荷，
+ * 然后逐一请求全部管理端点，断言响应里绝不出现该标记。
  *
- * 正对照（关键）：同一套扫描必须能在**服务端按设计保存**的内容上生效，
- * 否则「扫不到」可能只是扫描器坏了——所以这里用 bot 公告（服务端可见的明文）证明扫描面真的覆盖到了。
+ * 正对照（关键）：同一套扫描必须能在服务端按设计保存的内容上生效，
+ * 否则「扫不到」可能只是扫描器坏了，所以这里用 bot 公告（服务端可见的明文）证明扫描面真的覆盖到了。
  */
 class AdminRetrievalPlaintextSweepTest {
 
@@ -133,7 +133,7 @@ class AdminRetrievalPlaintextSweepTest {
         assertTrue("预热请求应当成功，实际 ${response.status}") { response.status.value in 200..499 }
     }
 
-    /** 造一个带人类标记消息的群会话（标记**真的**进了发送命令）。 */
+    /** 造一个带人类标记消息的群会话（标记真的进了发送命令）。 */
     private fun seedHumanMessage(marker: String) {
         transaction {
             val existingUsers = Users.selectAll().map { it[Users.id] }.toSet()
@@ -287,7 +287,7 @@ class AdminRetrievalPlaintextSweepTest {
         val adminToken = client.adminToken()
 
         // 全部管理端检索 / 导出入口。参数尽量贴近真实调用（缺参数会 400，
-        // 但 400 也说明该入口**没有返回**标记，仍然是有效证据）。
+        // 但 400 也说明该入口没有返回标记，仍然是有效证据）。
         val endpoints = listOf(
             "/api/admin/messages/search?q=HUMAN&limit=50",
             "/api/admin/chats?limit=50",
@@ -342,7 +342,7 @@ class AdminRetrievalPlaintextSweepTest {
         val marker = "HUMAN-MARKER-${java.util.UUID.randomUUID()}"
         seedHumanMessage(marker)
 
-        // 正对照：bot/service 公告是服务端**按设计**保存的明文。
+        // 正对照：bot/service 公告是服务端按设计保存的明文。
         assertTrue(
             publishBotAnnouncement(marker),
             "正对照失败：bot 公告必须真的发布成功，否则扫描器扫不到东西",
@@ -365,7 +365,7 @@ class AdminRetrievalPlaintextSweepTest {
             byChat.bodyAsText().contains("svc-sweep-1"),
             "正对照：必须能检索到该会话里的 bot 消息，否则扫描面根本没覆盖它：${byChat.bodyAsText().take(300)}",
         )
-        // ② 按**明文内容**检索不到它（管理端不投影正文）。
+        // ② 按明文内容检索不到它（管理端不投影正文）。
         val byContent = client.get("/api/admin/messages/search?q=$marker&limit=50") {
             header(HttpHeaders.Authorization, "Bearer $adminToken")
         }

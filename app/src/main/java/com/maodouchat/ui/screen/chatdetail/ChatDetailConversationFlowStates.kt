@@ -9,11 +9,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 /**
- * G335：**群公告 / 密聊开启确认 / 共享位置**这三条「会话级开关流程」的可见性与权限标记。
+ * 群公告 / 密聊开启确认 / 共享位置这三条「会话级开关流程」的可见性与权限标记。
  *
  * 归族理由：三者都是「从溢出菜单或 composer 触发的、会话级的一次性确认」，而且都有
- * **权限与可见性两个状态**：位置这条是 `pendingLiveLocationPermission`（权限弹窗在路上）
- * 与 `showLiveLocationDuration`（拿到权限后要弹的时长选择）——这两个的顺序反了就会出现
+ * 权限与可见性两个状态：位置这条是 `pendingLiveLocationPermission`（权限弹窗在路上）
+ * 与 `showLiveLocationDuration`（拿到权限后要弹的时长选择），这两个的顺序反了就会出现
  * 「点了共享位置却什么都没发生」。原先散在 Route 里，顺序约束只存在于读者脑内。
  *
  * 范式：原本逐个 `rememberSaveable` → 持有类自带 [Saver]。
@@ -76,11 +76,11 @@ internal fun rememberChatDetailConversationFlowState(): ChatDetailConversationFl
     rememberSaveable(saver = ChatDetailConversationFlowState.Saver) { ChatDetailConversationFlowState() }
 
 /**
- * G335：**编辑/问答草稿 + 多选集合**——需要跨旋转保住的「用户正在输入的东西」。
+ * 编辑/问答草稿 + 多选集合，需要跨旋转保住的「用户正在输入的东西」。
  *
  * 归族理由：`editDraft`（改消息时的正文）与 `fileQuestionDraft`（AI 文件问答的问题）
- * 都是**用户正在打的字**，进程重建后必须还在；`selectedMessageIds` 是批量操作的选择集，
- * 同理。它们与「弹层开没开」的区别正是「内容」与「位置」——
+ * 都是用户正在打的字，进程重建后必须还在；`selectedMessageIds` 是批量操作的选择集，
+ * 同理。它们与「弹层开没开」的区别正是「内容」与「位置」：
  * 这条边界在 AI 那一批也划过（`ChatDetailAiPanelState` 与 `ChatDetailAiResultState`）。
  *
  * `showDateJumpDialog` 放进来是因为它只服务于「跳到某天」这一个动作、与这里的日期语义相邻；
@@ -97,7 +97,7 @@ internal class ChatDetailDraftState(
     private val selectedMessageIdsState = mutableStateOf(selectedMessageIds)
 
     /**
-     * 选择集的**只读句柄**：身份跨重组不变，行内可以拿它建按 id 的 `derivedStateOf`，
+     * 选择集的只读句柄：身份跨重组不变，行内可以拿它建按 id 的 `derivedStateOf`，
      * 让「选中一行」只重组新旧两行，而不是所有可见行（第 10 轮，见
      * `docs/render-performance.md` §11）。
      *

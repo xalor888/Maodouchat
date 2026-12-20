@@ -29,21 +29,21 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * messaging-v2 不变量 **第 9 条**：
+ * messaging-v2 不变量 第 9 条：
  * 「Outbox plaintext exists only in the local SQLCipher database.
  *   Network requests contain only per-device ciphertext.」
  *
- * 这条在补测试之前**一个用例都没有**——而它正是 E2EE 的命门：只要有一条路径把
+ * 这条在补测试之前一个用例都没有，而它正是 E2EE 的命门：只要有一条路径把
  * `MessagingV2OutboxEntity.localPayload`（本机明文）带进网络请求，端到端加密就名存实亡。
  *
- * 这里守的是**传输边界**（`MessagingV2OutboxCoordinator`）：
+ * 这里守的是传输边界（`MessagingV2OutboxCoordinator`）：
  * - 该发出去的只有 `PreparedMessageV2.envelopes`（每设备密文 + 收件人坐标）；
  * - 该落盘留待发送的也只有这些信封；
  * - 本机明文只留在 SQLCipher 的 outbox 行里。
  *
- * 注意断言方式：给 outbox 行塞一个**哨兵明文**，然后检查真正交给线路层/落盘的东西里
+ * 注意断言方式：给 outbox 行塞一个哨兵明文，然后检查真正交给线路层/落盘的东西里
  * 从不出现它。这样即使以后有人把 `localPayload` 加进 `SendMessageRequestV2` 或落盘 JSON，
- * 用例也会红——而不是只验证「我构造的密文长这样」。
+ * 用例也会红，而不是只验证「我构造的密文长这样」。
  */
 class MessagingV2OutboxPlaintextBoundaryTest {
 
@@ -139,7 +139,7 @@ class MessagingV2OutboxPlaintextBoundaryTest {
             staged.captured.contains(ciphertext),
             "落盘的应当是每设备密文信封：${staged.captured}",
         )
-        // 反面：真正的本机明文仍然在实体里（这是对的——它只该待在 SQLCipher）。
+        // 反面：真正的本机明文仍然在实体里（这是对的，它只该待在 SQLCipher）。
         assertTrue(preparing.localPayload.contains(sentinel), "本机 outbox 行仍然是明文的唯一居所")
     }
 

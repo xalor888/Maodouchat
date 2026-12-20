@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * P0-23：双栏切会话、单聊转密聊都必须创建新的 NavBackStackEntry（新 SavedStateHandle/VM），
+ * 双栏切会话、单聊转密聊都必须创建新的 NavBackStackEntry（新 SavedStateHandle/VM），
  * 不能复用旧 chatId。
  */
 @RunWith(AndroidJUnit4::class)

@@ -18,7 +18,7 @@ suspend fun AdminExportRepository.polls(limit: Int): List<List<Any?>> = serverTr
         )
         .limit(limit)
         .toList()
-    // 8.48 修复 H6：批量 count（此前逐投票查询 → limit 1 万次查询）
+    // 批量 count（此前逐投票查询 → limit 1 万次查询）
     val pollIds = polls.map { it[GroupPolls.id] }
     val votesByPoll = if (pollIds.isEmpty()) {
         emptyMap()

@@ -36,7 +36,7 @@ class ChatDetailViewModel(
     internal val chatId: String = savedStateHandle.get<String>("chatId").orEmpty()
     private val navigationMessageId: String? = savedStateHandle.get<String>("messageId")?.takeIf(String::isNotBlank)
     @Volatile internal var activeChatId: String = chatId
-    // G73：AI 能力端口（实现在 data 层，Route 只认端口）
+    // AI 能力端口（实现在 data 层，Route 只认端口）
     internal val aiConversationProfileSource get() = deps.aiConversationProfileSource
     internal val aiChatClassificationSource get() = deps.aiChatClassificationSource
     internal val aiEmotionReplySource get() = deps.aiEmotionReplySource
@@ -75,7 +75,7 @@ class ChatDetailViewModel(
     internal val aiMessageResultStore get() = deps.aiMessageResultStore
     internal fun text(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
-    /** 9.217：复数串助手（ViewModel 非 Compose 路径）。 */
+    /** 复数串助手（ViewModel 非 Compose 路径）。 */
     internal fun quantityText(id: Int, quantity: Int, vararg args: Any): String =
         getApplication<Application>().resources.getQuantityString(id, quantity, *args)
 
@@ -168,7 +168,7 @@ class ChatDetailViewModel(
     internal val _uiState = MutableStateFlow(ChatDetailUiState())
     val uiState: StateFlow<ChatDetailUiState> = _uiState.asStateFlow()
     /**
-     * G328c 装配已搬到 [ChatDetailDeps]。⚠️ **必须声明在 `_uiState` 之后**：Deps 构造要读 `host._uiState`，
+     * G328c 装配已搬到 [ChatDetailDeps]。注意：必须声明在 `_uiState` 之后：Deps 构造要读 `host._uiState`，
      * 声明顺序在前会读到 null → 真机打开任一聊天即崩（NPE: Parameter specified as non-null is null）。
      */
     private val deps = ChatDetailDeps(application, host = this)
@@ -251,11 +251,11 @@ class ChatDetailViewModel(
             loadAiSettings()
             // 阅后即焚：本地周期扫到期消息并删除密文缓存。
             // 30s 粒度足够及时；原先 1s 无条件扫描即使未开启阅后即焚也会常驻唤醒主线程
-            // 做 Room 查询（退后台时 ViewModel 存活照跑），浪费电量。App 级 5 分钟清扫兜底。
+            // 做 Room 查询（退后台时 ViewModel 存活照跑），浪费电量。App 级 5 分钟清扫回退。
             viewModelScope.launch {
                 while (isActive) {
                     kotlinx.coroutines.delay(30_000L)
-                    // 9.146：每轮快照账号并过门禁——此前仅查 token 非空与陈旧 uiState，
+                    // 每轮快照账号并过门禁，此前仅查 token 非空与陈旧 uiState，
                     // 换号后本循环会清理新账号的到期消息与媒体
                     val purgeOwnerUserId = currentUserId
                     if (purgeOwnerUserId.isBlank() ||
@@ -320,7 +320,7 @@ class ChatDetailViewModel(
     fun togglePinMessages(messageIds: List<String>, shouldPin: Boolean) =
         pinStarController.togglePinMessages(messageIds, shouldPin)
 
-    // 1.11：发送名片（联系人卡片）——构造卡片文本后复用 sendMessage 完整发送链路（加密/出站/状态）
+    // 发送名片（联系人卡片），构造卡片文本后复用 sendMessage 完整发送链路（加密/出站/状态）
     fun sendContactCard(targetUserId: String, displayName: String) =
         contactCardController.sendContactCard(targetUserId, displayName)
 
@@ -337,7 +337,7 @@ class ChatDetailViewModel(
         val clipped = ComposerLengthPolicy.clip(text)
         if (_uiState.value.aiDraftOriginal != null) discardAiDraftPreview()
         if (_uiState.value.isAiReplyStreaming) cancelAiReplyStream(clearSuggestions = true)
-        // 1.162：用户编辑后清除「已恢复草稿」标识
+        // 用户编辑后清除「已恢复草稿」标识
         _uiState.update { it.copy(inputText = clipped, hasSavedDraft = false, aiSuggestions = emptyList(), aiReplyStreamErrorCode = null) }
         scheduleDraftPersistence(clipped)
         realtimeController.onComposerTextChanged(text.isNotBlank())
@@ -357,7 +357,7 @@ class ChatDetailViewModel(
     fun sendNudge() = nudgeSender.sendNudge()
 
     /**
-     * 重发失败的消息——编排已抽到 ChatRetrySender（G346），纯搬移不改判断。
+     * 重发失败的消息，编排已抽到 ChatRetrySender（G346），纯搬移不改判断。
      */
     fun retrySendMessage(messageId: String) = retrySender.retrySendMessage(messageId)
 
@@ -475,7 +475,7 @@ class ChatDetailViewModel(
         inlineSendController.sendInlineContent(content, type, preview)
 
     internal fun composeContentWithMeta(text: String, meta: MessageMeta): String =
-        // 9.144：委托 JsonFormat 权威实现——本地手写清单漏字段（forwardedFrom 等）曾被静默丢弃
+        // 委托 JsonFormat 权威实现，本地手写清单漏字段（forwardedFrom 等）曾被静默丢弃
         com.maodouchat.domain.messaging.MessageJsonPolicy.composeContentWithMeta(text, meta)
 
     fun startGroupCallFromChat(
@@ -489,7 +489,7 @@ class ChatDetailViewModel(
         fixedMessageId: String? = null,
         existingMessage: Message? = null,
         voiceDurationMs: Long? = existingMessage?.parsedMeta()?.voiceDurationMs,
-        // 8.49 修复：改读 parsedMeta()——DB round-trip 后瞬态 meta 字段恒为默认值，
+        // 改读 parsedMeta()，DB round-trip 后瞬态 meta 字段恒为默认值，
         // 旧写法让阅后即焚/剧透遮罩媒体在重发后失去一次性查看保护
         viewOnce: Boolean = existingMessage?.parsedMeta()?.viewOnce == true,
         spoilerMedia: Boolean = existingMessage?.parsedMeta()?.spoilerMedia == true
@@ -546,7 +546,7 @@ class ChatDetailViewModel(
     }
 
     /**
-     * G328c：附件传输族（下载/暂停/续传/取消/进度/错误文案）已抽到
+     * 附件传输族（下载/暂停/续传/取消/进度/错误文案）已抽到
      * [ChatFileTransferController]。这里只保留一行转发，调用点不变。
      */
     private val fileTransferController get() = deps.fileTransferController
@@ -616,7 +616,7 @@ class ChatDetailViewModel(
 
     internal fun String.isSenderKeyMessage(): Boolean = signalProtocol.isSenderKeyEnvelope(this)
 
-    /** G328c：解密状态判定本体在 [ChatDetailDecryptStatus]；转发与回复串扩展见同包独立文件。 */
+    /** 解密状态判定本体在 [ChatDetailDecryptStatus]；转发与回复串扩展见同包独立文件。 */
     internal val decryptStatus get() = deps.decryptStatus
 
     /** 合并本地备注名（服务端 UserDto 不含 nickname） */

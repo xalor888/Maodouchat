@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  * 群 AI 助手与语义搜索（G170 从 ChatDetailAiGeneration.kt 抽出，218 行）。
  *
  * 安全约束（代码里已 enforce，改动时勿丢）：
- * **密聊会话禁止群 AI 助手**——解密明文不得送服务端 AI。
+ * 密聊会话禁止群 AI 助手，解密明文不得送服务端 AI。
  *
  * 群助手模式推断与 @AI 命令解析已迁入 :domain:messaging（ChatGroupAiCommand.kt），
  * 本文件只留调用点。

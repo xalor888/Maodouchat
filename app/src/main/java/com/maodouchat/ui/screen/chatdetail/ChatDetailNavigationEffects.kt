@@ -31,7 +31,7 @@ internal fun ChatDetailNavigationEffects(
         val targetIndex = reversedChatItems.indexOfFirst { it is ChatItem.Msg && it.message.id == target.id }
         if (targetIndex >= 0) {
             chatListScroller.scrollToItem(listState, targetIndex)
-            // 1.343：搜索当前结果消息闪烁高亮（复用导航高亮机制，便于定位）
+            // 搜索当前结果消息闪烁高亮（复用导航高亮机制，便于定位）
             targets.navigationHighlightMessageId = target.id
             try {
                 kotlinx.coroutines.delay(1_800)

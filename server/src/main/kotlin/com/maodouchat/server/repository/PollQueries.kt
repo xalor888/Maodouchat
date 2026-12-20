@@ -66,7 +66,7 @@ suspend fun PollRepository.listChatPollSnapshots(chatId: String, limit: Int = 30
 suspend fun PollRepository.listChatPolls(chatId: String, userId: String, limit: Int = 30): List<PollDto> {
     if (!isValidId(chatId) || !isValidId(userId)) return emptyList()
     return serverTransaction {
-        // 8.39：只读路径不加 FOR UPDATE（此前拿写锁，同一群投票列表/详情读取互相串行，
+        // 只读路径不加 FOR UPDATE（此前拿写锁，同一群投票列表/详情读取互相串行，
         // 并阻塞该群所有签到/接龙/PK 写事务）；写路径（createPoll/vote/closePoll）保留
         val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
             ?: return@serverTransaction emptyList()
@@ -79,7 +79,7 @@ suspend fun PollRepository.listChatPolls(chatId: String, userId: String, limit: 
             .orderBy(GroupPolls.createdAt to SortOrder.DESC, GroupPolls.id to SortOrder.DESC)
             .limit(limit.coerceIn(1, 100))
             .toList()
-        // 8.48 修复 H4：批量取投票（此前 toPollDto 逐个 poll 全量载入 → N+1）
+        // 批量取投票（此前 toPollDto 逐个 poll 全量载入 → N+1）
         val pollIds = polls.map { it[GroupPolls.id] }
         val votesByPoll = if (pollIds.isEmpty()) emptyMap() else
             GroupPollVotes.selectAll()

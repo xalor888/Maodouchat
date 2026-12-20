@@ -12,7 +12,7 @@ import com.maodouchat.server.service.disableTotp
 
 
 
-/** B13：授予/撤销 moderator——写字段 + 审计同一事务（以 update 影响行数为准）。 */
+/** 授予/撤销 moderator，写字段 + 审计同一事务（以 update 影响行数为准）。 */
 fun UserRepository.setModerator(actorId: String, userId: String, enabled: Boolean): Boolean = transaction {
     val changed = Users.update({ (Users.id eq userId) and Users.deletedAt.isNull() }) {
         it[Users.isModerator] = enabled
@@ -30,12 +30,12 @@ fun UserRepository.setModerator(actorId: String, userId: String, enabled: Boolea
 
 
 
-/** B13：关闭用户 TOTP——写字段 + 审计同一事务。 */
+/** 关闭用户 TOTP，写字段 + 审计同一事务。 */
 fun UserRepository.disableTotp(actorId: String, userId: String): Boolean = transaction {
     val changed = Users.update({ (Users.id eq userId) and Users.deletedAt.isNull() }) {
         it[Users.totpSecret] = null
         it[Users.totpEnabled] = false
-        // P1-SRV-13：关闭 TOTP 必须同时清空备份恢复码，
+        // 关闭 TOTP 必须同时清空备份恢复码，
         // 否则用户仍可用旧恢复码绕过 TOTP 状态。
         it[Users.totpBackupCodes] = null
     }

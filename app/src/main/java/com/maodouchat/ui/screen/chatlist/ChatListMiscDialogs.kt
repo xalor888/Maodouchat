@@ -41,7 +41,7 @@ internal fun ChatListMiscDialogs(
     val copyChatIdLabel = stringResource(R.string.chat_copy_chat_id)
     val silentUntilSetTip = stringResource(R.string.chat_silent_until_set)
 
-    // 1.31：会话列表「临时静音至」对话框（1/8/24 小时，本地 per-chat）
+    // 会话列表「临时静音至」对话框（1/8/24 小时，本地 per-chat）
     silentUntilChat?.let { chat ->
         MaodouDialog(
             onDismissRequest = { onSilentUntilChatChange(null)},
@@ -77,7 +77,7 @@ internal fun ChatListMiscDialogs(
         )
     }
 
-    // 8.47：首次登录引导（去添加好友 / 扫一扫 / 稍后再说；任一动作后 markSeen 不再弹）
+    // 首次登录引导（去添加好友 / 扫一扫 / 稍后再说；任一动作后 markSeen 不再弹）
     if (showPostLoginGuide) {
         MaodouDialog(
             onDismissRequest = {
@@ -85,7 +85,7 @@ internal fun ChatListMiscDialogs(
                 com.maodouchat.util.PostLoginGuidePreferences.markSeen(context)
             },
             title = stringResource(R.string.post_login_guide_title),
-            message = stringResource(R.string.post_login_guide_body),
+            message = stringResource(R.string.post_login_guide_body).takeIf { it.isNotBlank() },
             confirmButton = {
                 TextButton(onClick = {
                     onShowPostLoginGuideChange(false)

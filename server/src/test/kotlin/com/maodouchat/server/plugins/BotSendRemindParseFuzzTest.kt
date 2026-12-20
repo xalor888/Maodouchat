@@ -54,7 +54,7 @@ class BotSendRemindParseFuzzTest {
     private fun basePayload(random: Random, i: Int): Pair<MutableMap<String, JsonElement>, BotSendRemindFields> {
         val base = mutableMapOf<String, JsonElement>()
         // 必填字段确定性合法（第四十一块 CI 教训）：chatId 恒为 "c<i>"、text 恒为
-        // 非空确定性字符串——未知键注入永不触达必填。
+        // 非空确定性字符串，未知键注入永不触达必填。
         base["chatId"] = JsonPrimitive("c" + i)
         // text 无 trim：首尾空格原样保留；取 " t<i> " 钉住该语义。
         // i % 3 == 0 时塞一个超长文本（400 字符→截 300），钉住截断。
@@ -195,7 +195,7 @@ class BotSendRemindParseFuzzTest {
         assertFailsWith<IllegalArgumentException> {
             parseWith(JsonPrimitive("c"), JsonArray(listOf(JsonPrimitive("z"))))
         }
-        // 别名 message 坏类型同样大声失败（text 缺席时走别名分支）。
+        // 别名 message 坏类型同样显式失败（text 缺席时走别名分支）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(
                 JsonObject(

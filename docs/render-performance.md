@@ -7,7 +7,7 @@
 
 真实拓扑：`MainContainerRoute` 把整个 pager 录进 `liquidBackdrop` 采样层，设置页
 `GlassScaffold` 又在里面建第二层 `contentBackdrop`。页内玻璃从 `LocalLiquidGlassBackdrop`
-拿到的仍是**外层 pager 的** backdrop，而它已经画在内层 GraphicsLayer 里——内层采样外层
+拿到的仍是**外层 pager 的** backdrop，而它已经画在内层 GraphicsLayer 里，内层采样外层
 祖先 = 绘制链自引用，`RenderNode::prepareTreeImpl` 一路递归到 `StackOverflowError`。
 
 旧修法只有一个 boolean（`LocalBackdropLayerScope`），挡得住「层内采自己」，挡不住
@@ -60,15 +60,15 @@
 
 尝试过的路子：
 
-1. `androidx.baselineprofile` Gradle 插件 —— **拉不到**。该插件只发布在 Gradle Plugin
+1. `androidx.baselineprofile` Gradle 插件，**拉不到**。该插件只发布在 Gradle Plugin
    Portal 镜像（`https://dl.google.com/dl/android/maven2/androidx/baselineprofile/...`
    返回 404），本仓库只配置了 `google()`/`mavenCentral()`，直接解析失败。
-2. 手写 `com.android.test` 模块 + `BaselineProfileRule`（`targetProjectPath=:app`）——
+2. 手写 `com.android.test` 模块 + `BaselineProfileRule`（`targetProjectPath=:app`）：
    模块能配置、能编译，但在 `connectedBenchmarkAndroidTest` 阶段跑满 5 分钟仍无
    `*-baseline-prof.txt` 产出；期间模拟器 system server 被其它进程挤掉
    （`UiAutomation DeadObjectException`）。
 3. 按协调者建议改放 `app/src/androidTest`，用 `AndroidBenchmarkRunner` +
-   `BaselineProfileRule` 跑单类 —— 用例 **passed**（`tests=1 failures=0`，耗时 577s），
+   `BaselineProfileRule` 跑单类，用例 **passed**（`tests=1 failures=0`，耗时 577s），
    但 `additional_test_output` 目录为空，没有 profile 文件。
 
 根因：当前被测包是 **debug 变体（`debuggable=true`）**。ART 只为
@@ -96,7 +96,7 @@
 | 5 | 5942 ms |
 
 **中位数 3467 ms**，最小 3041 ms，最大 5942 ms（最大那次是模拟器 load 抖动）。
-这组数字只作为「未装 profile」的对照，**不能**用来声称 baseline profile 的收益——
+这组数字只作为「未装 profile」的对照，不能用来声称 baseline profile 的收益：
 因为没有装 profile 的对照组。
 
 > 注：`connectedDebugAndroidTest` 跑完会卸载 `com.maodouchat`，每次量冷启动前都要
@@ -138,7 +138,7 @@
 
 因此本轮 3 项的收益证据只用**可断言的行为**（实例同一性 / key 唯一性），
 不引用帧数。要在本机拿到可信帧统计，需要：宿主负载降下来、模拟器换硬件加速
-（`-gpu host`），或改在真机 `68d27120` 上量——这三条本轮都不具备。
+（`-gpu host`），或改在真机 `68d27120` 上量，这三条本轮都不具备。
 
 ## 5. 第 4 轮：把度量修可信，再修重组与分配
 
@@ -200,7 +200,7 @@
 - **P50 一致地下降**：BASE 三轮都是 29 ms，FIX 是 24 / 19 / 19 ms。中位帧耗时
   下降约 10 ms（−34%），这是三轮里唯一稳定一致的信号。
 - **P90 只有后两轮更好**（38→32 ms），第一轮反而是 42 ms；janky 百分比在三轮里
-  互有胜负（2.13→4.73、2.03→1.41、1.59→0.70）。这两项**不能**用来声称改善，
+  互有胜负（2.13→4.73、2.03→1.41、1.59→0.70）。这两项不能用来声称改善，
   宿主机负载波动仍是主导。
 - 因此本轮的**主证据是重组/分配的行为断言**（下面各项的 RED→GREEN），
   帧统计只作为「方向一致」的旁证，且只引用 P50。
@@ -243,7 +243,7 @@
 滚动塌陷时每一像素都会重组整个顶栏（含标题与 actions）。正确做法是把颜色/模糊读
 下沉到 `drawBehind`/`graphicsLayer` 的 lambda 里，并把「是否展开」的分支收成
 `derivedStateOf` 布尔。这需要改 `liquidGlass` 的参数传递，且会动到已通过
-`BackdropNestingTest` 的玻璃链路，风险高于本轮其它项——**留待下一轮单独做**。
+`BackdropNestingTest` 的玻璃链路，风险高于本轮其它项，**留待下一轮单独做**。
 
 ## 6. 第 5 轮：`derivedStateOf` 在 Compose 1.11 失效，顶栏下沉到 draw
 
@@ -284,7 +284,7 @@ gesture 回调里，不在组合体，无问题）、`AgentMessageKeys`（`remem
    `graphicsLayer` 的 lambda 里读；
 2. 四个结构分支（收起标题 / 大标题 / 分隔线 / 玻璃态）由
    `snapshotFlow { topBarChrome(f, …) }.distinctUntilChanged()` 折算成一个
-   `TopBarChrome` 数据类，写进普通 `mutableStateOf`——值不变不写、不重组；
+   `TopBarChrome` 数据类，写进普通 `mutableStateOf`，值不变不写、不重组；
 3. 展开块底部 padding 从「12dp × 展开度」改成固定 `Spacing.sm`。收起时块 alpha≈0.02
    才被移除，肉眼看不到这 12dp 的差别；换来的好处是顶栏高度不再逐像素变化，
    `GlassScaffold` 的 `onSizeChanged` 也就不再每次塌陷都引发一串重组。
@@ -315,7 +315,7 @@ mdpi 320×470dp，真实 composable：
 | 输入框（`ChatDetailComposerInput`） | 输入 5 个字符 | **76** | 5 |
 
 两次跳 10 行读数完全相同（158/158、227/227），说明这个指标可重复。输入成本在
-「空列表」与「50 行列表」下都是 76——**与可见气泡数无关**，这是第 1 轮「5→0」
+「空列表」与「50 行列表」下都是 76，**与可见气泡数无关**，这是第 1 轮「5→0」
 的持续回归口径。76 次里约 15 次/字符，绝大部分是 `BasicTextField` 自身的内部 scope
 （非本仓代码）；本仓自己的输入框外壳 + 行只有个位数。
 
@@ -339,7 +339,7 @@ mdpi 320×470dp，真实 composable：
 |---|---|---|
 | `Modifier.animateItem`（会话列表/详情/搜索/联系人 6 处） | 只在**数据增删/重排**时触发 placement 动画；滚动本身不启动动画，无每帧成本 | 不改 |
 | `Modifier.animateContentSize`（`AiTaskRowCluster:121`、`ExploreNearbyScreen:169`） | 两处都是单行开关/任务行，不在 `LazyColumn` 的滚动路径上，且只在内容尺寸变化时跑布局动画 | 不改 |
-| `rememberAsyncImagePainter` 每帧重建 | 全仓**没有**直接调用；图片走 Coil `AsyncImage`（内部按 model remember painter）与 1 处 `SubcomposeAsyncImage`（`MediaImageVideoBubbles:180`，需要 loading/success 子组合，换掉会改行为） | 不改，记录 |
+| `rememberAsyncImagePainter` 每帧重建 | 全仓没有直接调用；图片走 Coil `AsyncImage`（内部按 model remember painter）与 1 处 `SubcomposeAsyncImage`（`MediaImageVideoBubbles:180`，需要 loading/success 子组合，换掉会改行为） | 不改，记录 |
 | `LocalConfiguration` / `LocalDensity` 热点读取 | 5 处 `LocalConfiguration` 只读 `locales[0]`（配置变化才变）；`LocalDensity` 读点在组合体但 density 不随滚动变化；`LiquidNavigation` 的 `panelOffset` 只在 `graphicsLayer`/gesture 回调里读 | 不改 |
 | `Modifier.clickable` lambda 每次重组新建 | 行内 `clickable/combinedClickable` 的 lambda 随行重组重建，但行本身可跳过；没有「每帧新建」的路径 | 不改 |
 | `ChatDetailScrollState.isNearBottom`（组合体读派生布尔） | 按 §6.1 每跨一个 item 都会让读它的 `ChatDetailTimelineSection` / `ChatDetailScrollEffects` 失效一次。改成 flow 需要给 FAB 初值补一帧（打开会话会看到一次淡入），风险大于收益 | **保留，标记为需单独一轮** |
@@ -359,7 +359,7 @@ mdpi 320×470dp，真实 composable：
 
 - 共享 `emulator-5558` 是同一 AVD 的非只读实例，无法再起第二个同名 AVD；按第 4 轮做法
   用 AVD 副本（`ANDROID_AVD_HOME=/tmp/avdhost`，APFS clone）加 `-read-only -port 5556 -gpu host`。
-- 后端确认不是推断——`dumpsys SurfaceFlinger`：`Google (Apple), Android Emulator OpenGL ES
+- 后端确认不是推断，`dumpsys SurfaceFlinger`：`Google (Apple), Android Emulator OpenGL ES
   Translator (Apple M5), OpenGL ES 3.0 (4.1 Metal - 91.7)`。`emulator-5558` 未触碰。
 - 共享服务 `10.0.0.145:8080` 上的会话已过期，且本机没有可用账号密码；为了拿到真实会话，
   在 18081 起了一个**本机临时服务**（H2 临时库 + `DEV_LOG_CODES=true`），注册
@@ -428,7 +428,7 @@ debug 包冷启动受 ART profile/宿主负载支配；它只回答任务书要�
 `listState` 现算，避免 flow 收集比这一帧晚一步造成「刚上滑就收到新消息」误判贴底。
 
 `ChatDetailScrollSignalRecompositionTest`（Robolectric，只统计两个探针 scope，排除
-LazyColumn 新行组合的噪声）——从 index 5 连滚到 6/7/8，两个信号都不翻转：
+LazyColumn 新行组合的噪声），从 index 5 连滚到 6/7/8，两个信号都不翻转：
 
 | 读法 | scope 进入 |
 |---|---|
@@ -443,7 +443,7 @@ LazyColumn 新行组合的噪声）——从 index 5 连滚到 6/7/8，两个信
 
 改法：气泡文本从 `AnnotatedString`（末尾 span 一个 `▍`、alpha 走无限动画）改成纯 `String`；
 光标在 `Modifier.drawWithContent` 里按 `TextLayoutResult.getCursorRect(text.length)` 画一个
-`2dp × caret.height` 的竖条，动画值只在 draw lambda 里读——每帧只重画，不重建文本、不重排。
+`2dp × caret.height` 的竖条，动画值只在 draw lambda 里读，每帧只重画，不重建文本、不重排。
 
 `AgentStreamingCursorDrawTest`（无限动画在 ComposeTestRule 下会被取消，所以用「手动写
 alpha 30 次」复刻帧写入）：
@@ -535,7 +535,7 @@ alpha 30 次」复刻帧写入）：
 | 路径 | 改前 | 改后 |
 |---|---|---|
 | 贴底底栏切 tab | enters **274** / compositions 20 | enters **22** / compositions 2 |
-| 玻璃底栏兜底路径切 tab | enters **126** / compositions 8 | enters **21** / compositions 1 |
+| 玻璃底栏回退路径切 tab | enters **126** / compositions 8 | enters **21** / compositions 1 |
 | 底栏 + 整页切换（报告口径） | 262 | **157** |
 
 静态外观不变（同一目标色，仅去掉过渡），这也让底栏与 Telegram 的瞬切手感一致。
@@ -671,7 +671,7 @@ layout/measure/input/draw 全是 0。这台机器同时在跑其它工作区，�
 scope 数做大；「拆细让 Compose 跳过」只对**重组**有效，且前提是参数稳定。而这一行的
 气泡参数里带着每次重组新构造的 `Modifier` 链（`graphicsLayer`/`clickable` 的 lambda
 捕获行内状态，`Modifier` 按引用比较），所以行内状态一变，整颗气泡（17 scope）必然重跑
-——实测「只切选中态」一次就进 18 个 scope。这是真正的结构性问题，方案见 9.4，本轮
+实测「只切选中态」一次就进 18 个 scope。这是真正的结构性问题，方案见 9.4，本轮
 没有盲改。
 
 ### 9.2 滑动回复：回弹 30 帧 78 → 0 次重组
@@ -701,7 +701,7 @@ alpha/scale 在 `graphicsLayer`、圆形底在 `drawBehind` 现算，删掉第�
 | `CapsuleTabBar` 切 tab | **92** scope / 12 组合 | **12** / 2 |
 
 两者都是 `animateColorAsState` 的返回值在组合期被读（图标 tint / 标签色）。与第 7 轮
-底栏同款修法：选中色瞬切。`CapsuleTabBar` 的滑块位移补间保留——`indicatorOffset` 只在
+底栏同款修法：选中色瞬切。`CapsuleTabBar` 的滑块位移补间保留，`indicatorOffset` 只在
 `offset {}` 的布局 lambda 里读，不进组合。
 
 ### 9.4 下一轮的结构方案（本轮只写方案，不盲改）
@@ -741,7 +741,7 @@ alpha/scale 在 `graphicsLayer`、圆形底在 `drawBehind` 现算，删掉第�
 
 **怎么读**：GPU 无关的组合计数全部持平或下降（新指标见上三行），设备毫秒数整体比
 第 7 轮差，但同一天的 FrameMetrics 显示长帧是宿主调度造成的 `UNKNOWN_DELAY`，
-不是 layout/draw 变慢——这一轮不把设备毫秒当归因证据。
+不是 layout/draw 变慢，这一轮不把设备毫秒当归因证据。
 
 ## 10. 第 9 轮：行级装饰从气泡 modifier 拆出（§9.4 落地）
 
@@ -798,7 +798,7 @@ alpha/scale 在 `graphicsLayer`、圆形底在 `drawBehind` 现算，删掉第�
 | 差异包围盒 | **无**（`ImageChops.difference().getbbox() == None`） |
 
 同一份比对留在仓库里作回归门禁：`ChatDetailRowDecorationPixelTest`（Robolectric
-NATIVE 图形模式，把 ComposeView 画进 Bitmap——`captureToImage()` 在 Robolectric 下
+NATIVE 图形模式，把 ComposeView 画进 Bitmap，`captureToImage()` 在 Robolectric 下
 走 `WindowCapture.forceRedraw` 会超时）：
 
 | 用例 | 断言 |
@@ -821,7 +821,7 @@ NATIVE 图形模式，把 ComposeView 画进 Bitmap——`captureToImage()` 在 
 | 28 个稳定捕获（`String`） | ✅ |
 | 捕获 `remember { @Composable { … } }` 的单个 lambda | ✅（但该 lambda 自己多占 1 个冷组合 scope） |
 
-所以要把气泡分发壳也降到 0，只能把内容挪进「单次调用的子 composable」——那会给单行
+所以要把气泡分发壳也降到 0，只能把内容挪进「单次调用的子 composable」，那会给单行
 冷组合预算 +1（24 → 25），而**预算是只许收紧的棘轮**，本轮主动放弃并把这一层记在这里。
 `MessageRowBody` 的非重启版本（`@NonRestartableComposable`）试过，冷组合确实不涨，
 但只把「正在被重跑的 content lambda」里的 first-level 调用从 2 个降到 0 需要它同时被记忆化，
@@ -874,7 +874,7 @@ NATIVE 图形模式，把 ComposeView 画进 Bitmap——`captureToImage()` 在 
 ### 11.3 改法（一项 = 一个 commit）
 
 1. `ChatDetailDraftState` 新增只读句柄 `val selection: State<Set<String>>`（`selectedMessageIds`
-   保留为读写属性，内部走同一个 `mutableStateOf`）——句柄**身份跨重组不变**。
+   保留为读写属性，内部走同一个 `mutableStateOf`），句柄**身份跨重组不变**。
 2. 选中集从 `ChatDetailTimelineRowInputs` 删除（字段 + `from(...)` 参数一并删）。
    item lambda 只传句柄，**不读值**。
 3. 行内按 id 建派生状态：
@@ -925,7 +925,7 @@ RED 证据（把行内改回「组合期读整个选择集」，即第 9 轮行�
 ### 12.3 本轮能省的三处：条件调用
 
 `DisappearCountdownLabel`、`ReactionSummaryRow`、`MessageActionRow` 都在函数体第一行
-early-return，但**调用本身就是一个冷组合 scope**——普通消息行也照付。
+early-return，但**调用本身就是一个冷组合 scope**，普通消息行也照付。
 
 | 调用点 | 改法 | 收益 |
 |---|---|---|
@@ -946,7 +946,7 @@ early-return，但**调用本身就是一个冷组合 scope**——普通消息�
 ### 12.4 没做的（以及原因）
 
 - `AnimatedVisibility` 的 9 个 scope（6 + 3）只影响首行入场动画。要拆掉得把入场动画改成
-  `graphicsLayer` + `Animatable`，并把气泡内容提出成子 composable——按第 9 轮实测，
+  `graphicsLayer` + `Animatable`，并把气泡内容提出成子 composable，按第 9 轮实测，
   单次调用子 composable 会给冷组合 **+1**，收益 9 − 1 但需要重做动画与删除动画
   （`shrinkVertically` 是布局阶段），风险高于本轮收益，留待单独一轮。
 - 框架固定成本（SaveableStateProvider 4 + PinnableItem 3 + Item/lambda 2 + SkippableItem 1
@@ -1055,7 +1055,7 @@ Avatar 3 + UnreadBadge 4）。
 
 ### 15.2 入场动画那 9 个 scope 到底是什么（实测是 17 个）
 
-第 10 轮记账写着「`AnimatedVisibility` 6 + `Transition.animateTo` 3」——那只是
+第 10 轮记账写着「`AnimatedVisibility` 6 + `Transition.animateTo` 3」，那只是
 两项能直接归属的部分，没有写清它们**每个可见行都要付**。本轮用
 `CompositionObserver.onScopeEnter` 抓调用栈逐条归属，冷组合一行（`animateEntry = true`）
 里属于动画包装的共 **17** 个：
@@ -1073,7 +1073,7 @@ Avatar 3 + UnreadBadge 4）。
 
 关键实测：**`animateEntry = false` 的行同样是 55 个 scope**（与动画行相同）。
 也就是说，那 17 个里除 `Transition.animateTo` 的 3 个以外，其余是「行内有个
-`AnimatedVisibility` 就付」的固定成本——滚动进来的行一行不落地在付。
+`AnimatedVisibility` 就付」的固定成本，滚动进来的行一行不落地在付。
 
 ### 15.3 改法：两条 `Animatable`，读数全在绘制/测量阶段
 
@@ -1085,7 +1085,7 @@ Avatar 3 + UnreadBadge 4）。
   按 `p` 收高度（等价于 `fadeOut` + `shrinkVertically`），粒子动效照旧接棒。
 
 两处读数都在绘制/测量阶段，组合期一次不读 `.value`，所以动画推进不产生任何重组。
-**没有引入子 composable**——第 10 轮预算的「单行冷组合 +1」并没有发生（内容不再
+**没有引入子 composable**，第 10 轮预算的「单行冷组合 +1」并没有发生（内容不再
 放在会被重新 invoke 的 content lambda 里，也就不需要往外提）。
 
 删除动画不丢，用 `MessageRowAnimationTest` 证明（Robolectric NATIVE，真实绘制）：
@@ -1107,10 +1107,10 @@ Avatar 3 + UnreadBadge 4）。
 
 两者不是同一个比例（−22 vs −6/行）：单行冷组合还包含只付一次的容器 scope，而滚动
 才是用户真正会看到的成本。按「总账」记账，等价于承认「一行不播入场动画也照样付
-包装成本」这个事实——这正是本轮收益的来源；如果只看单行，会低估 20 行里的重复项。
+包装成本」这个事实，这正是本轮收益的来源；如果只看单行，会低估 20 行里的重复项。
 
 反驳「单行更小就够了」的另一个证据：**入场动画行的 17 个 scope 与不播动画的行同价**，
-所以任何「只在播动画时付」的设计都必须先把包装从每个行里拿掉——也就是本轮做的事。
+所以任何「只在播动画时付」的设计都必须先把包装从每个行里拿掉，也就是本轮做的事。
 第 10 轮预估的「+1 冷组合」是为了把内容提出 content lambda；改用 `Animatable` 后
 内容仍在行体内联，**连那 +1 都没付**。
 
@@ -1137,7 +1137,7 @@ Avatar 3 + UnreadBadge 4）。
 scope。本轮找到并做掉的唯一一处是链接预览槽（条件调用，省 1）。其余候选都不可取：
 
 - 把 `TextBubble` / `RichTextContent` 的第二次 `Text`（内嵌时间戳）并进正文：两者
-  字号不同（12sp vs 正文），需要 AnnotatedString span——**这正是现在的实现**，
+  字号不同（12sp vs 正文），需要 AnnotatedString span，**这正是现在的实现**，
   已经是 1 个 `Text` 了，没有第二个可省；
 - 合并 `TextBubble` 与 `RichTextContent`（内联掉它的 restart scope）：会让
   「翻译文案变化」也重跑整段正文，牺牲跳过粒度，等于用一个 scope 换真实重组量；
@@ -1249,7 +1249,7 @@ RED：两处改动退回后，`explore_row_cold` / `explore_scroll_20_rows` 两�
 | `ButtonKt$Button$2$1:1121` | 1 | `Row` 的 content lambda |
 
 也就是说：**10 个里只有 2 个是「我们的包装」，另外 8 个是 M3 三层按钮的内部结构**。
-上一轮猜的「每层包了一个 Box/Row」只对了一半——真正的重复是
+上一轮猜的「每层包了一个 Box/Row」只对了一半，真正的重复是
 `TextButton → Button` 的一跳和两次 `CompositionLocalProvider` 的两层重载。
 
 ### 16.3 改法：自绘 `Box`，与 M3 的 `Surface + ProvideContentColorTextStyle` 等价
@@ -1272,7 +1272,7 @@ Box(modifier.defaultMinSize(38dp).semantics{role}.minimumInteractiveComponentSiz
 | M3 原行为 | 本实现 |
 |---|---|
 | `ButtonColors.containerColor(enabled)`（1.4 已 internal）| `if (enabled) containerColor else disabledContainerColor`（其实现就是这一行）|
-| `ProvideContentColorTextStyle` 的 `LocalTextStyle.current.merge(labelLarge)` | 同一句 `merge`（**不是**直接 provide `labelLarge`）|
+| `ProvideContentColorTextStyle` 的 `LocalTextStyle.current.merge(labelLarge)` | 同一句 `merge`（不是直接 provide `labelLarge`）|
 | `Surface` 的 `LocalContentColor` / `LocalAbsoluteTonalElevation` | 同上，一次 provider |
 | `Surface` 的 `border → background → clip` 顺序 | 同序 |
 | `Row(defaultMinSize(58,40).padding(contentPadding))` | 同 |
@@ -1312,7 +1312,7 @@ Box(modifier.defaultMinSize(38dp).semantics{role}.minimumInteractiveComponentSiz
 - 把 `colors: MochiListColors = MaodouListDefaults.colors()` 改成可空默认值：**0 收益**（仍 32）。
 
 所以「设置页三层 Mochi 包装」真正能动的只有 `SettingsItem` 那 1 个（36 → 35，滚动 540 → 520），
-其余 27 是 `io.github.feice11:mochi-compose:0.3.0` 的二进制行内部成本——不是本仓能改的，
+其余 27 是 `io.github.feice11:mochi-compose:0.3.0` 的二进制行内部成本，不是本仓能改的，
 也不是「每层一个 Box」那种结构。本轮不动，留作设计系统升级（换 Mochi 版本）时的核对项。
 
 ### 16.6 发现页：`IconButton` 是第二个大头（每行 −8）
@@ -1349,7 +1349,7 @@ composable 就多一个 scope，等于把省下的还回去。
 一条实现改动是必需的：`LinkPreviewPreferences` 原来直接读
 `TokenManager.getInstance(ctx).getUserId()`，而沙箱里 `EncryptedSharedPreferences` 读不出来
 （`getUserId()` 恒为 null，`isEnabled` 恒 false，卡片永远不渲染）。改成读
-`CurrentSession.ownerUserId()`——这正是仓里注释写的「进程内唯一身份读取点」，生产行为不变
+`CurrentSession.ownerUserId()`，这正是仓里注释写的「进程内唯一身份读取点」，生产行为不变
 （`CurrentSession` 无 override 时仍然回落到 `TokenManager`）。
 
 断言：有 URL 时站点/标题/描述/图片四个节点都在、且假加载器真的收到了图片 URL；无 URL 时不出卡；
@@ -1372,7 +1372,7 @@ composable 就多一个 scope，等于把省下的还回去。
 这就是 9 个。试着把「图标圆底 `Box { Icon }`」收成一个
 `Icon(modifier.size(40).background(...).padding((40-20)/2))`：**scope 数 35 → 35，一个没少**
 （`Box` 与它的内容 lambda 本来就不单独成 scope），像素 0 差异。既然数量没变，这个改动没有
-留在代码里——本轮不给「看起来更扁平」但不能被指标证明的改动记账。
+留在代码里，本轮不给「看起来更扁平」但不能被指标证明的改动记账。
 
 要再往下压只能绕过 M3 `Icon`（自己把 vector 画进 Canvas），代价是 tint / `contentDescription`
 / RTL 全部重写，属于「换一个语义实现」而不是渲染优化，不做。
@@ -1433,7 +1433,7 @@ App / M3 / Foundation / Mochi 帧」。冷组合一张卡（含 LazyColumn item 
 
 ### 17.3 前 3 名还有没有空间：逐项判据
 
-- **发现页（53.0/行）**：卡片本体 43 个 scope 里，**12 个是 Text、10 个是 Icon**——这两类
+- **发现页（53.0/行）**：卡片本体 43 个 scope 里，**12 个是 Text、10 个是 Icon**，这两类
   已是「一个 `Text` 2 个 scope、一个 M3 `Icon` 2 个 scope」的硬底（§15.5 / §16.8）。
   剩下能动的只有结构节点：`Box` 5 个是 `DropdownMenu` 锚点与 `contentAlignment` 必需，
   `Surface` / `IconButton` / `MaodouButton` 都在 M3/Mochi 内部。**判地板。**
@@ -1488,7 +1488,7 @@ Robolectric 的组合/布局都在测试线程上跑，两次读数之差就是*
 | `"赞" + " " + count` 拼接 | 880 B |
 | `BorderStroke(...)` | 56 B |
 
-一张卡 7 个 Text、5 个 Icon、1 个头像、1 个点赞按钮——**业务自己 new 的对象只有
+一张卡 7 个 Text、5 个 Icon、1 个头像、1 个点赞按钮，**业务自己 new 的对象只有
 ≈3.9 KB/卡（1.2%）**，其余是 Compose 运行时、文本排版（每段一次 `Paragraph`）与节点构建。
 
 #### 17.4.4 试过的省法：A/B 结果（不采纳）
@@ -1510,7 +1510,7 @@ Robolectric 的组合/布局都在测试线程上跑，两次读数之差就是*
 
 分配这个维度上，**业务侧已经到地板**：可省的 4 类对象合计 3.9 KB/卡，把它全删掉也只占
 滚动路径的 1.2%、重组路径的 4.4%，而实测连这个都测不出来（改动方向还是反的）。
-要再往下压只有一个杠杆：**减少 Text / 图标节点数量**（= 同时减 scope），而不是缓存对象——
+要再往下压只有一个杠杆：**减少 Text / 图标节点数量**（= 同时减 scope），而不是缓存对象：
 那属于「减信息密度」或「绕开 M3 组件」，本仓库不做。
 
 #### 17.4.6 平台差异声明

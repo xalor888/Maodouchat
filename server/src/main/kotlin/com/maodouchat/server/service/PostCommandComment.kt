@@ -25,9 +25,9 @@ internal fun PostCommandService.deleteCommentForUser(postId: String, commentId: 
         val comment = PostComments.selectAll().where { PostComments.id eq commentId }.forUpdate().firstOrNull()
             ?: return@transaction false
         if (comment[PostComments.authorId] != userId || comment[PostComments.postId] != postId) return@transaction false
-        // 1.79：删除评论时其回复的 parentId 一并置空（避免悬挂引用）
+        // 删除评论时其回复的 parentId 一并置空（避免悬挂引用）
         PostComments.update({ PostComments.parentId eq commentId }) { it[parentId] = null }
-        // 1.126：删除评论时清理其点赞（孤儿行不再等 6h 兜底）
+        // 删除评论时清理其点赞（孤儿行不再等 6h 回退）
         CommentLikes.deleteWhere { CommentLikes.commentId eq commentId }
         PostComments.deleteWhere { PostComments.id eq commentId } > 0
     }

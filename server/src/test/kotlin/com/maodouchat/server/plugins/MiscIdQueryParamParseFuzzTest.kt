@@ -60,7 +60,7 @@ class MiscIdQueryParamParseFuzzTest {
 
     @Test
     fun `misc id orEmpty boundaries are pinned`() {
-        // 缺省回空串：下游全部按资源查不到收敛——密钥 404（查无设备/密钥）、拉黑走失败映射 400、
+        // 缺省回空串：下游全部按资源查不到收敛，密钥 404（查无设备/密钥）、拉黑走失败映射 400、
         // 举报/规则/事件 404、贴纸 400（白名单后为空）、图片名走归属判定 400、abi 不支持 404。
         for (name in names) {
             assertEquals("", parseRawOrEmpty(parametersOf(), name))

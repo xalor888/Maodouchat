@@ -55,7 +55,7 @@ internal fun LoginHeader(
             }
             .shadow(MaodouDesign.Elevation.card, CircleShape)
             .background(MaterialTheme.colorScheme.surface, CircleShape)
-            // 9.248：硬编码浅灰边框在深色模式下生硬——改主题 token 自动适配
+            // 硬编码浅灰边框在深色模式下生硬，改主题 token 自动适配
             .border(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outlineVariant, CircleShape)
     ) {
         Image(

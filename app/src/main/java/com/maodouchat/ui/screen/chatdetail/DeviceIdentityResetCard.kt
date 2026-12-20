@@ -41,7 +41,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.launch
 
 /**
- * D10：单设备重装后的死锁出口。
+ * 单设备重装后的死锁出口。
  *
  * 本机 PENDING 且没有其它 CONFIRMED 设备时，用户无法自助批准、旧设备也删不掉，
  * 只能在密码二次确认后显式重置身份。服务端清空全部设备/密钥后，本机重新注册成为首设备。

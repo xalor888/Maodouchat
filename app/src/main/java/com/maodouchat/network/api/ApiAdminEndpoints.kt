@@ -22,7 +22,7 @@ private suspend fun <T> send(request: Request, serializer: kotlinx.serialization
 private suspend fun sendUnit(request: Request): Result<Unit> = ApiService.sendUnit(request)
 private suspend fun executeForText(request: Request, errorPrefix: String): Result<String> = ApiService.executeForText(request, errorPrefix)
 
-// ─── 头像上传 + 修改资料 ─────────────────
+// 头像上传 + 修改资料
 
 suspend fun createReport(
     token: String,

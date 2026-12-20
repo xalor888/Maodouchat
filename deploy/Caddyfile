@@ -31,7 +31,7 @@
     @compressible not path /api/webrtc/lib/*
     encode @compressible zstd gzip
 
-    # 8.48 修复：上限须与 server 的 MAX_ATTACHMENT_BYTES 匹配（附件为 base64 载荷，约 4/3 膨胀）。
+    # 上限须与 server 的 MAX_ATTACHMENT_BYTES 匹配（附件为 base64 载荷，约 4/3 膨胀）。
     # 默认 140MB 覆盖默认 100MB 附件上限；两个变量请在 .env 中一起调整
     request_body {
         max_size {$MAX_BODY_BYTES:146800640}
@@ -54,7 +54,7 @@
     @admin path /admin /admin/*
     header @admin Permissions-Policy "camera=(), microphone=(), geolocation=()"
 
-    # 1.275：错误统一返回 JSON（避免泄漏 Caddy 默认 HTML）
+    # 错误统一返回 JSON（避免泄漏 Caddy 默认 HTML）
     handle_errors {
         @4xx expression {http.error.status_code} >= 400 && {http.error.status_code} < 500
         @5xx expression {http.error.status_code} >= 500

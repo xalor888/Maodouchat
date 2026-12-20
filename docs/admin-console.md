@@ -4,11 +4,8 @@
 
 - 页面入口：`GET /admin`
 - 静态资源：`/admin-assets/*`（生产 Caddy 路径）与 `/admin/assets/*`（直连 Ktor）
-- 前端形态：纯 HTML / CSS / JavaScript，无构建步骤、无外部 CDN、无外部字体或图标库
-- 样式语言：浅色底、大圆角卡片、细边框、克制的品牌色、等宽数字、清晰层级
-- 明暗：默认跟随 `prefers-color-scheme`，同时保留 `admin-theme.js` 的手动主题切换与本地覆盖
-
-本次重写只改管理后台静态资源、本文档与 `docs/evidence/admin-console/` 截图；没有修改任何 Kotlin、路由、请求体或接口路径。
+- 前端形态：纯 HTML / CSS / JavaScript，无构建步骤，不依赖外部 CDN、字体或图标库
+- 主题：默认跟随 `prefers-color-scheme`，支持通过 `admin-theme.js` 手动切换并本地保存
 
 ## 页面结构
 
@@ -89,7 +86,7 @@
 
 ## 接口清单
 
-所有路径均来自现有 `server/src/main/kotlin/**/plugins/**`，本次 UI 重写未改动任何路径、方法或请求体。
+所有路径均对应 `server/src/main/kotlin/**/plugins/**` 中的现有路由。
 
 ### 登录与会话
 

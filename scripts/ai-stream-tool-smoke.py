@@ -39,7 +39,7 @@ ARGS_FRAGMENTS = ['{"chatId":', '"chat-1",', '"text":"hi"}']
 ARGS_FULL = '{"chatId":"chat-1","text":"hi"}'
 
 
-# ────────────────────────── SSE 网关 ──────────────────────────
+# SSE 网关
 
 def sse(handler, event, data):
     if event:
@@ -52,7 +52,7 @@ def sleep_ms(ms):
     time.sleep(ms / 1000.0)
 
 
-# —— 文本增量流 ——
+# 文本增量流：
 
 def text_anthropic(handler, case="normal"):
     def ev(event, data):
@@ -174,7 +174,7 @@ def text_chat(handler, case="normal"):
     handler.wfile.flush()
 
 
-# —— tool_calls 流 ——
+# tool_calls 流：
 
 def anthropic_tool(handler, case="normal"):
     def ev(event, data):
@@ -381,7 +381,7 @@ def find_free_port():
         return s.getsockname()[1]
 
 
-# ────────────────────────── Kotlin 测试模板 ──────────────────────────
+# Kotlin 测试模板
 
 KOTLIN_TEMPLATE = r'''
 package com.maodouchat.domain.messaging
@@ -481,7 +481,7 @@ class AiStreamToolSmokeIT {
     fun `smoke streaming and tool approval`() {
         val failures = mutableListOf<String>()
 
-        // —— 文本流：三种协议正常 ——
+        // 文本流：三种协议正常
         for (protocol in listOf(
             LocalAiProtocol.ANTHROPIC_MESSAGES to "/after/v1/messages",
             LocalAiProtocol.OPENAI_RESPONSES to "/after/responses",
@@ -495,7 +495,7 @@ class AiStreamToolSmokeIT {
                 (t.result as LocalAiCompletion.Text).content == "你好", "result=${t.result}", failures)
         }
 
-        // —— 文本流负例 ——
+        // 文本流负例
         val tm = runStream(provider(LocalAiProtocol.ANTHROPIC_MESSAGES, "$base/case/text-malformed"), { })
         check("anthropic_text_malformed", tm.deltas == listOf("你", "好"), "deltas=${tm.deltas}", failures)
         val ti = runStream(provider(LocalAiProtocol.ANTHROPIC_MESSAGES, "$base/case/text-interrupt"), { })
@@ -505,7 +505,7 @@ class AiStreamToolSmokeIT {
         val te = runStream(provider(LocalAiProtocol.ANTHROPIC_MESSAGES, "$base/case/text-empty"), { })
         check("anthropic_text_empty_delta", te.deltas == listOf("你", "好"), "deltas=${te.deltas}", failures)
 
-        // —— tool_calls + 审批：三种协议 ——
+        // tool_calls + 审批：三种协议
         for (protocol in listOf(
             LocalAiProtocol.ANTHROPIC_MESSAGES to "/v1/messages",
             LocalAiProtocol.OPENAI_RESPONSES to "/responses",
@@ -537,7 +537,7 @@ class AiStreamToolSmokeIT {
                 events2.filterIsInstance<AgentTurnEvent.AssistantFinal>().isNotEmpty(), "events=${events2.map { it::class.simpleName }}", failures)
         }
 
-        // —— reject 流程 ——
+        // reject 流程
         val rejProvider = provider(LocalAiProtocol.ANTHROPIC_MESSAGES, base)
         val (rj1, rjExec1) = runToolTurn(rejProvider, null, null, executeTool = { _, _ -> error("must not execute") })
         val rejPending = needsApproval(rj1)
@@ -550,7 +550,7 @@ class AiStreamToolSmokeIT {
                 "events=${rj2.map { it::class.simpleName }}", failures)
         }
 
-        // —— tool_calls 负例 ——
+        // tool_calls 负例
         val malProvider = provider(LocalAiProtocol.ANTHROPIC_MESSAGES, "$base/case/malformed")
         val (rm, rmExec) = runToolTurn(malProvider, null, null, executeTool = { _, _ -> error("must not execute") })
         val mp = needsApproval(rm)
@@ -608,7 +608,7 @@ def remove_kotlin_test():
         pass
 
 
-# ────────────────────────── 主流程 ──────────────────────────
+# 主流程
 
 def main():
     port = find_free_port()

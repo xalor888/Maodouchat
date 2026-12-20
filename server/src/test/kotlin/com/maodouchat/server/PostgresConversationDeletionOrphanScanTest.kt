@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 删会话之后，**按数据库里的外键清单**逐个断言没有孤儿行。
+ * 删会话之后，按数据库里的外键清单逐个断言没有孤儿行。
  *
  * 不写死「应该删哪些表」：子表清单一变（新增 FK 但忘了加清理）测试就会自己发现。
  * 这里先给每个 chat 作用域的表都放一行，再走真实删除路径，
@@ -60,7 +60,7 @@ class PostgresConversationDeletionOrphanScanTest {
         } ?: 0L
     }
 
-    /** (子表, 外键列) —— 直接来自 `information_schema`，不依赖代码里的清理列表。 */
+    /** (子表, 外键列)，直接来自 `information_schema`，不依赖代码里的清理列表。 */
     private fun chatReferencingColumns(): List<Pair<String, String>> = transaction {
         TransactionManager.current().exec(
             """

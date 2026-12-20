@@ -1,7 +1,7 @@
 package com.maodouchat.server.repository
 
 /**
- * B10：统一可见性策略（公开/联系人/私有 + 拉黑）。资料、动态、附近、搜索与 presence
+ * 统一可见性策略（公开/联系人/私有 + 拉黑）。资料、动态、附近、搜索与 presence
  * 共享同一判定，避免各领域散落不一致的 visibility 分支。
  */
 object VisibilityPolicy {

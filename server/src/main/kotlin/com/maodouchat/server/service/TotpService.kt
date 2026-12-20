@@ -20,10 +20,10 @@ object TotpService {
     private const val REPLAY_COUNTER_SWEEP_INTERVAL_MS = 60_000L
     private val BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
-    // 8.46 修复：TOTP 重放保护——记录每个 secret 最近验证成功的 counter。
+    // TOTP 重放保护，记录每个 secret 最近验证成功的 counter。
     // 否则同一 code 在 window=1（90s）内可被反复用于登录（攻击者窃取密码+code 可重放，
     // 登录路径的失败锁定对"连续成功"无效）。key 用 base32 secret（服务端本就明文存 DB）。
-    // 8.51 修复 M2：内存态仅为兜底；权威重放保护由调用方经 [onAcceptedCounter] 持久化到 DB
+    // 内存态仅为回退；权威重放保护由调用方经 [onAcceptedCounter] 持久化到 DB
     //（重启/多实例后不可重放）。
     private val lastVerifiedCounter = java.util.concurrent.ConcurrentHashMap<String, ReplayRecord>()
     private var lastReplayCounterSweepAt = 0L
@@ -63,7 +63,7 @@ object TotpService {
         for (w in -window..window) {
             val expected = generateCode(secret, counter + w)
             if (constantTimeEquals(expected, normalized)) {
-                // 先持久化（DB 原子 CAS），拒绝则整体拒绝；再内存 compute 兜底（进程内快速拒绝）
+                // 先持久化（DB 原子 CAS），拒绝则整体拒绝；再内存 compute 回退（进程内快速拒绝）
                 if (!onAcceptedCounter(counter + w)) return false
                 if (!trackReplay) return true
                 val guardKey = secretBase32.trim()

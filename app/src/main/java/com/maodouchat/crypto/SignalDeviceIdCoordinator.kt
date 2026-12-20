@@ -220,7 +220,7 @@ internal class SignalDeviceIdCoordinator(
                     }
                     SignalDeviceIdRecoveryPolicy.isPendingDeviceStatus(current.status) -> {
                         context.devicePendingApproval = true
-                        // D10：没有其它 CONFIRMED 设备时，用户无法自助批准——只有显式
+                        // 没有其它 CONFIRMED 设备时，用户无法自助批准，只有显式
                         // 重置身份能解开「新设备永远 PENDING + 旧设备删不掉」的死锁。
                         val failure = DeviceResetPolicy.pendingDeviceFailure(devices, context.localDeviceId)
                         context.markDeviceResetRequired(

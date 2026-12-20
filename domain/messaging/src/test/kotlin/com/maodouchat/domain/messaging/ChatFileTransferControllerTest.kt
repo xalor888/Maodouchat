@@ -479,7 +479,7 @@ class ChatFileTransferControllerTest {
                 "fallback",
             ),
         )
-        // 服务端错误原文（中文/内部 code/英文异常串）不能直出给用户；未知原因一律兜底。
+        // 服务端错误原文（中文/内部 code/英文异常串）不能直出给用户；未知原因一律回退。
         assertEquals(
             "fallback",
             controller.attachmentErrorText(

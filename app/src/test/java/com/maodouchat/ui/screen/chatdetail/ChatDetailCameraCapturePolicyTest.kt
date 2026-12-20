@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 /**
  * 拍照结果判定的覆盖（纯逻辑，不碰平台 API）。
  *
- * 重点覆盖**三条路径都要有明确表现**（W18 的教训：权限/失败路径如果没测过，
+ * 重点覆盖三条路径都要有明确表现（W18 的教训：权限/失败路径如果没测过，
  * 实机上就是「按钮点了没反应」）：
  * - 拍成了 → CAPTURED；
  * - 用户按返回键 → CANCELLED（静默，不提示）；
@@ -50,7 +50,7 @@ class ChatDetailCameraCapturePolicyTest {
 
     @Test
     fun unknownSizeIsNotTreatedAsFailure() {
-        // 大小读不到（-1）不能判失败——否则相机明明拍好了却被当失败丢掉。
+        // 大小读不到（-1）不能判失败，否则相机明明拍好了却被当失败丢掉。
         assertEquals(
             ChatDetailCameraOutcome.CAPTURED,
             ChatDetailCameraCapturePolicy.outcome(success = true, fileExists = true, fileSizeBytes = -1L),

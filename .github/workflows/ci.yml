@@ -21,7 +21,7 @@ jobs:
   # 背景（实测，见 docs/ci-cost-2026-12-15.md）：免费额度只有 2 个并发 runner，
   # 单 PR 四门合计 86–100 runner-分钟，Server 一门就占 29m15s–39m25s。而 Server
   # 跑的是 `server` 独立 Gradle build 的 compileKotlin/test、PG/Redis 集成测试、
-  # 备份恢复演练和浏览器 E2E——只改 app/domain 的 PR 对它零信息量。
+  # 备份恢复演练和浏览器 E2E，只改 app/domain 的 PR 对它零信息量。
   #
   # 真实依赖核对（不是凭印象）：
   #   - `server/settings.gradle.kts` 只有 `rootProject.name`，server 是独立 build；
@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-24.04
     # 35 → 45：2026-12-08 的 attempt 1 里 `compileKotlin test` 用 32m22s（绿）跑完，
     # 紧随其后的浏览器 E2E 撞上 35 分钟取消。同一个 commit 的两次 attempt 编译+测试
-    # 差了 10m56s——runner 波动比固定开销还大。本轮已把 190 个纯逻辑测试类收进共享 JVM
+    # 差了 10m56s，runner 波动比固定开销还大。本轮已把 190 个纯逻辑测试类收进共享 JVM
     # （本机 18m29s → 14m04s，-23.9%），余量核算见 docs/server-test-budget.md。
     # 这里只提高预算，不放宽断言/隔离（forkEvery、maxParallelForks 均未动）。
     timeout-minutes: 45
@@ -162,9 +162,9 @@ jobs:
         run: ../gradlew postgresIntegrationTest --no-daemon --console=plain
         working-directory: server
 
-      # G21：把 PG 用例的结果 XML 也当工件上传。此前只有「任务绿了」这一条信息——
-      # 而任务绿**不等于**用例真的跑了（用例被跳过、被过滤、或根本没进 classpath 时它照样绿）。
-      # 有了这份 XML 才能像 androidTest 那样**逐用例**核对数量与失败数。
+      # 把 PG 用例的结果 XML 也当工件上传。此前只有「任务绿了」这一条信息：
+      # 而任务绿不等于用例真的跑了（用例被跳过、被过滤、或根本没进 classpath 时它照样绿）。
+      # 有了这份 XML 才能像 androidTest 那样逐用例核对数量与失败数。
       - name: Upload PostgreSQL test results
         if: always()
         uses: actions/upload-artifact@v7
@@ -187,7 +187,7 @@ jobs:
           path: server/build/test-results/redisIntegrationTest
           if-no-files-found: warn
 
-      # Q06：备份→恢复演练。生产脚本的恢复路径此前从未被真正演练过；这里用 CI 的
+      # 备份→恢复演练。生产脚本的恢复路径此前从未被真正演练过；这里用 CI 的
       # PostgreSQL 16 service 真跑一遍 dump/restore 往返 + 逐表行数比对 + 坏备份必须被拒绝。
       # 同时它也是「生产备份的完整性检查够不够强」的回归网：脚本若退回只做 --list，
       # 截断/损坏用例会立刻红（--list 抓不到数据块损坏，整档读才行）。
@@ -214,13 +214,13 @@ jobs:
           SEED_DEMO_USERS: "true"
           MODERATOR_EMAILS: alex@example.com
           MASTER_ADMINS: u1
-          # 9.221：开发者中心 E2E 需要 u1 在开发者白名单（失败闭合策略）
+          # 开发者中心 E2E 需要 u1 在开发者白名单（失败闭合策略）
           DEVELOPER_USER_IDS: u1
           SMTP_HOST: ""
           ADMIN_E2E_BASE_URL: http://127.0.0.1:18080
         run: |
           mkdir -p build/reports
-          # 9.244：用 setsid 起进程组——此前 kill 只杀子 shell，gradle run 的 JVM
+          # 用 setsid 起进程组，此前 kill 只杀子 shell，gradle run 的 JVM
           # 变孤儿进程占住 18080/内存直到 runner 超时
           setsid bash -c 'cd server && exec ../gradlew run --no-daemon --console=plain > ../build/admin-e2e-server.log 2>&1' &
           SERVER_PID=$!
@@ -318,16 +318,16 @@ jobs:
       - name: Architecture check (A01 module dependency gate)
         run: ./gradlew checkArchitecture --no-daemon --console=plain
 
-      # M6：客户端架构门禁 + 热点棘轮。此前 :core:testing 被 include 进 settings，但
+      # 客户端架构门禁 + 热点棘轮。此前 :core:testing 被 include 进 settings，但
       # 没有任何模块依赖它、CI 也从不调用它的 test 任务，于是 A01 的类级 ArchUnit 规则
-      # **从未在 CI 上执行过**（第三次「门禁不门禁」）。这一步让它真正运行：
+      # 从未在 CI 上执行过（第三次「门禁不门禁」）。这一步让它真正运行：
       # ArchUnit 规则 + 客户端架构门禁与热点棘轮（精确相等棘轮）。
       #
-      # G328c：命令从 `:core:testing:test` 换成 `test -x :app:test`——点名式维护漏掉了
+      # 命令从 `:core:testing:test` 换成 `test -x :app:test`，点名式维护漏掉了
       # :core:crypto / :core:realtime / :core:session / :domain:messaging 的 44 例
       # （含加密健康策略与身份信任状态机）：CI 没跑过，本地 run-tests.sh 也没有。
       # 同一个病，还是「绿着但其实没跑」。`test` 命中每个含该任务的子工程，将来新增
-      # JVM 模块**自动**纳入；排除 :app 是因为 app 的聚合 `test` 会再跑一遍
+      # JVM 模块自动纳入；排除 :app 是因为 app 的聚合 `test` 会再跑一遍
       # testReleaseUnitTest，而 app 自己的单测上面那一步已经跑过。
       - name: Client architecture gate, hotspot ratchet and all JVM module tests (A01/M6)
         run: ./gradlew test -x :app:test --no-daemon --console=plain
@@ -338,9 +338,9 @@ jobs:
       - name: App update release gates check (P09)
         run: python3 scripts/check-app-update-gates.py
 
-      # G199b：这个闸门脚本一直都存在，但**从没有任何地方调用它**——
+      # 这个闸门脚本一直都存在，但从没有任何地方调用它：
       # CI、其它脚本、Makefile 全都没有（只有一份 .pyc 证明它被手工跑过一次）。
-      # 跑一次发现它是**当场红**的：两条 UI 字符串只有中文没有英文
+      # 跑一次发现它是当场红的：两条 UI 字符串只有中文没有英文
       # （chat_send_empty / chat_send_in_flight）。补上翻译后接进 CI，
       # 免得再被忘掉。
       - name: String resource parity (values vs values-en)
@@ -350,7 +350,7 @@ jobs:
         run: ./gradlew :app:lintDebug --no-daemon --console=plain
 
       # 2026-09-27：基线棘轮看不见「从未进基线」的活跃 issue（#115 收口时发现 3 处
-      # 活跃 UseKtx 漏了若干轮）——把活跃集也接进门禁：白名单（依赖更新/信息性提示）
+      # 活跃 UseKtx 漏了若干轮），把活跃集也接进门禁：白名单（依赖更新/信息性提示）
       # 之外零容忍。与本地 pre-push 第二步、run-tests.sh --lint 同一枚脚本。
       - name: Active lint issue guard (beyond the baseline)
         run: python3 scripts/check-lint-active.py app/build/reports/lint-results-debug.xml
@@ -374,7 +374,7 @@ jobs:
           grep -q "^package: name='com.maodouchat'" /tmp/badging.txt
           grep -q "application-icon" /tmp/badging.txt
 
-  # Q02/Q03：Room 迁移 / 级联 / 终端竞态这 4 个仪器测试此前**从未被任何自动化执行**——
+  # Q02/Q03：Room 迁移 / 级联 / 终端竞态这 4 个仪器测试此前从未被任何自动化执行：
   # 清单曾声称「CI 仪器测试执行」，实际两个 workflow 都没有 androidTest 任务（实测 0 命中）。
   # 第一次真的跑起来时 AppDatabaseMigrationTest 就是红的。这个 job 让它们无法再悄悄失效。
   instrumented:
@@ -452,7 +452,7 @@ jobs:
           emulator-options: >-
             -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
             -camera-back none -camera-front none
-          # G23：主套件跑完后，**在同一个模拟器生命周期内**再跑真客户端 ↔ 真服务端的 E2E
+          # 主套件跑完后，在同一个模拟器生命周期内再跑真客户端 ↔ 真服务端的 E2E
           # （脚本自己起一台真服务端并注入 10.0.2.2 地址；emulator-runner 之外的步骤里模拟器已被关掉，
           # 所以必须串在这里）。
           script: |
@@ -485,7 +485,7 @@ jobs:
           path: app/schemas
           if-no-files-found: ignore
 
-      # G23：E2E 自己的结果与服务端日志单独上传，便于逐用例核对与失败诊断。
+      # E2E 自己的结果与服务端日志单独上传，便于逐用例核对与失败诊断。
       - name: Upload two-device HTTP E2E reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -510,8 +510,8 @@ jobs:
         run: docker compose --env-file .env.docker.example config
 
       - name: Validate selfhost Compose config (release-shipped artifact)
-        # 9.245：自部署套件随 Release 分发到用户手里，语法/变量错误只能在用户
-        # 部署时才暴露——CI 预先用示例变量验证（与主 compose 同等待遇）
+        # 自部署套件随 Release 分发到用户手里，语法/变量错误只能在用户
+        # 部署时才暴露，CI 预先用示例变量验证（与主 compose 同等待遇）
         run: docker compose -f deploy/docker-compose.selfhost.yml --env-file .env.docker.example config
 
       - name: Verify production network isolation

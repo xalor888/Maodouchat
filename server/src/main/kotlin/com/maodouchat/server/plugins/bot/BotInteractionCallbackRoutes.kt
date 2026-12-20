@@ -27,7 +27,7 @@ internal fun Route.configureBotInteractionCallbackRoutes(
     post("/api/chats/{chatId}/bot-callback") {
         if (call.rejectIfMaintenance()) return@post
         val userId = call.requireUserId()
-        // 8.33 修复：封禁用户不得触发 bot 回调（bot 平台交互面一致收口）
+        // 封禁用户不得触发 bot 回调（bot 平台交互面一致收口）
         if (call.rejectIfSuspended(userRepo, userId)) return@post
         val chatId = call.requirePathParamOr400("chatId", "缺少聊天 ID") ?: return@post
         if (!conversationParticipantRepo.isParticipant(chatId, userId)) {

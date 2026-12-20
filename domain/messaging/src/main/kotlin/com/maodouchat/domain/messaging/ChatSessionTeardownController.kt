@@ -42,7 +42,7 @@ class ChatSessionTeardownController(
     }
 
     private fun stopMediaAndJobs() {
-        // 8.45：离开会话仍向对端发送实时位置终态（内部经 applicationScope 发送，
+        // 离开会话仍向对端发送实时位置终态（内部经 applicationScope 发送，
         // 不依赖即将取消的 viewModelScope），避免对端残留 live 位置标记
         stopLiveLocationSharing(true)
         // 离开聊天页必须释放麦克风与未完成的语音临时文件，避免幽灵录音占用 MIC
@@ -63,8 +63,8 @@ class ChatSessionTeardownController(
         val draftOwnerUserId = ownerUserId()
         val draftChatId = getActiveChatId()
         val draftText = uiState.value.inputText
-        // 8.49 修复：与 scheduleDraftPersistence/clearDraft/restoreDraft 一致检查 CHAT_DRAFTS
-        // 运行时开关——管理员关闭草稿功能后，残余输入不应被持久化为明文草稿
+        // 与 scheduleDraftPersistence/clearDraft/restoreDraft 一致检查 CHAT_DRAFTS
+        // 运行时开关，管理员关闭草稿功能后，残余输入不应被持久化为明文草稿
         val draftsEnabled = draftsFeatureEnabled()
         // 捕获 persistDraft 到局部变量，避免 lambda 闭包捕获 controller（经 host lambda
         // 间接引用 ViewModel），从而防止 ViewModel 被 applicationScope 中的挂起引用阻止 GC 回收。

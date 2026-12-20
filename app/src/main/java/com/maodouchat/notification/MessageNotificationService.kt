@@ -43,7 +43,7 @@ object MessageNotificationService {
         messageId: String,
         soundEnabled: Boolean = true,
         expectedUserId: String,
-        /** 0.72：群聊消息走独立渠道（独立铃声）。 */
+        /** 群聊消息走独立渠道（独立铃声）。 */
         isGroup: Boolean = false,
     ) {
         if (!NotificationInfrastructure.notificationOwnerMatches(context, expectedUserId)) return
@@ -86,10 +86,10 @@ object MessageNotificationService {
                 else -> context.getString(R.string.notification_encrypted_message)
             }
         } else {
-            // 1.23：名片裸标记不进通知正文（与会话列表预览 1.18 一致）
+            // 名片裸标记不进通知正文（与会话列表预览 1.18 一致）
             content.body
         }
-        // 0.72：群聊消息走独立渠道（独立铃声）
+        // 群聊消息走独立渠道（独立铃声）
         val channelId = if (isGroup) NotificationInfrastructure.CHANNEL_GROUP_MESSAGES else NotificationInfrastructure.CHANNEL_MESSAGES
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
@@ -115,7 +115,7 @@ object MessageNotificationService {
         )?.let { avatarUrl ->
             loadAvatarBitmap(context, avatarUrl)?.let(builder::setLargeIcon)
         }
-        // 9.209：第三方服务器模式标注服务器名——服务器身份非隐私内容，脱敏模式下也展示，
+        // 第三方服务器模式标注服务器名，服务器身份非隐私内容，脱敏模式下也展示，
         // 避免同时连多个自建服务器的用户分不清通知来自哪台
         if (com.maodouchat.network.ServerIdentity.isThirdPartyServer) {
             com.maodouchat.network.ServerIdentity.current.value?.name
@@ -123,7 +123,7 @@ object MessageNotificationService {
                 ?.let { builder.setSubText(it) }
         }
 
-        // M11: 标记已读通知动作（仅非 PIN 锁定会话）
+        // 标记已读通知动作（仅非 PIN 锁定会话）
         if (!chatLocked) {
             val markReadIntent = Intent(context, com.maodouchat.quickreply.NotificationQuickReplyReceiver::class.java).apply {
                 action = com.maodouchat.quickreply.NotificationQuickReplyReceiver.ACTION_MARK_READ
@@ -145,7 +145,7 @@ object MessageNotificationService {
             builder.addAction(markReadAction)
         }
 
-        // M11: 行内快捷回复 RemoteInput（非脱敏且开启快捷回复时）
+        // 行内快捷回复 RemoteInput（非脱敏且开启快捷回复时）
         if (!hideDetails && com.maodouchat.quickreply.QuickReplyPolicy.isEnabled(context)) {
             val remoteInput = androidx.core.app.RemoteInput.Builder(com.maodouchat.quickreply.NotificationQuickReplyReceiver.KEY_TEXT_REPLY)
                 .setLabel(context.getString(R.string.quick_reply_hint))
@@ -180,7 +180,7 @@ object MessageNotificationService {
 
         val notification = builder.build()
         if (!NotificationInfrastructure.notificationOwnerMatches(context, expectedUserId)) return
-        // tag 用真实 chatId（而非其 hashCode），id 固定 0：每个会话独立通知槽位，彻底避免
+        // tag 用真实 chatId（而非其 hashCode），id 固定 0：每个会话独立通知槽位，避免
         // (maodouchat_<chatId>).hashCode() 跨会话碰撞导致后到通知覆盖先到、点击跳错会话。
         NotificationInfrastructure.safeNotify(context, NotificationSlotPolicy.messageTag(chatId), 0, notification, expectedUserId)
         // 同步到通知中心：App 锁开启时与系统通知同样脱敏，避免中心里仍显示发送者/预览
@@ -256,7 +256,7 @@ object MessageNotificationService {
         return true
     }
 
-    /** 1.119：设置页「发送测试通知」——用当前通知偏好发一条本地通知验证铃声/震动。 */
+    /** 设置页「发送测试通知」，用当前通知偏好发一条本地通知验证铃声/震动。 */
     fun showTestNotification(context: Context) {
         NotificationInfrastructure.ensureChannels(context)
         if (!NotificationInfrastructure.canPostNotifications(context)) return
@@ -273,7 +273,7 @@ object MessageNotificationService {
     }
 
     /**
-     * 8.48：定时消息发送失败通知（达重试上限后移除待发条目时提示，避免静默丢失）。
+     * 定时消息发送失败通知（达重试上限后移除待发条目时提示，避免静默丢失）。
      */
     fun showScheduledMessageFailed(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) NotificationInfrastructure.ensureChannels(context)
@@ -292,7 +292,7 @@ object MessageNotificationService {
     fun cancelMessage(context: Context, chatId: String) {
         // 与 showMessage 的 tag 化 notify 保持一致：按 (tag, id=0) 取消，而非旧的 hashCode id。
         NotificationManagerCompat.from(context).cancel(NotificationSlotPolicy.messageTag(chatId), 0)
-        // 8.51：打开聊天一并清掉该会话已触发的「稍后提醒」通知（与 cancelAiTaskRemindersForChat 打开即清对齐）。
+        // 打开聊天一并清掉该会话已触发的「稍后提醒」通知（与 cancelAiTaskRemindersForChat 打开即清对齐）。
         // 提醒通知 id = messageId.hashCode()，无法预知，需遍历 activeNotifications 按 tag 过滤。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val reminderTag = NotificationSlotPolicy.reminderTag(chatId)

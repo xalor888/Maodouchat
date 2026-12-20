@@ -11,7 +11,7 @@ import com.maodouchat.core.model.AppLinkRouter
 import com.maodouchat.core.model.CallOrchestrator
 
 /**
- * 动态/联系人域目的地（P08：自 `NavGraph.kt` 迁出的第二个 feature 簇）。
+ * 动态/联系人域目的地（自 `NavGraph.kt` 迁出的第二个 feature 簇）。
  * 只依赖 `navController`；逐字搬运，行为不变。
  */
 fun NavGraphBuilder.exploreDestinations(navController: NavHostController) {
@@ -84,7 +84,7 @@ fun NavGraphBuilder.exploreDestinations(navController: NavHostController) {
         route = Routes.POST_DETAIL,
         arguments = listOf(
             navArgument("postId") { type = NavType.StringType },
-            // 1.132：通知跳转定位到具体评论
+            // 通知跳转定位到具体评论
             navArgument("comment") { type = NavType.StringType; defaultValue = "" }
         )
     ) { entry ->
@@ -94,14 +94,14 @@ fun NavGraphBuilder.exploreDestinations(navController: NavHostController) {
             postId = postId,
             initialCommentId = commentId,
             onBack = { navController.popBackStack() },
-            // 1.107：详情页作者行 → 作者主页
+            // 详情页作者行 → 作者主页
             onOpenAuthor = { authorId -> navController.navigate(Routes.authorProfile(authorId)) { launchSingleTop = true } }
         )
     }
     composable(
         route = Routes.PUBLIC_PROFILE,
         arguments = listOf(navArgument("username") { type = NavType.StringType }),
-        // P08：深链模式唯一事实源见 AppLinkRouter.publicProfileDeepLinkPatterns。
+        // 深链模式唯一事实源见 AppLinkRouter.publicProfileDeepLinkPatterns。
         deepLinks = AppLinkRouter.publicProfileDeepLinkPatterns.map { pattern ->
             navDeepLink { uriPattern = pattern }
         }

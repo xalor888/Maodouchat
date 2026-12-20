@@ -65,7 +65,7 @@ owner 封禁/注销/禁言/禁发门禁、收件箱的 offset 过滤与 `deleteU
 | 含阻塞事务的文件数 | 95 | **91** | −4 |
 
 （`publish` 的 −1 计入本轮；四个 bot 文件全部清零，`BotInbox` 只剩
-`enqueueUpdate` 一处阻塞事务——它不在本轮 P1 清单内，队列的 500 条封顶依赖
+`enqueueUpdate` 一处阻塞事务，它不在本轮 P1 清单内，队列的 500 条封顶依赖
 该事务内的 `forUpdate` + FIFO 淘汰，留待后续单独切。）
 
 ## 5. 定向压测

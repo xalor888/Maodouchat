@@ -18,10 +18,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * W26：refresh 被拒的四种成因必须**可区分**。
+ * refresh 被拒的四种成因必须可区分。
  *
  * 此前四种成因都塌缩成同一个 `InvalidToken` + 一行 `refresh rejected: invalid_token`，
- * 于是「一次 401 → 客户端 purge 整个会话 → 后续全部 401」的 401 风暴**无法定位**：
+ * 于是「一次 401 → 客户端 purge 整个会话 → 后续全部 401」的 401 风暴无法定位：
  * 看服务端日志只知道"token 无效"，分不清是查不到 / 已消费 / 过期 / 会话被吊销。
  */
 class AuthTokenRotationInvalidReasonTest {

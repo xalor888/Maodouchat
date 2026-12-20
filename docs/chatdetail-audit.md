@@ -20,7 +20,7 @@
 ### C1 · 批量转发「部分失败」被报成「聊天列表刷新失败」，整体抛错被报成「已转发」
 
 - **现象**：转发同一条消息到 3 个会话，其中 1 个失败，顶部横幅显示
-  「聊天列表刷新失败，已显示本地缓存」——与用户刚做的转发动作毫无关系。
+  「聊天列表刷新失败，已显示本地缓存」，与用户刚做的转发动作毫无关系。
   若 coordinator 整体抛错（结果集为空），横幅反而显示「已转发」：失败被报成成功。
 - **根因（基线 `cf1b87104`）**：
   - `ui/screen/chatdetail/ChatDetailForwarding.kt:103-111` 把逐目标结果压成 5 个布尔；
@@ -99,12 +99,12 @@ tests="2" skipped="0" failures="0" errors="0"
   - `ChatDetailGroupAi.kt:100`、`:189`（群助手/语义检索）；
   - `ChatDetailDeps.kt:276`（已读回执加载，`ChatReadReceiptCoordinator` 的 errorMessage 注入点）；
   - `StarredMessagesViewModel.kt:153`（星标加载）；
-  - `ChatDetailForwarding.kt:32-33`（转发目标加载；这里连兜底都没有，message 为 null 时是空横幅）。
+  - `ChatDetailForwarding.kt:32-33`（转发目标加载；这里连回退都没有，message 为 null 时是空横幅）。
   机制依据：`ApiExceptionModels.kt:4-17` 的 `Exception(serverMessage, cause)`，
   `ApiErrorBodyPolicy.parseErrorResponse` 直接把错误体 `error` 字段塞进 `serverMessage`。
 - **修法**：新增 `userFacingErrorCopy(error, fallback)`（`ChatDetailErrorCopy.kt`）：
   只在 message 是「像人话」的短文案（≤160 字、含中文、不含 `Exception` / 原始 JSON / 开发环境前缀）时保留，
-  否则一律回落到本场景已有的中英文兜底文案。13 处调用点统一替换。
+  否则一律回落到本场景已有的中英文回退文案。13 处调用点统一替换。
   既保住 `AgentServiceMessagePolicy.MISSING_PROVIDER` 这类本来就可读的引导，
   又不再泄漏内部码与原始报文。
 - **测试**：`app/src/test/java/com/maodouchat/ui/screen/chatdetail/ChatDetailErrorCopyTest.kt`（6 例：

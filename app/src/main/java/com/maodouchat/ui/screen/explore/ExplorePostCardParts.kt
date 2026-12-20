@@ -1,6 +1,6 @@
 package com.maodouchat.ui.screen.explore
 
-// 点赞动效按钮 / 可见范围文案 / 本地化相对时间——`PostCard` 与 `CommentsDialog` 共用的小簇。
+// 点赞动效按钮 / 可见范围文案 / 本地化相对时间，`PostCard` 与 `CommentsDialog` 共用的小簇。
 
 import android.text.format.DateUtils
 import androidx.compose.animation.core.animateFloatAsState

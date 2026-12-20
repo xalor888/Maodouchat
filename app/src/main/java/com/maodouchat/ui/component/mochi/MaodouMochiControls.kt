@@ -143,7 +143,7 @@ fun MaodouButton(
 }
 
 /**
- * M3 `IconButton` 的 **Modifier** 版本：`IconButton` → private `IconButtonImpl` 两层包装
+ * M3 `IconButton` 的 Modifier 版本：`IconButton` → private `IconButtonImpl` 两层包装
  * 让一个图标按钮付 7 个额外 scope（`IconButton 9` vs 自绘 `5`），而它可见的东西只有
  * 48dp 触控目标 + 40dp 圆形底座 + ripple。这里保留同样的尺寸/点击/语义，把
  * `Icon(...)` 写在 `Box(contentAlignment = Center)` 里。
@@ -182,7 +182,7 @@ fun MaodouSwitch(
         scheme.inversePrimary
     }
     // 无障碍：MochiSwitch 本身不带文字，孤立使用时 TalkBack 只会念「开关，已关闭」。
-    // 调用方传进来的 contentDescription 必须真的挂上去——曾经这里两个分支写成同一个
+    // 调用方传进来的 contentDescription 必须真的挂上去，曾经这里两个分支写成同一个
     // Modifier（形参被静默丢弃），传了名字的调用点等于没传。
     val semanticsModifier = Modifier
         .minimumInteractiveComponentSize()

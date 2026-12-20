@@ -60,17 +60,17 @@ class SemanticsAuditTest {
     private fun density(): Float =
         InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
 
-    /** 审计过的可点击节点数——0 说明探针瞎了，结论不可信（防自欺）。只计**已放置**（可见）节点。 */
+    /** 审计过的可点击节点数，0 说明探针瞎了，结论不可信（防自欺）。只计已放置（可见）节点。 */
     private var auditedClickables = 0
 
     /**
-     * 未放置（0×0 边界）的可点击节点数——懒列表折叠在屏外、动画初帧等。
-     * 它们既触摸不到、TalkBack 也读不到，不构成无障碍问题，探针**跳过两类检查**并单独计数，
+     * 未放置（0×0 边界）的可点击节点数，懒列表折叠在屏外、动画初帧等。
+     * 它们既触摸不到、TalkBack 也读不到，不构成无障碍问题，探针跳过两类检查并单独计数，
      * 避免把「屏外内容」误报成「坏按钮」。
      */
     private var auditedUnplaced = 0
 
-    /** 审计到的标题（heading）节点数——供「每屏至少一个标题」断言使用。 */
+    /** 审计到的标题（heading）节点数，供「每屏至少一个标题」断言使用。 */
     private var auditedHeadings = 0
 
     /** 遍历语义树，收集「可点击但读不出名字」「触控目标过小」两类问题，并统计 heading。 */
@@ -149,7 +149,7 @@ class SemanticsAuditTest {
     }
 
     /**
-     * 探针自检（负控制）：一个**故意没名字**的大点击区必须被抓到；
+     * 探针自检（负控制）：一个故意没名字的大点击区必须被抓到；
      * 名字齐全的屏幕必须 0 问题。没有这条，探针可能整体失明而全绿。
      */
     @Test
@@ -157,7 +157,7 @@ class SemanticsAuditTest {
         compose.setContent {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                 androidx.compose.foundation.layout.Box(
-                    // 真·无名字：可点击区里**没有任何** text/contentDescription/EditableText。
+                    // 真·无名字：可点击区里没有任何 text/contentDescription/EditableText。
                     androidx.compose.ui.Modifier
                         .size(200.dp)
                         .clickable { }
@@ -717,12 +717,12 @@ class SemanticsAuditTest {
     // 群玩投票卡、AI 任务行。
     //
     // 为什么另起用例而不是扩 origin/main 已有的 chatDetailScreenSemanticsAreClean：
-    // 已有那条只覆盖**空时间线**（顶栏 + 输入区，实测 11 个可点击），气泡、引用块、
-    // 反应条、多选工具条、长按面板一行都没渲染过——这些恰好是按钮最密的地方。
+    // 已有那条只覆盖空时间线（顶栏 + 输入区，实测 11 个可点击），气泡、引用块、
+    // 反应条、多选工具条、长按面板一行都没渲染过，这些恰好是按钮最密的地方。
     // 所以这里按「组件 + 合成状态」再开一组，把每一块单独铺开审计。
     //
     // 群玩 / AI 任务同理：origin/main 已有 groupPoll / groupPk / groupChain /
-    // groupCheckin / aiTasks 这几条**屏级**用例，但它们渲染的是「空态页面」——
+    // groupCheckin / aiTasks 这几条屏级用例，但它们渲染的是「空态页面」：
     // 群玩页没有投票、任务列表没有任务行，于是
     //   - 群玩：气泡里那张 InteractivePollCard（用户真正会点的那张）从没被渲染过；
     //   - AI 任务：AiTaskRow（完成勾选框 / 加日历 / 删除）从没被渲染过。
@@ -730,20 +730,20 @@ class SemanticsAuditTest {
     // ==================================================================
 
     /**
-     * 触控目标这条断言的**真实边界**（2026-11-30 在 Robolectric 上实测钉死）。
+     * 触控目标这条断言的真实边界（2026-11-30 在 Robolectric 上实测钉死）。
      *
      * 结论：当前 Compose（1.11.1 / BOM 2026.05.00）下，「触控目标 < 48dp」
-     * 这条断言**结构上不可达**——它既不会误报，也永远不会真报，只给虚假的安全感。
+     * 这条断言结构上不可达，它既不会误报，也永远不会真报，只给虚假的安全感。
      * 依据（源码）：
      * - `SemanticsConfiguration.useMinimumTouchTarget = (OnClick != null)`；
      * - `NodeCoordinator.touchBoundsInRoot()` 用 `calculateMinimumTouchTargetPadding`
      *   把任何带 OnClick 的节点撑到 `ViewConfiguration.minimumTouchTargetSize`（48dp），
      *   且向上遍历父级时 `clipBounds = false`（父级裁剪不会把它切小）；
-     * - `Modifier.clickable` 自己还有 extendedTouchPadding 兜底。
+     * - `Modifier.clickable` 自己还有 extendedTouchPadding 回退。
      *
-     * 这条用例把该事实钉死：30dp 的点击区，**布局**只有 30dp，**触控**却是 48dp。
-     * 静态扫「`.size(30.dp)` → 触控目标过小」得到的结论全是假阳性——本任务的
-     * 协调者当初就是这么被误导的。将来框架不再兜底、或审计改用布局尺寸时，
+     * 这条用例把该事实钉死：30dp 的点击区，布局只有 30dp，触控却是 48dp。
+     * 静态扫「`.size(30.dp)` → 触控目标过小」得到的结论全是假阳性，本任务的
+     * 协调者当初就是这么被误导的。将来框架不再回退、或审计改用布局尺寸时，
      * 这条用例会先红，团队再决定规则怎么改，而不是默默失效。
      */
     @Test
@@ -763,8 +763,8 @@ class SemanticsAuditTest {
         assert(issues.none { it.label == "touch-target-too-small" }) {
             "框架已把触控区撑到 48dp，不该报触控目标过小：$issues"
         }
-        // 但**布局**仍然只有 30dp——这正是静态扫描看到、且是假阳性的那个数字。
-        // 注意：可点击的是 root 的**子节点**，root 自身 config 里没有 OnClick，
+        // 但布局仍然只有 30dp，这正是静态扫描看到、且是假阳性的那个数字。
+        // 注意：可点击的是 root 的子节点，root 自身 config 里没有 OnClick，
         // 所以不能扫 root 再 filter，必须按「带点击动作」直接找节点。
         val node = compose.onNode(hasClickAction()).fetchSemanticsNode()
         val d = density()
@@ -775,9 +775,9 @@ class SemanticsAuditTest {
     }
 
     /**
-     * 「无名字点击区」这条探测的**正控制**（负控制在 [probeDetectsDeliberatelyUnnamedButton]）。
+     * 「无名字点击区」这条探测的正控制（负控制在 [probeDetectsDeliberatelyUnnamedButton]）。
      *
-     * 为什么必须有这条：这一条正是静态扫描最容易看走眼的形态——`IconButton` 里套一个
+     * 为什么必须有这条：这一条正是静态扫描最容易看走眼的形态，`IconButton` 里套一个
      * `Icon(..., contentDescription = null)`，图标按钮就彻底没名字了。若探针抓不到它，
      * 整个「可点击但读不出名字」这条断言就只剩理论价值。
      */
@@ -923,7 +923,7 @@ class SemanticsAuditTest {
                     onStatusClick = {},
                 )
                 // 群聊里「点击发送者名字 → 打开资料」：生产路径 onSenderClick 恒非空，
-                // 所以发送者名是**真的可点**节点，名字就是那行文字。
+                // 所以发送者名是真的可点节点，名字就是那行文字。
                 com.maodouchat.ui.screen.chatdetail.ChatMessageRow(
                     state = auditRowState(auditMessage("m-sender")),
                     onImageClick = {}, onVideoClick = {}, onReply = {}, onReplyPreviewClick = {},
@@ -936,7 +936,7 @@ class SemanticsAuditTest {
             }
         }
         // 回归断言（2026-11-30 修复）：语音气泡里「扬声器 / 听筒」切换钮的可见字形
-        // 只有「S」/「T」——不给描述的话 TalkBack 只会念出一个字母，
+        // 只有「S」/「T」，不给描述的话 TalkBack 只会念出一个字母，
         // 用户既不知道这个钮是干什么的，也不知道当前走的是哪一路。
         assert(
             compose.onAllNodes(
@@ -949,7 +949,7 @@ class SemanticsAuditTest {
         }
         // 实测 20 个可点击（气泡本体 + 发送状态行 + 引用块 + 反应 chip + 群已读环 +
         // 语音气泡的播放/倍速/听筒 + 发送者名；含屏外被裁剪的行）。
-        // 阈值取下界 12——设备屏高与 Robolectric（320dp 宽）不同，落屏行数会变。
+        // 阈值取下界 12，设备屏高与 Robolectric（320dp 宽）不同，落屏行数会变。
         assertClean("chatdetail-bubble", minClickables = 12, minHeadings = 0)
     }
 
@@ -1131,7 +1131,7 @@ class SemanticsAuditTest {
                 )
             ).fetchSemanticsNodes().isNotEmpty()
         }
-        // 回归断言（2026-11-30 修复）：「合并转发」开关必须带标题的可访问名称——
+        // 回归断言（2026-11-30 修复）：「合并转发」开关必须带标题的可访问名称：
         // 标题/副标题在左侧另一棵子树里，不给描述的话 TalkBack 只念「开关，已关闭」。
         assert(
             compose.onAllNodes(
@@ -1180,15 +1180,15 @@ class SemanticsAuditTest {
         assertClean("groupplay-pollcard", minClickables = 2, minHeadings = 0)
     }
 
-    // ---------- 群玩深水区（二）：**会话内**的投票卡（群玩卡片的真实形态） ----------
+    // ---------- 群玩深水区（二）：会话内的投票卡（群玩卡片的真实形态） ----------
 
     /**
      * 为什么 [groupPlayPollCardSemanticsAreClean] 之外还要这一条：
-     * 群玩投票在聊天里有**两种形态**——
+     * 群玩投票在聊天里有两种形态：
      * - `groupplay.PollCard`：群玩「投票管理」页里的卡片（origin/main 的 groupPoll 用例已覆盖），
-     * - `ui/component/InteractivePollCard`：**聊天气泡里**那张卡，用户在对话里直接投票的那张。
+     * - `ui/component/InteractivePollCard`：聊天气泡里那张卡，用户在对话里直接投票的那张。
      * 后者只在消息气泡里出现（TextMessageBubble → InteractivePollCard），
-     * 群玩页的用例**一次都没渲染过它**——而它才是用户停留最久、点得最多的那张卡。
+     * 群玩页的用例一次都没渲染过它，而它才是用户停留最久、点得最多的那张卡。
      */
     @Test
     fun groupPlayInConversationPollCardSemanticsAreClean() {
@@ -1246,7 +1246,7 @@ class SemanticsAuditTest {
                 )
             }
         }
-        // 回归断言（2026-11-30 修复）：完成勾选框必须带任务标题的可访问名称——
+        // 回归断言（2026-11-30 修复）：完成勾选框必须带任务标题的可访问名称：
         // 标题在右侧另一棵子树里，不给描述的话 TalkBack 只会念「复选框，未选中」。
         assert(
             compose.onAllNodes(

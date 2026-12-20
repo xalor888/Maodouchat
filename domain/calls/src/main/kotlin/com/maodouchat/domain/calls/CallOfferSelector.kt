@@ -18,7 +18,7 @@ object CallOfferSelector {
             .toSet()
 
     /**
-     * 8.56：直聊响铃 offer 判定——群 mesh 边 offer（groupInvite=false 且带 groupId）
+     * 直聊响铃 offer 判定，群 mesh 边 offer（groupInvite=false 且带 groupId）
      * 不得走来电路由，否则轮询/WS 会把群内边 offer 当新来电 RINGING。
      */
     fun isDirectRingOffer(groupId: String, groupInvite: Boolean): Boolean =

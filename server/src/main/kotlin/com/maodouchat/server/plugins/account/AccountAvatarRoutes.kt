@@ -26,7 +26,7 @@ internal fun Route.configureAccountAvatarRoutes(
 
         post("/api/users/avatar") {
             val userId = call.requireUserId()
-            // 8.33 修复：封禁用户不得更换头像/资料（与 profile 修改一致）
+            // 封禁用户不得更换头像/资料（与 profile 修改一致）
             if (call.rejectIfSuspended(userRepo, userId)) return@post
             if (!avatarRateLimiter.acquire(userId, maxPerMinute = 10)) {
                 call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("头像操作过于频繁，请稍后再试"))
@@ -66,7 +66,7 @@ internal fun Route.configureAccountAvatarRoutes(
 
         delete("/api/users/avatar") {
             val userId = call.requireUserId()
-            // P1-SRV-13：删头像与上传头像一致，封禁用户不得删除头像。
+            // 删头像与上传头像一致，封禁用户不得删除头像。
             if (call.rejectIfSuspended(userRepo, userId)) return@delete
             val replacement = userRepo.replaceAvatar(userId, null)
             if (replacement == null) {

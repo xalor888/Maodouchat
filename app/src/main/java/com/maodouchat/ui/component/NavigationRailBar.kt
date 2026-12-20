@@ -52,7 +52,7 @@ import androidx.compose.ui.res.stringResource
  * [PinnedBottomNavMetrics] 的图标/字号），所以宽屏与手机看起来是同一套产品。
  */
 
-/** 左侧导航栏的尺寸 token——与底部导航栏共用一套度量。 */
+/** 左侧导航栏的尺寸 token，与底部导航栏共用一套度量。 */
 internal object NavigationRailMetrics {
     /** Medium 档：只显示图标的窄栏。 */
     val CompactWidth = 72.dp
@@ -70,7 +70,7 @@ internal object NavigationRailMetrics {
 }
 
 /**
- * 四个主 Tab 的图标 / 标签 / 角标——底部导航栏与左侧导航栏共用。
+ * 四个主 Tab 的图标 / 标签 / 角标，底部导航栏与左侧导航栏共用。
  *
  * @param contactsBadgeCount 通讯录角标（好友申请待处理数），与底部栏同一个来源。
  */
@@ -138,7 +138,7 @@ fun NavigationRailBar(
         tabs.forEachIndexed { index, item ->
             val isSelected = index == selectedIndex
             // 选中色瞬切（与底栏一致）：animateColorAsState 在组合期被读，
-            // 补间每推进一帧就重组一次导航项——实测一次切 tab 294 次 scope 进入。
+            // 补间每推进一帧就重组一次导航项，实测一次切 tab 294 次 scope 进入。
             val iconTint = if (isSelected) selectedTint else unselectedTint
             // 按压反馈：原来 indication = null 且无任何按压态，按下去界面毫无变化。
             val tabInteraction = remember { MutableInteractionSource() }

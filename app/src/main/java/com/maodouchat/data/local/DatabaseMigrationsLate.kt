@@ -37,7 +37,7 @@ internal object DatabaseMigrationsLate {
 
     val MIGRATION_27_28 = object : Migration(27, 28) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // B7: 纯索引增量迁移——只追加 CREATE INDEX IF NOT EXISTS，不重写任何表、不改任何列。
+            // 纯索引增量迁移，只追加 CREATE INDEX IF NOT EXISTS，不重写任何表、不改任何列。
             // 全部基于已有字段，补齐会话列表 / 会话内消息 / 发件箱 / 过期清扫 / 媒体搜索的排序与过滤热路径。
 
             // 1) chats：会话列表查询（ChatDao.getActiveChats）
@@ -50,7 +50,7 @@ internal object DatabaseMigrationsLate {
 
             // 2) messages：会话内消息（MessageDao.getMessagesByChatId / getRecentMessages /
             //    getFirstMessageAtOrAfter / getEarliestMessageTimestamp）
-            //    WHERE chatId = ? ORDER BY timestamp —— 原 chatId_type_timestamp 复合索引中间隔着 type，
+            //    WHERE chatId = ? ORDER BY timestamp，原 chatId_type_timestamp 复合索引中间隔着 type，
             //    无法直接支撑 timestamp 排序；chatId_timestamp 精确命中。
             db.execSQL(
                 "CREATE INDEX IF NOT EXISTS index_messages_chatId_timestamp " +
@@ -65,11 +65,11 @@ internal object DatabaseMigrationsLate {
             )
 
             // 4) messages：过期消息清扫（MessageDao.getExpiredMessageIds）
-            //    WHERE expiresAt IS NOT NULL AND expiresAt <= :now —— 全表扫会随消息量线性变慢。
+            //    WHERE expiresAt IS NOT NULL AND expiresAt <= :now，全表扫会随消息量线性变慢。
             db.execSQL("CREATE INDEX IF NOT EXISTS index_messages_expiresAt ON messages(expiresAt)")
 
             // 5) messages：媒体/搜索批量拉取（MessageDao.getImageMessages / getSearchableMessages）
-            //    WHERE type IN (...) ORDER BY timestamp DESC LIMIT —— type 前缀 + timestamp 排序。
+            //    WHERE type IN (...) ORDER BY timestamp DESC LIMIT，type 前缀 + timestamp 排序。
             db.execSQL(
                 "CREATE INDEX IF NOT EXISTS index_messages_type_timestamp " +
                     "ON messages(type, timestamp)"
@@ -93,7 +93,7 @@ internal object DatabaseMigrationsLate {
         }
     }
 
-    // v30→v31: messages 加入 sealedSender（8.49）——密封发送标志持久化。
+    // v30→v31: messages 加入 sealedSender（8.49），密封发送标志持久化。
     // 存量行默认 0；此前该标志只在瞬态域字段上，DB round-trip 后丢失，
     // outbox 重发会把密封消息降级为非密封发送。
     val MIGRATION_30_31 = object : Migration(30, 31) {

@@ -6,7 +6,7 @@ import com.maodouchat.data.local.entity.VoicePlayedEntity
 import com.maodouchat.network.TokenManager
 
 /**
- * 1.176：语音消息「已播放」标记（账号隔离；用于气泡未读红点）。
+ * 语音消息「已播放」标记（账号隔离；用于气泡未读红点）。
  * Room 表承载（退役 `voice_played` SharedPreferences 存储）；调用方签名不变。
  */
 object VoicePlayedStore {

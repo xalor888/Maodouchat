@@ -10,15 +10,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * G187b：`ReferenceBlindWatermark` —— blind_watermark Python 库的 Kotlin 忠实移植。
+ * `ReferenceBlindWatermark`，blind_watermark Python 库的 Kotlin 忠实移植。
  *
- * 565 行、`object` 单例 + 两个公开纯函数、**零 IO**（只用 kotlin.math 与
+ * 565 行、`object` 单例 + 两个公开纯函数、零 IO（只用 kotlin.math 与
  * java.util.Random）。算法链：BGR→YUV→Haar DWT 取 LL → 4×4 分块 →
  * 每块 DCT → 按 password_img 置换 → SVD → s[0]/s[1] 量化嵌入（d1=36/d2=20）→
  * 重建 → 逆置换 → IDCT；位流先用 password_wm 洗牌；提取反向 + 3 通道求平均 +
  * 一维 kmeans + 逆洗牌。
  *
- * 核心硬证据只有一个：**embed 后必须能 extract 回逐字节相同的 payload**。
+ * 核心硬证据只有一个：embed 后必须能 extract 回逐字节相同的 payload。
  * 其余用例守边界：入参、容量、密码隔离、原数组不变性、无水印判定。
  *
  * 注：`AdminWatermarkExtractorTest` 覆盖的是另一条路径（FrequencyWatermark/DCT-QIM），

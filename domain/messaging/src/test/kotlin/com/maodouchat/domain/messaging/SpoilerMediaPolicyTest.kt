@@ -8,7 +8,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * G154b：`SpoilerMediaPolicy` 的测试（新建，收敛三处内联/重复的集合）。
+ * `SpoilerMediaPolicy` 的测试（新建，收敛三处内联/重复的集合）。
  */
 class SpoilerMediaPolicyTest {
 
@@ -45,14 +45,14 @@ class SpoilerMediaPolicyTest {
 
     @Test
     fun `gif is spoiler eligible but sticker is not`() {
-        // 都是动图：GIF 支持剧透是产品决策，贴纸刻意排除——别把 STICKER 当 GIF 顺手收进去
+        // 都是动图：GIF 支持剧透是产品决策，贴纸刻意排除，别把 STICKER 当 GIF 顺手收进去
         assertTrue(SpoilerMediaPolicy.supports(MessageType.GIF))
         assertFalse(SpoilerMediaPolicy.supports(MessageType.STICKER))
     }
 
     @Test
     fun `supported types match viewonce today but stay an independent decision`() {
-        // 回归：取值与 ViewOncePolicy 一致是巧合，注释里已声明概念独立——将来新增类型
+        // 回归：取值与 ViewOncePolicy 一致是巧合，注释里已声明概念独立，将来新增类型
         // 可能只支持其一；这个测试钉住的是「当前取值」，不是「必须永远一致」
         MessageType.entries.forEach {
             assertEquals(ViewOncePolicy.supports(it), SpoilerMediaPolicy.supports(it), "$it 剧透与阅后即焚取值应一致")
@@ -65,7 +65,7 @@ class SpoilerMediaPolicyTest {
 
     @Test
     fun `supports is just membership in the public set`() {
-        // supports 的语义就是「在 SUPPORTED 里」——任何枚举值都不得有例外分支
+        // supports 的语义就是「在 SUPPORTED 里」，任何枚举值都不得有例外分支
         MessageType.entries.forEach {
             assertEquals(it in SpoilerMediaPolicy.SUPPORTED, SpoilerMediaPolicy.supports(it), "$it")
         }
@@ -243,7 +243,7 @@ class SpoilerMediaPolicyTest {
     @Test
     fun `supported set sorted by enum ordinal differs from declaration order`() {
         // 枚举声明顺序是 IMAGE、GIF、VIDEO（GIF 在 VIDEO 之前），而 SUPPORTED
-        // 的声明顺序是 IMAGE、VIDEO、GIF——按 ordinal 排与声明顺序不同
+        // 的声明顺序是 IMAGE、VIDEO、GIF，按 ordinal 排与声明顺序不同
         assertEquals(
             listOf(MessageType.IMAGE, MessageType.GIF, MessageType.VIDEO),
             SpoilerMediaPolicy.SUPPORTED.sortedBy { it.ordinal }

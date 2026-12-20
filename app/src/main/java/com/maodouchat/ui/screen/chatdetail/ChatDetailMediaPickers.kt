@@ -17,15 +17,15 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * 多选选择器的持有类（图片 / 视频 / 文件）。
  *
- * **为什么用 `PickMultipleVisualMedia` 而不是 `OpenMultipleDocuments`**：
- * 它是唯一能给出「像 Telegram 那样的相册网格多选」的入口——`OpenMultipleDocuments`
+ * 为什么用 `PickMultipleVisualMedia` 而不是 `OpenMultipleDocuments`：
+ * 它是唯一能给出「像 Telegram 那样的相册网格多选」的入口，`OpenMultipleDocuments`
  * 打开的是 SAF 文件浏览器，用户得在「下载/图片/…」目录树里翻，没有网格。
- * 而且 androidx.activity 1.8.2 的实现**自带低版本降级**：设备上没有系统
+ * 而且 androidx.activity 1.8.2 的实现自带低版本降级：设备上没有系统
  * Photo Picker 时自动改用 `ACTION_OPEN_DOCUMENT` + `EXTRA_ALLOW_MULTIPLE`，
  * 所以 API 26 的老机子同样能多选，不需要我们自己写版本分支。
  *
- * **不需要任何存储权限**：Photo Picker 免权限，SAF 自己拿授权。
- * 因此本任务**不新增** `READ_MEDIA_IMAGES` 之类声明。
+ * 不需要任何存储权限：Photo Picker 免权限，SAF 自己拿授权。
+ * 因此本任务不新增 `READ_MEDIA_IMAGES` 之类声明。
  *
  * 文件多选用 `OpenMultipleDocuments`（SAF 本来就支持多选）。
  */
@@ -49,7 +49,7 @@ internal class ChatDetailMediaPickerMessages(
  * Android 13+ 的系统 photo picker 有自己的多选上限
  * （`MediaStore.getPickImagesMaxLimit()`），部分机型只返回 1（老相册不支持多选）。
  * `PickMultipleVisualMedia.createIntent` 在 `maxItems` 超过这个上限时会抛
- * `IllegalArgumentException`——所以必须先收敛，否则多选会静默退化成单选。
+ * `IllegalArgumentException`，所以必须先收敛，否则多选会静默退化成单选。
  *
  * API 33 以下走的是 SAF(`ACTION_OPEN_DOCUMENT` + `EXTRA_ALLOW_MULTIPLE`) 降级路径，
  * androidx 不检查上限，直接给满额。

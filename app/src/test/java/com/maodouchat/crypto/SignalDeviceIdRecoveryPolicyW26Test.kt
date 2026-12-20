@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * P0-01：会话槽位冲突不再随机换槽，也不清本地加密库。
+ * 会话槽位冲突不再随机换槽，也不清本地加密库。
  *
  * 服务端把「已吊销」与「会话绑定在旧槽位」拆成不同结果：
  * - SESSION_REVOKED：401，重新登录；

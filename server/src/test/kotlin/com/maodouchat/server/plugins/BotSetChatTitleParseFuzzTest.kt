@@ -157,7 +157,7 @@ class BotSetChatTitleParseFuzzTest {
 
     @Test
     fun loudFailureOnBadTypes() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages → 400，不是 500）。
+        // 对象 / 数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages → 400，不是 500）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonObject(mapOf("a" to JsonPrimitive(1))),
                 "title" to JsonPrimitive("群名"))))
@@ -166,7 +166,7 @@ class BotSetChatTitleParseFuzzTest {
             parseOf(JsonObject(mapOf("title" to JsonArray(listOf(JsonPrimitive(1))),
                 "chatId" to JsonPrimitive("c1"))))
         }
-        // title 缺席时 groupName 的坏类型同样大声失败。
+        // title 缺席时 groupName 的坏类型同样显式失败。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("groupName" to JsonObject(emptyMap()),
                 "chatId" to JsonPrimitive("c1"))))

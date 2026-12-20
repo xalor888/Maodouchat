@@ -1,7 +1,7 @@
 package com.maodouchat.core.model
 
 /**
- * P08：深链 / 系统入口在执行业务导航前的认证门闩（纯决策）。
+ * 深链 / 系统入口在执行业务导航前的认证门闩（纯决策）。
  *
  * Activity 只查询本策略，不在此处写 TokenManager；登录态由调用方注入。
  */

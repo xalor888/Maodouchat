@@ -68,7 +68,7 @@ class ScheduledMessagePolicyTest {
     @Test
     fun quickDelaysAreAllValidAndAscending() {
         val steps = ScheduledMessagePolicy.QUICK_DELAYS_MS
-        // 快捷档位必须本身合法——否则用户点一下就得到一个会被判否的 sendAt
+        // 快捷档位必须本身合法，否则用户点一下就得到一个会被判否的 sendAt
         steps.forEach { d ->
             assertTrue(
                 d in ScheduledMessagePolicy.MIN_DELAY_MS..ScheduledMessagePolicy.MAX_DELAY_MS,
@@ -98,7 +98,7 @@ class ScheduledMessagePolicyTest {
         assertFalse(ScheduledMessagePolicy.isValidText("   "), "纯空白必须判否")
         assertFalse(ScheduledMessagePolicy.isValidText(""))
         assertFalse(ScheduledMessagePolicy.isValidText(null))
-        // 超长文本先被截到 4000，因此仍判有效——这是设计（截断而不是拒绝）
+        // 超长文本先被截到 4000，因此仍判有效，这是设计（截断而不是拒绝）
         assertTrue(ScheduledMessagePolicy.isValidText("x".repeat(50_000)), "超长应被截断后判有效")
     }
 

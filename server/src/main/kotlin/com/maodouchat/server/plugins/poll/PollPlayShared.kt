@@ -43,7 +43,7 @@ internal const val POLL_PLAY_FANOUT_MAX_CONCURRENCY = 16
 internal val pollRateLimiter = BoundedRateLimiter()
 internal val pollPlayFanoutSemaphore = Semaphore(POLL_PLAY_FANOUT_MAX_CONCURRENCY)
 internal val userRepoForSuspension = UserRepository()
-/** 8.33：封禁用户不得参与群玩法写入（签到/接龙/PK/投票）——与其余写路径 rejectIfSuspended 一致。 */
+/** 封禁用户不得参与群玩法写入（签到/接龙/PK/投票），与其余写路径 rejectIfSuspended 一致。 */
 internal suspend fun ApplicationCall.rejectIfSuspendedForPolls(userId: String): Boolean {
     val until = userRepoForSuspension.getSuspendedUntil(userId)
     if (until <= 0L) return false
@@ -71,7 +71,7 @@ internal suspend inline fun <reified T> broadcastGroupPlayUpdateForMembers(
     crossinline payloadForViewer: suspend (String) -> T?
 ) {
     if (members.isEmpty()) return
-    // 9.152：不得复用操作者视角 payload——CheckinDto.alreadyCheckedIn / ChainDto.myJoined /
+    // 不得复用操作者视角 payload，CheckinDto.alreadyCheckedIn / ChainDto.myJoined /
     // PkDto.myChoice 均为按收件人计算（PK 投票本为隐私选择，myChoice 仅本人可见），
     // 此前「拉黑集合相同即复用操作者 payload」的捷径会把操作者的个人字段发给其他成员
     //（隐私泄露 + 客户端误显示为本人状态）。逐收件人生成 payload 并与发送同协程并行。

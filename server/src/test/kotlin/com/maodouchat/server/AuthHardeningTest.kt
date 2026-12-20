@@ -38,16 +38,16 @@ import kotlin.test.assertTrue
 /**
  * 审计「登录/注册/搜索」三条加固的回归测试（G328c）。
  *
- * 对应审计里三处**未处理**的条目，本轮补上：
+ * 对应审计里三处未处理的条目，本轮补上：
  * 1. 口令下限 6 → 8（并拒绝全同一个字符）；
  * 2. 登录审计日志不再落明文邮箱（改为脱敏）；
- * 3. 用户搜索的 email 列加了准入条件——原先 2 字符查询就能确认「某个地址是否注册过」。
+ * 3. 用户搜索的 email 列加了准入条件，原先 2 字符查询就能确认「某个地址是否注册过」。
  */
 class AuthHardeningTest {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    // ─── 纯函数部分 ───
+    // 纯函数部分
 
     @Test
     fun `password floor is eight characters`() {
@@ -86,7 +86,7 @@ class AuthHardeningTest {
         assertFalse(maskEmail("not-an-email").contains("not-an-email"))
     }
 
-    // ─── 路由部分 ───
+    // 路由部分
 
     private fun Application.moduleUnderTest() {
         System.setProperty(
@@ -184,9 +184,9 @@ class AuthHardeningTest {
     }
 
     /**
-     * 用**专属探针用户**来隔离判据：`qx7z` 只出现在它的邮箱里，名字与用户名都不含，
+     * 用专属探针用户来隔离判据：`qx7z` 只出现在它的邮箱里，名字与用户名都不含，
      * 所以「命中/不命中」只可能来自 email 列。
-     * （第一版测试用 `q=al` 断言，而 `al` 本来就按名字命中 Alice——前提就是错的。）
+     * （第一版测试用 `q=al` 断言，而 `al` 本来就按名字命中 Alice，前提就是错的。）
      */
     private suspend fun ApplicationTestBuilder.seedEmailProbe() {
         val response = register("qx7z@example.com", "abcd1234")

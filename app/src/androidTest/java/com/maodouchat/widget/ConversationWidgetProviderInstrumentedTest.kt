@@ -33,9 +33,9 @@ class ConversationWidgetProviderInstrumentedTest {
     private val tokenManager: TokenManager get() = TokenManager.getInstance(context)
 
     /**
-     * `PendingIntent.send()` 拉起 Activity **不经过 Instrumentation**（它直连 AMS），
+     * `PendingIntent.send()` 拉起 Activity 不经过 Instrumentation（它直连 AMS），
      * 所以 `Instrumentation.ActivityMonitor` 看不到它（首跑实测：monitor 恒 null）。
-     * 改用进程内 `ActivityLifecycleCallbacks` 观察——它与发送路径无关。
+     * 改用进程内 `ActivityLifecycleCallbacks` 观察，它与发送路径无关。
      */
     private val createdActivities = mutableListOf<Class<*>>()
     private var lastMainActivity: MainActivity? = null
@@ -60,7 +60,7 @@ class ConversationWidgetProviderInstrumentedTest {
         tokenManager.clear()
         createdActivities.clear()
         (context.applicationContext as Application).registerActivityLifecycleCallbacks(lifecycleProbe)
-        // 先等上一次的 stop 真正落地——start 撞上 stopping 中的服务会让系统挂起
+        // 先等上一次的 stop 真正落地，start 撞上 stopping 中的服务会让系统挂起
         // 「等 startForeground」的要求，5s 超时后抛 ForegroundServiceDidNotStartInTime
         // 并崩掉整个进程（首跑实测踩到）。
         stopServiceAndWait()
@@ -101,11 +101,11 @@ class ConversationWidgetProviderInstrumentedTest {
                 "--es ${ConversationWidgetContract.EXTRA_OWNER_USER_ID} $OWNER",
         )
 
-        // 说明（probe 实测）：exported=false 时系统对非导出组件的显式广播是**静默丢弃**——
+        // 说明（probe 实测）：exported=false 时系统对非导出组件的显式广播是静默丢弃：
         // `am broadcast` 输出仍是 "Broadcast completed"（不是 Permission Denial），但 Provider
-        // 的 onReceive **从未被调用**（临时探针实测：日志为空）。所以这里断言可观察的安全属性：
+        // 的 onReceive 从未被调用（临时探针实测：日志为空）。所以这里断言可观察的安全属性：
         // 等满与正例同量级的时间窗，伪造发送者从未拉起 MainActivity。
-        // 对照：同类中的正例（本应用 UID）在同样的 FGS/BAL 条件下**必须**拉起——两者合起来
+        // 对照：同类中的正例（本应用 UID）在同样的 FGS/BAL 条件下必须拉起，两者合起来
         // 才把差异归因到发送者校验（系统导出检查 + 代码守卫两道）。诊断信息附上 am 输出：
         Thread.sleep(2_500)
         assertFalse(
@@ -163,7 +163,7 @@ class ConversationWidgetProviderInstrumentedTest {
 
     /**
      * 给进程挂前台服务，获得后台 Activity 拉起的豁免（BAL）。
-     * 缺 RECORD_AUDIO 时 `startForeground` 抛 SecurityException 被服务吞掉——
+     * 缺 RECORD_AUDIO 时 `startForeground` 抛 SecurityException 被服务吞掉：
      * 与本测试无关但会让豁免失效，所以先补齐权限（同 FGS 测试：只授不回收）。
      */
     private fun ensureForegroundExemption() {

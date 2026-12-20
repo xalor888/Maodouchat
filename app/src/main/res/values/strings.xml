@@ -7,7 +7,7 @@
     <string name="common_save">保存</string>
     <string name="common_confirm">确定</string>
     <string name="ai_privacy_image_ocr">自动识别图片文字</string>
-    <string name="ai_privacy_image_ocr_hint">自动识别图片中的文字并加入全局搜索，截图里的文字也能搜到。需要已同意 AI 处理</string>
+    <string name="ai_privacy_image_ocr_hint">识别图片里的文字，加入全局搜索。需已授权本机 AI</string>
     <string name="common_share">分享</string>
     <string name="common_clear">清除</string>
 
@@ -19,15 +19,14 @@
     <string name="chat_acknowledge">知道了</string>
     <string name="chat_group">群聊</string>
     <string name="chat_channel_default_name">广播频道</string>
-    <string name="chat_channel_read_only">此频道为单向广播，仅创建者可发送消息</string>
+    <string name="chat_channel_read_only">仅创建者可发消息</string>
     <string name="chat_channel_create_title">创建频道</string>
-    <string name="chat_channel_create_subtitle">创建者单向广播，订阅者只能查看。可随时添加订阅者。</string>
+    <string name="chat_channel_create_subtitle">只有你能发消息，订阅者只能看。</string>
     <string name="chat_channel_name_hint">频道名称</string>
     <string name="chat_channel_create_button">创建频道</string>
     <plurals name="chat_channel_member_count">
         <item quantity="other">%1$d 位订阅者</item>
     </plurals>
-    <string name="chat_channel_subscriber_hint">仅创建者可发送消息，订阅者只读</string>
     <string name="chat_create_channel">新建频道</string>
     <string name="chat_detail_channel_header">频道</string>
     <string name="chat_channel_leave">退出频道</string>
@@ -42,21 +41,21 @@
     <string name="chat_multi_select">多选</string>
     <string name="chat_empty_search_title">没有找到相关聊天</string>
     <string name="chat_empty_title">还没有聊天</string>
-    <string name="chat_empty_search_subtitle">换个关键词试试看</string>
-    <string name="chat_empty_subtitle">添加好友或扫一扫，开始第一条加密会话</string>
+    <string name="chat_empty_search_subtitle"></string>
+    <string name="chat_empty_subtitle"></string>
     <string name="chat_empty_action_add">添加联系人</string>
     <string name="chat_empty_action_scan">扫一扫</string>
     <string name="post_login_guide_title">开始使用毛豆聊天</string>
-    <string name="post_login_guide_body">默认端到端加密。先添加一位好友，或扫码加入群聊，即可开始聊天。</string>
+    <string name="post_login_guide_body"></string>
     <string name="post_login_guide_add">去添加好友</string>
     <string name="post_login_guide_scan">扫一扫</string>
     <string name="post_login_guide_later">稍后再说</string>
     <string name="contacts_empty_title">还没有联系人</string>
-    <string name="contacts_empty_subtitle">搜索用户名添加，或扫一扫对方的二维码</string>
+    <string name="contacts_empty_subtitle"></string>
     <string name="contacts_empty_action_search">搜索添加</string>
     <string name="contacts_empty_action_scan">扫一扫</string>
     <string name="chat_detail_empty_title">还没有消息</string>
-    <string name="chat_detail_empty_subtitle">说点什么，或发一张图片吧</string>
+    <string name="chat_detail_empty_subtitle"></string>
     <string name="message_preview_image">[图片]</string>
     <string name="message_preview_gif">[GIF]</string>
     <string name="message_preview_sticker">[贴纸]</string>
@@ -70,11 +69,11 @@
     <string name="chat_leave_failed">退出聊天失败，请稍后重试</string>
     <string name="chat_leave_group">退出群聊</string>
     <string name="chat_owner_transfer_required_title">需要先转让群主</string>
-    <string name="chat_owner_transfer_required_message">群内还有其他成员。请先进入群管理，将群主身份转让给一名成员后再退出。</string>
+    <string name="chat_owner_transfer_required_message">群内还有其他成员，请先把群主转给一名成员。</string>
     <string name="chat_refresh_failed_cached">聊天列表刷新失败，已显示本地缓存</string>
     <string name="chat_role_owner">群主</string>
     <string name="chat_role_admin">管理员</string>
-    <string name="message_forwarded_from">已转发 · %1$s</string>
+    <string name="message_forwarded_from">转发自 %1$s</string>
     <string name="chat_video_send_preview">发送视频</string>
     <string name="call_minimize">最小化</string>
     <string name="chat_copy_plain">复制为纯文本</string>
@@ -105,7 +104,7 @@
     <string name="contacts_search_placeholder">搜索用户名添加联系人</string>
     <string name="contacts_quick_message">发消息</string>
     <string name="contacts_quick_call">通话</string>
-    <string name="contacts_my_qr_card_subtitle">分享二维码，让朋友加你</string>
+    <string name="contacts_my_qr_card_subtitle">让对方扫码加你</string>
     <string name="contacts_add_contact">添加联系人</string>
     <string name="contacts_new_group">新群聊</string>
     <string name="contacts_empty">没有找到联系人</string>
@@ -120,7 +119,6 @@
     <string name="contacts_select_members">选择群成员（%1$d，可留空）</string>
     <string name="contacts_create">创建</string>
     <string name="contacts_enter_group_name">请输入群聊名称</string>
-    <string name="contacts_group_members_optional">成员可选，一个人也能建群，之后再邀请。</string>
     <string name="error_session_expired">登录已过期，请重新登录</string>
     <string name="contacts_create_chat_failed">创建聊天失败</string>
     <string name="contacts_load_failed">联系人加载失败，请检查网络后重试</string>
@@ -214,12 +212,12 @@
     <string name="explore_nearby_search_empty">没有匹配的附近用户</string>
     <string name="explore_nearby_distance_meters">约 %1$d 米</string>
     <string name="explore_nearby_distance_km">约 %1$s 公里</string>
-    <string name="explore_nearby_distance_online">%1$s · 在线</string>
+    <string name="explore_nearby_distance_online">%1$s，在线</string>
     <string name="explore_nearby_radius_label">搜索半径</string>
     <string name="explore_nearby_radius_km">%1$s 公里</string>
     <string name="explore_nearby_remaining">约 %1$d 分钟后自动隐藏</string>
     <string name="explore_nearby_remaining_soon">即将自动隐藏</string>
-    <string name="explore_nearby_updated">位置更新 · %1$s</string>
+    <string name="explore_nearby_updated">位置更新于 %1$s</string>
     <plurals name="explore_nearby_count">
         <item quantity="other">附近 %1$d 人</item>
     </plurals>
@@ -257,7 +255,7 @@
     <string name="explore_other_person">TA</string>
     <string name="explore_like_failed">点赞操作失败</string>
 
-    <string name="login_subtitle">请输入您的邮箱地址以登录或注册。</string>
+    <string name="login_subtitle">用邮箱登录或注册。</string>
     <string name="login_tab">登录</string>
     <string name="register_tab">注册</string>
     <string name="forgot_password_tab">找回密码</string>
@@ -273,7 +271,7 @@
     <string name="hide_password">隐藏密码</string>
     <string name="login_footer">还没有账号？点击上方“注册”标签</string>
     <string name="register_footer">已有账号？点击上方“登录”标签</string>
-    <string name="forgot_password_footer">输入邮箱与验证码设置新密码；完成后将回到登录</string>
+    <string name="forgot_password_footer">用邮箱和验证码设置新密码，完成后回到登录。</string>
     <string name="error_enter_email">请输入邮箱地址</string>
     <string name="error_invalid_email">请输入有效的邮箱地址</string>
     <string name="error_enter_password">请输入密码</string>
@@ -292,7 +290,7 @@
     <string name="error_invalid_response">服务器返回异常，请稍后重试</string>
 
     <string name="contacts_add_friend">加好友</string>
-    <!-- 9.3xx：群邀请同意流程 -->
+    <!-- 群邀请同意流程 -->
     <string name="contacts_group_invites_title">群聊邀请</string>
     <string name="contacts_group_invite_accept">接受</string>
     <string name="contacts_group_invite_decline">拒绝</string>
@@ -346,11 +344,11 @@
     <string name="contacts_action_remove_friend">解除好友</string>
     <string name="contacts_action_block">拉黑</string>
     <string name="contacts_block_title">拉黑联系人</string>
-    <string name="contacts_block_message">确定拉黑 %1$s？对方将无法联系你，你的动态与资料也会对其隐藏。</string>
+    <string name="contacts_block_message">拉黑 %1$s？对方无法给你发消息，也看不到你的动态和资料。</string>
     <string name="contacts_friend_blocked">已拉黑 %1$s</string>
 
     <string name="chat_export_empty">当前会话没有可导出的消息</string>
-    <string name="chat_clear_history_body">将删除本机该会话已解密的消息和媒体，无法撤销。服务端只有密文，没有明文备份；同一条密文不能再解一次，不会变回可读记录。对方设备不受影响。</string>
+    <string name="chat_clear_history_body">删除本机已解密的消息和媒体，无法撤销。服务端只有密文，没有明文备份；对方设备不受影响。</string>
     <string name="chat_clear_history_done">已清除本机明文。云端没有可读备份。</string>
     <string name="chat_clear_history_partial">部分本地数据未能清理，请重试</string>
     <string name="chat_permission_record">需要麦克风权限才能录音</string>
@@ -366,8 +364,8 @@
     <string name="chat_add_member">添加成员</string>
     <string name="chat_add">添加</string>
     <string name="chat_contact">联系人</string>
-    <string name="chat_blocked_description">已屏蔽该用户：双向生效，对方无法再给你发消息、查看你的资料或发起通话，好友关系已解除。取消后恢复正常。</string>
-    <string name="chat_block_description">屏蔽为双向生效：对方将无法再给你发消息、查看你的资料或发起通话，好友关系也会解除；你同样收不到对方的消息。</string>
+    <string name="chat_blocked_description">已屏蔽。对方无法联系你，也看不到你的资料；好友关系已解除。</string>
+    <string name="chat_block_description">屏蔽双向生效：对方不能再给你发消息、通话，也看不到你的资料；好友关系会解除。</string>
     <string name="chat_unblock_user">取消屏蔽</string>
     <string name="chat_block_user">屏蔽用户</string>
     <string name="chat_view_profile">查看资料</string>
@@ -394,7 +392,7 @@
     <string name="chat_batch_pin_partial">部分置顶失败（成功 %1$d 条，失败 %2$d 条）</string>
     <string name="chat_batch_unpin_partial">部分取消置顶失败（成功 %1$d 条，失败 %2$d 条）</string>
     <string name="chat_pinned_banner_title">置顶消息</string>
-    <string name="chat_pinned_by_time">由 %1$s 置顶 · %2$s</string>
+    <string name="chat_pinned_by_time">由 %1$s 置顶，%2$s</string>
     <string name="chat_pinned_by">由 %1$s 置顶</string>
     <string name="chat_pinned_preview_image">[图片]</string>
     <string name="chat_pinned_preview_voice">[语音]</string>
@@ -466,7 +464,7 @@
     <plurals name="group_detail_members_more">
         <item quantity="other">还有 %1$d 位成员</item>
     </plurals>
-    <string name="group_detail_invite_status">有效至 %1$s · 已使用 %2$d/%3$d · 剩余 %4$d 次</string>
+    <string name="group_detail_invite_status">有效至 %1$s，已用 %2$d/%3$d，剩余 %4$d 次</string>
     <string name="group_detail_invite_expiry">邀请有效期</string>
     <string name="group_detail_invite_max_uses">最多使用次数</string>
     <string name="group_detail_invite_one_day">1 天</string>
@@ -503,7 +501,7 @@
     <string name="group_audit_member_left">退出群聊</string>
     <string name="group_audit_ownership_transferred">转让群主</string>
     <string name="group_audit_other">执行群操作</string>
-    <string name="group_detail_read_only_hint">你可以查看群设置；只有群主或管理员可以修改。</string>
+    <string name="group_detail_read_only_hint">只有群主和管理员能修改设置。</string>
     <string name="group_detail_audit_empty">暂无群操作记录</string>
     <string name="chat_typing">对方正在输入…</string>
     <string name="chat_typing_user">%1$s 正在输入…</string>
@@ -540,7 +538,7 @@
     <string name="disappear_24h">24 小时</string>
     <string name="disappear_7d">7 天</string>
     <string name="disappear_30d">30 天</string>
-    <string name="disappear_banner_on">阅后即焚已开启 · %1$s</string>
+    <string name="disappear_banner_on">阅后即焚已开启，%1$s</string>
     <string name="disappear_banner_change">更改</string>
     <string name="disappear_updated">阅后即焚设置已更新</string>
     <string name="disappear_update_failed">无法更新阅后即焚设置</string>
@@ -573,8 +571,8 @@
     <string name="chat_semantic_search_no_context">当前筛选范围内没有可搜索的文本</string>
     <string name="chat_semantic_search_failed">AI 语义搜索失败</string>
     <string name="chat_semantic_search_no_results">没有找到语义相关的消息</string>
-    <string name="chat_semantic_search_candidates">将上送当前筛选范围内最近 %1$d 条可检索消息（非全库向量）</string>
-    <string name="chat_semantic_search_candidates_empty">当前筛选范围内没有可上送的候选消息</string>
+    <string name="chat_semantic_search_candidates">将发送当前筛选范围内最近 %1$d 条可检索消息</string>
+    <string name="chat_semantic_search_candidates_empty">当前筛选范围内没有可发送的候选消息</string>
     <string name="chat_message_actions">消息操作</string>
     <string name="chat_message_info">消息详情</string>
     <string name="chat_message_info_sender">发送者</string>
@@ -585,7 +583,7 @@
     <string name="chat_message_info_id">消息 ID</string>
     <string name="chat_message_info_you">你</string>
     <string name="chat_ai_section_context">AI</string>
-    <string name="chat_ai_entry_primary_hint">主入口：改写 / 总结 / 智能回复</string>
+    <string name="chat_ai_entry_primary_hint">改写、总结、智能回复</string>
     <string name="chat_ai_entry_context_hint">长按消息：翻译 / 转写 / 理解</string>
     <string name="chat_ai_disabled_short">本会话 AI 已关闭</string>
     <string name="chat_clipboard_message">消息</string>
@@ -618,7 +616,7 @@
     <string name="chat_report">举报</string>
     <string name="chat_loading">正在加载</string>
     <string name="chat_no_read_receipts">暂无已读记录</string>
-    <string name="chat_read_at">已读 · %1$s</string>
+    <string name="chat_read_at">已读 %1$s</string>
     <string name="chat_unread">未读</string>
     <string name="chat_revoke_title">撤回消息</string>
     <string name="chat_revoke_message">撤回后，对方会看到“消息已撤回”的提示</string>
@@ -647,9 +645,9 @@
     <string name="chat_send_failed_retry">消息发送失败，是否重新发送？</string>
     <string name="chat_send_waiting_device">等待对方设备</string>
     <string name="chat_send_waiting_device_title">对方尚未启用加密设备</string>
-    <string name="chat_send_waiting_device_retry">对方尚未启用加密设备。消息会在其设备就绪后自动发送，无需手动重试。</string>
+    <string name="chat_send_waiting_device_retry">对方还没有加密设备，消息会在设备就绪后自动发送。</string>
     <string name="chat_send_waiting_device_action">知道了</string>
-    <string name="chat_send_crypto_not_ready">加密会话尚未就绪。请在另一台已确认的设备上批准此设备，或稍后重试。</string>
+    <string name="chat_send_crypto_not_ready">加密会话还没就绪，请在已确认的设备上批准本机。</string>
     <string name="chat_send_network_failed">网络不稳定，消息未发出，请重试。</string>
     <string name="chat_retry">重发</string>
     <string name="chat_fullscreen_image">全屏图片</string>
@@ -668,12 +666,12 @@
     <string name="chat_safety_status">状态：%1$s</string>
     <string name="chat_safety_not_ready">尚未建立当前设备加密会话，发送或收到加密消息后会生成安全码。</string>
     <string name="chat_safety_scan_hint">可让对方使用对应设备扫描二维码；扫码匹配后再标记信任。</string>
-    <string name="chat_safety_format_note">安全码为毛豆聊天自研 5 位分组格式，与 Signal 官方 Safety Number 字节布局不同；请仅在本应用内核对。</string>
+    <string name="chat_safety_format_note">安全码按 5 位分组，与 Signal 的 Safety Number 不通用，只在本应用内核对。</string>
     <string name="chat_safety_devices_search_hint">搜索设备 ID / 信任状态 / 指纹</string>
     <string name="chat_safety_devices_search_empty">无匹配设备</string>
     <string name="chat_safety_copy_code">复制安全码</string>
     <string name="chat_safety_code_copied">安全码已复制</string>
-    <string name="chat_safety_changed_sticky_hint">安全码已变化：请先通过其他渠道核对数字或扫码，再点「标记已验证」。在未验证前请谨慎发送敏感内容。</string>
+    <string name="chat_safety_changed_sticky_hint">安全码已变化。先用其他渠道核对，再标记已验证；核对前别发敏感内容。</string>
     <string name="chat_safety_review_later">稍后验证</string>
     <string name="chat_safety_devices_load_failed">无法获取对方的设备安全状态，请检查网络后重试。</string>
     <string name="chat_later">稍后</string>
@@ -688,14 +686,14 @@
     <string name="chat_trust_unknown">未建立安全码</string>
     <string name="chat_trust_first">首次信任</string>
     <string name="chat_trust_changed">安全码已变化</string>
-    <string name="chat_group_sender_key_enabled">群聊 Sender Key 已启用</string>
+    <string name="chat_group_sender_key_enabled">群聊密钥已启用</string>
     <string name="chat_identity_changed_warning">对方安全码已变化，请通过其他渠道确认身份。</string>
     <string name="chat_identity_changed_warning_short">安全码已变更</string>
     <string name="chat_identity_unknown_warning">尚未建立安全会话，收到或发送加密消息后可查看安全码。</string>
     <string name="chat_identity_trusted_warning">已首次信任对方身份，建议核对安全码。</string>
     <string name="chat_ai_consent_title">启用 AI 助手</string>
-    <string name="chat_ai_consent_data">主动使用 AI 改写、翻译、转写、图片理解、智能回复、总结、群助手或语义搜索时，仅完成该任务所需的草稿、消息、语音或压缩图片会发送到毛豆聊天服务端 AI Gateway 处理。</string>
-    <string name="chat_ai_consent_privacy">端到端聊天内容不会自动上传；AI Gateway 不保存明文。生成的摘要可通过 Signal 端到端加密同步到你的已确认设备，服务端仅暂存最多 30 天密文。请避免提交密码、验证码等敏感信息。</string>
+    <string name="chat_ai_consent_data">主动使用 AI 改写、翻译、转写、图片理解、智能回复、总结、群助手或语义搜索时，只发送完成该任务所需的草稿、消息、语音或压缩图片到毛豆聊天的 AI Gateway。</string>
+    <string name="chat_ai_consent_privacy">端到端聊天内容不会自动上传，AI Gateway 不保存明文。生成的摘要通过 Signal 端到端加密同步到已确认设备，服务端最多暂存 30 天密文。不要提交密码、验证码等敏感信息。</string>
     <string name="chat_ai_accept">同意并继续</string>
     <string name="chat_ai_summary_title">聊天总结</string>
     <string name="chat_ai_summary_disclaimer">摘要由 AI 生成，请以原聊天记录为准。</string>
@@ -719,7 +717,7 @@
     <string name="chat_ai_summary_scope_month_description">最近 30 天内最近最多 36 条</string>
     <string name="chat_ai_summary_scope_search_count">当前找到 %1$d 条，最多总结 36 条</string>
     <string name="chat_ai_summary_scope_search_empty">先在聊天顶部搜索消息</string>
-    <string name="chat_ai_summary_scope_privacy">仅在你确认后发送所选范围内的必要解密片段；摘要保存在 SQLCipher，并通过 Signal 端到端加密同步到已确认设备。</string>
+    <string name="chat_ai_summary_scope_privacy">只在你确认后发送所选范围内的必要片段。摘要存本机 SQLCipher，通过端到端加密同步到已确认设备。</string>
     <string name="chat_ai_summary_history_menu">摘要记录</string>
     <string name="chat_ai_summary_history_title">聊天摘要记录</string>
     <string name="chat_ai_summary_history_empty">当前聊天还没有摘要记录</string>
@@ -734,7 +732,7 @@
     <string name="chat_ai_image_mode_describe_description">概括画面主体、场景和重要细节</string>
     <string name="chat_ai_image_mode_ocr_description">按阅读顺序提取可见文字、数字和链接</string>
     <string name="chat_ai_image_mode_safety_description">检查钓鱼、冒充、付款诱导和隐私暴露迹象</string>
-    <string name="chat_ai_image_privacy">仅在你选择后上传最长边 1024 像素以内的压缩副本；原始端到端加密图片不会由服务端保存。</string>
+    <string name="chat_ai_image_privacy">只在你选择后上传压缩副本（最长边 1024 像素），服务端不保存原图。</string>
     <string name="chat_ai_image_unavailable">无法读取或压缩这张图片</string>
     <string name="chat_ai_image_failed">AI 图片分析失败</string>
     <string name="chat_ai_image_result_title">AI 图片结果</string>
@@ -746,7 +744,7 @@
     <string name="chat_ai_file_mode_question">询问文件</string>
     <string name="chat_ai_file_mode_summarize_description">提取要点、事实、日期、决定和待办</string>
     <string name="chat_ai_file_mode_question_description">根据文件内容回答一个具体问题</string>
-    <string name="chat_ai_file_privacy">仅在你主动选择后上传本机解密副本，最大 1.2 MB；支持 PDF、TXT、Markdown、CSV、JSON 和 XML，服务端不保存文件内容。</string>
+    <string name="chat_ai_file_privacy">只在你选择后上传解密副本，最大 1.2 MB，支持 PDF、TXT、Markdown、CSV、JSON、XML；服务端不保存文件内容。</string>
     <string name="chat_ai_file_question_title">询问这个文件</string>
     <string name="chat_ai_file_question_placeholder">例如：这份文件确定了哪些截止日期？</string>
     <string name="chat_ai_file_question_empty">请输入要询问的问题</string>
@@ -814,16 +812,16 @@
     <string name="chat_ai_section_draft">草稿改写</string>
     <string name="chat_ai_section_chat">聊天辅助</string>
     <string name="chat_ai_section_settings">设置</string>
-    <string name="chat_ai_menu_footer">仅主动触发；最小上下文；可随时取消。频繁调用将限流，重试可能再次计费。</string>
+    <string name="chat_ai_menu_footer">只在主动触发时调用，上下文取最小范围，可随时取消。调用频繁会被限流，重试可能再次计费。</string>
     <string name="chat_ai_polish">润色草稿</string>
     <string name="chat_ai_shorter">简短一点</string>
     <string name="chat_ai_formal">正式语气</string>
     <string name="chat_ai_gentle">温柔一点</string>
     <string name="chat_ai_casual">轻松一点</string>
-    <string name="chat_ai_professional">更专业</string>
+    <string name="chat_ai_professional">专业一点</string>
     <string name="chat_ai_expand">补充细节</string>
     <string name="chat_ai_bullet">改成要点</string>
-    <string name="chat_ai_clarify">更清晰</string>
+    <string name="chat_ai_clarify">清楚一点</string>
     <string name="chat_ai_translate_draft">翻译草稿…</string>
     <string name="chat_ai_smart_replies">智能回复</string>
     <string name="chat_ai_reply_tone_friendly">回复 · 友好</string>
@@ -869,7 +867,7 @@
     <string name="chat_quiet_hours_clear">关闭免打扰时段</string>
     <string name="chat_quiet_hours_saved">已设置免打扰时段</string>
     <string name="chat_quiet_hours_cleared">已关闭免打扰时段</string>
-    <string name="chat_quiet_hours_hint">仅在本地生效，与全局勿扰互补；不在时段内照常提醒</string>
+    <string name="chat_quiet_hours_hint">只在本机生效，与全局勿扰叠加，时段外照常提醒</string>
     <string name="chat_report_description">补充说明（选填）</string>
     <string name="chat_submit">提交</string>
     <string name="chat_sticker">贴纸</string>
@@ -905,7 +903,7 @@
     <string name="chat_yesterday">昨天</string>
     <string name="chat_section_this_week">本周</string>
     <string name="chat_section_earlier">更早</string>
-    <string name="chat_group_members_changed_key">群成员已变更，群聊密钥将在下次发送时重新分发</string>
+    <string name="chat_group_members_changed_key">群成员已变更，下次发送时更新群密钥</string>
     <string name="chat_left_group_key_cleared">你已不在该群聊，本地群聊密钥已清除</string>
     <string name="chat_group_name_updated">群名已更新</string>
     <string name="chat_group_role_updated">群角色已更新</string>
@@ -927,7 +925,7 @@
     <string name="lock_forgot_pin_working">正在清除本机数据…</string>
     <string name="lock_forgot_pin_failed">清除本机数据失败，应用锁仍保持开启。请重试。</string>
     <string name="settings_app_lock">App 锁定</string>
-    <string name="settings_app_lock_subtitle">冷启动或离开应用超时后，使用生物识别或设备密码解锁。开关仅本机（依赖本机生物识别）；超时档位可多端同步</string>
+    <string name="settings_app_lock_subtitle">冷启动或离开超时后，用生物识别或设备密码解锁。仅本机生效</string>
     <string name="settings_app_lock_unavailable">请先在系统设置中配置指纹、面容或锁屏密码</string>
     <string name="settings_app_lock_timeout">锁定超时（可多端同步）</string>
     <string name="settings_app_lock_timeout_1min">1 分钟</string>
@@ -946,7 +944,7 @@
     <string name="settings_app_lock_state_off">应用锁已关闭：打开应用无需解锁</string>
     <string name="settings_screen_secure_state_on">防截屏已开启：本应用窗口禁止系统截屏/录屏</string>
     <string name="settings_screen_secure_state_off">防截屏已关闭：允许系统截屏/录屏</string>
-    <string name="secret_screenshot_burn_state_on">截屏即焚已开启：检测到截屏/录屏即焚毁本地解密缓存</string>
+    <string name="secret_screenshot_burn_state_on">截屏即焚已开启：截屏或录屏会清除本地解密缓存</string>
     <string name="secret_screenshot_burn_state_off">截屏即焚已关闭：截屏不会触发焚毁</string>
     <string name="status_title">个性签名</string>
     <string name="status_subtitle">展示在通讯录与会话顶栏</string>
@@ -984,9 +982,9 @@
     <string name="privacy_show_status_title">展示个性签名</string>
     <string name="privacy_show_status_subtitle">关闭后他人看不到你的状态文案</string>
     <string name="settings_sensitive_gate">敏感操作需验证</string>
-    <string name="settings_sensitive_gate_subtitle">注销、导出聊天、关闭 App 锁、删除账号前需生物识别或设备密码；开关可多端同步</string>
+    <string name="settings_sensitive_gate_subtitle">注销、导出聊天、关闭应用锁、删除账号前先验证身份</string>
     <string name="settings_screen_secure">防止截屏/录屏</string>
-    <string name="settings_screen_secure_subtitle">打开后整窗禁止系统截屏/录屏（窗口安全旗标写入 attributes，焦点变化会再钉一次）。若厂商仍把图写进相册，会立刻删除该截图。密聊始终强制开启。外置相机拍屏幕挡不住</string>
+    <string name="settings_screen_secure_subtitle">开启后禁止系统截屏和录屏；系统仍写进相册的截图会被删除。密聊始终开启。挡不住其他设备拍屏</string>
     <string name="schedule_send">定时发送</string>
     <string name="schedule_title">选择发送时间</string>
     <string name="message_reminder_menu">稍后提醒</string>
@@ -1074,7 +1072,7 @@
     <string name="about_privacy_value">E2EE 端到端加密</string>
     <string name="about_security">安全</string>
     <string name="about_security_value">Signal Protocol + SQLCipher</string>
-        <string name="about_tagline">简单、安全、快速的聊天体验</string>
+        <string name="about_tagline">端到端加密即时通讯</string>
 <string name="about_copyright">© 2026 毛豆聊天</string>
     <string name="chat_group_announcement_updated">群公告已更新</string>
     <string name="group_announcement_banner_title">群公告</string>
@@ -1137,7 +1135,7 @@
     <string name="chat_ai_operation_invalid_result">AI 未返回有效结果</string>
     <string name="chat_ai_operation_rate_limited">请求过于频繁，请等待约 %1$d 秒后再试。本次未完成，重试可能再次计费。</string>
     <string name="chat_ai_operation_quota_exceeded">AI 配额已用尽或预算受限，请稍后再试。降低频率可减少计费。</string>
-    <string name="chat_ai_operation_running_billing">正在处理；可随时取消。停止不会撤销已发出的上游调用，可能仍会计费。</string>
+    <string name="chat_ai_operation_running_billing">正在处理，可随时取消。取消不会撤回已发出的模型请求，可能仍会计费。</string>
     <string name="chat_ai_operation_retry_may_bill">重试可能再次计费</string>
     <string name="chat_ai_operation_retry">重试 AI 任务</string>
     <string name="chat_ai_operation_cancel">取消 AI 任务</string>
@@ -1164,9 +1162,9 @@
     <string name="chat_group_ai_copied">已复制 AI 结果</string>
     <string name="chat_group_ai_share">分享到群…</string>
     <string name="chat_group_ai_share_confirm_title">分享到群？</string>
-    <string name="chat_group_ai_share_confirm_body">将以你本人的身份发送，并标注「AI 辅助 · 发送者已确认」。不会伪装成系统消息。</string>
+    <string name="chat_group_ai_share_confirm_body">以你的身份发送，标注「AI 辅助，发送者已确认」，不会伪装成系统消息。</string>
     <string name="chat_group_ai_share_confirm_action">确认分享</string>
-    <string name="message_ai_assisted_shared">AI 辅助 · 发送者已确认</string>
+    <string name="message_ai_assisted_shared">AI 辅助，发送者已确认</string>
     <string name="chat_voice_cache_missing">语音缓存已清理或文件过大，无法转文字</string>
     <string name="chat_voice_transcript_empty">语音转写结果为空</string>
     <string name="chat_voice_transcribed">语音已转为文字</string>
@@ -1197,17 +1195,17 @@
     <string name="chat_report_failed">举报提交失败</string>
     <string name="chat_group_name_length">群名长度需 1–50 字符</string>
     <string name="chat_group_name_failed">群名更新失败</string>
-    <string name="chat_group_member_added_key">已添加群成员，群聊密钥将在下次发送时重新分发</string>
+    <string name="chat_group_member_added_key">已添加成员，下次发送时更新群密钥</string>
     <string name="chat_group_add_failed">添加群成员失败</string>
-    <string name="chat_group_member_removed_key">已移除群成员，群聊密钥将在下次发送时重新分发</string>
+    <string name="chat_group_member_removed_key">已移除成员，下次发送时更新群密钥</string>
     <string name="chat_group_remove_failed">移除群成员失败</string>
     <string name="chat_group_call_empty">群成员为空，无法发起群通话</string>
     <string name="chat_ws_send_failed">实时连接发送失败</string>
     <string name="chat_ws_connection_failed">实时连接暂时不可用，正在重连</string>
     <string name="chat_ws_data_invalid">收到的实时数据无法处理</string>
     <string name="chat_invalid_conversation">会话参数无效，请返回后重试</string>
-    <string name="chat_decrypt_group_newer">[群聊密钥 epoch 较新，请刷新群信息]</string>
-    <string name="chat_decrypt_group_key_missing">[缺少群聊 Sender Key，请等待成员重新发送]</string>
+    <string name="chat_decrypt_group_newer">[群聊密钥已更新，请刷新群信息]</string>
+    <string name="chat_decrypt_group_key_missing">[缺少群聊密钥，等待成员重发消息]</string>
     <string name="chat_decrypt_group_identity_changed">[群成员安全码已变化，请验证身份]</string>
     <string name="chat_decrypt_group_failed">[无法解密的群聊消息]</string>
     <string name="chat_decrypt_session_missing">[缺少会话密钥，请等待对方重新发送]</string>
@@ -1317,10 +1315,10 @@
     <string name="group_detail_no_addable_contacts">暂无可添加联系人</string>
     <string name="group_detail_invite_qr">群邀请二维码</string>
     <string name="group_detail_qr_failed">二维码生成失败</string>
-    <string name="group_detail_invite_hint">成员扫码后会通过服务器校验邀请，再加入群聊。</string>
+    <string name="group_detail_invite_hint">对方扫码后即可加入</string>
     <string name="group_detail_invite_copy">复制邀请链接</string>
     <string name="group_detail_invite_copied">邀请链接已复制</string>
-    <string name="group_detail_invite_limit_note">刷新二维码后，新的有效期与次数上限才会生效。</string>
+    <string name="group_detail_invite_limit_note">刷新二维码后，新的有效期和次数才生效</string>
     <string name="group_detail_invite_rotate_confirm_title">刷新邀请链接？</string>
     <string name="group_detail_invite_rotate_confirm_message">当前链接和二维码会立即失效，已分享出去的人将无法再加入。此操作不可撤销。</string>
     <string name="group_detail_invite_rotate_confirm_action">刷新并作废旧链接</string>
@@ -1345,9 +1343,9 @@
     <string name="group_detail_invite_admin_hint">群主或管理员可生成扫码入群二维码</string>
     <string name="group_detail_sender_key">群聊密钥</string>
     <string name="group_detail_no_key_record">尚无群聊密钥分发记录</string>
-    <string name="group_detail_key_auto_hint">下一次发送群消息时会自动分发 Sender Key</string>
+    <string name="group_detail_key_auto_hint">下次发送群消息时自动分发密钥</string>
     <string name="group_detail_distribute_now">立即分发</string>
-    <string name="group_detail_epoch">epoch %1$d</string>
+    <string name="group_detail_epoch">密钥版本 %1$d</string>
     <plurals name="group_detail_device_stats">
         <item quantity="other">%1$d 台设备 · 成功 %2$d · 失败 %3$d · 待处理 %4$d</item>
     </plurals>
@@ -1357,8 +1355,8 @@
     <string name="group_detail_retry_pending_devices">继续分发待处理设备</string>
     <string name="group_detail_redistribute_key">重新分发群聊密钥</string>
     <string name="group_detail_key_reason_local_missing">本机尚未生成当前群密钥，需立即分发</string>
-    <string name="group_detail_key_reason_epoch_mismatch">成员已变更（epoch 不一致），需重新分发</string>
-    <string name="group_detail_key_reason_failed">部分设备分发失败，可一键补偿</string>
+    <string name="group_detail_key_reason_epoch_mismatch">群成员有变更，需要重新分发密钥</string>
+    <string name="group_detail_key_reason_failed">部分设备分发失败，可重试</string>
     <string name="group_detail_key_reason_pending">仍有设备待处理，可继续补偿</string>
     <string name="group_detail_key_reason_unknown">存在未知分发状态，建议重新分发</string>
     <string name="group_detail_key_reason_no_record">服务端尚无分发记录</string>
@@ -1431,10 +1429,10 @@
     <string name="secret_chat_copy_blocked">密聊消息不可复制到剪贴板</string>
     <string name="secret_chat_media_export_blocked">密聊媒体不可保存或分享</string>
     <string name="secret_chat_confirm_enable_title">发起密聊？</string>
-    <string name="secret_chat_confirm_enable_body">将另开一场仅两人的密聊，和现在这条普通聊天分开。对方列表也会出现这条密聊。群不能密聊。消息已读后销毁、不可复制/转发；窗内防截屏、头像名字打码。不会改写当前聊天的历史。</string>
+    <string name="secret_chat_confirm_enable_body">将另开一条只有两人的密聊，和当前聊天分开。对方列表里也会出现。群聊不支持密聊。消息已读后销毁，不能复制或转发；窗口内禁止截屏，头像和名字打码。当前聊天历史不受影响。</string>
 
     <string name="secret_chat_banner">密聊 · 已读销毁 · 系统截屏为黑帧 · 整页盲水印</string>
-    <string name="secret_chat_banner_limit">系统截屏被挡住时不会告警；检测器只覆盖绕过。外置相机无法阻止；AOSP 录屏多为黑帧，不保证全部 OEM 取证应用</string>
+    <string name="secret_chat_banner_limit">系统拦截截屏时不会发出告警，检测仅覆盖绕过系统限制的情况。无法阻止外置相机拍屏，不同厂商录屏行为也可能存在差异。</string>
     <string name="secret_chat_screenshot_detected">检测到绕过系统防护的截屏/录屏尝试（密聊）</string>
     <string name="starred_load_failed">星标消息加载失败</string>
     <string name="starred_empty">还没有星标消息</string>
@@ -1471,13 +1469,13 @@
     <string name="call_group_name">群通话（%1$d）</string>
     <string name="call_group_start_failed">发起群通话失败：%1$s</string>
     <string name="call_group_no_active_members">群成员均已离开或未接听</string>
-    <string name="call_group_mesh_limit">当前轻量群通话最多支持 %1$d 人，大群会议仍需 SFU 服务</string>
-    <string name="call_group_mesh_capacity">群通话 %1$d / %2$d 人（mesh）</string>
+    <string name="call_group_mesh_limit">当前群通话最多支持 %1$d 人</string>
+    <string name="call_group_mesh_capacity">群通话 %1$d / %2$d 人</string>
     <string name="call_select_members_title">选择通话成员</string>
     <string name="call_select_members_count">已选择 %1$d / %2$d 人</string>
     <string name="call_select_members_search_hint">搜索成员姓名或 ID</string>
     <string name="call_select_members_search_empty">没有匹配的成员</string>
-    <string name="call_select_members_needed_hint">本群人数超过 mesh 上限，下一步将选择参与成员。</string>
+    <string name="call_select_members_needed_hint">本群人数超过通话上限，下一步请选择参与成员。</string>
     <string name="call_start_selected_members">发起通话</string>
     <string name="call_rate_limited">发起通话过于频繁，请在约 %1$d 秒后重试</string>
     <string name="call_group_member_connecting">正在连接</string>
@@ -1535,7 +1533,7 @@
     </plurals>
     <string name="security_fingerprint_unavailable">—</string>
     <string name="security_scope_title">加密与隐私范围</string>
-    <string name="security_scope_body">• 私聊/群聊正文与加密附件：端到端加密，服务端只存密文与路由元数据\n• 安全码：本应用自研 5 位分组格式，用于人工核对身份；变更时会在聊天内提示\n• 密聊：本机防截屏（FLAG_SECURE）+ 盲水印 + 通知/导出脱敏；非双端协议，无法对抗外置相机\n• 本地库：SQLCipher 加密；退出登录会按策略清理本机会话\n• 推送：WebSocket 长连接 + 前台保活（无 FCM / 厂商通道）\n• AI：默认不读密文；需你主动触发且可在设置关闭；管理端审计不含 prompt/正文\n• 备份：若启用服务端备份，范围以备份说明为准，不等于明文可读</string>
+    <string name="security_scope_body">私聊和群聊的正文、加密附件都端到端加密，服务端只存密文和路由元数据。\n安全码按 5 位分组，用于人工核对身份，变化时会在聊天里提示。\n密聊在本机拦截截屏，叠加盲水印，通知和导出会脱敏；挡不住外置相机。\n本地数据库用 SQLCipher 加密，退出登录按策略清理本机会话。\n推送走 WebSocket 长连接和前台保活，不用 FCM 或厂商通道。\nAI 默认不读密文，需要你主动触发，可以在设置里关闭；管理端审计不含 prompt 和正文。\n启用服务端备份时，范围以备份说明为准，备份不等于明文可读。</string>
     <string name="settings_notifications">新消息通知</string>
     <string name="settings_privacy">隐私</string>
     <string name="settings_ai_privacy">AI 与隐私</string>
@@ -1543,7 +1541,7 @@
     <string name="settings_general">通用</string>
     <string name="settings_starred_messages">全部星标消息</string>
     <string name="settings_logout">退出登录</string>
-    <string name="settings_logout_message">退出后仍保留本机加密身份和聊天记录。换账号登录才会清空本地库。确定退出？</string>
+    <string name="settings_logout_message">本机加密身份和聊天记录会保留，换账号登录时才清空。确定退出？</string>
     <string name="settings_logout_confirm">退出</string>
     <string name="profile_change_avatar">更换头像</string>
     <string name="profile_remove_avatar">移除头像</string>
@@ -1555,7 +1553,7 @@
     <!-- 用户名设置 -->
     <string name="settings_set_username">设置用户名</string>
     <string name="settings_username_title">设置用户名</string>
-    <string name="settings_username_hint">设置一个唯一的用户名，方便他人通过 chat.mdou.me/u/username 找到你</string>
+    <string name="settings_username_hint">用户名唯一，别人可通过 chat.mdou.me/u/username 找到你</string>
     <string name="settings_username_placeholder">输入用户名（3–50位字母、数字、下划线）</string>
     <string name="settings_username_profile_url">个人主页：%1$s</string>
     <string name="settings_username_too_short">用户名至少需要3个字符</string>
@@ -1573,7 +1571,7 @@
     <string name="settings_group_expand">展开分组</string>
     <string name="settings_data_export">导出本机数据</string>
     <string name="profile_screen_title">个人资料</string>
-    <string name="profile_screen_subtitle">头像、昵称、签名与用户名会显示给联系人；点二维码可分享你的主页。</string>
+    <string name="profile_screen_subtitle">头像、昵称、签名和用户名对联系人可见。点二维码分享主页</string>
     <string name="privacy_show_online_title">在线状态可见范围</string>
     <string name="privacy_online_visibility_subtitle">谁可以看到你在使用毛豆聊天</string>
     <string name="privacy_online_everyone">所有人</string>
@@ -1594,9 +1592,9 @@
     <string name="about_update_failed">暂时无法检查更新</string>
     <string name="about_update_notes">更新说明</string>
     <string name="developer_bots_commands_title">可用 Bot 命令</string>
-    <string name="developer_bots_commands_body">创建 / 轮换 Token / Webhook / sendMessage / 置顶 / 反应 / 投票 / getUpdates / listCapabilities。完整契约见开源仓库 docs/bot-developer-api.md。</string>
+    <string name="developer_bots_commands_body">创建机器人、轮换 Token、配置 Webhook，调用 sendMessage、置顶、反应、投票、getUpdates、listCapabilities。完整接口见 docs/bot-developer-api.md。</string>
     <string name="ai_privacy_auto_translate">自动翻译收到的消息</string>
-    <string name="ai_privacy_auto_translate_hint">开启后，收到的外文消息会用本机配置的模型译成当前界面语言。不会把聊天明文发到毛豆服务器。</string>
+    <string name="ai_privacy_auto_translate_hint">开启后，外文消息在本机译成当前界面语言</string>
     <string name="privacy_searchable_title">允许被发现</string>
     <string name="privacy_searchable_subtitle">关闭后，不会出现在公开联系人列表中</string>
     <string name="privacy_default_post_visibility">默认动态可见范围</string>
@@ -1616,7 +1614,7 @@
     <string name="account_qr">毛豆聊天号二维码</string>
     <string name="account_qr_hint">让对方扫码添加你为联系人</string>
     <string name="totp_backup_codes_title">保存恢复码</string>
-    <string name="totp_backup_codes_hint">以下恢复码仅显示一次，请妥善保存。丢失验证器时可用恢复码登录（每个恢复码仅可用一次）。</string>
+    <string name="totp_backup_codes_hint">恢复码只显示这一次，请保存好。丢失验证器时用它登录，每个只能用一次。</string>
     <string name="totp_regenerate_codes">重新生成恢复码</string>
     <string name="chat_export_failed">导出失败</string>
     <string name="settings_my_reports">我的举报</string>
@@ -1636,7 +1634,7 @@
     <string name="chat_clear_local_history">删除本机缓存</string>
     <string name="chat_clear_local_history_confirm">删除「%1$s」在本机已解密的消息和媒体？无法撤销。云端没有明文，不会变回可读记录。</string>
     <string name="general_floating_dock">悬浮底栏</string>
-    <string name="general_floating_dock_subtitle">默认主题下用悬浮胶囊底栏；关闭后贴底导航，避免挡住会话列表加号。</string>
+    <string name="general_floating_dock_subtitle">用悬浮底栏；关闭后改贴底导航</string>
     <string name="group_detail_play">群功能</string>
     <string name="chat_view_shared_media">查看共享媒体</string>
     <string name="chat_view_starred">查看收藏</string>
@@ -1709,8 +1707,8 @@
     <string name="account_delete">注销账号</string>
     <string name="account_delete_subtitle">匿名化账号资料，撤销登录并清除本机加密数据</string>
     <string name="account_logout_all">退出所有设备</string>
-    <string name="account_logout_all_subtitle">远程撤销全部登录会话（含当前设备），仅本机保留数据</string>
-    <string name="account_logout_all_confirm">将撤销当前账号在所有设备上的登录会话。当前设备也将被登出，本机加密数据会保留。继续吗？</string>
+    <string name="account_logout_all_subtitle">撤销所有设备上的登录，本机数据保留。</string>
+    <string name="account_logout_all_confirm">撤销所有设备上的登录，包括当前设备。本机加密数据保留。继续吗？</string>
     <string name="settings_logout_all_failed">退出所有设备失败，请重试</string>
     <string name="account_reject_device">拒绝新设备</string>
     <string name="account_remove_device">移除设备</string>
@@ -1727,7 +1725,7 @@
     <string name="account_pending_other_hint">批准后才会加入加密消息和群密钥分发</string>
     <string name="account_rename_device">命名</string>
     <string name="account_approve_device">批准</string>
-    <string name="account_delete_description">注销后将匿名化你的账号资料、撤销所有登录状态，并清除本机聊天缓存和加密密钥。历史会话中会显示为“已注销用户”。</string>
+    <string name="account_delete_description">注销后账号资料会被匿名化，所有登录失效，本机聊天缓存和密钥清除。历史会话显示「已注销用户」。</string>
     <string name="account_current_password">当前密码</string>
     <string name="account_confirm_delete">确认注销</string>
     <string name="account_old_password">原密码</string>
@@ -1854,12 +1852,12 @@
     <string name="moderation_action_failed">处置失败</string>
 
     <string name="ai_privacy_global">聊天内 AI</string>
-    <string name="ai_privacy_global_enabled_hint">允许在聊天中改写、建议回复和摘要。模型由本机配置，聊天明文不经毛豆服务器。</string>
+    <string name="ai_privacy_global_enabled_hint">在聊天里改写、建议回复和做摘要，模型由本机配置</string>
     <string name="agent_title">毛豆助手</string>
     <string name="agent_new_session">新对话</string>
     <string name="agent_more_actions">更多操作</string>
     <string name="ai_audit_title">AI 读取记录</string>
-    <string name="ai_audit_subtitle">只记录会话、工具、条数与时间，不保存消息正文；仅本机可见。</string>
+    <string name="ai_audit_subtitle">记录会话、工具、条数和时间，不保存正文，只在本机可见</string>
     <string name="ai_audit_empty">还没有读取记录</string>
     <string name="ai_audit_entry">%1$s · %2$d 条 · %3$s</string>
     <string name="ai_audit_all_chats">全部会话</string>
@@ -1921,7 +1919,7 @@
     <string name="agent_retry_in_progress">正在重试（第 %1$d 次）</string>
     <string name="agent_debug_title">AI 调试</string>
     <string name="agent_debug_mode">调试模式</string>
-    <string name="agent_debug_mode_hint">显示本轮请求体、响应与工具调用链；仅存本机内存，不上传。</string>
+    <string name="agent_debug_mode_hint">显示请求体、响应和工具调用链，只存内存</string>
     <string name="agent_debug_empty">还没有可显示的轮次</string>
     <string name="agent_debug_round">请求 %1$d · %2$s</string>
     <string name="agent_debug_request">请求体</string>
@@ -1936,7 +1934,7 @@
     <plurals name="agent_usage_omitted">
         <item quantity="other">省略 %1$d 条较早消息</item>
     </plurals>
-    <string name="ai_status_online">端侧在线 · 隐私保护</string>
+    <string name="ai_status_online">本机已就绪 · 隐私保护</string>
     <string name="ai_session_started">已开启新会话</string>
     <string name="ai_message_delete">删除消息</string>
     <string name="ai_message_delete_confirm_title">删除这条消息？</string>
@@ -1965,7 +1963,7 @@
     <string name="ai_session_deleted">会话已删除</string>
     <string name="ai_session_delete_busy">正在生成或等待审批，暂时不能删除</string>
     <string name="ai_setup_needed_title">还没有可用的模型</string>
-    <string name="ai_setup_needed_body">先配置接口地址、模型名和 Key。聊天内容只在本机与模型端点之间传输，不经毛豆服务器。</string>
+    <string name="ai_setup_needed_body">填写接口地址、模型名和 Key。内容直接发往该地址。</string>
     <string name="ai_setup_needed_action">去配置</string>
     <string name="ai_copied">已复制到剪贴板</string>
     <string name="ai_message_actions">消息操作</string>
@@ -1984,7 +1982,7 @@
     <string name="ai_clear_history_body">删除本机保存的全部消息，会话本身保留。</string>
     <string name="ai_clear_history_done">已清空会话</string>
     <string name="ai_thinking_bubble">毛豆正在思考…</string>
-    <!-- 工具卡只在 ToolFinished 后出现；这里是完成态摘要，不是运行中指示。 -->
+    <!-- 工具卡只在 ToolFinished 后出现，用于展示完成态摘要 -->
     <string name="ai_tool_running">工具：%1$s（%2$s）</string>
     <string name="ai_tool_internal">内部指令</string>
     <string name="ai_tool_name_list_chats">读取会话列表</string>
@@ -2049,15 +2047,15 @@
     <string name="agent_onboarding_step2">2. 打开 AI 助手并完成授权</string>
     <string name="agent_onboarding_step3">3. 回到这里直接提问，写操作会先请你确认</string>
     <string name="agent_onboarding_open_settings">去设置</string>
-    <string name="ai_welcome_desc">端侧驱动的私人 AI 助手。支持聊天消息摘要、智能回复改写、本地文件检索以及多模态图片识别，数据绝不出境。</string>
+    <string name="ai_welcome_desc">用本机配置的模型做摘要、改写、文件检索和识图</string>
     <string name="ai_welcome_suggestion_summary">总结今天所有未读群消息</string>
     <string name="ai_welcome_suggestion_polish">帮我润色一段得体的感谢回复</string>
     <string name="ai_welcome_suggestion_files">检索最近收到的重要文件</string>
-    <string name="ai_welcome_suggestion_privacy">我的聊天数据是如何进行端侧加密的？</string>
+    <string name="ai_welcome_suggestion_privacy">我的聊天数据是如何在设备上加密的？</string>
     <string name="ai_query_summary">总结今天所有未读群消息</string>
     <string name="ai_query_polish">帮我润色一段得体的感谢回复</string>
     <string name="ai_query_files">检索最近收到的重要文件</string>
-    <string name="ai_query_privacy">我的聊天数据是如何进行端侧加密的？</string>
+    <string name="ai_query_privacy">我的聊天数据是如何在设备上加密的？</string>
     <string name="ai_approval_operation">要执行的操作</string>
     <string name="ai_approval_arguments">参数</string>
     <string name="ai_approval_tool">工具：%1$s</string>
@@ -2067,30 +2065,30 @@
     <string name="ai_approval_expired_dismiss">知道了</string>
     <string name="agent_send">发送</string>
     <string name="agent_stop">停止生成</string>
-    <string name="agent_error_auth">模型鉴权失败，请检查设置里的 Key 是否正确</string>
+    <string name="agent_error_auth">Key 无效，检查「AI 与隐私」里的设置。</string>
     <string name="agent_error_disabled">请先在设置中开启 AI 并授权本机处理</string>
-    <string name="agent_error_provider_missing">请先在「设置 → AI 与隐私」中配置本机模型、密钥和上下文</string>
+    <string name="agent_error_provider_missing">先在设置里的「AI 与隐私」配置模型和密钥。</string>
     <string name="agent_error_rate_limited">模型服务繁忙或已限流，请稍后再试</string>
     <string name="agent_error_timeout">模型响应超时，请重试</string>
     <string name="agent_error_network">网络不可用，请检查连接后重试</string>
     <string name="agent_error_server">模型服务暂时不可用，请稍后重试</string>
-    <string name="agent_error_upstream">模型服务返回了错误，请检查模型配置或稍后重试</string>
+    <string name="agent_error_upstream">模型服务报错，检查配置或稍后重试。</string>
     <string name="agent_error_unknown">模型请求失败，请稍后重试</string>
     <string name="agent_error_retry">重试</string>
-    <string name="agent_error_retry_hint">%1$s，可以重试；已执行过的操作不会重复执行</string>
+    <string name="agent_error_retry_hint">%1$s，可以重试，已执行的操作不会重复</string>
     <string name="agent_error_no_retry_hint">%1$s，重试无效，请先检查设置</string>
     <string name="agent_error_content_too_long">对话或内容超出模型上下文长度，请开启新会话或缩短后再试</string>
     <string name="agent_error_quota">模型额度已用尽，请检查账户余额或更换 Key</string>
     <string name="ai_tool_failed">工具 %1$s 执行失败，请换个说法或稍后重试</string>
     <string name="agent_open">打开助手</string>
     <string name="agent_provider_title">本机模型</string>
-    <string name="agent_provider_hint">模型配置只存在本机加密存储，不会发到毛豆服务器。支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages。聊天密文也不会经毛豆服务器送模型。</string>
+    <string name="agent_provider_hint">密钥只存在本机。支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages</string>
     <string name="agent_provider_name">名称</string>
     <string name="agent_provider_base_url">接口地址</string>
     <string name="agent_provider_model">模型名</string>
     <string name="agent_settings_title">AI 设置</string>
     <string name="agent_settings_prompt">系统提示词（可选）</string>
-    <string name="agent_settings_prompt_hint">随账号同步；只影响本机 AI，不会覆盖安全规则。</string>
+    <string name="agent_settings_prompt_hint">随账号同步，只影响本机 AI</string>
     <string name="agent_settings_saved">已保存并同步</string>
     <string name="agent_provider_api_key">API Key</string>
     <string name="agent_provider_protocol">协议</string>
@@ -2108,14 +2106,14 @@
     <string name="agent_provider_top_p">Top P（可空）</string>
     <string name="agent_provider_timeout">超时秒数</string>
     <string name="agent_provider_stream">流式输出</string>
-    <string name="agent_provider_stream_hint">OpenAI 兼容接口按 SSE 流式返回，工具轮次也能流式；Anthropic/Responses 带工具的轮次仍走非流式。</string>
+    <string name="agent_provider_stream_hint">OpenAI 兼容接口流式返回；Anthropic 和 Responses 带工具调用时不流式</string>
     <string name="agent_provider_save">保存模型</string>
     <string name="agent_provider_saved">已保存本机模型</string>
     <string name="ai_privacy_global_disabled_hint">关闭后聊天内 AI 功能不可用</string>
     <string name="ai_privacy_local_consent">本机 AI 授权</string>
-    <string name="ai_privacy_local_consent_hint">关闭后，下次使用 AI 前会重新确认数据处理方式</string>
+    <string name="ai_privacy_local_consent_hint">关闭后，下次使用 AI 前需重新授权</string>
     <string name="ai_privacy_recent_calls">AI 调用记录（不可用）</string>
-    <string name="ai_privacy_audit_hint">当前版本不保存也不展示 AI 调用记录；此前的服务端审计接口已下线</string>
+    <string name="ai_privacy_audit_hint">不保存 AI 调用记录</string>
     <string name="ai_privacy_history_unavailable_short">不可用</string>
     <string name="ai_privacy_loading">正在加载</string>
     <string name="ai_privacy_empty">当前版本没有可展示的 AI 调用记录</string>
@@ -2144,12 +2142,12 @@
     <string name="ai_privacy_save_failed">AI 设置保存失败</string>
     <string name="ai_privacy_local_allowed">已允许本机使用 AI 功能</string>
     <string name="ai_privacy_local_revoked">已撤销本机 AI 授权</string>
-    <string name="ai_privacy_local_safety">端侧消息安全提醒</string>
-    <string name="ai_privacy_local_safety_hint">默认关闭。开启后仅在本机检查可疑链接、付款诱导和敏感信息，不会上传聊天内容</string>
-    <string name="ai_privacy_local_safety_enabled">已开启端侧消息安全提醒</string>
-    <string name="ai_privacy_local_safety_disabled">已关闭端侧消息安全提醒</string>
+    <string name="ai_privacy_local_safety">本地消息安全提醒</string>
+    <string name="ai_privacy_local_safety_hint">默认关闭。开启后在本机检查可疑链接、付款诱导和敏感信息，内容不上传</string>
+    <string name="ai_privacy_local_safety_enabled">已开启本地消息安全提醒</string>
+    <string name="ai_privacy_local_safety_disabled">已关闭本地消息安全提醒</string>
     <string name="ai_privacy_writing_style">写作风格偏好</string>
-    <string name="ai_privacy_writing_style_hint">默认关闭。影响 AI 改写语气；账号隔离、可多端同步，可随时清除</string>
+    <string name="ai_privacy_writing_style_hint">默认关闭。改写时按偏好调整语气，可多端同步</string>
     <string name="ai_privacy_writing_style_preset">预设语气</string>
     <string name="ai_privacy_writing_style_preset_none">不指定</string>
     <string name="ai_privacy_writing_style_preset_concise">简洁</string>
@@ -2164,7 +2162,7 @@
     <string name="ai_privacy_writing_style_preset_diplomatic">得体婉转</string>
     <string name="ai_privacy_writing_style_custom">补充说明（可选）</string>
     <string name="ai_privacy_writing_style_custom_count">%1$d / %2$d</string>
-    <string name="ai_privacy_writing_style_local_only">可多端同步语气偏好；改写时作为提示发送，不建立云端记忆库</string>
+    <string name="ai_privacy_writing_style_local_only">语气偏好可多端同步，改写时作为提示发送</string>
     <string name="ai_privacy_writing_style_clear">清除风格偏好</string>
     <string name="ai_privacy_writing_style_enabled">已开启写作风格偏好</string>
     <string name="ai_privacy_writing_style_disabled">已关闭写作风格偏好</string>
@@ -2184,15 +2182,15 @@
     <string name="notifications_saving">正在保存到账号</string>
     <string name="notifications_enable_title">接收新消息通知</string>
     <string name="settings_notifications_permission_blocked_title">系统通知权限未开启</string>
-    <string name="settings_notifications_permission_blocked_body">系统已阻止毛豆发送通知，下面的开关不会生效。请在系统设置中允许通知。</string>
+    <string name="settings_notifications_permission_blocked_body">系统已禁用通知，下面的开关不会生效</string>
     <string name="settings_notifications_permission_open">打开系统设置</string>
     <string name="notifications_enable_subtitle">关闭后，应用内不会弹出通知横幅和声音</string>
     <string name="notifications_sound_title">消息声音</string>
-    <string name="notifications_sound_subtitle">收到新消息时播放提示音（含当前打开的会话内短提示）。关闭后不再发声，来电铃声单独由系统通话渠道控制</string>
+    <string name="notifications_sound_subtitle">新消息到达时播放提示音，含当前会话</string>
     <string name="notifications_vibration_title">震动</string>
     <string name="notifications_vibration_subtitle">收到新消息时震动提醒</string>
     <string name="notifications_preview_title">通知预览</string>
-    <string name="notifications_preview_subtitle">允许时在横幅显示本地可读摘要；密聊/会话锁始终脱敏</string>
+    <string name="notifications_preview_subtitle">在通知栏显示消息预览。密聊和加锁会话始终隐藏</string>
     <string name="notifications_ringtone_title">来电响铃</string>
     <string name="notifications_test_title">发送测试通知</string>
     <string name="notifications_test_subtitle">验证当前铃声与震动设置</string>
@@ -2208,7 +2206,7 @@
     <string name="notifications_dnd_start_time">开始时间</string>
     <string name="notifications_dnd_end_time">结束时间</string>
     <string name="notifications_dnd_overnight_hint">开始晚于结束即为跨夜时段（如 22:30 到次日 07:00）</string>
-    <string name="notifications_dnd_empty_window">开始时间和结束时间不能相同。如需关闭勿扰计划，请直接关闭开关。</string>
+    <string name="notifications_dnd_empty_window">开始时间和结束时间不能相同。</string>
     <string name="notifications_dnd_presets">快捷时段</string>
     <string name="notifications_dnd_preset_night">夜间 22–7</string>
     <string name="notifications_dnd_preset_noon">午休 12–14</string>
@@ -2243,7 +2241,7 @@
     <string name="contacts_start_scan">开始扫描</string>
     <string name="contacts_scan_from_gallery">从相册选择</string>
     <string name="contacts_gallery_qr_not_found">未在图片中识别到二维码</string>
-    <string name="contacts_camera_permission_needed">需要相机权限才能扫码，也可以从相册选择二维码图片</string>
+    <string name="contacts_camera_permission_needed">扫码需要相机权限，也可从相册选二维码</string>
     <string name="contacts_camera_grant">授予相机权限</string>
     <string name="contacts_invalid_qr_title">无法识别二维码</string>
     <string name="contacts_invalid_qr_message">该二维码不是受支持的毛豆聊天二维码。</string>
@@ -2264,7 +2262,7 @@
     <string name="contacts_online_empty">当前没有在线联系人</string>
     <string name="contacts_show_all">显示全部联系人</string>
     <string name="contacts_offline">离线</string>
-    <string name="contacts_invite_invalid_or_expired">群邀请不存在或已失效，请让管理员重新分享二维码</string>
+    <string name="contacts_invite_invalid_or_expired">邀请不存在或已失效，请管理员重新分享二维码。</string>
     <string name="contacts_invite_blocked">无法加入：你与群内成员存在屏蔽关系</string>
     <string name="contacts_invite_group_full">群成员已达上限，无法加入</string>
     <string name="contacts_invite_network">网络异常，请检查连接后重试</string>
@@ -2312,21 +2310,21 @@
     <string name="general_language_chinese">简体中文</string>
     <string name="general_language_english">English</string>
     <string name="general_clear_cache">清除缓存</string>
-    <string name="general_cache_summary">当前缓存 %1$s · 将删除媒体、文件和传输临时数据</string>
+    <string name="general_cache_summary">当前缓存 %1$s，将删除媒体、文件和传输临时数据</string>
     <string name="general_about">关于毛豆聊天</string>
-    <string name="general_about_summary">安全即时通讯 · 查看产品边界</string>
-    <string name="general_clear_cache_message">将删除媒体、已解密文件及未完成传输的临时数据，聊天记录不会丢失；需要时可重新下载附件。</string>
+    <string name="general_about_summary">版本信息与隐私说明</string>
+    <string name="general_clear_cache_message">将删除媒体、已解密文件和未完成传输的临时数据，聊天记录保留。</string>
     <string name="general_cache_cleared">已清除 %1$s</string>
     <string name="general_link_preview_title">链接预览</string>
-    <string name="general_link_preview_subtitle">在本机解析网页摘要；关闭后不再请求外网，且不把链接交给第三方</string>
+    <string name="general_link_preview_subtitle">在本机抓取链接摘要，不交给第三方。关闭后不请求外网。</string>
     <string name="general_unread_priority_title">未读优先</string>
     <string name="general_enter_to_send_title">回车发送</string>
     <string name="general_enter_to_send_subtitle">开启后按回车直接发送消息，关闭则回车换行</string>
-    <string name="general_unread_priority_subtitle">有未读的会话排在更前（免打扰除外）；不自动已读；偏好可多端同步</string>
+    <string name="general_unread_priority_subtitle">有未读的会话排前面，免打扰除外</string>
     <string name="chat_unread_priority_hint">未读优先 · %1$d 个会话</string>
     <string name="chat_unread_priority_hint_dismiss">知道了</string>
     <string name="general_media_auto_download_title">媒体自动下载</string>
-    <string name="general_media_auto_download_subtitle">打开会话时，新到的图片/视频/文件是否自动下载（受管理员开关约束；密聊不自动下载）</string>
+    <string name="general_media_auto_download_subtitle">打开会话时自动下载新到的图片、视频和文件。管理员可统一关闭；密聊不自动下载</string>
     <string name="general_media_auto_download_wifi">仅 Wi-Fi</string>
     <string name="general_media_auto_download_always">始终</string>
     <string name="general_media_auto_download_off">关闭</string>
@@ -2371,7 +2369,7 @@
     <string name="general_chat_font_xlarge">更大</string>
     <string name="general_chat_font_xxlarge">最大</string>
     <string name="general_swipe_action_title">左滑动作</string>
-    <string name="general_swipe_action_subtitle">会话左滑时露出的动作；默认保留静音、归档、删除三个动作</string>
+    <string name="general_swipe_action_subtitle">会话左滑时显示的动作，默认是静音、归档和删除</string>
     <string name="general_swipe_action_default">默认三项</string>
     <string name="message_link_preview_open">打开链接</string>
 
@@ -2439,7 +2437,7 @@
     <string name="ai_tasks_clear_completed">清空已完成</string>
     <string name="ai_tasks_clear_completed_failed">清空已完成任务失败</string>
     <string name="ai_tasks_empty_title">暂无 AI 任务</string>
-    <string name="ai_tasks_empty_body">在群聊中输入“@AI 待办 …”，确认结果后即可保存。</string>
+    <string name="ai_tasks_empty_body">在群聊里发「@AI 待办 …」，确认后保存。</string>
     <string name="notifications_task_reminders_title">AI 任务提醒</string>
     <string name="notifications_task_reminders_subtitle">按本机任务截止时间提醒，勿扰时段结束后送达</string>
     <string name="notifications_task_reminders_saved">已保存本机 AI 任务提醒设置</string>
@@ -2453,7 +2451,7 @@
     <string name="global_search_mode_keyword">关键词</string>
     <string name="global_search_mode_ai">AI 语义</string>
     <string name="global_search_ai_action">AI 跨聊天搜索</string>
-    <string name="global_search_ai_privacy">仅提交本机索引召回的少量候选，并排除已关闭 AI 的聊天。</string>
+    <string name="global_search_ai_privacy">只发送本机匹配到的少量消息，已关闭 AI 的聊天不参与。</string>
     <string name="global_search_index_failed">本机加密搜索索引更新失败</string>
     <string name="global_search_ai_no_context">没有可用于 AI 搜索的已授权本机消息</string>
     <string name="global_search_ai_failed">跨聊天 AI 搜索失败</string>
@@ -2466,7 +2464,7 @@
     <string name="global_search_empty_initial">搜索本机已解密的消息</string>
     <string name="global_search_ai_ready">输入自然语言问题后点击 AI 搜索</string>
     <string name="global_search_empty_results">未找到相关消息</string>
-    <string name="global_search_empty_results_filtered">没有符合条件的%1$s，换个关键词或筛选试试</string>
+    <string name="global_search_empty_results_filtered">没有符合条件的%1$s，换个关键词或筛选</string>
     <plurals name="global_search_results_count"><item quantity="other">%1$d 条结果</item></plurals>
     <string name="global_search_recent_title">最近搜索</string>
     <string name="global_search_recent_clear">清空</string>
@@ -2477,7 +2475,7 @@
     <string name="search_filter_voice">语音</string>
     <string name="search_filter_video">视频</string>
     <string name="search_filter_link">链接</string>
-    <string name="global_search_ai_consent_data">AI 跨聊天搜索会处理本机召回的少量消息片段，用于语义排序。</string>
+    <string name="global_search_ai_consent_data">AI 跨聊天搜索会分析本机初步匹配到的少量消息片段，按相关度排序。</string>
     <string name="ai_feature_global_semantic_search">跨聊天语义搜索</string>
     <string name="notif_center_title">通知中心</string>
     <plurals name="notif_center_unread_count">
@@ -2493,7 +2491,7 @@
     <string name="notif_center_actions">通知操作</string>
     <string name="notif_center_mark_unread">标为未读</string>
     <string name="notif_center_empty_title">暂无通知</string>
-    <string name="notif_center_empty_subtitle">新消息、未接来电、AI 任务提醒、好友申请与动态互动会在此聚合。</string>
+    <string name="notif_center_empty_subtitle"></string>
     <string name="notif_center_empty_action">返回会话列表</string>
     <string name="notif_center_bucket_today">今天</string>
     <string name="notif_center_bucket_yesterday">昨天</string>
@@ -2513,10 +2511,10 @@
     <string name="notif_center_search_hint">搜索通知标题或预览</string>
     <string name="notif_center_search_empty">没有匹配的通知</string>
     <string name="ai_privacy_reset_consent">撤回本机 AI 授权</string>
-    <string name="ai_privacy_enable_all_title">一键开启全部 AI 体验</string>
-    <string name="ai_privacy_enable_all_subtitle">一键开启聊天内 AI、端侧授权、消息自动翻译与图内文字检索，无需逐项手动开启。</string>
-    <string name="ai_privacy_enable_all_subtitle_provider_missing">一键开启聊天内 AI、端侧授权、消息自动翻译与图内文字检索。尚未配置本机模型：聊天内 AI 在配置前不会工作。</string>
-    <string name="ai_privacy_enable_all_btn">一键开启全部</string>
+    <string name="ai_privacy_enable_all_title">开启全部 AI 功能</string>
+    <string name="ai_privacy_enable_all_subtitle">开启聊天内 AI、本机授权、消息自动翻译和图内文字检索</string>
+    <string name="ai_privacy_enable_all_subtitle_provider_missing">开启聊天内 AI、本机授权、消息自动翻译和图内文字检索。未配置本机模型，聊天内 AI 要配置后才能用。</string>
+    <string name="ai_privacy_enable_all_btn">全部开启</string>
     <string name="ai_privacy_enable_all_active">AI 功能已全部开启</string>
     <string name="agent_provider_supports_vision">多模态视觉理解 (Vision)</string>
     <string name="agent_provider_supports_vision_hint">启用后支持在智能体中识别和分析图片。纯文本模型请勿开启。</string>
@@ -2543,12 +2541,12 @@
     <string name="call_network_fair">网络一般</string>
     <string name="call_network_poor">网络较差</string>
     <string name="call_network_measuring">正在测量网络…</string>
-    <string name="call_ice_stun_only">当前仅 STUN（无 TURN），复杂网络可能连不通</string>
+    <string name="call_ice_stun_only">未配置 TURN，部分网络可能连不上</string>
     <string name="notifications_push_channel_title">消息通道</string>
-    <string name="notifications_push_ready">WebSocket 已连接，后台保活运行中</string>
+    <string name="notifications_push_ready">后台连接已就绪</string>
     <string name="notifications_push_configured_not_ready">保活通道已启用，等待长连接就绪</string>
     <string name="notifications_push_missing">长连接未就绪（请保持登录并允许后台运行）</string>
-    <string name="notifications_push_vendor_note">不使用 FCM 或厂商推送；后台靠前台保活维持 WebSocket</string>
+    <string name="notifications_push_vendor_note">不使用 FCM 或厂商推送，后台靠长连接保活。</string>
     <string name="call_active_title">通话进行中</string>
     <string name="call_active_video_subtitle">正在与 %1$s 进行视频通话</string>
     <string name="call_active_audio_subtitle">正在与 %1$s 进行语音通话</string>
@@ -2599,12 +2597,12 @@
     <!-- Empty States -->
     <string name="empty_state_retry">重试</string>
     <string name="watermark_forensic_title">水印取证</string>
-    <string name="watermark_forensic_desc">从截图中提取频域盲水印载荷，用于追溯泄露来源</string>
+    <string name="watermark_forensic_desc">从截图里提取盲水印，追溯泄露来源</string>
     <string name="watermark_forensic_pick">选择图片</string>
     <string name="watermark_forensic_result">提取结果</string>
     <string name="watermark_forensic_no_watermark">未检测到水印</string>
     <string name="watermark_forensic_payload">载荷 (Hex)</string>
-    <string name="watermark_forensic_hint_time">频域载荷为用户/会话/设备哈希；界面可见盲水印含用户 ID 与时间戳。开发者后台也可提取。</string>
+    <string name="watermark_forensic_hint_time">水印含用户、会话和设备哈希；界面可见水印含用户 ID 和时间戳，开发者后台也能提取。</string>
     <string name="watermark_forensic_entry">水印取证</string>
     <string name="watermark_forensic_image_too_small">图像过小，无法提取</string>
     <string name="watermark_forensic_image_preview">待取证图片预览</string>
@@ -2687,7 +2685,7 @@
     <string name="settings_totp_status_enabled">状态：已启用</string>
     <string name="settings_totp_status_disabled">状态：未启用</string>
     <string name="settings_totp_secret">密钥：%1$s</string>
-    <string name="settings_totp_setup_hint">请将密钥或链接导入验证器，然后输入动态码确认。</string>
+    <string name="settings_totp_setup_hint">把密钥或链接导入验证器，再输入动态码确认。</string>
     <string name="settings_totp_enabled">两步验证已启用</string>
     <string name="settings_totp_confirm_failed">确认失败</string>
     <string name="settings_totp_confirm_enable">确认启用</string>
@@ -2789,7 +2787,7 @@
     <string name="notification_admin_broadcast_sender">管理员</string>
 
     <!-- 假聊天模式 / 隐藏桌面图标（隐私伪装） -->
-    <!-- B5 悬浮球（系统集成） -->
+    <!-- 悬浮球 -->
     <string name="fake_chat_peer_name">阿凯</string>
     <string name="fake_chat_peer_status">最近在线 5 分钟前</string>
     <string name="fake_chat_announcement"></string>
@@ -2801,7 +2799,7 @@
     <plurals name="fake_chat_pin_lockout">
         <item quantity="other">尝试次数过多，请 %1$d 秒后再试</item>
     </plurals>
-    <!-- B1 区块 · 按需贴纸包（OnDemandStickerStore）状态文案，2026-08-01 -->
+    <!-- 按需贴纸包状态文案 -->
     <string name="sticker_store_downloaded">贴纸包已就绪</string>
     <string name="sticker_store_download_failed">贴纸包下载失败，可稍后重试</string>
     <plurals name="sticker_store_partial">
@@ -2811,7 +2809,7 @@
     <string name="sticker_store_remote_refresh">刷新</string>
     <string name="sticker_store_remote_empty">暂无可用远程贴纸包</string>
     <string name="sticker_store_remote_download">下载</string>
-    <!-- B3 区块 · 群玩法：群投票 / 群签到+排行 / 群接龙 / 群 PK，2026-08-01 -->
+    <!-- 群玩法：投票、签到排行、接龙、PK -->
     <string name="group_play_poll_title">群投票</string>
     <string name="group_play_poll_question_hint">投票问题（≤200 字）</string>
     <string name="group_play_poll_option_hint">选项 %1$d</string>
@@ -2851,7 +2849,7 @@
     <string name="group_play_pk_vote_right">投右边</string>
     <string name="group_play_back">返回</string>
     <string name="group_play_close">关闭</string>
-    <!-- B4 区块 · AI 增强能力（会话画像/归档建议/群周报/情绪回复/跨聊天问答/消息分类），2026-08-01 -->
+    <!-- AI 增强功能文案 -->
     <string name="ai_enhance_archive_title">智能归档建议</string>
     <string name="ai_enhance_archive_hint">根据静置时长与活跃度推荐值得归档的会话</string>
     <string name="ai_enhance_classify_title">消息分类</string>
@@ -2866,7 +2864,7 @@
     <string name="widget_header_title">会话</string>
     <string name="widget_empty">暂无会话</string>
     <string name="widget_description">在桌面查看最近会话与未读消息</string>
-    <!-- B5 区块 · 主屏小组件补充文案（ConversationWidget），2026-08-01 -->
+    <!-- 主屏小组件文案 -->
     <string name="widget_signed_out">请先登录喵聊</string>
     <string name="widget_reply">回复</string>
     <string name="widget_mark_read">已读</string>
@@ -2882,31 +2880,31 @@
     <string name="widget_config_compact_label">紧凑布局（至多 3 行）</string>
     <string name="widget_config_requires_login">请先登录后再配置小组件</string>
     <string name="widget_config_load_failed">会话加载失败</string>
-    <!-- B5 区块 · 快捷回复（QuickReply） -->
+    <!-- 快捷回复 -->
     <string name="quick_reply_action">回复</string>
     <string name="quick_reply_hint">输入回复内容…</string>
     <string name="quick_reply_rejected">当前会话不可快捷回复（密聊或已锁定）</string>
-    <!-- B5 区块 · 悬浮球（FloatingBall） -->
+    <!-- 悬浮球文案 -->
     <string name="floating_ball_removed">悬浮球已移除</string>
-    <!-- B6 区块 · 系统公告（AnnouncementPolicy / /api/announcements/active），2026-08-01 -->
+    <!-- 系统公告 -->
     <string name="announcement_level_emergency">紧急</string>
     <string name="announcement_title_default">系统公告</string>
     <string name="announcement_level_maintenance">维护</string>
     <string name="announcement_level_info">通知</string>
     <string name="notification_announcement_title">系统公告</string>
-    <!-- B5 区块 · 平板双栏布局（AdaptiveLayout），2026-08-01 -->
+    <!-- 平板双栏布局 -->
     <string name="two_pane_empty_hint">选择一个会话开始聊天</string>
     <string name="two_pane_empty_title">未选择会话</string>
 
-    <!-- B2 区块 · 密聊防泄漏扩展（Surface #71–#78），2026-08-01 -->
+    <!-- 密聊防泄漏设置 -->
     <string name="secret_screenshot_burn_title">截屏即焚</string>
-    <string name="secret_screenshot_burn_subtitle">检测到截屏/录屏尝试时立即焚毁该密聊的本地解密缓存</string>
+    <string name="secret_screenshot_burn_subtitle">检测到截屏或录屏时，立刻清除这条密聊的本地明文缓存</string>
     <string name="secret_screenshot_burn_enabled_toast">截屏即焚已开启</string>
     <string name="secret_screenshot_burn_disabled_toast">截屏即焚已关闭</string>
     <string name="secret_forward_whitelist_add">加入白名单</string>
     <string name="secret_forward_whitelist_added">%1$s 已加入转发白名单</string>
-    <string name="secret_2fa_gate_title">密聊双因素门禁</string>
-    <string name="secret_2fa_gate_subtitle">进入密聊前需二次验证（如 App 锁/生物识别），验证窗口内免重复</string>
+    <string name="secret_2fa_gate_title">密聊二次验证</string>
+    <string name="secret_2fa_gate_subtitle">进入密聊前验证身份，一段时间内免重复</string>
     <string name="secret_2fa_gate_verify_hint">请完成二次验证以进入密聊</string>
     <string name="secret_new_device_risk_register">登记当前设备</string>
     <string name="secret_new_device_risk_registered">当前设备已登记</string>
@@ -2944,8 +2942,8 @@
     <string name="chat_ai_emotion_reply">情绪回应</string>
     <string name="chat_ai_emotion_reply_generated">已生成情绪回应，请确认后发送</string>
     <string name="chat_ai_emotion_reply_failed">情绪回应生成失败</string>
-    <string name="secret_new_device_risk_prompt_title">新设备风控</string>
-    <string name="secret_new_device_risk_prompt_body">首次在本机进入密聊会话。是否将本设备登记为可信设备？登记后密聊内容才会展示。</string>
+    <string name="secret_new_device_risk_prompt_title">新设备确认</string>
+    <string name="secret_new_device_risk_prompt_body">第一次在本机进入密聊。登记本机为可信设备后才会显示内容。</string>
     <string name="secret_new_device_risk_locked">设备未登记，密聊会话保持锁定</string>
 
     <string name="settings_server">服务器</string>
@@ -2973,7 +2971,7 @@
     <string name="settings_server_test_failed">连接失败，请检查服务器地址和网络</string>
     <string name="settings_server_session_clear_failed">无法安全清理当前会话，服务器未切换</string>
     <string name="settings_server_save_failed">服务器配置保存失败，请重试</string>
-    <string name="settings_server_ws_hint">WebSocket 地址将自动推导（http→ws，https→wss，路径 /ws）</string>
+    <string name="settings_server_ws_hint">WebSocket 地址自动推导，无需填写</string>
     <string name="settings_server_reset">恢复默认服务器</string>
     <string name="settings_server_reset_subtitle">使用应用内置的默认地址</string>
     <string name="settings_server_reset_confirm">确定恢复为应用内置的默认服务器地址吗？</string>
@@ -2982,7 +2980,7 @@
 
     <string name="ai_enhance_classify_failed">分类失败，请重试</string>
     <string name="ai_enhance_classify_empty">本会话暂无已分类消息</string>
-    <string name="ai_enhance_classify_disclaimer">统计基于本地规则词典，结果仅保存在本机（SQLCipher）</string>
+    <string name="ai_enhance_classify_disclaimer">统计基于本地规则，只保存在本机</string>
 
     <string name="ai_enhance_classify_count">%1$d 条</string>
 
@@ -3058,7 +3056,7 @@
     <string name="theme_preset_amoled">纯黑</string>
     <string name="theme_preset_dark_violet">暗紫夜</string>
     <string name="theme_preset_dark_forest">暗夜森林</string>
-    <!-- 9.3xx：推送保活（Ideaura 同款：前台服务/媒体播放器/假来电三种模式） -->
+    <!-- 推送保活（前台服务 / 媒体播放器 / 假来电） -->
     <string name="push_keepalive_channel_name">后台推送服务</string>
     <string name="push_keepalive_channel_desc">保持连接以接收新消息</string>
     <string name="push_keepalive_notification_title">推送服务运行中</string>
@@ -3128,7 +3126,7 @@
     <string name="group_play_chain_detail_title">接龙明细 %1$d/%2$d</string>
     <string name="group_play_chain_detail_empty">还没有人接龙</string>
     <string name="group_play_chain_ended">接龙已结束</string>
-    <!-- D10：单设备重装后的身份死锁恢复 -->
+    <!-- 单设备重装后的身份恢复 -->
     <string name="device_reset_required_title">这台设备无法完成加密验证</string>
     <string name="device_reset_required_body">没有其它已确认设备可以批准它，旧设备的密钥已随重装丢失。只能重置设备身份后才能收发加密消息。</string>
     <string name="device_reset_action">重置我的设备</string>
@@ -3147,7 +3145,7 @@
     <string name="settings_server_error_wrong_password">密码错误</string>
     <string name="settings_server_error_totp_invalid">验证码不正确或已过期</string>
     <string name="settings_server_error_maintenance">服务器维护中，请稍后再试</string>
-    <!-- 界面残留中文清理 -->
+    <!-- 其他界面文案 -->
     <string name="chat_export_share_text">聊天记录导出</string>
     <string name="secret_code_launcher_restored">已恢复桌面入口</string>
     <string name="telecom_account_label">毛豆聊天通话</string>

@@ -40,7 +40,7 @@ class JwtVerificationCacheTest {
     fun `tampered tokens are never cached`() {
         val token = JwtConfig.generateAccessToken("u1", 0, "session").token
         // 签名段首字符占用完整的 6 bit；只改末尾字符时，base64url 末位有 2 个 padding bit，
-        // 换成另一个字符仍可能解码出**相同**签名字节（假阴性：token 其实没被篡改）。
+        // 换成另一个字符仍可能解码出相同签名字节（假阴性：token 其实没被篡改）。
         val parts = token.split('.')
         val signature = parts.last()
         val tamperedSignature = (if (signature.first() == 'A') "B" else "A") + signature.drop(1)

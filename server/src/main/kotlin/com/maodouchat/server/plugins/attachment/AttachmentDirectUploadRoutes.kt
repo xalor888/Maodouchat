@@ -145,7 +145,7 @@ private suspend fun ApplicationCall.receiveEncryptedAttachment(
                 val read = channel.readAvailable(buffer, 0, buffer.size)
                 if (read < 0) break
                 if (read == 0) {
-                    // 9.150：同上——慢速客户端逐字节上传时等待数据，避免空转烧 CPU
+                    // 同上，慢速客户端逐字节上传时等待数据，避免空转烧 CPU
                     channel.awaitContent()
                     continue
                 }

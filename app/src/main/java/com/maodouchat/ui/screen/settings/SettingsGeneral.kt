@@ -109,7 +109,7 @@ fun GeneralSettingsScreen(
                 .verticalScroll(scrollState)
                 .padding(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
-                    // D4：二级页需避开系统导航栏。
+                    // 二级页需避开系统导航栏。
                     bottom = rememberSecondaryScreenBottomPadding(),
                 ),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),

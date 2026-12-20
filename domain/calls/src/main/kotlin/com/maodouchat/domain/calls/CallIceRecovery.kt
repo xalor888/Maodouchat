@@ -20,14 +20,14 @@ class CallIceRecovery(
     private val text: (CallSignalingMessage, Array<out Any>) -> String,
     private val restartIce: () -> Unit,
 ) {
-    // P1-CALL-04：WebRTC 原生回调线程与主线程并发访问——job 的检查/安装/取消都收口到 lock，
+    // WebRTC 原生回调线程与主线程并发访问，job 的检查/安装/取消都收口到 lock，
     // cancelGeneration 让与 cancel() 并发、取消后才装回的孤儿任务自弃。
     private val lock = Any()
 
     @Volatile
     private var iceReconnectJob: Job? = null
     private var cancelGeneration = 0L
-    // 8.56：WebRTC 原生回调线程与主线程并发访问——volatile 保证可见性，避免读到旧值误走重连
+    // WebRTC 原生回调线程与主线程并发访问，volatile 保证可见性，避免读到旧值误走重连
     @Volatile
     private var iceRestartAttempts = 0
 

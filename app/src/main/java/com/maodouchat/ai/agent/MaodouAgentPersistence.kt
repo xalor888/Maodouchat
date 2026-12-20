@@ -9,7 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 /**
  * 会话快照与串行落盘：从 `MaodouAgentService` 拆出，Service 只保留公开入口。
  *
- * 落盘一律经单个消费者协程串行执行——同一会话的多次快照按入队顺序写，
+ * 落盘一律经单个消费者协程串行执行，同一会话的多次快照按入队顺序写，
  * 后写的一定更新，不会被旧快照反超覆盖。快照在调用线程同步拍好，
  * 磁盘写只认这份快照，不会在写时才读一次可变状态。
  */
@@ -55,7 +55,7 @@ internal class MaodouAgentPersistence(
 
     /**
      * 新会话落盘：先按 `retainRecent` 全量重排一次，把最旧的一条裁掉、
-     * 序号归一——否则增量插入的第一条会被上限裁剪掉、留下一个序号空洞。
+     * 序号归一，否则增量插入的第一条会被上限裁剪掉、留下一个序号空洞。
      */
     fun persistNewSession(context: Context) {
         val snapshot = snapshotCurrentSession() ?: return

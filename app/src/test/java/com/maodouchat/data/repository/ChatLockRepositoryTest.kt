@@ -11,13 +11,13 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * G185d：`ChatLockRepository` —— 聊天锁 PIN 的密码学实现。
+ * `ChatLockRepository`，聊天锁 PIN 的密码学实现。
  *
- * 139 行 / 10 个 fun，其中 5 个是纯密码学原语，**整个类此前零测试**。
+ * 139 行 / 10 个 fun，其中 5 个是纯密码学原语，整个类此前零测试。
  * 它是聊天锁隐私承诺的本体：PBKDF2 600k 迭代（OWASP 区间）、16 字节随机 salt、
  * 恒定时间比较、连续 5 次失败锁 30 秒、旧 SHA-256 格式自动升级。
  *
- * 实测（G185d）：PBKDF2 600k 单次 **148ms**，所以一例 1–2 次调用可接受，
+ * 实测（G185d）：PBKDF2 600k 单次 148ms，所以一例 1–2 次调用可接受，
  * 不需要测试专用降迭代入口。
  *
  * `ChatLockDao` 是接口，用手写 fake 挡掉 IO；不引入 mockk。

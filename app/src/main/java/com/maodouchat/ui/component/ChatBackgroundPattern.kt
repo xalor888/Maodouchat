@@ -46,7 +46,7 @@ fun ChatBackgroundPattern(
                     3 -> drawCircle(color = tint, radius = r * 0.62f, center = Offset(cx, cy), style = Stroke(width = 2.2f))
                     4 -> drawDoodlePlus(tint, Offset(cx, cy), r * 0.7f, degrees)
                     5 -> drawDoodleWave(tint, Offset(cx, cy), r, degrees)
-                    // 9.274：补充 TG 标志性涂鸦——纸飞机（TG logo）、笑脸、月亮
+                    // 补充 TG 标志性涂鸦，纸飞机（TG logo）、笑脸、月亮
                     6 -> drawDoodlePlane(tint, Offset(cx, cy), r, degrees)
                     7 -> drawDoodleSmiley(tint, Offset(cx, cy), r * 0.72f, degrees)
                     else -> drawDoodleMoon(tint, Offset(cx, cy), r * 0.8f, degrees)

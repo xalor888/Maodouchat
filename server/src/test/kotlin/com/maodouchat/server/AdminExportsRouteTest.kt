@@ -34,14 +34,14 @@ import kotlin.test.assertTrue
 
 /**
  * M2 特征测试：把 `AdminExportsRouting.kt` 里 27 个 CSV 导出 + `runtime-export` + `watermark/extract`
- * 的**对外契约**先钉死，再动重构。
+ * 的对外契约先钉死，再动重构。
  *
  * 这个文件存在的理由：`AdminExportsRouting.kt` 有 1110 行、26 处 `transaction {`、零行为测试。
  * 没有安全网就直接把 SQL 搬进 repository，是拿管理后台的导出功能赌运气。所以先把
- * 「状态码 / Content-Type / Content-Disposition / CSV 表头」锁住——重构只许让内部结构变化，
+ * 「状态码 / Content-Type / Content-Disposition / CSV 表头」锁住，重构只许让内部结构变化，
  * 不许让任何一个导出的对外形状变化。
  *
- * 表头字符串是从源码里逐字取出后写死在这里的，**故意不复用生产常量**：如果生产代码改了表头，
+ * 表头字符串是从源码里逐字取出后写死在这里的，故意不复用生产常量：如果生产代码改了表头，
  * 这里必须跟着红，否则这个测试就失去意义。
  */
 class AdminExportsRouteTest {
@@ -137,8 +137,8 @@ class AdminExportsRouteTest {
      * 行级断言（目标里的「关键行数」）。
      *
      * 只锁形状是不够的：把 SQL 搬进 repository 时，如果接错表、写错过滤条件，
-     * 状态码和表头依然全绿。所以这里对**有种子数据的 Users 系导出**断言真实行数与内容，
-     * 对**必然为空**的导出断言「只有表头、没有幽灵行」。
+     * 状态码和表头依然全绿。所以这里对有种子数据的 Users 系导出断言真实行数与内容，
+     * 对必然为空的导出断言「只有表头、没有幽灵行」。
      */
     @Test
     fun `exports report real rows and never invent phantom rows`() = testApplication {

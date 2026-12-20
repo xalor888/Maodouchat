@@ -33,7 +33,7 @@ internal class ReusingJwtAuthenticationProvider(
 
     override suspend fun onAuthenticate(context: AuthenticationContext) {
         val call = context.call
-        // 只取一次头：下面的复用判定与兜底解析都用同一个原文。
+        // 只取一次头：下面的复用判定与回退解析都用同一个原文。
         val rawHeader = call.authorizationHeaderOrNull()
         if (rawHeader == null) {
             challenge(context, AuthenticationFailedCause.NoCredentials)

@@ -5,7 +5,7 @@ import android.os.Build
 import java.io.File
 
 /**
- * P0-10：只有主进程可以执行 MaodouchatApp.onCreate() 的 bootstrap。
+ * 只有主进程可以执行 MaodouchatApp.onCreate() 的 bootstrap。
  *
  * `:pushdaemon` 等独立进程只承载轻量服务，禁止打开 SQLCipher、
  * 创建 SignalProtocol / MessagingV2Runtime 或建立第二条 WebSocket。

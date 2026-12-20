@@ -18,30 +18,30 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * G301c：Contacts 主流程屏幕的 **UI 层**覆盖（Q03 第 1 项的第一批）。
+ * Contacts 主流程屏幕的 UI 层覆盖（Q03 第 1 项的第一批）。
  *
  * 为什么需要它：此前 `app/src/androidTest` 里唯一的 Compose UI 测试是
  * `ChatDetailDialogsUiTest`（dialog 层）。而底部导航的三个主屏幕
- * Chats / Contacts / Explore **零 UI 渲染测试**——JVM 层有
+ * Chats / Contacts / Explore 零 UI 渲染测试，JVM 层有
  * `ContactsViewModelTest` / `ContactsUiStateFilterTest` 等策略测试，
  * E2E 驱动的是服务端往返，都不渲染 UI。于是「接受按钮到底渲染不渲染」
- * 「点拒绝到底触发没触发回调」这类问题**没有任何自动化手段能回答**。
+ * 「点拒绝到底触发没触发回调」这类问题没有任何自动化手段能回答。
  *
  * 为什么测这些 composable 而不是 `ContactsScreen` 本体：
  * `ContactsScreen(viewModel: ContactsViewModel = viewModel())` 带 ViewModel 默认参数，
  * 在 `createComposeRule` 里 `setContent` 会尝试构造真实 ViewModel（需要
  * Repository / 数据库），那是集成测试的范畴。这里测的是**无状态的展示型
- * composable**——纯数据 + 回调，正是能真正被 UI 测试钉住的那一层，
+ * composable**，纯数据 + 回调，正是能真正被 UI 测试钉住的那一层，
  * 与 `ChatDetailDialogsUiTest` 选 `SecretChatConfirmDialog` 是同一思路。
  *
  * 纪律（沿用 G173b 的三条）：
- * 1. 每条例必须**同时断言可见性与行为**（`assertIsDisplayed` + `performClick` 后回调计数变化）——
+ * 1. 每条例必须同时断言可见性与行为（`assertIsDisplayed` + `performClick` 后回调计数变化）：
  *    只断言渲染出来等于没测交互。
- * 2. 文案一律从 `R.string` 取，**不硬编码中文**（G173b 第一版硬编码错了，
+ * 2. 文案一律从 `R.string` 取，不硬编码中文（G173b 第一版硬编码错了，
  *    把「发起密聊？」写成「开启密聊？」，在模拟器上假红）。
  * 3. 负控制见 `rejectButtonDisappearsWhenCallbacksAreAbsent`：
  *    那条本身就证明了「按钮存在与否由回调是否为 null 决定」，
- *    即把 onReject 传 null 时按钮必须消失——反向断言。
+ *    即把 onReject 传 null 时按钮必须消失，反向断言。
  */
 @RunWith(AndroidJUnit4::class)
 class ContactsRowsUiTest {
@@ -169,7 +169,7 @@ class ContactsRowsUiTest {
     @Test
     fun outgoingRequestShowsPendingHintAndCancelInsteadOfAccept() {
         // 反向断言 + 条件渲染：outgoing 且只给 onCancel 时，
-        // 必须显示「等待对方通过」与「撤回」，且**不能**出现「同意」。
+        // 必须显示「等待对方通过」与「撤回」，且不能出现「同意」。
         var cancelClicks = 0
         compose.setContent {
             FriendRequestRow(
@@ -195,7 +195,7 @@ class ContactsRowsUiTest {
     fun rejectButtonDisappearsWhenCallbacksAreAbsent() {
         // 负控制的主体：onReject 传 null 时「拒绝」必须不存在。
         // 若把 `if (onAccept != null && onReject != null)` 改成恒真，
-        // 这条会红——证明它真的在承重。
+        // 这条会红，证明它真的在承重。
         compose.setContent {
             FriendRequestRow(
                 request = request(user = user(name = "heidi")),

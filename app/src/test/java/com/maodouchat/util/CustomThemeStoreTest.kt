@@ -68,7 +68,7 @@ class CustomThemeStoreTest {
 
     @Test
     fun `slot list is stable and covers tg map targets`() {
-        // SLOTS 顺序即编辑器展示顺序，变更会改变 UI——锁定防意外重排
+        // SLOTS 顺序即编辑器展示顺序，变更会改变 UI，锁定防意外重排
         assertEquals(
             listOf(
                 "accent", "chat_background", "chat_inBubble", "chat_inText",

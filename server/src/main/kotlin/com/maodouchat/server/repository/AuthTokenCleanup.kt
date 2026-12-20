@@ -46,7 +46,7 @@ fun AuthTokenRepository.deleteExpired(now: Long = System.currentTimeMillis()): I
     return transaction {
         val refreshDeleted = RefreshTokens.deleteWhere { RefreshTokens.expiresAt lessEq now }
         RevokedAccessTokens.deleteWhere { RevokedAccessTokens.expiresAt lessEq now }
-        // 8.34 修复：AuthSessions 行此前只置 revokedAt 从不物理删除，表随登录次数无界增长
+        // AuthSessions 行此前只置 revokedAt 从不物理删除，表随登录次数无界增长
         //（每用户每次登录一行，注销才硬删）。超过保留期（90 天）的已吊销会话行硬删，
         // 其 refresh token 已在上面/会话撤销时清理，无外键残留。
         AuthSessions.deleteWhere { AuthSessions.revokedAt less now - AuthTokenRepository.SESSION_ROW_RETENTION_MS }

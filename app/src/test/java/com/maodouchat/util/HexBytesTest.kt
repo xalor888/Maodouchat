@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * G181：`toHexString` 的测试（G181 刚从 7 处私有副本收敛而来）。
+ * `toHexString` 的测试（G181 刚从 7 处私有副本收敛而来）。
  *
  * 重点是「两位 + 补零」这个硬要求，以及全 256 个字节值都不退化。
  */

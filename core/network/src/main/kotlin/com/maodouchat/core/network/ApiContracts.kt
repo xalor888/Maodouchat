@@ -78,7 +78,7 @@ interface KeyDeviceApi {
 
     suspend fun confirmMyDevice(token: String, deviceId: Int, approverDeviceId: Int, signature: String): Result<Unit>
 
-    /** D10：显式身份重置（密码或验证码二次确认）；清空后下一次上传成为首设备。 */
+    /** 显式身份重置（密码或验证码二次确认）；清空后下一次上传成为首设备。 */
     suspend fun resetDeviceIdentity(token: String, password: String): Result<Unit>
 }
 

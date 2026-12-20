@@ -2,7 +2,7 @@ package com.maodouchat.server.repository
 
 import kotlinx.serialization.Serializable
 
-/** 群 PK 对决子域（B05：签到/接龙/PK 分独立子域，自 GroupCheckinRepository 拆出）。 */
+/** 群 PK 对决子域（签到/接龙/PK 分独立子域，自 GroupCheckinRepository 拆出）。 */
 class GroupPkRepository
 
 @Serializable

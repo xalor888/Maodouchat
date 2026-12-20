@@ -49,7 +49,7 @@ import kotlin.test.assertTrue
  * 「存在 1:1 会话」的 viewer 可见；本人 /me 才返回完整私有资料。
  *
  * 这条守卫防的是「把某个路由的映射从 toPublicUser 换成 toPrivateUser / getById」
- * 这类静默越权——状态码仍是 200，只有字段差异，普通 CRUD 测试看不出来。
+ * 这类静默越权，状态码仍是 200，只有字段差异，普通 CRUD 测试看不出来。
  */
 class PublicProfilePrivacyRouteTest {
 

@@ -20,7 +20,7 @@ internal fun ChatDetailSecretGateEffects(
     context: Context,
 ) {
     // B2 双因素门禁（2faz）：进入密聊会话前需系统认证，验证后窗口期内免重复验证
-    // G335：密聊门禁进度收进持有类（见 ChatDetailSecretGateState.kt）
+    // 密聊门禁进度收进持有类（见 ChatDetailSecretGateState.kt）
     LaunchedEffect(secretActive, state.chat?.id, secretGate.secretGateDismissed) {
         if (!secretActive) {
             secretGate.secretGateBlocked = false

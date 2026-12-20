@@ -32,7 +32,7 @@ import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
- * G353：输入区上方的「状态条带」从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）——
+ * 输入区上方的「状态条带」从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）：
  * 加载指示器 / 引用中提示 / 录音指示器 / 发送前试听条 / 发送中指示器 / 群禁言提示 /
  * AI 操作状态条 / AI 草稿流条 / 恢复草稿面板 / 打字中指示器。
  *
@@ -105,9 +105,9 @@ internal fun ChatDetailComposerStrips(
         }
     }
 
-    // 8.48：群禁言状态提示——被禁言时输入区上方明确显示，而非仅发送失败时提示
+    // 群禁言状态提示，被禁言时输入区上方明确显示，而非仅发送失败时提示
     if (state.chatIsGroup && state.myMutedUntil > 0L) {
-        // 8.48 修复：禁言到期后无状态变化时提示条不消失——到期时刻触发一次重组
+        // 禁言到期后无状态变化时提示条不消失，到期时刻触发一次重组
         LaunchedEffect(state.myMutedUntil) {
             val until = state.myMutedUntil
             val wait = until - System.currentTimeMillis()

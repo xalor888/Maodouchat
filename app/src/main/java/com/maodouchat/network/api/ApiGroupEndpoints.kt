@@ -16,7 +16,7 @@ private suspend fun <T> send(request: Request, serializer: kotlinx.serialization
 private suspend fun sendUnit(request: Request): Result<Unit> = ApiService.sendUnit(request)
 private suspend fun executeForText(request: Request, errorPrefix: String): Result<String> = ApiService.executeForText(request, errorPrefix)
 
-// ─── 9.3xx：群邀请同意流程 ─────────────────
+// 群邀请同意流程
 
 suspend fun getGroupInvitations(token: String): Result<List<GroupInvitationDto>> =
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/group-invitations").addHeader("Authorization", "Bearer $token").get().build(), ListSerializer(GroupInvitationDto.serializer()))

@@ -50,7 +50,7 @@ internal fun VoiceSpeedControls(
             }
             .padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxs)
     )
-    // 无障碍：可见字形只有「S」/「T」，TalkBack 念不出是扬声器还是听筒——补一条名字。
+    // 无障碍：可见字形只有「S」/「T」，TalkBack 念不出是扬声器还是听筒，补一条名字。
     val routeLabel = stringResource(if (earpiece) R.string.message_voice_earpiece else R.string.message_voice_speaker)
     Text(
         text = if (earpiece) "T" else "S",

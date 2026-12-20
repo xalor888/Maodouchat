@@ -39,7 +39,7 @@ import org.jetbrains.exposed.sql.Database
 /**
  * 服务端 AI 聊天读面门禁（第 12 轮）。
  *
- * 结论先行：服务端**没有** AI 会话读取接口。聊天推理早已下放到客户端自配模型，
+ * 结论先行：服务端没有 AI 会话读取接口。聊天推理早已下放到客户端自配模型，
  * `/api/ai/` 前缀除 `settings`（只同步模型名/采样/系统提示词，不含会话正文）外，
  * summary-sync / semantic-search / audit 等全部 404。服务端仅剩
  * `AiGateway.classifyContent`，调用方只有动态/评论审核（`ModerationEngine`），

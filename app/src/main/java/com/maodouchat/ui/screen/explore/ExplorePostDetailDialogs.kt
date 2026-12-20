@@ -18,7 +18,7 @@ import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 
 /**
- * 1.247：评论长按操作菜单（原 PostDetailScreen 尾部对话框；状态走参数+回调）。
+ * 评论长按操作菜单（原 PostDetailScreen 尾部对话框；状态走参数+回调）。
  */
 @Composable
 internal fun PostDetailCommentMenuDialog(

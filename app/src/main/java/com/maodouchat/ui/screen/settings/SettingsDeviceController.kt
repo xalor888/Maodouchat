@@ -9,8 +9,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * G356：「我的设备」管理（加载 / 移除 / 重命名 / 确认）从 `SettingsViewModel` 抽出
- * （纯搬移不改判断）——四个方法逐字搬移；两个 Job（列表加载与设备变更）的所有权
+ * 「我的设备」管理（加载 / 移除 / 重命名 / 确认）从 `SettingsViewModel` 抽出
+ * （纯搬移不改判断），四个方法逐字搬移；两个 Job（列表加载与设备变更）的所有权
  * 随之内聚（原 VM 字段仅这四处使用）。
  *
  * 依赖全经构造器注入：scope / 状态读写 / 文案 / 会话属主校验 / 账号安全仓库。
@@ -97,7 +97,7 @@ internal class SettingsDeviceController(
                     expectedUserId = ownerUserId,
                 )
                 ) {
-                    // 8.38：门禁失败复位 removingDeviceId
+                    // 门禁失败复位 removingDeviceId
                     updateState { it.copy(removingDeviceId = null, errorMessage = text(R.string.error_session_expired)) }
                     return@launch
                 }
@@ -151,7 +151,7 @@ internal class SettingsDeviceController(
                     expectedUserId = ownerUserId,
                 )
                 ) {
-                    // 8.38：门禁失败复位 renamingDeviceId
+                    // 门禁失败复位 renamingDeviceId
                     updateState { it.copy(renamingDeviceId = null, errorMessage = text(R.string.error_session_expired)) }
                     return@launch
                 }
@@ -196,7 +196,7 @@ internal class SettingsDeviceController(
             val approverDeviceId = com.maodouchat.security.SignalIdentityAccess.deviceId()
             val currentDevice = currentState().devices.firstOrNull { it.deviceId == approverDeviceId }
             val targetDevice = currentState().devices.firstOrNull { it.deviceId == deviceId }
-            // 9.140：仅当本地列表已加载且明确显示本机未确认时才拦——列表未加载/过期时
+            // 仅当本地列表已加载且明确显示本机未确认时才拦，列表未加载/过期时
             // 不得本地误拦（服务端 APPROVER_NOT_TRUSTED 是权威校验）
             if (deviceId == approverDeviceId || (currentDevice != null && currentDevice.status != "CONFIRMED")) {
                 updateState { it.copy(errorMessage = text(R.string.settings_approve_from_confirmed_device)) }

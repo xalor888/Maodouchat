@@ -28,9 +28,9 @@ val releaseVersionCode: Int = readGradleProperty("MAODOU_VERSION_CODE")?.toIntOr
 val slimBaselineBytes: Long =
     (readGradleProperty("MAODOU_SIZE_BASELINE_BYTES")?.toLongOrNull()?.takeIf { it > 0L } ?: 14L * 1024L * 1024L)
 
-// B1: libsignal AAR 内置致谢文档 assets/acknowledgments（~327KB，应用未引用）。
+// libsignal AAR 内置致谢文档 assets/acknowledgments（~327KB，应用未引用）。
 // 实测 packaging.resources.excludes 对 AAR 的 assets 不生效（AGP 限制，只处理 java resources），
-// 改为在 merge*Assets 输出后直接删除——构建期纯增量，运行时不读取该文档。
+// 改为在 merge*Assets 输出后直接删除，构建期纯增量，运行时不读取该文档。
 // 用 configureEach 惰性匹配（onVariants 回调时机早于 merge 任务注册，tasks.named 会找不到）。
 tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("Assets")) {
@@ -93,7 +93,7 @@ android {
         }
     }
 
-    // G181b：Robolectric 需要访问资源（stringResource 等），否则起不来
+    // Robolectric 需要访问资源（stringResource 等），否则起不来
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     buildTypes {
@@ -163,12 +163,12 @@ android {
     }
 
     lint {
-        // G223b：遗留违规的基线。CI 的 lintDebug 此前是**红的**（42 个 Error：
+        // 遗留违规的基线。CI 的 lintDebug 此前是红的（42 个 Error：
         // 41 个 LocalContextGetResourceValueCall + 1 个 SuspiciousIndentation），
         // 而这个检查是 Compose lint 版本升级带来的新规则，不是本项目新写的代码。
         //
-        // 基线把「已存在的」显式列出来，让 CI 能绿；**新增**的违规仍然会让 lint 失败。
-        // 但基线本身是个会腐烂的文件——所以 app/src/test 下有一条
+        // 基线把「已存在的」显式列出来，让 CI 能绿；新增的违规仍然会让 lint 失败。
+        // 但基线本身是个会腐烂的文件，所以 app/src/test 下有一条
         // `lint baseline can only shrink` 的棘轮守着它：任何一条被修掉、
         // 就必须同步从基线里删掉，否则测试红。
         baseline = file("lint-baseline.xml")
@@ -225,11 +225,11 @@ android {
 // 此前 verifyReleaseSize 直接把 Android 的 `releaseRuntimeClasspath` 塞进纯 JVM JavaExec 的
 // classpath。模块化之后 `:core:*` 变成 Android library，其 runtime 配置对外暴露多个
 // artifactType 变体（android-aar-metadata / android-jni / android-classes-jar / ...），
-// 而普通 FileCollection 解析**不请求 artifactType**，Gradle 无法在变体间取舍，于是报：
+// 而普通 FileCollection 解析不请求 artifactType，Gradle 无法在变体间取舍，于是报：
 //   Could not determine the dependencies of task ':app:verifyReleaseSize'
 //   > Could not resolve all dependencies for configuration ':app:releaseRuntimeClasspath'
 // 后果是 `:app:assembleRelease :app:verifyReleaseSize`（CI 的 release dry-run 与 release.yml
-// 都在跑的同一条命令）直接失败——体积护栏把发布路径锁死了。
+// 都在跑的同一条命令）直接失败，体积护栏把发布路径锁死了。
 //
 // SizeGuard 只 import java.io/java.util.zip，是纯 JVM main；它与 ApkReport / SizeBucket
 // 同在 :core:model，只需该模块的编译产物与 Kotlin 运行时，
@@ -240,10 +240,10 @@ val sizeGuardRuntime: Configuration = configurations.create("sizeGuardRuntime") 
     description = "SizeGuard（纯 JVM）运行所需的 Kotlin 运行时"
 }
 
-// G195b / G198b：多个 JVM 测试会**读 server/ 的源码**（跨 Gradle 模块）：
+// G195b / G198b：多个 JVM 测试会读 server/ 的源码（跨 Gradle 模块）：
 //   - DisappearingMessagePolicyParityTest   比较两份实现的代码文本
 //   - GroupPlayPolicyTest                   遍历 server/src 找引用
-// 默认的增量检查看不到这些依赖——**实测把 server/src/test 加一个文件后，
+// 默认的增量检查看不到这些依赖，**实测把 server/src/test 加一个文件后，
 // :app:testDebugUnitTest 直接 "73 up-to-date"、拿旧结果当通过**。
 // 声明成 task 输入，server 一变就重跑。
 //
@@ -300,7 +300,7 @@ ksp {
 }
 
 dependencies {
-    // M02：接入 domain:messaging 端口（ContentPayload 协议 + MessagingV2Runtime 接口）。
+    // 接入 domain:messaging 端口（ContentPayload 协议 + MessagingV2Runtime 接口）。
     implementation(project(":domain:messaging"))
     // §4.1：会话创建端口实现 DefaultConversationCreationPort 已迁入 :domain:conversation。
     implementation(project(":domain:conversation"))
@@ -310,7 +310,7 @@ dependencies {
     implementation(project(":domain:groups"))
     // §4.1：通话记录编解码与增删裁剪 CallLogPolicy 已迁入 :domain:calls。
     implementation(project(":domain:calls"))
-    // M03：接入 core:crypto 端口（IdentityTrustService + 直接会话密码学端口）。
+    // 接入 core:crypto 端口（IdentityTrustService + 直接会话密码学端口）。
     implementation(project(":core:crypto"))
     // 核心通用领域模型（ConversationId, UserId 等）
     implementation(project(":core:model"))
@@ -401,7 +401,7 @@ dependencies {
     // Encrypted SharedPreferences
     implementation("androidx.security:security-crypto:1.1.0")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
-    // 9.3xx：保活「音乐播放器」模式（MediaSessionCompat 媒体通知）
+    // 保活「音乐播放器」模式（MediaSessionCompat 媒体通知）
     implementation("androidx.media:media:1.8.0")
 
     // Debug
@@ -414,28 +414,28 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.json:json:20261213")
-    // G173b：Compose UI 测试——12 个抽出的 dialog 此前零 UI 覆盖（只有编译 + JVM + 协议层 E2E）。
+    // Compose UI 测试，12 个抽出的 dialog 此前零 UI 覆盖（只有编译 + JVM + 协议层 E2E）。
     // debugImplementation 里本来就有 ui-test-manifest，缺的就是这条。
     val composeBomAndroidTest = platform("androidx.compose:compose-bom:2026.05.00")
     androidTestImplementation(composeBomAndroidTest)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    // 9.291：显式声明 runner——testInstrumentationRunner 指向 AndroidJUnitRunner，但 ext:junit 1.2.1
+    // 显式声明 runner，testInstrumentationRunner 指向 AndroidJUnitRunner，但 ext:junit 1.2.1
     // 不再传递引入 androidx.test:runner，导致仪器测试启动即 ClassNotFoundException 崩溃（0 tests）
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")
     androidTestImplementation("androidx.room:room-testing:2.8.5")
-    // G33：用 TestListenableWorkerBuilder 驱动**生产** ScheduledMessageWorker（定时路径的终态守卫）
+    // 用 TestListenableWorkerBuilder 驱动生产 ScheduledMessageWorker（定时路径的终态守卫）
     androidTestImplementation("androidx.work:work-testing:2.12.0")
-    // G181b：原注释说「受限网络下 Robolectric 无法运行」。本轮实测
+    // 原注释说「受限网络下 Robolectric 无法运行」。本轮实测
     // repo1.maven.org 上 robolectric-4.11.1.pom 与 android-all-15-*.jar 都是 HTTP 200，
-    // 且 G173b 刚从同一仓库拉过 compose ui-test-junit4——所以重新启用并验证。
+    // 且 G173b 刚从同一仓库拉过 compose ui-test-junit4，所以重新启用并验证。
     // 若日后真的遇到网络问题，把这两行连同 testOptions 一起注掉即可恢复原状。
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core-ktx:1.5.0")
     // 提醒链路单测：Robolectric 下用 WorkManagerTestInitHelper 断言入队与 initialDelay。
     testImplementation("androidx.work:work-testing:2.12.0")
-    // G181b：Compose UI 测试跑在 JVM 上需要的两件（此前只有 androidTest 有）
+    // Compose UI 测试跑在 JVM 上需要的两件（此前只有 androidTest 有）
     testImplementation(platform("androidx.compose:compose-bom:2026.05.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test.ext:junit:1.2.1")

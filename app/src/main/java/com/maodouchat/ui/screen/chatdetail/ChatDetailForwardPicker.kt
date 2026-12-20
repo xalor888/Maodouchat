@@ -56,9 +56,9 @@ import com.maodouchat.ui.screen.chatdetail.forwardTargetName
  * 转发目标选择弹窗（G75 从 `ChatDetailRoute.kt` 拆出，原 235 行）。
  *
  * 覆盖多选目标、搜索过滤、分页（每页 64）、合并转发开关、留言输入，
- * 以及 9.227 的**批量串行转发**（单协程内按顺序转发、最后补发留言）。
+ * 以及 9.227 的批量串行转发（单协程内按顺序转发、最后补发留言）。
  *
- * **拆解约束**：本文件不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：本文件不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所有输入经参数显式传入。纯搬移，不改变任何判断。
  *
  * @param onCancel 清空待转发列表（原 `onCancel()`）
@@ -86,9 +86,9 @@ internal fun ChatDetailForwardPicker(
     var forwardQuery by remember(forwardMessages.map { it.id }.joinToString()) { mutableStateOf("") }
     var forwardNote by remember(forwardMessages.map { it.id }.joinToString()) { mutableStateOf("") }
     var forwardExpanded by remember(forwardMessages.map { it.id }.joinToString()) { mutableStateOf(false) }
-    // 1.34：多选转发目标（勾选多个会话后一次转发）
+    // 多选转发目标（勾选多个会话后一次转发）
     var selectedForwardChatIds by remember(forwardMessages.map { it.id }.joinToString()) { mutableStateOf<Set<String>>(emptySet()) }
-    // 1.149：合并转发（多条文本消息合并为一条发送）
+    // 合并转发（多条文本消息合并为一条发送）
     val forwardMergeable = ForwardMergePolicy.isMergeable(forwardMessages)
     var forwardMerged by remember(forwardMessages.map { it.id }.joinToString()) { mutableStateOf(false) }
     val filteredForwardTargets = remember(state.forwardTargets, forwardQuery) {
@@ -114,7 +114,7 @@ internal fun ChatDetailForwardPicker(
                     verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
                     modifier = Modifier.heightIn(max = MaodouDesign.Size.dialogHeight).verticalScroll(rememberScrollState())
                 ) {
-                    // 1.164：转发内容预览（最多显示 3 条，其余折叠为数量提示）
+                    // 转发内容预览（最多显示 3 条，其余折叠为数量提示）
                     forwardMessages.take(ForwardPreviewPolicy.PREVIEW_COUNT).forEach { fm ->
                         val previewText = forwardPreviewText(fm.type)?.let { stringResource(chatMessagePreviewTextResId(it)) }
                             ?: ForwardPreviewPolicy.previewText(
@@ -163,7 +163,7 @@ internal fun ChatDetailForwardPicker(
                         placeholder = { Text(stringResource(R.string.chat_forward_note_hint)) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    // 1.149：合并转发开关（仅多条文本消息时可用）
+                    // 合并转发开关（仅多条文本消息时可用）
                     // 合并转发开关的可访问名称（左侧标题不在同一棵语义子树里）。
                     val mergeTitleLabel = stringResource(R.string.chat_forward_merge_title)
                     if (forwardMergeable) {
@@ -193,7 +193,7 @@ internal fun ChatDetailForwardPicker(
                             color = LocalChatPalette.current.textHint
                         )
                     } else {
-                        // 1.159：最近会话快捷选择（顶部 6 个，点击勾选/取消）
+                        // 最近会话快捷选择（顶部 6 个，点击勾选/取消）
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.tight),
@@ -222,7 +222,7 @@ internal fun ChatDetailForwardPicker(
                             val selectable = !isSecretSource || whitelisted
                             TextButton(
                                 onClick = {
-                                    // 1.34：点击勾选/取消目标会话（白名单目标可勾选）
+                                    // 点击勾选/取消目标会话（白名单目标可勾选）
                                     if (selectable) {
                                         selectedForwardChatIds =
                                             if (selectedForwardChatIds.contains(chat.id)) selectedForwardChatIds - chat.id
@@ -274,11 +274,11 @@ internal fun ChatDetailForwardPicker(
         confirmButton = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { onLoadForwardTargets() }) { Text(stringResource(R.string.common_refresh)) }
-                // 1.34：确认转发到所选会话（可多选）
+                // 确认转发到所选会话（可多选）
                 TextButton(
                     enabled = selectedForwardChatIds.isNotEmpty(),
                     onClick = {
-                        // 1.149：合并转发——多条文本合并为一条（带发送者标签）
+                        // 合并转发，多条文本合并为一条（带发送者标签）
                         val mergedText = if (forwardMerged && forwardMergeable) {
                             ForwardMergePolicy.buildMergedText(
                                 forwardMessages, state.currentUserId, forwardMeLabel, state.chat?.participants
@@ -286,12 +286,12 @@ internal fun ChatDetailForwardPicker(
                         } else null
                         if (mergedText != null) {
                             selectedForwardChatIds.forEach { chatId ->
-                                // 1.157：合并转发时附带留言并入合并文本首行（不单独发第二条）
+                                // 合并转发时附带留言并入合并文本首行（不单独发第二条）
                                 val finalMerged = if (forwardNote.isNotBlank()) "$forwardNote\n$mergedText" else mergedText
                                 onSendTextToChat(chatId, finalMerged)
                             }
                         } else {
-                            // 9.227：批量串行转发——旧实现逐条并发触发 forwardMessage，
+                            // 批量串行转发，旧实现逐条并发触发 forwardMessage，
                             // 留言也抢在附件转发前发出；现改为单协程内按顺序串行转发+最后补发留言
                             onForwardBatch(forwardMessages, selectedForwardChatIds.toList(), forwardNote)
                         }

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * W1-04: delivery ladder + merge must never regress READ/DELIVERED or resurrect terminal failures oddly.
+ * delivery ladder + merge must never regress READ/DELIVERED or resurrect terminal failures oddly.
  */
 class MessageStatusMachineTest {
     @Test
@@ -267,7 +267,7 @@ class MessageStatusMachineTest {
     fun `higherDeliveryStatus FAILED wins over SENDING but never over successful states`() {
         assertEquals(MessageStatus.DELIVERED, higherDeliveryStatus(MessageStatus.DELIVERED, MessageStatus.FAILED))
         assertEquals(MessageStatus.READ, higherDeliveryStatus(MessageStatus.FAILED, MessageStatus.READ))
-        // P0：outbox 放弃把 DB 行改成 FAILED，本地乐观状态还是 SENDING；合并必须变成 FAILED，
+        // outbox 放弃把 DB 行改成 FAILED，本地乐观状态还是 SENDING；合并必须变成 FAILED，
         // 否则聊天详情的气泡永久转圈，只有重进会话才恢复。
         assertEquals(MessageStatus.FAILED, higherDeliveryStatus(MessageStatus.SENDING, MessageStatus.FAILED))
         // 反向是重试路径：用户点重试后 DB 重新写入 SENDING，不能被旧 FAILED 钉回去。

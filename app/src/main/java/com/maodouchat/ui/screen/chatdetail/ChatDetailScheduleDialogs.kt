@@ -40,16 +40,16 @@ internal fun ScheduleSendDialog(
     onPickAt: (Long) -> Unit = {},
     onDismiss: () -> Unit,
     titleRes: Int = R.string.schedule_title,
-    // 1.07：重复定时（间隔 + 1.21 可选次数 + 1.62 工作日）
+    // 重复定时（间隔 + 1.21 可选次数 + 1.62 工作日）
     onPickRepeat: (Long, Int, Boolean) -> Unit = { _, _, _ -> },
-    /** 1.43：重排时允许编辑文案（onTextEdited 非空时显示文本输入框）。 */
+    /** 重排时允许编辑文案（onTextEdited 非空时显示文本输入框）。 */
     initialText: String = "",
     onTextEdited: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    // 1.21：重复次数选择（0=不限）
+    // 重复次数选择（0=不限）
     var repeatCountChoice by remember { mutableIntStateOf(0) }
-    // 1.43：重排文案草稿
+    // 重排文案草稿
     var textDraft by remember(initialText) { mutableStateOf(initialText) }
     val options = ScheduledMessagePolicy.QUICK_DELAYS_MS.zip(
         listOf(
@@ -74,7 +74,7 @@ internal fun ScheduleSendDialog(
         title = stringResource(titleRes),
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)) {
-                // 1.43：重排时编辑文案
+                // 重排时编辑文案
                 if (onTextEdited != null) {
                     OutlinedTextField(
                         value = textDraft,
@@ -126,7 +126,7 @@ internal fun ScheduleSendDialog(
                     color = LocalChatPalette.current.textSecondary,
                     modifier = Modifier.padding(start = MaodouDesign.Spacing.xs, top = MaodouDesign.Spacing.xs)
                 )
-                // 1.07：重复定时（每日/每周）；1.21：应用所选次数；1.62：工作日重复
+                // 重复定时（每日/每周）；1.21：应用所选次数；1.62：工作日重复
                 TextButton(
                     onClick = { onPickRepeat(24L * 3600_000L, repeatCountChoice, false) },
                     modifier = Modifier.fillMaxWidth()

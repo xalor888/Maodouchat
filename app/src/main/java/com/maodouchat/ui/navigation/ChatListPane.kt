@@ -9,7 +9,7 @@ import com.maodouchat.navigation.Routes
 import com.maodouchat.ui.screen.chatlist.ChatListScreen
 
 /**
- * 会话列表左栏 —— 主容器（宽屏双栏左栏 / 窄屏整屏）与宽屏会话详情目的地共用。
+ * 会话列表左栏，主容器（宽屏双栏左栏 / 窄屏整屏）与宽屏会话详情目的地共用。
  *
  * 抽出来是为了让「会话列表怎么接线」只有一份：宽屏双栏、宽屏通知进来的会话详情、
  * 手机单栏三处共用同一个 composable，样式与跳转行为不会各写一份而漂移。
@@ -39,15 +39,15 @@ internal fun ChatListPane(
             onVideoCall = { contactId, contactName ->
                 navController.navigate(Routes.call(contactId, contactName, "VIDEO"))
             },
-            // 1.185：长按菜单「查看共享媒体」
+            // 长按菜单「查看共享媒体」
             onOpenMediaCenter = { chatId ->
                 navController.navigate(Routes.mediaCenter(chatId)) { launchSingleTop = true }
             },
-            // 1.215：长按菜单「查看收藏」
+            // 长按菜单「查看收藏」
             onOpenStarredMessages = { chatId ->
                 navController.navigate(Routes.starredMessages(chatId)) { launchSingleTop = true }
             },
-            // 1.251：长按菜单「查看资料」
+            // 长按菜单「查看资料」
             onOpenProfile = { userId ->
                 navController.navigate(Routes.authorProfile(userId)) { launchSingleTop = true }
             },

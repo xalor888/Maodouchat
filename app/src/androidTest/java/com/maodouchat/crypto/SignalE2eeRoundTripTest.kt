@@ -25,25 +25,25 @@ import org.signal.libsignal.protocol.util.KeyHelper
 import java.util.UUID
 
 /**
- * E2EE 的**真实加密往返**证据（G17）。
+ * E2EE 的真实加密往返证据（G17）。
  *
  * 为什么必须是 instrumented 测试：`org.signal:libsignal-android:0.41.0` 的 AAR 只带
- * Android JNI（arm64-v8a / armeabi-v7a / x86 / x86_64），**没有 host 动态库**，
+ * Android JNI（arm64-v8a / armeabi-v7a / x86 / x86_64），没有 host 动态库，
  * 所以 `app/src/test` 的 JVM 单测根本无法加载真密码学。G13/G14 只能测边界与策略，
- * 那些用例**不能**证明密文真的能被对方解回原文——本文件才是那段证据。
+ * 那些用例不能证明密文真的能被对方解回原文，本文件才是那段证据。
  *
  * 这里能证明什么：
  * - 真实 X3DH 会话建立（首条消息是 `PreKeySignalMessage`）；
- * - A 加密 → B 解出**逐字节相同**的原文；
- * - 棘轮**双向**推进（B 回复 A 也能解），排除单向偶然成功；
+ * - A 加密 → B 解出逐字节相同的原文；
+ * - 棘轮双向推进（B 回复 A 也能解），排除单向偶然成功；
  * - 篡改一个字节 / 用第三方会话 / 身份与签名不匹配 → 都必须在协议层失败；
- * - 生产类 `SignalEnvelopeCodec` 产出的**上线信封**里不含原文。
+ * - 生产类 `SignalEnvelopeCodec` 产出的上线信封里不含原文。
  *
- * 这里**不能**证明什么（不要引用它去支撑这些结论）：
- * - 真实双设备**跨进程/跨网络**投递（本测试在同一进程内成对建立会话）；
+ * 这里不能证明什么（不要引用它去支撑这些结论）：
+ * - 真实双设备跨进程/跨网络投递（本测试在同一进程内成对建立会话）；
  * - 服务端 PostgreSQL / 日志 / 导出 / 备份 中不含明文（那些是服务端证据面，见
  *   `ServerPlaintextSweepTest` 与其「证据边界」段）；
- * - `SignalDirectCipher` 等生产 cipher 类的完整装配路径——它们依赖 `MaodouchatApp`
+ * - `SignalDirectCipher` 等生产 cipher 类的完整装配路径，它们依赖 `MaodouchatApp`
  *   单例与 Room/SQLCipher store，本文件走的是「真实 libsignal 原语 + 真实生产信封编码器」，
  *   这一层差异在台账里如实记录，不得含糊成「生产 cipher 类已验证」。
  */
@@ -62,7 +62,7 @@ class SignalE2eeRoundTripTest {
         private val signedPreKeyId = 22222 + deviceId
         private val signedPreKeyPair: ECKeyPair = Curve.generateKeyPair()
 
-        /** 签名由**本设备身份私钥**产生——这正是身份不匹配时必须失败的依据。 */
+        /** 签名由本设备身份私钥产生，这正是身份不匹配时必须失败的依据。 */
         private val signedPreKeySignature: ByteArray =
             Curve.calculateSignature(identity.privateKey, signedPreKeyPair.publicKey.serialize())
 
@@ -146,7 +146,7 @@ class SignalE2eeRoundTripTest {
             .encrypt(plaintext.toByteArray(Charsets.UTF_8))
             .serialize()
 
-        // 正对照：未篡改的这串字节确实能解回原文——否则「篡改后失败」可能只是因为
+        // 正对照：未篡改的这串字节确实能解回原文，否则「篡改后失败」可能只是因为
         // 这段字节本来就没有任何会话与之对应，那样断言失败就没有意义。
         val ok = SessionCipher(bob.store, alice.address).decrypt(PreKeySignalMessage(serialized))
         assertEquals(plaintext, String(ok, Charsets.UTF_8))
@@ -183,7 +183,7 @@ class SignalE2eeRoundTripTest {
         }.exceptionOrNull()
         assertProtocolLevelFailure("没有会话的第三方", error)
 
-        // 合法的收件人仍然能解——证明失败来自「没有会话」而不是密文本身坏了。
+        // 合法的收件人仍然能解，证明失败来自「没有会话」而不是密文本身坏了。
         val ok = SessionCipher(bob.store, alice.address).decrypt(PreKeySignalMessage(serialized))
         assertTrue(String(ok, Charsets.UTF_8).startsWith("third-party-"))
     }
@@ -199,7 +199,7 @@ class SignalE2eeRoundTripTest {
             .encrypt(plaintext.toByteArray(Charsets.UTF_8))
         val ciphertextBase64 = Base64.encodeToString(message.serialize(), Base64.NO_WRAP)
 
-        // 用**生产类**（不是测试替身）构造真正会上行的信封。
+        // 用生产类（不是测试替身）构造真正会上行的信封。
         val codec = SignalEnvelopeCodec()
         val envelope = codec.buildEncryptedMessageEnvelope(
             senderDeviceId = alice.deviceId,
@@ -215,7 +215,7 @@ class SignalE2eeRoundTripTest {
         assertTrue("信封必须真的承载密文", envelope.contains(ciphertextBase64))
         assertTrue("信封必须被生产编解码器认成加密信封", codec.isEncryptedEnvelope(envelope))
 
-        // 并且这串密文确实能解回原文——证明它不是一段无关的随机串。
+        // 并且这串密文确实能解回原文，证明它不是一段无关的随机串。
         val decrypted = SessionCipher(bob.store, alice.address)
             .decrypt(PreKeySignalMessage(message.serialize()))
         assertEquals(plaintext, String(decrypted, Charsets.UTF_8))
@@ -226,7 +226,7 @@ class SignalE2eeRoundTripTest {
         val bob = Party("bob", 1)
         val mallory = Party("mallory", 1)
 
-        // Bob 的预密钥与签名，但对外宣称的身份是 Mallory —— 必须验签失败。
+        // Bob 的预密钥与签名，但对外宣称的身份是 Mallory，必须验签失败。
         val forged = PreKeyBundle(
             bob.registrationId,
             bob.deviceId,
@@ -243,7 +243,7 @@ class SignalE2eeRoundTripTest {
         }.exceptionOrNull()
         assertProtocolLevelFailure("身份与签名不匹配的 bundle", error)
 
-        // 正对照：同一套预密钥、身份正确时，会话可以建立。用**全新的** alice 设备，
+        // 正对照：同一套预密钥、身份正确时，会话可以建立。用全新的 alice 设备，
         // 避免上面那次失败留下的半成品状态污染结论。
         val honest = Party("alice", 1)
         SessionBuilder(honest.store, bob.address).process(bob.bundle())

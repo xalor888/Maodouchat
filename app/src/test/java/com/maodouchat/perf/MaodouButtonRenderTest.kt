@@ -52,7 +52,7 @@ import org.robolectric.annotation.GraphicsMode
  *    + 两层 `CompositionLocalProvider`，一个按钮在卡片里要付 10 个额外 scope（§15.6）。
  *    这里把上限钉在 4：按钮自己 1 + 一次 `CompositionLocalProvider` 1 + `Box` 1 + `Row` 1。
  * 2. `allStylesDrawIdenticalPixelsToMaterial3Buttons`：自绘 `Box` 必须与 M3 的 `Button` /
- *    `FilledTonalButton` / `OutlinedButton` / `TextButton` **逐像素一致**。参考实现是旧的
+ *    `FilledTonalButton` / `OutlinedButton` / `TextButton` 逐像素一致。参考实现是旧的
  *    M3 调用链，原样留在测试里作为像素契约。
  * 3. `localTextStyleIsMergedNotOverwritten`：M3 的 `ProvideContentColorTextStyle` 是
  *    `LocalTextStyle.current.merge(labelLarge)`；直接 provide `labelLarge` 会把调用方设的
@@ -69,7 +69,7 @@ class MaodouButtonRenderTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    // ── 1. scope 计数 ──
+    // 1. scope 计数
 
     @Test
     fun buttonAddsAtMostFourScopesOverBareText() {
@@ -117,7 +117,7 @@ class MaodouButtonRenderTest {
         )
     }
 
-    // ── 2/3. 像素 ──
+    // 2/3. 像素
 
     private data class Case(val id: String, val style: MaodouButtonStyle, val enabled: Boolean)
 
@@ -234,7 +234,7 @@ class MaodouButtonRenderTest {
 
     /**
      * 同一个 `Box` 原点、同一份内容、逐帧切换「旧实现 / 新实现」，两次都画在完全相同的
-     * 亚像素位置——这样抗锯齿不会有 1 LSB 的差异，剩下的差异才是实现差异。
+     * 亚像素位置，这样抗锯齿不会有 1 LSB 的差异，剩下的差异才是实现差异。
      */
     private fun assertIdenticalRendering(cases: List<Case>, wrap: (@Composable (@Composable () -> Unit) -> Unit)? = null) {
         var index by mutableIntStateOf(0)

@@ -2,7 +2,7 @@ package com.maodouchat.server.service
 
 import java.util.concurrent.ConcurrentHashMap
 
-/** B10：动态/评论写命令子域 + 图片 claim 管理。 */
+/** 动态/评论写命令子域 + 图片 claim 管理。 */
 class PostCommandService(
     internal val feedQueryService: FeedQueryService,
 ) {

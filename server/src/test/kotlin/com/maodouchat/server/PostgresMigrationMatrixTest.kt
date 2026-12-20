@@ -19,12 +19,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 迁移矩阵以 **真实 PostgreSQL** 为真源（H2 只做快测）。
+ * 迁移矩阵以 真实 PostgreSQL 为真源（H2 只做快测）。
  *
  * `MigrationRunnerTest` 已经覆盖了 H2 上的矩阵（成功/失败回滚/重复版本拒绝/顺序校验）。
  * 但生产跑的是 PostgreSQL，而 PG 路径上有 H2 完全没有的东西：
  * `pg_advisory_xact_lock` 并发串行化、以及真实 DDL 在 PG 上的行为差异。
- * 这些在本文件之前**从未被执行过**——CI 的 `postgresIntegrationTest` 里只有一个并发测试。
+ * 这些在本文件之前从未被执行过，CI 的 `postgresIntegrationTest` 里只有一个并发测试。
  *
  * 四个场景：空库到最新、旧版本库升级、失败整体回滚且重跑收敛、双实例并发串行化。
  *
@@ -81,7 +81,7 @@ class PostgresMigrationMatrixTest {
         assertEquals(3, appliedMigrationVersion())
 
         // 现在按真实启动路径升级：只应补 4、5、6、7、8、9、10、11。
-        // v7 是 W26 补的 auth_sessions.identity_mismatch_count 列 —— 既有库不会重跑 v1，
+        // v7 是 W26 补的 auth_sessions.identity_mismatch_count 列，既有库不会重跑 v1，
         // 所以这一列必须靠版本化迁移补上（否则密钥包上传会撞「column not found」）。
         // v8 新增 chats.member_limit（每群成员上限，NULL = 使用全局默认）。
         // v9 新增 ai_user_settings（账号级 AI 设置云同步）。
@@ -129,7 +129,7 @@ class PostgresMigrationMatrixTest {
     /**
      * 这一条直接盯住一个曾真实存在的缺陷：
      * `ensureSearchIndexes()` 声称「pg_trgm 不可用时降级为 LIKE 全扫描」，但 PostgreSQL 里
-     * 一条语句失败会让整个事务进入 aborted 状态，只 catch 并吞掉异常**并不能降级**——
+     * 一条语句失败会让整个事务进入 aborted 状态，只 catch 并吞掉异常并不能降级：
      * 基线迁移 v1 会整个失败，服务起不来。
      *
      * 测试用独立 schema 让 pg_trgm 不在 search_path 上（扩展装在同库的 public），

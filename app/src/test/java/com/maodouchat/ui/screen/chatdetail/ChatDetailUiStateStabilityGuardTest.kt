@@ -10,7 +10,7 @@ import java.lang.reflect.Modifier
  *
  * `ArchitectureTest.coreAndDomainMustNotDependOnAndroid` 禁止 core/domain 依赖任何
  * `androidx` 类（含 `androidx.compose.runtime.Immutable`），所以在 core/model 里给它加
- * `@Immutable` 会让架构门禁变红——这条测试把该约束钉住，避免以后有人「顺手加注解」
+ * `@Immutable` 会让架构门禁变红，这条测试把该约束钉住，避免以后有人「顺手加注解」
  * 又把门禁弄红，或者误以为行内仍收整块 state 也能跳过。
  *
  * 真正的修法是 app 层的窄输入快照：`ChatDetailTimelineRowInputs`

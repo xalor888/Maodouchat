@@ -38,7 +38,7 @@ class ProfileService {
 
     suspend fun replaceAvatar(userId: String, avatarUrl: String?): AvatarReplacementResult? = serverTransaction {
         val normalized = avatarUrl?.trim()
-        // 8.37：非法头像地址返回 null（由路由层 400），不得 require 抛 IllegalArgumentException 变 500
+        // 非法头像地址返回 null（由路由层 400），不得 require 抛 IllegalArgumentException 变 500
         if (!(normalized == null || isValidAvatarUrl(normalized))) return@serverTransaction null
         val row = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
             ?: return@serverTransaction null

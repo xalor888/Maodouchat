@@ -1,8 +1,6 @@
 # 双账号 E2E 协议验证套件
 
-`app/src/androidTest/java/com/maodouchat/e2e/` 下的 7 个 instrumented 测试类，用**真客户端**
-（本仓库网络层 + 真实 libsignal 加密）通过**真实 HTTP** 打一台**真的在宿主机上运行的服务端**。
-不使用 mock 服务端、不伪造加密结果；服务端的会话、消息、好友、群、动态等状态全部真实落库。
+`app/src/androidTest/java/com/maodouchat/e2e/` 下的 7 个 instrumented 测试类直接使用客户端网络层与真实 libsignal 加密，通过真实 HTTP 访问宿主机上运行的服务端。测试不使用 mock 服务端，也不跳过加密，所有会话、消息、好友、群组和动态状态都会真实落库。
 
 默认矩阵共 **54 条用例**，由 `scripts/two-device-http-e2e.sh` 一次编排、串行执行。
 
@@ -49,7 +47,7 @@
 
 ### SocialPostHttpE2ETest
 
-- 发布 → 他人点赞（幂等）→ 评论 → 编辑评论 → 删评论 → 删帖的完整闭环。
+- 发布 → 他人点赞（幂等）→ 评论 → 编辑评论 → 删评论 → 删帖的完整流程。
 - 可见性真实策略：`PUBLIC` 非好友可见；`CONTACTS` 仅好友可见；`PRIVATE` 仅作者可见。
 - 不可见时详情/点赞/评论都 404；作者 feed 也只返回当前用户可见的动态。
 - 只有作者能编辑/删除动态；评论只有评论作者能编辑/删除，回复携带 `parentId`。
@@ -227,7 +225,7 @@ contains / not-contains（PUBLIC 必须在，CONTACTS/PRIVATE 必须不在），
 
 多 worker 共用一台模拟器时，先拿外部锁再用设备；本机使用
 `/tmp/md/emu_lock.sh acquire|renew|release|status`，锁有 15 分钟心跳，过期可被自动清理。
-拿不到锁就等待，**不要**抢占设备反复卸载重装 app，否则其它 worker 的登录态和构建包会被抹掉。
+拿不到锁就等待，不要抢占设备反复卸载重装 app，否则其它 worker 的登录态和构建包会被抹掉。
 单次运行尽量只跑一个类，禁止在共用设备上跑全量 `connectedDebugAndroidTest`。
 
 ### 服务端未就绪、端口被占用、旧结果

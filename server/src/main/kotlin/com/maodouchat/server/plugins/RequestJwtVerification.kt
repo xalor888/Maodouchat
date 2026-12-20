@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong
  * 而 `authenticate { }` 在路由解析阶段才跑，于是同一个请求的 access token 会被
  * HMAC-SHA256 验签两次。这里把限流器验签成功的结果挂到 call 上，认证插件只读复用。
  *
- * 只缓存**验签成功**的结果：失败/过期/篡改的 token 不进缓存，认证插件仍走完整流程，
+ * 只缓存验签成功的结果：失败/过期/篡改的 token 不进缓存，认证插件仍走完整流程，
  * 挑战与 401 文案逐字不变。
  */
 private val verifiedAccessTokenKey =
@@ -27,7 +27,7 @@ internal class VerifiedAccessToken(
 )
 
 /**
- * `parseAuthorizationHeader` 的调用次数（只统计 access provider 的兜底路径）。
+ * `parseAuthorizationHeader` 的调用次数（只统计 access provider 的回退路径）。
  *
  * 与 [com.maodouchat.server.auth.JwtSignatureVerifications] 同样的用途：把「同一请求不重复
  * 解析 Authorization」变成可断言的计数，而不是只靠 JFR 采样。

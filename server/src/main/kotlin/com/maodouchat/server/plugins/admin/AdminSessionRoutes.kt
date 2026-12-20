@@ -26,9 +26,9 @@ internal fun Route.configureAdminSessionRoutes(
             return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("管理员会话不能续签自身"))
         }
         if (!AdminAccess.isAdmin(userId)) {
-            // 9.247：自部署高频踩坑——MASTER_ADMINS 填了邮箱而非 userId，
+            // 自部署高频踩坑，MASTER_ADMINS 填了邮箱而非 userId，
             // 报错附带配置指引便于自查（不泄露当前配置值）
-            // 9.4xx：同时记录尝试账号（名+id），运维可据此排查「登的是哪个号」
+            // 同时记录尝试账号（名+id），运维可据此排查「登的是哪个号」
             val who = userRepo.getById(userId)
             adminAuditLogger.warn(
                 "Admin session denied for user {} ({} / {}); not in MASTER_ADMINS",
@@ -55,7 +55,7 @@ internal fun Route.configureAdminSessionRoutes(
             return@post call.respond(HttpStatusCode.Unauthorized, ErrorResponse("管理员密码错误"))
         }
         if (!check.secondFactorOk) {
-            // 账号启用了 TOTP 却没给（或给错）动态码——与「口令错」分开报，
+            // 账号启用了 TOTP 却没给（或给错）动态码，与「口令错」分开报，
             // 前端据此决定是弹动态码输入框还是提示重输。不泄露该码是否正确之外的任何信息。
             val missing = request.totpCode.isNullOrBlank()
             adminAuditLogger.warn(

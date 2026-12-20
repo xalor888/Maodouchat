@@ -68,7 +68,7 @@ object SignalKeyExchange {
      * 上传密钥包到服务器（经 ApiService.executeWithRefresh）
      *
      * PQXDH 保守路径：本方法仅上传 ECC 密钥（identityKey / signedPreKey / oneTimePreKeys），
-     * **不**上传 Kyber PreKey。完整 PQXDH 需要服务端 [SignalKeyRepository] 加 Kyber 列存储、
+     * 不上传 Kyber PreKey。完整 PQXDH 需要服务端 [SignalKeyRepository] 加 Kyber 列存储、
      * [UploadKeysRequest] 与 [PreKeyBundleResponse] / [DevicePreKeyBundleResponse] 加 Kyber 字段，
      * 风险大且会破坏旧客户端兼容。当前走 X3DH 路径，详见
      * [com.maodouchat.crypto.SignalProtocol.ensurePreKeysAvailable] 的注释。

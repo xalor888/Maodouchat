@@ -117,7 +117,7 @@ SQL 在事件循环线程上的驻留。
 全部改成 `suspend fun` + `serverTransaction { }`（`newSuspendedTransaction(Dispatchers.IO)`），
 事务内 SQL 与返回语义逐字未改。
 
-调用链：所有调用点都是 Ktor `suspend` handler——`AccountProfileReadRoutes.kt`、`AccountProfileUpdateRoutes.kt`、
+调用链：所有调用点都是 Ktor `suspend` handler，`AccountProfileReadRoutes.kt`、`AccountProfileUpdateRoutes.kt`、
 `AuthLoginRefreshRoutes.kt`、`SignalKeyDeviceResetRoutes.kt`、`AdminSessionRoutes.kt`、
 `AdminUserSessionRevokeRoutes.kt`、`DeveloperAccountSessionMeRoutes.kt`、
 `CallSignalValidation.kt`、`AccountUserSearchRoutes.kt`、`AuthRegister*Routes.kt`。

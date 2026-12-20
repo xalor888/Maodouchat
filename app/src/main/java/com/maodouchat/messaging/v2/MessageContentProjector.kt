@@ -6,7 +6,7 @@ import com.maodouchat.domain.messaging.MessageContentProjection
 import com.maodouchat.domain.messaging.decodeEncryptedAttachmentReference
 import com.maodouchat.util.MediaCache
 
-/** M02：DATA 内容投影——委托给 :domain:messaging 的纯实现，附件 URI 仍走 app 侧 MediaCache。 */
+/** DATA 内容投影，委托给 :domain:messaging 的纯实现，附件 URI 仍走 app 侧 MediaCache。 */
 internal object MessageContentProjector {
 
     fun projectContent(payload: DecodedContentPayload): String =

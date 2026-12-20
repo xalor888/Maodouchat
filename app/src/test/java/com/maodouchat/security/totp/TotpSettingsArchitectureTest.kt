@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * P1-SEC-03：TOTP 只能有一个 UI 入口，且所有动作经 TotpSettingsController → TotpCoordinator。
+ * TOTP 只能有一个 UI 入口，且所有动作经 TotpSettingsController → TotpCoordinator。
  *
  * 旧的双入口（SettingsTotpSection + TotpSetupDialog）各自直连 TotpNetworkRepository，
  * 状态互不同步；这里把「重复入口已下线、剩余入口不绕 coordinator」钉成架构约束。

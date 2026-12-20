@@ -10,10 +10,10 @@ import com.maodouchat.session.LocalStorageRebuildStep
 import kotlinx.coroutines.runBlocking
 
 /**
- * P0-09：把删库/换号重建从 `MaodouchatApp` 里抽出，保持一次性编排而不是散落副作用。
+ * 把删库/换号重建从 `MaodouchatApp` 里抽出，保持一次性编排而不是散落副作用。
  *
  * SecureSessionManager 已在调用前 `AppDatabase.destroyDatabase()`；这里仍执行
- * close-instance 兜底，然后按固定顺序清空所有旧引用、打开新库并重启 V2 runtime。
+ * close-instance 回退，然后按固定顺序清空所有旧引用、打开新库并重启 V2 runtime。
  */
 internal fun MaodouchatApp.rebuildLocalStorageLifecycle() {
     LocalStorageRebuildCoordinator(

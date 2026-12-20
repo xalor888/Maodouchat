@@ -14,7 +14,7 @@ data class ConversationPrivacyCapabilities(
  * 消除 UI/通知/AI/Widget 各自散写的密聊判断。
  *
  * 密聊与 PIN 锁定都是硬拒绝：isLocked 表示「该会话配了 PIN 且当前进程内未解锁」，
- * 未解锁时明文不得离开会话——六个动作一律拒绝，与 ConversationCommandPrivacyPolicy 的口径一致。
+ * 未解锁时明文不得离开会话，六个动作一律拒绝，与 ConversationCommandPrivacyPolicy 的口径一致。
  */
 object ConversationPrivacyPolicy {
     fun allows(caps: ConversationPrivacyCapabilities, action: PrivacyAction): Boolean = when (action) {

@@ -60,7 +60,7 @@ fun ChatDetailViewModel.markViewOnceOpened(messageId: String) {
         if (!persisted) {
             Log.w("ChatDetailViewModel", "Failed to persist view-once opened state for $messageId")
         }
-        // 9.147：删除媒体须与 ensureLocalAttachment 同锁串行——并发自动下载会把
+        // 删除媒体须与 ensureLocalAttachment 同锁串行，并发自动下载会把
         // 刚被擦除的阅后即焚媒体重新写回缓存（隐私失效），或在下载中途删出残缺文件
         attachmentDownloadCoordinator.withAttachmentLock(messageId) {
             runCatching {
@@ -151,17 +151,17 @@ fun ChatDetailViewModel.sendFile(uri: Uri, fixedMessageId: String? = null) {
 }
 
 /**
- * 多选出来的一批附件：**逐个**走上面那三条单附件流水线。
+ * 多选出来的一批附件：逐个走上面那三条单附件流水线。
  *
  * 两个关键点：
- * 1. **每份一个独立的 messageId**（也就是 `AttachmentIntent.idempotencyKey`）。
- *    复用同一个 key 的话，后几份会被幂等去重吞掉——用户选了 3 张只发出 1 张。
- * 2. **预生成 messageId 是必须的**。`sendEncryptedAttachment` 有一道守卫：
- *    「发送中（`isSending`）且没有指定 messageId 就不发」——那是防用户连点发送键的。
+ * 1. 每份一个独立的 messageId（也就是 `AttachmentIntent.idempotencyKey`）。
+ *    复用同一个 key 的话，后几份会被幂等去重吞掉，用户选了 3 张只发出 1 张。
+ * 2. 预生成 messageId 是必须的。`sendEncryptedAttachment` 有一道守卫：
+ *    「发送中（`isSending`）且没有指定 messageId 就不发」，那是防用户连点发送键的。
  *    批量发送时第一份会把 `isSending` 置真，后面几份若被守卫拦下就只剩一张发出去了。
  *    指定了 messageId 就绕开了这道守卫（守卫只拦「没指定 id 的新发」）。
  *
- * 这里**没有**把 `AttachmentIntent` 改成多 URI 形态——那会波及
+ * 这里没有把 `AttachmentIntent` 改成多 URI 形态，那会波及
  * `AttachmentIntentController`、加密上传、Room 落库、消息发送整条链。
  */
 internal fun ChatDetailViewModel.sendMediaPicks(picks: List<PendingMediaPick>) {

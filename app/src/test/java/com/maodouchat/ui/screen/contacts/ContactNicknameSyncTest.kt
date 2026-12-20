@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  * W32 补验：`ContactsViewModel.setContactNickname` 的落库与三处读取口径。
  *
  * 期望：通讯录列表、会话列表、聊天详情标题同时显示备注名，并且杀进程重启后仍是备注名。
- * 这条路径此前从未实测过——`ContactsDialogs` → `ContactsViewModel` → `ContactMutationUseCase`
+ * 这条路径此前从未实测过，`ContactsDialogs` → `ContactsViewModel` → `ContactMutationUseCase`
  * → `UserRepository.setNickname` 全是内存/DAO 层，没有任何 UI 断言。
  */
 @RunWith(AndroidJUnit4::class)

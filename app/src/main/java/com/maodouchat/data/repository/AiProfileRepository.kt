@@ -54,7 +54,7 @@ class AiProfileRepository private constructor(private val context: Context) {
         return try {
             openAndInitDatabase(appContext)
         } catch (error: Exception) {
-            // 8.49 修复：主库口令在登出/换号时销毁并重新生成，而本库沿用旧口令加密，
+            // 主库口令在登出/换号时销毁并重新生成，而本库沿用旧口令加密，
             // 重登后首个建表语句即抛 "file is not a database"。内容均为可重建的缓存，
             // 删库自愈比让 AI 画像/分类/周报永久失败直至清数据更安全。
             Log.w(TAG, "ai_enhance.db unreadable; recreating", error)
@@ -149,7 +149,7 @@ class AiProfileRepository private constructor(private val context: Context) {
         /**
          * 登出/换号/401 清会话时由 SecureSessionManager 调用：
          * 关闭在用句柄并删除 ai_enhance.db 全部文件（含 -journal/-shm/-wal）。
-         * 8.49 修复：本库此前游离于账号清理链路外，上一账号画像残留磁盘，
+         * 本库此前游离于账号清理链路外，上一账号画像残留磁盘，
          * 且重登后口令轮换导致本库永久无法打开。
          */
         suspend fun purge(context: Context) {
@@ -174,7 +174,7 @@ class AiProfileRepository private constructor(private val context: Context) {
         }
     }
 
-    // ── 会话画像 ──────────────────────────────────────────────
+    // 会话画像
 
     suspend fun getProfile(chatId: String): ProfileRow? = withDb { database, owner ->
         database.rawQuery(
@@ -206,7 +206,7 @@ class AiProfileRepository private constructor(private val context: Context) {
         )
     }
 
-    // ── 智能归档建议 ──────────────────────────────────────────
+    // 智能归档建议
 
     suspend fun saveArchiveSuggestion(
         chatId: String,
@@ -249,7 +249,7 @@ class AiProfileRepository private constructor(private val context: Context) {
         )
     }
 
-    // ── 群周报 ────────────────────────────────────────────────
+    // 群周报
 
     suspend fun getWeeklyReport(chatId: String, weekStart: Long): WeeklyReportRow? = withDb { database, owner ->
         database.rawQuery(
@@ -307,7 +307,7 @@ class AiProfileRepository private constructor(private val context: Context) {
         )
     }
 
-    // ── 消息分类 ──────────────────────────────────────────────
+    // 消息分类
 
     suspend fun saveChatClasses(chatId: String, categories: List<CategoryCount>) = withDb { database, owner ->
         database.execSQL("DELETE FROM ai_message_classes WHERE ownerUserId = ? AND chatId = ?", arrayOf(owner, chatId))

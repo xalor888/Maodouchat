@@ -15,7 +15,7 @@ fun resolveParticipantNamesById(
     chatIsGroup: Boolean,
 ): Map<String, String> {
     val base = participants.orEmpty().associate { it.id to it.displayName }
-    // 0.69 修复：群聊优先使用群内昵称（此前群昵称只作用于群成员列表，消息不生效）。
+    // 群聊优先使用群内昵称（此前群昵称只作用于群成员列表，消息不生效）。
     return if (chatIsGroup && memberNicknameByUser.isNotEmpty()) {
         base + memberNicknameByUser
     } else {

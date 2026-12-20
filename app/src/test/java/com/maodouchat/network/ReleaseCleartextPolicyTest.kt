@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * 发布版自托管契约：`ServerUrlPolicy` 在 release 下放行 localhost / 私有网段的明文 HTTP，
  * 但 Android 的 network-security-config 不支持 CIDR/IP 段，无法按网段开洞，
- * 因此 release 配置只能整体允许 cleartext——安全门禁由 `ServerUrlPolicy` 在
+ * 因此 release 配置只能整体允许 cleartext，安全门禁由 `ServerUrlPolicy` 在
  * API/WS 地址唯一入口上执行（公网 http 在 release 下被拒绝）。
  * 否则「保存服务器地址」在 release 包里永远失败（v1.5.8 真机复现：
  * http://10.0.2.2:8080 测连报 Connection failed）。

@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 /**
  * 通话信令协议闭环（真服务端 + 真实 HTTP + 真实 [com.maodouchat.network.api.CallSignalingApiClient]）。
  *
- * 只验证**信令面**，不碰 WebRTC 媒体：服务端在通话里只做三件事——校验/顺序准入、把信令按
+ * 只验证信令面，不碰 WebRTC 媒体：服务端在通话里只做三件事，校验/顺序准入、把信令按
  * (epoch, sequence, timestamp, id) 排好队、由接收端 `GET /api/signaling/pending` 一次性取走
  * 并删除。没有服务端通话状态机、没有服务端超时执行器：超时是客户端计时后自己发 `hang-up`。
  * 本类用真实调用路径把这几条语义钉住。
@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit
  * 5. epoch/sequence 准入：落后的信令 409 CALL_SIGNAL_STALE，下一 epoch 恢复投递且按序返回；
  * 6. 准入错误码：给自己发、目标不存在、非法类型（大小写敏感）、非法 callId、无共同会话、被拉黑。
  *
- * 与其它 E2E 类共用种子账号（u1 alex / u2 alice），但本类**不注册 Signal 设备**，
+ * 与其它 E2E 类共用种子账号（u1 alex / u2 alice），但本类不注册 Signal 设备，
  * 只登录 + 建一条 1:1 会话，因此不会把任何账号的首设备状态踩成 PENDING。
  */
 @RunWith(AndroidJUnit4::class)

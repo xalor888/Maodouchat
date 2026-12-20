@@ -16,7 +16,7 @@ import io.ktor.server.routing.get
 internal fun Route.configurePollSyncRoutes() {
     authenticate("auth-jwt") {
 
-        // ── 投票同步（补充端点，不重复 Routing.kt 已有 CRUD）──
+        // 投票同步（补充端点，不重复 Routing.kt 已有 CRUD）
         get("/api/chats/{chatId}/polls/sync") {
             val userId = call.requireUserId()
             val chatId = call.requirePathParamOr400("chatId", "missing chatId") ?: return@get

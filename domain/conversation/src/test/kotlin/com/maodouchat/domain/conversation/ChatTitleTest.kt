@@ -6,9 +6,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * G157：`chatTitle` 的测试（由 app 侧 `ConversationWidgetConfigUi.chatTitle` 随迁）。
+ * `chatTitle` 的测试（由 app 侧 `ConversationWidgetConfigUi.chatTitle` 随迁）。
  *
- * 桌面小组件要显示会话标题：群聊用群名，单聊用**对方**的显示名。
+ * 桌面小组件要显示会话标题：群聊用群名，单聊用对方的显示名。
  * 四级回退：群名 → 对方 displayName → name → 截断 id。
  * 少一级就会让小组件显示成一串 id。
  */

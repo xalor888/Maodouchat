@@ -18,7 +18,7 @@ internal fun GroupPkRepository.toPkDto(
 ): PkDto? {
     val pkId = pk[GroupPkRounds.id]
     val blocked = blocked ?: ConversationVisibility.blockedUserIdsInTx(viewerId)
-    // 8.48：列表路径由调用方批量预取；单条路径（空）此处回查
+    // 列表路径由调用方批量预取；单条路径（空）此处回查
     val votes = (if (preloadedVotes.isNotEmpty()) preloadedVotes else
         GroupPkVotes.selectAll().where { GroupPkVotes.pkId eq pkId }.toList()
         ).filter { it[GroupPkVotes.userId] !in blocked }

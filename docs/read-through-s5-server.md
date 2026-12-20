@@ -321,7 +321,7 @@ when {
   2. **开发者登录缺少 `LoginAttemptGate` 锁定且存在非开发者密码/2FA 预言机**：`DeveloperAccountSessionLoginRoutes` 未接入账号级失败锁定（`LoginAttemptGate`），且在检查 `user.id !in ServerConfig.developerUserIds` 之前就返回 200 `{requiresTotp: true}`，允许对任意普通用户撞库并探测其是否启用 TOTP。
   3. **敏感凭据验证端点无账号级限流/锁定**：改密（`AccountSecurityPasswordRoutes`）、密码确认删号（`AccountSecurityDeleteRoutes`）与密码重置设备密钥（`SignalKeyDeviceResetRoutes`）均未设每用户密码校验频控或 `LoginAttemptGate`，在全局 1,800 次/分钟用户额度内可对已登录会话反复枚举明文密码。
 - **修复建议**：
-  1. 复用旧验证码重发时**不得**清零 `attemptCounter` 也不得延长原始 `expiresAt`（仅当旧码过期重新生成新码时重置）；
+  1. 复用旧验证码重发时不得清零 `attemptCounter` 也不得延长原始 `expiresAt`（仅当旧码过期重新生成新码时重置）；
   2. `DeveloperAccountSessionLoginRoutes` 接入 `LoginAttemptGate`，并在校验密码前或返回 `requiresTotp` 前检查开发者白名单（非白名单统一返回 403 或 401，不泄露 TOTP 状态）；
   3. 为改密、删号、设备重置三处敏感密码校验统一增加低阈值账号级频控（如 5 次/分钟）并联动 `LoginAttemptGate`。
 
@@ -329,7 +329,7 @@ when {
 
 ### 3.3 并发、事务死锁与扩展性/可用性风险（P1）
 
-#### C-09 [P1] 4 处跨表 AB-BA 行锁顺序反转（无 `withSerializationRetry` 兜底）
+#### C-09 [P1] 4 处跨表 AB-BA 行锁顺序反转（无 `withSerializationRetry` 回退）
 
 - **位置**：
   1. `service/UploadSessionCreation.kt:36,43,101,108`（`Users -> Chats`） vs `messaging/v2/MessageAdmissionPolicy.kt:38,49`（`Chats -> Users`）
@@ -587,7 +587,7 @@ stale.forEach { entry ->
 ```
 - **成因与影响**：
   1. `MailboxRetentionService` 跑在野 `CoroutineScope` 中：关闭时不取消、吞 `CancellationException`、未纳入 `MaintenanceRunner` 的 `JobLease` 与 `BackgroundTaskHealth` 探针，滚动发布或测试多实例启停时会泄漏协程且无健康观测；
-  2. `BotWebhookOutbox.replayStalePending()` 无分页上限全量捞取 `PENDING` 行；用投递前快照 `url`/`tokenHash` 直接外发，即使 Bot 已被禁用/删号或所有者已封禁仍会继续对外发包；忽略 `DeliveryOutcome.DEAD` 返回值导致重放死信丢失 `BotUpdates` 兜底；且 `BotWebhookOutbox` 没有任何周期清理任务，表体积无限膨胀；
+  2. `BotWebhookOutbox.replayStalePending()` 无分页上限全量捞取 `PENDING` 行；用投递前快照 `url`/`tokenHash` 直接外发，即使 Bot 已被禁用/删号或所有者已封禁仍会继续对外发包；忽略 `DeliveryOutcome.DEAD` 返回值导致重放死信丢失 `BotUpdates` 回退；且 `BotWebhookOutbox` 没有任何周期清理任务，表体积无限膨胀；
   3. `BotWebhookService.fallbackScope` 与 `AiGatewayService` 的 `HttpClient(CIO)` 均未在 `ApplicationStopped` 回调关闭，造成线程与连接资源泄漏。
 - **修复建议**：将 `MailboxRetentionService` 迁入 `MaintenanceRunner` 统一受 `JobLease` + `BackgroundTaskHealth` + `ApplicationStopped` 管控；`replayStalePending` 加 `.limit(200)`、投递前复核 `BotApps.enabled`/owner 状态、处理 `DEAD` 回退、并新增 `BotWebhookOutbox` 过期行清理任务；在 `ApplicationStopped` 显式关闭 `BotWebhookService` 与 `AiGatewayService`。
 

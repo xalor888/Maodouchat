@@ -31,13 +31,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.exposed.sql.Database
 
 /**
- * G56 安全网：管理后台**批量**操作端点的行为契约。
+ * G56 安全网：管理后台批量操作端点的行为契约。
  *
  * 这些端点在 `AdminBulkRouting` 里裸写 `ModerationAuditLog` / 查 `AiAuditLogs`，
- * 下沉前先把行为钉住——尤其三条容易被「顺手简化」改坏的语义：
- * 1. **不碰其他管理员、不碰自己**（否则一次批量请求就能把管理员集体踢下线）；
- * 2. **缺失用户必须进 skipped**（不能静默当成成功，也不能 500）；
- * 3. **会话真的失效**（token version 被顶掉后旧 token 立刻 401）。
+ * 下沉前先把行为钉住，尤其三条容易被「顺手简化」改坏的语义：
+ * 1. 不碰其他管理员、不碰自己（否则一次批量请求就能把管理员集体踢下线）；
+ * 2. 缺失用户必须进 skipped（不能静默当成成功，也不能 500）；
+ * 3. 会话真的失效（token version 被顶掉后旧 token 立刻 401）。
  * 另加 AI 用量导出的「纯元数据」边界（CSV 不得含 chatId / prompt / 正文）。
  */
 class AdminBulkOperationRouteTest {
@@ -102,7 +102,7 @@ class AdminBulkOperationRouteTest {
         json.parseToJsonElement(body).jsonObject[key]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
 
     /**
-     * 用旧 token 打一个**普通用户**接口，确认它是否仍然有效。
+     * 用旧 token 打一个普通用户接口，确认它是否仍然有效。
      * 注意：admin session token 只在 `admin-jwt` 方案下有效，不能拿它探 `/api/users/me`。
      */
     private suspend fun io.ktor.client.HttpClient.stillAuthorized(token: String): Boolean {

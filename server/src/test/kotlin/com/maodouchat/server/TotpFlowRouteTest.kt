@@ -194,7 +194,7 @@ class TotpFlowRouteTest {
         assertTrue(badCode.bodyAsText().contains("\"requiresTotp\":true"), badCode.bodyAsText())
 
         // 登录：正确 TOTP → 完整 token。confirm 已消费当前窗口验证码并推进 totpLastCounter，
-        // 防重放会拒绝同窗口的重复码——用下一 30s 窗口生成登录码（counter 递增，可被接受）。
+        // 防重放会拒绝同窗口的重复码，用下一 30s 窗口生成登录码（counter 递增，可被接受）。
         val loginCode = testTotpCode(secret, System.currentTimeMillis() + 30_000L)
         val withCode = login("""{"email":"alex@example.com","password":"password123","totpCode":"$loginCode"}""")
         assertEquals(HttpStatusCode.OK, withCode.status, withCode.bodyAsText())

@@ -26,7 +26,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
 private const val MIN_DISPLAY_DISTANCE_METERS = 100
-// 9.240：距离展示量化粒度（防多点三角定位）
+// 距离展示量化粒度（防多点三角定位）
 private const val DISTANCE_QUANTUM_METERS = 100
 private const val NEARBY_CLEANUP_INTERVAL_MS = 5L * 60L * 1000L
 private val lastNearbyCleanupAt = AtomicLong(0)
@@ -86,7 +86,7 @@ fun NearbyRepository.getNearby(userId: String, radiusKm: Double = 10.0, limit: I
             .toList()
         if (batch.isEmpty()) break
         batch.forEach { row ->
-            // 8.33 修复：封禁用户必须从「附近的人」消失（位置 = 实时行踪，封禁期间不可见）
+            // 封禁用户必须从「附近的人」消失（位置 = 实时行踪，封禁期间不可见）
             if (row[Users.deletedAt] == null &&
                 row[Users.suspendedUntil] <= now &&
                 row[Users.id] !in blockedIds
@@ -111,7 +111,7 @@ fun NearbyRepository.getNearby(userId: String, radiusKm: Double = 10.0, limit: I
         .map { (row, distance) ->
             NearbyUserResponse(
                 user = row.toPublicUser(),
-                // 9.240：距离按 100m 量化——1m 精度下多点查询可三角定位对方实时位置，
+                // 距离按 100m 量化，1m 精度下多点查询可三角定位对方实时位置，
                 // 量化后与 MIN_DISPLAY_DISTANCE_METERS 的隐私下限同粒度，排序仍保序
                 distanceMeters = ((distance.toInt() + 99) / DISTANCE_QUANTUM_METERS * DISTANCE_QUANTUM_METERS)
                     .coerceAtLeast(MIN_DISPLAY_DISTANCE_METERS),

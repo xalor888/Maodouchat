@@ -55,7 +55,7 @@ class MaodouchatApp : Application() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLocaleManager.wrap(base))
-        // 8.48：冷启动计时（B7 启动预算：首帧 <1.2s / 可交互 <1.8s），配合 systrace/perfetto
+        // 冷启动计时（B7 启动预算：首帧 <1.2s / 可交互 <1.8s），配合 systrace/perfetto
         com.maodouchat.perf.StartupTracer.beginColdStart()
     }
 
@@ -155,7 +155,7 @@ class MaodouchatApp : Application() {
     val messagingV2Outbox: com.maodouchat.messaging.v2.MessagingV2Outbox
         get() = messagingV2Runtime.outboxWriter
 
-    /** P0-09：登录成功/删库重建后的统一钩子——V2 收发与 sender-key 重试都必须重新在跑。 */
+    /** 登录成功/删库重建后的统一钩子，V2 收发与 sender-key 重试都必须重新在跑。 */
     fun ensureMessagingRuntimeStarted() {
         messagingV2Runtime.start()
         senderKeyRetryManager.start(applicationScope)
@@ -246,10 +246,10 @@ class MaodouchatApp : Application() {
                 am.mode = android.media.AudioManager.MODE_NORMAL
             }
         } catch (_: Throwable) { /* 启动期音频复位失败不应阻断应用启动 */ }
-        // 8.45：启动即加载运行时服务器配置（设置页可配置，免重新构建 APK），
+        // 启动即加载运行时服务器配置（设置页可配置，免重新构建 APK），
         // 必须在任何网络调用（含 ImageLoader 的 apiHost 解析）之前完成
         ApiConfig.init(this)
-        // 9.202：第三方服务器模式——后台拉取服务器身份（名称/公告），失败静默
+        // 第三方服务器模式，后台拉取服务器身份（名称/公告），失败静默
         com.maodouchat.network.ServerIdentity.refreshAsync()
         // TokenManager is a process singleton; initialize it before any network worker may read tokens.
         TokenManager.getInstance(this)
@@ -269,20 +269,20 @@ class MaodouchatApp : Application() {
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
         }
-        // 8.48：Application 初始化完成里程碑（DB/Signal/依赖就绪）
+        // Application 初始化完成里程碑（DB/Signal/依赖就绪）
         com.maodouchat.perf.StartupTracer.mark("applicationInit")
         rebuildImageLoader()
 
         // 通知渠道必须在主线程建（系统要求）
         com.maodouchat.notification.NotificationInfrastructure.ensureChannels(this)
 
-        // 9.3xx：冷启动按设置恢复推送保活（登录态在 ensureForUser 内校验）
+        // 冷启动按设置恢复推送保活（登录态在 ensureForUser 内校验）
         com.maodouchat.push.PushKeepAlive.ensureForUser(this)
 
-        // P03：经 CallSystemIntegration 注册系统通话 PhoneAccount（来电原生 UI）
+        // 经 CallSystemIntegration 注册系统通话 PhoneAccount（来电原生 UI）
         com.maodouchat.call.CallSystemIntegration(this).registerPhoneAccount()
 
-        // 1.103：会话列表「正在输入」presence——订阅领域事件流（进程级单例，随连接生灭自清理）
+        // 会话列表「正在输入」presence，订阅领域事件流（进程级单例，随连接生灭自清理）
         TypingPresenceStore.start(realtimeEventDispatcher, currentUserId = { TokenManager.getInstanceOrNull()?.getUserId().orEmpty() })
 
         // 把加密数据库 + SignalProtocol 初始化移到后台线程，避免阻塞首帧
@@ -297,7 +297,7 @@ class MaodouchatApp : Application() {
             val token = tokenManager.getToken()
             if (!userId.isNullOrBlank() && tokenManager.isLoggedIn()) {
                 try {
-                    // 8.42：挂起点前复核会话未切换——冷启动期间极速登出/换号时，
+                    // 挂起点前复核会话未切换，冷启动期间极速登出/换号时，
                     // 捕获的旧账号 userId/token 不得向新账号的数据库写入密钥状态
                     fun stillCurrent(): Boolean =
                         com.maodouchat.security.BackgroundSessionGate.mayContinue(
@@ -320,7 +320,7 @@ class MaodouchatApp : Application() {
             senderKeyRetryManager.start(applicationScope)
             AiTaskReminderScheduler.ensureScheduled(this@MaodouchatApp)
             AttachmentTransferCoordinator.reconcile(this@MaodouchatApp)
-            // 9.239：用户可感知的收敛任务前置——进程被杀时卡 SENDING 的消息重发与
+            // 用户可感知的收敛任务前置，进程被杀时卡 SENDING 的消息重发与
             // 偏好同步优先；自动 OCR 是纯后台索引增强（每张含网络往返），
             // 此前排在最前会把 outboxWriter flush 拖后数秒，重发消息迟迟不发
             if (!userId.isNullOrBlank() && tokenManager.isLoggedIn()) {
@@ -386,7 +386,7 @@ class MaodouchatApp : Application() {
                         val expiredChatIds = ids.mapNotNull { firstId ->
                             database.messageDao().getMessageById(firstId)?.chatId
                         }.distinct()
-                        // 8.47：分批删除（SQLite 变量数上限 ~999），避免大批自毁消息同时到期崩溃
+                        // 分批删除（SQLite 变量数上限 ~999），避免大批自毁消息同时到期崩溃
                         ids.chunked(900).forEach { chunk ->
                             database.messageDao().deleteMessagesByIds(chunk)
                         }
@@ -442,7 +442,7 @@ class MaodouchatApp : Application() {
 
     @Synchronized
     /**
-     * 8.48 修复：切换服务器后重建 Coil ImageLoader——apiHost/DNS/授权头拦截器
+     * 切换服务器后重建 Coil ImageLoader，apiHost/DNS/授权头拦截器
      * 按启动时的旧服务器构建，切换后 `/api/files/` 图片不再带 token（401）、
      * 且 PublicNetworkDns 对新主机（局域网 IP）硬阻断。setServer 成功后调用。
      */

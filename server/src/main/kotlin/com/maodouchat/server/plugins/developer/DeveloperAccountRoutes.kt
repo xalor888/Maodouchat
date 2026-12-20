@@ -14,7 +14,7 @@ internal fun Route.configureDeveloperAccountRoutes(
     loginGate: LoginAttemptGate,
 ) {
     val developerLoginRateLimiter = BoundedRateLimiter()
-    /** 8.131：开发者登录按账号限流（防轮换源 IP 爆破，与主登录 loginEmailRateLimiter 同策略）。 */
+    /** 开发者登录按账号限流（防轮换源 IP 爆破，与主登录 loginEmailRateLimiter 同策略）。 */
     val developerLoginEmailRateLimiter = BoundedRateLimiter()
     val developerBotCreateRateLimiter = BoundedRateLimiter()
     val developerBotTokenRateLimiter = BoundedRateLimiter()

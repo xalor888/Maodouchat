@@ -4,7 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-// VM 生命周期簇：从 CallViewModel 纯搬移——init 的原生库进度/外部挂断总线收集器、
+// VM 生命周期簇：从 CallViewModel 纯搬移，init 的原生库进度/外部挂断总线收集器、
 // onCleared 的全量收尾（各 controller 停摆 + 前台服务无条件停止 + 必要时通知对端）。
 // VM 只留 init 触发与 onCleared 委托。原生库进度流与会话世代走构造端口。
 class CallLifecycleController(
@@ -52,7 +52,7 @@ class CallLifecycleController(
         stopSignalingIngress()
         cancelRingingTimeout()
         cancelIceRecovery()
-        // 8.46 修复：无条件停止前台服务——若已有挂断在途（endingCall=true），endCall 开头
+        // 无条件停止前台服务，若已有挂断在途（endingCall=true），endCall 开头
         // 直接 return，末尾的 foregroundService.stop() 被跳过，通话前台通知/服务残留到系统回收。
         stopForegroundService()
         endCall(shouldNotifyPeer)

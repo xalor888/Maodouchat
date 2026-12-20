@@ -44,7 +44,7 @@ class NotificationSettingsViewModel(application: Application) : AndroidViewModel
     internal val _snackbar = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val snackbar: SharedFlow<String> = _snackbar.asSharedFlow()
 
-    // 8.34 修复：sync 失败持久化标记——上次会话有未同步的本地修改时，新 ViewModel 的
+    // sync 失败持久化标记，上次会话有未同步的本地修改时，新 ViewModel 的
     // 0/0 计数会令 refresh 把服务端旧值静默覆盖本地新值（设置无声回滚）。置 revision 使
     // refresh 的「无本地变更」守卫失效，保留本地值直至下次成功 sync 清除标记。
     init {

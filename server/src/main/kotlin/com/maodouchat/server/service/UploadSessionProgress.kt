@@ -19,7 +19,7 @@ fun UploadSessionService.updateUploadProgress(id: String, userId: String, upload
     if (row[EncryptedAttachments.status] != AttachmentStatus.UPLOADING.dbValue) {
         return@transaction row[EncryptedAttachments.status] == AttachmentStatus.UPLOADED.dbValue || row[EncryptedAttachments.status] == AttachmentStatus.COMMITTED.dbValue
     }
-    // 8.34 修复：并发分块提交乱序——A 写文件到 100、B 写到 200 且 B 的 DB 事务先提交，
+    // 并发分块提交乱序，A 写文件到 100、B 写到 200 且 B 的 DB 事务先提交，
     // A 的 100 相对当前 200 是回退。此前判定 false 会让路由销毁整个上传会话（行+文件），
     // 在途分块全部失败。文件写入已按 offset 串行校验（appendChunk Accepted），DB 落后无害，
     // 直接采纳现有更大进度。

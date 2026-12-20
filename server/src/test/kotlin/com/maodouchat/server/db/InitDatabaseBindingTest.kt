@@ -12,11 +12,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 回归：`initDatabase()` 必须把表建到**最近一次 connect 的库**上。
+ * 回归：`initDatabase()` 必须把表建到最近一次 connect 的库上。
  *
  * Exposed 0.46 会把每个线程的 `TransactionManager` 钉在它第一次开事务时的库上，
  * `newSuspendedTransaction` 结束后也不会清掉。同一 JVM 内多测试方法各 connect 一个新库时，
- * 无参事务仍可能落到上一个方法的库——于是新库一张表都没有，后续业务 SQL 报
+ * 无参事务仍可能落到上一个方法的库，于是新库一张表都没有，后续业务 SQL 报
  * `Table ... not found (this database is empty)`。
  *
  * 因此 `initDatabase()` 显式 `transaction(TransactionManager.defaultDatabase) { }`；
@@ -46,7 +46,7 @@ class InitDatabaseBindingTest {
         }
         assertTrue(tableCount > 0, "initDatabase() 必须把表建在最近 connect 的库上，实际表数=$tableCount")
 
-        // 同样关键：建表后的种子写入（createDefaultUsers / seedGroup 这类）也必须在**新库**里，
+        // 同样关键：建表后的种子写入（createDefaultUsers / seedGroup 这类）也必须在新库里，
         // 否则登录查不到用户 → 路由断言红（CI 上表现为 NewFeaturesRouteTest/ServerAuthzMatrix
         // 这类多方法类的随机 AssertionFailedError）。
         transaction {

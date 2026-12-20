@@ -10,7 +10,7 @@ import com.maodouchat.core.model.ChatDetailUiState
 
 /**
  * 置顶/星标操作向 UI 写入的文案种类。domain 侧只定种类，真正的本地化字符串由 app 侧
- * pinStarMessageResId 映射提供——domain 模块不引用 app 的 R。
+ * pinStarMessageResId 映射提供，domain 模块不引用 app 的 R。
  */
 enum class PinStarMessage {
     FEATURE_DISABLED_BY_ADMIN,

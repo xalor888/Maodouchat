@@ -332,9 +332,9 @@ class ChatListViewModel private constructor(
         refreshAnnouncements()
         fetchPushVerifyKey()
         archiveSuggestionCoordinator.start()
-        // 1.146：会话列表显示待发送定时消息数（本地 store，prefs 非流式 → 按需刷新）
+        // 会话列表显示待发送定时消息数（本地 store，prefs 非流式 → 按需刷新）
         refreshScheduledCounts()
-        // 8.47：智能归档建议（纯本地，全库扫描较重）——延迟到主页稳定后一次性计算
+        // 智能归档建议（纯本地，全库扫描较重），延迟到主页稳定后一次性计算
         viewModelScope.launch {
             delay(3_000L)
             archiveSuggestionCoordinator.loadArchiveSuggestions()
@@ -396,7 +396,7 @@ class ChatListViewModel private constructor(
     /** Resolve local 1:1 chat id for a missed-call peer, if a conversation already exists. */
     fun findDirectChatIdForUser(userId: String): String? = missedCallCoordinator.findDirectChatIdForUser(userId)
 
-    /** 1.289：从会话列表移除单条通话记录：同步删 Room missed_calls + 更新本地 state（弹窗即时消失）。
+    /** 从会话列表移除单条通话记录：同步删 Room missed_calls + 更新本地 state（弹窗即时消失）。
      * CallLogStore 已由调用方删除。 */
     fun removeMissedCallLocally(callId: String) = missedCallCoordinator.removeMissedCallLocally(callId)
 
@@ -442,7 +442,7 @@ class ChatListViewModel private constructor(
     /** 删除聊天：退出服务端会话 + 清理本地缓存 + 从 UI 列表移除。 */
     fun deleteChat(chatId: String) = mutationCoordinator.deleteChat(chatId)
     fun removeDissolvedChat(chatId: String) = mutationCoordinator.forgetDissolvedChat(chatId)
-    /** 1.142：会话列表长按菜单「清除草稿」（本地，不打开会话）。 */
+    /** 会话列表长按菜单「清除草稿」（本地，不打开会话）。 */
     fun clearChatDraft(chatId: String) = localCleanupCoordinator.clearChatDraft(chatId)
 
     companion object {

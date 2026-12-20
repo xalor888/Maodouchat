@@ -18,11 +18,11 @@ import com.maodouchat.domain.messaging.ChatSendGuard
  * G66 安全网：`ChatSendGuard` 的发送准入与重试准入契约。
  *
  * 这些守卫此前散在 `ChatDetailViewModel.sendMessage()`（90 行）与 `retrySendMessage()`（68 行）里，
- * **一个用例都没有**。而它们每一条都对应一种真实的用户可见故障：
+ * 一个用例都没有。而它们每一条都对应一种真实的用户可见故障：
  * - 空文本/超长不拦 → 发出空气泡、或服务端按超长正文拒绝；
  * - 未登录/被屏蔽不拦 → 请求白跑一圈再失败，用户看到的是「转圈后报错」而不是即时提示；
  * - 群 @所有人 不校验角色 → 普通成员能 @所有人（骚扰面）；
- * - 重试不看归属与状态 → 能把**别人**的失败消息或已发送消息重新发一遍。
+ * - 重试不看归属与状态 → 能把别人的失败消息或已发送消息重新发一遍。
  */
 class ChatSendGuardTest {
 
@@ -60,7 +60,7 @@ class ChatSendGuardTest {
         content: String = "hello",
     ) = Message(id = id, chatId = "c1", senderId = senderId, content = content, type = type, status = status, timestamp = 1L)
 
-    // ─── 发送准入 ───
+    // 发送准入
 
     @Test
     fun `blank text is rejected before anything is built`() {
@@ -144,7 +144,7 @@ class ChatSendGuardTest {
         assertEquals(SendRejectReason.ALREADY_SENDING, result.reason)
     }
 
-    // ─── 群 @所有人 ───
+    // 群 @所有人
 
     @Test
     fun `mentioning everyone in a group is allowed for owner and admin`() {
@@ -188,7 +188,7 @@ class ChatSendGuardTest {
         assertIs<SendDecision.Allow>(result, "角色未加载时必须 fail-open，否则刚进群的管理员被误拦")
     }
 
-    // ─── canMentionEveryone（抽出后的独立判定，发送守卫与输入框共用）───
+    // canMentionEveryone（抽出后的独立判定，发送守卫与输入框共用）
 
     @Test
     fun `mentioning everyone is always allowed outside a group`() {
@@ -237,7 +237,7 @@ class ChatSendGuardTest {
         assertTrue(result.meta.mentions.isEmpty(), "直聊没有 @所有人 语义")
     }
 
-    // ─── meta 组装 ───
+    // meta 组装
 
     @Test
     fun `meta carries mentions reply target markdown and silent`() {
@@ -302,7 +302,7 @@ class ChatSendGuardTest {
         assertEquals(forced, result.meta, "forcedMeta 必须原样采用")
     }
 
-    // ─── 重试准入 ───
+    // 重试准入
 
     @Test
     fun `retry only accepts my own failed message`() {
@@ -382,7 +382,7 @@ class ChatSendGuardTest {
         assertTrue(decision.clearDraft, "普通发送必须清草稿")
     }
 
-    // ─── 发送准入的边界 ───
+    // 发送准入的边界
 
     @Test
     fun `text exactly at the limit is allowed unclipped`() {
@@ -426,7 +426,7 @@ class ChatSendGuardTest {
         assertIs<SendDecision.Allow>(result, "角色比对大小写不敏感")
     }
 
-    // ─── 重试准入的守卫序 ───
+    // 重试准入的守卫序
 
     @Test
     fun `retry checks ownership before session`() {

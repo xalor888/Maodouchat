@@ -53,7 +53,7 @@ suspend fun FeedQueryService.getComments(
                 .limit(batchSize)
                 .toList()
             if (batch.isEmpty()) break
-            // 8.38：游标必须按「可见评论的 last」推进，而非 batch.last()——
+            // 游标必须按「可见评论的 last」推进，而非 batch.last()：
             // 否则前几批全是被拉黑作者的评论时，可见评论被跳过且提前判「没有更多」
             var lastVisibleTime: Long? = null
             var lastVisibleId: String? = null
@@ -77,7 +77,7 @@ suspend fun FeedQueryService.getComments(
             }
             iterations++
         }
-        // 1.75：批量填充点赞数据（消除逐条 N+1）
+        // 批量填充点赞数据（消除逐条 N+1）
         enrichCommentLikes(result.asReversed(), currentUserId, blockedUserIds)
     }
 }

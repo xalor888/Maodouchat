@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.update
 
 // Restored session: ensure Signal store is loaded before user opens chats.
 // App-level cold-start also does this; this covers LoginViewModel-first paths.
-// 8.49 修复：isLoggedIn 改为初始化完成后置位（与新鲜登录路径一致）——此前同步
+// isLoggedIn 改为初始化完成后置位（与新鲜登录路径一致），此前同步
 // 置 true，密钥库加载慢时用户先进聊天页看到解密失败占位
 internal suspend fun LoginViewModel.restoreSession() {
     val userId = tokenManager.getUserId()
@@ -26,7 +26,7 @@ internal suspend fun LoginViewModel.restoreSession() {
         if (!refreshed.isNullOrBlank()) {
             token = refreshed
         } else if (!tokenManager.isLoggedIn()) {
-            // 死会话（无 refresh / refresh 过期 / 服务端 401）——留在登录页并提示
+            // 死会话（无 refresh / refresh 过期 / 服务端 401），留在登录页并提示
             _uiState.update {
                 it.copy(isLoggedIn = false, errorMessage = text(R.string.error_session_expired))
             }

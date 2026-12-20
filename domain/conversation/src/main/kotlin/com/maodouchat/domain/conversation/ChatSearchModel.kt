@@ -35,7 +35,7 @@ fun searchChatDocuments(
         .filter { windowStart == null || it.message.timestamp >= windowStart }
         .filter { scope != ChatSearchScope.STARRED || it.message.starred }
         .filter { scope != ChatSearchScope.MEDIA || it.matchesMediaScope() }
-        // 1.26：提到我（含 @所有人）
+        // 提到我（含 @所有人）
         .filter { scope != ChatSearchScope.MENTIONS || it.message.parsedMeta().mentions.any { m -> m == currentUserId || m == EVERYONE_ID } }
         .mapNotNull { document ->
             if (scope == ChatSearchScope.MEDIA) {
@@ -82,7 +82,7 @@ fun semanticSearchCandidates(
         .filter { windowStart == null || it.message.timestamp >= windowStart }
         .filter { scope != ChatSearchScope.STARRED || it.message.starred }
         .filter { scope != ChatSearchScope.MEDIA || it.matchesMediaScope() }
-        // 1.26：提到我（含 @所有人）
+        // 提到我（含 @所有人）
         .filter { scope != ChatSearchScope.MENTIONS || it.message.parsedMeta().mentions.any { m -> m == currentUserId || m == EVERYONE_ID } }
         .filter {
             if (scope == ChatSearchScope.MEDIA) true

@@ -179,7 +179,7 @@ class BotSendCodeParseFuzzTest {
 
     @Test
     fun wrongTypedKnownFieldsFailLoudly() {
-        // chatId 对象型 → 抛（大声失败，路由层 StatusPages 映射 400，不是 500）。
+        // chatId 对象型 → 抛（显式失败，路由层 StatusPages 映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonObject(mapOf("x" to JsonPrimitive(1))), "code" to JsonPrimitive("hi"))))
         }

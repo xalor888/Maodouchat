@@ -5,7 +5,7 @@ import com.maodouchat.core.model.ApiException
 /**
  * 通讯录举报网络端口 + 失败归类。
  *
- * 举报失败时**不得**把 `block_report_disabled` 这类内部码或服务端中文原文直显到英文界面。
+ * 举报失败时不得把 `block_report_disabled` 这类内部码或服务端中文原文直显到英文界面。
  * 归类规则放在纯函数里单测，app 侧只负责把分类映射到本地化资源。
  */
 interface ContactsReportPort {

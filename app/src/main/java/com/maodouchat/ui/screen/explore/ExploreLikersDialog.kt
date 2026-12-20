@@ -30,13 +30,13 @@ import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 
-// 1.93：动态点赞者弹窗（Explore 与 PostDetail 共用）
+// 动态点赞者弹窗（Explore 与 PostDetail 共用）
 @Composable
  internal fun LikersDialog(
     likers: List<UserDto>,
     isLoading: Boolean,
     onDismiss: () -> Unit,
-    // 1.184：点击点赞者打开作者主页
+    // 点击点赞者打开作者主页
     onOpenUser: (String) -> Unit = {}
 ) {
     MaodouDialog(
@@ -55,7 +55,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth().clip(MaodouDesign.DesignShapes.chip).clickable { onOpenUser(user.id) }.padding(vertical = MaodouDesign.Spacing.xxs)
                             ) {
-                                // 1.190：点赞者在线绿点
+                                // 点赞者在线绿点
                                 Avatar(name = user.name, avatarUrl = user.avatar, size = AvatarSize.SM, isOnline = user.isOnline)
                                 Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                 Text(user.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)

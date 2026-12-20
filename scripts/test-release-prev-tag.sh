@@ -4,11 +4,11 @@ set -Eeuo pipefail
 # test-release-prev-tag.sh — release-prev-tag.sh 的回归测试。
 #
 # 两部分：
-#   1) 选择器用例：给几组 tag 组合，对比**老写法**（sort -version:refname 取第 2 个）
-#      与**新写法**的结果。
+#   1) 选择器用例：给几组 tag 组合，对比老写法（sort -version:refname 取第 2 个）
+#      与新写法的结果。
 #   2) 端到端用例：把 release.yml 里「Generate release notes」这一步的 run 脚本
 #      原样抽出来，在一个临时 git 仓库里真跑一遍，检查 RELEASE_NOTES.md 的
-#      「### 本次变更」段**非空**且内容正确（老实现在这个场景下是空的）。
+#      「### 本次变更」段非空且内容正确（老实现在这个场景下是空的）。
 #
 # 用法：scripts/test-release-prev-tag.sh
 # 退出码：0 = 全部通过；1 = 有用例失败。

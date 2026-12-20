@@ -22,7 +22,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * P0-05：对端刚建好会话就发首条消息时，本端还没有 chats 行。
+ * 对端刚建好会话就发首条消息时，本端还没有 chats 行。
  *
  * messages.chatId 对 chats.id 有严格外键；TimelineProjector 必须先在同一个事务里
  * 建一条最小占位会话，再落消息。否则 insertMessage 抛 FK，InboxSynchronizer 会把

@@ -10,7 +10,7 @@ import com.maodouchat.network.TokenManager
  * 于是每个文件都私有了一份三行的 `currentUserId(context)`。
  * 收敛后，改 userId 的取值口径只需改一处。
  *
- * 返回 null 表示未登录或 id 为空白——调用方据此走「不持久化 / 清空」分支。
+ * 返回 null 表示未登录或 id 为空白，调用方据此走「不持久化 / 清空」分支。
  */
 internal fun currentUserId(context: Context): String? =
     TokenManager.getInstance(context.applicationContext).getUserId()?.takeIf { it.isNotBlank() }

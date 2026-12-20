@@ -60,7 +60,7 @@
 
 <section class="page-hero">
   <h1>安全详解</h1>
-  <p>毛豆聊天的加密架构、密聊防护、阅后即焚与漏洞披露机制。隐私不是功能，而是底线。</p>
+  <p>说明毛豆聊天的加密架构、密聊防护、阅后即焚和漏洞披露流程。</p>
 </section>
 
 <div class="page-container">
@@ -68,7 +68,7 @@
 
   <div class="callout callout-info">
     <div class="callout-title">设计原则</div>
-    默认端到端加密 · 零知识服务端 · 设备私钥永不外传 · 可自托管 · 安全持续演进
+    默认端到端加密。服务端零知识。设备私钥永不外传。支持自托管。
   </div>
 
   <div class="toc">
@@ -89,10 +89,10 @@
 
   <div class="prose">
     <h2 id="signal">Signal 协议：1:1 与群</h2>
-    <p>毛豆聊天采用业界公认的 Signal Protocol：</p>
+    <p>毛豆聊天采用 Signal Protocol：</p>
     <ul>
-      <li><strong>1:1 会话 - Double Ratchet</strong>：通过 X3DH 协商初始会话密钥后，每条消息使用新密钥（前向保密 / Forward Secrecy）。即便长期密钥泄露，历史消息仍安全；即便某条消息密钥泄露，仅影响该条消息。</li>
-      <li><strong>群聊 - Sender Key</strong>：每个发送方在群内分发一次 Sender Key，后续群消息以群为单位加密，避免 1:1 重复协商，在大群中保持端到端加密与性能。</li>
+      <li><strong>1:1 会话（Double Ratchet）</strong>：通过 X3DH 协商初始会话密钥后，每条消息使用新密钥（前向保密，Forward Secrecy）。即便长期密钥泄露，历史消息仍然安全；某条消息的密钥泄露，也只影响这一条。</li>
+      <li><strong>群聊（Sender Key）</strong>：每个发送方在群内分发一次 Sender Key，之后群消息按群加密，避免 1:1 的重复协商，大群也能保持端到端加密和性能。</li>
       <li><strong>密钥分发</strong>：身份公钥与一次性 PreKey 公钥由服务端分发，<strong>私钥永不离开设备</strong>。服务端无法推导会话密钥。</li>
     </ul>
 
@@ -101,12 +101,12 @@
     <p>附件有用户配额限制与上传 TTL，超期未关联的密文自动清理。</p>
 
     <h2 id="secret">密聊模式</h2>
-    <p>密聊模式针对高敏感场景，提供多层防护：</p>
+    <p>密聊模式用于敏感对话，包含以下防护项：</p>
     <ul>
       <li><strong>FLAG_SECURE</strong>：禁止系统截屏与录屏，阻止界面被投屏或截图工具捕获。</li>
-      <li><strong>整页盲水印</strong>：密聊表面铺不可见频域载波（含用户 ID 等载荷），便于追溯；无可读对角字。</li>
-      <li><strong>截屏检测对端告警</strong>：若检测到截屏行为，对端会收到告警提示。</li>
-      <li><strong>阅后即焚联动</strong>：可设置消息定时消失，进一步降低留存风险。</li>
+      <li><strong>整页盲水印</strong>：密聊界面铺一层不可见频域载波（含用户 ID 等载荷），便于追溯；界面上没有可读的对角字。</li>
+      <li><strong>截屏检测</strong>：检测到截屏时，对端会收到告警。</li>
+      <li><strong>阅后即焚联动</strong>：可设置消息定时消失。</li>
     </ul>
     <div class="callout callout-warning">
       <div class="callout-title">注意</div>
@@ -114,7 +114,7 @@
     </div>
 
     <h2 id="watermark">盲水印取证：DCT-QIM</h2>
-    <p>密聊模式支持频域盲水印（基于 DCT-QIM，离散余弦变换 + 量化索引调制）。该方案对裁剪、压缩、重拍照、亮度调整有较好鲁棒性：</p>
+    <p>密聊模式支持频域盲水印（DCT-QIM，即离散余弦变换与量化索引调制），对裁剪、压缩、重拍照和亮度调整都有较好的鲁棒性。</p>
     <ul>
       <li>水印信息包含用户 ID 与时间戳，嵌入在图像频域系数中；</li>
       <li>当内容被拍照外泄，可从泄露图像中提取水印，定位泄露者；</li>
@@ -122,10 +122,10 @@
     </ul>
 
     <h2 id="burn">阅后即焚</h2>
-    <p>单聊支持 30 秒至 30 天多档计时。消息到时自动从双方设备与服务端删除。截屏会触发对端告警；阅后即焚图片支持一次性查看后销毁。该机制结合端到端加密，最大限度减少消息留存。</p>
+    <p>单聊支持 30 秒至 30 天多档计时。消息到时自动从双方设备与服务端删除。截屏会触发对端告警；阅后即焚图片支持一次性查看后销毁。</p>
 
     <h2 id="sealed-pq">Sealed Sender 与后量子（持续演进中）</h2>
-    <p>毛豆聊天的加密体系持续演进：</p>
+    <p>两项能力目前的推进状态：</p>
     <ul>
       <li><strong>Sealed Sender（密封发送者）</strong>：在可行场景下隐藏发送者身份，降低元数据暴露。此能力正在逐步推广。</li>
       <li><strong>后量子密钥协商 PQXDH</strong>：在 X3DH 基础上引入后量子密钥封装，抵御「现在收集、未来破解」的量子攻击威胁。当前为预览实现，标注为<strong>持续演进中</strong>，将随标准成熟逐步默认启用。</li>
@@ -134,7 +134,7 @@
     <h2 id="safety-number">安全代码 / Safety Number</h2>
     <p>每个 1:1 会话有唯一的安全代码（Safety Number）。你可在聊天详情中查看，并与对方线下比对（当面或通过可信渠道）。若代码一致，说明会话未被中间人篡改。当对方更换设备或密钥变更时，安全代码会更新并提示，请重新核对。</p>
 
-    <h2 id="transparency">透明度：服务端能看到 / 看不到什么</h2>
+    <h2 id="transparency">透明度：服务端能看到什么，看不到什么</h2>
     <div class="compare-wrap" style="margin:16px 0">
       <table class="compare-table">
         <thead>
@@ -149,10 +149,10 @@
         </tbody>
       </table>
     </div>
-    <p>换言之：即便服务端数据库被完整泄露，攻击者也无法解密你的历史消息与附件。</p>
+    <p>即使服务端数据库泄露，攻击者也无法解密历史消息与附件。</p>
 
     <h2 id="disclosure">漏洞披露</h2>
-    <p>我们高度重视系统安全与用户隐私，欢迎安全研究人员负责任地报告安全漏洞：</p>
+    <p>安全研究人员可以通过下面的渠道报告漏洞：</p>
     <ul>
       <li><strong>GitHub 安全中心 (推荐)</strong>：<a href="https://github.com/xalor888/Maodouchat/security/advisories" target="_blank" rel="noopener noreferrer">通过 GitHub Security Advisories 提交私密漏洞报告</a></li>
       <li><strong>开源仓库与问题追踪</strong>：<a href="https://github.com/xalor888/Maodouchat/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a></li>
@@ -162,11 +162,11 @@
 
     <h2 id="tips">安全建议</h2>
     <ul>
-      <li><strong>开启应用锁</strong>：在「设置 -> 隐私」开启应用锁，配合生物识别。</li>
+      <li><strong>开启应用锁</strong>：在「设置」里的「隐私」中开启应用锁，配合生物识别。</li>
       <li><strong>设置 PIN 锁</strong>：作为应用锁的备用验证方式。</li>
       <li><strong>使用强密码</strong>：系统锁屏与恢复码备份使用高强度密码。</li>
       <li><strong>核对安全代码</strong>：与重要联系人线下核对 Safety Number。</li>
-      <li><strong>高敏感内容用密聊</strong>：开启 FLAG_SECURE + 阅后即焚。</li>
+      <li><strong>高敏感内容用密聊</strong>：同时开启 FLAG_SECURE 和阅后即焚。</li>
       <li><strong>及时更新 App</strong>：保持最新版本以获取安全补丁。</li>
     </ul>
   </div>
@@ -180,7 +180,7 @@
   <div class="footer-cols">
     <div class="footer-col">
       <div class="footer-brand" style="margin-bottom:12px">毛豆聊天 Maodouchat</div>
-      <p>轻量 · 丝滑 · 端到端加密。对标 Telegram 的优雅体验，融合微信/QQ 的核心之长。</p>
+      <p>端到端加密的 Android 即时通讯应用，开源且支持自托管。</p>
       <p style="margin-top:8px">支持邮箱：<a href="mailto:maodouservice@163.com" style="color:var(--brand-light)">maodouservice@163.com</a></p>
     </div>
     <div class="footer-col">
@@ -208,7 +208,7 @@
   </div>
   <div class="footer-bottom">
     <span>&copy; 2026 Maodouchat · <a href="https://github.com/xalor888/Maodouchat" target="_blank" rel="noopener noreferrer" style="color:inherit">Open Source on GitHub</a></span>
-    <span>毛豆聊天 · 用心做的即时通讯</span>
+    <span>毛豆聊天 · 端到端加密即时通讯</span>
   </div>
 </footer>
 

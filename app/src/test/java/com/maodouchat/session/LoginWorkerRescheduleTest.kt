@@ -36,7 +36,7 @@ class LoginWorkerRescheduleTest {
 
     @Test
     fun `login flow invokes worker reschedule`() {
-        // P1-UI-07：登录页在 isLoggedIn=true 后立即销毁，后置步骤归应用级协调器执行；
+        // 登录页在 isLoggedIn=true 后立即销毁，后置步骤归应用级协调器执行；
         // 这里同时锁住「LoginViewModel 接协调器」与「协调器内重排 Worker」两段。
         val loginSource = File("src/main/java/com/maodouchat/ui/screen/login/LoginViewModel.kt").readText()
         assertTrue(

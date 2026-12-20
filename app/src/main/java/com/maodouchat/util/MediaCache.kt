@@ -160,7 +160,7 @@ object MediaCache {
     fun createEncryptedDownloadFile(context: Context, attachmentId: String, discriminator: String = ""): File {
         val dir = File(context.cacheDir, "attachment-downloads").apply { mkdirs() }
         val safeId = attachmentId.replace(safeIdCharsRegex, "_")
-        // 8.60：discriminator（messageId）避免同 attachmentId 的并发下载共用 .part 互相截断/删除损坏
+        // discriminator（messageId）避免同 attachmentId 的并发下载共用 .part 互相截断/删除损坏
         val safeDisc = discriminator.replace(safeIdCharsRegex, "_")
         val name = if (safeDisc.isBlank()) "$safeId.part" else "${safeId}_$safeDisc.part"
         val target = File(dir, name)
@@ -192,7 +192,7 @@ object MediaCache {
 
     fun deleteCachedMediaForMessage(context: Context, messageId: String): Boolean = runCatching {
         val safeId = messageId.replace(safeIdCharsRegex, "_")
-        // 9.147：密聊明文媒体位于 SECRET_CACHE_DIR/<chatId>/ 隔离目录——此前只扫共享
+        // 密聊明文媒体位于 SECRET_CACHE_DIR/<chatId>/ 隔离目录，此前只扫共享
         // CACHE_DIR，密聊里到期/阅后即焚消息的明文媒体在 purge 后仍长期留存
         val dirs = mutableListOf(File(context.cacheDir, CACHE_DIR))
         val secretRoot = File(context.cacheDir, SECRET_CACHE_DIR)
@@ -223,9 +223,9 @@ object MediaCache {
     }.onFailure { Log.w(TAG, "deleteSecretChatMedia failed", it) }.getOrDefault(false)
 
     /**
-     * 8.40：整目录擦除全部密聊明文缓存（登出/删号/重建存储兜底）。
+     * 整目录擦除全部密聊明文缓存（登出/删号/重建存储回退）。
      * 此前只按「当前活跃 surface」删单会话，进程被杀后 activeSurfaceChatIds 为空、
-     * 残留明文媒体既不被登出清理也无年龄兜底，可无限期留在磁盘。
+     * 残留明文媒体既不被登出清理也无年龄回退，可无限期留在磁盘。
      */
     fun deleteAllSecretChatMedia(context: Context): Boolean = runCatching {
         val root = File(context.cacheDir, SECRET_CACHE_DIR)
@@ -250,7 +250,7 @@ object MediaCache {
             val now = System.currentTimeMillis()
             cleanupMediaCache(context)
             cleanupTransferDirectory(context, File(context.cacheDir, "attachment-downloads"), now, protectInFlight)
-            // 上传源文件/密文暂存也做年龄兜底：reconcile 之外的孤儿（崩溃残留、未完成的
+            // 上传源文件/密文暂存也做年龄回退：reconcile 之外的孤儿（崩溃残留、未完成的
             // 多设备上传）不应长期占用空间，48h 后由这里清掉。
             cleanupTransferDirectory(context, File(context.cacheDir, "attachment-uploads"), now, protectInFlight)
             cleanupTransferDirectory(context, File(context.cacheDir, "attachment-sources"), now, protectInFlight)

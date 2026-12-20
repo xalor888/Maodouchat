@@ -35,9 +35,9 @@ internal fun ChatSelectionToolbar(
     onForward: () -> Unit,
     onToggleStar: () -> Unit,
     onDelete: () -> Unit,
-    // 1.09：批量复制选中文本
+    // 批量复制选中文本
     onCopy: (() -> Unit)? = null,
-    // 1.10：批量置顶选中消息（shouldPin=是否含未置顶消息，由调用方依据 pinnedMessages 计算）
+    // 批量置顶选中消息（shouldPin=是否含未置顶消息，由调用方依据 pinnedMessages 计算）
     shouldPin: Boolean = false,
     onTogglePin: (() -> Unit)? = null
 ) {
@@ -68,7 +68,7 @@ internal fun ChatSelectionToolbar(
                 Icon(Icons.Outlined.Close, stringResource(R.string.common_cancel), tint = LocalChatPalette.current.textSecondary)
             }
         }
-        // 1.13：动作增多后改横向滚动，避免窄屏裁切「取消置顶」等长标签（按钮按内容自适应宽度）
+        // 动作增多后改横向滚动，避免窄屏裁切「取消置顶」等长标签（按钮按内容自适应宽度）
         Row(
             modifier = Modifier
                 .fillMaxWidth()

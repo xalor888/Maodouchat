@@ -68,7 +68,7 @@ object MissedCallRecorder {
             isGroup = isGroup,
         )
         repo.insert(record.missedCall)
-        // 8.52：同步写全量通话记录（未接来电入 CallLogStore）；
+        // 同步写全量通话记录（未接来电入 CallLogStore）；
         // 传呼入时快照的 userId 作守卫，防 repo.insert 挂起点后换号写错账号
         CallLogStore.upsert(
             appCtx,

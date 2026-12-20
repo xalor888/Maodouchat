@@ -131,7 +131,7 @@ fun AuthorProfileScreen(
                     }
                 }
             }
-            // 1.287：拉黑/解除拉黑结果提示（成功或失败）
+            // 拉黑/解除拉黑结果提示（成功或失败）
             state.infoMessage?.let { info ->
                 item(key = "info", contentType = "info") {
                     Text(
@@ -174,7 +174,7 @@ fun AuthorProfileScreen(
                                     MaodouButton(onClick = { onOpenChat(author.id) }, style = MaodouButtonStyle.Text) {
                                         Text(stringResource(R.string.explore_author_chat), color = MaterialTheme.colorScheme.primary)
                                     }
-                                    // 1.287：拉黑/解除拉黑（信息气泡复用 infoMessage 显示）
+                                    // 拉黑/解除拉黑（信息气泡复用 infoMessage 显示）
                                     MaodouButton(
                                         onClick = { viewModel.toggleBlock(author.id) },
                                         enabled = !state.isBlocking,
@@ -199,7 +199,7 @@ fun AuthorProfileScreen(
                     }
                 }
             } else {
-                // 1.204：动态总数
+                // 动态总数
                 item(key = "author_post_count", contentType = "count") {
                     Text(
                         pluralStringResource(R.plurals.explore_author_post_count, state.posts.size, state.posts.size),

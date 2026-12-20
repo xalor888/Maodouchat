@@ -21,17 +21,17 @@ import kotlin.test.assertTrue
 /**
  * W27 Bug B 回归：远程贴纸包（`/static/stickers/{packId}/{name}`）的路径前缀校验。
  *
- * 原实现拿 **canonical 的文件**去 startsWith **只 normalize 的 base**：
+ * 原实现拿 canonical 的文件去 startsWith 只 normalize 的 base：
  * `canonical` 会解析软链（macOS 上 /tmp → /private/tmp、/var → /private/var），
  * `normalize` 不会。于是只要 STORAGE_DIR 落在任何带软链的路径下，canonical 的文件
- * 就不以 base 开头 → 前缀校验判否 → **远程贴纸包一律 404**。
+ * 就不以 base 开头 → 前缀校验判否 → 远程贴纸包一律 404。
  *
  * 这里的布局（两条路径都指向同一份真实文件）：
- * - `plainRoot`：真实目录，路径上**没有**软链祖先 → 普通场景；
- * - `linkRoot`：指向 `plainRoot` 的**软链** → STORAGE_DIR 走软链时的场景。
+ * - `plainRoot`：真实目录，路径上没有软链祖先 → 普通场景；
+ * - `linkRoot`：指向 `plainRoot` 的软链 → STORAGE_DIR 走软链时的场景。
  *
  * 修法是让前缀比较的两端同源（都 canonical），所以「软链路径」从 404 变 200；
- * 同时**软链逃逸**（贴纸文件本身是指向存储根之外的软链）必须仍然被拒。
+ * 同时软链逃逸（贴纸文件本身是指向存储根之外的软链）必须仍然被拒。
  */
 class StickerRoutePathTest {
 

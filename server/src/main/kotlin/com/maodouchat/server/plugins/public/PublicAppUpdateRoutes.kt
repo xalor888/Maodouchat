@@ -17,7 +17,7 @@ import kotlinx.serialization.json.put
 /** 公开应用更新：版本元数据 / 最新 APK 下载。 */
 internal fun Route.configurePublicAppUpdateRoutes() {
     get("/api/public/updates") {
-        // B14：制品完整性字段（versionCode/versionName/sha256）优先取不可变 manifest，
+        // 制品完整性字段（versionCode/versionName/sha256）优先取不可变 manifest，
         // 无 manifest（旧部署）回退到可编辑的运行时配置。
         val manifest = com.maodouchat.server.update.AppUpdateStorage.readManifest()
         val versionCode = manifest?.get("versionCode")?.toIntOrNull()

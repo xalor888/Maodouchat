@@ -34,7 +34,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.launch
 
 /**
- * D10：安全中心里的设备身份重置入口。
+ * 安全中心里的设备身份重置入口。
  *
  * 聊天详情已验证同一状态流；设置页此前没有入口，本机 PENDING 且无其它 CONFIRMED
  * 设备的用户从设置进来时无法自助恢复。只在死锁状态出现，避免日常误触。

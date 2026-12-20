@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 
 /**
  * 提醒链路：任务到点前入队、到点/已完成/已提醒的排队规则，以及 initialDelay 的计算。
- * 这里只覆盖「是否入队 + 延迟」——Worker 的展示/重试在 AiTaskReminderExecution，另有门禁。
+ * 这里只覆盖「是否入队 + 延迟」，Worker 的展示/重试在 AiTaskReminderExecution，另有门禁。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

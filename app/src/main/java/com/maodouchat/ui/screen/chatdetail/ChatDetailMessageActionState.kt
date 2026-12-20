@@ -8,16 +8,16 @@ import androidx.compose.runtime.setValue
 import com.maodouchat.core.model.Message
 
 /**
- * G335：`ChatDetailRoute` 里**「当前哪条消息正被某个弹层操作」**这一族状态的持有者。
+ * `ChatDetailRoute` 里「当前哪条消息正被某个弹层操作」这一族状态的持有者。
  *
  * 为什么把它单拎出来（而不是继续留在 Route 里）：
- * 1. 这 15 个状态是**同一件事的不同侧面**——长按一条消息后，弹层的「目标消息」。
+ * 1. 这 15 个状态是同一件事的不同侧面，长按一条消息后，弹层的「目标消息」。
  *    它们原先散在 Route 里和别的 90 多个状态混在一起，读的人分不清「哪些是一组」；
  * 2. 它们全是 `remember { mutableStateOf<Message?>(null) }` 的同一形状，
  *    是 Route 里最容易一眼扫过去、却最常被读写的一族（实测 81 处引用）；
  * 3. 收进持有类后，Route 里只剩「谁设置它、谁消费它」的调用，状态形状不再占版面。
  *
- * **不放进来的**：`fileQuestionDraft` / `editDraft` 这类 `rememberSaveable` 的草稿——
+ * 不放进来的：`fileQuestionDraft` / `editDraft` 这类 `rememberSaveable` 的草稿：
  * 它们要跨进程重建存活，而普通持有类拿不到 `rememberSaveable` 的保存语义
  * （硬搬会静默失去旋转/重建后的恢复）。要搬得先给持有类写 Saver，属另一件事。
  *

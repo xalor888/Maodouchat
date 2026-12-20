@@ -104,10 +104,10 @@ class CallIncomingCallController(
             endCall(false, text(CallIncomingCallMessage.SESSION_EXPIRED, emptyArray()), true)
             return
         }
-        // 8.39：用户已接听即取消 30s 振铃超时——否则 WebRTC 原生库首次联网下载（慢网可超 30s）
+        // 用户已接听即取消 30s 振铃超时，否则 WebRTC 原生库首次联网下载（慢网可超 30s）
         // 期间超时触发「无应答」挂断，用户明明已接听却被直接挂断
         ringingTimeout.cancel()
-        // P0-13：应用内接听不经过 Telecom onAnswer；通知上层取消 35s 振铃自毁并 setActive。
+        // 应用内接听不经过 Telecom onAnswer；通知上层取消 35s 振铃自毁并 setActive。
         onAnswered(activeCallId().ifBlank { IncomingCallCoordinator.peekPending()?.callId.orEmpty() })
         callSessionMachine.markConnecting(activeDomainSession())
         // Accepting from in-app UI must clear any leftover FCM incoming tray.
@@ -134,7 +134,7 @@ class CallIncomingCallController(
                 val webRtc = createWebRtc()
                 val latest = currentState()
                 if (!sessionGateIsCurrent(session) || latest.callState != CallState.RINGING || !latest.isIncoming || latest.contactId != targetContactId) {
-                    // 8.56：门禁失效时释放已构造的 webRtc，避免残留（audio 监听等）
+                    // 门禁失效时释放已构造的 webRtc，避免残留（audio 监听等）
                     runCatching { webRtc.release() }
                     return@launch
                 }
@@ -143,7 +143,7 @@ class CallIncomingCallController(
                 webRtc.initialize()
                 if (latest.isGroupCall) {
                     groupMesh.scheduleGroupPeerTimeout(targetContactId)
-                    // 8.56：接听后统一 flush 被缓冲的群成员边 offer（修复成员先接听导致边永久丢失）
+                    // 接听后统一 flush 被缓冲的群成员边 offer（修复成员先接听导致边永久丢失）
                     flushPendingGroupOffers(webRtc, session)
                     webRtc.acceptGroupOffer(
                         peerUserId = targetContactId,
@@ -199,7 +199,7 @@ class CallIncomingCallController(
         if (callId.isNotBlank()) {
             cancelIncomingCall(callId)
         }
-        // 8.53：主动拒接非「未接」——不写 MISSED 通话记录（对端忙/拒接由呼出侧记未接通）
+        // 主动拒接非「未接」，不写 MISSED 通话记录（对端忙/拒接由呼出侧记未接通）
         endCall(false, null, false)
     }
 }

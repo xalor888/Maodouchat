@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 
 /**
- * A05: 将传输层 WebSocketEvent 解码并桥接为领域强类型 RealtimeDomainEvent。
+ * 将传输层 WebSocketEvent 解码并桥接为领域强类型 RealtimeDomainEvent。
  * 集中管理事件转发，避免各 ViewModel、Screen 直接收集原始 WebSocketClient。
  */
 class WebSocketEventBridge(

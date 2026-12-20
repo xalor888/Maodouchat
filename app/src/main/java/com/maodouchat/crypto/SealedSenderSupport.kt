@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /** 密封发送人证书的客户端助手。保守路径：走服务端 HMAC token 方案
  * （`v1.{userId}.{deviceId}.{expiresAt}.{sigHex}`，见 [fetchCertificate]），不用 libsignal
- * 的 SealedSessionCipher 加解密——那会破坏现有信封格式与在途消息的兼容性。
+ * 的 SealedSessionCipher 加解密，那会破坏现有信封格式与在途消息的兼容性。
  * 证书以 `X-Maodouchat-Sealed-Sender-Cert` header 注入；[isImplemented] 恒为 false，
  * 引入任何依赖 SealedSessionCipher 的代码前必须先检查它。 */
 object SealedSenderSupport {
@@ -85,9 +85,9 @@ object SealedSenderSupport {
     /**
      * True when a non-expired cert is cached (within refresh skew).
      *
-     * 注意：此处仅表示**服务端 HMAC token 证书**已缓存就绪，可用于 HTTP/WS header 注入
-     * 与服务端 [SealedSenderDelivery.authorize] 验证。**不**代表 libsignal
-     * `SealedSessionCipher` 加解密路径已启用——后者永远未实现，见 [isImplemented]。
+     * 注意：此处仅表示服务端 HMAC token 证书已缓存就绪，可用于 HTTP/WS header 注入
+     * 与服务端 [SealedSenderDelivery.authorize] 验证。不代表 libsignal
+     * `SealedSessionCipher` 加解密路径已启用，后者永远未实现，见 [isImplemented]。
      * UI（如密聊状态条）可据此显示"密封发送人元数据保护已就绪"。
      */
     fun isReady(

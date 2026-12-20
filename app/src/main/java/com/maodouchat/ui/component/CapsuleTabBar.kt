@@ -110,7 +110,7 @@ fun CapsuleTabBar(
             tabs.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
                 // 选中色瞬切（与底栏/宽屏导航一致）：颜色补间在组合期读值，
-                // 每推进一帧就重组一次标签——实测一次切换 92 次 scope 进入。
+                // 每推进一帧就重组一次标签，实测一次切换 92 次 scope 进入。
                 // 滑块位移（indicatorOffset）仍保留补间：它只在布局 lambda 里读，不进组合。
                 val textColor = if (selected) {
                     MaterialTheme.colorScheme.onSecondaryContainer

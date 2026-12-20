@@ -12,7 +12,7 @@ import com.maodouchat.core.model.User
     indices = [
         Index("archived"),
         Index("lastMessageTime"),
-        // B7: 仅追加索引，与 MIGRATION_27_28 保持一致，保证新建库与迁移库 schema 等价
+        // 仅追加索引，与 MIGRATION_27_28 保持一致，保证新建库与迁移库 schema 等价
         Index(value = ["archived", "pinnedAt", "lastMessageTime"])
     ]
 )

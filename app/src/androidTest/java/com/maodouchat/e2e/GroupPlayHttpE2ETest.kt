@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit
  * - 投票：创建 → 投票 → 改票 → 计数/我的票 → 非创建者不能关 → 关闭 → 关闭后投票被拒；
  * - 权限：非群成员对四种玩法的读写都是 403（接龙/PK 不存在与无权统一 403）。
  *
- * **不覆盖**：群玩法更新广播（`broadcastGroupPlayUpdate` 走 WebSocket，不在 HTTP 断言范围）。
+ * 不覆盖：群玩法更新广播（`broadcastGroupPlayUpdate` 走 WebSocket，不在 HTTP 断言范围）。
  */
 @RunWith(AndroidJUnit4::class)
 class GroupPlayHttpE2ETest {

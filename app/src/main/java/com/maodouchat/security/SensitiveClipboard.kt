@@ -8,7 +8,7 @@ import android.os.Build
 import android.os.PersistableBundle
 
 /**
- * P1-SEC-03：全 app 剪贴板写入口。
+ * 全 app 剪贴板写入口。
  *
  * 敏感凭据（TOTP 密钥/otpauth URI/恢复码、Bot Bearer Token、安全码、群邀请码）
  * 在 Android 13+ 会被系统剪贴板预览浮层与输入法历史直接展示；复制时必须携带

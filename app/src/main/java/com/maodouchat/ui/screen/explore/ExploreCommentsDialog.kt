@@ -85,28 +85,28 @@ internal fun CommentsDialog(
     onTextChange: (String) -> Unit,
     onSend: () -> Unit,
     onDismiss: () -> Unit,
-    // 1.00：删除自己的评论
+    // 删除自己的评论
     currentUserId: String = "",
     onDeleteComment: (PostCommentDto) -> Unit = {},
-    // 1.52：点赞/取消点赞评论
+    // 点赞/取消点赞评论
     onToggleLike: (PostCommentDto) -> Unit = {},
-    // 1.76：回复评论
+    // 回复评论
     replyToComment: PostCommentDto? = null,
     onReplyComment: (PostCommentDto) -> Unit = {},
     onClearReply: () -> Unit = {},
-    // 1.92：复制评论文本
+    // 复制评论文本
     onCopyComment: (PostCommentDto) -> Unit = {},
-    // 1.183：点击评论头像/名字打开作者主页
+    // 点击评论头像/名字打开作者主页
     onOpenAuthor: (String) -> Unit = {},
-    // 1.199：动态作者 id（用于「作者」徽章）
+    // 动态作者 id（用于「作者」徽章）
     postAuthorId: String? = null,
-    // 1.246：举报评论
+    // 举报评论
     onReportComment: (PostCommentDto) -> Unit = {}
 ) {
-    // 1.86：回复标识点击跳转到父评论
+    // 回复标识点击跳转到父评论
     val commentListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val commentListScope = androidx.compose.runtime.rememberCoroutineScope()
-    // 1.118：发送新评论后自动滚动到底部（分页在头部插入不触发，末条 id 不变）
+    // 发送新评论后自动滚动到底部（分页在头部插入不触发，末条 id 不变）
     val prevLastCommentId = androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(comments.lastOrNull()?.id) {
         val lastId = comments.lastOrNull()?.id
@@ -152,7 +152,7 @@ internal fun CommentsDialog(
                     if (filteredComments.isEmpty()) {
                         Text(stringResource(R.string.explore_comment_search_empty), color = LocalChatPalette.current.textSecondary)
                     } else {
-                        // 1.78：父评论作者索引（避免逐条 O(n²) 扫描）
+                        // 父评论作者索引（避免逐条 O(n²) 扫描）
                         val commentAuthorById = remember(comments) { comments.associateBy { it.id } }
                         // 评论列表：最大高度 50% 屏幕，小屏自动收缩
                         LazyColumn(
@@ -187,13 +187,13 @@ internal fun CommentsDialog(
                                         name = comment.author.name,
                                         avatarUrl = comment.author.avatar,
                                         size = AvatarSize.SM,
-                                        // 1.183：点击头像打开作者主页；1.203：评论者在线绿点
+                                        // 点击头像打开作者主页；1.203：评论者在线绿点
                                         isOnline = comment.author.isOnline,
                                         modifier = Modifier.clickable { onOpenAuthor(comment.author.id) }
                                     )
                                     Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        // 1.199：作者名 + 楼主徽章同行显示
+                                        // 作者名 + 楼主徽章同行显示
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 comment.author.name,
@@ -203,7 +203,7 @@ internal fun CommentsDialog(
                                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f, fill = false).clickable { onOpenAuthor(comment.author.id) }
                                             )
-                                            // 1.199：楼主徽章（评论者即动态作者）
+                                            // 楼主徽章（评论者即动态作者）
                                             if (!postAuthorId.isNullOrBlank() && comment.author.id == postAuthorId) {
                                                 Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                                                 Box(
@@ -220,7 +220,7 @@ internal fun CommentsDialog(
                                                 }
                                             }
                                         }
-                                        // 1.77：回复目标标识（找父评论作者）；1.86：点击跳转父评论
+                                        // 回复目标标识（找父评论作者）；1.86：点击跳转父评论
                                         if (!comment.parentId.isNullOrBlank()) {
                                             val parentAuthor = commentAuthorById[comment.parentId]?.author?.name
                                             if (!parentAuthor.isNullOrBlank()) {
@@ -241,7 +241,7 @@ internal fun CommentsDialog(
                                                 )
                                             }
                                         }
-                                        // 1.250：双击评论内容点赞（与详情页 1.235 一致）；1.270：搜索时高亮关键词
+                                        // 双击评论内容点赞（与详情页 1.235 一致）；1.270：搜索时高亮关键词
                                         Text(
                                             if (commentSearch.isNotBlank()) highlightedText(comment.content, commentSearch) else androidx.compose.ui.text.AnnotatedString(comment.content),
                                             color = MaterialTheme.colorScheme.onSurface,
@@ -252,7 +252,7 @@ internal fun CommentsDialog(
                                         )
                                         Text(relativeTimeLocalized(comment.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
                                     }
-                                    // 1.00：删除自己的评论 + 1.52：评论点赞
+                                    // 删除自己的评论 + 1.52：评论点赞
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         if (comment.author.id == currentUserId) {
                                             IconButton(onClick = { onDeleteComment(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
@@ -279,7 +279,7 @@ internal fun CommentsDialog(
                                                 color = if (comment.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary
                                             )
                                         }
-                                        // 1.246：举报评论（他人评论）
+                                        // 举报评论（他人评论）
                                         if (comment.author.id != currentUserId) {
                                             IconButton(onClick = { onReportComment(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                                                 Icon(
@@ -290,7 +290,7 @@ internal fun CommentsDialog(
                                                 )
                                             }
                                         }
-                                        // 1.76：回复该评论
+                                        // 回复该评论
                                         MaodouButton(
                                             onClick = { onReplyComment(comment) },
                                             style = MaodouButtonStyle.Text,
@@ -303,7 +303,7 @@ internal fun CommentsDialog(
                                                 color = MaterialTheme.colorScheme.primary
                                             )
                                         }
-                                        // 1.92：复制评论文本
+                                        // 复制评论文本
                                         MaodouButton(
                                             onClick = { onCopyComment(comment) },
                                             style = MaodouButtonStyle.Text,
@@ -322,7 +322,7 @@ internal fun CommentsDialog(
                         }
                     }
                 }
-                // 1.76：回复目标提示条（可取消）；1.82：附父评论内容预览
+                // 回复目标提示条（可取消）；1.82：附父评论内容预览
                 if (replyToComment != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -353,7 +353,7 @@ internal fun CommentsDialog(
                         onValueChange = { onTextChange(ExploreCommentInputPolicy.limit(it)) },
                         placeholder = { Text(stringResource(R.string.explore_write_comment)) },
                         singleLine = true,
-                        // 1.186：键盘「发送」键直接发送评论
+                        // 键盘「发送」键直接发送评论
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                             onSend = { if (commentText.isNotBlank() && !isSending) onSend() }
@@ -386,7 +386,7 @@ internal fun CommentsDialog(
 }
 
 
-// G156：原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
+// 原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
 @Composable
 private fun highlightedText(text: String, query: String): AnnotatedString {
     val (c, bg) = SearchHighlightAccent

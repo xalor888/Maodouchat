@@ -102,7 +102,7 @@ class BotVotePollParseFuzzTest {
             ) is BotVotePollFieldsResult.Required,
             "pollId 纯空白应为 Required",
         )
-        // optionIndexes 空数组 → Required（逐元素校验放行空列表，合并必填兜底）。
+        // optionIndexes 空数组 → Required（逐元素校验放行空列表，合并必填回退）。
         assertTrue(
             parseOf(
                 JsonObject(
@@ -245,7 +245,7 @@ class BotVotePollParseFuzzTest {
         )
         assertTrue(nulled is BotVotePollFieldsResult.Ok, "pollId 显式 null 应得字面量仍 Ok")
         assertEquals("null", (nulled as BotVotePollFieldsResult.Ok).fields.pollId)
-        // 对象/数组型 pollId：在 ?.jsonPrimitive 处大声失败（路由层 StatusPages 映射 400，不是 500）。
+        // 对象/数组型 pollId：在 ?.jsonPrimitive 处显式失败（路由层 StatusPages 映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException>(
             message = "对象型 pollId 应抛 IllegalArgumentException",
         ) {

@@ -10,12 +10,12 @@ import com.maodouchat.core.model.ChatLoadPlan
 /**
  * 进入聊天时「加载会话」的纯决策核心（G65，从 `ChatDetailViewModel.loadChat()` 178 行里抽出）。
  *
- * **为什么抽它**：`loadChat` 把网络、Room、资源字符串、UI 状态和「该不该失效 Sender Key」
+ * 为什么抽它：`loadChat` 把网络、Room、资源字符串、UI 状态和「该不该失效 Sender Key」
  * 全搅在一行行 `viewModelScope.launch` 里。而这些判定恰恰是最容易被静默改坏的部分：
  * revision 上升时忘了失效 Sender Key → 群消息解不开且无提示；revision 不变时误失效 → 每次进
- * 聊天都重排密钥。它们此前**一个用例都没有**。
+ * 聊天都重排密钥。它们此前一个用例都没有。
  *
- * **设计约束**：本文件是**纯函数**——不碰 Coroutine、Room、ApiService、Android 资源。
+ * 设计约束：本文件是纯函数，不碰 Coroutine、Room、ApiService、Android 资源。
  * 所有需要资源的字符串都由调用方以 `formatXxx`  lambda 传入，测试因此完全确定且跑得快。
  * 返回值分成两部分：
  * - `nextState`：要写回的 UI 状态；

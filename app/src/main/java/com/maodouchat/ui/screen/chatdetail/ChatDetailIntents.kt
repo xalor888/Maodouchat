@@ -23,7 +23,7 @@ import com.maodouchat.domain.messaging.resolveAiStreamStatusText
  * 它们被 `ChatDetailRoute`、`ChatDetailComposerExtras`、
  * `ChatDetailAiStatusStrip` 多处共用，放在输入栏文件里名不副实，故独立成文件。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 

@@ -8,7 +8,7 @@ import com.maodouchat.domain.conversation.PushKeepAlivePolicy
 import com.maodouchat.network.TokenManager
 
 /**
- * 9.3xx：保活控制器——按用户选择的模式启停整条保活栈（Ideaura 五件套）。
+ * 保活控制器，按用户选择的模式启停整条保活栈（Ideaura 五件套）。
  *
  * 生命周期钩子：
  * - 登录成功 / App 启动且已登录：ensureForUser()

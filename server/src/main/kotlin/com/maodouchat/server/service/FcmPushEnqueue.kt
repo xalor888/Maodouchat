@@ -45,7 +45,7 @@ fun FcmPushService.enqueuePostInteraction(
         "interaction" to interaction,
         "recipientId" to recipientId
     )
-    // P07：唤醒载荷不得夹带正文/预览；客户端只凭 id 拉投影。
+    // 唤醒载荷不得夹带正文/预览；客户端只凭 id 拉投影。
     commentId?.takeIf(String::isNotBlank)?.let { data["commentId"] = it }
     record(Delivery(recipientId = recipientId, isCall = false, data = data))
 }

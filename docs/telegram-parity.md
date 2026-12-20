@@ -394,7 +394,7 @@
 | 置顶钉尺寸 | 13dp（ink 28×30px @3x） | 14dp（ink 29×32px @3x） | `ChatListItemParityGeometryTest`「pinned icon … 14dp」；回退 13dp 时断言红 |
 | 输入框最小高 | 42dp（`capsuleHeight`；自然高本来就是 44dp） | 44dp | `ChatComposerInputGeometryTest`：渲染高 44dp + token 44dp；回退 42dp 时 token 断言红 |
 
-输入框这项目前**没有视觉差异**——自然高由 24dp 行高 + 上下各 10dp 得到，改的是失效下限，
+输入框这项目前**没有视觉差异**，自然高由 24dp 行高 + 上下各 10dp 得到，改的是失效下限，
 防止字号/内边距被收紧时塌回 42dp。像素对照与尺寸证据见 `docs/screenshots/render-r14/`。
 
 ## 第 15 轮（2026-12-08）：表 2/3 的结构与交互差异
@@ -406,7 +406,7 @@
   改用 AVD 的宿主别名 `http://10.0.2.2:8080` 后 `Test connection` 返回 `Connected. Server applied.`。
   账号 `alex@example.com` / `password123` 登录成功，进入会话列表。
 - 设备实测（本轮新采）：会话行高 194px = **73.9dp**、头像 147px = **56.0dp**、
-  头像左边缘 29px = **11.0dp** —— 与 14.2 的 74 / 56 / 11 一致。
+  头像左边缘 29px = **11.0dp**，与 14.2 的 74 / 56 / 11 一致。
 - **限制**：全新设备没有已确认设备，E2EE 未就绪（提示 `Encryption isn't ready yet`），
   发出的消息停在失败态，长按失败气泡只弹 `Send failed` 对话框，打不开操作面板。
   因此长按面板仍用 Robolectric 固定宽渲染取证，设备截图只覆盖会话列表 / 聊天详情 / 设置页。
@@ -549,7 +549,7 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 - **消息长按面板**（`02-message-actions-top.png`、`03-message-actions-bottom.png`）：
   每个可点击行 **126px = 48.0dp**，行距 4dp（节距 137px = 52.2dp）。
   带副标题的「Unsend / 5 min left」行同样 **48.0dp**：正文 43px = 16.4dp + 副标题 40px = 15.2dp，
-  正好挤进 32dp 内容区——与 TG 把副标题压进同一条 48dp 行的做法一致，比 Robolectric 的 88dp 更可信。
+  正好挤进 32dp 内容区，与 TG 把副标题压进同一条 48dp 行的做法一致，比 Robolectric 的 88dp 更可信。
 - **气泡正文内边距**（`04-own-bubble-13dp-inset.png`）：自发气泡左缘 791px、正文左缘 825px →
   **34px = 12.95dp ≈ 13dp**（11 + 2）；右缘 1047 − 1014 = **33px = 12.6dp**。改前是 8dp（21px）。
   行内时间戳仍是 `hello  08:44`（12sp），未改独立绘制。
@@ -622,7 +622,7 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 ### 17.5 本轮没有设备截图
 
 第 17 轮的三项改动都是几何值，由 Robolectric 固定窗口 + 守卫测试锚定（17.2）；
-通话页需要两端在线才能进入，`emulator-5556` 没有第二台对端，本轮**没有**新增设备截图，
+通话页需要两端在线才能进入，`emulator-5556` 没有第二台对端，本轮没有新增设备截图，
 因此不为这几项声称「设备已验证」。行高/头像等数值以 JVM 实测为准；设备复验留给下一轮
 （可补「通话记录行 56dp 与列表密度」）。
 
@@ -733,7 +733,7 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
   `wm size` = `1080x2424`，`wm density` = `420`（2.625），`font_scale` = `1.0`。
 - **APK**：先 `adb install -r app/build/outputs/apk/debug/app-debug.apk`（构建于 14:12，
   即本轮 HEAD `215ad4a4b`）。装前设备上是 2026-12-01 的旧包，联系人行实测
-  48dp 头像 / 67.8dp 行——这正是 19.2 里「搜索结果是 48dp 头像 / 67.8dp 行」的来源，
+  48dp 头像 / 67.8dp 行，这正是 19.2 里「搜索结果是 48dp 头像 / 67.8dp 行」的来源，
   它是**旧包里的 `ContactItem`**，不是另一种行组件。装新包后同一行变为 44dp / 56dp。
 - **网络**：模拟器 Wi-Fi 反复掉线，`svc wifi disable` 后走蜂窝（`eth0`，默认路由
   `0.0.0.0/0 -> 10.0.2.2`）。`ping 10.0.2.2` 1/1 通；app 走 `http://10.0.2.2:8080`
@@ -812,7 +812,7 @@ TG 的阈值读的是 `SharedConfig.bubbleRadius`（默认 17，绘制时 −2�
 2. 两行行（带副标题 / 带开关）在设备上的内容高度是 **41.9dp**（标题盒 19.8 + 间距 4.2 +
    副标题盒 17.9），Mochi `MochiListDefaults.RowVerticalPadding` 上下各 **15dp**，
    自然高 71.9dp。TG `TextCheckCell.java:57/153` 的 64dp 只留 34dp 给内容，
-   强压会裁掉底部 **7.9dp**——违反「不裁切」，所以不压。
+   强压会裁掉底部 **7.9dp**，违反「不裁切」，所以不压。
 3. 32dp 图标行按要求不动（它们的内容更高，且图标块与 TG 设置页 28dp 的差异属于另一组）。
 
 **守卫**：`SettingsSecondaryRowGeometryTest` 的 `notification page keeps natural row heights`
@@ -1081,7 +1081,7 @@ Mochi `RowVerticalPadding = 15dp`（`MochiListDefaults` 字节码实测，`bipus
 | 全屏图片保存/分享键 | M3 `TextButton` 默认最小高 40dp | `heightIn(min = Size.minTouchTarget)` = 48dp | `ui/Components/PhotoViewerCaptionEnterView.java:384` 的 `createLinear(48, 48, ...)` | `FullscreenViewerGeometryTest` 断言两键都是 48dp；删掉 `heightIn` 后实测红（`AssertionError at FullscreenViewerGeometryTest.kt:47`），恢复后绿 |
 | 全屏视频保存键 | 同上（默认 40dp） | 48dp | 同上 | `FullscreenViewerGeometryTest` 单独渲染 `FullscreenVideoActionBar` 并断言 48dp；删掉 `heightIn` 后实测红，恢复后绿 |
 
-底栏总高**没有**改成固定 48dp：TG 的 48dp 只是背景条，caption 编辑行会把它撑高；
+底栏总高没有改成固定 48dp：TG 的 48dp 只是背景条，caption 编辑行会把它撑高；
 MD 底栏是“提示 + 按钮”的自然高，硬压会裁内容。该差异保留并写进 20.4 表。
 
 **未改的历史数字**：21.x 与 22.x 小节里已有的行号、测量值、判定均未改动；

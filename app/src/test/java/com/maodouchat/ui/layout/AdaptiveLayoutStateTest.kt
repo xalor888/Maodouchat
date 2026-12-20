@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
  * 双栏状态（`ui/layout/AdaptiveLayout.kt`）的回归测试。
  *
  * 曾经的缺陷：`listPaneFraction` 是构造时冻结的 `val`，拖拽分隔条虽然把新比例
- * 写进了 SharedPreferences，但双栏宽度读到的是旧值——**分隔条拖不动**。
+ * 写进了 SharedPreferences，但双栏宽度读到的是旧值，分隔条拖不动。
  * 这里钉死「比例必须跟着拖拽实时变」。
  */
 @RunWith(AndroidJUnit4::class)
@@ -91,9 +91,9 @@ class AdaptiveLayoutStateTest {
 
     @Test
     fun `dragging the divider moves the pane by the dragged share of the row`() {
-        // 缺陷：拖拽换算拿**分隔条自己**的宽度（4dp）当分母，
+        // 缺陷：拖拽换算拿分隔条自己的宽度（4dp）当分母，
         // 于是拖 1px 就等于整行宽度的一部分，左栏直接被夹到边界（拖不动）。
-        // 正确口径：位移占**整行宽度**的比例。
+        // 正确口径：位移占整行宽度的比例。
         val rowWidth = 2000
         val afterTenPercent = fractionAfterDrag(
             currentFraction = 0.32f,

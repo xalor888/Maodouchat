@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 本地好友关系缓存——只有服务端确认的好友（getFriends 成功返回 / 接受申请成功）
+ * 本地好友关系缓存，只有服务端确认的好友（getFriends 成功返回 / 接受申请成功）
  * 才会进入联系人主列表。
  *
  * 具备特性：

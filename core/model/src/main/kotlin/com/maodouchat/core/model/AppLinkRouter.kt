@@ -1,6 +1,6 @@
 package com.maodouchat.core.model
 
-/** 应用级统一深链/系统入口路由器（纯 Kotlin，无 Android 依赖）：只做纯决策——解析、清洗、目标建模与路由字符串生成，不触碰 NavController / Activity / Token。 */
+/** 应用级统一深链/系统入口路由器（纯 Kotlin，无 Android 依赖）：只做纯决策，解析、清洗、目标建模与路由字符串生成，不触碰 NavController / Activity / Token。 */
 
 object AppLinkRouter {
     const val MAX_USERNAME_LENGTH = 64

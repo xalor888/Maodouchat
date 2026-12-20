@@ -20,12 +20,12 @@ fun parseMarkdownBlocks(src: String): List<MdBlock> {
         when {
             line.startsWith("```") -> {
                 flushPara()
-                // 9.160：按开栏反引号长度匹配闭栏——4+ 反引号围栏（内含 ``` 行）此前
+                // 按开栏反引号长度匹配闭栏，4+ 反引号围栏（内含 ``` 行）此前
                 // 在内层行提前闭合，后续代码被误解析为标题/引用/表格
                 val fence = line.takeWhile { it == '`' }.length
                 val buf = StringBuilder()
                 i++
-                // 9.230：CommonMark 规则——闭栏须纯反引号（可尾随空格）且数恰等于开栏；
+                // CommonMark 规则，闭栏须纯反引号（可尾随空格）且数恰等于开栏；
                 // 此前 startsWith 匹配，围栏内 ```python 行与更长反引号行都会提前闭合
                 while (i < lines.size && !isClosingFence(lines[i], fence)) {
                     if (buf.isNotEmpty()) buf.append('\n')
@@ -46,8 +46,8 @@ fun parseMarkdownBlocks(src: String): List<MdBlock> {
             line.trim() == "---" || line.trim() == "***" || line.trim() == "___" -> {
                 flushPara(); out += MdBlock.Hr
             }
-            // 9.230：仅 `> text` 与裸 `>` 算引用；`>abc`（无空格，如「>3 即大于 3」）
-            // 此前被兜底 startsWith(">") 吞掉首字符误渲染为引用
+            // 仅 `> text` 与裸 `>` 算引用；`>abc`（无空格，如「>3 即大于 3」）
+            // 此前被回退 startsWith(">") 吞掉首字符误渲染为引用
             line.startsWith("> ") || line.trimEnd() == ">" -> {
                 flushPara()
                 val qbuf = StringBuilder()
@@ -111,7 +111,7 @@ fun parseMarkdownBlocks(src: String): List<MdBlock> {
     return out
 }
 
-/** 9.230：闭栏判定——纯反引号（可尾随空格）且数量恰等于开栏；```python 属代码内容。 */
+/** 闭栏判定，纯反引号（可尾随空格）且数量恰等于开栏；```python 属代码内容。 */
 fun isClosingFence(line: String, fence: Int): Boolean {
     val trimmed = line.trimEnd()
     return trimmed.length == fence && trimmed.all { it == '`' }

@@ -1,7 +1,7 @@
 package com.maodouchat.domain.conversation
 
 /**
- * P07：离线/保活唤醒载荷隐私门禁。
+ * 离线/保活唤醒载荷隐私门禁。
  *
  * FCM 已移除；契约仍锁定「唤醒只携带路由元数据，不得夹带聊天明文」。
  * 任意未来推送通道复用本策略，禁止 body/preview/content 等敏感键进入客户端处理路径。

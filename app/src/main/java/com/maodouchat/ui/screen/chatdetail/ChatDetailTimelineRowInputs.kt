@@ -8,7 +8,7 @@ import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.ui.theme.MotionSettings
 
 /**
- * 单条时间线 item 的**输入快照**（1.369 渲染性能）。
+ * 单条时间线 item 的输入快照（1.369 渲染性能）。
  *
  * 此前 `ChatDetailTimelineItem` 直接收整块 `ChatDetailUiState`（119 个字段、28 个集合），
  * 而 `ChatDetailUiState` 在 `core/model` 里不能加 `@Immutable`
@@ -20,7 +20,7 @@ import com.maodouchat.ui.theme.MotionSettings
  * 所有可见气泡逐条重组。这是「输入卡顿」的直接来源。
  *
  * 这里把 item 真正读的字段收进一个 app 层可标注 `@Immutable` 的 holder：
- * - 输入文本**不在**其中，敲键盘不再改变任何行的入参；
+ * - 输入文本不在其中，敲键盘不再改变任何行的入参；
  * - 所有字段都是只读快照，state 每次更新整体替换、从不原地改（已核查：
  *   无 `messages.add/remove` 之类的原地修改）。
  *
@@ -47,7 +47,7 @@ internal data class ChatDetailTimelineRowInputs(
     val fileTransferProgress: Map<String, Float> = emptyMap(),
     val fileTransferStates: Map<String, String> = emptyMap(),
     val fileTransferErrors: Map<String, String> = emptyMap(),
-    // 选中集**不在**这里：它在 item lambda 里被读会让「选中一行」失效所有可见行。
+    // 选中集不在这里：它在 item lambda 里被读会让「选中一行」失效所有可见行。
     // 行内改为按 `ChatDetailDraftState.selection`（State 句柄）建按 id 的 derivedStateOf，
     // 见 docs/render-performance.md §11。
     val messageSelectionMode: Boolean = false,

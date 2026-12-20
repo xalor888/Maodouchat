@@ -7,7 +7,7 @@ import com.maodouchat.service.CallForegroundService
 import com.maodouchat.telecom.TelecomHelper
 
 /**
- * P03：通话系统集成端口（前台服务、Telecom 派发、锁屏旗标查询）。
+ * 通话系统集成端口（前台服务、Telecom 派发、锁屏旗标查询）。
  *
  * ViewModel / Activity 只提交意图；FGS、Telecom、锁屏可见性判定由本适配器对接系统面。
  * ConnectionService 内部仍直接使用 [TelecomHelper] 常量与 extras。

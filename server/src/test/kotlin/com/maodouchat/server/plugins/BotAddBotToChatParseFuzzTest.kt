@@ -66,7 +66,7 @@ class BotAddBotToChatParseFuzzTest {
 
     @Test
     fun badJsonAndNonObjectSwallowed() {
-        // 坏 JSON / 顶层非对象 → ""（吞掉，无单独 "invalid json" 判定——
+        // 坏 JSON / 顶层非对象 → ""（吞掉，无单独 "invalid json" 判定：
         // 与字段缺席同文案，处理器报 400 "botId required"）。
         assertEquals("", botIdOf(""), "empty body -> empty")
         assertEquals("", botIdOf("{not json"), "malformed json -> empty")
@@ -78,7 +78,7 @@ class BotAddBotToChatParseFuzzTest {
 
     @Test
     fun loudFailureOnObjectOrArray() {
-        // 大声失败：botId 为对象 / 数组时 ?.jsonPrimitive 抛 IllegalArgumentException，
+        // 显式失败：botId 为对象 / 数组时 ?.jsonPrimitive 抛 IllegalArgumentException，
         // 被 runCatching 吞掉 → "" → 400（与 as? 静默反证）。
         val obj = JsonObject(mapOf("botId" to JsonObject(mapOf("id" to JsonPrimitive("x")))))
         assertEquals("", botIdOf(bodyOf(obj)), "object botId -> empty")

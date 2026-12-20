@@ -30,7 +30,7 @@ class ChatListMenuOrderTest {
 
     /** 只截取 `DropdownMenu(` 到批量删除确认之间，避免把后面的对话框文案算进来。 */
     private val menuSource: String =
-        source.substringAfter("DropdownMenu(").substringBefore("// 1.373")
+        source.substringAfter("DropdownMenu(").substringBefore("// 多选批量删除确认")
 
     private val labels: List<String> =
         Regex("""R\.string\.(chat_[a-z_]+)""")

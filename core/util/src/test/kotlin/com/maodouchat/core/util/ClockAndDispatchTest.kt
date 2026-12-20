@@ -8,11 +8,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G328c：`core/util` 此前**零测试**。
+ * `core/util` 此前零测试。
  *
  * 这两条契约看着琐碎，但都是「冻结接口」的存在理由：
- * 领域层不直接读系统时钟、不直接拿 Dispatchers——否则测试无法注入。
- * 所以测的重点是**可注入性本身**，而不是默认实现转发了什么。
+ * 领域层不直接读系统时钟、不直接拿 Dispatchers，否则测试无法注入。
+ * 所以测的重点是可注入性本身，而不是默认实现转发了什么。
  */
 class ClockAndDispatchTest {
 

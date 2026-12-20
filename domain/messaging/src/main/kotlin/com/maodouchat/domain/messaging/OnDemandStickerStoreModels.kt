@@ -13,5 +13,5 @@ data class RemoteSticker(val name: String, val url: String, val sha256: String)
 
 data class RemotePack(val id: String, val stickers: List<RemoteSticker>)
 
-/** 8.34：每包下载互斥——getSticker 与 UI 手动下载同一包并发时此前互相覆盖 .part 导致 SHA 失败。 */
+/** 每包下载互斥，getSticker 与 UI 手动下载同一包并发时此前互相覆盖 .part 导致 SHA 失败。 */
 class PackLock(val mutex: Mutex = Mutex(), var users: Int = 0)

@@ -43,7 +43,7 @@ post("/announcements/{id}/publish") {
                     val tagId = published.targetTagId
                     if (tagId.isNullOrBlank()) emptyList()
                     else {
-                        // 8.48 修复 M10：每页一次查询（此前 generateSequence 的
+                        // 每页一次查询（此前 generateSequence 的
                         // next/flatMap 对同一 offset 各查一次 → 每页 2 次）
                         val recipients = mutableListOf<String>()
                         var offset = 0L

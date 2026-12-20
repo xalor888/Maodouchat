@@ -6,10 +6,10 @@ import kotlin.test.assertTrue
 import kotlin.test.Test
 
 /**
- * G157：`isAttachmentContentCompatible` 的测试。
+ * `isAttachmentContentCompatible` 的测试。
  *
  * 上传前用文件头几个字节判断「声明的类型和实际内容是否相符」，防止把
- * 文本当图片发出去。每种格式只认它自己的魔数——认宽了会让伪装文件混过去，
+ * 文本当图片发出去。每种格式只认它自己的魔数，认宽了会让伪装文件混过去，
  * 认窄了会把合法文件拒掉。
  */
 class IsAttachmentContentCompatibleTest {
@@ -27,11 +27,11 @@ class IsAttachmentContentCompatibleTest {
     fun `image accepts jpeg png and webp`() {
         assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0xFF, 0xD8, 0xFF)))
         assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10)))
-        // D3：完整 PNG 签名（8 字节）。
+        // 完整 PNG 签名（8 字节）。
         assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)))
         // 截断的 PNG 签名仍拒。
         assertFalse(isAttachmentContentCompatible(MessageType.IMAGE, bytes(0x89, 0x50, 0x4E, 0x47)))
-        // D3：RIFF....WEBP。
+        // RIFF....WEBP。
         assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, ascii("RIFF") + bytes(0x24, 0, 0, 0) + ascii("WEBP")))
         // RIFF 但不是 WEBP 仍拒。
         assertFalse(isAttachmentContentCompatible(MessageType.IMAGE, ascii("RIFF????WAVE")))

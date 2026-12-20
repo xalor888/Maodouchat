@@ -15,14 +15,14 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * 全屏查看器底栏几何（第 23 轮，TG 实值对照）。
  *
- * TG 的全屏底栏没有单一固定高：`bottomLayout` 是 48dp 的**背景条**
+ * TG 的全屏底栏没有单一固定高：`bottomLayout` 是 48dp 的背景条
  * （`ui/PhotoViewer.java:6075` 的 `createFrame(MATCH_PARENT, 48, ...)`），
  * 它之上叠 caption 编辑行（高度随行数/键盘变化）与视频控制条
  * （`ui/PhotoViewer.java:9657` 的 48dp）。MD 的底栏 = 提示行 + 保存/分享；
  * 能一一对应的是操作键的触摸高：TG caption 发送键是 48×48
  * （`ui/Components/PhotoViewerCaptionEnterView.java:384` 的 `createLinear(48, 48, ...)`）。
  *
- * 守卫只钉「最小触摸高 ≥ 48dp」，不钉底栏总高——底栏高度是内容自然高，
+ * 守卫只钉「最小触摸高 ≥ 48dp」，不钉底栏总高，底栏高度是内容自然高，
  * 与 TG 一样不固定，硬钉会裁掉 caption/提示。
  */
 @RunWith(AndroidJUnit4::class)

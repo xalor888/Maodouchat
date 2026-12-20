@@ -216,7 +216,7 @@ class ChatFileTransferController(
             AttachmentErrorKind.CONTENT_MISMATCH ->
                 text(FileTransferText.CONTENT_MISMATCH)
             // 服务端错误体是诊断信息（中文/内部 code/异常串），不能直接当用户文案；
-            // 未知失败一律落到调用方传入的本地化兜底文案。
+            // 未知失败一律落到调用方传入的本地化回退文案。
             AttachmentErrorKind.FALLBACK -> fallbackText
         }
 

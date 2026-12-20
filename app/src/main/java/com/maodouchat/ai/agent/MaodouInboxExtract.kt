@@ -68,7 +68,7 @@ object MaodouInboxExtract {
 
     /**
      * 每个 key 最近一次建待办失败的原因；成功后清掉，重试/收起面板时整体清空。
-     * 键是 item.key 而不是「全局最后一个」——清单里可以有多条同时失败。
+     * 键是 item.key 而不是「全局最后一个」，清单里可以有多条同时失败。
      */
     val buildErrors = mutableStateOf<Map<String, BuildFailure>>(emptyMap())
 

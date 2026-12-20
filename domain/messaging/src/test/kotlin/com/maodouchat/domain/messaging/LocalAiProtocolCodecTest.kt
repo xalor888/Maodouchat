@@ -562,7 +562,7 @@ class LocalAiProtocolCodecTest {
 
     @Test
     fun `parse responses skips nameless function call`() {
-        // 无 name 且无 function 兜底时该调用不计入，文本为空则回落为空串。
+        // 无 name 且无 function 回退时该调用不计入，文本为空则回落为空串。
         val result = LocalAiProtocolCodec.parseResponses(
             """{"output":[{"type":"function_call","call_id":"c1","arguments":"{}"}]}"""
         )

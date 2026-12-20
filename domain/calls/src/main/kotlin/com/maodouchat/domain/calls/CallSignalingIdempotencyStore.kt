@@ -1,7 +1,7 @@
 package com.maodouchat.domain.calls
 
 /**
- * P03：通话信令幂等记忆（有界）。优先用服务端/客户端 idempotencyKey；
+ * 通话信令幂等记忆（有界）。优先用服务端/客户端 idempotencyKey；
  * 空 key 时回退到 callId|from|type|payload（完整 payload，避免 hash 碰撞丢 ICE）。
  */
 class CallSignalingIdempotencyStore(

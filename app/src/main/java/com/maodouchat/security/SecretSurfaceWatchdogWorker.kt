@@ -59,7 +59,7 @@ class SecretSurfaceWatchdogWorker(
             Log.w(TAG, "Secret session TTL sweep failed", error)
         }
 
-        // M10: 阅后即焚与密聊到期消息兜底清理
+        // 阅后即焚与密聊到期消息回退清理
         try {
             val purged = app.secretConversationController.purgeExpiredMessages()
             if (purged.isNotEmpty()) {
@@ -79,7 +79,7 @@ class SecretSurfaceWatchdogWorker(
         private const val TAG = "SecretSurfaceWatchdog"
         private const val PERIOD_MINUTES = 15L
 
-        /** 幂等注册周期任务（8.48：KEEP 与 BacklogSyncWorker 一致——UPDATE 每次 onCreate 重置 15 分钟周期）。 */
+        /** 幂等注册周期任务（8.48：KEEP 与 BacklogSyncWorker 一致，UPDATE 每次 onCreate 重置 15 分钟周期）。 */
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<SecretSurfaceWatchdogWorker>(
                 PERIOD_MINUTES, TimeUnit.MINUTES

@@ -59,11 +59,11 @@ import com.maodouchat.ui.theme.MaodouDesign
  * `ImageBubble`：九宫格缩略图 / 点开大图 / 阅后即焚 / 发送态。
  * 其余气泡（位置 / 贴纸 / 语音 / 投票 / 行内键盘）留在 `MediaMessageBubbles.kt`。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 图片缓存经 `MediaCache`。纯搬移，不改判断。
  */
 
-// ─── ImageBubble ───
+// ImageBubble
 @Composable
 internal fun ImageBubble(
     message: Message,
@@ -87,7 +87,7 @@ internal fun ImageBubble(
     secretChatId: String? = null,
     onViewOnceOpened: ((String) -> Unit)? = null,
     onRevealSpoiler: ((String) -> Unit)? = null,
-    /** 9.302：图片/GIF 气泡此前不渲染发送状态图标（文本/语音/文件都有），
+    /** 图片/GIF 气泡此前不渲染发送状态图标（文本/语音/文件都有），
      * 用户发图后看不到已发送/已送达反馈，误以为发图卡死。 */
     onStatusClick: ((Message) -> Unit)? = null,
     showStatusIcon: Boolean = true,

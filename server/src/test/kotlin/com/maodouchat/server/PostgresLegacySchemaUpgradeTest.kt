@@ -25,19 +25,19 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * 旧版本 schema **带存量数据** 时跑 v1..v8 的真实升级。
+ * 旧版本 schema 带存量数据 时跑 v1..v8 的真实升级。
  *
- * 为什么另起一个文件：`PostgresUpgradeDataPreservationTest` 的「旧库」是**用当前表定义**
- * 跑前 3 个迁移造出来的——它自己的断言就写着「基线 schema 应已含 epoch 列」。也就是说那个
- * 库的列比真实旧库更全，`ADD COLUMN` / 列宽**从没在缺列的库上执行过**。
+ * 为什么另起一个文件：`PostgresUpgradeDataPreservationTest` 的「旧库」是用当前表定义
+ * 跑前 3 个迁移造出来的，它自己的断言就写着「基线 schema 应已含 epoch 列」。也就是说那个
+ * 库的列比真实旧库更全，`ADD COLUMN` / 列宽从没在缺列的库上执行过。
  *
- * 这里先用当前定义建表、灌数据，再把 schema **倒回旧形状**（删掉后来新增的列、把文本列改窄、
+ * 这里先用当前定义建表、灌数据，再把 schema 倒回旧形状（删掉后来新增的列、把文本列改窄、
  * 删掉后来才加的索引），然后按生产启动路径 `runDatabaseMigrations()` 升级。覆盖三种在
  * 存量数据上最容易炸的 DDL：
  *
  * 1. 加 NOT NULL 列（v4 的 signaling epoch/seq_no/idempotency_key、v7 的 identity_mismatch_count）；
  * 2. 改列类型加宽（client_prefs / friend_requests / reports / risk_events / moderation_audit_log）；
- * 3. 在既有数据上加唯一索引（reports 的 OPEN 去重、friend_requests 的 PENDING 去重）——
+ * 3. 在既有数据上加唯一索引（reports 的 OPEN 去重、friend_requests 的 PENDING 去重）：
  *    旧数据里存在重复行时，`CREATE UNIQUE INDEX` 会让整个 v1 失败、服务起不来。
  */
 @Tag("postgres")
@@ -87,13 +87,13 @@ class PostgresLegacySchemaUpgradeTest {
      * 这不是拍脑袋：每一行都对应一条真实历史变更（版本化迁移或 widen* 函数存在的原因）。
      */
     private fun rewindToLegacySchema() {
-        // 后来才加的列（v4/v7/v8）——旧库根本没有。
+        // 后来才加的列（v4/v7/v8），旧库根本没有。
         exec("ALTER TABLE signaling_messages DROP COLUMN epoch")
         exec("ALTER TABLE signaling_messages DROP COLUMN seq_no")
         exec("ALTER TABLE signaling_messages DROP COLUMN idempotency_key")
         exec("ALTER TABLE auth_sessions DROP COLUMN identity_mismatch_count")
         exec("ALTER TABLE chats DROP COLUMN member_limit")
-        // 后来才加宽的文本列（9.144 / 9.154）——旧库是窄的。
+        // 后来才加宽的文本列（9.144 / 9.154），旧库是窄的。
         exec("ALTER TABLE client_prefs ALTER COLUMN writing_style_custom TYPE VARCHAR(100)")
         exec("ALTER TABLE friend_requests ALTER COLUMN message TYPE VARCHAR(100)")
         exec("ALTER TABLE reports ALTER COLUMN reason TYPE VARCHAR(60)")
@@ -101,7 +101,7 @@ class PostgresLegacySchemaUpgradeTest {
         exec("ALTER TABLE reports ALTER COLUMN resolution_note TYPE VARCHAR(500)")
         exec("ALTER TABLE risk_events ALTER COLUMN \"matched\" TYPE VARCHAR(100)")
         exec("ALTER TABLE moderation_audit_log ALTER COLUMN detail TYPE VARCHAR(500)")
-        // 后来才加的唯一索引（8.27）——旧库没有，升级时才第一次面对存量数据。
+        // 后来才加的唯一索引（8.27），旧库没有，升级时才第一次面对存量数据。
         exec("DROP INDEX IF EXISTS uidx_reports_open_dedup")
         exec("DROP INDEX IF EXISTS uidx_friend_requests_pending")
     }
@@ -172,7 +172,7 @@ class PostgresLegacySchemaUpgradeTest {
                 it[status] = "OPEN"
                 it[createdAt] = now - 9_000
             }
-            // 两条同键 PENDING 好友申请：旧路径没有部分唯一索引兜底。
+            // 两条同键 PENDING 好友申请：旧路径没有部分唯一索引回退。
             listOf("fr_1", "fr_2").forEachIndexed { index, id ->
                 FriendRequests.insert {
                     it[FriendRequests.id] = id
@@ -220,13 +220,13 @@ class PostgresLegacySchemaUpgradeTest {
         )
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
 
-        // ── 数据行一条不少（唯一索引去重只能改状态，不能删行）──
+        // 数据行一条不少（唯一索引去重只能改状态，不能删行）
         assertEquals(usersBefore, count("users"), "升级丢了用户")
         assertEquals(reportsBefore, count("reports"), "升级删除了举报行")
         assertEquals(requestsBefore, count("friend_requests"), "升级删除了好友申请行")
         assertEquals(prefsTextBefore, scalar("SELECT writing_style_custom FROM client_prefs WHERE user_id = 'u_old1'"))
 
-        // ── 同键 OPEN 举报只留一条 OPEN，其余转终态；不同目标的举报不受影响 ──
+        // 同键 OPEN 举报只留一条 OPEN，其余转终态；不同目标的举报不受影响
         assertEquals(
             1L,
             count("reports WHERE status = 'OPEN' AND reporter_id = 'u_old3' AND target_id = 'post_dup'"),
@@ -247,7 +247,7 @@ class PostgresLegacySchemaUpgradeTest {
         )
         assertEquals(3L, count("reports WHERE target_id = 'post_dup'"), "去重不许删举报行")
 
-        // ── 同键 PENDING 申请只留一条，其余 CANCELLED；历史 REJECTED 不动 ──
+        // 同键 PENDING 申请只留一条，其余 CANCELLED；历史 REJECTED 不动
         assertEquals(
             1L,
             count("friend_requests WHERE status = 'PENDING' AND from_user_id = 'u_old1' AND to_user_id = 'u_old2'"),
@@ -259,7 +259,7 @@ class PostgresLegacySchemaUpgradeTest {
             "非 PENDING 的历史申请不许被改写",
         )
 
-        // ── 唯一索引必须真的建出来（不是靠跳过来「不炸」）──
+        // 唯一索引必须真的建出来（不是靠跳过来「不炸」）
         assertEquals(
             1L,
             count("pg_indexes WHERE schemaname = CURRENT_SCHEMA AND indexname = 'uidx_reports_open_dedup'"),
@@ -271,7 +271,7 @@ class PostgresLegacySchemaUpgradeTest {
             "friend_requests PENDING 去重索引必须存在",
         )
 
-        // ── 加宽后的列真的能装下新上限 ──
+        // 加宽后的列真的能装下新上限
         exec("UPDATE client_prefs SET writing_style_custom = '${"长".repeat(320)}' WHERE user_id = 'u_old1'")
         exec("UPDATE friend_requests SET message = '${"m".repeat(300)}' WHERE id = 'fr_1'")
         exec("UPDATE reports SET description = '${"d".repeat(800)}' WHERE id = 'rep_1'")
@@ -337,7 +337,7 @@ class PostgresLegacySchemaUpgradeTest {
     }
 
     /**
-     * 「每条迁移配一条测试」：在一个真实旧库形状上逐版本断言**可观察效果**，
+     * 「每条迁移配一条测试」：在一个真实旧库形状上逐版本断言可观察效果，
      * 而不是只看 `runDatabaseMigrations()` 返回了版本号。
      */
     @Test

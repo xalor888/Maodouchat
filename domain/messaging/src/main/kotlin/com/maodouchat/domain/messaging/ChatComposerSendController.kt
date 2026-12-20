@@ -53,7 +53,7 @@ class ChatComposerSendController(
         onDurableCommit: (() -> Unit)? = null,
         onDurableFailure: (() -> Unit)? = null,
     ): Boolean {
-        // G66：准入判定与 meta 组装全部下沉到纯函数 ChatSendGuard（可单测），这里只做副作用。
+        // 准入判定与 meta 组装全部下沉到纯函数 ChatSendGuard（可单测），这里只做副作用。
         val sendOwnerUserId = ownerUserId()
         val decision = ChatSendGuard.checkSend(
             state = currentState(),
@@ -70,7 +70,7 @@ class ChatComposerSendController(
             return false
         }
         val allowed = decision as SendDecision.Allow
-        // G68：待发意图统一走工厂（chatId 回落、id 生成、SENDING 初态都在那里）
+        // 待发意图统一走工厂（chatId 回落、id 生成、SENDING 初态都在那里）
         val optimistic = ChatSendIntentFactory.build(
             chatId = ChatSendIntentFactory.effectiveChatId(activeChatId(), chatId()),
             senderId = sendOwnerUserId,
@@ -176,13 +176,13 @@ class ChatComposerSendController(
     }
 
     /**
-     * D2：把异常映射成用户可理解的文案（种类在 domain，字符串资源在 app）。
+     * 把异常映射成用户可理解的文案（种类在 domain，字符串资源在 app）。
      * 原始 `throwable.message` 只进 [logWarning]，绝不直接展示。
      */
     private fun sendFailureMessage(error: Throwable): String =
         sendFailureText(SendFailurePresenter.classify(error))
 
-    /** G66：把守卫拒绝原因映射成用户可见文案（资源字符串只应出现在编排层）。 */
+    /** 把守卫拒绝原因映射成用户可见文案（资源字符串只应出现在编排层）。 */
     private fun sendRejectMessage(reason: SendRejectReason): String = when (reason) {
         SendRejectReason.ALREADY_SENDING -> text(sendInFlightRes)
         SendRejectReason.BLANK -> text(sendEmptyRes)

@@ -147,7 +147,7 @@ private fun SignalingRepository.admitInTx(
 /**
  * 同 callId + 发送方 + 收件人的已接受水位；无记录（含遗留 0/0 从未写过水位）时 null。
  *
- * 只读水位表，不读消息队列——这正是「pending 被取走后仍能拒绝旧信令」的关键。
+ * 只读水位表，不读消息队列，这正是「pending 被取走后仍能拒绝旧信令」的关键。
  */
 fun SignalingRepository.latestCursor(callId: String, fromUserId: String, toUserId: String): Cursor? {
     if (callId.isBlank() || fromUserId.isBlank() || toUserId.isBlank()) return null
@@ -177,7 +177,7 @@ internal fun SignalingRepository.storeInTx(
 ): String {
     purgeStaleInTx()
     // 幂等：同 sender + callId + 收件人已存同一 idempotencyKey 时复用既有行，避免重试产生重复信令；
-    // 收件人必须参与匹配——各目标独立编号后，不同成员的 (epoch, sequence, type) 可能相同。
+    // 收件人必须参与匹配，各目标独立编号后，不同成员的 (epoch, sequence, type) 可能相同。
     if (idempotencyKey.isNotBlank()) {
         SignalingMessages.selectAll().where {
             (SignalingMessages.idempotencyKey eq idempotencyKey) and

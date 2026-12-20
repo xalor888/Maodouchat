@@ -6,12 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G152：`groupAuditActionSearchTokens` 的测试。
+ * `groupAuditActionSearchTokens` 的测试。
  *
  * 群审计列表按动作给出一组「中英文关键词」，用户搜任意一个词就应命中该类动作。
  * 这里守两条：
- * 1. **每个已知动作都要有词**——漏一个分支会让那一类审计记录搜不到；
- * 2. **未知动作要有兜底**——服务端新增动作类型时不能返回空列表（否则搜索彻底失效）。
+ * 1. 每个已知动作都要有词，漏一个分支会让那一类审计记录搜不到；
+ * 2. 未知动作要有回退，服务端新增动作类型时不能返回空列表（否则搜索彻底失效）。
  */
 class GroupAuditActionSearchTokensTest {
 

@@ -3,7 +3,7 @@ package com.maodouchat.server.model
 import kotlinx.serialization.Serializable
 
 /**
- * 9.3xx：群邀请同意流程 DTO——成员被拉入群前必须由本人接受（PENDING → ACCEPTED/DECLINED）。
+ * 群邀请同意流程 DTO，成员被拉入群前必须由本人接受（PENDING → ACCEPTED/DECLINED）。
  */
 @Serializable
 data class GroupInvitationDto(
@@ -21,7 +21,7 @@ data class GroupInvitationDto(
     val updatedAt: Long = 0L
 )
 
-/** 9.3xx：WS/FCM 群邀请事件负载（CREATED / ACCEPTED / DECLINED / CANCELLED）。 */
+/** WS/FCM 群邀请事件负载（CREATED / ACCEPTED / DECLINED / CANCELLED）。 */
 @Serializable
 data class GroupInviteEventPayload(
     val action: String,

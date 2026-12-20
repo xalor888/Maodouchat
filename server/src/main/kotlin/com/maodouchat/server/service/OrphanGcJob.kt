@@ -7,7 +7,7 @@ import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.service.MediaReferenceService
 
 /**
- * B07：孤儿 blob 与媒体引用回收 job。
+ * 孤儿 blob 与媒体引用回收 job。
  *
  * 幂等：以时间戳 cutoff 为界，重复执行安全。加密附件先删 DB 过期行再回收磁盘
  * 孤儿文件；媒体侧回收无引用动态图片与无引用群头像。

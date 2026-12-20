@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  *
  * 真 bug：`MaodouAgentService` 只记「最后一条用户消息」和「最后一个待审批调用」，
  * 不记会话。用户切到另一个会话后再点「重试」，上一轮的文本与工具调用会被塞进
- * 新会话——内容串台，副作用工具还可能在错误会话里被执行。
+ * 新会话，内容串台，副作用工具还可能在错误会话里被执行。
  */
 class AgentRetryStateTest {
 

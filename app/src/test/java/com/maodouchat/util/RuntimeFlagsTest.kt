@@ -11,17 +11,17 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * G192b：`RuntimeFlags` 的覆盖。
+ * `RuntimeFlags` 的覆盖。
  *
- * 为什么值得单独立项：它被 **83 个文件**引用，却一条测试都没有。
+ * 为什么值得单独立项：它被 83 个文件引用，却一条测试都没有。
  * 而它身上有两个不经测试就会悄悄漂掉的性质：
  *
- * 1. **`NEARBY` 与 `CHAT_EXPORT` 是硬编码强制关闭的**
+ * 1. `NEARBY` 与 `CHAT_EXPORT` 是硬编码强制关闭的
  *    （`isEnabled` 开头 `if (flag == NEARBY || flag == CHAT_EXPORT) return false`，
  *    `setEnabled` 里也被压成 `false`）。这是产品的 kill switch；
  *    没有测试的话，重构时那两行很容易被当成冗余删掉，
  *    于是一个已下线的功能悄无声息地复活。
- * 2. **开关要能真的存进去、读出来**。`setEnabled` 后 `isEnabled` 必须回读一致，
+ * 2. 开关要能真的存进去、读出来。`setEnabled` 后 `isEnabled` 必须回读一致，
  *    否则「用户在设置里关了某功能却没生效」这类问题无从定位。
  */
 @RunWith(AndroidJUnit4::class)
@@ -89,7 +89,7 @@ class RuntimeFlagsTest {
 
     @Test
     fun everyFlagKeyIsUnique() {
-        // 键重复会让两个开关互相顶掉——合并自 98 个 *Prefs 文件最容易出这种错。
+        // 键重复会让两个开关互相顶掉，合并自 98 个 *Prefs 文件最容易出这种错。
         val keys = RuntimeFlags::class.java.declaredFields
             .filter { it.type == Flag::class.java }
             .map { it.isAccessible = true; it.get(null) as Flag }

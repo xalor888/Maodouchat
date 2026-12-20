@@ -54,7 +54,7 @@ class MessageReminderWorker(
         if (shown) {
             reminderDao.deleteById(reminderId, ownerUserId)
         } else {
-            // 通知未展示（权限撤销/会话门禁/前台清理）时明确放弃——删除存储行并取消作业，
+            // 通知未展示（权限撤销/会话门禁/前台清理）时明确放弃，删除存储行并取消作业，
             // 否则提醒成为「列表里看得见、永不触发」的孤儿；权限恢复后由用户重新设置。
             Log.w(TAG, "message reminder notification not shown; abandoning $reminderId")
             reminderDao.deleteById(reminderId, ownerUserId)

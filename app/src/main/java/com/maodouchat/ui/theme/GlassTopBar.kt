@@ -72,7 +72,7 @@ private fun topBarChrome(
 /**
  * Collapsible MD3 + Kyant backdrop top bar supporting large display title with scroll collapse.
  *
- * 性能约定（第 5 轮）：塌陷进度 `collapseFraction` **不在组合体里读**。
+ * 性能约定（第 5 轮）：塌陷进度 `collapseFraction` 不在组合体里读。
  * - 背景色、模糊半径、分隔线透明度、标题淡入淡出都放到 `drawBehind` / `drawBackdrop` /
  *   `graphicsLayer` 的 lambda 里读，滚动时只重画（或只更新 layer），不重组；
  * - 只有「大标题是否还在 / 收起行标题是否可见 / 是否已是玻璃态 / 是否画分隔线」这 4 个
@@ -216,7 +216,7 @@ fun GlassTopBar(
             ) {
                 Column {
                     // 大标题模式下收起行标题在展开时是透明的（alpha=collapseFraction），
-                    // 但它仍会进入语义树——与展开块的大标题重复，读屏会念两遍、测试按文本查会撞到 2 个节点。
+                    // 但它仍会进入语义树，与展开块的大标题重复，读屏会念两遍、测试按文本查会撞到 2 个节点。
                     // 所以仅在它真正可见（已开始收起）时才渲染；非大标题模式照常常驻。
                     if (bar.collapsedTitle) {
                         Text(

@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.update
 
 // 输入处理薄包装：纯状态转移在 LoginInputPolicy，副作用（倒计时取消）留在这里。
 fun LoginViewModel.onEmailChange(email: String) {
-    // 8.61：改邮箱后重置验证码状态/倒计时，避免旧邮箱的「已发送/倒计时」串到新邮箱
+    // 改邮箱后重置验证码状态/倒计时，避免旧邮箱的「已发送/倒计时」串到新邮箱
     if (_uiState.value.email != LoginInputPolicy.normalizeEmail(email)) {
         countdownJob?.cancel()
         countdownJob = null

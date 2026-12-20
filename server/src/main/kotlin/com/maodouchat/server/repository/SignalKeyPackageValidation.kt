@@ -5,7 +5,7 @@ package com.maodouchat.server.repository
 import java.util.Base64
 import org.signal.libsignal.protocol.ecc.Curve
 
-/** 9.298：密钥包上传验签——identity 验 signedPreKey，格式/签名任一异常都拒绝。 */
+/** 密钥包上传验签，identity 验 signedPreKey，格式/签名任一异常都拒绝。 */
 internal fun verifyKeyPackageSignature(
     identityKeyBase64: String,
     signedPreKeyBase64: String,

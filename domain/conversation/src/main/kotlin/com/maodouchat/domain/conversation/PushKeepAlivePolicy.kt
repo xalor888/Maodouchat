@@ -4,7 +4,7 @@ package com.maodouchat.domain.conversation
  * 保活启停纯门闩：登出 / MODE_OFF / 无 token 时禁止 daemon 复活与后台 FGS。
  *
  * 历史 MODE_MEDIA / MODE_CALL 偏好仍可读（兼容旧设置），但运行时一律归一为
- * dataSync 前台保活——不再挂 MediaSession 或合成 Telecom 假来电（Android 后台限制）。
+ * dataSync 前台保活，不再挂 MediaSession 或合成 Telecom 假来电（Android 后台限制）。
  */
 object PushKeepAlivePolicy {
 

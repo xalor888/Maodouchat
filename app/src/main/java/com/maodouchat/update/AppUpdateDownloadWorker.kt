@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * P09：下载并校验官服 APK；成功后弹出系统安装器。
+ * 下载并校验官服 APK；成功后弹出系统安装器。
  * 可重试错误（网络/HTTP）走 [Result.retry]；校验失败不重试。
  */
 class AppUpdateDownloadWorker(

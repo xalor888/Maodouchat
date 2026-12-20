@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 // ---------- oracle ----------
 
-// 独立模型：LinkedHashSet 语义——重复加入不挪位，超 2000 只留最后 1000。
+// 独立模型：LinkedHashSet 语义，重复加入不挪位，超 2000 只留最后 1000。
 private class SeenSetModel223 {
     private val ids = LinkedHashSet<String>()
 

@@ -44,7 +44,7 @@ object SenderKeyRetryWorkScheduler {
             .addTag(TAG)
             .build()
         // KEEP 而非 REPLACE：高频触发时 REPLACE 会不断取消重排、重置延迟，导致重试饥饿；
-        // 已有排队任务时保留原任务即可，15 分钟周期任务兜底。
+        // 已有排队任务时保留原任务即可，15 分钟周期任务回退。
         WorkManager.getInstance(appContext).enqueueUniqueWork(
             UNIQUE_ONE_TIME_WORK,
             ExistingWorkPolicy.KEEP,

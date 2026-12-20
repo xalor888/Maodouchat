@@ -30,7 +30,7 @@ class ChatListArchiveSuggestionCoordinator(
     private val onArchiveChat: (Chat) -> Unit,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    /** 8.48 修复：忽略集合按账号持久化；Room 表承载，init 时异步加载。 */
+    /** 忽略集合按账号持久化；Room 表承载，init 时异步加载。 */
     private val dismissedArchiveSuggestions = mutableSetOf<String>()
 
     fun start() {
@@ -96,7 +96,7 @@ class ChatListArchiveSuggestionCoordinator(
 
     /** 采纳智能归档建议：归档会话（复用 toggleArchived 服务端同步）并移除建议。 */
     fun archiveChatFromSuggestion(chat: Chat) {
-        // 8.48 修复：建议卡片只在 init+3s 计算一次，本地 archived 可能已陈旧——
+        // 建议卡片只在 init+3s 计算一次，本地 archived 可能已陈旧：
         // 若该会话已被（长按菜单/他端/服务端）归档，点「归档」不得反向取消归档，仅移除建议
         val fresh = getChats().firstOrNull { it.id == chat.id }
         if (fresh != null && !fresh.archived) onArchiveChat(chat)

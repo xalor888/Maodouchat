@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  * 维护运行时的启停契约（配合 [MaintenanceDatabaseIsolationTest]）。
  *
  * - 开关默认开启（生产行为不变），显式 false 时不启动任何循环；
- * - [MaintenanceRunner.stop] 必须**等到循环真正退出**才返回——旧实现只 `cancel()`，
+ * - [MaintenanceRunner.stop] 必须等到循环真正退出才返回，旧实现只 `cancel()`，
  *   而循环在 `delay()` 之前没有挂起点，返回时清理 SQL 仍在跑。
  */
 class MaintenanceRunnerShutdownTest {
@@ -63,7 +63,7 @@ class MaintenanceRunnerShutdownTest {
             val jobs = runner.start(scope)
             assertEquals(3, jobs.size, "三条循环：6h 清理组 + mailbox retention + 15min 会话过期组")
 
-            // 循环启动即跑首轮（无初始 delay）——等到首轮结果落地，证明它们确实在飞。
+            // 循环启动即跑首轮（无初始 delay），等到首轮结果落地，证明它们确实在飞。
             val deadline = System.currentTimeMillis() + 10_000
             while (System.currentTimeMillis() < deadline &&
                 BackgroundTaskHealth.global.snapshot() == before

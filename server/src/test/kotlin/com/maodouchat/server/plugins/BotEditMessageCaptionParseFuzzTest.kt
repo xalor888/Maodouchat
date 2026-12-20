@@ -57,7 +57,7 @@ class BotEditMessageCaptionParseFuzzTest {
         // 必填字段确定性合法（第四十一块 CI 教训：全随机可能触发 MissingMessageId）。
         val messageId = "m" + i
         base["messageId"] = JsonPrimitive(messageId)
-        // caption 双别名按 i 奇偶轮换；无 trim——首尾空白原样保留；部分轮取超长钉住截 1000。
+        // caption 双别名按 i 奇偶轮换；无 trim，首尾空白原样保留；部分轮取超长钉住截 1000。
         val rawCaption = if (i % 37 == 0) "c".repeat(1500) else " cap" + i + " "
         val aliasKey = if (i % 2 == 0) "caption" else "text"
         base[aliasKey] = JsonPrimitive(rawCaption)

@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  * 一轮里模型一次返回多个 tool_use 时的执行语义。
  *
  * 现场：引擎 `for (call in result.calls)` 串行执行，三个各 200ms 的只读工具要 600ms，
- * 而它们互不依赖；同时单个工具没有任何超时——一个卡死的工具会把整轮永远挂住。
+ * 而它们互不依赖；同时单个工具没有任何超时，一个卡死的工具会把整轮永远挂住。
  */
 class AgentToolConcurrencyTest {
 

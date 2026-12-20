@@ -47,7 +47,7 @@ object SealedSenderDelivery {
             ?: return false
         val verified = SealedSenderCertificateService.verify(cert) ?: return false
         if (verified.userId != userId) return false
-        // 8.46 修复：deviceId 参数此前被完全忽略。当前 WS/REST 协议未携带发送设备 ID，
+        // deviceId 参数此前被完全忽略。当前 WS/REST 协议未携带发送设备 ID，
         // 因此默认（deviceId=0）退化为只验 >0（与历史一致，不误拒多设备）；
         // 未来协议携带发送设备时，调用方可传具体 deviceId 做严格绑定，防止
         // 任一已确认设备以其他设备身份发 sealed 消息。

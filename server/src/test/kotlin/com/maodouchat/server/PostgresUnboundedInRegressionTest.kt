@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 
 /**
- * P1-SRV-07：真实 PostgreSQL 上的无界 `IN (...)` 回归。
+ * 真实 PostgreSQL 上的无界 `IN (...)` 回归。
  *
  * 每个用例都造 65,536 行。当前 pgjdbc 42.7.15 的真实上限是 65,535 个参数
  * （实测 65,535 可执行、65,536 报 `PreparedStatement can have at most 65,535 parameters`）：

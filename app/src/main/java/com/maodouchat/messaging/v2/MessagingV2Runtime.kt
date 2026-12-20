@@ -25,7 +25,7 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Process-scoped lifecycle owner for durable v2 transport convergence.
  *
- * 它是 `domain:messaging` 里 [com.maodouchat.domain.messaging.MessagingV2Runtime] **端口的生产实现**
+ * 它是 `domain:messaging` 里 [com.maodouchat.domain.messaging.MessagingV2Runtime] 端口的生产实现
  * （同名不同角色，不是重复实现）：domain 侧只有接口与 `OutboxState`，装配与生命周期在这里。
  */
 class MessagingV2Runtime(
@@ -36,7 +36,7 @@ class MessagingV2Runtime(
     private val tokenManager = TokenManager.getInstance(app)
     private val messageStore = LocalMessageStore(app.database.messageDao(), app.database)
     private val dao = app.database.messagingV2Dao()
-    /** M02：domain 端口 `outbox` 状态流。 */
+    /** domain 端口 `outbox` 状态流。 */
     override val outbox = sessionScopedFlow(
         contexts = tokenManager.sessionContexts,
         emptyValue = OutboxState(pendingCount = 0, retryingCount = 0),
@@ -188,7 +188,7 @@ class MessagingV2Runtime(
         syncMutex.withLock { /* wait for a cancelled transport call that was already claimed */ }
     }
 
-    /** P0-09：删库重建后的运行状态观测点（也供 instrumented 回归断言）。 */
+    /** 删库重建后的运行状态观测点（也供 instrumented 回归断言）。 */
     fun isStarted(): Boolean = synchronized(this) { started }
 
     internal suspend fun syncNow() {
@@ -201,10 +201,10 @@ class MessagingV2Runtime(
         syncOnce(generation)
     }
 
-    /** M02：domain 端口别名——对外暴露 `syncInbox`，与 [com.maodouchat.domain.messaging.MessagingV2Runtime] 契约一致。 */
+    /** domain 端口别名，对外暴露 `syncInbox`，与 [com.maodouchat.domain.messaging.MessagingV2Runtime] 契约一致。 */
     override suspend fun syncInbox() = syncNow()
 
-    /** M02：幂等确认单个信封（标记 ACK-pending 后触发同步刷新），与 domain 端口一致。 */
+    /** 幂等确认单个信封（标记 ACK-pending 后触发同步刷新），与 domain 端口一致。 */
     override suspend fun acknowledge(envelopeId: String) {
         if (envelopeId.isBlank()) return
         if (tokenManager.getUserId().isNullOrBlank()) return
@@ -212,7 +212,7 @@ class MessagingV2Runtime(
         syncNow()
     }
 
-    /** M02：死信计数观测流（poison/dead-letter 排障观测入口）。 */
+    /** 死信计数观测流（poison/dead-letter 排障观测入口）。 */
     val deadLetterCount = sessionScopedFlow(
         contexts = tokenManager.sessionContexts,
         emptyValue = 0,

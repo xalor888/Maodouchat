@@ -34,14 +34,14 @@ data class PostCommentDto(
     val content: String,
     val createdAt: Long,
     val isMine: Boolean = false,
-    /** 1.76：被回复评论 id（null=顶级评论）。 */
+    /** 被回复评论 id（null=顶级评论）。 */
     val parentId: String? = null,
-    /** 1.52：评论点赞数与我是否已赞。 */
+    /** 评论点赞数与我是否已赞。 */
     val likeCount: Int = 0,
     val likedByMe: Boolean = false
 )
 
-/** 1.93：动态点赞者列表（最新在前，过滤双向拉黑）。 */
+/** 动态点赞者列表（最新在前，过滤双向拉黑）。 */
 @Serializable
 data class PostLikersResponse(
     val postId: String,
@@ -62,7 +62,7 @@ data class CreateCommentRequest(val content: String, /** 1.76：回复目标评�
 @Serializable
 data class UpdateCommentRequest(val content: String)
 
-/** 1.52：评论点赞/取消点赞响应。 */
+/** 评论点赞/取消点赞响应。 */
 @Serializable
 data class CommentLikeResponse(
     val status: String = "",

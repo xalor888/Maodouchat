@@ -183,7 +183,7 @@ class DefaultConversationForwardCoordinator(
             else -> AttachmentKind.FILE
         }
         // 转发必须把「阅后即焚 / 剧透」一起带走：这两个标记只存在于源消息的 MessageMeta 里，
-        // 不带过去的话，阅后即焚的图片会在目标会话里退化成普通图片——阅后即焚的保护被绕过。
+        // 不带过去的话，阅后即焚的图片会在目标会话里退化成普通图片，阅后即焚的保护被绕过。
         // 可见性归一沿用既有策略（AttachmentIntentPolicy），不另造一套规则：
         // 类型不支持阅后即焚就降级为普通媒体，开启阅后即焚时剧透遮罩让位。
         val visibility = AttachmentIntentPolicy.resolveAttachmentVisibility(

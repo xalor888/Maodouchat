@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * 宽度分级（`ui/layout/WindowWidthClass.kt`）的单测。
  *
- * 覆盖三档断点的**每一个边界点**：599/600/839/840。
+ * 覆盖三档断点的每一个边界点：599/600/839/840。
  * 纯宽度分级是唯一真源，这里把边界钉死，避免以后有人改断点时静默改变平板行为。
  */
 class WindowWidthClassTest {

@@ -28,14 +28,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * G58：迁移矩阵此前的真实缺口——「旧库没有真实生产数据 fixture」。
+ * 迁移矩阵此前的真实缺口，「旧库没有真实生产数据 fixture」。
  *
  * `PostgresMigrationMatrixTest.an older database only applies the missing versions` 只跑前 3 个
- * 迁移造出一个**空**旧库，然后验证版本号推进。它证明的是「schema 能升级」，**不是**
- * 「升级完生产数据还在」——而线上真正会死人的是后者：用户、会话、设备、附件在 ALTER TABLE /
+ * 迁移造出一个空旧库，然后验证版本号推进。它证明的是「schema 能升级」，不是
+ * 「升级完生产数据还在」，而线上真正会死人的是后者：用户、会话、设备、附件在 ALTER TABLE /
  * UPDATE 回填之后凭空消失或被改写。
  *
- * 本文件把这一幕补上：造一个**带数据的旧版本库** → 按生产 `runDatabaseMigrations()` 升级
+ * 本文件把这一幕补上：造一个带数据的旧版本库 → 按生产 `runDatabaseMigrations()` 升级
  * → 逐项断言数据存活、新列有合理默认值、回填改写符合契约、无重复无丢失。
  */
 @Tag("postgres")
@@ -59,7 +59,7 @@ class PostgresUpgradeDataPreservationTest {
     }
 
     /**
-     * 读一个标量；**列不存在时返回 null**（SQL 抛异常被接住）——
+     * 读一个标量；列不存在时返回 null（SQL 抛异常被接住）：
      * 用来断言「v4 之前新列还不存在」这类事实，而不是永远拿到空串假绿。
      */
     private fun scalar(sql: String): String? = runCatching {
@@ -79,7 +79,7 @@ class PostgresUpgradeDataPreservationTest {
     private fun seedOldProductionData() {
         val now = System.currentTimeMillis()
         transaction {
-            // ─── 用户 ───
+            // 用户
             listOf(
                 Triple("u_old1", "Old One", "old1@example.com"),
                 Triple("u_old2", "Old Two", "old2@example.com"),
@@ -94,7 +94,7 @@ class PostgresUpgradeDataPreservationTest {
                 }
             }
 
-            // ─── 会话与成员 ───
+            // 会话与成员
             listOf("chat_direct", "chat_group").forEach { id ->
                 Chats.insert {
                     it[Chats.id] = id
@@ -113,7 +113,7 @@ class PostgresUpgradeDataPreservationTest {
                 }
             }
 
-            // ─── 登录会话 + refresh token ───
+            // 登录会话 + refresh token
             listOf("sess_1", "sess_2").forEachIndexed { index, sid ->
                 AuthSessions.insert {
                     it[AuthSessions.id] = sid
@@ -131,7 +131,7 @@ class PostgresUpgradeDataPreservationTest {
                 it[expiresAt] = now + 86_400_000L
             }
 
-            // ─── Signal 设备/密钥 ───
+            // Signal 设备/密钥
             // u_old1/device 1：设备行 status 留空 →  v5 必须补成 CONFIRMED
             SignalDevices.insert {
                 it[SignalDevices.userId] = "u_old1"
@@ -142,7 +142,7 @@ class PostgresUpgradeDataPreservationTest {
                 it[SignalDevices.createdAt] = now - 86_400_000L
                 it[SignalDevices.lastSeenAt] = now - 86_400_000L
             }
-            // u_old1/device 2：只有密钥、**没有**设备行 → v5 必须补出设备行
+            // u_old1/device 2：只有密钥、没有设备行 → v5 必须补出设备行
             listOf("identity_key", "signed_pre_key").forEach { type ->
                 SignalKeys.insert {
                     it[id] = "k-u_old1-2-$type"
@@ -163,7 +163,7 @@ class PostgresUpgradeDataPreservationTest {
                 it[SignalKeys.createdAt] = now - 86_400_000L
             }
 
-            // ─── 已提交附件 ───
+            // 已提交附件
             EncryptedAttachments.insert {
                 it[id] = "att_old_1"
                 it[chatId] = "chat_group"
@@ -177,7 +177,7 @@ class PostgresUpgradeDataPreservationTest {
                 it[expiresAt] = null
             }
 
-            // ─── WebRTC 信令（v4 要给这张表加 epoch/seq_no/idempotency_key） ───
+            // WebRTC 信令（v4 要给这张表加 epoch/seq_no/idempotency_key）
             SignalingMessages.insert {
                 it[id] = "sig_old_1"
                 it[fromUserId] = "u_old1"
@@ -187,7 +187,7 @@ class PostgresUpgradeDataPreservationTest {
                 it[timestamp] = now - 86_400_000L
             }
 
-            // ─── 动态 ───
+            // 动态
             Posts.insert {
                 it[id] = "post_old_1"
                 it[authorId] = "u_old1"
@@ -203,12 +203,12 @@ class PostgresUpgradeDataPreservationTest {
     fun `upgrading a data-bearing old database preserves every row and fills new columns`() {
         newScopedDatabase()
 
-        // ── 1. 造旧版本库：只跑到 v3（基线 + 退役旧消息表 + 直聊对回填） ──
+        // 1. 造旧版本库：只跑到 v3（基线 + 退役旧消息表 + 直聊对回填）
         val upToV3 = DatabaseMigrations.all.takeWhile { it.version <= 3 }
         assertEquals(listOf(1, 2, 3), MigrationRunner(upToV3).run())
         assertEquals(3, appliedMigrationVersion())
 
-        // ── 2. 灌真实生产数据面 ──
+        // 2. 灌真实生产数据面
         seedOldProductionData()
         val usersBefore = countRows("users")
         val chatsBefore = countRows("chats")
@@ -234,11 +234,11 @@ class PostgresUpgradeDataPreservationTest {
         val epochBeforeV4 = scalar("SELECT epoch FROM signaling_messages WHERE id = 'sig_old_1'")
         assertNotNull(epochBeforeV4, "基线 schema 应已含 epoch 列（v4 是 IF NOT EXISTS 幂等补列）")
 
-        // ── 3. 按生产启动路径升级 ──
+        // 3. 按生产启动路径升级
         assertEquals(listOf(4, 5, 6, 7, 8, 9, 10, 11), runDatabaseMigrations(), "带数据旧库只应补 v4、v5、v6、v7、v8、v9、v10、v11")
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
 
-        // ── 4. 数据存活：行数一项都不能少，也不许多 ──
+        // 4. 数据存活：行数一项都不能少，也不许多
         assertEquals(usersBefore, countRows("users"), "升级后用户行数变了")
         assertEquals(chatsBefore, countRows("chats"), "升级后会话行数变了")
         assertEquals(participantsBefore, countRows("chat_participants"), "升级后成员行数变了")
@@ -249,7 +249,7 @@ class PostgresUpgradeDataPreservationTest {
         assertEquals(postsBefore, countRows("posts"), "升级后动态行数变了")
         assertEquals(keysBefore, countRows("signal_keys"), "升级后 signal_keys 行数变了")
 
-        // ── 5. 身份字段逐项不变 ──
+        // 5. 身份字段逐项不变
         assertEquals(userNameBefore, scalar("SELECT name FROM users WHERE id = 'u_old1'"), "升级改写了用户 name")
         assertEquals(userStatusBefore, scalar("SELECT status FROM users WHERE id = 'u_old2'"), "升级改写了用户 status")
         assertEquals(chatTypeBefore, scalar("SELECT chat_type FROM chats WHERE id = 'chat_group'"), "升级改写了 chat_type")
@@ -257,19 +257,19 @@ class PostgresUpgradeDataPreservationTest {
         assertEquals(postBodyBefore, scalar("SELECT content FROM posts WHERE id = 'post_old_1'"), "升级改写了动态正文")
         assertEquals(signalPayloadBefore, scalar("SELECT payload FROM signaling_messages WHERE id = 'sig_old_1'"), "升级改写了信令 payload")
 
-        // ── 6. v4 新列有合理默认值，且老行不被改写 ──
+        // 6. v4 新列有合理默认值，且老行不被改写
         assertEquals("0", scalar("SELECT epoch FROM signaling_messages WHERE id = 'sig_old_1'"), "老信令行的 epoch 应回默认 0")
         assertEquals("0", scalar("SELECT seq_no FROM signaling_messages WHERE id = 'sig_old_1'"), "老信令行的 seq_no 应回默认 0")
         assertEquals("", scalar("SELECT idempotency_key FROM signaling_messages WHERE id = 'sig_old_1'"), "老信令行的 idempotency_key 应回默认空串")
 
-        // ── 6.1 v7 新列（auth_sessions.identity_mismatch_count）已补上且老行回默认 0 ──
+        // 6.1 v7 新列（auth_sessions.identity_mismatch_count）已补上且老行回默认 0
         assertEquals(
             "0",
             scalar("SELECT identity_mismatch_count FROM auth_sessions WHERE id = 'sess_1'"),
             "老会话行的 identity_mismatch_count 应回默认 0",
         )
 
-        // ── 7. v5 回填契约 ──
+        // 7. v5 回填契约
         // 7a. status 为空的设备行必须被补成 CONFIRMED 且 confirmed_at 落地
         assertEquals(
             "CONFIRMED",
@@ -304,7 +304,7 @@ class PostgresUpgradeDataPreservationTest {
             "signal_keys.device_id 不允许残留 NULL",
         )
 
-        // ── 8. 幂等：再跑一次必须是 no-op，且不动数据 ──
+        // 8. 幂等：再跑一次必须是 no-op，且不动数据
         assertEquals(emptyList(), runDatabaseMigrations(), "第二次升级必须是 no-op")
         assertEquals(usersBefore, countRows("users"))
         assertEquals(countRows("signal_devices"), 3L, "重复迁移不得再造设备行")

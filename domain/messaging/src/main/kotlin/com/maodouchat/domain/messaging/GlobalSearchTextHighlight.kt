@@ -1,7 +1,7 @@
 package com.maodouchat.domain.messaging
 
 /**
- * W1-05: pure helpers for stable keyword highlighting / snippet windows in global search.
+ * pure helpers for stable keyword highlighting / snippet windows in global search.
  * Keeps Compose free of scoring/snippet math so unit tests stay hermetic.
  */
 object GlobalSearchTextHighlight {

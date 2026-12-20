@@ -22,27 +22,27 @@ import com.maodouchat.explore.repository.FeedRepository
 import com.maodouchat.core.model.FeedSession
 
 /**
- * G309c：`ExploreScreen` 本体的 **UI 层**覆盖（Q03 第 1 项的第四个入口）。
+ * `ExploreScreen` 本体的 UI 层覆盖（Q03 第 1 项的第四个入口）。
  *
- * **这一批的存在本身就是为了证伪我在 G307c 里写下的一句错话。**
- * 我当时记：「ExploreScreen 不可测——orchestrator 默认值依赖
+ * 这一批的存在本身就是为了证伪我在 G307c 里写下的一句错话。
+ * 我当时记：「ExploreScreen 不可测，orchestrator 默认值依赖
  * `MaodouchatApp.instance.applicationScope` 全局单例，两个类都是具体类，
  * 无现成 fake 可复刻」。本轮核实后发现该结论把成本夸大了：
- * - `ExploreScreen(..., viewModel: ExploreViewModel = viewModel())` **接受 VM 参数**；
- * - `ExploreViewModel(application, feedController, orchestrator)` 三个依赖**都能显式传入**，
+ * - `ExploreScreen(..., viewModel: ExploreViewModel = viewModel())` 接受 VM 参数；
+ * - `ExploreViewModel(application, feedController, orchestrator)` 三个依赖都能显式传入，
  *   且 `ExploreViewModel.kt:18` 的 `feedController = feedController` 说明 orchestrator 的
- *   默认值**引用 feedController 参数**——显式传 feedController 即传导进去；
- * - `FeedRepository` 只是 **5 个方法**的接口，fake 成本极低；
+ *   默认值引用 feedController 参数，显式传 feedController 即传导进去；
+ * - `FeedRepository` 只是 5 个方法的接口，fake 成本极低；
  * - `ExploreOrchestrator` 自己持有 `_uiState = MutableStateFlow(ExploreUiState(...))`，
- *   初始状态确定；而 `MaodouchatApp.instance` 只在**省略 orchestrator** 时才会被求值，
+ *   初始状态确定；而 `MaodouchatApp.instance` 只在省略 orchestrator 时才会被求值，
  *   所以连 orchestrator 也显式传（配一个测试 scope）即可完全绕开它。
  *
- * 真实成本 = fake 5 方法接口 + 显式传 2 个参数。**不是「需要改造」。**
+ * 真实成本 = fake 5 方法接口 + 显式传 2 个参数。不是「需要改造」。
  *
  * 覆盖的 state → UI 映射（此前只有编译保证）：
  * - 已登录 + 动态为空 → 空态三件套；
  * - 已登录 + 有动态 → 渲染动态正文；
- * - 点动态 → 触发屏幕自己的 `onOpenPost`（**屏幕级行为**，行级测试碰不到）。
+ * - 点动态 → 触发屏幕自己的 `onOpenPost`（屏幕级行为，行级测试碰不到）。
  */
 @RunWith(AndroidJUnit4::class)
 class ExploreScreenUiTest {
@@ -132,7 +132,7 @@ class ExploreScreenUiTest {
 
     @Test
     fun loggedInWithPostsRendersThePostContentInsteadOfEmptyState() {
-        // 反向：有动态时**不得**出现空态标题，且必须渲染动态正文
+        // 反向：有动态时不得出现空态标题，且必须渲染动态正文
         compose.setContent {
             ExploreScreen(viewModel = buildScreenViewModel(posts = listOf(post(content = "第一条动态"))))
         }
@@ -146,8 +146,8 @@ class ExploreScreenUiTest {
 
     @Test
     fun clickingAPostFiresTheScreensOnOpenPostCallback() {
-        // 屏幕自己接的 `onOpenPost`：点动态卡片必须回传**那条**动态的 id。
-        // 这是屏幕级接线——行级 composable 测试碰不到。
+        // 屏幕自己接的 `onOpenPost`：点动态卡片必须回传那条动态的 id。
+        // 这是屏幕级接线，行级 composable 测试碰不到。
         var opened: String? = null
         compose.setContent {
             ExploreScreen(

@@ -9,17 +9,17 @@ import androidx.compose.runtime.setValue
 import com.maodouchat.core.model.CallType
 
 /**
- * G335：**发起群通话前的那一段选择**（通话类型 → 选成员 → 搜索成员）。
+ * 发起群通话前的那一段选择（通话类型 → 选成员 → 搜索成员）。
  *
- * 归成一族：它们是同一个三步流程的状态，且有隐含的先后关系——`pendingGroupCallType`
+ * 归成一族：它们是同一个三步流程的状态，且有隐含的先后关系，`pendingGroupCallType`
  * 是第一步的结果（音频/视频），`showGroupCallMemberDialog` 是第二步的开关，
  * `selectedGroupCallMemberIds` / `groupCallMemberSearch` 是第二步里的选择与过滤。
  * 只有 `showGroupCallTypeDialog` 与它们不同：那是入口开关。放在一起是因为调用点
  * 就在相邻的几处 lambda 里，分开只会让「这一步做完了下一步弹什么」更难读。
  *
- * 与 `ChatDetailSearchState` 同一范式：**这一族原本是 `rememberSaveable`**，
+ * 与 `ChatDetailSearchState` 同一范式：这一族原本是 `rememberSaveable`，
  * 所以持有类自带 [Saver]（`CallType` 是枚举，按 `name` 存），并用
- * [rememberChatDetailGroupCallState] 创建——保存语义与原来逐字段 `rememberSaveable` 等价
+ * [rememberChatDetailGroupCallState] 创建，保存语义与原来逐字段 `rememberSaveable` 等价
  * （用户选到一半被系统杀掉再回来，选中的成员还在）。
  */
 internal class ChatDetailGroupCallState(
@@ -44,7 +44,7 @@ internal class ChatDetailGroupCallState(
         showGroupCallMemberDialog = true
     }
 
-    /** 收起整个流程（取消或拨出后调用）——五个字段必须一起清，只清一个会留下「下一次点开会带着上次的选择」。 */
+    /** 收起整个流程（取消或拨出后调用），五个字段必须一起清，只清一个会留下「下一次点开会带着上次的选择」。 */
     fun reset() {
         showGroupCallTypeDialog = false
         showGroupCallMemberDialog = false

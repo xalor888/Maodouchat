@@ -30,7 +30,7 @@ object BotRepository {
         updatedAt = this[BotApps.updatedAt]
     )
 
-    // 清理超过保留期的未消费 bot 更新（默认 30 天）：停服/失联 bot 的兜底，防止收件箱无限增长。
+    // 清理超过保留期的未消费 bot 更新（默认 30 天）：停服/失联 bot 的回退，防止收件箱无限增长。
     fun purgeOldInbox(retentionDays: Int = 30): Int {
         val cutoff = System.currentTimeMillis() - retentionDays * 86_400_000L
         return transaction {
@@ -49,7 +49,7 @@ object BotRepository {
     /**
      * 清理 webhook outbox 终态行：DELIVERED 默认保留 7 天、DEAD 默认保留 30 天。
      *
-     * PENDING **永不**由此清理：它仍在等待（重）投递，删掉就等于丢事件。保留期与其它
+     * PENDING 永不由此清理：它仍在等待（重）投递，删掉就等于丢事件。保留期与其它
      * bot 清理任务一致，以 `createdAt` 起算。
      * DEAD 目前没有重放入口，也没有审计读取，只作为 30 天保留的诊断数据（见
      * `docs/bot-webhook-outbox-retention.md`）。

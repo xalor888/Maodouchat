@@ -8,14 +8,14 @@
 #   ./run-tests.sh --lint        # App 单测 + Android Lint（CI 门禁项）
 #   ./run-tests.sh --instrumented  # 仪器测试（需要模拟器或真机）
 #
-# 注意：CI 的范围**大于**本脚本。CI 还会跑 checkArchitecture、lintDebug、assemble、
+# 注意：CI 的范围大于本脚本。CI 还会跑 checkArchitecture、lintDebug、assemble、
 # Postgres 集成用例、backup/restore 演练、admin/website/developer 三个浏览器 E2E
 # 与三个 Python 字符串/导航/术语门禁。本脚本只覆盖其中可离线、无需浏览器的部分，
-# 所以它是「快速自查」而不是「CI 同款」——此前那句「CI 同款范围」是不成立的。
+# 所以它是「快速自查」而不是「CI 同款」，此前那句「CI 同款范围」是不成立的。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# ── 定位 JDK 21（与 build-apk.sh 一致）──
+# 定位 JDK 21（与 build-apk.sh 一致）
 jdk=""
 for c in \
   "${JAVA_HOME_21:-}" \

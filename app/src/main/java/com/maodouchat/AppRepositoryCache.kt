@@ -8,7 +8,7 @@ import com.maodouchat.network.TokenManager
 import kotlinx.coroutines.CoroutineScope
 
 /**
- * P0-09：应用级仓库缓存必须能随 [MaodouchatApp.rebuildLocalStorage] 整体丢弃。
+ * 应用级仓库缓存必须能随 [MaodouchatApp.rebuildLocalStorage] 整体丢弃。
  *
  * 缓存实例只保存「构造时用哪份 DB」的选择器，不保存 AppDatabase/DAO 本身；
  * 清空后下一次访问会用重建后的新库重新创建。

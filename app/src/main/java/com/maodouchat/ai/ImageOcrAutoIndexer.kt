@@ -38,7 +38,7 @@ class ImageOcrAutoIndexer(
         val tokenManager = TokenManager.getInstance(context)
         val token = tokenManager.getToken()?.takeIf(String::isNotBlank) ?: return 0
         val ownerUserId = tokenManager.getUserId()?.takeIf(String::isNotBlank) ?: return 0
-        // 入口过门禁——与其它后台 worker 一致
+        // 入口过门禁，与其它后台 worker 一致
         if (!ImageOcrGates.sessionGate(ownerUserId)) return 0
         return mutex.withLock { ImageOcrScan.scanOnce(context, database, token, ownerUserId) }
     }

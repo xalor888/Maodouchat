@@ -10,7 +10,7 @@ object ChatListVisibleChats {
      * 一次遍历算出所有文件夹 chip 的未读数。
      *
      * 改前 `ChatListContent` 给每个 chip 传 `unreadInFolder(id)`：每 chip 内部至少
-     * 两次 `filter`+`map`（组/私聊/密聊/锁定），再加自定义文件夹的 `associate`——
+     * 两次 `filter`+`map`（组/私聊/密聊/锁定），再加自定义文件夹的 `associate`，
      * 一次组合要扫 8+ 遍全量会话，而 `ChatFolderStrip` 的 lambda 在每次重组时都会重跑。
      *
      * 这里统一走单遍：结果与逐个调用 `unreadInFolder` 逐字一致（由测试钉住）。
@@ -109,7 +109,7 @@ object ChatListVisibleChats {
         }
         val matched = if (searchQuery.isBlank()) folderFiltered else folderFiltered.filter { chat ->
             val secretChat = chat.isSecret || chat.id in secretChatIds
-            // P0-03：参与者匹配必须排除自己，否则搜自己的名字会命中所有会话。
+            // 参与者匹配必须排除自己，否则搜自己的名字会命中所有会话。
             val participantsExceptSelf = chat.participants.filterNot { it.id == currentUserId }
             fun User.matchesName(query: String): Boolean =
                 displayName.contains(query, ignoreCase = true) ||
@@ -151,7 +151,7 @@ object ChatListVisibleChats {
                         maxOf(chat.lastMessageTime, drafts[chat.id]?.updatedAt ?: 0L)
                     }
                 }
-                // 1.244：时间相近时静音会话排后面（微信式；仅在未读优先关闭时生效）
+                // 时间相近时静音会话排后面（微信式；仅在未读优先关闭时生效）
                 .thenBy { if (!unreadPriorityEnabled && it.notificationsMuted) 1 else 0 }
         )
     }

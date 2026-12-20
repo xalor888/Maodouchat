@@ -125,7 +125,7 @@ class ChatInlineSendController(
         }
     }
 
-    /** D2：异常 → 用户可理解文案；原始 message 只进日志。 */
+    /** 异常 → 用户可理解文案；原始 message 只进日志。 */
     private fun sendFailureMessage(error: Throwable): String =
         sendFailureText(SendFailurePresenter.classify(error))
 }

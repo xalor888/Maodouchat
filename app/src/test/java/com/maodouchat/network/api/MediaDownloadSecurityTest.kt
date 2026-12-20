@@ -34,7 +34,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * P1-SEC-01：动态图下载只能把 Bearer JWT 发给 API 同源地址，并给响应体设 25MB 上限。
+ * 动态图下载只能把 Bearer JWT 发给 API 同源地址，并给响应体设 25MB 上限。
  */
 class MediaDownloadSecurityTest {
 

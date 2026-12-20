@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ChatDao {
 
-    // 8.48 修复：排序首键由 CASE 表达式改为 pinnedAt 列本身（pinnedAt DESC 语义等价：
-    // 置顶的大值在前、未置顶的 0 在后）——CASE 表达式无法命中
+    // 排序首键由 CASE 表达式改为 pinnedAt 列本身（pinnedAt DESC 语义等价：
+    // 置顶的大值在前、未置顶的 0 在后），CASE 表达式无法命中
     // index_chats_archived_pinnedAt_lastMessageTime 完成排序，只能过滤后回表+临时文件
     @Query("""
         SELECT * FROM chats
@@ -87,7 +87,7 @@ interface ChatDao {
     @Query("UPDATE chats SET unreadCount = 0, settingsUpdatedAt = :now WHERE id = :chatId")
     suspend fun markAllRead(chatId: String, now: Long = System.currentTimeMillis())
 
-    /** Backlog 同步本地增量未读（服务端会话快照会覆盖校准，仅用于断线窗口兜底）。 */
+    /** Backlog 同步本地增量未读（服务端会话快照会覆盖校准，仅用于断线窗口回退）。 */
     @Query("UPDATE chats SET unreadCount = unreadCount + :delta, settingsUpdatedAt = :now WHERE id = :chatId")
     suspend fun incrementUnread(chatId: String, delta: Int, now: Long = System.currentTimeMillis())
 

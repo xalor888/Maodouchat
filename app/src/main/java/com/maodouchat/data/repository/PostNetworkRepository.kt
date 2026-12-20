@@ -4,10 +4,10 @@ import com.maodouchat.core.model.PostDto
 import com.maodouchat.network.ApiService
 
 /**
- * 动态（帖子）的**远端**读取与点赞（G328c）。
+ * 动态（帖子）的远端读取与点赞（G328c）。
  *
- * 与 `explore/repository/PostMutationRepository` 的分工：那个是**带本地日志与乐观更新**的
- * 变更通道（发布/评论/点赞都先落 journal，失败可回放）；本类只做**直取**——
+ * 与 `explore/repository/PostMutationRepository` 的分工：那个是带本地日志与乐观更新的
+ * 变更通道（发布/评论/点赞都先落 journal，失败可回放）；本类只做直取：
  * 作者主页那一屏要的是「拉一页帖子」「点赞/取消」，不需要乐观更新与回放。
  * 两者都保留：把作者主页也接到 journal 上会引入它不需要的状态机。
  *

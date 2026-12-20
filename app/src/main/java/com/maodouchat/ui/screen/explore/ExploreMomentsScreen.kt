@@ -76,11 +76,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * 「朋友圈」子页（G116 从 `ExploreSubScreens.kt` 拆出，原 209 行）。
  *
  * 与 `ExploreScreen` 的动态流一致，但默认过滤 PUBLIC + 只显示「近 30 天」，支持下拉刷新。
- * 含 `relativeTime`（时间本地化）与 `highlightedText`（搜索关键词高亮）——
+ * 含 `relativeTime`（时间本地化）与 `highlightedText`（搜索关键词高亮）：
  * 两者在 `ExplorePostDetailScreen.kt` 与 `ExploreScreen.kt` 各有一份同名的 private 副本，
  * 这是本代码库的既有模式（跨文件重复的小助手），搬移时保持一致。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 
@@ -115,13 +115,13 @@ fun MomentsScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         var momentsSearch by rememberSaveable { mutableStateOf("") }
-        // 1.330：只看带图片的动态（与 Explore 动态流 1.192 一致）
+        // 只看带图片的动态（与 Explore 动态流 1.192 一致）
         var momentsOnlyMedia by rememberSaveable { mutableStateOf(false) }
         val publicPosts = remember(state.posts) { ExploreFeedFilterPolicy.publicRecent(state.posts, System.currentTimeMillis()) }
         val filteredMoments = remember(state.posts, momentsSearch, momentsOnlyMedia) {
             ExploreFeedFilterPolicy.filterMoments(state.posts, System.currentTimeMillis(), momentsOnlyMedia, momentsSearch)
         }
-        // 8.59：朋友圈接分页——滚动到底触发 loadMore（与 ExploreScreen 一致）；
+        // 朋友圈接分页，滚动到底触发 loadMore（与 ExploreScreen 一致）；
         // 搜索激活或已到底暂停，避免过滤视图不增长时持续拉取
         val momentsListState = androidx.compose.foundation.lazy.rememberLazyListState()
         LaunchedEffect(momentsListState) {
@@ -302,7 +302,7 @@ fun MomentsScreen(
 }
 
 
-// G156：原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
+// 原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
 @Composable
 private fun highlightedText(text: String, query: String): AnnotatedString {
     val (c, bg) = SearchHighlightAccent

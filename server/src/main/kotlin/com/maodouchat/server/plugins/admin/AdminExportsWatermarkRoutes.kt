@@ -13,7 +13,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
-/** B14：水印提取执行时间上限（毫秒），超时返回 504。 */
+/** 水印提取执行时间上限（毫秒），超时返回 504。 */
 private const val WATERMARK_EXTRACT_TIMEOUT_MS = 30_000L
 
 /** 管理后台运维域：盲水印提取（从 AdminExportsOpsRoutes 按域拆出）。 */
@@ -37,8 +37,8 @@ post("/watermark/extract") {
     if (imageB64.isBlank()) {
         return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("imageBase64_required"))
     }
-    // B14：水印提取为 CPU 密集（DWT+SVD / DCT-QIM），异步到 Default 线程池，
-    // 并用超时兜底，避免阻塞 Ktor 事件循环、恶意大图拖垮请求线程。
+    // 水印提取为 CPU 密集（DWT+SVD / DCT-QIM），异步到 Default 线程池，
+    // 并用超时回退，避免阻塞 Ktor 事件循环、恶意大图拖垮请求线程。
     val result = try {
         withContext(Dispatchers.Default) {
             withTimeout(WATERMARK_EXTRACT_TIMEOUT_MS) {

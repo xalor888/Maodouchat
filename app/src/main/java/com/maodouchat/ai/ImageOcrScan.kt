@@ -19,7 +19,7 @@ object ImageOcrScan {
      * 本轮可取集合；null 表示密聊/PIN 事实取不到，整轮放弃。
      *
      * 旧实现读 `chat_locks` 失败会回落成空集合，等于把锁住的会话当普通会话：
-     * 图片会被下载、上传识别、文本落进可搜索索引——是「读到内容」而不只是「拿不到」。
+     * 图片会被下载、上传识别、文本落进可搜索索引，是「读到内容」而不只是「拿不到」。
      * 现在事实不可得即整轮中止（宁可 OCR 不跑，也不越界）。
      */
     internal suspend fun readableScope(database: AppDatabase): AgentReadableScope? =
@@ -42,7 +42,7 @@ object ImageOcrScan {
         var succeeded = 0
         for (message in candidates) {
             currentCoroutineContext().ensureActive()
-            // 每张图含网络往返与落库，循环内复查会话——登出/换号立即中止，
+            // 每张图含网络往返与落库，循环内复查会话，登出/换号立即中止，
             // 防止旧账号图片密文继续上传、OCR 结果写进新账号/清库中的共享 DB。
             if (!ImageOcrGates.sessionGate(ownerUserId)) return succeeded
             if (processed >= ImageOcrPolicy.OCR_IMAGES_PER_RUN) break

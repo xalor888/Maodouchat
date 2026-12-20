@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 读工具门闩的接线测试：用真实 DAO + 真实控制器（未初始化时走数据库兜底），
+ * 读工具门闩的接线测试：用真实 DAO + 真实控制器（未初始化时走数据库回退），
  * 证明密聊/未解锁 PIN 会话在工具层就被拒绝，而不是只靠 UI 打码。
  */
 @RunWith(AndroidJUnit4::class)

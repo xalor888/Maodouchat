@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 链接预览的**整卡**渲染测试（第 12 轮补上第 11 轮欠的那一半）。
+ * 链接预览的整卡渲染测试（第 12 轮补上第 11 轮欠的那一半）。
  *
  * 第 11 轮只测了谓词 `hasLinkPreviewCandidate`（「有没有 URL」），但「有 URL 时卡片真的
  * 画出来 / 没 URL 时不画」这条语义从没被断言过。这里用假登录态（`CurrentSession.override`，

@@ -20,10 +20,10 @@ import androidx.compose.runtime.Composable
 /**
  * 会话列表的「置顶公告条」（G139 从 `ChatListScreen.kt` 拆出，原 35 行）。
  *
- * 公告中心里高优先级（EMERGENCY / MAINTENANCE）未读公告的强制确认弹窗——
+ * 公告中心里高优先级（EMERGENCY / MAINTENANCE）未读公告的强制确认弹窗：
  * 不可跳过，确认后 ack（重复点击由 ViewModel 防重入）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 @Composable

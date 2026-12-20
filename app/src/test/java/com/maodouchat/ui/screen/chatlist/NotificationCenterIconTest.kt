@@ -22,10 +22,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G159：`NotificationCenterScreen.iconForType` 的测试。
+ * `NotificationCenterScreen.iconForType` 的测试。
  *
- * 它非 Composable（读不到 MaterialTheme），所以图标色全是常量——
- * 这让它可以被纯 JVM 单测直接覆盖。断言同时盯**图标 identity** 和**颜色 ARGB**，
+ * 它非 Composable（读不到 MaterialTheme），所以图标色全是常量：
+ * 这让它可以被纯 JVM 单测直接覆盖。断言同时盯图标 identity 和颜色 ARGB，
  * 只断言「非空」的话，把图标换成另一个照样过。
  */
 class NotificationCenterIconTest {

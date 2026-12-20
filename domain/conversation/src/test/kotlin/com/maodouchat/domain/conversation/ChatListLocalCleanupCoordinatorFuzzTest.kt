@@ -208,7 +208,7 @@ private fun clnOracle206c(c: ClnCase206c): String {
             1 -> {
                 if (!op.chatId.isBlank() && !c.owner.isBlank()) {
                     effects += "CALL:deleteDraft:" + c.draftMode
-                    // P2-CATCH-01：非取消异常不再静默吞掉，clearChatDraft 失败要留 WARN 痕迹。
+                    // 非取消异常不再静默吞掉，clearChatDraft 失败要留 WARN 痕迹。
                     if (c.draftMode == 1) {
                         effects += "WARN:clearChatDraft failed for ${op.chatId}|RuntimeException"
                     }

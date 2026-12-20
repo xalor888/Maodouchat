@@ -42,7 +42,7 @@ object AttachmentTransferScheduler {
 
     fun cancel(context: Context, messageId: String, ownerUserId: String) {
         if (ownerUserId.isBlank()) return
-        // 9.302：保留轻量日志便于排查传输调度（实测发图曾被误判为卡死）
+        // 保留轻量日志便于排查传输调度（实测发图曾被误判为卡死）
         android.util.Log.d(TAG_LOG, "cancel attachment work $messageId")
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(workName(ownerUserId, messageId))
     }

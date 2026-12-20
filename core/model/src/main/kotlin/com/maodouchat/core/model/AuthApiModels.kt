@@ -83,7 +83,7 @@ data class ConfirmDeviceRequest(
 )
 
 /**
- * D10：显式身份重置的二次确认凭证。密码或邮箱验证码二选一（服务端先看密码）。
+ * 显式身份重置的二次确认凭证。密码或邮箱验证码二选一（服务端先看密码）。
  */
 @Serializable
 data class ResetDeviceIdentityRequest(
@@ -168,7 +168,7 @@ data class FriendRequestDto(
     val updatedAt: Long = 0
 )
 
-/** 9.3xx：群邀请同意流程 DTO（与服务端 GroupInvitationDto 对齐）。 */
+/** 群邀请同意流程 DTO（与服务端 GroupInvitationDto 对齐）。 */
 @Serializable
 data class GroupInvitationDto(
     val id: String,

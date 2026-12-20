@@ -48,7 +48,7 @@ put("status", "ok")
             put("/api/posts/{id}") {
                 val userId = call.requireUserId()
                 val postId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@put
-                // P1-SRV-13：编辑动态同样受禁发动态门禁与频控约束，
+                // 编辑动态同样受禁发动态门禁与频控约束，
                 // 被限制发动态的用户不得通过编辑旧动态绕过。
                 if (call.rejectIfPostRestricted(userRepo, userId)) return@put
                 if (!postRateLimiter.acquire(userId, maxPerMinute = 10)) {
@@ -77,7 +77,7 @@ put("status", "ok")
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("可见范围无效"))
                     return@put
                 }
-                // 8.38：编辑动态同样过内容审核（发动态/评论均过，编辑此前绕过——
+                // 编辑动态同样过内容审核（发动态/评论均过，编辑此前绕过：
                 // 已发布内容可借编辑改成触发规则的内容）
                 val keywordModeration = moderationRuleRepo.evaluate(
                     userId = userId,

@@ -11,7 +11,7 @@ import com.maodouchat.ui.screen.chatlist.GlobalSearchScreen
 import com.maodouchat.ui.screen.chatlist.NotificationCenterScreen
 
 /**
- * 搜索/通知中心目的地（P08：自 `NavGraph.kt` 迁出的第五个 feature 簇）。
+ * 搜索/通知中心目的地（自 `NavGraph.kt` 迁出的第五个 feature 簇）。
  *
  * U02 延伸：通知中心行点击的「决策 + 副作用」已收进非 ui 的
  * [com.maodouchat.domain.conversation.NotificationCenterOpenController]（接线见 [NotificationCenterEffects]），
@@ -44,7 +44,7 @@ fun NavGraphBuilder.searchCenterDestinations(navController: NavHostController) {
                     NotificationCenterOpenOutcome.PopBackStack ->
                         navController.popBackStack()
 
-                    // 8.49：与 401 路径对齐清栈——否则 LOGIN 压在通知中心之上，
+                    // 与 401 路径对齐清栈，否则 LOGIN 压在通知中心之上，
                     // 返回键回到死会话页面，重复点击堆叠多个 LOGIN entry
                     NotificationCenterOpenOutcome.GoLogin ->
                         navController.navigate(Routes.LOGIN) {

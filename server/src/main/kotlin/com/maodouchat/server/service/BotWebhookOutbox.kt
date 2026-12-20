@@ -106,7 +106,7 @@ internal suspend fun BotWebhookService.finalizeOutbox(id: String, status: String
 }
 
 /**
- * B12：重放——认领所有“无活跃租约”的 PENDING outbox 重新投递。租约过期或未认领的
+ * 重放，认领所有“无活跃租约”的 PENDING outbox 重新投递。租约过期或未认领的
  * 行都会在 [deliverWebhook] 内以原子 UPDATE 抢占，多实例下同一行只会被一个 worker 拿走。
  */
 internal suspend fun BotWebhookService.replayStalePending() {
@@ -122,9 +122,9 @@ internal suspend fun BotWebhookService.replayStalePending() {
 }
 
 /**
- * B12：重放——只认领所有“无活跃租约”的 PENDING outbox 重新投递。
+ * 重放，只认领所有“无活跃租约”的 PENDING outbox 重新投递。
  *
- * P1-SRV-15：旧实现用 `selectAll()` 拉全表并把停用 Bot / 封禁 owner 的事件也重新入队，
+ * 旧实现用 `selectAll()` 拉全表并把停用 Bot / 封禁 owner 的事件也重新入队，
  * 造成重放风暴。这里改为：
  * - 按 `created_at, id` 游标有界分页，单次调用只读取一个页面；
  * - 只保留 `BotApps.enabled = true` 且 owner 未删除、未封禁的条目；

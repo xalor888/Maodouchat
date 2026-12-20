@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
  *
  * 现场：上游先发若干 `data:` 增量，再发 `{"error":{"message":"rate limited"}}`。
  * 旧实现只找 `choices[0].delta`，错误帧被当成空增量跳过；如果一条可见增量都没有，
- * 最后返回 `Error("empty stream")`——用户看到「模型请求失败」，真正原因（限流）
+ * 最后返回 `Error("empty stream")`，用户看到「模型请求失败」，真正原因（限流）
  * 完全丢失，重试分类也会从「可重试」误判成「未知」。
  */
 class LocalAiSseErrorMidStreamTest {

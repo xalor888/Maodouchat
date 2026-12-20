@@ -68,11 +68,11 @@ internal fun Route.configureSocialPostCommentContentRoutes(
                 val postAuthorId = postRepo.getPostAuthorId(postId)
                 postAuthorId?.let { authorId ->
                     if (!userRepo.isBlockedEitherWay(authorId, userId)) {
-                        // 1.130：评论附内容预览；1.132：附评论 id
+                        // 评论附内容预览；1.132：附评论 id
                         pushService.enqueuePostInteraction(authorId, userId, postId, "COMMENT", comment.content, comment.id)
                     }
                 }
-                // 1.80：回复目标作者也通知（非发帖者本人时，避免重复）；1.122：互动类型细化 REPLY
+                // 回复目标作者也通知（非发帖者本人时，避免重复）；1.122：互动类型细化 REPLY
                 val replyToId = req.replyToId
                 if (!replyToId.isNullOrBlank()) {
                     val replyAuthor = postRepo.getCommentAuthorId(replyToId)

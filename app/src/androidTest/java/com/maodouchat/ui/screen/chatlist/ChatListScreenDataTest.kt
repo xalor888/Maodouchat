@@ -19,19 +19,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * G321c：`ChatListScreen` 的**数据相关路径**覆盖，补上 G319c 记录的深度缺口。
+ * `ChatListScreen` 的数据相关路径覆盖，补上 G319c 记录的深度缺口。
  *
  * 为什么 G319c 没做：那轮只覆盖了与数据无关的 chrome 与会调，
  * 因为「列表由 VM 协程从真实 Room 库异步加载，`waitForIdle()` 不保证发射完成」，
  * 空态用例因此红掉只能移除。
  *
  * 本轮换的两件事：
- * 1. **播种**——`ChatDao.insertChats(...)` 往真实库塞一个群聊，
+ * 1. 播种，`ChatDao.insertChats(...)` 往真实库塞一个群聊，
  *    `@After` 用 `deleteAllChats()` 清干净（播种必须可清理）。
  *    这不需要 fake `ChatListPorts`（那有 43 个参数），也不需要任何生产接缝。
- * 2. **等而不是等 Idle**——用 `compose.waitUntil { 节点出现 }`，
+ * 2. 等而不是等 Idle，用 `compose.waitUntil { 节点出现 }`，
  *    因为 VM 的加载是协程里异步的，`waitForIdle()` 只是等 Compose 空闲，
- *    不保证那次库查询已发射。**这是 G319c 那条红用例的根因。**
+ *    不保证那次库查询已发射。这是 G319c 那条红用例的根因。
  *
  * 群聊标题直接取 `groupName`（`ChatListComponents.kt:321`），
  * 所以播种一个带 `groupName` 的群聊就能确定性断言，不必 join `userDao`。
@@ -97,7 +97,7 @@ class ChatListScreenDataTest {
         compose.waitForIdle()
     }
 
-    /** 等到库里那条会话真的渲染出来——不用 sleep，等节点出现为止。 */
+    /** 等到库里那条会话真的渲染出来，不用 sleep，等节点出现为止。 */
     private fun awaitSeededChat() {
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithText(seededName).fetchSemanticsNodes().isNotEmpty()
@@ -122,7 +122,7 @@ class ChatListScreenDataTest {
         awaitSeededChat()
 
         compose.onNodeWithText(seededName).assertExists()
-        // 副标题是播种的 lastMessage——这条把「库数据流到 UI」整体钉住。
+        // 副标题是播种的 lastMessage，这条把「库数据流到 UI」整体钉住。
         compose.onAllNodesWithText(seededLastMessage).fetchSemanticsNodes().let {
             assert(it.isNotEmpty()) { "播种的 lastMessage「$seededLastMessage」没有渲染出来" }
         }
@@ -156,8 +156,8 @@ class ChatListScreenDataTest {
 
     @Test
     fun menuItemFiresOnOpenMediaCenterWithTheChatId() {
-        // 菜单项 `onClick = { onOpenMediaCenter(chat.id); ... }`——屏幕自己接的回调，
-        // 且必须回传**长按的那条** chatId。这是行级 composable 测试碰不到的链路。
+        // 菜单项 `onClick = { onOpenMediaCenter(chat.id); ... }`，屏幕自己接的回调，
+        // 且必须回传长按的那条 chatId。这是行级 composable 测试碰不到的链路。
         var opened: String? = null
         setChatListScreen(onOpenMediaCenter = { opened = it })
         longPressSeededChatAndAwaitMenu()

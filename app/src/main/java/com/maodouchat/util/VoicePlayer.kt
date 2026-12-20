@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 object VoicePlayer {
     private var player: MediaPlayer? = null
     private var currentId: String? = null
-    /** 1.05：最近自然播放完成的消息 id（UI 据此播放下一条语音；手动停止不更新）。 */
+    /** 最近自然播放完成的消息 id（UI 据此播放下一条语音；手动停止不更新）。 */
     @Volatile
     var lastCompletedId: String? = null
     private var currentSource: String = ""
@@ -45,7 +45,7 @@ object VoicePlayer {
     private val progressScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var progressJob: Job? = null
 
-    // 1.135：倍速偏好跨进程持久化
+    // 倍速偏好跨进程持久化
     private const val PREFS_NAME = "voice_player_settings"
     private const val KEY_SPEED = "speed"
     private var speedLoaded = false
@@ -122,14 +122,14 @@ object VoicePlayer {
                     )
                     p.start()
                     startProgressLoop(p, duration)
-                    // 1.237：开始播放即标记已播放（红点立即消失，Telegram 式）
+                    // 开始播放即标记已播放（红点立即消失，Telegram 式）
                     currentId?.let { id -> appContext?.let { ctx -> runCatching { com.maodouchat.util.VoicePlayedStore.markPlayed(ctx, id) } } }
                 }
                 setOnCompletionListener {
                     if (player !== mp) return@setOnCompletionListener
-                    // 1.05：记录自然完成的消息 id（供 UI 连续播放下一条）
+                    // 记录自然完成的消息 id（供 UI 连续播放下一条）
                     lastCompletedId = currentId
-                    // 1.176：自然播放完成 → 标记已播放（气泡未读红点消失）
+                    // 自然播放完成 → 标记已播放（气泡未读红点消失）
                     currentId?.let { id -> appContext?.let { ctx -> runCatching { com.maodouchat.util.VoicePlayedStore.markPlayed(ctx, id) } } }
                     // 播放自然结束：彻底还原系统音频路由（mode/speakerphone），避免影响后续系统/其他 App 音频
                     stopInternal(keepRoutePreference = false)
@@ -151,7 +151,7 @@ object VoicePlayer {
         context?.let { ensureContext(it) }
         val mp = player
         if (currentId == messageId && mp != null) {
-            // 8.33 修复：pause/start 无防护——MediaPlayer 进入 Error 态（源文件被缓存清理删除、
+            // pause/start 无防护，MediaPlayer 进入 Error 态（源文件被缓存清理删除、
             // 解码失败）时抛 IllegalStateException 直达主线程崩溃；与 play() 一致包 runCatching。
             val playing = runCatching { mp.isPlaying }.getOrElse {
                 stopInternal(keepRoutePreference = true)
@@ -188,7 +188,7 @@ object VoicePlayer {
     }
 
     /**
-     * 8.44：拖动进度跳转。仅对当前选中消息生效；暂停态也允许 seek（只更新进度，
+     * 拖动进度跳转。仅对当前选中消息生效；暂停态也允许 seek（只更新进度，
      * 不自动播放）。MediaPlayer 在 Error/未预备态抛 IllegalStateException，runCatching 防护。
      */
     fun seekTo(messageId: String, progressMs: Long) {
@@ -206,7 +206,7 @@ object VoicePlayer {
     fun setSpeed(speed: Float) {
         val normalized = VoicePlaybackSpeed.SPEED_STEPS.firstOrNull { it == speed } ?: 1f
         _state.value = _state.value.copy(speed = normalized)
-        // 1.135：倍速选择跨进程持久化（重启后仍记住用户偏好）
+        // 倍速选择跨进程持久化（重启后仍记住用户偏好）
         persistSpeed(normalized)
         player?.let { applyPlaybackSpeed(it, normalized) }
     }
@@ -310,14 +310,14 @@ object VoicePlayer {
             .build()
         val request = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(attrs)
-            // 8.33 修复：焦点丢失（来电/其他 App 抢占）时暂停并记录待恢复，恢复后自动续播；
+            // 焦点丢失（来电/其他 App 抢占）时暂停并记录待恢复，恢复后自动续播；
             // 此前空实现导致语音在他人通话中继续外放，且已把系统切到 MODE_IN_COMMUNICATION
             .setOnAudioFocusChangeListener { change ->
                 val playingId = currentId
                 when (change) {
                     android.media.AudioManager.AUDIOFOCUS_LOSS,
                     android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                        // 9.142：焦点回调异步到达，期间用户可能已切换到其它语音——仅当快照与
+                        // 焦点回调异步到达，期间用户可能已切换到其它语音，仅当快照与
                         // 当前播放一致时才暂停；绝不走 togglePlayPause 的 else=play 分支把旧语音切回
                         resumeAfterFocusLoss = _state.value.isPlaying
                         val mp = player
@@ -332,7 +332,7 @@ object VoicePlayer {
                         }
                     }
                     android.media.AudioManager.AUDIOFOCUS_GAIN -> {
-                        // 9.142：恢复同样校验快照一致——用户已切走时不得把旧语音拉起
+                        // 恢复同样校验快照一致，用户已切走时不得把旧语音拉起
                         val mp = player
                         if (resumeAfterFocusLoss && !_state.value.isPlaying && playingId != null &&
                             playingId == currentId && mp != null
@@ -364,7 +364,7 @@ object VoicePlayer {
 
     // 听筒/扬声器都挂在 MODE_IN_COMMUNICATION：speakerphone 开关只在通信模式下被系统认，
     // MODE_NORMAL 下写 isSpeakerphoneOn 会被忽略，于是「切扬声器」实际仍然走听筒。
-    // Android 11+ 再用 setCommunicationDevice 精确指定内置听筒/扬声器，老系统走 deprecated 兜底。
+    // Android 11+ 再用 setCommunicationDevice 精确指定内置听筒/扬声器，老系统走 deprecated 回退。
     private fun applyAudioRoute(earpiece: Boolean) {
         val am = audioManager ?: return
         if (!routeApplied) {

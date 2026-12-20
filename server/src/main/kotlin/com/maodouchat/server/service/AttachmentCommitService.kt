@@ -16,7 +16,7 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
-/** B07：加密附件提交/绑定/回收子域（读取、绑定活跃消息、按消息/上传者/过期删除）。 */
+/** 加密附件提交/绑定/回收子域（读取、绑定活跃消息、按消息/上传者/过期删除）。 */
 class AttachmentCommitService {
     fun get(id: String): EncryptedAttachmentRecord? = transaction {
         EncryptedAttachments.selectAll().where { EncryptedAttachments.id eq id }.firstOrNull()?.toRecord()

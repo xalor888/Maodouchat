@@ -270,7 +270,7 @@ class MessagePersistencePolicyTest {
 
     @Test
     fun `wire ciphertext is preferred over a decrypt placeholder`() {
-        // 密文可被 session repair 后解开；UI 占位符不能——所以密文更优
+        // 密文可被 session repair 后解开；UI 占位符不能，所以密文更优
         val wire = "eyJhbGciOiJkaXIiLCJ0eXBlIjoiZGlzY3JldGUifQ"
         kotlin.test.assertEquals(
             wire,

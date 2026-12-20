@@ -17,7 +17,7 @@ internal sealed interface BotSetMyDescriptionFieldsResult {
  * 字面量 `"null"`）；双缺席 → `null`（下游清简介语义不变）。
  */
 internal fun parseBotSetMyDescriptionFields(obj: JsonObject): BotSetMyDescriptionFieldsResult {
-    // 注意：?: 回退只看存在性——空字符串 / 显式 null 的 description 都不回退到 about；
+    // 注意：?: 回退只看存在性，空字符串 / 显式 null 的 description 都不回退到 about；
     // 显式 null 经 ?.jsonPrimitive（JsonNull 是 JsonPrimitive，不抛）得字面量 "null"。
     val description = (obj["description"] ?: obj["about"])?.jsonPrimitive?.content
     return BotSetMyDescriptionFieldsResult.Ok(BotSetMyDescriptionFields(description))

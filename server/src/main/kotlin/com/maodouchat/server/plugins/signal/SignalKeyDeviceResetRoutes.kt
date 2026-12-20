@@ -17,13 +17,13 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 
 /**
- * D10：单设备重装死锁的唯一出口——显式身份重置。
+ * 单设备重装死锁的唯一出口，显式身份重置。
  *
  * 语义：清空该账号全部 Signal 设备/密钥/信封，下一次 `/api/keys/upload` 命中首设备
  * 自确认。需要当前密码或邮箱验证码二次确认；当前登录态保留（只解绑 signalDeviceId）。
  *
  * 凭证错误回 403（而非 401）：带 Authorization 的 401 会被客户端
- * `executeWithRefresh` 当成会话过期，触发清本地 E2EE 库——那正是本端点要救的数据。
+ * `executeWithRefresh` 当成会话过期，触发清本地 E2EE 库，那正是本端点要救的数据。
  */
 internal fun Route.configureSignalKeyDeviceResetRoutes(
     signalKeyRepository: SignalKeyRepository,

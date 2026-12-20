@@ -27,35 +27,35 @@ internal fun ChatDetailRoute(
     onOpenStarredMessages: (chatId: String) -> Unit = {},
     onOpenMediaCenter: (chatId: String) -> Unit = {},
     onOpenAiTasks: (chatId: String) -> Unit = {},
-    // 9.3xx：真实群功能页（投票/签到/接龙/PK）
+    // 真实群功能页（投票/签到/接龙/PK）
     onOpenGroupPoll: (chatId: String) -> Unit = {},
     onOpenGroupCheckin: (chatId: String) -> Unit = {},
     onOpenGroupChain: (chatId: String) -> Unit = {},
     onOpenGroupPk: (chatId: String) -> Unit = {},
-    // 1.17：点击消息内名片 → 打开对方资料
+    // 点击消息内名片 → 打开对方资料
     onOpenProfile: ((userId: String) -> Unit)? = null,
-    // 1.29：通话记录
+    // 通话记录
     onOpenCallHistory: (() -> Unit)? = null,
     viewModel: ChatDetailViewModel = viewModel()
 ) {
-    // G335：会话级流程开关 / 草稿与选择集收进持有类（各带 Saver，见 ChatDetailConversationFlowStates.kt）
+    // 会话级流程开关 / 草稿与选择集收进持有类（各带 Saver，见 ChatDetailConversationFlowStates.kt）
     val flows = rememberChatDetailConversationFlowState()
     val drafts = rememberChatDetailDraftState()
-    // G335：AI 面板与杂项弹层开关收进持有类（带 Saver，见 ChatDetailAiPanelState.kt）
+    // AI 面板与杂项弹层开关收进持有类（带 Saver，见 ChatDetailAiPanelState.kt）
     val aiPanels = rememberChatDetailAiPanelState()
-    // G335：聊天锁流程 / 联系人入口链收进持有类（各带 Saver，见 ChatDetailChatLockAndContactStates.kt）
+    // 聊天锁流程 / 联系人入口链收进持有类（各带 Saver，见 ChatDetailChatLockAndContactStates.kt）
     val chatLock = rememberChatDetailChatLockState()
     val contactSheets = rememberChatDetailContactSheetState()
-    // G335：会话级设置/提醒/定时这一组弹窗收进持有类（带 Saver，见 ChatDetailScheduleState.kt）
+    // 会话级设置/提醒/定时这一组弹窗收进持有类（带 Saver，见 ChatDetailScheduleState.kt）
     val schedule = rememberChatDetailScheduleState()
-    // G335：群通话「类型 → 选成员」流程收进持有类（带 Saver，见 ChatDetailGroupCallState.kt）
+    // 群通话「类型 → 选成员」流程收进持有类（带 Saver，见 ChatDetailGroupCallState.kt）
     val groupCall = rememberChatDetailGroupCallState()
-    // G335：搜索状态族收进持有类（带 Saver，保存语义不变——见 ChatDetailSearchState.kt）
+    // 搜索状态族收进持有类（带 Saver，保存语义不变，见 ChatDetailSearchState.kt）
     val search = rememberChatDetailSearchState()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val listScrollScope = rememberCoroutineScope()
-    // 8.47：滚动合并执行器（B7 帧预算）——高频回底/跳转连点合并同帧请求，
+    // 滚动合并执行器（B7 帧预算），高频回底/跳转连点合并同帧请求，
     // 超距跳转瞬时 snap，避免长动画占帧（此前 4 处裸 animateScrollToItem）
     val chatListScroller = com.maodouchat.perf.rememberCoalescedScroller()
     // G335（第十三批）：滚动位置族（是否在底部附近 / 新消息徽标计数 / 自动滚动游标 /
@@ -66,9 +66,9 @@ internal fun ChatDetailRoute(
 
     // G335（第十二批）：AI 安全提示族收进持有类（见 ChatDetailAiSafetyState.kt）
     val aiSafety = rememberChatDetailAiSafetyState(context)
-    // 9.150：壁纸/字号偏好改为可变状态并在 ON_RESUME 刷新——从设置页改完返回
+    // 壁纸/字号偏好改为可变状态并在 ON_RESUME 刷新，从设置页改完返回
     // 仍存活的聊天页实例不再持有陈旧背景/字号
-    // G335：这三项「必须一起刷新」的不变量收进持有类（见 ChatDetailAppearanceStates.kt）
+    // 这三项「必须一起刷新」的不变量收进持有类（见 ChatDetailAppearanceStates.kt）
     val appearance = rememberChatDetailAppearanceState(context)
     ChatDetailSessionCipherEffects(
         viewModel = viewModel,
@@ -77,7 +77,7 @@ internal fun ChatDetailRoute(
         appearance = appearance,
         context = context,
     )
-    // G335：这一族「弹层当前操作哪条消息」的状态收进持有类（见 ChatDetailMessageActionState）。
+    // 这一族「弹层当前操作哪条消息」的状态收进持有类（见 ChatDetailMessageActionState）。
     val messageActions = rememberChatDetailMessageActionState()
     val chatAiSurfacesVisible = rememberChatDetailAiSurfaceVisibility(
         aiEnabled = state.aiEnabled,
@@ -92,9 +92,9 @@ internal fun ChatDetailRoute(
     // G337（第十六批）：消息引用/导航族收进持有类（见 ChatDetailMessageTargetState）。
     val targets = rememberChatDetailMessageTargetState()
     val chatSnackbarHostState = rememberChatDetailSnackbarHostState()
-    // 1.11：发送名片——联系人选择对话框
-    // 1.02：临时静音至对话框
-    // G335：粒子动效三件套收进持有类（见 ChatDetailTransientStates.kt）
+    // 发送名片，联系人选择对话框
+    // 临时静音至对话框
+    // 粒子动效三件套收进持有类（见 ChatDetailTransientStates.kt）
     val particles = rememberChatDetailParticleState()
     val bubbleBounds = rememberChatDetailBubbleBoundsState()
     // 外观派生量（背景色/字号密度）收进持有类（见 ChatDetailAppearanceStates.kt），纯搬移不改判断。
@@ -121,11 +121,11 @@ internal fun ChatDetailRoute(
         currentUserId = state.currentUserId,
     )
 
-    // 8.48：禁言到期重组触发器收进持有类（见 ChatDetailTransientStates.kt）
+    // 禁言到期重组触发器收进持有类（见 ChatDetailTransientStates.kt）
     val muteExpiry = rememberChatDetailMuteExpiryState()
-    // G335：发送前待确认项收进持有类（见 ChatDetailTransientStates.kt）
+    // 发送前待确认项收进持有类（见 ChatDetailTransientStates.kt）
     val sendPending = rememberChatDetailSendPendingState()
-    // G331：9 个 ActivityResult 入口搬进 `ChatDetailPickers.kt`（连带它们各自的
+    // 9 个 ActivityResult 入口搬进 `ChatDetailPickers.kt`（连带它们各自的
     // 「为什么选这个 contract」注释）。这里只留接线。
     val pickers = rememberChatDetailPickers(
         messages = ChatDetailPermissionMessages(
@@ -159,7 +159,7 @@ internal fun ChatDetailRoute(
     // 门禁派生量族收进 ChatDetailGateDerived（见同名文件），纯搬移不改判断。
     val gate = rememberChatDetailGateDerived(state)
 
-    // G335：密聊门禁进度收进持有类（见 ChatDetailSecretGateState.kt）
+    // 密聊门禁进度收进持有类（见 ChatDetailSecretGateState.kt）
     val secretGate = rememberChatDetailSecretGateState()
     ChatDetailSecretGateEffects(
         state = state,
@@ -170,9 +170,9 @@ internal fun ChatDetailRoute(
     )
 
     // B4 本地 AI 聚合：会话画像 / 本周周报（仅非密聊会话，密聊不参与避免落可搜索缓存）
-    // G335：AI 三块结果的「值/加载中/失败」收进持有类（见 ChatDetailAiResultState.kt）
+    // AI 三块结果的「值/加载中/失败」收进持有类（见 ChatDetailAiResultState.kt）
     val aiResults = rememberChatDetailAiResultState()
-    // G389：4 个 AI 结果副作用（消息分类/情感回复/会话画像/本周周报）抽到 ChatDetailAiResultEffects.kt，纯搬移。
+    // 4 个 AI 结果副作用（消息分类/情感回复/会话画像/本周周报）抽到 ChatDetailAiResultEffects.kt，纯搬移。
     ChatDetailAiResultEffects(
         aiPanels = aiPanels,
         aiResults = aiResults,
@@ -188,7 +188,7 @@ internal fun ChatDetailRoute(
 
     ChatDetailNavigationEffects(state = state, search = search, searchResults = searchDerived.searchResults, reversedChatItems = listDerived.reversedChatItems, targets = targets, viewModel = viewModel, chatListScroller = chatListScroller, listState = listState, context = context)
 
-    // G351：上半区弹窗簇（安全码/定时族/聊天锁/GIF/联系人卡片/举报/群通话 + AI 弹窗挂载）
+    // 上半区弹窗簇（安全码/定时族/聊天锁/GIF/联系人卡片/举报/群通话 + AI 弹窗挂载）
     // 抽到 ChatDetailDialogHosts.kt，纯搬移不改判断。
     ChatDetailUpperDialogHost(
         state = state,
@@ -206,7 +206,7 @@ internal fun ChatDetailRoute(
         onVideoCall = onVideoCall,
     )
 
-    // G390：门禁路由与主内容组装抽到同包 ChatDetailGateScreen / ChatDetailContentPane，纯搬移不改判断。
+    // 门禁路由与主内容组装抽到同包 ChatDetailGateScreen / ChatDetailContentPane，纯搬移不改判断。
     ChatDetailGateScreen(
         state = state,
         viewModel = viewModel,

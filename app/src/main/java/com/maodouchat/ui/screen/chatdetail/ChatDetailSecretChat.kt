@@ -39,7 +39,7 @@ internal fun ChatDetailViewModel.refreshSecretChatState() {
             try {
                 secretTtlRepo.touch(targetChatId)
             } catch (error: Exception) {
-                // G328c：TTL 心跳写失败会让密聊**提前过期或永不过期**，两种都影响安全语义，
+                // TTL 心跳写失败会让密聊提前过期或永不过期，两种都影响安全语义，
                 // 不能完全静默（原先这里是 catch (_: Exception) {}）。
                 android.util.Log.w("ChatDetailSecretChat", "secret TTL touch failed: ${error.message}")
             }

@@ -32,7 +32,7 @@ class AiTasksViewModel(
     private val _uiState = MutableStateFlow(AiTasksUiState())
     val uiState: StateFlow<AiTasksUiState> = _uiState.asStateFlow()
 
-    /** 8.38：任务列表订阅 job——重新订阅前取消旧 collector，防重复 Room 订阅。 */
+    /** 任务列表订阅 job，重新订阅前取消旧 collector，防重复 Room 订阅。 */
     private var observeTasksJob: kotlinx.coroutines.Job? = null
 
     init {
@@ -156,7 +156,7 @@ class AiTasksViewModel(
         }
         // 真正开始展示任务时，把通知中心里该会话的 AI_TASK 行标为已读。
         com.maodouchat.notification.NotificationCenterAccess.repository.markAiTasksRead(chatId)
-        // 8.38：先取消旧订阅——解锁/加锁切换会再次调用 observeTasks，
+        // 先取消旧订阅，解锁/加锁切换会再次调用 observeTasks，
         // 此前每个 collector 都 launchIn(viewModelScope) 永不清除，导致重复 Room 订阅与
         // 并发状态写入（删除任务时 mutatingTaskIds 竞态窗口变大）
         observeTasksJob?.cancel()
@@ -198,7 +198,7 @@ class AiTasksViewModel(
         }
     }
 
-    /** 1.304：清空本会话全部已完成任务。 */
+    /** 清空本会话全部已完成任务。 */
     fun clearCompleted() {
         if (chatId.isBlank()) return
         if (!sessionStillOwned()) {

@@ -7,10 +7,10 @@ import com.maodouchat.core.session.ScreenSecurePolicy
 import com.maodouchat.util.RuntimeFlags
 
 /**
- * 窗口隐私控制（P08：自 `MainActivity` 逐字迁出）。
+ * 窗口隐私控制（自 `MainActivity` 逐字迁出）。
  *
  * 按当前表面状态（App 锁/假聊天/会话/密聊/PIN 锁）经 [ScreenSecurePolicy]
- * 判定 FLAG_SECURE 并落到 window；OEM 忽略 FLAG_SECURE 时起截图 scrubber 兜底。
+ * 判定 FLAG_SECURE 并落到 window；OEM 忽略 FLAG_SECURE 时起截图 scrubber 回退。
  * 密聊/PIN 表面状态由本类持有；App 锁/假聊天/会话状态由宿主以 lambda 供给。
  */
 class WindowPrivacyController(

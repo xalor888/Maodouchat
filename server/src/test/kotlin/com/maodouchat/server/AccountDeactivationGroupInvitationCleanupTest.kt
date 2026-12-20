@@ -23,7 +23,7 @@ import kotlin.test.assertNotNull
  *
  * `group_invitations.chat_id` 是 `chats.id` 的外键。管理员解散群走的是
  * `ConversationStateDeletion.deleteConversation()`（有删 group_invitations），
- * 而注销账号走的是 `AccountChatsCleanup.tearDownEmptyChat()`——两条路径的清理集合此前
+ * 而注销账号走的是 `AccountChatsCleanup.tearDownEmptyChat()`，两条路径的清理集合此前
  * 并不一致：后者漏了群邀请，于是「群主注销 + 群里有待处理邀请」时 `DELETE FROM chats`
  * 直接撞外键，整个注销事务回滚（账号删不掉，且错误暴露给调用方）。
  *

@@ -22,7 +22,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * B13：UserDispositionService 写命令门面的校验与原子写+审计。
+ * UserDispositionService 写命令门面的校验与原子写+审计。
  */
 class UserDispositionServiceTest {
 

@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
  * 三条要钉死的行为：
  * 1. Compact 只画列表栏（左栏），不画右栏详情；
  * 2. Expanded 同时画左右两栏；
- * 3. **宽度分级切换不重建详情宿主**——右栏打开的会话在
+ * 3. 宽度分级切换不重建详情宿主，右栏打开的会话在
  *    Compact → Expanded 来回切之后仍然停在原处（旋转屏幕不丢聊天位置）。
  */
 @RunWith(AndroidJUnit4::class)
@@ -112,7 +112,7 @@ class AdaptiveShellLayoutTest {
         lateinit var widthClass: MutableState<WindowWidthClass>
         lateinit var detailController: NavHostController
         compose.setContent {
-            // 与 MainContainerRoute 同构：详情控制器在**宽度分级分支之外**创建，
+            // 与 MainContainerRoute 同构：详情控制器在宽度分级分支之外创建，
             // 这样分级切换 / 旋转屏幕都不会重建它。
             val controller = rememberNavController()
             detailController = controller

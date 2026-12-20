@@ -4,7 +4,7 @@ import kotlin.math.round
 
 // 原 ReferenceBlindWatermark 成员按域拆出的扩展函数（同包调用，零行为改动）。
 
-// ── 像素容器（BGR float 平面，ARGB 兼容）───────────────────
+// 像素容器（BGR float 平面，ARGB 兼容）
 
 internal class ArgbImage(pixels: IntArray, val width: Int, val height: Int) {
     /** 每通道平面：B=0, G=1, R=2（原版 BGR 顺序）。 */

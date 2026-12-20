@@ -106,7 +106,7 @@ data class Mention(
 )
 
 /**
- * M01 子项 4：fail-safe 反序列化——已知 type 正常解析；
+ * M01 子项 4：fail-safe 反序列化，已知 type 正常解析；
  * 未知/未来 type（`@JsonClassDiscriminator` 无匹配子类会抛 SerializationException）降级为
  * [ContentPayload.Unknown]，保留原始 type 与 content JSON，不丢消息。
  */

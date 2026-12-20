@@ -17,20 +17,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * G173b：会话详情 dialog 的 **UI 层**覆盖（第一批）。
+ * 会话详情 dialog 的 UI 层覆盖（第一批）。
  *
  * 为什么需要它：G184–G162b 一共抽出 12 个 composable，此前全部只靠
- * **编译 + app JVM 单测 + 协议层 E2E** 验证。问题在于：
+ * 编译 + app JVM 单测 + 协议层 E2E 验证。问题在于：
  * - app JVM 没有 Robolectric（依赖被注释掉），跑不了 Compose；
  * - E2E 驱动的是服务端往返，不渲染 UI。
  * 于是「确认按钮到底还在不在」「visible=false 时是不是真的不渲染」这类问题
- * **没有任何自动化手段能回答**——G192 的负控制只能证明「回调参数还被使用」，
+ * 没有任何自动化手段能回答，G192 的负控制只能证明「回调参数还被使用」，
  * 证不了「节点真的在屏幕上」。
  *
  * 这个文件补上那一层：用 `createComposeRule` 在真机/模拟器上真正渲染 dialog。
- * 每个断言都同时检查**可见性**与**行为**（点击是否触发回调）。
+ * 每个断言都同时检查可见性与行为（点击是否触发回调）。
  *
- * 断言文案一律从 `R.string` 取，**不硬编码中文**——我第一版就硬编码错了
+ * 断言文案一律从 `R.string` 取，不硬编码中文，我第一版就硬编码错了
  * （把「发起密聊？」写成「开启密聊？」），那种测试会在模拟器上假红，
  * 而且每次文案微调都要改测试。
  */
@@ -173,7 +173,7 @@ class ChatDetailDialogsUiTest {
         val under = GroupCallPolicy.MAX_MESH_MEMBERS - 1
         setGroupCallDialog(candidateCount = under, onPick = { picked += it }, onDismiss = { dismiss++ })
 
-        // 未超限：只显示上限说明，**不**显示「需要选人」
+        // 未超限：只显示上限说明，不显示「需要选人」
         compose.onNodeWithText(
             InstrumentationRegistry.getInstrumentation().targetContext
                 .getString(R.string.call_group_mesh_limit, GroupCallPolicy.MAX_MESH_MEMBERS)
@@ -197,9 +197,9 @@ class ChatDetailDialogsUiTest {
         // 超限：出现选人提示
         compose.onNodeWithText(str(R.string.call_select_members_needed_hint)).assertIsDisplayed()
 
-        // 关键边界：composable 只负责把**类型**传出来；「直接起通话还是打开选人弹窗」
+        // 关键边界：composable 只负责把类型传出来；「直接起通话还是打开选人弹窗」
         // 是调用方的决定（它要摸 pendingGroupCallType / showGroupCallMemberDialog 等路由状态）。
-        // 所以即便超限，点按钮也仍然只是 onPick(VIDEO)——不多做一件事。
+        // 所以即便超限，点按钮也仍然只是 onPick(VIDEO)，不多做一件事。
         compose.onNodeWithText(str(R.string.chat_video_call)).performClick()
         compose.runOnIdle {
             check(picked == listOf(CallType.VIDEO)) { "应只收到 VIDEO，实际 $picked" }
@@ -309,8 +309,8 @@ class ChatDetailDialogsUiTest {
         compose.runOnIdle { check(retry == 1) { "点重发应触发 onRetry，实际 $retry" } }
         check(delete == 0 && dismiss == 0) { "点重发不应触发 onDelete/onDismiss（d=$delete dis=$dismiss）" }
 
-        // 「删除」只走 onDelete——注意这个 dialog 的 dismissButton 就是删除，
-        // **没有**纯取消按钮（G161b 抽取时刻意没加）。这条钉住那个设计。
+        // 「删除」只走 onDelete，注意这个 dialog 的 dismissButton 就是删除，
+        // 没有纯取消按钮（G161b 抽取时刻意没加）。这条钉住那个设计。
         compose.onNodeWithText(str(R.string.chat_delete)).performClick()
         compose.runOnIdle { check(delete == 1) { "点删除应触发 onDelete，实际 $delete" } }
         check(retry == 1 && dismiss == 0) { "点删除不应再触发 onRetry/onDismiss" }
@@ -332,7 +332,7 @@ class ChatDetailDialogsUiTest {
 
         // 30 秒前 → floor((300_000-30_000)/60_000) + 1 = 4 + 1 = 5。
         // 为什么不用「刚发出」：elapsed 恰好为 0 时整数除法 300_000/60_000 = 5 整，
-        // +1 得 6；只要过了 1 毫秒就变成 4+1=5——**0 也是一个边界**。
+        // +1 得 6；只要过了 1 毫秒就变成 4+1=5，0 也是一个边界。
         compose.onNodeWithText(str(R.string.chat_revoke_with_limit, 5)).assertExists()
 
         compose.onNodeWithText(str(R.string.chat_revoke_with_limit, 5)).performClick()
@@ -347,7 +347,7 @@ class ChatDetailDialogsUiTest {
     @Test
     fun revokeDialogCountsDownAsTheMessageAges() {
         // 4 分钟前发出 → (300_000-240_000)/60_000 + 1 = 2 分钟。
-        // 用户就以为已经不能撤了——那是纯粹的展示错误，但会改变用户行为。
+        // 用户就以为已经不能撤了，那是纯粹的展示错误，但会改变用户行为。
         compose.setContent {
             RevokeMessageConfirmDialog(
                 visible = true,
@@ -367,7 +367,7 @@ class ChatDetailDialogsUiTest {
         compose.setContent {
             ForgotChatLockConfirmDialog(visible = true, onDismiss = { dismiss++ }, onConfirm = { confirm++ })
         }
-        // 删的是「本机已解密消息 + PIN」，不可撤销——文案必须真的显示出来
+        // 删的是「本机已解密消息 + PIN」，不可撤销，文案必须真的显示出来
         compose.onNodeWithText(str(R.string.chat_lock_forgot_confirm_title)).assertIsDisplayed()
         compose.onNodeWithText(str(R.string.chat_lock_forgot_confirm_body)).assertIsDisplayed()
 
@@ -405,7 +405,7 @@ class ChatDetailDialogsUiTest {
                 onDismiss = { dismiss++ },
             )
         }
-        // 公告正文来自参数（不是资源）——用固定测试串
+        // 公告正文来自参数（不是资源），用固定测试串
         compose.onNodeWithText(str(R.string.group_announcement_dialog_title)).assertIsDisplayed()
         compose.onNodeWithText(announcement).assertExists()
 
@@ -429,7 +429,7 @@ class ChatDetailDialogsUiTest {
             )
         }
         // 不可见时一个节点都不该有；否则「visible 参数失效」这类回归抓不到。
-        // 注意：onAllNodes/fetchSemanticsNodes 本身是同步调用，**不能**嵌在 runOnIdle {} 里
+        // 注意：onAllNodes/fetchSemanticsNodes 本身是同步调用，不能嵌在 runOnIdle {} 里
         // （我第一版那么写，报 "Functions that involve synchronization ... cannot be run
         // from the main thread"）。
         val nodes = compose.onAllNodes(

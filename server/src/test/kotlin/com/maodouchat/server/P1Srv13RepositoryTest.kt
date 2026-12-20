@@ -59,7 +59,7 @@ class P1Srv13RepositoryTest {
         }
     }
 
-    // ─── 修复 4：TypingService 漏开关/密聊/禁言 ───────────────────
+    // 修复 4：TypingService 漏开关/密聊/禁言
 
     @Test
     fun `typing service does not fanout when typing indicators disabled`() = runBlocking {
@@ -139,7 +139,7 @@ class P1Srv13RepositoryTest {
         }
     }
 
-    // ─── 修复 5：ReportModeration 无 forUpdate ────────────────────
+    // 修复 5：ReportModeration 无 forUpdate
 
     @Test
     fun `update report status cannot overwrite already actioned report`() = runBlocking {
@@ -168,7 +168,7 @@ class P1Srv13RepositoryTest {
         assertIs<com.maodouchat.server.repository.UpdateResult.Failure>(result, "已处置的举报不能被覆写状态")
     }
 
-    // ─── 修复 7b：UserBulkTotp / UserModeratorAdmin 漏清备份码 ────
+    // 修复 7b：UserBulkTotp / UserModeratorAdmin 漏清备份码
 
     @Test
     fun `apply bulk disable totp clears backup codes`() = runBlocking {
@@ -214,7 +214,7 @@ class P1Srv13RepositoryTest {
         }
     }
 
-    // ─── 辅助：创建群聊/密聊 ───────────────────────────────────────
+    // 辅助：创建群聊/密聊
 
     private fun createGroupChat(chatId: String, ownerId: String, memberId: String) {
         transaction {

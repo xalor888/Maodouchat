@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * P1-SRV-15：应用停止时必须显式关闭 BotWebhookService.fallbackScope 与 AiGatewayService.HttpClient，
+ * 应用停止时必须显式关闭 BotWebhookService.fallbackScope 与 AiGatewayService.HttpClient，
  * 避免进程退出后协程/连接池资源泄漏。
  *
  * 修复前 ApplicationStopped 钩子没有这两个调用，本测试红；补齐后绿。

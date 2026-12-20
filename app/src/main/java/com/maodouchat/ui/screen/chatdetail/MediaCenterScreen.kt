@@ -135,7 +135,7 @@ class MediaCenterViewModel(application: Application, savedStateHandle: SavedStat
         }
     }
 
-    // 8.48 修复 M6：订阅 Job——解锁/重进时先取消旧 collector，
+    // 订阅 Job，解锁/重进时先取消旧 collector，
     // 避免 Room Flow 双订阅（重复写状态/重复媒体恢复）
     private var observeMediaJob: kotlinx.coroutines.Job? = null
 

@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * 审批卡不能只在 UI 层成立：直接构造 AgentSessionEngine 并塞一个 approvedCall，
- * 旧实现会无条件执行 send/delete 这类副作用工具——等于没有审批。
+ * 旧实现会无条件执行 send/delete 这类副作用工具，等于没有审批。
  */
 class AgentToolApprovalGateTest {
 

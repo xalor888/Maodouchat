@@ -29,14 +29,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * W87：同会话发件箱队头阻塞（head-of-line blocking）。
+ * 同会话发件箱队头阻塞（head-of-line blocking）。
  *
  * `nextProcessableOutbox` 为 DATA/EVENT 保持严格 FIFO：同会话前面的行没处理完，后面的行不能被选中。
  * 但旧实现把「处于退避等待、`nextAttemptAt` 在未来」的前行也当成阻塞项，于是断网连发多条时，
- * 只有队头能进入下一次重试，后面的消息要陪跑它的 5 分钟（覆盖缺口 15 分钟）退避——正是 W85 实测
+ * 只有队头能进入下一次重试，后面的消息要陪跑它的 5 分钟（覆盖缺口 15 分钟）退避，正是 W85 实测
  * 「6 条积压 23 分钟只有 1 条进入终态」的直接原因。
  *
- * 目标：顺序不变（已到点的前行仍必须优先），但在途/退避区分开——
+ * 目标：顺序不变（已到点的前行仍必须优先），但在途/退避区分开：
  * 只有 `PREPARING`/`SENDING`（正在被本次 flush 处理）或已到点的前行才阻塞后续。
  */
 @RunWith(AndroidJUnit4::class)

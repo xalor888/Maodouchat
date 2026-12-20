@@ -71,7 +71,7 @@ class BotDeleteUpdatesParseFuzzTest {
         // upToId 优先：双键并存时 offset 不覆盖。
         assertEquals(10L, okOf(JsonObject(mapOf("upToId" to JsonPrimitive(10L),
             "offset" to JsonPrimitive(20L)))).upTo)
-        // offset 兜底：upToId 缺席时生效。
+        // offset 回退：upToId 缺席时生效。
         assertEquals(20L, okOf(JsonObject(mapOf("offset" to JsonPrimitive(20L)))).upTo)
         // 按「能否解析出 Long」而非按存在：upToId 为非数字字符串时回退到 offset。
         assertEquals(30L, okOf(JsonObject(mapOf("upToId" to JsonPrimitive("abc"),
@@ -79,7 +79,7 @@ class BotDeleteUpdatesParseFuzzTest {
         // 浮点数字符串同样落空（toLongOrNull 得 null），回退到 offset。
         assertEquals(40L, okOf(JsonObject(mapOf("upToId" to JsonPrimitive("5.9"),
             "offset" to JsonPrimitive(40L)))).upTo)
-        // query 兜底：body 双键都给不出 Long 时走查询参数。
+        // query 回退：body 双键都给不出 Long 时走查询参数。
         assertEquals(50L, okOf(JsonObject(mapOf("upToId" to JsonPrimitive("abc"))), "50").upTo)
         // body 双键缺席 + query 缺席 → 缺省 0L → Invalid。
         assertTrue(parseOf(JsonObject(emptyMap())) is BotDeleteUpdatesFieldsResult.Invalid)
@@ -132,14 +132,14 @@ class BotDeleteUpdatesParseFuzzTest {
 
     @Test
     fun loudFailureCounterProof() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages 映射 400，不是 500）。
+        // 对象 / 数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages 映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("upToId" to JsonObject(mapOf("x" to JsonPrimitive(1))))))
         }
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("upToId" to JsonArray(listOf(JsonPrimitive(1))))))
         }
-        // offset 的坏类型同样大声失败。
+        // offset 的坏类型同样显式失败。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("offset" to JsonObject(mapOf("x" to JsonPrimitive(1))))))
         }

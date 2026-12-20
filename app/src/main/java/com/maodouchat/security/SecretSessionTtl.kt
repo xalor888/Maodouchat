@@ -6,7 +6,7 @@ import com.maodouchat.util.MediaCache
 import com.maodouchat.util.SecretAutoDestroyPrefs
 
 /**
- * 密聊会话 TTL 兜底（B2 surface · 自动销毁，health 名 ttlz）。
+ * 密聊会话 TTL 回退（B2 surface · 自动销毁，health 名 ttlz）。
  *
  * 与「单条消息 24h 阅后即焚」互补：这是「会话级」无活动 TTL。
  * 开启 [SecretAutoDestroyPrefs] 后，密聊会话在 [SecretAutoDestroyPrefs.ttlSeconds]

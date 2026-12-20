@@ -4,7 +4,7 @@ import kotlinx.serialization.json.Json
 
 private val apiErrorJson = Json { ignoreUnknownKeys = true }
 
-// HTTP 错误体解析：错误 JSON 解码 + Retry-After（body 优先、header 兜底、上限一天）。
+// HTTP 错误体解析：错误 JSON 解码 + Retry-After（body 优先、header 回退、上限一天）。
 object ApiErrorBodyPolicy {
 
     fun parseErrorResponse(body: String): ErrorResponse? = try {

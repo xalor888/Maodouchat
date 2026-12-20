@@ -38,7 +38,7 @@
 | Everyone / Contacts / Nobody 持久化 | 通过。`onlineVisibility` 进入 `SettingsPrivacyPatch` → `SettingsRepository.savePrivacy` → `ApiService.updatePrivacy`；服务端 `PrivacyService.updatePrivacyWithTransitions` 落库 | `SettingsPrivacyController.kt`、`server/.../PrivacyService.kt:28-56` |
 | Show status 开关 | 通过。`showStatus` 仅在脏字段集合内提交，成功后用服务端返回值刷新基线 | 同上 |
 | Allow discovery（searchable） | 通过。`searchable` 同上；服务端搜索查询按 `Users.searchable` 过滤 | `SettingsPrivacyController.kt`、`UserRepositoryQueries.kt` |
-| 保存失败提示 | 通过。`settings_privacy_save_failed` 本地化兜底 | `SettingsPrivacyController.kt` |
+| 保存失败提示 | 通过。`settings_privacy_save_failed` 本地化回退 | `SettingsPrivacyController.kt` |
 | 脏字段/取消恢复 | 通过。取消时恢复 `loadedPrivacy` 基线；保存中忽略重复切换 | `SettingsPrivacyController.kt` |
 
 ### 3. Notifications
@@ -101,7 +101,7 @@
 
 | 检查项 | 结论 | 证据 |
 |---|---|---|
-| 错误路径直出内部 code / 中文原文 / 英文异常串 | 设置页通过。通知/隐私/AI/设备/缓存/屏蔽统一走 `SettingsServerErrorText.localize` 或本地化通用兜底；新增设备重置弹窗也走本地化。chatdetail 的遗留问题见“未修复项” | `SettingsServerErrorText.kt`、各 VM/cluster |
+| 错误路径直出内部 code / 中文原文 / 英文异常串 | 设置页通过。通知/隐私/AI/设备/缓存/屏蔽统一走 `SettingsServerErrorText.localize` 或本地化通用回退；新增设备重置弹窗也走本地化。chatdetail 的遗留问题见“未修复项” | `SettingsServerErrorText.kt`、各 VM/cluster |
 | 开关是否真的持久化 | 通过。逐页确认写入 repository/prefs，不存在“只改 UI 不落盘”的假开关 | 见 1–8 行 |
 | 文案中英同步 | 通过。`check-string-parity.py`：`zh=2747 en=2747 only_zh=0 only_en=0` | `docs/evidence/settings-secondary/gates.txt` |
 | 行数上限/冻结门禁 | 通过。`check_caps.py`：`entries=54 mismatches=0`；`ClientArchitectureTest` 全绿 | `architecture-test.txt` |
@@ -182,7 +182,7 @@
 
 ## 未修复项 / 存疑项
 
-1. **chatdetail 的设备重置弹窗仍直出异常 `message`**：`DeviceIdentityResetCard.kt` 使用 `result.exceptionOrNull()?.message`，可能显示 `signal_identity_reset_reinitialize_failed` 这类内部串。该文件不在本轮可改边界；设置侧新入口已使用本地化兜底。建议后续由 chatdetail owner 统一。
+1. **chatdetail 的设备重置弹窗仍直出异常 `message`**：`DeviceIdentityResetCard.kt` 使用 `result.exceptionOrNull()?.message`，可能显示 `signal_identity_reset_reinitialize_failed` 这类内部串。该文件不在本轮可改边界；设置侧新入口已使用本地化回退。建议后续由 chatdetail owner 统一。
 2. **Starred messages 英文界面可能显示中文服务端错误**：`ChatDetailErrorCopy.userFacingErrorCopy` 会保留含 CJK 的 `error.message`。该文件在 chatdetail，不在本轮边界。设置页自身的错误路径均已本地化。
 3. **Blocked / My reports 列表项没有跳转**：当前行不可点击跳到用户资料/被举报消息/帖子；接线需要改 `navigation/**`（本轮边界外）。My posts 与 Starred 的跳转已确认可用。
 4. **通知权限只覆盖应用级权限**：横幅依据 `NotificationPostPermission.isGranted`；单个通知渠道被用户关闭（channel-level）时不会显示。修改 `notification/NotificationPostPermission` 不在本轮边界。

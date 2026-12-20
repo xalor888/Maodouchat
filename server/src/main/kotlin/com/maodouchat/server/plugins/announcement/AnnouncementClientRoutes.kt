@@ -43,11 +43,11 @@ fun Application.configureAnnouncementClientRoutes(
             post("/api/announcements/{id}/ack") {
                 val userId = call.requireUserId()
                 val id = call.requirePathParamOr400("id", "缺少公告 ID") ?: return@post
-                // 8.46 修复：ack 必须与 activeForUser 同一可见性判定（status=ACTIVE + 生效窗口
-                // [startsAt,expiresAt] + 受众命中）——否则任意用户可对不可见的 TAGGED/过期公告打已读，
+                // ack 必须与 activeForUser 同一可见性判定（status=ACTIVE + 生效窗口
+                // [startsAt,expiresAt] + 受众命中），否则任意用户可对不可见的 TAGGED/过期公告打已读，
                 // 污染 stats 的 acked 统计。
                 val now = System.currentTimeMillis()
-                // 8.46：ack 与 activeForUser 同一可见性口径，仓库统一判定
+                // ack 与 activeForUser 同一可见性口径，仓库统一判定
                 val visible = announcementRepo.isAckVisibleToUser(
                     id = id,
                     userId = userId,

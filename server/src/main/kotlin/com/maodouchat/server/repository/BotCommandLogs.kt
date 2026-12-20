@@ -18,7 +18,7 @@ suspend fun BotRepository.logCommand(botId: String, chatId: String?, userId: Str
             .forUpdate()
             .firstOrNull() ?: return@serverTransaction
         if (!isOwnerDeliverable(bot[BotApps.ownerUserId], now)) return@serverTransaction
-        // 9.238：命令日志同样封顶——slash 命令洪泛不得让 bot_command_logs 无限增长；
+        // 命令日志同样封顶，slash 命令洪泛不得让 bot_command_logs 无限增长；
         // 控制台只翻页读最近记录，FIFO 淘汰最旧不影响可见性
         evictOldestCommandLogsLocked(botId)
         BotCommandLogs.insert {

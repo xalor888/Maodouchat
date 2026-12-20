@@ -55,7 +55,7 @@ class ChatMessageStatusObservationController(
                 setLastMessagesSeen(currentIds)
                 val liveOwnerUserId = ownerUserId()
                 val skipReadReceipts = DisappearingMessagePolicy.shouldSkipReadReceipts(state.isSecretChat == true)
-                // G67：「算哪些新未读、水印选哪条」下沉到纯策略（可单测），这里只编排副作用。
+                // 「算哪些新未读、水印选哪条」下沉到纯策略（可单测），这里只编排副作用。
                 val plan = ChatReadWatermarkPolicy.plan(
                     input = ChatReadWatermarkInput(
                         messages = state.messages,

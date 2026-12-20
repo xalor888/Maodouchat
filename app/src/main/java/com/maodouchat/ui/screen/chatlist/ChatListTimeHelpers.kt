@@ -142,7 +142,7 @@ internal const val ChatListMutedDotTestTag = "chatListMutedDot"
  * `SimpleDateFormat`（后者内部还要建 `DecimalFormat`/`DigitList`），而滚动时每个可见行
  * 都会重组。现在按「时间戳 + 语言 + 昨天标签」缓存；只要这三者不变就复用上一次的字符串。
  *
- * 缓存键不含「当前时间」，所以跨零点不会自己刷新——这与改前行为一致（改前也是每次重组
+ * 缓存键不含「当前时间」，所以跨零点不会自己刷新，这与改前行为一致（改前也是每次重组
  * 用 `System.currentTimeMillis()` 现算，滚动中同样不会触发整表重算），但行内不会因为
  * 无关重组反复做日历/格式化分配。
  */

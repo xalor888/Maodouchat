@@ -102,5 +102,5 @@ class MessagingV2InboxSynchronizer(
         }
     }
 
-    // 分页与兜底常量见 :domain:messaging 的 InboxSyncLimits；测试直接引用 domain 常量，值由其测试钉住。
+    // 分页与回退常量见 :domain:messaging 的 InboxSyncLimits；测试直接引用 domain 常量，值由其测试钉住。
 }

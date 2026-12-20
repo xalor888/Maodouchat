@@ -149,7 +149,7 @@ class BotEditMessageParseFuzzTest {
             )
         }
         // messageId 显式 null：JsonNull 本身是 JsonPrimitive（content == "null"），
-        // ?.jsonPrimitive 不抛——这是搬移前的原有行为，按"零行为改动"原则钉住原有语义，不改源码。
+        // ?.jsonPrimitive 不抛，这是搬移前的原有行为，按"零行为改动"原则钉住原有语义，不改源码。
         assertEquals(
             "null",
             parseBotEditMessage(

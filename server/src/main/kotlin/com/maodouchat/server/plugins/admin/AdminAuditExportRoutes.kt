@@ -46,7 +46,7 @@ internal fun Route.configureAdminAuditExportRoutes(
                     scope = scope,
                     fromMs = fromMs,
                     toMs = toMs,
-                    // 9.140：此前恒记 0——审计追溯记录行数与实际导出内容不符
+                    // 此前恒记 0，审计追溯记录行数与实际导出内容不符
                     rowCount = export.rowCount.toLong(),
                     // fileRef 记下载文件名（CSV 流式返回不落盘，保留作为导出标识）
                     fileRef = fileName,

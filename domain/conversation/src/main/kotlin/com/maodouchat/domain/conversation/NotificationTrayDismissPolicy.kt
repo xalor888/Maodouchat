@@ -83,7 +83,7 @@ object NotificationTrayDismissPolicy {
         return null
     }
 
-    /** 1.170：清除某个会话的全部通知（含托盘通知）——先算出受影响的行。 */
+    /** 清除某个会话的全部通知（含托盘通知），先算出受影响的行。 */
     fun affectedItemsForChat(items: List<NotificationCenterItem>, chatId: String): List<NotificationCenterItem> =
         items.filter { item ->
             NotificationCenterReadPolicy.belongsToChat(

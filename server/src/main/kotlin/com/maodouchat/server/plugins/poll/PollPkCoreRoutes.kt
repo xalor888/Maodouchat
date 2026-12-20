@@ -30,7 +30,7 @@ internal fun Route.configurePollPkCoreRoutes() {
             val userId = call.requireUserId()
             if (call.rejectIfSuspendedForPolls(userId)) return@post
             val pkId = call.requirePathParamOr400("pkId", "missing pkId") ?: return@post
-            // 8.47：成员校验先于限流（同 checkin 口径）；非成员不得消耗投票配额
+            // 成员校验先于限流（同 checkin 口径）；非成员不得消耗投票配额
             val pkChatId = GroupCheckinRepository.getPk(pkId, userId)?.chatId
             if (pkChatId == null || !PollRepository.isMember(pkChatId, userId)) {
                 return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该群"))

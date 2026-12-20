@@ -33,7 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 「单行组合预算」：聊天详情一行在不同层次上的**冷组合** scope 数。
+ * 「单行组合预算」：聊天详情一行在不同层次上的冷组合 scope 数。
  *
  * 口径与 [RenderBaselineReportTest] 一致：`RecompositionCounter` 的 `scopeEnters`。
  * 用 `key(n)` 强制整棵子树全新组合，数一次全新组合要进入多少个 `RecomposeScope`：

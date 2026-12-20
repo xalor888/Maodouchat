@@ -8,14 +8,14 @@ import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.ChatDetailUiState
 
 /**
- * 发送/重试的**准入判定**（G66，从 `ChatDetailViewModel.sendMessage()` 90 行与
+ * 发送/重试的准入判定（G66，从 `ChatDetailViewModel.sendMessage()` 90 行与
  * `retrySendMessage()` 68 行里抽出共用的守卫逻辑）。
  *
- * **为什么抽它**：这些守卫此前一个用例都没有，而每一条都对应一种真实的用户可见故障——
+ * 为什么抽它：这些守卫此前一个用例都没有，而每一条都对应一种真实的用户可见故障：
  * 空文本发出空气泡、未登录/被屏蔽时请求白跑一圈才报错、普通成员能 @所有人、
- * 重试能把**别人**的失败消息重发一遍。它们还散在两处，改一处忘另一处就会分叉。
+ * 重试能把别人的失败消息重发一遍。它们还散在两处，改一处忘另一处就会分叉。
  *
- * **设计约束**：纯对象，不碰 Coroutine / Room / ApiService / Android 资源。
+ * 设计约束：纯对象，不碰 Coroutine / Room / ApiService / Android 资源。
  * 需要资源的文案由调用方按 `reason` 自己映射，测试因此完全确定。
  */
 object ChatSendGuard {
@@ -32,7 +32,7 @@ object ChatSendGuard {
         MessageType.NUDGE,
     )
 
-    // 1.45：角色未加载（null）时 fail-open，避免刚进群的管理员在成员刷新前被误拦。
+    // 角色未加载（null）时 fail-open，避免刚进群的管理员在成员刷新前被误拦。
     // 发送守卫与输入框 @所有人开关共用同一判定。
     fun canMentionEveryone(myRole: String?, isGroup: Boolean): Boolean {
         if (!isGroup) return true
@@ -97,7 +97,7 @@ object ChatSendGuard {
             text = text,
             meta = meta,
             messageType = messageType,
-            // 1.168：forceText（定时消息立即发送）不读取输入框、不扰动用户草稿
+            // forceText（定时消息立即发送）不读取输入框、不扰动用户草稿
             clearDraft = forceText == null,
             // 只有真的用上了粘性 silentSend 才需要一次性消费它
             consumeSilent = silent == null && state.silentSend,

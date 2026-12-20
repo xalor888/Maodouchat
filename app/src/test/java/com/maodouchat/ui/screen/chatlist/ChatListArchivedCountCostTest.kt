@@ -9,7 +9,7 @@ import org.junit.Test
  * 归档计数必须每个 state 实例只算一次。
  *
  * 改前列表顶部「已归档」入口的数量写成 `state.chats.count { it.archived }`，直接放在
- * `LazyColumn` 的内容 lambda 里——那个 lambda 每次列表重组都会重新执行，于是每次
+ * `LazyColumn` 的内容 lambda 里，那个 lambda 每次列表重组都会重新执行，于是每次
  * 都全量扫一遍会话。和 `filteredChats`/`folderUnreadCounts` 一样缓存到 state 上之后，
  * 同一个不可变 state 反复读取只应该算一次。
  *

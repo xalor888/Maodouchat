@@ -18,7 +18,7 @@ import com.maodouchat.domain.conversation.relativeTimeBucket
  *
  * 注意：本文件里还有另一个 `relativeTime` 形态（ExplorePostCards 用
  * `RelativeTimePolicy` + `DateUtils.getRelativeTimeSpanString`），
- * 二者**不是**同一个实现——那个多一层「刚刚」判定并用系统本地化区间。
+ * 二者不是同一个实现，那个多一层「刚刚」判定并用系统本地化区间。
  * 本轮只收敛三份完全相同的，不擅自统一两套语义。
  */
 

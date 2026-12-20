@@ -13,14 +13,14 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 渲染性能：群通话选成员对话框的过滤结果必须**跨无关重组复用**。
+ * 渲染性能：群通话选成员对话框的过滤结果必须跨无关重组复用。
  *
  * 该对话框带搜索框：用户每敲一个字符都会重组整棵对话框。改前
  * `ChatParticipantsPolicy.excludingCurrentUser(...)` 与
  * `GroupCallMemberFilterPolicy.filter(...)` 直接写在组合体里，每次重组都重跑一遍全量
  * 过滤（成员多时是 O(n) 字符串匹配 × 每个字符）。
  *
- * 改后两者都走 `remember`（key = 成员列表 / 搜索词）。判据用**实例同一性**：
+ * 改后两者都走 `remember`（key = 成员列表 / 搜索词）。判据用实例同一性：
  * `filter` 每次调用都返回新 `List`，所以「无关重组后拿到同一个实例」就证明没有重算。
  */
 @RunWith(AndroidJUnit4::class)

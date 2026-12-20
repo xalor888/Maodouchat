@@ -20,7 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** P1-SRV-08：管理存储统计必须在 SQL 层聚合，不能把附件整表读进内存。 */
+/** 管理存储统计必须在 SQL 层聚合，不能把附件整表读进内存。 */
 @Tag("postgres")
 class PostgresStorageAggregationTest {
 

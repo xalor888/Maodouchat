@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
  * 「Telegram 水平」的可量化基线：用 GPU 无关的 [RecompositionCounter] 固定三条路径的重组次数。
  *
  * 三条路径对应任务书第 2 项：会话列表滚动、聊天详情滚动、输入框逐字符输入。
- * 数字跑在 Robolectric（mdpi，视口 320×470dp）上，只统计**真实 composable** 的
+ * 数字跑在 Robolectric（mdpi，视口 320×470dp）上，只统计真实 composable 的
  * `onScopeEnter`，不受宿主 GPU/负载影响，可重复。
  *
  * 断言取「不超过实测值」的硬上限：数字只允许变小（收紧），变大即回归。

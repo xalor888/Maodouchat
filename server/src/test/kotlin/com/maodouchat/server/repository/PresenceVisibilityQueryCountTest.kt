@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** P1-SRV-08：在线状态广播的可见性过滤必须批量查，不能随在线人数线性发 SQL。 */
+/** 在线状态广播的可见性过滤必须批量查，不能随在线人数线性发 SQL。 */
 class PresenceVisibilityQueryCountTest {
 
     private class CountingLogger : SqlLogger {

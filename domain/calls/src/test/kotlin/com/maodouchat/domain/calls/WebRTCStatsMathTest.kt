@@ -6,12 +6,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * G176：`WebRTCStatsMath` 两个纯函数的测试
+ * `WebRTCStatsMath` 两个纯函数的测试
  * （G176 刚从 WebRTCManager 的成员方法抽出来）。
  */
 class WebRTCStatsMathTest {
 
-    // ─── readStatNumber ───
+    // readStatNumber
 
     @Test
     fun `numbers convert to double`() {
@@ -40,11 +40,11 @@ class WebRTCStatsMathTest {
         assertNull(readStatNumber(mapOf("a" to 1)))
     }
 
-    // ─── packetLossPercent ───
+    // packetLossPercent
 
     @Test
     fun `no samples means null not zero`() {
-        // 没有样本时不该显示「0% 丢包」——那会让用户以为网络很好
+        // 没有样本时不该显示「0% 丢包」，那会让用户以为网络很好
         assertNull(packetLossPercent(0L, 0L))
     }
 
@@ -70,7 +70,7 @@ class WebRTCStatsMathTest {
     fun `very large but realistic counts stay exact and in range`() {
         // 真实通话里丢包数是百万级；这里放到千亿级验证精度与范围。
         // 注意：Long 溢出要 lost > 9.2e16 才会发生，那不是真实场景，
-        // 所以这条**不**声称覆盖溢出——覆盖溢出见下面那条。
+        // 所以这条不声称覆盖溢出，覆盖溢出见下面那条。
         val big = 100_000_000_000L
         val pct = packetLossPercent(big, big)!!
         assertEquals(50.0, pct, 1e-9)

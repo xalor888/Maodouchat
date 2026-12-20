@@ -44,7 +44,7 @@
 | `05-chats-light-expanded.png` | Expanded · 浅色 | **带文字标签的 rail + 双栏**；右栏为空态占位「No conversation selected / Select a conversation to start chatting」✅ |
 | `06-chats-dark-expanded.png` | Expanded · 深色 | 深色下带标签 rail + 双栏空态同样正确 ✅ |
 | `07-chats-expanded-chat-detail.png` | Expanded · 点开会话 | 左栏列表、右侧嵌套 NavHost 渲染会话详情，两栏并存 ✅ |
-| `08-chats-expanded-divider-dragged.png` | Expanded · 拖分隔条 | 拖动后**左栏确实变宽**（比例实时更新），右栏内容随之收窄——验证分隔条比例修复生效 ✅ |
+| `08-chats-expanded-divider-dragged.png` | Expanded · 拖分隔条 | 拖动后**左栏确实变宽**（比例实时更新），右栏内容随之收窄，验证分隔条比例修复生效 ✅ |
 | `09-chats-expanded-contacts.png` | Expanded · rail 切通讯录 | 通过 rail 切到通讯录页，四个主 Tab 全部接线到宽屏左栏 ✅ |
 | `10-tablet-portrait-expanded.png` | Expanded · 平板竖屏 900dp | 竖屏平板同样带标签 rail + 双栏（900dp ≥ 840 档）✅ |
 | `11-phone-landscape-compact.png` | 手机横屏 924×411dp | 宽度虽 >840，但高度 <480dp → **降级 Compact**：仍是单栏 + 底部 dock，**没有误启双栏** ✅ |
@@ -68,11 +68,11 @@
 1. `ChatDetailContentPane.kt:127` 的根 Column 是 `Modifier.fillMaxSize().padding(paddingValues).imePadding()`，
    整个聊天详情（含输入栏）整体被 IME inset 压缩。
 2. 横屏下高度预算不够：屏幕 1080px − 状态栏 137px − 顶栏 163px − 键盘 662px ≈ **仅剩 118px**。
-   实测 a11y 树印证了这一点——顶部安全横幅被压到只剩 8px 高，`weight(1f)` 的消息区被压到 0dp，
+   实测 a11y 树印证了这一点，顶部安全横幅被压到只剩 8px 高，`weight(1f)` 的消息区被压到 0dp，
    而输入栏的布局矩形落在 334–460px，**下沿 460px 已越过 Column 底边 418px（即键盘窗口上沿）**。
 3. 输入栏整棵子树（输入框、附件、表情、按住说话）位于 `layerBackdrop` 采样层内部
    （见 `ChatDetailComposer.kt:173` 起的注释），该玻璃层在高度被压到极限时没有拿到有效绘制区域，
-   于是整块输入栏**未被绘制**（不是被键盘简单盖住——键盘上沿 420px 以上仍能看到壁纸与横幅，却没有输入栏像素）。
+   于是整块输入栏**未被绘制**（不是被键盘简单盖住，键盘上沿 420px 以上仍能看到壁纸与横幅，却没有输入栏像素）。
 4. 竖屏高度充裕（可用高度 900+dp），玻璃层拿到正常绘制区域，所以看不出问题。
 
 **是否本次 PR 引入**：**否**。#2329 之前 main 的 `MainContainerRoute` 对聊天点击无条件走

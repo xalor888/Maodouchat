@@ -8,11 +8,11 @@ import com.maodouchat.core.model.PublicUpdatesDto
  * 免鉴权的服务端公共信息（G328c）。
  *
  * 为什么要有它：`/api/public/status` 与 `/api/public/updates` 原先由
- * `ui/` 直接调 `ApiService`（横幅、关于页的更新检查）。按分层，**传输层调用属于 data 层**；
+ * `ui/` 直接调 `ApiService`（横幅、关于页的更新检查）。按分层，传输层调用属于 data 层；
  * `ui/` 只该依赖 repository。这条边界此前有一张「只许降」的棘轮在管
  * （`ClientArchitectureTest.frozenUiApiCallers`），本仓库是它的第一个真实下降。
  *
- * 注意：它刻意保持很薄——不做缓存、不做重试。调用方（横幅/更新检查）本来就有自己的
+ * 注意：它刻意保持很薄，不做缓存、不做重试。调用方（横幅/更新检查）本来就有自己的
  * 容错与节流，加一层策略只会让「谁负责节流」变得模糊。
  */
 internal class PublicServerInfoRepository(

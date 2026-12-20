@@ -92,7 +92,7 @@ object MaodouAgentService {
     /**
      * 会话落盘作用域：默认走应用级 IO scope；测试可注入。
      *
-     * 落盘一律经单个消费者协程串行执行——同一会话的多次快照按
+     * 落盘一律经单个消费者协程串行执行，同一会话的多次快照按
      * 入队顺序写，后写的一定更新，不会被旧快照反超覆盖。
      */
     internal val defaultPersistScope: () -> CoroutineScope? = {
@@ -260,7 +260,7 @@ object MaodouAgentService {
 
     /**
      * 重试上一轮失败：复用同一条用户消息与同一个待执行工具调用，
-     * 不追加新用户消息、不重新生成 callId——副作用工具因此不会被执行第二遍。
+     * 不追加新用户消息、不重新生成 callId，副作用工具因此不会被执行第二遍。
      */
     fun retry(context: Context) {
         val provider = LocalAiProviderStore.activeProvider(context)

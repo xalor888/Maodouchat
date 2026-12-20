@@ -15,8 +15,8 @@ import kotlin.test.fail
  * 持有 `ConversationQueryRepository`，路由层既做鉴权又做读模型装配。这里把这组路由收敛到
  * 唯一入口 [com.maodouchat.server.service.ConversationQueryService]。
  *
- * 判定口径是**文本扫描**（剥注释后按 `com.maodouchat.server.repository` 包引用处计数），
- * 与 `ServerArchitectureTest` 同款——宁可多报，不可漏报。`UserRepository` 不在此列：
+ * 判定口径是文本扫描（剥注释后按 `com.maodouchat.server.repository` 包引用处计数），
+ * 与 `ServerArchitectureTest` 同款，宁可多报，不可漏报。`UserRepository` 不在此列：
  * 它只被跨切面的 `rejectIfSuspended` 封禁门卫使用，不是会话读模型。
  */
 class ConversationRouteServiceBoundaryTest {

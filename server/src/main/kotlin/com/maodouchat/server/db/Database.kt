@@ -14,12 +14,12 @@ internal fun isH2Db(): Boolean =
     TransactionManager.current().db.vendor.contains("h2", ignoreCase = true)
 
 /**
- * 服务端挂起事务的统一入口：**显式绑定当前 Database**（最近一次 connect 的库）。
+ * 服务端挂起事务的统一入口：显式绑定当前 Database（最近一次 connect 的库）。
  *
  * 为什么不能直接写 `newSuspendedTransaction(Dispatchers.IO) { }`：Exposed 0.46 会把每个
  * 线程的 `TransactionManager` 钉在它第一次开事务时的库上，而 `Dispatchers.IO` 是 JVM 全局
  * 线程池。同一个 JVM 里先后连过两个库（测试里每个 `testApplication` 一个库）时，复用到的
- * IO 线程仍指向旧库，于是刚写入的登录会话/用户读不到——表现为随机的
+ * IO 线程仍指向旧库，于是刚写入的登录会话/用户读不到，表现为随机的
  * `401 Token 无效或已过期`、空列表之类的断言红，而建表一切正常。
  *
  * 显式传 db 后，事务不再依赖线程状态；生产只连一个库，行为不变。
@@ -36,7 +36,7 @@ suspend fun <T> serverTransaction(block: suspend Transaction.() -> T): T =
  */
 fun initDatabase() {
     // `createMissingTablesAndColumns` 的建表/建索引不是原子的（先查存在再建，详见 schemaInitLock）。
-    // 测试夹具这条路径在 CI 上偶发 `JdbcSQLSyntaxErrorException`、rerun 即过——是瞬时 DDL 竞态。
+    // 测试夹具这条路径在 CI 上偶发 `JdbcSQLSyntaxErrorException`、rerun 即过，是瞬时 DDL 竞态。
     // 这里每次重试都开一个全新事务（失败的 DDL 可能已毒化当前事务），最多 3 次；仍失败才抛出，
     // 并把 Exposed 实际执行的 SQL 带上，便于定位。生产启动走 runDatabaseMigrations()，不受影响。
     var last: ExposedSQLException? = null
@@ -92,9 +92,9 @@ private fun createSchemaTablesUnlocked() {
             NotificationPreferences,
             PushTokens, GroupPolls, GroupPollVotes, BotApps, BotCommandLogs, BotUpdateInbox, BotWebhookOutbox, Reports, ModerationAuditLog, AiAuditLogs, AiUserSettings, ModerationRules,
             RiskEvents, DirectChatPairs, SecretChatPairs, FriendRequests, Friendships, ChatFolders, ClientPrefs, SystemSettings,
-            // 9.3xx：群邀请同意流程（成员入群前须本人接受）
+            // 群邀请同意流程（成员入群前须本人接受）
             GroupInvitations,
-            // 群玩法 B3：群签到 / 群接龙 / 群 PK（表定义见 PollTables.kt）
+            // 群玩法：群签到 / 群接龙 / 群 PK（表定义见 PollTables.kt）
             GroupCheckins, GroupChains, GroupChainEntries, GroupPkRounds, GroupPkVotes,
             // B6 运维增强：用户标签先于公告建表（公告 target_tag_id 外键引用 user_tags.id）
             UserTags, UserTagAssignments, SystemAnnouncements, AnnouncementAcks, AuditExportRecords,

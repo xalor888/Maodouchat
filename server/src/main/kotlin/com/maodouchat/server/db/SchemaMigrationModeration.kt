@@ -11,7 +11,7 @@ import org.jetbrains.exposed.sql.update
 
 
 
-/** 9.144：既有库加宽 reports 文本列（createMissingTablesAndColumns 只补列不扩列）。 */
+/** 既有库加宽 reports 文本列（createMissingTablesAndColumns 只补列不扩列）。 */
 internal fun widenReportsColumns() {
     val isPostgres = org.jetbrains.exposed.sql.transactions.TransactionManager.current()
         .db.vendor.contains("postgres", ignoreCase = true)
@@ -33,7 +33,7 @@ internal fun widenReportsColumns() {
 
 
 
-/** 9.144：既有库加宽 risk_events.matched（同 reports）。 */
+/** 既有库加宽 risk_events.matched（同 reports）。 */
 internal fun widenRiskEventsMatchedColumn() {
     val isPostgres = org.jetbrains.exposed.sql.transactions.TransactionManager.current()
         .db.vendor.contains("postgres", ignoreCase = true)
@@ -47,7 +47,7 @@ internal fun widenRiskEventsMatchedColumn() {
 
 
 
-/** 9.154：既有库加宽 moderation_audit_log.detail 500→800（同 reports 口径，createMissingTablesAndColumns 只补列不扩列）。 */
+/** 既有库加宽 moderation_audit_log.detail 500→800（同 reports 口径，createMissingTablesAndColumns 只补列不扩列）。 */
 internal fun widenModerationAuditDetailColumn() {
     val isPostgres = org.jetbrains.exposed.sql.transactions.TransactionManager.current()
         .db.vendor.contains("postgres", ignoreCase = true)
@@ -169,7 +169,7 @@ private val DEFAULT_MODERATION_RULES = listOf(
 
 
 internal fun backfillModeratorEmails() {
-    // 8.46：改为 Exposed 参数化 DSL，替代原生 SQL 字符串拼接（配置来源也统一走参数绑定，
+    // 改为 Exposed 参数化 DSL，替代原生 SQL 字符串拼接（配置来源也统一走参数绑定，
     // 彻底消除注入面；语义与旧 LOWER(email) IN (...) 完全一致）。
     val emails = com.maodouchat.server.config.ServerConfig.moderatorEmails.map { it.lowercase() }
     if (emails.isEmpty()) return

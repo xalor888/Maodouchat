@@ -32,7 +32,7 @@ fun CredentialService.loginWithFactors(email: String, password: String, totpCode
             val totpAccepted = com.maodouchat.server.service.TotpService.verify(secret, totpCode.orEmpty()) { candidate ->
                 mfaService.acceptTotpCounter(user, candidate)
             }
-            // 0.75：TOTP 校验失败时尝试恢复码（单次使用；丢失验证器可恢复登录）
+            // TOTP 校验失败时尝试恢复码（单次使用；丢失验证器可恢复登录）
             if (totpAccepted) true else mfaService.consumeBackupCode(user, totpCode.orEmpty())
         }
         if (passwordOk && totpOk) {

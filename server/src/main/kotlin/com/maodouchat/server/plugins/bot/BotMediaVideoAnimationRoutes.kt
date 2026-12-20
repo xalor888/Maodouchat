@@ -40,7 +40,7 @@ internal fun Route.configureBotMediaVideoAnimationRoutes(
         val chatId = fields.chatId
         val caption = fields.caption
         val duration = fields.durationSec
-        // 9.138：与 sendPhoto/sendDocument 一致拒绝空媒体（parseBotSendVideoFields 已判）
+        // 与 sendPhoto/sendDocument 一致拒绝空媒体（parseBotSendVideoFields 已判）
         if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
             return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
         }

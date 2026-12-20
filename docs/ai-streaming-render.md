@@ -23,7 +23,7 @@
 新增 `app/src/main/java/com/maodouchat/ai/agent/AgentStreamingBuffer.kt`（通过可注入时钟 `nowMs` 与帧调度器 `StreamingFlushScheduler` 解耦测试与主线程 `Handler`）：
 
 - **内部 `StringBuilder` 累积**：`append(delta)` 直接追加进内部 `StringBuilder`，消除长回答逐增量 `String` 拼接的 O(n²) 拷贝。
-- **首块直出 + 32ms 窗口合并 + 尾缘兜底刷新**：
+- **首块直出 + 32ms 窗口合并 + 尾缘回退刷新**：
   - 流式首块（或距离上次发布已 `>= 32ms`）立即发布到 `streamingText.value`，保证首字无延迟。
   - 32ms 窗口内的后续增量只更新 `StringBuilder` 并标记 `dirty = true`，仅注册**一个**尾缘延迟回调（`delay = 32ms - elapsed`）；窗口内多条 delta 合并为最后一次快照。
 - **独立 `hasStreaming` 布尔状态**：在 `AgentStreamingBuffer` 与 `MaodouAgentService` 中维护 `hasStreaming: MutableState<Boolean>`，仅在 `snapshot.isNotBlank()` 发生 `false ↔ true` 跃迁时写入一次，供空态判断与列表占位使用。
@@ -74,7 +74,7 @@
 ### 4.2 为什么不把 `streamingText` 合进 `messages`
 
 - `MaodouAgentService.messages` 是 `SnapshotStateList<AgentChatMessage>`，`LazyColumn` 通过 `agentMessageKey(index, message)`（`index to message.hashCode()`）为每条已定稿消息维持稳定槽位。
-- 如果把持续增长的 `streamingText` 合进 `messages` 作为最后一项，每次增量都需要构造新 `AgentChatMessage` 替换尾部元素——`message.hashCode()` 随之每次变化，相当于每帧让列表末尾的 item key 失效重建，甚至引发不必要的列表 diff 与滚动抖动。
+- 如果把持续增长的 `streamingText` 合进 `messages` 作为最后一项，每次增量都需要构造新 `AgentChatMessage` 替换尾部元素，`message.hashCode()` 随之每次变化，相当于每帧让列表末尾的 item key 失效重建，甚至引发不必要的列表 diff 与滚动抖动。
 - 将 `streamingText` 保留为独立 `State<String>` 并只在气泡内部读取、同时用独立布尔 `hasStreaming` 驱动尾部槽位显隐，既能让历史 `messages` 零改动、零重排，又能将流式重组严格隔离在 `AgentStreamingBubbleText` 内部。
 
 ### 4.3 已知取舍

@@ -112,7 +112,7 @@ fun GroupMembershipRepository.transferOwnership(
     if (targetUser == null || targetUser[Users.deletedAt] != null) {
         return@transaction com.maodouchat.server.repository.TransferOwnershipResult.TARGET_DEACTIVATED
     }
-    // P1-SRV-13：群主不得把所有权转给 Bot 账号，避免群无人类可管理。
+    // 群主不得把所有权转给 Bot 账号，避免群无人类可管理。
     if (BotApps.selectAll().where { BotApps.id eq targetUserId }.limit(1).firstOrNull() != null) {
         return@transaction com.maodouchat.server.repository.TransferOwnershipResult.TARGET_IS_BOT
     }

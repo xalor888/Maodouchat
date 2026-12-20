@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 /**
  * P1-SRV-05 缺口3：改密/删号/设备重置的账号级低阈值频控。
  *
- * 此前三处敏感校验无任何 per-account 频控——持有有效会话的攻击者可对当前账号
+ * 此前三处敏感校验无任何 per-account 频控，持有有效会话的攻击者可对当前账号
  * 反复尝试原密码/验证码。修复后接入 [com.maodouchat.server.service.AccountSecurityActionGate]：
  * 3 次失败锁定、超限返回统一 429 ACCOUNT_ACTION_LOCKED，不泄露具体哪一步被限。
  *

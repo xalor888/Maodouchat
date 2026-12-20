@@ -12,7 +12,7 @@ class ContentPayloadCodecFuzzTest {
     private companion object {
         private const val ROUND_TRIP_ITERATIONS = 150
         private const val LEGACY_ITERATIONS = 150
-        // 注意：刻意不含 '&'——unescapeHtmlEntities 遇不到 '&' 时原样返回，
+        // 注意：刻意不含 '&'，unescapeHtmlEntities 遇不到 '&' 时原样返回，
         // legacy 解码后的正文才是原正文的严格前缀，断言才站得住。
         private val BODY_FRAGMENTS = listOf(
             "hello", " ", "world", "\n", "<meta>", "</meta>",

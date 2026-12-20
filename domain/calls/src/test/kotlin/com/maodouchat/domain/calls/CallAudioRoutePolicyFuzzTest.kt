@@ -19,7 +19,7 @@ class CallAudioRoutePolicyFuzzTest {
 
     // candidates 三段构造的逐字复述：手动路由优先（须在可用集内）；随后按
     // 蓝牙/有线/扬声器（仅偏好时）/听筒/扬声器顺序去重追加；最后补齐可用集
-    // 剩余路由；空集兜底扬声器。
+    // 剩余路由；空集回退扬声器。
     private fun oracleCandidates(
         available: Set<CallAudioRoute>,
         speakerPreferred: Boolean,

@@ -80,12 +80,6 @@ internal fun NewGroupDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))
-                Text(
-                    stringResource(R.string.contacts_group_members_optional),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalChatPalette.current.textHint
-                )
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                 Text(stringResource(R.string.contacts_select_members, selectedMembers.size), style = MaterialTheme.typography.labelLarge, color = LocalChatPalette.current.textSecondary)
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.smallGap))

@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G145：服务端功能开关解析的测试。
+ * 服务端功能开关解析的测试。
  *
  * 保护 G142（`parseServerFeatureFlags` 从 86 行同构声明收敛）、
  * G143（`applyServerFeatureFlags` 从 86 行手写 setEnabled 收敛）、
@@ -15,7 +15,7 @@ import org.junit.Test
  *
  * 表结构测试（86 对唯一、key 集与解析表一致、默认值分布）已随绑定表迁入
  * `:domain:messaging` 的 `ServerFeatureFlagBindingsTest`；此处只留 app 侧才有意义的
- * 一件事：**domain 表的 Flag 字面量与 `RuntimeFlags` 常量按值相等**——改一处不同步即红。
+ * 一件事：domain 表的 Flag 字面量与 `RuntimeFlags` 常量按值相等，改一处不同步即红。
  */
 class ChatListServerFlagsTest {
 
@@ -42,7 +42,7 @@ class ChatListServerFlagsTest {
             RuntimeFlags.SECRET_CHAT to "secretChatEnabled",
         )
         // AI_MASTER 走的是 `aiEnabled` 而不是 flags（服务端 AI 总闸），
-        // 所以它不在绑定表里——见 G143 的记录与 ChatListServerFlags 的 fetchPublicStatusBanner。
+        // 所以它不在绑定表里，见 G143 的记录与 ChatListServerFlags 的 fetchPublicStatusBanner。
         assertTrue("AI_MASTER 不应在绑定表里", serverFeatureFlagBindings.none { it.first == RuntimeFlags.AI_MASTER })
         val actual = serverFeatureFlagBindings.toMap()
         expected.forEach { (flag, key) ->

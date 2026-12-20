@@ -72,7 +72,7 @@ fun LoginScreen(
     val motion = LocalMotionSettings.current
     val formScrollState = rememberScrollState()
     // 键盘遮挡修复：焦点落到任一输入框后，等 IME inset 生效再请求把提交区滚进可视区。
-    // 仅靠 imePadding + verticalScroll 时，键盘弹出不会自动把按钮带入视口——按钮会停在
+    // 仅靠 imePadding + verticalScroll 时，键盘弹出不会自动把按钮带入视口，按钮会停在
     // 键盘下沿（实测 Register 被压住一半）。
     val actionsBringIntoViewRequester = remember { BringIntoViewRequester() }
     val density = LocalDensity.current
@@ -99,7 +99,7 @@ fun LoginScreen(
     )
 
     // 关闭系统动画（animator_duration_scale=0）时 motion.duration 返回 0，
-    // infiniteRepeatable(0ms) 会直接抛 IllegalArgumentException 崩溃登录页——
+    // infiniteRepeatable(0ms) 会直接抛 IllegalArgumentException 崩溃登录页：
     // 与 rememberMotionPulse 一致：动画禁用时退化为静态值。
     val floatY: Float = if (motion.animationsEnabled) {
         val infiniteTransition = rememberInfiniteTransition(label = "logoFloat")
@@ -120,18 +120,18 @@ fun LoginScreen(
         0f
     }
 
-    // 服务端全局状态（注册开关 / 邀请提示 / 维护模式）——登录页横幅与 tab 禁用依据
+    // 服务端全局状态（注册开关 / 邀请提示 / 维护模式），登录页横幅与 tab 禁用依据
     var serverRegistrationOpen by remember { mutableStateOf<Boolean?>(null) }
     var serverInviteHint by remember { mutableStateOf<String?>(null) }
     var serverMaintenance by remember { mutableStateOf(false) }
     var serverMaintMsg by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        // G328c：传输层调用移到 data 层（同 ChatListServerFlags 的处理）。
+        // 传输层调用移到 data 层（同 ChatListServerFlags 的处理）。
         val raw = withContext(Dispatchers.IO) { PublicServerInfoRepository().publicStatus().orEmpty() }
         if (raw.isBlank()) return@LaunchedEffect
         val o = runCatching { JSONObject(raw) }.getOrNull() ?: return@LaunchedEffect
         serverRegistrationOpen = if (o.has("registrationOpen")) o.optBoolean("registrationOpen") else null
-        // optString 缺失键返回字面 "null"（非 blank）——需显式排除
+        // optString 缺失键返回字面 "null"（非 blank），需显式排除
         serverInviteHint = o.optString("inviteOnlyHint").takeIf { it.isNotBlank() && it != "null" }
         serverMaintenance = if (o.has("maintenance")) o.optBoolean("maintenance") else o.optBoolean("maintenanceMode", false)
         serverMaintMsg = o.optString("maintenanceMessage").takeIf { it.isNotBlank() && it != "null" }
@@ -155,7 +155,7 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Top,
             modifier = Modifier
                 .fillMaxSize()
-                // 9.247：edge-to-edge 下此前只有硬编码 top 56dp 没有状态栏 insets——
+                // edge-to-edge 下此前只有硬编码 top 56dp 没有状态栏 insets：
                 // 打孔屏/刘海屏（状态栏 30-40dp）上 logo 顶到状态栏，普通机型又偏空；
                 // 改吃真实状态栏高度 + 固定边距，全机型一致
                 .statusBarsPadding()

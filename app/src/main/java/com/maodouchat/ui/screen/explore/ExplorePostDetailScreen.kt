@@ -84,7 +84,7 @@ fun PostDetailScreen(
     postId: String,
     onBack: () -> Unit = {},
     onOpenAuthor: (String) -> Unit = {},
-    // 1.132：通知跳转定位到具体评论（best-effort：评论在已加载集合中时滚动）
+    // 通知跳转定位到具体评论（best-effort：评论在已加载集合中时滚动）
     initialCommentId: String? = null,
     viewModel: ExploreViewModel = viewModel()
 ) {
@@ -100,7 +100,7 @@ fun PostDetailScreen(
             viewModel.consumeMessage()
         }
     }
-    // 1.101：发送新评论后自动滚动到底部（分页加载不触发——它在头部插入，末条 id 不变）
+    // 发送新评论后自动滚动到底部（分页加载不触发，它在头部插入，末条 id 不变）
     val commentListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val commentListScope = androidx.compose.runtime.rememberCoroutineScope()
     val prevLastCommentId = androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
@@ -112,10 +112,10 @@ fun PostDetailScreen(
             commentListState.animateScrollToItem(state.comments.lastIndex)
         }
     }
-    // 1.132：通知跳转定位到指定评论（评论出现在已加载集合后滚动一次）；1.134：附带短暂高亮
+    // 通知跳转定位到指定评论（评论出现在已加载集合后滚动一次）；1.134：附带短暂高亮
     val commentTargetHandled = androidx.compose.runtime.remember(initialCommentId) { mutableStateOf(false) }
     var highlightedCommentId by androidx.compose.runtime.remember(initialCommentId) { mutableStateOf<String?>(null) }
-    // 1.247：评论长按操作菜单（回复/复制/举报/删除）
+    // 评论长按操作菜单（回复/复制/举报/删除）
     val commentMenuForState = androidx.compose.runtime.remember { mutableStateOf<PostCommentDto?>(null) }
     var commentMenuFor by commentMenuForState
     // 评论编辑弹窗（1.xx：编辑自己的评论）
@@ -202,12 +202,12 @@ fun PostDetailScreen(
                             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                             Text(post.content, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
-                        // 1.99：详情页展示图片网格（点击全屏查看）
+                        // 详情页展示图片网格（点击全屏查看）
                         if (post.imageUrls.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                             ImageGrid(post.imageUrls)
                         }
-                        // 1.94：详情页点赞/评论操作行（点赞数可点击查看点赞者）
+                        // 详情页点赞/评论操作行（点赞数可点击查看点赞者）
                         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { viewModel.toggleLike(post) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
@@ -232,13 +232,13 @@ fun PostDetailScreen(
                             Spacer(Modifier.width(MaodouDesign.Spacing.xs))
                             Text(ExploreFeedPolicy.formatCount(post.commentCount), style = MaterialTheme.typography.bodyMedium, color = LocalChatPalette.current.textSecondary)
                             Spacer(Modifier.width(MaodouDesign.Spacing.lg))
-                            // 1.181：详情页复制正文（纯图时复制 [图片]）
+                            // 详情页复制正文（纯图时复制 [图片]）
                             IconButton(onClick = {
                                 val textToCopy = buildString {
                                     append(post.content)
                                     if (post.imageUrls.isNotEmpty()) {
                                         if (isNotBlank()) append("\n")
-                                        // 9.248：硬编码中文改字符串资源（英文界面复制不再中英混杂）
+                                        // 硬编码中文改字符串资源（英文界面复制不再中英混杂）
                                         append(context.getString(R.string.explore_post_copied_image))
                                     }
                                 }.ifBlank { context.getString(R.string.explore_post_fallback) }
@@ -247,7 +247,7 @@ fun PostDetailScreen(
                             }) {
                                 Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.chat_copy), tint = LocalChatPalette.current.textSecondary, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                             }
-                            // 1.100：详情页分享（与动态流一致）
+                            // 详情页分享（与动态流一致）
                             IconButton(onClick = {
                                 val shareText = ExploreShareTextPolicy.buildShareText(
                                     post = post,
@@ -292,7 +292,7 @@ fun PostDetailScreen(
             val filteredComments = remember(comments, commentSearch) {
                 ExploreSearchPolicy.filter(comments, commentSearch, { it.content }, { it.author.name }, { it.author.id })
             }
-            // 1.104：父评论作者索引（避免逐条 O(n²) 扫描）
+            // 父评论作者索引（避免逐条 O(n²) 扫描）
             val commentAuthorById = remember(comments) { comments.associateBy { it.id } }
             if (comments.size >= 5) {
                 OutlinedTextField(
@@ -362,7 +362,7 @@ fun PostDetailScreen(
             }
                 }
             }
-            // 1.97：评论输入条（始终可见；支持回复目标提示）
+            // 评论输入条（始终可见；支持回复目标提示）
         HorizontalDivider(color = LocalChatPalette.current.textHint, thickness = MaodouDesign.Stroke.hairline)
             CommentComposerBar(
                 text = state.commentText,
@@ -382,7 +382,7 @@ fun PostDetailScreen(
             onDismiss = viewModel::closeLikers
         )
     }
-    // 1.247：评论长按操作菜单 + 编辑弹窗
+    // 评论长按操作菜单 + 编辑弹窗
     PostDetailCommentDialogHost(
         viewModel = viewModel,
         currentUserId = currentUserId,

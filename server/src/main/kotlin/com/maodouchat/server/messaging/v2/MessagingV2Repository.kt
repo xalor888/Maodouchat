@@ -15,7 +15,7 @@ data class MessagingV2ModerationDeleteResult(
 )
 
 /**
- * B06：Messaging V2 门面。准入、设备快照、邮箱、元数据与服务发布各自独立子域，
+ * Messaging V2 门面。准入、设备快照、邮箱、元数据与服务发布各自独立子域，
  * 本类仅组合依赖并保留原公开 API（Routing/Bot 无需感知拆分）。
  */
 class MessagingV2Repository(

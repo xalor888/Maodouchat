@@ -74,7 +74,7 @@ class AttachmentContentInspectorTest {
 
     @Test
     fun `png and webp are accepted as image but still rejected as video`() {
-        // D3：PNG/WebP 是相册与系统相机的常见输出，IMAGE 必须接受。
+        // PNG/WebP 是相册与系统相机的常见输出，IMAGE 必须接受。
         val png = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         assertTrue(isAttachmentContentCompatible(MessageType.IMAGE, png))
         assertFalse(isAttachmentContentCompatible(MessageType.VIDEO, png))

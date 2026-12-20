@@ -158,7 +158,7 @@ class P1Srv13GateRouteTest {
         PushTokens.selectAll().where { PushTokens.userId eq userId }.count().toInt()
     }
 
-    // ─── 修复 1：编辑动态漏禁发/频控 ─────────────────────────────
+    // 修复 1：编辑动态漏禁发/频控
 
     @Test
     fun `edit post by post-restricted user returns 403`() = testApplication {
@@ -176,7 +176,7 @@ class P1Srv13GateRouteTest {
         assertEquals(HttpStatusCode.Forbidden, response.status, "被禁发动态的用户编辑动态应返回 403：${response.bodyAsText()}")
     }
 
-    // ─── 修复 2：删头像漏封禁 ───────────────────────────────────
+    // 修复 2：删头像漏封禁
 
     @Test
     fun `delete avatar by suspended user returns 403`() = testApplication {
@@ -196,7 +196,7 @@ class P1Srv13GateRouteTest {
         )
     }
 
-    // ─── 修复 3：ICE 漏封禁 ─────────────────────────────────────
+    // 修复 3：ICE 漏封禁
 
     @Test
     fun `ice config by suspended user returns 403`() = testApplication {
@@ -215,7 +215,7 @@ class P1Srv13GateRouteTest {
         )
     }
 
-    // ─── 修复 7a：批量封禁漏清 PushTokens ───────────────────────
+    // 修复 7a：批量封禁漏清 PushTokens
 
     @Test
     fun `bulk ban clears push tokens for banned users`() = testApplication {
@@ -286,7 +286,7 @@ class P1Srv13GateRouteTest {
         assertEquals(0, countPushTokens("u3"), "管理员撤销全部会话后 u3 的推送 token 必须被清空")
     }
 
-    // ─── 修复 6：审核删动态漏广播 ─────────────────────────────────
+    // 修复 6：审核删动态漏广播
 
     @Test
     fun `admin delete post content broadcasts POST_DELETED`() = testApplication {
@@ -364,7 +364,7 @@ class P1Srv13GateRouteTest {
         }
     }
 
-    // ─── 修复 8：转让群主给 Bot ──────────────────────────────────
+    // 修复 8：转让群主给 Bot
 
     @Test
     fun `transfer ownership to bot returns TARGET_IS_BOT`() = testApplication {

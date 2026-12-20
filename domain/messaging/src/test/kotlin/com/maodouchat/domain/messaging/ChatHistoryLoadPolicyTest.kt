@@ -30,7 +30,7 @@ class ChatHistoryLoadPolicyTest {
 
     private val fourMessages = (1..4).map { msg("m$it", it.toLong() * 10) }
 
-    // ─── 未读分隔线 ───
+    // 未读分隔线
 
     @Test
     fun `the unread separator marks the oldest unread message`() {
@@ -46,7 +46,7 @@ class ChatHistoryLoadPolicyTest {
         assertNull(result.unreadSeparatorId, "没有未读就不该有分隔线")
     }
 
-    // ─── 密聊：绝不发回执 ───
+    // 密聊：绝不发回执
 
     @Test
     fun `a secret chat arms disappearing instead of sending a receipt`() {
@@ -78,7 +78,7 @@ class ChatHistoryLoadPolicyTest {
         assertFalse(result.enqueueReadReceipt)
     }
 
-    // ─── 非密聊：有未读且有边界才发 ───
+    // 非密聊：有未读且有边界才发
 
     @Test
     fun `a normal chat with unread enqueues a receipt through the boundary`() {
@@ -112,7 +112,7 @@ class ChatHistoryLoadPolicyTest {
         assertNull(result.readReceiptThroughMessageId)
     }
 
-    // ─── groupRevision 取值规则 ───
+    // groupRevision 取值规则
 
     @Test
     fun `a group revision is carried only when it is a group chat`() {
@@ -132,7 +132,7 @@ class ChatHistoryLoadPolicyTest {
         assertNull(result.readReceiptGroupRevision)
     }
 
-    // ─── 确定性 ───
+    // 确定性
 
     @Test
     fun `the same inputs always produce the same plan`() {
@@ -199,7 +199,7 @@ class ChatHistoryLoadPolicyTest {
         assertNull(result.unreadSeparatorId, "非控制消息只有 2 条，未读 2 条即追平分母，分隔线为空")
     }
 
-    // ─── 未读分隔线 ───
+    // 未读分隔线
 
     @Test
     fun `unread separator marks the oldest unread message`() {

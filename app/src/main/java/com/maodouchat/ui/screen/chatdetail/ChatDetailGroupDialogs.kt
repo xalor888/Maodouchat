@@ -30,7 +30,7 @@ import com.maodouchat.ui.theme.MaodouDesign
  * 实时位置分享时长选择（G187 从 ChatDetailRoute 抽出，28 行）。
  *
  * 三个固定时长：15 分钟 / 1 小时 / 8 小时。选中即分享，
- * 所以没有「确认」按钮——取消在 dismissButton 里。
+ * 所以没有「确认」按钮，取消在 dismissButton 里。
  */
 @Composable
 internal fun LiveLocationDurationDialog(
@@ -67,8 +67,8 @@ internal fun LiveLocationDurationDialog(
 /**
  * 群公告全文弹窗（G190 从 ChatDetailRoute 抽出，28 行）。
  *
- * 公告可能很长，所以正文可滚动。复制是**纯 I/O**（剪贴板 + Toast），
- * 留在调用方的 [onCopy] 里——它和「这个弹窗长什么样」无关。
+ * 公告可能很长，所以正文可滚动。复制是纯 I/O（剪贴板 + Toast），
+ * 留在调用方的 [onCopy] 里，它和「这个弹窗长什么样」无关。
  */
 @Composable
 internal fun GroupAnnouncementDialog(
@@ -91,7 +91,7 @@ internal fun GroupAnnouncementDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
         },
-        // 1.301：复制公告全文（转发到别处 / 归档）
+        // 复制公告全文（转发到别处 / 归档）
         dismissButton = {
             TextButton(onClick = onCopy) {
                 Text(stringResource(R.string.group_announcement_copy), color = MaterialTheme.colorScheme.primary)
@@ -103,9 +103,9 @@ internal fun GroupAnnouncementDialog(
 /**
  * 「群通话类型选择」弹窗（G162b 从 ChatDetailRoute 抽出，71 行）。
  *
- * 群通话有 mesh 人数上限：候选人数超出上限时**不能直接起通话**，必须先选人
+ * 群通话有 mesh 人数上限：候选人数超出上限时不能直接起通话，必须先选人
  * （见 `ChatDetailGroupCallMemberDialog`）。所以这里根据 [candidateCount] 算出
- * [needsMemberPick]，并在两种模式下给同一个按钮挂不同的动作——
+ * [needsMemberPick]，并在两种模式下给同一个按钮挂不同的动作：
  * 动作本身（起通话 or 打开选人）留在调用方的 [onPick] 里。
  */
 @Composable

@@ -3,7 +3,7 @@ package com.maodouchat.server.db
 import org.jetbrains.exposed.sql.Table
 
 /**
- * 群玩法 B3：群签到 / 群接龙 / 群 PK 数据表。
+ * 群玩法：群签到 / 群接龙 / 群 PK 数据表。
  *
  * 与 GroupPolls/GroupPollVotes 同属公开群内元数据（现均位于本文件），
  * 明文存储即可。表结构均为轻量自增主键 + chatId 复合索引，避免全表扫描。

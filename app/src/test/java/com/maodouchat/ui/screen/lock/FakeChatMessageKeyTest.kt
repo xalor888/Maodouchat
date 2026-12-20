@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
  * 假聊天列表的 key 回归。
  *
  * 改前 `items(fakeMessages, key = { it.hashCode() })`，而当时的 `FakeMessage` 是
- * `data class(text, isMine, time)`：两条内容完全相同的消息是**相等的值**，
+ * `data class(text, isMine, time)`：两条内容完全相同的消息是相等的值，
  * `hashCode()` 也就相同 → LazyColumn 抛 "Key was already used" 崩溃。
  *
  * 改后 key 用稳定的 `id`，两条同文消息各自成行；同时补了 `contentType`

@@ -244,7 +244,7 @@ class BotSendBadgeParseFuzzTest {
 
     @Test
     fun `sendBadge content template is pinned`() {
-        // 与原处理器逐字一致："**$label**: `$value`"
+        // 与原处理器逐字一致："$label: `$value`"
         assertEquals(
             "**在线徽章**: `v42`",
             buildBotBadgeContent("在线徽章", "v42"),

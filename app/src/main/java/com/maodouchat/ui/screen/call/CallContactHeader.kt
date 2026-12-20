@@ -92,9 +92,9 @@ internal fun CallContactHeader(
         )
         Spacer(Modifier.height(MaodouDesign.Spacing.tight))
         if (callState == CallState.CONNECTED && errorMessage == null) {
-            // 通话中：类型 + 时长必须是**一个**文本节点（`CallScreenUiTest` 用
+            // 通话中：类型 + 时长必须是一个文本节点（`CallScreenUiTest` 用
             // `R.string.call_audio_connected` 的整句去匹配，拆成两个 Text 就找不到了）。
-            // 视觉上仍把时长放大——用 AnnotatedString 给末段套大字号，语义上仍是同一句。
+            // 视觉上仍把时长放大，用 AnnotatedString 给末段套大字号，语义上仍是同一句。
             val full = stringResource(
                 if (callType == CallType.AUDIO) R.string.call_audio_connected else R.string.call_video_connected,
                 duration

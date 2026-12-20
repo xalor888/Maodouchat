@@ -18,10 +18,10 @@ internal sealed interface BotSendDiceFieldsResult {
 
 internal fun parseBotSendDiceFields(obj: JsonObject): BotSendDiceFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
-    // emoji 语义映射（对齐 Telegram 骰子）：🎲🎯🎳 6 面、🏀⚽ 5 面、🎰 64 面；显式 sides 优先。
-    // 注意：emoji 不 trim，when 是全字串比较——逐字语义。
+    // emoji 语义映射（对齐 Telegram 骰子）：🎲🎳 6 面、🏀⚽ 5 面、🎰 64 面；显式 sides 优先。
+    // 注意：emoji 不 trim，when 是全字串比较，逐字语义。
     val diceEmoji = obj["emoji"]?.jsonPrimitive?.content.orEmpty().takeIf { it.isNotBlank() }
-    // 注意：?: 接在 toIntOrNull() 之后——显式 sides 非数字时穿透到 emoji 映射默认（原处理器逐字语义）。
+    // 注意：?: 接在 toIntOrNull() 之后，显式 sides 非数字时穿透到 emoji 映射默认（原处理器逐字语义）。
     val sides = (obj["sides"]?.jsonPrimitive?.content?.toIntOrNull()
         ?: when (diceEmoji) {
             "🏀", "⚽" -> 5

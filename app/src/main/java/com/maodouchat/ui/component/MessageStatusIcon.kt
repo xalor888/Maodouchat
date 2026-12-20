@@ -27,7 +27,7 @@ import com.maodouchat.ui.theme.OnlineGreen
  *
  * 动效不再在气泡布局里逐行创建动画状态（float 动画 / infinite transition）：
  * 缩放与发送中脉冲都从列表级单一驱动 [LocalBubbleMotion] 取，且只在
- * `graphicsLayer` 的绘制阶段读取——滚动时不会因为动画状态而重组。
+ * `graphicsLayer` 的绘制阶段读取，滚动时不会因为动画状态而重组。
  */
 @Composable
 fun MessageStatusIcon(

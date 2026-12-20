@@ -42,7 +42,7 @@ internal fun EmailService.storeCode(cacheKey: String, code: String) {
 /**
  * P1-SRV-05 缺口1 修复：重发复用旧验证码时的存储路径。
  *
- * 与 [storeCode] 的区别：**不清除 attemptCounter、不延长 TTL**。
+ * 与 [storeCode] 的区别：不清除 attemptCounter、不延长 TTL。
  * 重发复用同码时若清零失败计数并刷新过期时间，攻击者可无限重发把锁定计数
  * 清零，防爆破形同虚设。此处沿用缓存中已有的过期时间（条目已被并发 verify
  * 移除时才回退到全新 TTL），且保留既有失败计数。

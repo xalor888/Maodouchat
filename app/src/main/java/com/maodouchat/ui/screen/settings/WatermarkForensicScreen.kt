@@ -126,7 +126,7 @@ fun WatermarkForensicScreen(onBack: () -> Unit) {
             } catch (e: Exception) {
                 error = context.getString(R.string.watermark_forensic_error)
             } finally {
-                // 8.48 修复 L9：异常路径也回收位图，避免大图滞留至 GC
+                // 异常路径也回收位图，避免大图滞留至 GC
                 bmp?.recycle()
                 extracting = false
             }

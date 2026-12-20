@@ -18,7 +18,7 @@ internal sealed interface BotSendLocationFieldsResult {
 
 internal fun parseBotSendLocationFields(obj: JsonObject): BotSendLocationFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
-    // 注意：?: 接在 toDoubleOrNull() 之后——主字段非数字时穿透到别名（原处理器逐字语义）。
+    // 注意：?: 接在 toDoubleOrNull() 之后，主字段非数字时穿透到别名（原处理器逐字语义）。
     val lat = obj["latitude"]?.jsonPrimitive?.content?.toDoubleOrNull()
         ?: obj["lat"]?.jsonPrimitive?.content?.toDoubleOrNull()
     val lon = obj["longitude"]?.jsonPrimitive?.content?.toDoubleOrNull()

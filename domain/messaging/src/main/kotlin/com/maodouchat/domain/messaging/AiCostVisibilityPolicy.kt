@@ -18,7 +18,7 @@ object AiCostVisibilityPolicy {
     const val ERROR_QUOTA = "QUOTA_EXCEEDED"
     const val ERROR_CANCELLED = "CANCELLED"
 
-    /** 本地限流默认兜底秒数（服务端未给 retry-after 时） */
+    /** 本地限流默认回退秒数（服务端未给 retry-after 时） */
     const val DEFAULT_RATE_LIMIT_WAIT_SECONDS = 30L
 
     /** 配额类失败默认提示等待（更长，避免用户狂点） */

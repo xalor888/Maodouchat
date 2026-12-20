@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * Creates coturn REST-auth credentials with a bounded lifetime.
  *
- * B09：可选 [callId] 绑定到 username（`expiry:userId:callId`），挂断后 [revokeForCall]
+ * 可选 [callId] 绑定到 username（`expiry:userId:callId`），挂断后 [revokeForCall]
  * 使该会话不再签发 TURN（已发出凭据仍受 TTL 约束，故 TTL 宜短）。
  */
 class TurnCredentialService(

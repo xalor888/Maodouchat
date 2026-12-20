@@ -114,7 +114,7 @@ interface MessageTimelineDao {
     )
     suspend fun getEarliestMessageTimestamp(chatId: String): Long?
 
-    /** 9.213：批量预查——消除批量插入路径的逐条 SELECT（N+1）。 */
+    /** 批量预查，消除批量插入路径的逐条 SELECT（N+1）。 */
     @Query("SELECT * FROM messages WHERE id IN (:ids)")
     suspend fun getMessagesByIds(ids: List<String>): List<MessageEntity>
 

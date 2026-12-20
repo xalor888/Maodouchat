@@ -20,11 +20,11 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 输入卡顿回归：敲键盘只改 `inputText`，**不应**让任何一条消息行重组。
+ * 输入卡顿回归：敲键盘只改 `inputText`，不应让任何一条消息行重组。
  *
  * 改前：`ChatDetailTimelineItem` 直接收整块 `ChatDetailUiState`。该类型在 core/model
  * 里无法标 `@Immutable`（ArchUnit 禁止 core 依赖 androidx），编译器判 unstable，
- * 参数一律视为变化——每敲一个字符，所有可见气泡全部重组。
+ * 参数一律视为变化，每敲一个字符，所有可见气泡全部重组。
  *
  * 改后：行只收 `ChatDetailTimelineRowInputs`（不含输入文本），输入文本变化不影响行。
  */

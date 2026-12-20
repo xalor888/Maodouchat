@@ -14,7 +14,7 @@ object ChatVisibilitySets {
     }
 
     /**
-     * 分别读两组集合，**每组独立容错**（读失败回落空集、取消重抛）——与
+     * 分别读两组集合，每组独立容错（读失败回落空集、取消重抛），与
      * `StarredMessagesScreen` 原实现逐字同语义：一侧读失败不影响另一侧。
      */
     suspend fun safeRedactionSets(): RedactionSets = RedactionSets(

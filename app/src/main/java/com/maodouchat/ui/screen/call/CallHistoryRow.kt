@@ -59,7 +59,7 @@ internal fun CallHistoryRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            // 1.282：长按单条弹出删除确认（点击仍回拨）
+            // 长按单条弹出删除确认（点击仍回拨）
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(
                 // TG `ui/Cells/ProfileSearchCell.java:751`：callCellStyle 下头像左缘 dp(14)、上缘 dp(6)；
@@ -97,7 +97,7 @@ internal fun CallHistoryRow(
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.rowGutter))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                // 1.323：搜索时高亮匹配对端名
+                // 搜索时高亮匹配对端名
                 if (searchQuery.isBlank()) {
                     AnnotatedString(entry.peerName.ifBlank { entry.peerId })
                 } else {

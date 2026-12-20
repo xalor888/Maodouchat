@@ -11,7 +11,7 @@ import kotlin.test.fail
  * `revokeAndGetSession` 必须是 `suspend` + `serverTransaction {`，
  * 不得退回阻塞的同步事务。
  *
- * `isAccessTokenAllowed` 在**每个已认证请求**上都会被调用（Ktor JWT `validate` 块 +
+ * `isAccessTokenAllowed` 在每个已认证请求上都会被调用（Ktor JWT `validate` 块 +
  * WebSocket 握手与 watchdog 复检），是最高频的热路径；阻塞式事务会把 SQL 压在
  * Netty 事件循环线程上，直接放大到全站。
  *

@@ -21,7 +21,7 @@ internal fun GroupCheckinRepository.toCheckinDto(
 ): CheckinDto {
     val date = row[GroupCheckins.checkinDate]
     val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
-    // 8.48 修复 M14：rank/count 用 COUNT 聚合——此前全量载入当日签到行（活跃大群上万行）
+    // rank/count 用 COUNT 聚合，此前全量载入当日签到行（活跃大群上万行）
     val myCheckedAt = row[GroupCheckins.checkedAt]
     val visibleBase = visibleTodayPredicate(chatId, date, blocked)
     val todayCount = GroupCheckins.selectAll()
@@ -49,7 +49,7 @@ internal fun GroupCheckinRepository.toCheckinDto(
 }
 
 
-/** 9.152：唯一约束冲突检测（与 StarMessageRepository 同口径）。 */
+/** 唯一约束冲突检测（与 StarMessageRepository 同口径）。 */
 
 internal fun GroupCheckinRepository.visibleTodayPredicate(chatId: String, date: String, blocked: Set<String>) =
     if (blocked.isEmpty()) {

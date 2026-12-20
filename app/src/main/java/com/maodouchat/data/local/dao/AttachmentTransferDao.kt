@@ -19,7 +19,7 @@ interface AttachmentTransferDao {
     @Query("SELECT * FROM attachment_transfers WHERE chatId = :chatId AND ownerUserId = :ownerUserId ORDER BY createdAt ASC")
     fun observeByChat(chatId: String, ownerUserId: String): Flow<List<AttachmentTransferEntity>>
 
-    // 8.49：账号级 Flow 直查——供传输汇总浮窗替代 750ms 全表轮询
+    // 账号级 Flow 直查，供传输汇总浮窗替代 750ms 全表轮询
     @Query("SELECT * FROM attachment_transfers WHERE ownerUserId = :ownerUserId ORDER BY createdAt ASC")
     fun observeAll(ownerUserId: String): Flow<List<AttachmentTransferEntity>>
 
@@ -79,7 +79,7 @@ interface AttachmentTransferDao {
     @Query("UPDATE attachment_transfers SET state = 'QUEUED', lastErrorCode = NULL, updatedAt = :updatedAt WHERE messageId = :messageId AND ownerUserId = :ownerUserId AND state IN ('FAILED', 'PAUSED', 'UPLOADING')")
     suspend fun resume(messageId: String, updatedAt: Long = System.currentTimeMillis(), ownerUserId: String): Int
 
-    // 8.46 修复：worker 软退避专用——仅当仍处于 QUEUED/UPLOADING 时才回置 QUEUED。
+    // worker 软退避专用，仅当仍处于 QUEUED/UPLOADING 时才回置 QUEUED。
     // 与 resume 不同，不命中 PAUSED：用户点击「暂停」的竞态窗口内，soft-fail 不能把
     // 刚被暂停的任务重新唤醒（原 resume 会把 UPLOADING/PAUSED 都置 QUEUED）。
     @Query("UPDATE attachment_transfers SET state = 'QUEUED', lastErrorCode = NULL, updatedAt = :updatedAt WHERE messageId = :messageId AND ownerUserId = :ownerUserId AND state IN ('QUEUED', 'UPLOADING')")

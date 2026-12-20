@@ -155,18 +155,18 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * G167b：**零引用成员的棘轮**。
+     * 零引用成员的棘轮。
      *
      * G166b 实测：`GroupPlayPolicy` 有 542 个成员函数，其中 **297 个在全仓库
-     * （1580 个 .kt，含 app/server/core/domain/feature 与测试）一个引用都没有**——
+     * （1580 个 .kt，含 app/server/core/domain/feature 与测试）一个引用都没有**：
      * 每个名字只出现在自己的定义行上。已抽样核对过若干成员（转盘/抛硬币/宾果类），也确认了没有反射分发。
      *
-     * 为什么冻结而不删：这些看起来像**内容路线图**（转盘、宾果、抛硬币、记忆配对……），
+     * 为什么冻结而不删：这些看起来像内容路线图（转盘、宾果、抛硬币、记忆配对……），
      * 删不删是产品决策，不是我能单方面替用户做的。但「有 297 个死成员」这个事实
      * 必须有个东西盯着，否则它只会在某次闲聊里被提到、然后被忘掉。
      *
      * 语义：
-     * - 真去删死代码 → 数字下降 → 把 [UNREFERENCED_BASELINE] 改小（**这是鼓励的工作流**）；
+     * - 真去删死代码 → 数字下降 → 把 [UNREFERENCED_BASELINE] 改小（这是鼓励的工作流）；
      * - 新增一个没人调用的成员 → 数字上升 → 红（又往路线图里加东西，至少先睁眼看一眼）。
      */
     @Test
@@ -176,15 +176,15 @@ class GroupPlayPolicyTest {
         val policyText = stripComments(source.readText())
         val members = Regex("""^    (?:internal |private )?(?:suspend )?fun (\w+)\(""", RegexOption.MULTILINE)
             .findAll(policyText).map { it.groupValues[1] }.toList()
-        // G188b：这条原本写死 > 400。删掉 161 个 random* 死成员后实测 381，撞在它上面——
+        // 这条原本写死 > 400。删掉 161 个 random* 死成员后实测 381，撞在它上面：
         // 它是「扫描口径可能坏了」的 vacuity guard，本意不是拦死代码删除。
         // 改成与实测绑定的下限（当前实测 381，留 15% 余量）：真删死代码不再误红，
         // 而口径真坏（正则失配、文件被清空）仍然会红。
         assertTrue(members.size >= 320, "成员数异常少（${members.size}）——扫描口径可能坏了")
 
         // 源码文本门禁约定：判决第一步必须剥注释。
-        // 第一版**没剥**，结果本用例自己的 KDoc 里举例提到的 `spinWheel` 被当成了
-        // 「有人引用它」——死成员数因此少了 1，而且这个数还会随我改注释而变。
+        // 第一版没剥，结果本用例自己的 KDoc 里举例提到的 `spinWheel` 被当成了
+        // 「有人引用它」，死成员数因此少了 1，而且这个数还会随我改注释而变。
         val allSources = sourcesOutsideCluster()
 
         val unreferenced = members.filter { name ->
@@ -201,11 +201,11 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * 群玩法策略族：实现按模式归族后分散在几个文件里，「零引用」必须**把整个族当作声明面**。
+     * 群玩法策略族：实现按模式归族后分散在几个文件里，「零引用」必须把整个族当作声明面。
      *
      * 为什么（G328c 实测）：拆分后 `formatHotPotato` 这类函数的实现搬到了
      * `GroupPlayClassicPolicy`，父对象只留同名委托。旧判定按「全仓出现次数 − 本文件里的定义行」
-     * 算，于是**实现文件里的那一行**被当成了外部引用 —— 10 个真正的死成员一夜之间全部「复活」，
+     * 算，于是实现文件里的那一行被当成了外部引用，10 个真正的死成员一夜之间全部「复活」，
      * 这条棘轮再也测不出死代码。改成「族外引用为零才算死」后语义恢复原意，且对后续继续拆族也成立。
      */
     private val POLICY_CLUSTER_FILES = setOf(
@@ -238,13 +238,13 @@ class GroupPlayPolicyTest {
             .map { stripComments(it.readText()) }
             .toList()
 
-    /** G216b：零引用的 `val`/`var` 声明（口径与 fun 那条完全一致）。 */
+    /** 零引用的 `val`/`var` 声明（口径与 fun 那条完全一致）。 */
     private fun unreferencedVals(policyText: String, allSources: List<String>): List<String> {
         val vals = Regex("""^    (?:internal |private )?(?:const )?(?:val|var) (\w+)""", RegexOption.MULTILINE)
             .findAll(policyText).map { it.groupValues[1] }.toList()
         return vals.filter { name ->
-            // G328c 修复：这里原本是两个**真实的退格字符**（U+0008）而不是 `\b`，
-            // 正则因此谁都匹配不到 → 每个 val 都满足 `0 - 0 == 0` → 门禁把**全部** val
+            // 这里原本是两个真实的退格字符（U+0008）而不是 `\b`，
+            // 正则因此谁都匹配不到 → 每个 val 都满足 `0 - 0 == 0` → 门禁把全部 val
             // 报成「零引用」（基线 173 就是这么来的），实际上它什么也没测。
             // 现在按「族外零引用」判定，与 fun 那条同一口径。
             allSources.sumOf { Regex("""\b${Regex.escape(name)}\b""").findAll(it).count() } == 0
@@ -252,9 +252,9 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * G216b：零引用 val/var 棘轮。
+     * 零引用 val/var 棘轮。
      *
-     * 基线先填 0，**让门禁自己报出真实数**（G167b 的教训：基线不能手推）。
+     * 基线先填 0，让门禁自己报出真实数（G167b 的教训：基线不能手推）。
      * 首次运行会红并打印实际零引用集合，把那个数填进常量即完成冻结。
      */
     @Test
@@ -310,16 +310,16 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * G223c：**(mode, hostLabel) 形状的 format/parse 往返一致性**。
+     * (mode, hostLabel) 形状的 format/parse 往返一致性。
      *
-     * 实现前实测：这 88 对分两类——
-     * - **71 对**形如 `esc(mode.trim().take(N))`，N 为 40（68 对）或 30（3 对），
+     * 实现前实测：这 88 对分两类：
+     * - 71 对形如 `esc(mode.trim().take(N))`，N 为 40（68 对）或 30（3 对），
      *   所以往返必须精确等于 `mode.trim().take(N)`；
-     * - **13 对**不做 take（`formatLinkLock` 等，只做前缀拼接），
-     *   所以往返必须**完整**等于 `mode.trim()`。
+     * - 13 对不做 take（`formatLinkLock` 等，只做前缀拼接），
+     *   所以往返必须完整等于 `mode.trim()`。
      *
-     * 两个名单都是实测提取的，写死在下面。**不用「断言是前缀」那种宽松写法**——
-     * 第一版就是那么写的，结果把 `take(80)` 改成 `take(4)` 的负控制**没打红**
+     * 两个名单都是实测提取的，写死在下面。不用「断言是前缀」那种宽松写法：
+     * 第一版就是那么写的，结果把 `take(80)` 改成 `take(4)` 的负控制没打红
      * （"hell" 仍是 "hello" 的前缀），白做一次 NC。
      *
      * 输入面覆盖：普通串、含 `|`（esc 保护的定界符）、含 `^`（join 分隔符）、
@@ -364,11 +364,11 @@ class GroupPlayPolicyTest {
          * limit 为该函数的 take(N)；null 表示不截断（不在本表，见 NO_TAKE）。
          */
         /**
-         * G223c 实测：(mode, hostLabel) 形状共 **84 对**（不是最初以为的 88——
+         * G223c 实测：(mode, hostLabel) 形状共 84 对（不是最初以为的 88：
          * 那是我按 parseX 名称匹配多数了 4 个）。
          * 全部都有 take：81 对 take(40)、3 对 take(30)。
          * 其中 13 对是 `GroupPlayPolicy` 委托给 `GroupPlaySealPolicy` 的单行表达式，
-         * 真实 take 在被委托文件里——只扫主文件会漏掉，第一版就这么漏了 13 个，
+         * 真实 take 在被委托文件里，只扫主文件会漏掉，第一版就这么漏了 13 个，
          * 把它们误判成「不截断」，于是负控制没打红。
          */
         val MODE_HOST_LABEL_TAKE: List<Pair<String, Int>> = listOf(
@@ -459,14 +459,14 @@ class GroupPlayPolicyTest {
         )
 
     /**
-     * G223d：**其余「单 String 参数 + hostLabel、parse 回 String?」的 68 对**。
+     * 其余「单 String 参数 + hostLabel、parse 回 String?」的 68 对。
      *
      * G223c 覆盖了 `(mode, hostLabel)` 那 84 对；本轮把同语义但参数名不同的
      * 一批补齐（seed / prompt / topic / pair / line / token / board / window / …）。
      * 语义与 G223c 完全一致：`parseX(formatX(x, h)) == x.trim().take(N)`，
      * 只是 N 因函数而异（实测有 1/4/8/10/12/16/20/24/30/40/50/60/80/100/160 十五种）。
      *
-     * **精确断言，不用「是前缀」**——G223c 第一版就是宽松断言，导致负控制打不红。
+     * 精确断言，不用「是前缀」，G223c 第一版就是宽松断言，导致负控制打不红。
      */
     @Test
     fun `single string param pairs round trip exactly with their own limit`() {
@@ -497,9 +497,9 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * G223d：**被跳过的那一对要留下记录**，否则将来看见手册短了一行没人知道为什么。
+     * 被跳过的那一对要留下记录，否则将来看见手册短了一行没人知道为什么。
      *
-     * `formatCoinFlip` 不做截断，而是**值归一化**：任意输入都被折成
+     * `formatCoinFlip` 不做截断，而是值归一化：任意输入都被折成
      * "HEADS" 或 "TAILS"。它的往返语义是「归一后的值」，不是「trim().take(N)」，
      * 硬套进上面的精确断言会是错的。本轮明确跳过并记在这里。
      */
@@ -510,20 +510,20 @@ class GroupPlayPolicyTest {
         assertEquals("HEADS", GroupPlayPolicy.parseCoinFlip(GroupPlayPolicy.formatCoinFlip("HeAdS", "Host")))
         assertEquals("TAILS", GroupPlayPolicy.parseCoinFlip(GroupPlayPolicy.formatCoinFlip("totally not heads", "Host")))
         assertEquals("TAILS", GroupPlayPolicy.parseCoinFlip(GroupPlayPolicy.formatCoinFlip("", "Host")))
-        // 关键：输入再长也不会被截断成问题——它根本不走 trim().take(N) 那条路
+        // 关键：输入再长也不会被截断成问题，它根本不走 trim().take(N) 那条路
         val longInput = "x".repeat(500)
         assertEquals("TAILS", GroupPlayPolicy.parseCoinFlip(GroupPlayPolicy.formatCoinFlip(longInput, "Host")))
     }
 
 
     /**
-     * G223d：**2 对 take 前没有 trim——往返会带回首尾空白**（本轮实测抓到的真实不一致）。
+     * 2 对 take 前没有 trim，往返会带回首尾空白（本轮实测抓到的真实不一致）。
      *
      * `formatSpin` / `formatSimon` 写的是 `esc(result.take(40))` /
      * `val s = seq.take(16)`，而其余 65 对都是 `trim().take(N)`。
      * 后果：`parse(format("  x  ", h))` 返回 `"  x  "` 而不是 `"x"`。
      *
-     * **按目标第 (3) 条，本轮不改生产代码**——先钉住现状，是否统一由产品决策
+     * 按目标第 (3) 条，本轮不改生产代码，先钉住现状，是否统一由产品决策
      * （这 68 对整体是 roadmap 死代码）。这条测试的价值是：将来谁「顺手」给这 2 对
      * 补上 trim，这条会红，提醒他那是行为变更。
      */
@@ -536,9 +536,9 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * G223d：`formatAlphabet` 是第三例语义特殊的——它**把首字母转成大写**，
+     * `formatAlphabet` 是第三例语义特殊的，它把首字母转成大写，
      * 且 trim+take(1) 后为空时回落 "A"。往返结果是「大写首字母」而非原样输入。
-     * 同样**不改生产代码**，只钉住现状。
+     * 同样不改生产代码，只钉住现状。
      */
     @Test
     fun `format alphabet upper cases its single letter so it is excluded`() {
@@ -549,19 +549,19 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * G223e：**parse 返回 `Pair<String, String>?` 的 6 对同质组**。
+     * parse 返回 `Pair<String, String>?` 的 6 对同质组。
      *
      * G223c/G223d 覆盖的都是 parse 回 `String?` 的单字段；这一组的往返要断言
-     * **两个字段**：`parse(format(x, y, h)) == Pair(x.trim().take(N1), y.trim().take(N2))`。
+     * 两个字段：`parse(format(x, y, h)) == Pair(x.trim().take(N1), y.trim().take(N2))`。
      *
-     * **顺序不能猜**：`esc(p.take(24))|esc(a.take(40))` 与反过来是两回事。
-     * 所以输入面特意用**不对称长度**的输入（一个短、一个超长），
+     * 顺序不能猜：`esc(p.take(24))|esc(a.take(40))` 与反过来是两回事。
+     * 所以输入面特意用不对称长度的输入（一个短、一个超长），
      * 若两个 N 写反了，短字段会被长 N 放过、长字段会被短 N 截断，断言立刻红。
      */
     @Test
     fun `two field pairs round trip each field with its own limit`() {
         val host = "Host"
-        // 短的那个专门选得比两个 N 都短，长的选得比两个 N 都长——顺序写反必红
+        // 短的那个专门选得比两个 N 都短，长的选得比两个 N 都长，顺序写反必红
         val short = "ab"
         val long = "q".repeat(300)
         for ((name, firstLimit, secondLimit) in TWO_FIELD_TAKE) {
@@ -576,7 +576,7 @@ class GroupPlayPolicyTest {
                     "$name(短, 长) 往返不一致（N1=$firstLimit, N2=$secondLimit）；content=$content",
                 )
             }
-            // 反向：把长短对调——若 N1/N2 写反，这一组会红
+            // 反向：把长短对调，若 N1/N2 写反，这一组会红
             run {
                 val content = formatFn.invoke(GroupPlayPolicy, long, short, host) as String
                 assertEquals(
@@ -590,9 +590,9 @@ class GroupPlayPolicyTest {
     }
 
     /**
-     * G223e：**3 对语义特殊的，单独钉住**（同 G223d 纪律：不改生产代码）。
+     * 3 对语义特殊的，单独钉住（同 G223d 纪律：不改生产代码）。
      *
-     * - `formatTrivia`：`esc(q.take(80))` **内联、没有 trim** → 往返带首尾空白；
+     * - `formatTrivia`：`esc(q.take(80))` 内联、没有 trim → 往返带首尾空白；
      * - `formatScatter`：首字段 `take(2).uppercase()` → 大写；
      * - `formatTruthOrDare`：首字段归一成 "dare"/"truth"（非 "dare" 一律折成 "truth"）。
      */
@@ -697,30 +697,30 @@ class GroupPlayPolicyTest {
         /**
          * G167b 冻结值：542 个成员里 297 个零引用。
          *
-         * G223c：**226**。往下调的原因是 G223c 的往返测试用反射驱动那 88 个
+         * 226。往下调的原因是 G223c 的往返测试用反射驱动那 88 个
          * `(mode, hostLabel)` 形状的 format，函数名以字符串字面量出现在
          * `MODE_HOST_LABEL_FORMATS` 名单里，于是棘轮按「名字在族外出现」判定它们为
-         * 「已被引用」。这**不是数字游戏**——那 88 个函数现在真的有测试覆盖
+         * 「已被引用」。这不是数字游戏，那 88 个函数现在真的有测试覆盖
          * （往返断言），从「死代码」变成「有测试但无产品入口」。
          * 剩下 226 个仍是真死代码。
          */
-        // G295c：14 → 10。删掉 4 个确证死成员（flipCoin / rollNumberGuess /
+        // 14 → 10。删掉 4 个确证死成员（flipCoin / rollNumberGuess /
         // formatAnonBox / formatTruthPrompt，连带其唯一调用方 randomTruthPrompt）。
         // 这些成员的「死」是在**文件内引用、跨文件引用、派生命名配对（parseX↔formatX）、
-        // 字符串字面量**四个维度都核实过之后才动手的——前三轮我依次漏掉后三者，
+        // 字符串字面量**四个维度都核实过之后才动手的，前三轮我依次漏掉后三者，
         // 分别把 24 个、9 个误判成死成员（详见台账 G295c）。
         // 保留 TRUTH_PREFIX / ANON_PREFIX：它们虽只被已删的 format* 使用，
         // 但 TextMessageBubble.kt 的解析分支依赖它们，删了会直接编译失败。
         /**
-         * G328c：10 → **14**。这不是新增了死代码，而是**口径修正后暴露出来的**：
+         * 10 → 14。这不是新增了死代码，而是口径修正后暴露出来的：
          * 判定从「全仓出现次数 − 本文件定义行」改成「族外引用为零」（见
-         * [POLICY_CLUSTER_FILES]）之后，只被**自身已死函数**调用的 4 个 random 辅助
+         * [POLICY_CLUSTER_FILES]）之后，只被自身已死函数调用的 4 个 random 辅助
          * （`randomMemoryBoard` / `randomEmojiDuel` / `randomChainSeed` / `randomHideEmoji`）
-         * 不再被误认为「有人用」——它们本来就是传递性死代码。
+         * 不再被误认为「有人用」，它们本来就是传递性死代码。
          * 棘轮方向不变：从这里开始只许降。
          *
          * 2026-11-07（§4.1 续拆，GroupPlayPolicy 迁入 :core:model）：14 → 15。
-         * 不是新增死代码——`buildPollPayload` 在 main 上就是转调 `GroupPollPolicy.buildPollPayload`
+         * 不是新增死代码，`buildPollPayload` 在 main 上就是转调 `GroupPollPolicy.buildPollPayload`
          * 的薄壳，全仓无调用方；它此前不算「零引用」，只因被删的 app 侧 GroupPollPolicy.kt
          * 里有个同名定义，文本上被当成族外引用。文件删了，遮掩也没了。
          *
@@ -738,21 +738,21 @@ class GroupPlayPolicyTest {
         const val UNREFERENCED_BASELINE = 0
 
     /**
-     * G216b：`val`/`var` 声明的零引用冻结值。
+     * `val`/`var` 声明的零引用冻结值。
      *
-     * 原棘轮只扫 `fun`——GroupPlayPolicy 里另有 173 个 val/var 声明，
+     * 原棘轮只扫 `fun`，GroupPlayPolicy 里另有 173 个 val/var 声明，
      * 它们完全不在监管范围内：新增一个没人用的常量不会让任何门禁变红。
      * 这是同一类「门禁只覆盖了一半」的缝。
      */
     /**
-     * G328c：173 → **163**。**旧值是一个永远假的数**——那条判定里的两个正则用的不是 `\b`
-     * 而是**真实的退格字符 U+0008**，于是正则谁都匹配不到、每个 val 都满足 `0 - 0 == 0`，
-     * 门禁把**全部** val 报成「零引用」。也就是说这条棘轮自建立起就没在测东西，
+     * 173 → 163。旧值是一个永远假的数，那条判定里的两个正则用的不是 `\b`
+     * 而是真实的退格字符 U+0008，于是正则谁都匹配不到、每个 val 都满足 `0 - 0 == 0`，
+     * 门禁把全部 val 报成「零引用」。也就是说这条棘轮自建立起就没在测东西，
      * 而 173 这个数被写进文档、又被审计当成「173 个 val 100% 死」引用过。
-     * 修好正则 + 统一为族外零引用口径后，真实值是 163 —— 仍有 10 个前缀常量有族外引用
+     * 修好正则 + 统一为族外零引用口径后，真实值是 163，仍有 10 个前缀常量有族外引用
      * （`TextMessageBubble` 用全限定名读了 `WORD_PREFIX` / `EMOJI_RAIN_PREFIX` / `QUIZ_PREFIX` 等）。
      *
-     * 2026-11-07（§4.1 续拆）：163 → 164，与 fun 那条同根因——`POLL_PREFIX` 的唯一
+     * 2026-11-07（§4.1 续拆）：163 → 164，与 fun 那条同根因，`POLL_PREFIX` 的唯一
      * 族外文本出现也在被删的 app 侧 GroupPollPolicy.kt（同名定义）；它只被 `parsePoll`
      * 在族内使用，main 上同样无族外调用方。
      */

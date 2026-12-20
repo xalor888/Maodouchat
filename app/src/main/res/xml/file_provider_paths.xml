@@ -16,7 +16,7 @@
     <cache-path
         name="voice_recordings"
         path="voice_recordings/" />
-    <!-- 8.54：聊天记录文本导出目录 -->
+    <!-- 聊天记录文本导出目录 -->
     <cache-path
         name="exports"
         path="exports/" />

@@ -52,22 +52,22 @@ import com.maodouchat.ui.theme.UnreadRed
  * 输入框最右侧的「语音 / 发送」条（G93 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 127 行）。
  *
  * 两种形态二选一：
- * - `isRecording`：录音中——显示「上滑取消 / 松开预览」提示 + 取消、停止两个按钮；
- * - 否则：发送按钮——按压弹性动画 + 静默/发送中配色 + **按住说话**手势。
+ * - `isRecording`：录音中，显示「上滑取消 / 松开预览」提示 + 取消、停止两个按钮；
+ * - 否则：发送按钮，按压弹性动画 + 静默/发送中配色 + 按住说话手势。
  *
- * **按住说话的手势是本块最贵的一段**，内含四条容易在后续改动中被破坏的判定：
+ * 按住说话的手势是本块最贵的一段，内含四条容易在后续改动中被破坏的判定：
  * 1. 长按即开始录音（`awaitFirstDown` 后立刻 `onRecordStart`），并给 LongPress 触感；
- * 2. **上滑越过 `cancelThresholdPx` 才进入取消态**（`dy < -cancelThresholdPx`），
- *    状态翻转时给 TextHandleMove 触感——用户需要「卡」一下的确认感；
+ * 2. 上滑越过 `cancelThresholdPx` 才进入取消态（`dy < -cancelThresholdPx`），
+ *    状态翻转时给 TextHandleMove 触感，用户需要「卡」一下的确认感；
  * 3. 松手时按取消态决定发送还是取消，并 `change.consume()` 防止冒泡到别的手势；
- * 4. **`finally` 里的兜底**：协程被取消（旋屏 / 退后台 / `pointerInput` 重启）时
- *    `completed` 仍为 false，此时必须 `onRecordCancel()`——否则 MediaRecorder
+ * 4. `finally` 里的回退：协程被取消（旋屏 / 退后台 / `pointerInput` 重启）时
+ *    `completed` 仍为 false，此时必须 `onRecordCancel()`，否则 MediaRecorder
  *    持续持有麦克风、50ms 电平循环在后台空转。
  *
- * **`while (true)` 的挂起点是 `awaitPointerEvent()`**（Compose 手势官方模式，
- * 不是 `delay`）——所以协程取消能生效。
+ * `while (true)` 的挂起点是 `awaitPointerEvent()`（Compose 手势官方模式，
+ * 不是 `delay`），所以协程取消能生效。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入。纯搬移，不改判断。
  *
  * @param holdCancelArmed 是否已进入「上滑取消」态（由调用方持有，录音条与手势共用）
@@ -98,7 +98,7 @@ internal fun ChatDetailVoiceAndSendBar(
 
     // `pointerInput` 节点必须跨 `isRecording` 状态保持在同一组合位置：
     // 旧实现在录制开始后把「按住说话」的 Box 从组合里换掉，节点随重组被移除，
-    // Compose 立刻向手势协程派发 cancel，`finally` 兜底把刚启动的录音停掉。
+    // Compose 立刻向手势协程派发 cancel，`finally` 回退把刚启动的录音停掉。
     // 表现就是按下后录音只存活几十毫秒、松手无试听，且 MediaRecorder 报
     // `stop failed: -1007`（尚未写入任何采样）。因此这里始终保留同一个 Box，
     // 只改变尺寸/内容；状态在协程内通过 `rememberUpdatedState` 读取。
@@ -242,7 +242,7 @@ internal fun ChatDetailVoiceAndSendBar(
                                     change.consume()
                                 }
                             } finally {
-                                // 协程被取消（旋转/退后台/组合位置变化）时也兜底释放麦克风，
+                                // 协程被取消（旋转/退后台/组合位置变化）时也回退释放麦克风，
                                 // 否则 MediaRecorder 持续持有录音、50ms 电平循环后台空转
                                 if (completed) {
                                     if (cancelled) cancelCallback.value() else stopCallback.value()

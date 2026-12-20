@@ -121,7 +121,7 @@ class BotSendMarkdownParseFuzzTest {
         val exact = "z".repeat(TEXT_CAP)
         assertEquals(exact, okOf(JsonObject(mapOf("chatId" to JsonPrimitive("c"), "text" to JsonPrimitive(exact)))).text)
         // text 显式 null → 不抛、不回退：JsonNull.content 取到字面量 "null"
-        // 字符串（原处理器逐字如此——怪语义，特意钉住）。
+        // 字符串（原处理器逐字如此，怪语义，特意钉住）。
         assertEquals("null", okOf(JsonObject(mapOf("chatId" to JsonPrimitive("c"), "text" to JsonNull, "markdown" to JsonPrimitive("fallback")))).text)
         // text 缺席 + markdown 显式 null → 同样取到 "null"，不抛。
         assertEquals("null", okOf(JsonObject(mapOf("chatId" to JsonPrimitive("c"), "markdown" to JsonNull))).text)
@@ -156,7 +156,7 @@ class BotSendMarkdownParseFuzzTest {
         assertEquals(false, silentOf(base(JsonPrimitive("false"))))
         // 数字 1 不认 → false。
         assertEquals(false, silentOf(base(JsonPrimitive(1))))
-        // 对象 / 数组型 silent 大声失败。
+        // 对象 / 数组型 silent 显式失败。
         assertFailsWith<IllegalArgumentException> { parseOf(base(JsonObject(emptyMap()))) }
         assertFailsWith<IllegalArgumentException> { parseOf(base(JsonArray(emptyList()))) }
     }

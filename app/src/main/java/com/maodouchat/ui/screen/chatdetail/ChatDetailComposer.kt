@@ -42,7 +42,7 @@ import kotlinx.coroutines.flow.filter
 /**
  * 输入栏总装（G112 从 `ChatDetailComponents.kt` 拆出，原 267 行）。
  *
- * `ComposerPane` 是聊天页底部输入区的**编排层**：把 G89–G97 拆出的九个子组件
+ * `ComposerPane` 是聊天页底部输入区的编排层：把 G89–G97 拆出的九个子组件
  * 按「面板开关 → 覆盖层 → 主操作行」的顺序组装起来，并持有它们共用的派生状态
  * （`mentionQuery` / `mentionCandidates` / `everyoneLabel` / `attachmentDisabledText`）
  * 与 `composerState` 的七个开关。
@@ -58,7 +58,7 @@ import kotlinx.coroutines.flow.filter
  * - `ChatDetailAiStatusStrip`（AI 状态条，G92）
  * - `ChatDetailAiEntryMenu`（AI 入口菜单，G94）
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 
@@ -114,7 +114,7 @@ internal fun ComposerPane(
     onSendNudge: () -> Unit = {},
     mentionParticipants: List<User> = emptyList(),
     currentUserId: String = "",
-    /** 1.37：仅群主/管理员可选「@所有人」候选。 */
+    /** 仅群主/管理员可选「@所有人」候选。 */
     canMentionEveryone: Boolean = true,
     attachmentsEnabled: Boolean = true,
     disabledAttachmentMessage: String? = null,
@@ -126,7 +126,7 @@ internal fun ComposerPane(
     readOnlyMessage: String? = null,
     /** 密聊会话：禁用会话画像/周报等本地 AI 聚合（结果不应落可搜索缓存）。 */
     isSecretChat: Boolean = false,
-    /** 1.11：发送名片——转发目标列表与回调（ChatInputBar 无 viewModel 引用）。 */
+    /** 发送名片，转发目标列表与回调（ChatInputBar 无 viewModel 引用）。 */
     contactCardTargets: List<Chat> = emptyList(),
     onLoadForwardTargets: () -> Unit = {},
     onSendContactCard: (userId: String, displayName: String) -> Unit = { _, _ -> },
@@ -184,7 +184,7 @@ internal fun ComposerPane(
         )
     }
 
-    // 9.4xx：外层 Column 已 imePadding()，这里再去 navigationBarsPadding 会在键盘弹出时叠出
+    // 外层 Column 已 imePadding()，这里再去 navigationBarsPadding 会在键盘弹出时叠出
     // 双份空隙（ime inset 已含导航栏高度）；改为仅保留背景色，insets 由外层统一处理
     // ChatInputBar 画在 layerBackdrop 采样层内部。对同一层 drawBackdrop 会让
     // RenderThread prepareTree 无限递归（SIGSEGV stack overflow，打开任意会话即崩）。
@@ -212,7 +212,7 @@ internal fun ComposerPane(
             }
             return@Column
         }
-        // G92：AI 状态条（88 行）抽到 ChatDetailAiStatusStrip.kt，纯搬移不改判断。
+        // AI 状态条（88 行）抽到 ChatDetailAiStatusStrip.kt，纯搬移不改判断。
         ChatDetailAiStatusStrip(
             isAiReplyStreaming = isAiReplyStreaming,
             isAiWorking = isAiWorking,
@@ -233,7 +233,7 @@ internal fun ComposerPane(
         }
 
         // 附件菜单（带动画）
-        // G96：输入框覆盖层编排（126 行）抽到 ChatDetailComposerOverlays.kt，纯搬移不改判断。
+        // 输入框覆盖层编排（126 行）抽到 ChatDetailComposerOverlays.kt，纯搬移不改判断。
         ChatDetailComposerOverlays(
             value = effectiveValue,
             onValueChange = effectiveOnValueChange,
@@ -304,7 +304,7 @@ internal fun ComposerPane(
             onAiEnabledChange = onAiEnabledChange,
             onLoadForwardTargets = onLoadForwardTargets,
         )
-        // G97：主操作行（81 行）抽到 ChatDetailComposerMainRow.kt，纯搬移不改判断。
+        // 主操作行（81 行）抽到 ChatDetailComposerMainRow.kt，纯搬移不改判断。
         ChatDetailComposerMainRow(
             value = effectiveValue,
             onValueChange = effectiveOnValueChange,

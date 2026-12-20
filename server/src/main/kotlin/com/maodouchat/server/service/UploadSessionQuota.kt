@@ -46,7 +46,7 @@ internal fun UploadSessionService.activeBytesForUploaderInTransaction(userId: St
         .sumOf { it[EncryptedAttachments.cipherSize] }
 }
 
-// 内存侧「未过期」：expiresAt 为 null（永不过期）或晚于 now——与 SQL 侧谓词同口径。
+// 内存侧「未过期」：expiresAt 为 null（永不过期）或晚于 now，与 SQL 侧谓词同口径。
 internal fun UploadSessionService.isUnexpired(row: ResultRow, now: Long): Boolean =
     row[EncryptedAttachments.expiresAt] == null || row[EncryptedAttachments.expiresAt]!! > now
 

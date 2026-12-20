@@ -38,10 +38,10 @@ import org.robolectric.annotation.Config
  * 设置页 / 发现页 / 群详情 / 通话记录 四条页面的行基线（第 11 轮新增）。
  *
  * 口径与 [ContactsBaselineTest]、[RenderBaselineReportTest] 完全一致：
- * `RecompositionCounter.scopeEnters`（GPU 无关），每页两个指标——
- * **单行冷组合**（含 LazyColumn 容器）与**逐行滚动 20 行**的累计。
+ * `RecompositionCounter.scopeEnters`（GPU 无关），每页两个指标：
+ * 单行冷组合（含 LazyColumn 容器）与逐行滚动 20 行的累计。
  *
- * 量的是各页**真实行组件**（`SettingsItem` / `PostCard` / `MemberRow` / `CallHistoryRow`），
+ * 量的是各页真实行组件（`SettingsItem` / `PostCard` / `MemberRow` / `CallHistoryRow`），
  * 不是整页：整页首帧会把「测试脚手架 + 页面骨架」一起算进去，和已有的行级口径不可比。
  */
 @RunWith(AndroidJUnit4::class)
@@ -65,7 +65,7 @@ class PageBaselinesTest {
         return enters
     }
 
-    // ── 设置页 ──
+    // 设置页
 
     private fun settingsRows(count: Int) = List(count) { index ->
         "设置项 $index"
@@ -131,7 +131,7 @@ class PageBaselinesTest {
         )
     }
 
-    // ── 发现页 ──
+    // 发现页
 
     private fun posts(count: Int) = List(count) { index ->
         PostDto(
@@ -210,7 +210,7 @@ class PageBaselinesTest {
         )
     }
 
-    // ── 群详情 ──
+    // 群详情
 
     private fun members(count: Int) = List(count) { index ->
         GroupMemberUi(
@@ -295,7 +295,7 @@ class PageBaselinesTest {
         )
     }
 
-    // ── 通话记录 ──
+    // 通话记录
 
     private fun callEntries(count: Int) = List(count) { index ->
         CallLogEntry(

@@ -3,9 +3,9 @@ package com.maodouchat.data.repository
 import com.maodouchat.network.ApiService
 
 /**
- * 运营公告的**远端**读取与回执（G328c）。
+ * 运营公告的远端读取与回执（G328c）。
  *
- * 两个端点都返回**服务端原始 JSON 文本**（历史接口如此），解析留给调用方——
+ * 两个端点都返回服务端原始 JSON 文本（历史接口如此），解析留给调用方：
  * 与 `BotNetworkRepository.listBots` 同样的取舍：把解析搬进仓库会改变错误处理的位置
  * （从「调用方一条提示」变成「仓库层异常」），不属于搬移该做的事。
  */

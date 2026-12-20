@@ -21,8 +21,8 @@ internal sealed interface BotSetMyCommandsFieldsResult {
  * 否则逐项抽取，非对象项与空白项静默丢弃。
  */
 internal fun parseBotSetMyCommandsFields(obj: JsonObject): BotSetMyCommandsFieldsResult {
-    // 注意：此处是 as? 安全转型——缺席/错型不抛，直接 Invalid；
-    // 项内 ?.jsonPrimitive 才是大声失败点（对象/数组型 command/description 先抛）。
+    // 注意：此处是 as? 安全转型，缺席/错型不抛，直接 Invalid；
+    // 项内 ?.jsonPrimitive 才是显式失败点（对象/数组型 command/description 先抛）。
     val arr = obj["commands"] as? JsonArray ?: return BotSetMyCommandsFieldsResult.Invalid
     val defs = arr.mapNotNull { item ->
         val o = item as? JsonObject ?: return@mapNotNull null

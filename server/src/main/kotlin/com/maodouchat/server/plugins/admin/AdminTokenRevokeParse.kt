@@ -23,7 +23,7 @@ internal fun parseAdminRevokePrefix(element: JsonElement?): AdminRevokePrefixRes
     return AdminRevokePrefixResult.Ok(prefix)
 }
 
-// 会话撤销端点的 all 开关：缺键 → false；显式值必须是严格 JSON boolean——
+// 会话撤销端点的 all 开关：缺键 → false；显式值必须是严格 JSON boolean：
 // 字符串 "true"/数字等一律 Invalid（booleanOrNull 会宽松解析字符串，沿用原先的拒绝语义）。
 internal fun parseAdminRevokeAll(element: JsonElement?): AdminRevokeAllResult {
     if (element == null) return AdminRevokeAllResult.Ok(false)

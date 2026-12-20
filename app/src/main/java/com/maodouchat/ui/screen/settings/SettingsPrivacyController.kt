@@ -12,8 +12,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * G360：隐私设置一族（加载 / 打开关闭 / 五个开关处理器 / 保存）从 `SettingsViewModel` 抽出
- * （纯搬移不改判断）——含 `trackPrivacyField` 骨架、`currentLoadedPrivacy`、`normalizeVisibility`；
+ * 隐私设置一族（加载 / 打开关闭 / 五个开关处理器 / 保存）从 `SettingsViewModel` 抽出
+ * （纯搬移不改判断），含 `trackPrivacyField` 骨架、`currentLoadedPrivacy`、`normalizeVisibility`；
  * 三个字段（privacySaveJob / loadedPrivacy / dirtyPrivacyFields）的所有权随之内聚。
  *
  * 依赖全经构造器注入：scope / 状态读写 / 文案 / 会话属主校验 / 设置仓库。

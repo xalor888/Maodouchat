@@ -23,14 +23,14 @@ import com.maodouchat.session.AppRuntime
  * 结束方式：`CallForegroundService.stop(context)`
  *
  * 使用 START_NOT_STICKY：因为通话结束必须由用户主动触发，系统拉起挂断会破坏 UX。
- * 同时启动时使用 `foregroundServiceType` —— Android 14+ 要求音频通话使用 `microphone`、视频通话使用 `microphone|camera`。
+ * 同时启动时使用 `foregroundServiceType`，Android 14+ 要求音频通话使用 `microphone`、视频通话使用 `microphone|camera`。
  */
 class CallForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // 9.3xx：真实通话开始——保活假来电让位、媒体保活暂停（避免通话冲突）
+        // 真实通话开始，保活假来电让位、媒体保活暂停（避免通话冲突）
         com.maodouchat.push.PushKeepAlive.onRealCallStarted(this)
         // 系统/OEM 在无有效 intent 下重建服务（START_NOT_STICKY 下罕见）：无真实通话，
         // 不构建空通知、不提升前台，直接退出，避免悬挂的"未知来电"空通知。
@@ -90,7 +90,7 @@ class CallForegroundService : Service() {
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, notification, 0)
             } else {
-                // 8.44：API <29 的 startForeground 无 tag 重载——用独立高位 id 拉开与
+                // API <29 的 startForeground 无 tag 重载，用独立高位 id 拉开与
                 // 来电/未接/动态互动 hashCode id 的碰撞空间（这些 id 通常 < 2^31 的低位区）
                 startForeground(NOTIFICATION_ID_HIGH, notification)
             }
@@ -102,7 +102,7 @@ class CallForegroundService : Service() {
     }
 
     override fun onDestroy() {
-        // 9.3xx：真实通话结束——按模式恢复保活策略
+        // 真实通话结束，按模式恢复保活策略
         com.maodouchat.push.PushKeepAlive.onRealCallEnded(this)
         activeCallId = ""
         runCatching {
@@ -136,7 +136,7 @@ class CallForegroundService : Service() {
     companion object {
         @Volatile private var activeCallId: String = ""
         const val CHANNEL_ID = "call_active"
-        // 8.44：前台通话通知用独立 tag（API 29+）；pre-Q 用远离 hashCode 低位区的高位 id
+        // 前台通话通知用独立 tag（API 29+）；pre-Q 用远离 hashCode 低位区的高位 id
         const val NOTIFICATION_TAG = "maodouchat_call_active"
         const val NOTIFICATION_ID = 9001
         const val NOTIFICATION_ID_HIGH = 0x444F5543

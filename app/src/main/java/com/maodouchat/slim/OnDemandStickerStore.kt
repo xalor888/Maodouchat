@@ -83,7 +83,7 @@ object OnDemandStickerStore {
     @Volatile
     private var manifestFetchedAtMs: Long = 0L
 
-    /** 内置基础表情是否可用（离线兜底，始终 true）。 */
+    /** 内置基础表情是否可用（离线回退，始终 true）。 */
     fun isBuiltIn(name: String): Boolean = name in BUILT_IN_BASIC_STICKERS
 
     /** 内置基础表情包（最小集合）。 */
@@ -115,7 +115,7 @@ object OnDemandStickerStore {
             val expected = pack.stickers.firstOrNull { StickerNamePolicy.sanitizeFileName(it.name) == fileName } ?: return null
             val local = File(packDir(context, pack.id), fileName)
             if (StickerFilePolicy.isCurrent(local, expected.sha256)) {
-                // 8.49 修复：命中路径 touch——evict 按目录 mtime 淘汰，命中不 touch 会把
+                // 命中路径 touch，evict 按目录 mtime 淘汰，命中不 touch 会把
                 // 最常用的包排在最旧位置最先淘汰，与 LRU 目标相反（只有下载才更新 mtime）
                 touch(context, pack.id)
                 return local
@@ -194,7 +194,7 @@ object OnDemandStickerStore {
             )
         }
 
-        // 8.34：整个下载+淘汰流程按包加锁（并发 getSticker / 手动下载不再互相覆盖 .part）
+        // 整个下载+淘汰流程按包加锁（并发 getSticker / 手动下载不再互相覆盖 .part）
         val lock = packLocks.compute(safeId) { _, existing ->
             (existing ?: PackLock()).also { it.users++ }
         }!!
@@ -291,11 +291,11 @@ object OnDemandStickerStore {
         httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("HTTP ${response.code}")
             val body = response.body ?: throw IllegalStateException("empty body")
-            // 8.34：.part 加随机后缀——固定名在并发下载同一文件时互相覆盖导致 SHA 校验失败
-            //（包级互斥已覆盖同包并发，跨包同名文件路径不存在，此处再兜底一层）
+            // .part 加随机后缀，固定名在并发下载同一文件时互相覆盖导致 SHA 校验失败
+            //（包级互斥已覆盖同包并发，跨包同名文件路径不存在，此处再回退一层）
             val tmp = File(target.parentFile, target.name + ".part." + UUID.randomUUID().toString().take(8))
             try {
-                // 9.131：单文件下载字节上限——LRU 只在下载完成后淘汰，无上限的流式落盘
+                // 单文件下载字节上限，LRU 只在下载完成后淘汰，无上限的流式落盘
                 // 可被异常/被攻破的贴纸源打满私有存储（磁盘耗尽）
                 body.byteStream().use { input -> tmp.outputStream().buffered().use { output ->
                     val buffer = ByteArray(64 * 1024)

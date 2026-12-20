@@ -25,7 +25,7 @@ internal fun GeneralSettingsViewModel.clearCache() {
                 AttachmentTransferCoordinator.deleteAll(context)
                 MediaCache.cleanupReturningBytes(context)
                 com.maodouchat.util.LinkPreviewRepository.clear()
-                // 1.35：清除 Coil 图片磁盘缓存（内存缓存在低内存时已清，这里补磁盘）
+                // 清除 Coil 图片磁盘缓存（内存缓存在低内存时已清，这里补磁盘）
                 runCatching { coil.Coil.imageLoader(context).diskCache?.clear() }
                 (before - MediaCache.currentCacheBytes(context)).coerceAtLeast(0L)
             }

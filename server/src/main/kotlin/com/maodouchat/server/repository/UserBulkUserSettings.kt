@@ -11,7 +11,7 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-/** B13：批量布尔开关统一命令——存在性检查 + 单事务写入，无逐 id 审计（路由统一 count 审计）。 */
+/** 批量布尔开关统一命令，存在性检查 + 单事务写入，无逐 id 审计（路由统一 count 审计）。 */
 fun UserRepository.applyBulkUserSettings(
     actorId: String,
     ids: List<String>,

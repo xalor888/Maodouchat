@@ -119,13 +119,13 @@ internal object AndroidChatListPorts {
             backend = AndroidConversationScheduleBackend(application),
         )
         // `conversation/` 的工厂要 TokenManager 实例（它自己读会话上下文），
-        // 那是非 ui 层的依赖，不在本棘轮管辖范围——这里只做装配，不读凭据。
+        // 那是非 ui 层的依赖，不在本棘轮管辖范围，这里只做装配，不读凭据。
         val conversationLocalStateCoordinator = createAndroidConversationLocalStateCoordinator(
             app = app,
             scheduleCoordinator = scheduleCoordinator,
         )
         val outbox: MessagingV2Outbox = app.messagingV2Outbox
-        // G328c：下面这七处调用此前直接打 ApiService；现在统一经 data 层仓库。
+        // 下面这七处调用此前直接打 ApiService；现在统一经 data 层仓库。
         // 三个都是无状态的薄包装，只在这次装配里用到，所以是局部值而不是字段。
         val chatNetwork = ChatNetworkRepository()
         val announcements = AnnouncementNetworkRepository()

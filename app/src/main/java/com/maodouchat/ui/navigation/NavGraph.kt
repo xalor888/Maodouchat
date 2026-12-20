@@ -30,7 +30,7 @@ import com.maodouchat.R
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.core.model.UserFacingErrorPolicy
 import kotlinx.coroutines.flow.collectLatest
-// B5 新增（仅追加）：平板双栏布局
+// 平板双栏布局
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -270,27 +270,27 @@ fun MaodouchatNavGraph(
             }
         }
     ) {
-        // P08：登录/主壳目的地见 authDestinations。
+        // 登录/主壳目的地见 authDestinations。
         authDestinations(navController)
 
-        // P08：聊天域目的地见 chatDestinations。
+        // 聊天域目的地见 chatDestinations。
         chatDestinations(navController)
 
-        // P08：群玩法域目的地见 groupPlayDestinations。
+        // 群玩法域目的地见 groupPlayDestinations。
         groupPlayDestinations(navController)
 
-        // P08：搜索/通知中心目的地见 searchCenterDestinations。
+        // 搜索/通知中心目的地见 searchCenterDestinations。
         searchCenterDestinations(navController)
 
-        // P08：通话域目的地见 callDestinations。
+        // 通话域目的地见 callDestinations。
         callDestinations(navController)
 
-        // P08：设置域目的地见 settingsDestinations（本文件只保留装配顺序）。
+        // 设置域目的地见 settingsDestinations（本文件只保留装配顺序）。
         settingsDestinations(navController)
-        // P08：动态/联系人域目的地见 exploreDestinations。
+        // 动态/联系人域目的地见 exploreDestinations。
         exploreDestinations(navController)
 
-        // ===== B5 新增（仅追加）：平板双栏布局 =====
+        // 平板双栏布局
         // 双栏总入口：宽屏（≥840dp 且宽≥高）时左栏列表 + 右栏会话详情；
         // 窄屏时退化为单栏会话列表（行为与 MainTab.CHATS 一致）。
         // 详情右栏由 ChatDetailListPaneRoute 内的嵌套 NavHost 渲染（见文件尾部）。

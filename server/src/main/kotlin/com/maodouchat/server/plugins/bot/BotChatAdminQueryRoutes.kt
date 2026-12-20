@@ -22,7 +22,7 @@ internal fun Route.configureBotChatAdminQueryRoutes(
         }
         val admins = conversationParticipantRepo.groupMembers(chatId)
             .filter { it.role == "OWNER" || it.role == "ADMIN" }
-        // 8.46：混合类型 List<Map<String,Any>> encodeToString 运行时抛 SerializationException → buildJsonArray
+        // 混合类型 List<Map<String,Any>> encodeToString 运行时抛 SerializationException → buildJsonArray
         val adminsArray = buildJsonArray {
             admins.forEach { m ->
                 add(buildJsonObject {

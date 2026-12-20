@@ -17,7 +17,7 @@ internal fun userFacingErrorCopy(error: Throwable, fallback: String): String =
 /**
  * `ChatPinStarController` 把 `error.message` 直接写进横幅；domain/conversation 不在本轮
  * 可改边界内，因此在 app 侧网关统一过滤：内部码/异常细节换成无 message 的异常，让
- * controller 落到它自己的本地化兜底；中文人话保留。
+ * controller 落到它自己的本地化回退；中文人话保留。
  */
 internal fun sanitizePinStarFailure(error: Throwable): Throwable {
     if (error is CancellationException) return error

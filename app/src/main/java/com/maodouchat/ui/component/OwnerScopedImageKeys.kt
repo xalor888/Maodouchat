@@ -21,7 +21,7 @@ object OwnerScopedImageKeys {
     /**
      * @param secretPayload 非空时表示当前为密聊图片，需注入频域盲水印；
      *        缓存键追加水印标记，避免与普通版缓存冲突。
-     * @param sizeWidth/Height 非空时追加目标尺寸——8.33 修复：同一图片在列表（1024px）与
+     * @param sizeWidth/Height 非空时追加目标尺寸，8.33 修复：同一图片在列表（1024px）与
      *        查看器（2048px）间切换曾共用同一缓存键，最后一次解码尺寸覆盖前一次，来回切换
      *        反复全量解码且查看器打开后列表气泡持有 2048px 位图（约 4 倍内存）。
      */

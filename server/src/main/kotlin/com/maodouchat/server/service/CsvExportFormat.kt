@@ -3,7 +3,7 @@ package com.maodouchat.server.service
 /**
  * CSV 单元格编码（含 Excel 公式注入防护）。
  *
- * M2：从 `plugins/AdminSupport.kt` 迁到 `service/`。原因是 CSV 组装归 service 层所有，
+ * 从 `plugins/AdminSupport.kt` 迁到 `service/`。原因是 CSV 组装归 service 层所有，
  * 而 `Service` 不得反向依赖 `plugins`（`ServerArchitectureTest` 的棘轮守着这条方向）。
  * 迁移后依赖方向是 `plugins → service`，与既有契约一致。
  */

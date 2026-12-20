@@ -10,7 +10,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 
-/** 8.33：bot 所在全部会话（删除 bot 后需要向这些群广播 memberRevision）。 */
+/** bot 所在全部会话（删除 bot 后需要向这些群广播 memberRevision）。 */
 fun BotRepository.groupChatIdsFor(botId: String): List<String> = transaction {
     ChatParticipants.select(ChatParticipants.chatId)
         .where { ChatParticipants.userId eq botId }

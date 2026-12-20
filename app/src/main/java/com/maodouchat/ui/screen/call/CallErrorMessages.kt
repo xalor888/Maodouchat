@@ -7,10 +7,10 @@ import com.maodouchat.domain.calls.CallErrorReason
 import com.maodouchat.domain.calls.CallErrorText
 import com.maodouchat.domain.calls.SignalingException
 
-// 文案簇：从 CallViewModel 纯搬移——text()/failureReason() 原样搬入，
+// 文案簇：从 CallViewModel 纯搬移，text()/failureReason() 原样搬入，
 // 各 controller 的接线 lambda 不变，VM 只留同签名委托。
 // failureReason 的按码分流决策在 :domain:calls（CallErrorReason），这里只做资源映射。
-// 普通异常（网络/WebRTC 运行错误）的 message 是系统英文串或内部 token，**不能**直出；
+// 普通异常（网络/WebRTC 运行错误）的 message 是系统英文串或内部 token，不能直出；
 // 只有已本地化的已知 token 才映射到 resources，其余一律落到「网络异常」。
 internal class CallErrorMessages(application: Application) {
     private val app = application

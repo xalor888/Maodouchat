@@ -16,7 +16,7 @@
 | `Run admin browser E2E` | **cancelled**（01:43:44 起跑，35 分钟预算 01:43:49 到期） | success，31s |
 
 也就是说：`compileKotlin test` 在 attempt 1 里**是绿的**（32m22s 跑完），真正被掐的是紧随其后的
-浏览器 E2E。同一个 commit、同一套测试，两次 attempt 的编译+测试耗时差 **10m56s**——这是
+浏览器 E2E。同一个 commit、同一套测试，两次 attempt 的编译+测试耗时差 **10m56s**，这是
 runner 性能波动，不是缓存差异（attempt 2 的 `compileKotlin` 同样执行，只是快一些）。
 
 结论：**「冷缓存 + 全量必然超时」的表述要修正为「整 job 的固定开销（编译 1–3 分钟 + 测试
@@ -71,7 +71,7 @@ runner 性能波动，不是缓存差异（attempt 2 的 `compileKotlin` 同样�
 | `com.maodouchat.server.ServerAuthzSurfaceRouteTest` | 3 | 10.41s |
 | `com.maodouchat.server.GroupDissolveRouteTest` | 3 | 10.31s |
 
-前 20 名合计 355s，占各类耗时之和的 46%。**全是连库/起 `testApplication` 的路由级测试**——
+前 20 名合计 355s，占各类耗时之和的 46%。**全是连库/起 `testApplication` 的路由级测试**：
 它们每个都建库、建表、起 Ktor、跑若干次 HTTP 往返，属于真实工作量，不是可压缩的启动成本。
 
 ## 4. 改了什么：纯逻辑类共用一个 JVM
@@ -92,7 +92,7 @@ Exposed `TransactionManager` 在多个 `testApplication` 同进程下互相串�
    `System.setProperty`、`System.clearProperty`。
 
 两条都满足才进 `testSharedJvm`（`forkEvery = 0`，单 JVM 顺序跑）。**任何一条不满足就留在
-`test`（`forkEvery = 1`，每类一个 JVM）**——拿不准就隔离。当前分桶：**190 类进共享 JVM，
+`test`（`forkEvery = 1`，每类一个 JVM）**，拿不准就隔离。当前分桶：**190 类进共享 JVM，
 225 类保持每类一 JVM**。
 
 被规则挡在隔离桶外的典型：「名字像纯逻辑、实际要隔离」的 5 个：
@@ -152,7 +152,7 @@ Exposed `TransactionManager` 在多个 `testApplication` 同进程下互相串�
 | attempt 2（快 runner） | ≈ 26m | ≈ 21m | **约 14 分钟** |
 | attempt 1（慢 runner，实测 32m22s 编译+测试） | 实测 35m 到期 | ≈ 28–29m | **约 6–7 分钟** |
 
-也就是说：在慢 runner 上仍有余量，但**余量大小取决于 runner 波动**——同一 commit 两次 attempt
+也就是说：在慢 runner 上仍有余量，但**余量大小取决于 runner 波动**，同一 commit 两次 attempt
 就差 10m56s（§1）。因此 `server` job 的 `timeout-minutes` 从 **35 提到 45**：
 这是把预算放宽，不是放宽断言（断言、隔离、`maxParallelForks`、`forkEvery` 全部未动），
 目的是让「快 runner 省时间、慢 runner 不误杀」两件事同时成立。

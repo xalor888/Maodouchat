@@ -79,7 +79,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 能力清单唯一事实源（B12：此前内联在路由里，手写易漂移，见 9.133 注释）。 */
+/** Bot 能力清单的唯一事实源：路由和文档都从这里取，避免两处手写漂移。 */
 val BOT_CAPABILITIES: List<String> = listOf(
     "sendMessage", "sendMarkdown", "sendCode", "sendQuote", "sendChecklist", "sendTable",
     "sendBadge", "sendProgress", "sendCountdown", "sendAlert", "sendRemind", "sendDivider", "sendToast", "sendKeyValue", "sendNotice", "sendQuoteCard", "sendBanner", "sendJsonCard", "sendTimeline", "sendMetric", "sendSteps", "sendCompare", "sendMentionCard", "sendInviteHint", "sendNudgeCard", "sendSafetyHint", "sendQrHint", "sendContactCard", "sendSpoilerHint", "sendDownloadHint", "sendLocationHint", "sendFileHint", "sendSecureHint", "sendPhotoHint", "sendVideoHint", "sendGifHint", "sendWatermarkHint", "sendVoiceCallHint", "sendVideoCallHint", "sendWallpaperHint", "sendFontScaleHint", "sendUnreadHint", "sendRingtoneHint", "sendSoundHint", "sendPreviewHint", "sendPushHint", "sendTaskReminderHint", "sendDndHint", "sendSoundscapeHint", "sendHapticsHint", "sendMotionHint", "sendNavHint", "sendCaptureDetectHint", "sendRecentsHint", "sendSecretCopyHint", "sendSecretExportHint", "sendSecretForwardHint", "sendSecretChatExportHint", "sendSealedSenderHint", "sendPqxdhHint", "sendSecretAutoDisappearHint", "sendSecretLinkPreviewHint", "sendSecretExternalLinkHint", "sendSecretNotifPreviewHint", "sendSecretListPreviewHint",
@@ -156,7 +156,7 @@ internal fun Route.configureBotPresentationRoutes(
         buildJsonObject {
 put("ok", true)
 put("botId", bot.id)
-// 9.133：与同面 getCaptureShieldFlags 对齐（此前 ping 59 / flags 60 漂移，客户端按 surface 取能力集会不一致）
+// 与同面 getCaptureShieldFlags 对齐（此前 ping 59 / flags 60 漂移，客户端按 surface 取能力集会不一致）
 put("surface", 60)
 put("ping", "shield")
         }

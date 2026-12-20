@@ -81,7 +81,7 @@ internal fun Route.configureAuthRegisterWithCodeRoutes(
                 val user = try {
                     userRepo.register(req.name, email, req.password)
                 } catch (e: Exception) {
-                    // 8.34 修复：仅唯一约束冲突映射 409，其余异常如实抛出（500），不再伪装成「邮箱已注册」
+                    // 仅唯一约束冲突映射 409，其余异常如实抛出（500），不再伪装成「邮箱已注册」
                     if (userRepo.isUniqueViolation(e)) {
                         call.respond(HttpStatusCode.Conflict, ErrorResponse("邮箱已注册"))
                         return@post

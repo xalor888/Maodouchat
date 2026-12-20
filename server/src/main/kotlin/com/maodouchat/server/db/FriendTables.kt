@@ -35,7 +35,7 @@ object Friendships : Table("friendships") {
 }
 
 /**
- * 9.3xx：群邀请同意流程——成员被拉入群前必须由本人接受。
+ * 群邀请同意流程，成员被拉入群前必须由本人接受。
  * 状态：PENDING（待接受）/ ACCEPTED / DECLINED / CANCELLED。
  * 唯一索引 (chat_id, user_id)：同一用户在同一群只能存在一条邀请记录（重复邀请幂等刷新）。
  */
@@ -45,7 +45,7 @@ object BlockedUsers : Table("blocked_users") {
     val blockedId = varchar("blocked_id", 50) references Users.id
     override val primaryKey = PrimaryKey(blockerId, blockedId)
 
-    // 8.48 修复 M3：每次读消息/未读都执行 blocked_id = ?（双向拉黑过滤），
+    // 每次读消息/未读都执行 blocked_id = ?（双向拉黑过滤），
     // 主键 (blocker_id, blocked_id) 无法支撑该查询 → 补单列索引消除全表扫描
     init {
         index("idx_blocked_users_blocked_id", false, blockedId)

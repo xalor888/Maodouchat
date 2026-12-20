@@ -137,7 +137,7 @@ FloatingGlassTopBar(
                             )
                         }
                     }
-                    // 1.153：会话已静音 → 顶栏标题旁显示静音图标
+                    // 会话已静音 → 顶栏标题旁显示静音图标
                     if (state.chat?.notificationsMuted == true) {
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                         Icon(
@@ -205,12 +205,12 @@ FloatingGlassTopBar(
                 Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.chat_more), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconMedium))
             }
             DropdownMenu(expanded = dialogs.showChatOverflow, onDismissRequest = { dialogs.showChatOverflow = false }) {
-                // 1.155：会话内置顶/取消置顶
+                // 会话内置顶/取消置顶
                 DropdownMenuItem(
                     text = { Text(stringResource(if ((state.chat?.pinnedAt ?: 0L) > 0L) R.string.chat_unpin else R.string.chat_pin)) },
                     onClick = { dialogs.showChatOverflow = false; viewModel.toggleChatPinned() }
                 )
-                // 1.156：会话内标记未读/已读
+                // 会话内标记未读/已读
                 DropdownMenuItem(
                     text = { Text(stringResource(if (state.chat?.markedUnread == true) R.string.chat_mark_read else R.string.chat_mark_unread)) },
                     onClick = { dialogs.showChatOverflow = false; viewModel.toggleChatMarkedUnread() }
@@ -227,28 +227,28 @@ FloatingGlassTopBar(
                         )
                     }
                 }
-                // 8.46：会话免打扰时段（本地 per-chat 静音窗，单聊/群聊均可用）
+                // 会话免打扰时段（本地 per-chat 静音窗，单聊/群聊均可用）
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_quiet_hours_menu)) },
                     onClick = { dialogs.showChatOverflow = false; schedule.showQuietHoursDialog = true }
                 )
-                // 1.02：临时静音至（1/8/24 小时，本地）
+                // 临时静音至（1/8/24 小时，本地）
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_silent_until_menu)) },
                     onClick = { dialogs.showChatOverflow = false; schedule.showSilentUntilDialog = true }
                 )
-                // 8.48：稍后提醒列表（查看/取消）
+                // 稍后提醒列表（查看/取消）
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.message_reminder_list_menu)) },
                     onClick = {
                         dialogs.showChatOverflow = false
-                        // G22：打开瞬间同步加载列表，首帧即有数据（原 remember 初始化的语义）。
+                        // 打开瞬间同步加载列表，首帧即有数据（原 remember 初始化的语义）。
                         val chatId = state.chat?.id
                         if (chatId.isNullOrBlank()) schedule.showReminderList = true
                         else schedule.openReminderList(viewModel.listRemindersForChat(chatId))
                     }
                 )
-                // 1.29：通话记录（本地 CallLogStore 历史）
+                // 通话记录（本地 CallLogStore 历史）
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.call_log_title)) },
                     onClick = {

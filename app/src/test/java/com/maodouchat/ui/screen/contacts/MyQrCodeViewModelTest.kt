@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 /**
  * G72 安全网：`MyQrCodeViewModel` 的行为契约。
  *
- * 这个 ViewModel 在改造前**一个用例都没有**，而它正是 G71 门禁名单里那处
+ * 这个 ViewModel 在改造前一个用例都没有，而它正是 G71 门禁名单里那处
  * 「直接抓 `MaodouchatApp.database` 构造 `UserRepository`」的所在。不先补网就动它的装配方式，
  * 等于在没绑安全带的情况下改油箱。
  *
@@ -78,7 +78,7 @@ class MyQrCodeViewModelTest {
     @Test
     fun `no identity at all is rejected with the session expired reason`() {
         // 实测契约：只有「token 与 userId 双双为空」才报会话过期。
-        // 仅有 token 空（有 userId）时仍然能生成二维码——那正是本地缓存的用途。
+        // 仅有 token 空（有 userId）时仍然能生成二维码，那正是本地缓存的用途。
         val bothBlank = plan(qrEnabled = true, token = "", userId = "", local = null)
         assertIs<MyQrCodeDecision.Reject>(bothBlank)
         assertEquals(RejectReason.NO_SESSION, bothBlank.reason)
@@ -152,7 +152,7 @@ class MyQrCodeViewModelTest {
 
     @Test
     fun `no identity at all still produces no target`() {
-        // 有 token 有 userId 但本地查不到、远端也没返回 —— targetUserId 仍应是 userId 本身
+        // 有 token 有 userId 但本地查不到、远端也没返回，targetUserId 仍应是 userId 本身
         val result = plan(qrEnabled = true, token = "tok", userId = "u9", local = null, remote = null)
 
         assertIs<MyQrCodeDecision.Allow>(result)

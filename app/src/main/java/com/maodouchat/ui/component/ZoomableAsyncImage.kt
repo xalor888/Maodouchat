@@ -140,9 +140,9 @@ fun ZoomableAsyncImage(
 }
 
 /**
- * P0-02：全屏媒体 Dialog 必须把 `FLAG_SECURE` 挂在 `DialogWindowProvider.window` 上。
+ * 全屏媒体 Dialog 必须把 `FLAG_SECURE` 挂在 `DialogWindowProvider.window` 上。
  *
- * 不能拿 `LocalContext` 强转 Activity 去改宿主窗口——那既保护不了 Dialog 自己，
+ * 不能拿 `LocalContext` 强转 Activity 去改宿主窗口，那既保护不了 Dialog 自己，
  * 又会在关闭时把宿主 Activity 进入前已有的 `FLAG_SECURE` 误清掉。这里记录进入前的
  * flags，`onDispose` 原样恢复，绝不触碰宿主窗口。
  */

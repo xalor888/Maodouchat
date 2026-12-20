@@ -6,12 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G152：`TextMessageBubble.findUrlRanges` 的测试。
+ * `TextMessageBubble.findUrlRanges` 的测试。
  *
  * 它是一个手写扫描器：找到 `http://` / `https://` 起点后一直吃到空白或
  * `<>"'`，再把结尾的 `.,;:!?)]}` 逐个剥掉。
- * 两个易错点：**结尾标点剥离**（否则链接点击会把句号带进去）与
- * **剥到只剩标点时退化为不含标点的范围**。
+ * 两个易错点：结尾标点剥离（否则链接点击会把句号带进去）与
+ * 剥到只剩标点时退化为不含标点的范围。
  */
 class FindUrlRangesTest {
 

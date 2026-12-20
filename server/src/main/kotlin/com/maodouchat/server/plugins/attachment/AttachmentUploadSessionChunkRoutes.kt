@@ -128,7 +128,7 @@ private suspend fun ApplicationCall.receiveEncryptedAttachmentChunk(maxBytes: In
         val read = channel.readAvailable(buffer, 0, buffer.size)
         if (read < 0) break
         if (read == 0) {
-            // 9.150：同上——等待数据/EOF，避免空转烧 CPU
+            // 同上，等待数据/EOF，避免空转烧 CPU
             channel.awaitContent()
             continue
         }

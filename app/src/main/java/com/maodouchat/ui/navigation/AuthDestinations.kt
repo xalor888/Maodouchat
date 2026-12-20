@@ -8,7 +8,7 @@ import com.maodouchat.navigation.AppNavigationEvents
 import com.maodouchat.navigation.Routes
 
 /**
- * 登录/主壳目的地（P08：自 `NavGraph.kt` 迁出的第七个 feature 簇）。
+ * 登录/主壳目的地（自 `NavGraph.kt` 迁出的第七个 feature 簇）。
  * 只依赖 `navController`；逐字搬运，行为不变。
  */
 fun NavGraphBuilder.authDestinations(navController: NavHostController) {

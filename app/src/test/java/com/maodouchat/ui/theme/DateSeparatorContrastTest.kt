@@ -18,7 +18,7 @@ class DateSeparatorContrastTest {
      * 把带 alpha 的前景色按 source-over 合成到不透明底色上。
      *
      * `ThemeStyle.kt` 里没有现成的合成工具（`contrastRatio` 只接受不透明色），
-     * 而 `systemMessageBackground` 是 `0x99xxxxxx`——不先合成直接算亮度会得到
+     * 而 `systemMessageBackground` 是 `0x99xxxxxx`，不先合成直接算亮度会得到
      * 一个与屏幕上完全不符的比值。
      */
     private fun Color.over(base: Color): Color {

@@ -7,7 +7,7 @@
 #   D4  「+」菜单全部只切 Tab       ChatListFabRoutingTest
 #   D7  草稿前缀与正文粘连          DraftPrefixFormatTest
 #
-# RED   = 缺陷仍在（测试按预期失败）——这是修复前应有的状态
+# RED   = 缺陷仍在（测试按预期失败），这是修复前应有的状态
 # GREEN = 缺陷已修（测试通过）
 # 用 @Ignore 标记的测试不算 GREEN，单独报 IGNORED，避免「跳过 = 修好」的假绿。
 #

@@ -23,7 +23,7 @@ import com.maodouchat.util.MediaCache
 import com.maodouchat.util.ScheduledMessageScheduler
 import kotlinx.coroutines.CancellationException
 
-/** M02：EVENT 投影——把加密域事件（编辑/撤回/删除/回应/回执）落到本地时间线，与 DATA 投影解耦。 */
+/** EVENT 投影，把加密域事件（编辑/撤回/删除/回应/回执）落到本地时间线，与 DATA 投影解耦。 */
 internal class MessageEventProjector(
     private val app: MaodouchatApp,
     private val messageStore: LocalMessageStore,

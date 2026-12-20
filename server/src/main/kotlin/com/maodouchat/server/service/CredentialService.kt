@@ -39,7 +39,7 @@ internal fun ResultRow.toPublicUser(lastSeenVisible: Boolean = false, anonymous:
                 isOnline = false
             )
         }
-        // 匿名访问（公开主页）隐藏 status/isOnline/lastSeen——外部链接页只需展示姓名与头像。
+        // 匿名访问（公开主页）隐藏 status/isOnline/lastSeen，外部链接页只需展示姓名与头像。
         val onlineVisible = !anonymous && this[Users.showOnline] && this[Users.isOnline]
         val statusVisible = if (anonymous) "" else if (this[Users.showStatus]) this[Users.status] else ""
         // 精确 lastSeen 仅对「存在 1:1 会话」的 viewer 可见（8.30 隐私修复）；

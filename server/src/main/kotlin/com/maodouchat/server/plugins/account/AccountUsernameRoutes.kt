@@ -27,7 +27,7 @@ internal fun Route.configureAccountUsernameRoutes(
         put("/api/users/me/username") {
             val userId = call.optionalUserId()
             if (userId == null) { call.respond(HttpStatusCode.Unauthorized, ErrorResponse("未认证")); return@put }
-            // 8.38：封禁用户不得改用户名（与头像/资料/附近位置一致）；且设置带限流防占用枚举
+            // 封禁用户不得改用户名（与头像/资料/附近位置一致）；且设置带限流防占用枚举
             if (call.rejectIfSuspended(userRepo, userId)) return@put
             if (!userSearchRateLimiter.acquire("username:$userId", maxPerMinute = 10)) {
                 call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
@@ -36,13 +36,13 @@ internal fun Route.configureAccountUsernameRoutes(
             val obj = call.receiveBoundedText()?.let(::parseJsonObjectEnvelopeOrNull)
                 ?: return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
             val username = parseAccountUsername(obj)
-            // 8.40：格式非法 400、已占用 409 分离（此前一律 409，客户端无法区分参数错误与冲突）
+            // 格式非法 400、已占用 409 分离（此前一律 409，客户端无法区分参数错误与冲突）
             if (username.length !in 3..50 || !username.all { it.isLetterOrDigit() || it == '_' || it == '-' }) {
                 return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("用户名格式无效（3-50 位字母/数字/_/-）"))
             }
             val result = userRepo.setUsername(userId, username)
             if (result != null) {
-                // 0.93：用户名变更失效旧/新公开主页缓存
+                // 用户名变更失效旧/新公开主页缓存
                 cacheService.invalidateUserProfile("user_profile:$username")
                 call.respond(
             buildJsonObject {

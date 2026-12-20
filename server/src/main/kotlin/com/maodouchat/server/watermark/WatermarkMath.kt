@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 
 // 原 ReferenceBlindWatermark 成员按域拆出的扩展函数（同包调用，零行为改动）。
 
-// ── 数学工具：DWT / DCT / SVD ────────────────────────────
+// 数学工具：DWT / DCT / SVD
 
 internal class Quad(
     val ca: Array<FloatArray>,

@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 /**
  * B5 快捷回复门禁与去重（纯策略，不触碰任何 View/通知）。
  *
- * 红线约定：快捷回复**不绕过**密聊/锁定门禁——
+ * 红线约定：快捷回复不绕过密聊/锁定门禁：
  *  1. 密聊会话（chatType=SECRET）一律拒绝；
  *  2. 会话 PIN 锁（chatLockDao 磁盘锁）一律拒绝，即使 ChatLockSession 进程内已解锁
  *     （后台无法完成 PIN 验证，宁可不发）；
@@ -106,7 +106,7 @@ object QuickReplyPolicy {
     // ---- 去重 ----
     /**
      * 同账号同会话同文本在 [DEDUPE_WINDOW_MS] 内只允许发送一次（防止系统重复投递 RemoteInput）。
-     * 8.49 修复：纯检查不记账——发送成功后由调用方 [rememberSent] 记键。此前发送前就记键，
+     * 纯检查不记账，发送成功后由调用方 [rememberSent] 记键。此前发送前就记键，
      * 发送路径异常时用户 5 秒内的显式重试被误判为系统重复投递而静默丢弃。
      * @return true 表示应丢弃本次（重复）
      */

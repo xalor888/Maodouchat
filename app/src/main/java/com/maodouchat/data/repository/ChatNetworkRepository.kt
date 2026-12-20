@@ -8,8 +8,8 @@ import com.maodouchat.core.model.ChatDto
 /**
  * 需要鉴权的会话读写（远端）（G328c）。
  *
- * 与 `data/repository/ChatRepository` 的分工：那个是**本地 Room**（缓存、订阅、置顶/归档等
- * 本地状态），本类是**远端**（创建会话、拉会话列表、更新会话设置）。分开的理由与
+ * 与 `data/repository/ChatRepository` 的分工：那个是本地 Room（缓存、订阅、置顶/归档等
+ * 本地状态），本类是远端（创建会话、拉会话列表、更新会话设置）。分开的理由与
  * `UserNetworkRepository` 相同：本地读永不为空、远端要处理网络失败，混在一起
  * 调用方就分不清「没数据」与「拉不到」。
  *

@@ -29,9 +29,9 @@ object Users : Table("users") {
     /** Base32 TOTP secret; null/blank means 2FA disabled. */
     val totpSecret = varchar("totp_secret", 64).nullable()
     val totpEnabled = bool("totp_enabled").default(false)
-    /** 8.51 修复 M2：TOTP 已用 counter 持久化（DB 原子 CAS），杜绝重启/多实例重放同一步 code。 */
+    /** TOTP 已用 counter 持久化（DB 原子 CAS），杜绝重启/多实例重放同一步 code。 */
     val totpLastCounter = long("totp_last_counter").default(0)
-    /** 0.75：TOTP 恢复码（BCrypt 哈希，逗号分隔；单次使用，丢失验证器时恢复登录）。 */
+    /** TOTP 恢复码（BCrypt 哈希，逗号分隔；单次使用，丢失验证器时恢复登录）。 */
     val totpBackupCodes = text("totp_backup_codes").nullable()
     /** 唯一用户名（类似 @username），用于聊天猫个人主页链接 chat.mdou.me/u/{username} */
     val username = varchar("username", 50).nullable().uniqueIndex()
@@ -49,7 +49,7 @@ object AuthSessions : Table("auth_sessions") {
     /**
      * 连续身份不一致次数（W26）。
      *
-     * 同槽位上服务端已有的 identity 与本次上传不一致时计数 +1；该会话一旦**成功**上传一次
+     * 同槽位上服务端已有的 identity 与本次上传不一致时计数 +1；该会话一旦成功上传一次
      * 就清零。达到 [com.maodouchat.server.service.IdentitySecurityEventPolicy.MAX_CONSECUTIVE_IDENTITY_MISMATCHES]
      * 才吊销会话：单次不一致只审计，已确认会话的槽位绑定保持不动（见
      * `SignalKeyIdentityAudit.recordIdentityMismatchAndEscalateSessionInTx`）。
@@ -111,9 +111,9 @@ object PushTokens : Table("push_tokens") {
 object ClientPrefs : Table("client_prefs") {
     val userId = varchar("user_id", 50) references Users.id
     val themeMode = varchar("theme_mode", 16).default("system")
-    // 9.204：主题风格家族（maodou / tg_classic / tg_midnight / tg_graphite），新列启动期自动补齐
+    // 主题风格家族（maodou / tg_classic / tg_midnight / tg_graphite），新列启动期自动补齐
     val themeStyle = varchar("theme_style", 24).default("maodou")
-    // 9.205：自定义强调色 id（none / blue / green / purple / orange / pink / red / teal）
+    // 自定义强调色 id（none / blue / green / purple / orange / pink / red / teal）
     val accentColor = varchar("accent_color", 16).default("none")
     val languageMode = varchar("language_mode", 16).default("system")
     val chatWallpaper = varchar("chat_wallpaper", 32).default("default")

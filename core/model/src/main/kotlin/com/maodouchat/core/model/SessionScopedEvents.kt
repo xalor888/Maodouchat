@@ -18,7 +18,7 @@ data class IncomingCallWake(
     val atMillis: Long = System.currentTimeMillis(),
     override val sessionGeneration: Long = 0L,
     val requestId: Long = 0L,
-    /** 8.56：系统 Telecom 来电 UI 点击「接听」后为 true——IncomingCallRoute 直接自动接听。 */
+    /** 系统 Telecom 来电 UI 点击「接听」后为 true，IncomingCallRoute 直接自动接听。 */
     val autoAnswer: Boolean = false,
 ) : SessionScopedEvent
 

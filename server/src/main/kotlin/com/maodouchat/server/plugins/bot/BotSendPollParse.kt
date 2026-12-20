@@ -28,7 +28,7 @@ internal fun parseBotSendPollFields(obj: JsonObject): BotSendPollFieldsResult {
         }
         else -> emptyList()
     }
-    // 注意：?: 接在 booleanOrNull 之后——主字段非布尔值时穿透到别名（原处理器逐字语义）。
+    // 注意：?: 接在 booleanOrNull 之后，主字段非布尔值时穿透到别名（原处理器逐字语义）。
     val multi = obj["multi"]?.jsonPrimitive?.booleanOrNull
         ?: obj["allowsMultipleAnswers"]?.jsonPrimitive?.booleanOrNull
         ?: false

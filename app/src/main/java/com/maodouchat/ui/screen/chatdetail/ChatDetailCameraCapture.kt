@@ -10,17 +10,17 @@ import java.io.File
  *
  * 三个容易踩空的地方，这里都钉死了：
  *
- * 1. **输出必须落在 app 私有目录，且必须是 FileProvider 已声明的子目录**。
- *    本项目**已经有**一个 FileProvider（`AndroidManifest.xml` 里 authority =
+ * 1. 输出必须落在 app 私有目录，且必须是 FileProvider 已声明的子目录。
+ *    本项目已经有一个 FileProvider（`AndroidManifest.xml` 里 authority =
  *    `${applicationId}.fileprovider`，`file_provider_paths.xml` 里声明了
  *    `cache-path name="cached_media" path="maodouchat_media/"`），所以拍照输出
- *    复用 `cacheDir/maodouchat_media/`，**不新建第二个 provider、也不写外部存储**。
+ *    复用 `cacheDir/maodouchat_media/`，不新建第二个 provider、也不写外部存储。
  *    换目录名会让 `FileProvider.getUriForFile` 直接抛
  *    `IllegalArgumentException`（路径未在 `<paths>` 里声明）。
- * 2. **相机应用需要写权限**。`ActivityResultContracts.TakePicture` 会在 intent 上带
+ * 2. 相机应用需要写权限。`ActivityResultContracts.TakePicture` 会在 intent 上带
  *    `FLAG_GRANT_WRITE_URI_PERMISSION`，provider 也开了 `grantUriPermissions`，
- *    所以相机进程能直接写这个 content URI——我们全程不碰 `MediaStore`。
- * 3. **拍摄失败必须静默**。用户按了返回键（取消）、设备没相机应用、权限被拒，
+ *    所以相机进程能直接写这个 content URI，我们全程不碰 `MediaStore`。
+ * 3. 拍摄失败必须静默。用户按了返回键（取消）、设备没相机应用、权限被拒，
  *    三种情况都不能崩，也不能留下 0 字节的垃圾文件。
  */
 internal object ChatDetailCameraCapture {
@@ -39,7 +39,7 @@ internal object ChatDetailCameraCapture {
         val dir = File(context.cacheDir, OUTPUT_DIR).apply { mkdirs() }
         val file = File(dir, ChatDetailCameraCapturePolicy.outputFileName(timestampMs))
         // 先把空文件建出来：相机应用用 content URI 以 "w" 模式打开时，
-        // 目标不存在会走到「新建」分支——部分相机 app 不接受那个分支。
+        // 目标不存在会走到「新建」分支，部分相机 app 不接受那个分支。
         runCatching { file.createNewFile() }
         return file
     }
@@ -69,8 +69,8 @@ internal enum class ChatDetailCameraOutcome {
 /**
  * 拍照结果的纯判定（不含任何平台调用，便于单测覆盖三条路径）。
  *
- * 关键点：**取消与失败要分开**。取消是用户的正常操作，不该弹「拍照失败」；
- * 而「文件存在但 0 字节」是相机没写成功——按取消处理会留下半截文件，
+ * 关键点：取消与失败要分开。取消是用户的正常操作，不该弹「拍照失败」；
+ * 而「文件存在但 0 字节」是相机没写成功，按取消处理会留下半截文件，
  * 按失败处理又会误打扰用户，所以单独归到 FAILED 并删文件。
  */
 internal object ChatDetailCameraCapturePolicy {

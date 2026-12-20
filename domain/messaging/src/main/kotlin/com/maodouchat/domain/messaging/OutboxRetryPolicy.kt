@@ -37,7 +37,7 @@ object OutboxRetryPolicy {
                 attempts >= OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS
             ) {
                 // 8 次快速重加密仍未覆盖到对方设备：转入等待设备态，每 15 分钟复查。
-                // 之前的 1s/2s/4s… 短退避保留——普通的设备列表变化通常一次重加密就能恢复。
+                // 之前的 1s/2s/4s… 短退避保留，普通的设备列表变化通常一次重加密就能恢复。
                 // 调用方仍把状态写成 RETRY_PREPARE（命中后要重新加密），下一个 flush 自动拾取。
                 now + OutboxGiveUpPolicy.DEVICE_WAIT_RETRY_MS
             } else {

@@ -3,7 +3,7 @@
 基线 `origin/main` @ `a7b3ed5fb`，分支 `qa/call-secretchat-audit`。
 对应 `docs/defects-audit.md`「未覆盖」第 8 条（通话）与第 11 条（锁屏 / 应用锁 / 密聊）。
 
-本任务**没有**伪造双端通话或 Signal `CONFIRMED` 密聊：下文按「单端可验证」与「环境阻塞」两栏分开写，
+本任务没有伪造双端通话或 Signal `CONFIRMED` 密聊：下文按「单端可验证」与「环境阻塞」两栏分开写，
 阻塞项附可复现步骤。所有通过项都来自本分支实际跑过的命令 / 真实 REST 响应，未通过项不写成通过。
 
 ## 一、结论总表
@@ -28,7 +28,7 @@
 | 错误 PIN 限流 / 锁定 | 是（单测） | 5 次失败 → 30s 锁定；成功清零；按 key 隔离 | `PinSecurityPolicyTest.rateLimiter_locksOutAfterMaxFailures_andResetsOnSuccess` |
 | 进程重启仍要求解锁（X2） | 是（单测） | 主任务与小组件配置页恢复均保持锁定（#2401 已修，未重复修） | `AppLockGateRestoreTest` 2/2 |
 | 密聊入口与服务端开关 | 是（真实 REST + 单测） | `POST /api/chats chatType=SECRET` 201；客户端关闭开关 → `secret_chat_feature_disabled` | `api/16-create-secret-chat.txt`、`ChatDetailSecretChat.kt:64-66` |
-| 密聊发起失败提示 | 是（新增回归） | `secret_chat_disabled` → 「密聊已由管理员关闭」；其它内部码过滤为兜底 | 见「三、本轮修复」D-S1 |
+| 密聊发起失败提示 | 是（新增回归） | `secret_chat_disabled` → 「密聊已由管理员关闭」；其它内部码过滤为回退 | 见「三、本轮修复」D-S1 |
 | 密聊 UI：水印 / 禁止转发复制 / 锁屏遮罩 / 通知打码 | 是（单测 + 静态） | 盲水印嵌取回路；密聊拒绝转发/复制/导出/搜索；`FLAG_SECURE` + 任务快照隐藏；通知正文打码 | `SecretPageWatermarkTest` 7/7、`SecretChatPrivacyPolicyTest` 21/21、`WindowPrivacyController.kt`、`MessageNotificationService.kt:64-78` |
 | 密聊消息失败本地化（D2 类） | 是（单测 + 静态） | `SendFailurePresenter` 三种 kind → 三条本地化文案，从不读 message | `SendFailurePresenterTest` 7/7、`SendFailureMessageMapperTest` 7/7 |
 | **双端 WebRTC 音频/视频媒体面** | **否** | 环境阻塞（见下） | — |
@@ -44,7 +44,7 @@ headless 与带窗口两种）。没有第二端，就没有真实 `answer` + `I
 编解码、弱网恢复都无法端到端验证。
 
 已用 REST 把**信令面**单独验证了（见 `api/01`–`13`）：A 发 offer → B 待取队列收到；B 回 reject/hang-up →
-A 收到；非法目标按 400/403/404/429 拒绝。**但不能把「信令 200」写成「通话成功」**——媒体面未验证。
+A 收到；非法目标按 400/403/404/429 拒绝。**但不能把「信令 200」写成「通话成功」**，媒体面未验证。
 
 复现（需要第二台设备/模拟器，或一台真机 + 模拟器）：
 
@@ -113,19 +113,19 @@ curl -sS http://localhost:8080/api/signaling/pending -H "Authorization: Bearer <
 - **复现**：`CallOutgoingCallController` 的 generic catch 走 `text(INITIALIZATION_FAILED, arrayOf(e.message))`；
   一个 `SocketTimeoutException` 就得到「通话初始化失败：failed to connect to /10.0.2.2 (port 8080) after 10000ms」。
 - **根因**：`failureReason` 的过滤只覆盖一部分调用点；catch 分支绕开了它。
-- **修复**：`text()` 对上述 5 个模板统一过滤参数——中文本地化文案与已知资源文案放行，其余映射到
+- **修复**：`text()` 对上述 5 个模板统一过滤参数，中文本地化文案与已知资源文案放行，其余映射到
   权限/初始化/网络文案。
 - **红 → 绿**：`red/03-call-format-template-red.log`（1 failed）→ `.../03-call-format-template-green.log`。
 - **commit**：`6a21db821`。
 
-### D-S1 · 密聊发起失败不区分子类，`secret_chat_disabled` 只显示笼统兜底
+### D-S1 · 密聊发起失败不区分子类，`secret_chat_disabled` 只显示笼统回退
 
 - **位置**：`ui/screen/chatdetail/ChatDetailSecretChat.kt:onFailure`。
 - **复现**：服务端关掉密聊（`POST /api/chats` 返回 403 `{"error":"secret_chat_disabled"}`），
   客户端点「发起密聊」→ 只显示「无法发起密聊」，用户无法判断是管理员关闭还是网络问题。
 - **根因**：`userFacingErrorCopy` 只做「像不像人话」的通用过滤，没有按服务端原因映射专门文案。
 - **修复**：新增 `secretChatStartFailureResId`，按 `serverMessage` / `serverCode` 识别
-  `secret_chat_disabled` → `secret_chat_feature_disabled`（中英已有）；未知内部码仍走过滤后的兜底。
+  `secret_chat_disabled` → `secret_chat_feature_disabled`（中英已有）；未知内部码仍走过滤后的回退。
 - **红 → 绿**：`red/02-secret-start-failure-red.log`（2 failed）→ `.../02-secret-start-failure-green.log`（5/5 pass）。
 - **commit**：`bd140dad0`。
 
@@ -158,9 +158,9 @@ curl -sS http://localhost:8080/api/signaling/pending -H "Authorization: Bearer <
    用户可再次点击；来电页 `CallPermissionGate.ensurePermissions` 拒绝时 Toast 后 `popBackStack`，不崩溃。
    WebRTC 层 `startCall` 前还会检查 `RECORD_AUDIO`/`CAMERA`，缺权限抛 `microphone_permission_required`/
    `camera_permission_required`（D-C1 后映射成可操作文案）。**未验证**：系统「拒绝且不再询问」后的设置跳转
-   ——当前实现只提示，不提供 `ACTION_APPLICATION_DETAILS_SETTINGS` 深链（记为 UX 存疑，不是崩溃）。
+   当前实现只提示，不提供 `ACTION_APPLICATION_DETAILS_SETTINGS` 深链（记为 UX 存疑，不是崩溃）。
 6. **服务端通话记录**：`server/` 只有 `/api/signaling/send|hangup|pending` 与 `/api/calls/ice-config`，
-   **没有**通话历史/未接计数的 REST 存储。通话记录全在客户端本地：`CallLogStore` + Room 未接表 +
+   没有通话历史/未接计数的 REST 存储。通话记录全在客户端本地：`CallLogStore` + Room 未接表 +
    `CallLogWriter`。REST 造数只能验证信令，不能验证「服务端计数」。结论：服务端计数不存在，客户端计数由
    `CallLogWriterTest` / `MissedCallTimeoutPolicyTest` 覆盖。
 

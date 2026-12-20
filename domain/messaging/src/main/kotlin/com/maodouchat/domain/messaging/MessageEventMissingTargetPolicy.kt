@@ -22,7 +22,7 @@ object MessageEventMissingTargetPolicy {
     }
 
     /**
-     * 目标消息不存在时事件的去向。终态动作（撤回/删除）优先落墓碑——
+     * 目标消息不存在时事件的去向。终态动作（撤回/删除）优先落墓碑：
      * 删除同时在无操作集里，但墓碑分支先判，行为与原 if/else 链一致。
      */
     fun decide(action: String): MissingTargetDecision = when {

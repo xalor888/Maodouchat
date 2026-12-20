@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * P0-02：PIN 输入表面的 FLAG_SECURE 必须由 `ChatLockGate` 自己兜底。
+ * PIN 输入表面的 FLAG_SECURE 必须由 `ChatLockGate` 自己回退。
  *
  * 修复前只有 `ChatDetailWindowPrivacyEffects` 在 ChatDetail 路由里调用
  * `notifyChatLockSurfaceChanged`；MediaCenter / AiTasks / Starred 里的 ChatLockGate 没有接线，

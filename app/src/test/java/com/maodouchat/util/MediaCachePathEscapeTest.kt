@@ -18,15 +18,15 @@ import androidx.core.net.toUri
 import com.maodouchat.domain.messaging.LocalFileMetadata
 
 /**
- * G203b：`MediaCache` 缓存路径构造的**路径穿越防御**覆盖。
+ * `MediaCache` 缓存路径构造的路径穿越防御覆盖。
  *
- * `MediaCache` 的缓存文件名来自消息 id / 附件 id / 扩展名——**全部是不可信输入**
- * （来自消息体）。它用**两层**防御：
+ * `MediaCache` 的缓存文件名来自消息 id / 附件 id / 扩展名，全部是不可信输入
+ * （来自消息体）。它用两层防御：
  *
- * 1. **白名单消毒**：`messageId.replace(Regex("[^A-Za-z0-9_-]"), "_")`
- *    ——只留字母数字与 `_-`，其余一律变 `_`；
- * 2. **canonical 兜底**：`require(target.canonicalPath.startsWith(dir.canonicalPath + "/"))`
- *    ——即便第一层失效，也**抛异常**而不是放行。
+ * 1. 白名单消毒：`messageId.replace(Regex("[^A-Za-z0-9_-]"), "_")`
+ *    只留字母数字与 `_-`，其余一律变 `_`；
+ * 2. canonical 回退：`require(target.canonicalPath.startsWith(dir.canonicalPath + "/"))`
+ *    即便第一层失效，也抛异常而不是放行。
  *
  * 这两层此前都没有测试。第二层尤其重要：它是「宁可崩也不越界」的那道闸。
  */
@@ -123,7 +123,7 @@ class MediaCachePathEscapeTest {
     @Test
     fun secretChatDirRejectsTraversalChatIds() {
         // 密聊隔离目录的 chatId 同样是不可信输入
-        // ⚠️ 空串不在此列：`!secretChatId.isNullOrBlank()` 会把 "" 当成「非密聊」，
+        // 注意：空串不在此列：`!secretChatId.isNullOrBlank()` 会把 "" 当成「非密聊」，
         // 走共享缓存目录而不是报错。这是 has-参数 的正常语义，不是漏洞。
         listOf("..", ".", "../../x", "a/b", "a\\b", "a b", "a\u0000b").forEach { bad ->
             assertFailsWith<IllegalArgumentException>("密聊 chatId '$bad' 必须让建目录失败") {
@@ -145,8 +145,8 @@ class MediaCachePathEscapeTest {
 
     /**
      * 第二层防御（canonical require）自身要成立：
-     * 即便第一层消毒被完全去掉，也**抛异常**而不是返回一个越界路径。
-     * 这里不真去改生产代码，而是直接验证「目标路径不在目录内时 require 会炸」——
+     * 即便第一层消毒被完全去掉，也抛异常而不是返回一个越界路径。
+     * 这里不真去改生产代码，而是直接验证「目标路径不在目录内时 require 会炸」：
      * 用一个必然越界的扩展名/组合不可能构造，所以改为断言
      * 正常返回的 canonical 路径严格以目录开头（第二层的实际判据）。
      */
@@ -219,7 +219,7 @@ class MediaCachePathEscapeTest {
     @Test
     fun copyFileToCacheShortCircuitsWhenSourceIsAlreadyTheTarget() {
         // 源文件本身就是目标文件（canonical 相同、长度与声明一致）
-        // 时直接返回目标 uri，不再重写——重复调用零副作用。
+        // 时直接返回目标 uri，不再重写，重复调用零副作用。
         val target = MediaCache.createAttachmentCacheFile(ctx, messageId = "m-same", fileName = "src.bin")
         target.writeBytes(ByteArray(8))
         val out = MediaCache.copyFileToCache(

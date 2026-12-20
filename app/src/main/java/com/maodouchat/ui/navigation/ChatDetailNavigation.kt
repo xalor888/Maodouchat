@@ -4,7 +4,7 @@ import androidx.navigation.NavHostController
 import com.maodouchat.navigation.Routes
 
 /**
- * P0-23：同路由不同 chatId 必须替换旧 NavBackStackEntry。
+ * 同路由不同 chatId 必须替换旧 NavBackStackEntry。
  *
  * `launchSingleTop = true` 会复用栈顶 entry 的 SavedStateHandle；
  * ChatDetailViewModel 只在 init 读一次 chatId，于是点会话 B 仍显示 A 的消息，

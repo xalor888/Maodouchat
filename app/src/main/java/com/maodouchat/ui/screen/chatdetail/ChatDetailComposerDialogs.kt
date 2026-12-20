@@ -25,21 +25,21 @@ internal fun ReactionPickerRow(onPick: (String) -> Unit) {
         listOf(
             "\uD83D\uDC4D", // 👍
             "\uD83D\uDC4E", // 👎
-            "\u2764\uFE0F", // ❤️
+            "\u2764\uFE0F", // ❤
             "\uD83D\uDE02", // 😂
             "\uD83D\uDE0D", // 😍
             "\uD83D\uDE2E", // 😮
             "\uD83D\uDE22", // 😢
             "\uD83D\uDE21", // 😠
-            "\uD83D\uDD25", // 🔥
+            "\uD83D\uDD25", // 
             "\uD83C\uDF89", // 🎉
             "\uD83D\uDC4F", // 👏
             "\uD83D\uDE4F", // 🙏
-            "\uD83D\uDC40", // 👀
+            "\uD83D\uDC40", // 
             "\uD83E\uDD14", // 🤔
             "\uD83D\uDCAF", // 💯
-            "\u2705",      // ✅
-            "\uD83D\uDE80", // 🚀
+            "\u2705",      // 
+            "\uD83D\uDE80", // 
             "\u2B50",      // ⭐
             "\uD83C\uDF1F", // 🌟
             "\uD83E\uDD73", // 🥳

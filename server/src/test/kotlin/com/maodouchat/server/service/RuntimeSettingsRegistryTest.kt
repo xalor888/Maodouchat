@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * B13：typed runtime settings registry 的类型、范围与校验行为。
+ * typed runtime settings registry 的类型、范围与校验行为。
  */
 class RuntimeSettingsRegistryTest {
 

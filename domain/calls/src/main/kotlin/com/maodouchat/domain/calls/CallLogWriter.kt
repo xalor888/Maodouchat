@@ -3,7 +3,7 @@ package com.maodouchat.domain.calls
 import com.maodouchat.core.model.CallType
 
 /**
- * G372：通话记录写入（8.52 幂等回写 / 呼出占位改 ANSWERED / 时长口径 / 8.53 属主守卫）
+ * 通话记录写入（8.52 幂等回写 / 呼出占位改 ANSWERED / 时长口径 / 8.53 属主守卫）
  * 从 `CallViewModel` 抽出（纯搬移不改判断）。读写走 listCallLogs / upsertCallLog 端口
  *（app 侧 CallLogStore，需 Context/SharedPreferences）。
  */
@@ -16,7 +16,7 @@ class CallLogWriter(
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) {
     fun writeCallLog(state: State) {
-        // 8.52：全量通话记录。同一 activeCallId 幂等回写（已接通话由 endCall 补时长）。
+        // 全量通话记录。同一 activeCallId 幂等回写（已接通话由 endCall 补时长）。
         val st = currentState()
         val callId = activeCallId()
         val peerId = st.contactId
@@ -47,7 +47,7 @@ class CallLogWriter(
                 durationMs = durationMs,
                 isGroup = st.isGroupCall
             ),
-            // 8.53：expectedUserId 守卫——8.55 改用通话开始时快照的 callLogOwnerUserId，
+            // expectedUserId 守卫，8.55 改用通话开始时快照的 callLogOwnerUserId，
             // 通话中异地登出换号后旧通话不会写进新账号 key
             callLogOwnerUserId().takeIf { it.isNotBlank() }
         )

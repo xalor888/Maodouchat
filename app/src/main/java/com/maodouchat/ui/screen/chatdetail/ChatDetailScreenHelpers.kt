@@ -40,7 +40,7 @@ import java.util.Date
  * 这些函数不依赖 ChatDetailScreen 的局部状态，可在同包内复用。
  */
 
-// ── 纯函数 ────────────────────────────
+// 纯函数
 
 
 internal fun forwardTargetName(context: Context, chat: Chat, currentUserId: String): String =
@@ -61,7 +61,7 @@ internal fun formatDateLabel(context: Context, timestamp: Long): String =
 internal fun formatDateTime(context: Context, timestamp: Long): String =
     ChatDateDisplay.formatChatDateTime(timestamp, context.resources.configuration.locales[0])
 
-// ── 小型 Composable ──────────────────
+// 小型 Composable
 
 @Composable
 internal fun AttachMenuItem(
@@ -78,7 +78,7 @@ internal fun AttachMenuItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .testTag(ChatAttachItemTestTag)
-            // W35a：宽度交给内容自适应——原先写死 56dp，英文标签（"Send view once"）
+            // 宽度交给内容自适应，原先写死 56dp，英文标签（"Send view once"）
             // 在 labelSmall 下要约 85dp，于是全部被省略号截断。min 56dp 保住单字
             // 标签（中文「图片」「文件」）的九宫格列宽，上限交给 Text 的 widthIn。
             .widthIn(min = MaodouDesign.Size.topBarCollapsedHeight)
@@ -127,7 +127,7 @@ internal fun messageSafetyWarning(text: String, enabled: Boolean): String? {
  * 现在返回 (资源 id, 是否带 host 实参) 二元组，普通 JVM 单测就能逐分支断言。
  *
  * `CODE_SUSPICIOUS_LINK` 按 `matched` 是否空白二选一：有主机时文案带上主机名，
- * 用户才知道是哪个链接可疑——漏了 host 会变成一句泛泛的「请谨慎点击」。
+ * 用户才知道是哪个链接可疑，漏了 host 会变成一句泛泛的「请谨慎点击」。
  */
 internal fun safetyDetailText(code: String, matched: String?): Pair<Int, String?> {
     val (kind, host) = messageSafetyDetailKind(code, matched)
@@ -144,7 +144,7 @@ internal fun safetyDetailText(code: String, matched: String?): Pair<Int, String?
 }
 
 /**
- * G363：标题语义小助手——给屏级标题挂 `heading()`（TalkBack 标题导航）。
+ * 标题语义小助手，给屏级标题挂 `heading()`（TalkBack 标题导航）。
  * 供零松量上限文件（如 MediaCenterScreen）单 import 使用，避免为两个 semantics import 腾行数。
  */
 internal fun androidx.compose.ui.Modifier.headingSemantics(): androidx.compose.ui.Modifier =

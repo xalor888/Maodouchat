@@ -4,9 +4,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.maodouchat.domain.messaging.ChatBubbleColorPolicy
 
-// ─── 聊天气泡颜色（自定义主题色 · 仅影响聊天页发送气泡）────────
+// 聊天气泡颜色（自定义主题色 · 仅影响聊天页发送气泡）
 //
-// 2026-09-28：分层门禁 FQ 盲区收口——纯数据类型从 `ui/theme` 迁到中立的 `theme/` 包
+// 2026-09-28：分层门禁 FQ 盲区收口，纯数据类型从 `ui/theme` 迁到中立的 `theme/` 包
 //（`util/ChatAppearancePreferences` 的气泡色读写依赖它，非 ui 包不再需要 FQ 引用 ui）。
 // 类体逐行未动。
 object ChatBubbleColorPalette {

@@ -89,7 +89,7 @@ post("/bots/{id}/test-webhook") {
 }
 }
 
-// ─── Test payload builder ──────────────────────────
+// Test payload builder
 
 private fun buildTestPayload(botId: String, botUsername: String): String {
     return """{

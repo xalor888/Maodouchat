@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 画像与周报的读取范围：密聊会话不参与——既不落本地缓存，也不把摘要发到模型接口。
+ * 画像与周报的读取范围：密聊会话不参与，既不落本地缓存，也不把摘要发到模型接口。
  * 注释里一直这么写，但 build/generate 之前没有真正过门。
  */
 @RunWith(AndroidJUnit4::class)

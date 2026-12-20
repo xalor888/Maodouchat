@@ -63,8 +63,8 @@ chat_inBubble=#FFFFFFFF
 
     @Test
     fun parseThemeFile_nativeDecimalFallback() {
-        // 原 app 侧 parseThemeFile 是 hex 优先、decimal 兜底："123456" 是合法 6 位 hex，
-        // 先被 parseHexArgb 吃掉；只有 hex 长度不合（如 9 位）才落到 toInt 兜底。
+        // 原 app 侧 parseThemeFile 是 hex 优先、decimal 回退："123456" 是合法 6 位 hex，
+        // 先被 parseHexArgb 吃掉；只有 hex 长度不合（如 9 位）才落到 toInt 回退。
         val out = ThemeFileColorPolicy.parseThemeFile("""accent=123456
 text_primary=123456789
 """)

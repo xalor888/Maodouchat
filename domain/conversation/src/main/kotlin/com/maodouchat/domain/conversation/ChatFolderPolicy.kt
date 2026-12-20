@@ -58,7 +58,7 @@ object ChatFolderPolicy {
         existing.filterNot { it.id == folderId }
 
     /**
-     * 9.222：文件夹排序——与相邻文件夹交换 sortOrder（TG 式文件夹顺序自定义）。
+     * 文件夹排序，与相邻文件夹交换 sortOrder（TG 式文件夹顺序自定义）。
      * delta = -1 上移，+1 下移；越界或不存在返回 null。
      */
     fun moveFolder(existing: List<ChatFolder>, folderId: String, delta: Int): List<ChatFolder>? {
@@ -79,7 +79,7 @@ object ChatFolderPolicy {
     }
 
     /**
-     * 9.233：拖拽排序——把 [folderId] 移到排序后的 [targetIndex] 位（插入语义）。
+     * 拖拽排序，把 [folderId] 移到排序后的 [targetIndex] 位（插入语义）。
      * 与 [moveFolder] 的交换语义不同：跨多位拖动时中间项依次前移/后移。
      * 重排后按位置重新连号 sortOrder，消除历史交换残留的间隔/碰撞。
      */

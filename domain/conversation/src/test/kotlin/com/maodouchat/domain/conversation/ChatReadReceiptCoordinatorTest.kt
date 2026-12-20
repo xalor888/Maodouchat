@@ -28,14 +28,14 @@ import com.maodouchat.core.model.ChatDetailUiState
 /**
  * G64 安全网：`ChatReadReceiptCoordinator` 的行为契约。
  *
- * 这个类在改造前**一个用例都没有**，而它正好是 `ui/` 层唯一一处直连 `MessagingV2Dao` 的地方。
+ * 这个类在改造前一个用例都没有，而它正好是 `ui/` 层唯一一处直连 `MessagingV2Dao` 的地方。
  * 不先补网就把 DAO 换成端口，等于在没绑安全带的情况下拆方向盘。
  *
  * 覆盖五条容易在「顺手改依赖」时被破坏的语义：
  * 1. 回执开关关闭时绝不读库（省电 + 隐私）；
  * 2. 非发送者看不到别人的回执（`ReadReceiptPolicy.canViewReceipts`）；
  * 3. 群已读数只统计「我发的、非密钥分发、非发送中/失败」的消息；
- * 4. 读库异常不得吞掉——必须落到 UI 上可诊断的字段里；
+ * 4. 读库异常不得吞掉，必须落到 UI 上可诊断的字段里；
  * 5. `observe` 走 Flow 且不额外同步读库。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -107,11 +107,11 @@ class ChatReadReceiptCoordinatorTest {
     /**
      * 等协程收敛。
      *
-     * G328c 之前这里写的是 `repeat(200) { delay(10) }`——注释坦白「协调器内部用
+     * G328c 之前这里写的是 `repeat(200) { delay(10) }`，注释坦白「协调器内部用
      * `withContext(Dispatchers.IO)`，测试调度器管不到它，用真实等待收敛」：
-     * 每个用例实打实睡满 2 秒墙钟，而且等的是**希望它已经跑完**而不是**确定跑完**。
+     * 每个用例实打实睡满 2 秒墙钟，而且等的是希望它已经跑完而不是确定跑完。
      * 现在协调器的落库调度器可注入（[ChatReadReceiptCoordinator.ioDispatcher]），
-     * 用测试调度器就能精确推进——既快又确定。
+     * 用测试调度器就能精确推进，既快又确定。
      */
     private suspend fun awaitQuiescence() {
         dispatcher.scheduler.advanceUntilIdle()

@@ -196,7 +196,7 @@ class BotSendContactParseFuzzTest {
 
     @Test
     fun `sendContact explicit null does not fall through to alias`() {
-        // 「怪」语义钉住：?: 接在 jsonPrimitive 之前，主字段显式 null 即不穿透别名——
+        // 「怪」语义钉住：?: 接在 jsonPrimitive 之前，主字段显式 null 即不穿透别名：
         // JsonNull.content 为 "null" 字符串，trim 不判住，contactName 非空，请求判合法。
         val nullPrimary = fieldsOf(
             JsonObject(
@@ -303,7 +303,7 @@ class BotSendContactParseFuzzTest {
             )
         )
         assertEquals("p".repeat(40), truncatedPhone.phone, "phone 必须截断到 40")
-        // userId：take(64) 且没有 trim()——首尾空格原样保留（与 name/phone 不对称，零行为改动）
+        // userId：take(64) 且没有 trim()，首尾空格原样保留（与 name/phone 不对称，零行为改动）
         val spacedUserId = fieldsOf(
             JsonObject(
                 mapOf(

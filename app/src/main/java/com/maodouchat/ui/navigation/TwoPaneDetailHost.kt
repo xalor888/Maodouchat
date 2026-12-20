@@ -24,7 +24,7 @@ import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.screen.chatdetail.ChatDetailScreen
 
 /**
- * 双栏「详情」宿主 —— 全应用**唯一**的一套宽屏详情实现。
+ * 双栏「详情」宿主，全应用唯一的一套宽屏详情实现。
  *
  * - [TwoPaneDetailHost]：一个嵌套 `NavHost`，起点是空态占位，
  *   点开会话时导航到 `Routes.CHAT_DETAIL_TWO_PANE`；
@@ -32,7 +32,7 @@ import com.maodouchat.ui.screen.chatdetail.ChatDetailScreen
  *   顶层 `CHAT_DETAIL` 目的地与双栏右栏共用同一份实现。
  *
  * 嵌套 `NavHost` 由调用方创建并持有（`rememberNavController()`），
- * 这样宽度分级切换 / Tab 切换都不会重建它——旋转屏幕不丢聊天位置。
+ * 这样宽度分级切换 / Tab 切换都不会重建它，旋转屏幕不丢聊天位置。
  */
 
 /** 双栏「详情」嵌套图内部路由（不进入顶层 NavHost）。 */
@@ -139,7 +139,7 @@ internal fun TwoPaneDetailHost(
 }
 
 /**
- * 会话详情本体 —— 顶层 `CHAT_DETAIL` 目的地与双栏右栏共用。
+ * 会话详情本体，顶层 `CHAT_DETAIL` 目的地与双栏右栏共用。
  *
  * 气泡配色（自定义气泡色 / 形状）在这里统一解析，两个入口看到的样式完全一致。
  */
@@ -164,7 +164,7 @@ internal fun ChatDetailPaneContent(
     val bubbleCtx = LocalContext.current
     val bubbleIsDark = com.maodouchat.ui.theme.LocalDarkTheme.current
     val themeSentSpec = com.maodouchat.ui.theme.LocalSentBubbleSpec.current
-    // 9.207：外观版本号驱动重算——设置页改气泡色/圆角后返回聊天页即时生效
+    // 外观版本号驱动重算，设置页改气泡色/圆角后返回聊天页即时生效
     val appearanceVersion by com.maodouchat.util.ChatAppearancePreferences.appearanceVersion.collectAsState()
     val sentColors = remember(chatId, themeSentSpec, bubbleIsDark, appearanceVersion) {
         val id = com.maodouchat.util.ChatAppearancePreferences.getBubbleColor(bubbleCtx)

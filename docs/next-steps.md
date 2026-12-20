@@ -84,7 +84,7 @@
 
 **影响**：密聊媒体中心的 `isSecretChat` 在首个 Room emission 后被重置为 `false`，防导出、盲水印、Coil 禁盘缓存同时失效；视频/文件仍可经 `FileProvider` 交给第三方应用；两套全屏查看器可截屏/录屏，且 `FullscreenMediaGalleryDialog` 关闭时会误清宿主 Activity 的 `FLAG_SECURE`；密聊语音转写与星标消息可直接复制；PIN 输入页可被录屏。
 
-**修法要点**：`app/src/main/java/com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt:181-198` 改为 `it.copy(...)` 保留 `isSecretChat`；密聊禁止 `openLocalContent` 外跳、链接走 `SECRET_EXTERNAL_LINK_BLOCK`；两套 Dialog 在 `DialogWindowProvider.window` 上统一 `FLAG_SECURE`，并透传 `secretPayload` 给 `OwnerScopedImageKeys.request`；`app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailMessageCopyActions.kt:172-187` 的纯文本分享入口先过 `WireEnvelopePreviewPolicy.redactedIfWire`（`isMessageCopyable` 已覆盖的复制/媒体分享不动）；语音转写/星标复制纳入 `SECRET_COPY_BLOCK`；`notifyChatLockSurfaceChanged` 下沉到 `ChatLockGate` 内部统一兜底。
+**修法要点**：`app/src/main/java/com/maodouchat/ui/screen/chatdetail/MediaCenterScreen.kt:181-198` 改为 `it.copy(...)` 保留 `isSecretChat`；密聊禁止 `openLocalContent` 外跳、链接走 `SECRET_EXTERNAL_LINK_BLOCK`；两套 Dialog 在 `DialogWindowProvider.window` 上统一 `FLAG_SECURE`，并透传 `secretPayload` 给 `OwnerScopedImageKeys.request`；`app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailMessageCopyActions.kt:172-187` 的纯文本分享入口先过 `WireEnvelopePreviewPolicy.redactedIfWire`（`isMessageCopyable` 已覆盖的复制/媒体分享不动）；语音转写/星标复制纳入 `SECRET_COPY_BLOCK`；`notifyChatLockSurfaceChanged` 下沉到 `ChatLockGate` 内部统一回退。
 
 **切片**：S4 C-02 + C-03 + C-04（原三条 P0 合并）；S1 C-22 是其策略层根因（见 P0-04）。
 **改动面/风险**：`chatdetail/`、`ui/component/` 多个共享文件，和暗色模式、媒体查看器性能波次冲突；需要真机截屏/录屏/相册/第三方播放器验收。
@@ -127,7 +127,7 @@
 **修法要点**：写入前检查 `chatDao().getChatById(projected.chatId)`；缺失时先拉会话元数据，或用 `conversationId`/`senderId` 建最小占位 `ChatEntity` 并异步补齐参与者/群名；投影事务内处理“占位行已存在”的幂等；接收程序不要把单条外键失败升级为全队列停摆。
 
 **切片**：S3 C-05。
-**改动面/风险**：`MessagingV2TimelineProjector` + `ChatDao` + 会话同步；涉及 Room 事务与外键，必须配合真实旧库/新库迁移测试。风险点是占位会话的名称/参与者短期不完整，需要 UI 兜底。
+**改动面/风险**：`MessagingV2TimelineProjector` + `ChatDao` + 会话同步；涉及 Room 事务与外键，必须配合真实旧库/新库迁移测试。风险点是占位会话的名称/参与者短期不完整，需要 UI 回退。
 
 ### P0-06 账号注销/删除存在确定性外键 500 与 PII/凭据残留
 
@@ -193,7 +193,7 @@
 
 **影响**：Android 拉起 `:pushdaemon` 时会实例化 `MaodouchatApp` 并跑完整 `onCreate()`，同一 SQLCipher 文件、第二份 `PersistentSignalProtocolStore`、第二套 `MessagingV2Runtime`、第二条 WS、`SenderKeyRetryManager` 同时运行；Signal Double Ratchet 与 SQLCipher 双进程并发推进，可能造成棘轮分叉（永久 `Duplicate/BadMac`）、`SQLITE_BUSY`、双 WS 互踢；`PushKeepAlive.suppressResurrection` 是进程内变量，跨进程恒失效。
 
-**修法要点**：优先移除 `:pushdaemon` 独立进程，回到 WorkManager/`START_STICKY` 兜底；若必须保留，在 `MaodouchatApp.onCreate()` 最顶部判断 `Application.getProcessName() != packageName` 立即早退，禁止子进程初始化 DB/Crypto/WS/Runtime。
+**修法要点**：优先移除 `:pushdaemon` 独立进程，回到 WorkManager/`START_STICKY` 回退；若必须保留，在 `MaodouchatApp.onCreate()` 最顶部判断 `Application.getProcessName() != packageName` 立即早退，禁止子进程初始化 DB/Crypto/WS/Runtime。
 
 **切片**：S3 C-01；S3 P07、S5 B08 的多实例假设也受影响。
 **改动面/风险**：推送保活行为变化，需要真机 Doze/后台/杀进程验证；低代码改动、高收益。
@@ -212,7 +212,7 @@
 **修法要点**：把 401、408 与三类可恢复 409 移出永久失败；401 暂停 flush 等 token 刷新/重登，不要删 outbox；`OutboxFailureClassification` 先判 transient/recoverable 再判 permanent；`MessagingV2OutboxCoordinator` 沿 `cause` 链提取 `ApiException.serverCode`；`AttachmentSendAfterUploadPolicy` 同步纳入 401/408。
 
 **切片**：S1 C-07；S3 C-06 放大；S1 C-18 并入本项。
-**改动面/风险**：`OutboxFailurePolicy` 是发件箱核心分类，改错会让坏消息重试 24 小时；需要网络故障注入 + 401/409 矩阵测试，并确认 `OutboxGiveUpPolicy` 的 24h 绝对年龄仍兜底。
+**改动面/风险**：`OutboxFailurePolicy` 是发件箱核心分类，改错会让坏消息重试 24 小时；需要网络故障注入 + 401/409 矩阵测试，并确认 `OutboxGiveUpPolicy` 的 24h 绝对年龄仍回退。
 
 ### P0-12 来电接听后立即自动退出并挂断
 
@@ -251,7 +251,7 @@
 
 **影响**：Manifest 与 Widget 已记录 API 34+ `getSentFromUid()` 在未 `setShareIdentityEnabled` 时对本应用 PendingIntent 返回 `INVALID_UID(-1)`；Receiver 仍按 `senderUid != null && != myUid && != SYSTEM_UID` 直接 return，导致所有通知栏“回复/标为已读”动作被丢弃。即使放行，`onReceive` 未 `goAsync()`，后台协程可被冻结；失败 Toast 在 `Dispatchers.IO` 调用无 Looper 异常并被吞。
 
-**修法要点**：按 Widget 修复放行 `INVALID_UID(-1)`（`exported=false` 已兜底）；`onReceive` 用 `goAsync()` 并在 `finally` finish；Toast 切 `Dispatchers.Main`；补 API 34 仪器测试。
+**修法要点**：按 Widget 修复放行 `INVALID_UID(-1)`（`exported=false` 已回退）；`onReceive` 用 `goAsync()` 并在 `finally` finish；Toast 切 `Dispatchers.Main`；补 API 34 仪器测试。
 
 **切片**：S3 C-12；S3 P07/M11。
 **改动面/风险**：单 Receiver + 通知构造；API 34 真机/仪器验证必须。
@@ -397,7 +397,7 @@
 
 - **P1-MSG-01 V2 入站前向兼容未接通**：证据 `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/DecryptedEnvelopeContent.kt:6`、`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/DuplicateEnvelopeRecovery.kt:6`、`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ServiceEnvelopeContent.kt:6`、`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/MessagingV2ContentPolicy.kt:10-18,71`。三处 `Json { ignoreUnknownKeys=false }`，DATA 只收 v1/v2、EVENT/RECEIPT/SERVICE 只收 v1，`ContentEnvelope/decodeContentEnvelopeFailSafe` 在 app 生产零引用。改为忽略未知键 + 对未知高版本降级占位，补跨版本兼容单测。S1 C-02。
 - **P1-MSG-02 已读回执失败后永不重试**：证据 `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatMessageStatusObservationController.kt:64-80,102-107`、`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatReadWatermarkPolicy.kt:35-40`。本地先写 `READ`，入队失败的回滚仍按 `status != READ` 过滤，下一轮永远选不中。把“本地已读投影”与“待入队回执水印”分离持久化。S1 C-03。
-- **P1-MSG-03 `ChatMessageLoadingController` 四重缺陷**：证据 `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatMessageLoadingController.kt:93-95,126-131,148,171,175,209-213,228-232`。`loadOlderMessages` 是空实现；多次 suspend 后直接覆盖 `uiState.value`；兜底把 `chatId` 当 `throughMessageId`；群 SenderKey 双次失效。恢复游标分页、`uiState.update`、修正 ID、删重复失效块。S1 C-04。
+- **P1-MSG-03 `ChatMessageLoadingController` 四重缺陷**：证据 `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatMessageLoadingController.kt:93-95,126-131,148,171,175,209-213,228-232`。`loadOlderMessages` 是空实现；多次 suspend 后直接覆盖 `uiState.value`；回退把 `chatId` 当 `throughMessageId`；群 SenderKey 双次失效。恢复游标分页、`uiState.update`、修正 ID、删重复失效块。S1 C-04。
 - **P1-MSG-04 发送命令门面幂等与唯一入口未闭环**：证据 `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/DefaultConversationCommandFacade.kt:29-36,102-105,148-151`、`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatOutgoingFacade.kt:33,50-64`、`app/src/main/java/com/maodouchat/MaodouchatApp.kt:187-205`、`app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailDeps.kt:185-193`、`app/src/main/java/com/maodouchat/ai/agent/AgentMessagingSendTools.kt:20-49`。幂等表 TOCTOU、纯内存/无界/无账号键、每次新建实例；主聊天与 Agent 发送绕过门面。改为单例 + 持久化 `(owner,idempotencyKey)` 幂等 + 统一 `ChatOutgoingFacade/AgentSend` 入口。S1 C-08；S3 C-23 的 Agent 绕过部分并入。
 - **P1-MSG-05 durable 提交后被后置异常覆写为 FAILED**：证据 `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/OutgoingMessageCoordinator.kt:55-73`、`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatComposerSendController.kt:123-138,150-165`。`committed=true` 后 `afterDurableCommit` 异常仍走失败分支，`runCatching { persistFailedMessage }` 还吞取消；换号时 `afterDurableCommit` 早于 `isOwnerSessionCurrent`。提交后副作用只记 convergence warning，不再改状态。S1 C-09。
 - **P1-MSG-06 转发协调器：吞取消、忽略幂等键、旧重载绕过隐私**：证据 `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/DefaultConversationForwardCoordinator.kt:204-284,289-337`、`app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailDeps.kt:224-252`。`ForwardRequest.idempotencyKey` 全文件零引用；`forward(request)` 未去重目标、未查密聊/PIN、附件转发绕过 `commandFacade`；旧重载不走 `ForwardPolicy`。统一 `ForwardRequest + ForwardPolicy + commandFacade`，按 `idempotencyKey+target` 确定性去重。S1 C-10。
@@ -433,7 +433,7 @@
 
 ### 2.4 通知与后台
 
-- **P1-NOTIF-01 通知中心群邀请条目点击无响应**：证据 `domain/conversation/src/main/kotlin/com/maodouchat/domain/conversation/NotificationCenterOpenController.kt:47-74`、`app/src/main/java/com/maodouchat/notification/SocialNotificationService.kt:185`、`core/model/src/main/kotlin/com/maodouchat/core/model/AppLinkSanitizers.kt:54`。`when(dest)` 漏 `GroupInvitesTab`，且无 `GROUP_INVITE` 空 deeplink 兜底，全部落 `None`。补分支导航群邀请/联系人页。S2 C-08。
+- **P1-NOTIF-01 通知中心群邀请条目点击无响应**：证据 `domain/conversation/src/main/kotlin/com/maodouchat/domain/conversation/NotificationCenterOpenController.kt:47-74`、`app/src/main/java/com/maodouchat/notification/SocialNotificationService.kt:185`、`core/model/src/main/kotlin/com/maodouchat/core/model/AppLinkSanitizers.kt:54`。`when(dest)` 漏 `GroupInvitesTab`，且无 `GROUP_INVITE` 空 deeplink 回退，全部落 `None`。补分支导航群邀请/联系人页。S2 C-08。
 - **P1-NOTIF-02 `QuickReplyPolicy` 把 `elapsedRealtime()` 持久化，重启后负差丢消息**：证据 `app/src/main/java/com/maodouchat/quickreply/QuickReplyPolicy.kt:109-119`、`app/src/main/java/com/maodouchat/quickreply/DefaultQuickReplyUseCase.kt:78-81`。重启后 `now-last` 为负，`< 5s` 成立，常见短语被静默当重复丢弃数天。改 `last>0 && now>=last && now-last<window`，或改纯内存/墙钟校验。S3 C-13。
 - **P1-NOTIF-03 `PushKeepAliveService` 缺 Android 15 `dataSync` `onTimeout`/断网不解绑/销毁不取消**：证据 `app/src/main/AndroidManifest.xml:73,235-238`、`app/src/main/java/com/maodouchat/push/PushKeepAliveService.kt:46,84-104,163-178,200-219`。`targetSdk=36` 的 `dataSync` FGS 每 24h 限 6h，超时未 `stopSelf` 会 `ForegroundServiceDidNotStopInTimeException`；`onLost` 从不 `bindProcessToNetwork(null)`；`onDestroy` 不 `scope.cancel()`。补 `onTimeout` 立即停止、精确解绑、取消协程。S3 C-14。
 - **P1-NOTIF-04 登出清理顺序/Worker 重排/前台状态/小组件/群成员缓存**：证据 `app/src/main/java/com/maodouchat/security/SecureSessionManager.kt:93,210-218,392-396`、`app/src/main/java/com/maodouchat/MainActivity.kt:156,158`、`app/src/main/java/com/maodouchat/MaodouchatApp.kt:226-228`、`domain/groups/src/main/kotlin/com/maodouchat/domain/groups/GroupMembershipStore.kt:65-72`。先删库后停 Runtime/Worker；周期 Worker 只 onCreate 注册，登出再登录不重排；`appInForeground=false` 让同进程重登录后前台消息误弹托盘；小组件不刷新；`clear()` 只清 Map 不置空已派发 `MutableStateFlow`，订阅者保留旧账号群成员。先停再删，登录成功重排，移除无条件 false，登出刷新 Widget，`clear()` 先 `values.forEach { it.value=null }`。S3 C-04 + S2 C-14。

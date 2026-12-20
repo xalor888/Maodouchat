@@ -20,7 +20,7 @@ import kotlin.test.fail
  * 守卫挂起事务的库绑定：不得依赖「线程级默认库」。
  *
  * Exposed 0.46 会把每个线程的 `TransactionManager` 钉在它第一次开事务时的库上，
- * `Dispatchers.IO` 又是 JVM 全局池——同一 JVM 里先后连过两个库时，复用到的 IO 线程
+ * `Dispatchers.IO` 又是 JVM 全局池，同一 JVM 里先后连过两个库时，复用到的 IO 线程
  * 仍指向旧库，刚写入的登录会话/用户读不到，表现为 CI 上随机的
  * `401 Token 无效或已过期`（ServerAuthzMatrixRouteTest 多方法类）。
  *

@@ -39,7 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-/** W32：成员/建群错误不得把内部 userId 回显给客户端。 */
+/** 成员/建群错误不得把内部 userId 回显给客户端。 */
 class GroupMembershipErrorCopyRouteTest {
 
     private val json = Json { ignoreUnknownKeys = true }

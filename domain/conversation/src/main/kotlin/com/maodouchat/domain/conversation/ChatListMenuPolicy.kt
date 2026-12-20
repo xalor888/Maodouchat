@@ -1,7 +1,7 @@
 package com.maodouchat.domain.conversation
 
 /**
- * P1-PRIV-06：会话列表长按菜单的隐私收敛策略。
+ * 会话列表长按菜单的隐私收敛策略。
  *
  * 密聊（chatType=SECRET）或 PIN 锁定会话禁止暴露真实身份/直接擦除明文：
  * - 禁止复制真实名称、查看真实资料；

@@ -20,7 +20,7 @@ class SettingsViewModel @JvmOverloads constructor(
     private val settingsRepository: SettingsRepository = AndroidSettingsRepository(application),
     private val securityCoordinator: SecurityCoordinator = SecurityCoordinator(settingsRepository),
 ) : AndroidViewModel(application) {
-    /** G328c：账号/设备/拉黑这类**命令式**端点走 data 层仓库（ui 不再直接调 ApiService）。 */
+    /** 账号/设备/拉黑这类命令式端点走 data 层仓库（ui 不再直接调 ApiService）。 */
     private val accountApi get() = com.maodouchat.data.repository.AccountSecurityNetworkRepository()
 
     internal fun text(id: Int, vararg args: Any): String =
@@ -51,8 +51,8 @@ class SettingsViewModel @JvmOverloads constructor(
         privacyController.loadPrivacy()
     }
 
-    // G179：回落 PUBLIC（ExploreDraftPolicy 回落 PRIVATE，分歧待决策，详见 SettingsVisibilityPolicy.kt）
-    // G360：隐私设置一族抽到 SettingsPrivacyController（纯搬移不改判断）。
+    // 回落 PUBLIC（ExploreDraftPolicy 回落 PRIVATE，分歧待决策，详见 SettingsVisibilityPolicy.kt）
+    // 隐私设置一族抽到 SettingsPrivacyController（纯搬移不改判断）。
     fun openPrivacy() = privacyController.openPrivacy()
 
     fun closePrivacy() = privacyController.closePrivacy()
@@ -145,7 +145,7 @@ class SettingsViewModel @JvmOverloads constructor(
         onEditStatusChange(preset)
     }
 
-    // G358：个人资料一族（状态/昵称/头像）抽到 SettingsProfileController（纯搬移不改判断）。
+    // 个人资料一族（状态/昵称/头像）抽到 SettingsProfileController（纯搬移不改判断）。
     private val profileController by lazy {
         SettingsProfileController(
             scope = viewModelScope,
@@ -174,7 +174,7 @@ class SettingsViewModel @JvmOverloads constructor(
 
     fun closeBlockedUsers() { _uiState.update { it.copy(showBlockedUsersDialog = false) } }
 
-    // G357：「黑名单」管理抽到 SettingsBlockedUsersController（纯搬移不改判断）。
+    // 「黑名单」管理抽到 SettingsBlockedUsersController（纯搬移不改判断）。
     private val blockedUsersController by lazy {
         SettingsBlockedUsersController(
             scope = viewModelScope,
@@ -192,7 +192,7 @@ class SettingsViewModel @JvmOverloads constructor(
 
 
 
-    // G356：「我的设备」管理抽到 SettingsDeviceController（纯搬移不改判断）。
+    // 「我的设备」管理抽到 SettingsDeviceController（纯搬移不改判断）。
     private val deviceController by lazy {
         SettingsDeviceController(
             scope = viewModelScope,
@@ -217,7 +217,7 @@ class SettingsViewModel @JvmOverloads constructor(
     fun clearErrorMessage() { _uiState.update { it.copy(errorMessage = null) } }
 
     /** Push non-secret security UX prefs to multi-device blob. */
-    // G362：安全 UX 客户端偏好推/拉抽到 SettingsSecurityPrefsController（纯搬移不改判断）。
+    // 安全 UX 客户端偏好推/拉抽到 SettingsSecurityPrefsController（纯搬移不改判断）。
     private val securityPrefsController by lazy {
         SettingsSecurityPrefsController(
             scope = viewModelScope,
@@ -237,7 +237,7 @@ class SettingsViewModel @JvmOverloads constructor(
     ) = securityPrefsController.pullSecurityClientPrefs(onApplied)
 
 
-    // G359：账号级动作（登出/退出所有设备/注销）抽到 SettingsAccountController（纯搬移不改判断）。
+    // 账号级动作（登出/退出所有设备/注销）抽到 SettingsAccountController（纯搬移不改判断）。
     private val accountController by lazy {
         SettingsAccountController(
             scope = viewModelScope,
@@ -257,7 +257,7 @@ class SettingsViewModel @JvmOverloads constructor(
 
 
     /** 加载公开个人主页 URL */
-    // G361：用户名一族抽到 SettingsUsernameController（纯搬移不改判断）。
+    // 用户名一族抽到 SettingsUsernameController（纯搬移不改判断）。
     private val usernameController by lazy {
         SettingsUsernameController(
             scope = viewModelScope,

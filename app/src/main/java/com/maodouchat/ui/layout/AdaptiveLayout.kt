@@ -77,7 +77,7 @@ class AdaptiveLayoutState internal constructor(
     /**
      * 左栏宽度比例。
      *
-     * 实时读快照状态（而不是构造时冻结一个数值）——拖拽分隔条时
+     * 实时读快照状态（而不是构造时冻结一个数值），拖拽分隔条时
      * `fractionState` 变化会触发重组，双栏宽度才会跟着动。
      */
     val listPaneFraction: Float
@@ -228,7 +228,7 @@ private fun AdaptiveDivider(
             .pointerInput(rowWidthPx) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()
-                    // 比例按**整行宽度**换算：分隔条自己只有 4dp 宽，
+                    // 比例按整行宽度换算：分隔条自己只有 4dp 宽，
                     // 拿它当分母会让左栏一动就被夹到边界。
                     onFractionChange(
                         fractionAfterDrag(

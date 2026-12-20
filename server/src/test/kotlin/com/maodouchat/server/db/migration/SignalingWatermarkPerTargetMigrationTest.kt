@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * P1-CALL-01：既有生产库的 signaling_watermarks 主键是 (from_user_id, call_id)。
+ * 既有生产库的 signaling_watermarks 主键是 (from_user_id, call_id)。
  * v10 必须为它补出 to_user_id 并把主键扩成三列，否则升级后两个群成员仍共享水位；
  * 同时旧水位行要保留（to_user_id 空串，不再匹配真实收件人），迁移要幂等。
  */

@@ -45,7 +45,7 @@ internal fun Route.configureBotGeoQueryRoutes(
             }
             // Bot history exposes only server-authored service messages; peer E2EE bodies stay device-local.
             val history = serviceMessageRepo.list(chatId, limit, bot.id)
-            // 8.46：混合类型 List<Map<String,Any>> encodeToString 运行时抛 SerializationException → buildJsonArray
+            // 混合类型 List<Map<String,Any>> encodeToString 运行时抛 SerializationException → buildJsonArray
             val historyArray = buildJsonArray {
                 history.forEach { m ->
                     add(buildJsonObject {

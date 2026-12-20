@@ -12,14 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G148：`ChatDetailScreenHelpers.kt` 里剩余纯函数的测试。
+ * `ChatDetailScreenHelpers.kt` 里剩余纯函数的测试。
  *
  * 日期助手（`isSameDay` / `isYesterday`）已随 ChatDateDisplay 迁入 `:domain:messaging`，
  * 对应测试在 `ChatDateDisplayTest`。
  */
 class ChatDetailScreenHelpersTest {
 
-    // ─── truncatedSenderId ───
+    // truncatedSenderId
 
     @Test
     fun `truncated sender id returns null for blank`() {
@@ -43,7 +43,7 @@ class ChatDetailScreenHelpersTest {
         assertEquals("12345678", truncatedSenderId("  123456789  "))
     }
 
-    // ─── forwardTargetName ───
+    // forwardTargetName
 
     private fun stubForwardContext(): android.content.Context {
         val res = mockk<android.content.res.Resources>(relaxed = true)
@@ -79,7 +79,7 @@ class ChatDetailScreenHelpersTest {
 
     @Test
     fun `direct forward target falls back to the private label`() {
-        // 只有自己——找不到对方，回落 chat_private
+        // 只有自己，找不到对方，回落 chat_private
         val chat = Chat(id = "d", isGroup = false, participants = listOf(User(id = "me", name = "Me")))
         assertEquals("private", forwardTargetName(stubForwardContext(), chat, "me"))
     }

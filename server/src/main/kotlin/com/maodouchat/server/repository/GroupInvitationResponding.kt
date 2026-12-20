@@ -17,7 +17,7 @@ import org.jetbrains.exposed.sql.update
 
 fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMembers: Int): GroupInviteAcceptOutcome = withSerializationRetry {
     transaction {
-        // P1-SRV-06：全局锁序 Users → Chats → Invitations。先锁用户行与会话行，
+        // 全局锁序 Users → Chats → Invitations。先锁用户行与会话行，
         // 再锁邀请行，与 inviteMembers（Users → Chats → Invitations）一致，
         // 消除接受邀请与发起邀请交叉持锁时的 AB-BA 死锁。
         // 先无锁读邀请做存在性/归属/状态检查（保持原有错误优先级），

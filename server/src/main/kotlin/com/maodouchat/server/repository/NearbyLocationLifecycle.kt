@@ -28,7 +28,7 @@ suspend fun NearbyRepository.updateLocation(userId: String, latitude: Double, lo
     // 并发首次开启定位时两个请求都可能走 exists=false → 双 INSERT 撞 PK。
     // 8.38/8.48 的「同事务 catch 后转 UPDATE」在 PG 上仍会 500：唯一冲突使当前事务 abort，
     // 嵌套事务（useNestedTransactions=false）复用同一连接，同样无法执行任何语句。
-    // 正确姿势：catch 必须在事务外——Exposed 已回滚并归还连接，在全新事务重试（B8 并发加固）。
+    // 正确姿势：catch 必须在事务外，Exposed 已回滚并归还连接，在全新事务重试（B8 并发加固）。
     return try {
         serverTransaction {
             val user = Users.selectAll().where { Users.id eq userId }.firstOrNull() ?: return@serverTransaction null
@@ -55,7 +55,7 @@ suspend fun NearbyRepository.updateLocation(userId: String, latitude: Double, lo
             NearbyLocationStatusResponse(true, expiresAt)
         }
     } catch (conflict: org.jetbrains.exposed.exceptions.ExposedSQLException) {
-        // 只对「唯一冲突」（并发首插撞 PK）转重试——死锁/连接中断/其他约束失败
+        // 只对「唯一冲突」（并发首插撞 PK）转重试，死锁/连接中断/其他约束失败
         // 不得静默转 UPDATE 假装成功（用户以为已开启分享实际未落库）
         if (!isUniqueViolation(conflict)) throw conflict
         serverTransaction {
@@ -69,7 +69,7 @@ suspend fun NearbyRepository.updateLocation(userId: String, latitude: Double, lo
                     it[UserLocations.expiresAt] = expiresAt
                 }
             } else {
-                // 胜者事务异常回滚的极端窗口：重试也兜底成 INSERT
+                // 胜者事务异常回滚的极端窗口：重试也回退成 INSERT
                 UserLocations.insert {
                     it[UserLocations.userId] = userId
                     it[UserLocations.latitude] = coarseLatitude

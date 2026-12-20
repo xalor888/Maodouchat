@@ -13,14 +13,14 @@ import com.maodouchat.ui.layout.WindowWidthClass
 import com.maodouchat.ui.layout.rememberAdaptiveLayoutState
 
 /**
- * 宽屏外壳 —— 全应用**唯一**的一套宽屏装配。
+ * 宽屏外壳，全应用唯一的一套宽屏装配。
  *
  * - Compact：单栏（内容由调用方铺满整屏，底部导航栏由调用方自己画）；
  * - Medium：左侧紧凑 NavigationRail + 单栏内容；
  * - Expanded：左侧展开 NavigationRail + 双栏（左 [listPane] / 右 [detailPane]）。
  *
  * 双栏复用 [AdaptiveLayout]（可拖拽分隔条 + 左栏比例持久化）。
- * 详情宿主（嵌套 NavHost）由调用方持有并传进来，所以这里不会重建它——
+ * 详情宿主（嵌套 NavHost）由调用方持有并传进来，所以这里不会重建它：
  * 宽度分级切换 / 旋转屏幕都不会丢聊天位置。
  */
 @Composable

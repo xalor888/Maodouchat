@@ -38,7 +38,7 @@ suspend fun AdminExportRepository.sessionsSummary(limit: Int): List<List<Any?>> 
             .orderBy(Users.lastSeen to SortOrder.DESC)
             .limit(limit)
             .toList()
-        // 8.48 修复 M7：批量统计活跃会话（此前逐用户 count → N+1）
+        // 批量统计活跃会话（此前逐用户 count → N+1）
         val activeByUser = authTokenRepo.countActiveRefreshSessionsBatch(users.map { it[Users.id] })
         users.map { row ->
             val uid = row[Users.id]

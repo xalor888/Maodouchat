@@ -85,7 +85,7 @@ internal fun ChatListFolderDialogs(
     val folderRenameFailedTip = stringResource(R.string.chat_folder_rename_failed)
 
     if (showMissedCallsSheet) {
-        // 8.52：升级为全量通话记录——Room 未接（历史）+ CallLogStore（呼出/已接/未接）合并去重
+        // 升级为全量通话记录，Room 未接（历史）+ CallLogStore（呼出/已接/未接）合并去重
         val callLogRows = remember(state.missedCalls) {
             val storeLog = runCatching { com.maodouchat.call.CallLogStore.list(context) }.getOrDefault(emptyList())
             MissedCallRowsPolicy.mergeRows(storeLog, state.missedCalls)
@@ -104,7 +104,7 @@ internal fun ChatListFolderDialogs(
                 if (chatId != null) onChatClick(chatId)
                 else if (video) onVideoCall(userId, name) else onVoiceCall(userId, name)
             },
-            // 1.289：长按单条删除（与通话记录页一致；Room + CallLogStore + 本地 state 同步清理）
+            // 长按单条删除（与通话记录页一致；Room + CallLogStore + 本地 state 同步清理）
             onDeleteRow = { row ->
                 com.maodouchat.call.CallLogStore.remove(context, row.id)
                 viewModel.removeMissedCallLocally(row.id)
@@ -137,7 +137,7 @@ internal fun ChatListFolderDialogs(
     }
 
     if (showFolderManager) {
-        // 9.233：文件夹拖拽排序（TG 式）——长按拖柄拖动，实时预览目标插入位，松手提交
+        // 文件夹拖拽排序（TG 式），长按拖柄拖动，实时预览目标插入位，松手提交
         val sortedFolders = remember(state.folders) { state.folders.sortedBy { it.sortOrder } }
         var dragFolder by remember { mutableStateOf<Pair<String, Float>?>(null) }
         var rowPitchPx by remember { mutableFloatStateOf(0f) }
@@ -206,7 +206,7 @@ internal fun ChatListFolderDialogs(
                                 color = if (previewTarget == index && !isDragging) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurface
                             )
-                            // 9.222：文件夹排序（TG 式顺序自定义，云端同步）
+                            // 文件夹排序（TG 式顺序自定义，云端同步）
                             IconButton(onClick = { viewModel.moveFolder(folder.id, -1) }, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
                                 Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.chat_folder_move_up), tint = LocalChatPalette.current.textSecondary)
                             }
@@ -278,7 +278,7 @@ internal fun ChatListFolderDialogs(
     state.ownerTransferRequiredChatId?.let { chatId ->
         MaodouDialog(
             onDismissRequest = { viewModel.clearOwnerTransferRequired() },
-            // 9.150：正文误用 chat_group（"群聊"），改用专为转让群主提示定义的字符串
+            // 正文误用 chat_group（"群聊"），改用专为转让群主提示定义的字符串
             title = stringResource(R.string.chat_owner_transfer_required_title),
             message = stringResource(R.string.chat_owner_transfer_required_message),
             confirmButton = {

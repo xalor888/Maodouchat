@@ -77,7 +77,7 @@ import com.maodouchat.domain.calls.State
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 1.29：通话记录页——展示本地 CallLogStore 全量历史，点击回拨，可清空。 */
+/** 通话记录页，展示本地 CallLogStore 全量历史，点击回拨，可清空。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 // 资源字符串均在回调/协程内读取，非组合作用域
@@ -85,7 +85,7 @@ import kotlinx.coroutines.withContext
 fun CallHistoryScreen(
     onBack: () -> Unit,
     onCall: (peerId: String, peerName: String, callType: String) -> Unit,
-    // 1.366：长按单条支持查看对方资料（与联系人/未接来电交互一致）
+    // 长按单条支持查看对方资料（与联系人/未接来电交互一致）
     onOpenProfile: (userId: String) -> Unit = {},
     // 仅供 JVM/Robolectric 测试注入可观察的读盘实现；生产走 CallLogStore。
     listCalls: (android.content.Context) -> List<com.maodouchat.domain.calls.CallLogEntry> =
@@ -103,9 +103,9 @@ fun CallHistoryScreen(
         logs = withContext(Dispatchers.IO) { currentListCalls(context) }
         logsLoaded = true
     }
-    // 1.282：长按单条弹出操作菜单（删除该条 / 查看对方资料）
+    // 长按单条弹出操作菜单（删除该条 / 查看对方资料）
     var entryMenuId by rememberSaveable { mutableStateOf<String?>(null) }
-    // 1.323：通话记录搜索（对端名/ID）
+    // 通话记录搜索（对端名/ID）
     var searchQuery by rememberSaveable { mutableStateOf("") }
     // 0=全部 / 1=未接 / 2=已拨
     var filterIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -192,7 +192,7 @@ fun CallHistoryScreen(
                     )
                 }
             }
-            // 1.323：通话记录搜索（≥6 条时显示）
+            // 通话记录搜索（≥6 条时显示）
             if (showSearch) {
                 OutlinedTextField(
                     value = searchQuery,
@@ -247,7 +247,7 @@ fun CallHistoryScreen(
         } // Column
     }
 
-    // 1.366：长按单条弹出操作菜单（删除该条 / 查看对方资料）
+    // 长按单条弹出操作菜单（删除该条 / 查看对方资料）
     entryMenuId?.let { entryId ->
         val target = logs.firstOrNull { it.id == entryId }
         val displayName = target?.peerName?.takeIf(String::isNotBlank)
@@ -293,7 +293,7 @@ fun CallHistoryScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showClearConfirm = false
-                    // 1.42：与会话列表未接来电「清空」一致——同时清 CallLogStore + Room 未接记录
+                    // 与会话列表未接来电「清空」一致，同时清 CallLogStore + Room 未接记录
                     // U02 延伸：Room 侧收进非 ui 的 MissedCallRoomActions。
                     scope.launch { com.maodouchat.call.MissedCallRoomActions.clearAll() }
                     CallLogStore.clear(context)
@@ -312,4 +312,4 @@ fun CallHistoryScreen(
 }
 
 
-// G156：原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。
+// 原私有副本（18 行）收敛到 ui/component/SearchHighlightText.kt，此处仅剩薄包装。

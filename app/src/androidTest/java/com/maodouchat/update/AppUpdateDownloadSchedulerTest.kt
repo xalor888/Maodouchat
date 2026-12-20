@@ -9,14 +9,14 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 /**
- * G329c：`AppUpdateDownloadScheduler` 的**纯函数**部分测试。
+ * `AppUpdateDownloadScheduler` 的纯函数部分测试。
  *
  * 这个 object 此前零测试覆盖。它的 `enqueue`/`cancel`/`observe` 都要真的碰
- * WorkManager（需要 `work-testing` 依赖或真跑一个 Worker），本轮**不碰**——
+ * WorkManager（需要 `work-testing` 依赖或真跑一个 Worker），本轮不碰：
  * 只测两个纯函数：`progressOf(info)` 与 `errorOf(info)`。
  *
  * 可行性是实测出来的，不是假设：`androidx.work.WorkInfo` 的构造器在测试里
- * **可直接调用**（传 id / state / outputData / tags / progress / runAttemptCount /
+ * 可直接调用（传 id / state / outputData / tags / progress / runAttemptCount /
  * generation），所以能喂一个带 `progress` 的真实 `WorkInfo` 进去。
  * 不需要新增 `work-testing` 依赖，也不需要改生产签名。
  */

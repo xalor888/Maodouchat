@@ -48,7 +48,7 @@ class GroupCheckinViewModel(application: Application, savedStateHandle: SavedSta
 
     private val _uiState = MutableStateFlow(GroupCheckinUiState())
     val uiState: StateFlow<GroupCheckinUiState> = _uiState.asStateFlow()
-    // 1.314：i18n —— 用资源字符串替代硬编码中文错误文案
+    // i18n，用资源字符串替代硬编码中文错误文案
 
     init {
         if (chatId.isNotBlank()) {

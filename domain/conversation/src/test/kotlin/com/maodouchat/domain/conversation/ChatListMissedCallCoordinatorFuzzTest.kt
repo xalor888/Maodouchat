@@ -81,7 +81,7 @@ private fun missOracle204c(c: MissCase204c): String {
         for ((idx, call) in snapshot.withIndex()) {
             effects += "CALL:cancel:" + encStr204c(call.id)
             if (cancelMode == 2 || (cancelMode == 1 && idx == 0)) {
-                // P2-CATCH-01：非取消异常不再静默吞掉，留 WARN 痕迹后继续下一条。
+                // 非取消异常不再静默吞掉，留 WARN 痕迹后继续下一条。
                 effects += "LOG:cancelMissedCallNotification failed for " + call.id
             }
         }
@@ -137,7 +137,7 @@ private fun missOracle204c(c: MissCase204c): String {
                         // fall through to FIN
                     } else {
                         effects += "CALL:deleteCall:" + encStr204c(op.callId)
-                        // P2-CATCH-01：deleteCall 非取消异常不再静默吞掉，留 WARN 痕迹。
+                        // deleteCall 非取消异常不再静默吞掉，留 WARN 痕迹。
                         if (op.portThrow == 1) {
                             effects += "LOG:deleteCall failed for " + op.callId
                         }

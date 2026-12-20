@@ -91,9 +91,9 @@ class MaodouchatConnectionService : ConnectionService() {
             callId = callId,
             isVideo = isVideo,
         )
-        // 8.46 修复：覆盖前销毁旧 Connection——否则前一通来电尚未被系统回收时又来新来电，
+        // 覆盖前销毁旧 Connection，否则前一通来电尚未被系统回收时又来新来电，
         // 旧 Connection 永远不 destroy()，系统 Telecom 会残留「幽灵活跃通话」。
-        // 8.49 修复：同 callId 的重复派发（FCM at-least-once 重投）同样销毁旧连接——
+        // 同 callId 的重复派发（FCM at-least-once 重投）同样销毁旧连接：
         // 否则旧连接不在受控引用中，finishConnection 只能销毁最新一条，旧的双响铃连接永久残留
         activeConnection?.let { previous ->
             if (previous !== conn) {
@@ -132,7 +132,7 @@ internal class MaodouchatConnection(
     @Volatile private var answered = false
     @Volatile private var finished = false
 
-    /** 8.49：自毁兜底——NavGraph 的 30s 振铃超时协程可能随 Composition/进程回收一起消失，
+    /** 自毁回退，NavGraph 的 30s 振铃超时协程可能随 Composition/进程回收一起消失，
      *  此时 finishConnection 永不被调用，系统 Telecom 无限期 RINGING（幽灵响铃）。对齐
      *  CallNotificationService.showIncomingCall 的 35s 通知超时，未接听即自毁并清 pending。 */
     private val ringTimeoutRunnable = Runnable {
@@ -157,7 +157,7 @@ internal class MaodouchatConnection(
         MaodouchatConnectionService.clearActive(callId)
     }
 
-    /** P0-13：应用内接听不经过 Telecom onAnswer；必须主动取消 35s 自毁并同步系统状态。 */
+    /** 应用内接听不经过 Telecom onAnswer；必须主动取消 35s 自毁并同步系统状态。 */
     internal fun markAnswered() {
         if (finished) return
         answered = true
@@ -197,13 +197,13 @@ internal class MaodouchatConnection(
         } catch (e: Exception) {
             // 部分 ROM / API 级别下 setNotification 不可见，忽略
         }
-        // 8.49：35s 振铃自毁兜底（finish 会移除回调）
+        // 35s 振铃自毁回退（finish 会移除回调）
         mainHandler.postDelayed(ringTimeoutRunnable, RING_TIMEOUT_MS)
     }
 
     override fun onAnswer(videoState: Int) {
         Log.i("MaodouConn", "onAnswer: accepting callId=$callId videoState=$videoState")
-        // 8.49 修复：接听前校验 pending 存活——超过 STALE_MS(120s) 后 pending 已被清空/过期，
+        // 接听前校验 pending 存活，超过 STALE_MS(120s) 后 pending 已被清空/过期，
         // 旧实现仍 startActivity 并 setActive，系统状态栏永久残留幽灵 ACTIVE 通话
         val pending = IncomingCallCoordinator.peekPending()
         val stalePending = pending == null ||

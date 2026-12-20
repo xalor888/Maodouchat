@@ -57,7 +57,7 @@ fun Application.configureUserTagAssignmentRoutes(userTagRepo: UserTagRepository)
                         return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("单次打标数量超限"))
                     }
                     val tags = userTagRepo.listTags()
-                    // 9.140：目标用户不存在时 404（此前 assignTags 撞悬空 FK 抛约束异常 → 500）
+                    // 目标用户不存在时 404（此前 assignTags 撞悬空 FK 抛约束异常 → 500）
                     val assigned = userTagRepo.assignTags(userId, req.tagIds, "MANUAL", actorId)
                         ?: return@post call.respond(HttpStatusCode.NotFound, ErrorResponse("用户不存在"))
                     val risky = tags.filter { it.id in req.tagIds && it.riskLevel in setOf("HIGH", "CRITICAL") }

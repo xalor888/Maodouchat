@@ -34,7 +34,7 @@ fun BotRepository.enqueueCallbackIfAuthorized(
         return@transaction false
     }
     if (callbackData.isBlank() || callbackData.length > MAX_CALLBACK_DATA_LENGTH) return@transaction false
-    // 8.48：超限拒写，避免 take 截断产生损坏 JSON 行
+    // 超限拒写，避免 take 截断产生损坏 JSON 行
     if (updateJson.length > MAX_UPDATE_JSON_CHARS) return@transaction false
     val now = System.currentTimeMillis()
     // Bot deletion uses bot -> chat; lock in the same order before writing bot-owned rows.

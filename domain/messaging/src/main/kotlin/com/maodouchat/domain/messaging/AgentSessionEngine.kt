@@ -300,7 +300,7 @@ class AgentSessionEngine(
     /**
      * 已有回执就直接返回要回填给模型的内容，不执行工具：
      * - COMPLETED：原结果回放；
-     * - STARTED：上次执行到一半被杀，结果未知——不能重跑，如实告诉模型去核实。
+     * - STARTED：上次执行到一半被杀，结果未知，不能重跑，如实告诉模型去核实。
      * 只读工具与未配置台账时返回 null，走正常执行。
      */
     private suspend fun replaySideEffect(call: AgentToolCall, turnKey: String): String? {

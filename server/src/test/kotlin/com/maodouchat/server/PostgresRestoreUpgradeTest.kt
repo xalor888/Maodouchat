@@ -24,15 +24,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Q06 / M4：把「备份 → 恢复 → 升级」这条**联合路径**变成证据。
+ * Q06 / M4：把「备份 → 恢复 → 升级」这条联合路径变成证据。
  *
  * 另外两个产物各证明了一半：
  * - `PostgresMigrationMatrixTest`：迁移链本身在真 PG 上正确；
  * - `scripts/rehearse-pg-restore.sh`：dump/restore 往返内容一致、坏备份会被拒。
  *
  * 但两者都没有回答真正决定「能不能升级线上」的那个问题：
- * **把一份旧版本的备份恢复出来之后，新版服务能不能把它迁到最新？**
- * 本文件就做这一件事，并且用与生产 `backup-production.sh` **完全相同**的
+ * 把一份旧版本的备份恢复出来之后，新版服务能不能把它迁到最新？
+ * 本文件就做这一件事，并且用与生产 `backup-production.sh` 完全相同的
  * `pg_dump --create --format=custom` 参数。
  */
 @Tag("postgres")
@@ -61,7 +61,7 @@ class PostgresRestoreUpgradeTest {
         "jdbc:postgresql://${t.host}:${t.port}/$db?user=${t.user}" +
             if (t.password.isEmpty()) "" else "&password=${t.password}"
 
-    /** 客户端工具可能不在 PATH 上（本机 Homebrew 就是如此），因此按 PATH → Homebrew 兜底解析。 */
+    /** 客户端工具可能不在 PATH 上（本机 Homebrew 就是如此），因此按 PATH → Homebrew 回退解析。 */
     private fun resolveTool(name: String): String {
         val onPath = System.getenv("PATH").orEmpty().split(File.pathSeparator)
             .map { File(it, name) }
@@ -136,7 +136,7 @@ class PostgresRestoreUpgradeTest {
                 base,
             )
 
-            // ④ 关键一步：在**恢复出来的副本**上跑完整迁移链，它必须能从 v3 升到最新。
+            // ④ 关键一步：在恢复出来的副本上跑完整迁移链，它必须能从 v3 升到最新。
             val scratch = Database.connect(jdbcFor(base, scratchDb), driver = "org.postgresql.Driver")
             opened += scratch
 

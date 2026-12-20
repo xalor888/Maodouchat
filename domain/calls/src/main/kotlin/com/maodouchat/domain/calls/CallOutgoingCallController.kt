@@ -107,7 +107,7 @@ class CallOutgoingCallController(
             )
         }
         foregroundService.start()
-        // 8.46 修复：振铃超时改到 offer 发出后启动（此前在 createWebRtcManager 之前——
+        // 振铃超时改到 offer 发出后启动（此前在 createWebRtcManager 之前：
         // 慢网下载 ~10MB 原生库 + 拉取 TURN 可能 >30s，超时在对端还没开始振铃时就触发挂断）
         writeCallLog(State.MISSED)
 
@@ -115,14 +115,14 @@ class CallOutgoingCallController(
             try {
                 val webRtc = createWebRtc()
                 if (!sessionGateIsCurrent(session) || currentState().callState != CallState.CALLING || currentState().contactId != contactId) {
-                    // 8.56：门禁失效时释放已构造的 webRtc，避免残留（audio 监听等）
+                    // 门禁失效时释放已构造的 webRtc，避免残留（audio 监听等）
                     runCatching { webRtc.release() }
                     return@launch
                 }
                 bindMedia(webRtc)
                 configureWebRtc(webRtc, session)
                 webRtc.initialize()
-                // 8.56：建 webRtc 后 flush 群成员边缓冲（发起者在初始化期间被先接听成员 offer）
+                // 建 webRtc 后 flush 群成员边缓冲（发起者在初始化期间被先接听成员 offer）
                 flushPendingGroupOffers(webRtc, session)
                 webRtc.startCall(
                     type = callType,
@@ -229,7 +229,7 @@ class CallOutgoingCallController(
         }
         setGroupMemberIds(remoteMembers.toSet())
         groupMesh.loadGroupParticipantProfiles()
-        // 8.46 修复：群呼振铃超时改到首条 offer 发出后启动（与 1:1 呼出一致，
+        // 群呼振铃超时改到首条 offer 发出后启动（与 1:1 呼出一致，
         // 避免慢网原生库下载/ICE 拉取超过 30s 时在对端还没开始振铃就挂断）
         foregroundService.start()
         scope.launch {
@@ -237,7 +237,7 @@ class CallOutgoingCallController(
                 val webRtc = createWebRtc()
                 val state = currentState()
                 if (!sessionGateIsCurrent(session) || !state.isGroupCall || state.callState != CallState.CALLING || state.contactId != chatId) {
-                    // 8.56：与 startCall/answerCall 一致——门禁失效时释放已构造的 webRtc
+                    // 与 startCall/answerCall 一致，门禁失效时释放已构造的 webRtc
                     runCatching { webRtc.release() }
                     return@launch
                 }

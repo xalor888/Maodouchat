@@ -31,13 +31,13 @@ suspend fun GroupCheckinRepository.myCheckin(chatId: String, userId: String): Ch
                 .orderBy(GroupCheckins.checkinDate to SortOrder.DESC)
                 .limit(1)
                 .firstOrNull()
-            // 9.130：最近一次是昨天 → 连续天数尚未断，快照沿用昨日 streak（客户端直接渲染
+            // 最近一次是昨天 → 连续天数尚未断，快照沿用昨日 streak（客户端直接渲染
             // streak 文案，此前恒 0 会让昨天刚签过的用户误以为断签）；更早则确已断签为 0
             val yesterday = LocalDate.now().minusDays(1).toString()
             val liveStreak = if (previous != null && previous[GroupCheckins.checkinDate] == yesterday) {
                 previous[GroupCheckins.streak].coerceAtLeast(1)
             } else 0
-            // 未签到时 todayRank 仍为 0，但 todayCount 必须是当日可见签到人数——
+            // 未签到时 todayRank 仍为 0，但 todayCount 必须是当日可见签到人数：
             // 客户端 refresh 用 /checkins/me 的 todayCount 渲染「今日 N 人」，
             // 此前恒 0 会把已有签到的群显示成空壳。
             return@serverTransaction CheckinDto(
@@ -84,7 +84,7 @@ suspend fun GroupCheckinRepository.checkinRanking(chatId: String, limit: Int = 2
     if (chatId.isBlank()) return emptyList()
     return serverTransaction {
         val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
-        // 8.46 修复：原先把全群签到历史载入内存（500 人×365 天≈18 万行）+ groupBy；
+        // 原先把全群签到历史载入内存（500 人×365 天≈18 万行）+ groupBy；
         // 改为一条 ROW_NUMBER 窗口函数 SQL 只取每个用户「最新一行」的 streak/totalCount/checkedAt。
         val safeLimit = limit.coerceIn(1, 100)
         val blockedFilter = if (blocked.isEmpty()) "" else {

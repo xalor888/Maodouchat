@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * safety QR 是「当面扫码核对身份」：载荷用 `:` 分段，但 userId/safetyCode/指纹都可能含 `:`。
- * 转义靠 `encodePart` 的 Base64 URL 安全字母表——它里面根本没有 `:`，所以任何输入都造不出分隔符。
+ * 转义靠 `encodePart` 的 Base64 URL 安全字母表，它里面根本没有 `:`，所以任何输入都造不出分隔符。
  */
 class QrCodeGeneratorPayloadTest {
 
@@ -62,7 +62,7 @@ class QrCodeGeneratorPayloadTest {
 
     @Test
     fun safetyCodeWithColonsRoundTripsAndNeverShiftsTheFields() {
-        // 真正需要转义的是 **safetyCode / fingerprint**：它们原样返回、不受 ID_REGEX 约束。
+        // 真正需要转义的是 safetyCode / fingerprint：它们原样返回、不受 ID_REGEX 约束。
         // 若 Base64 转义失效，":" 会把段数挤多，deviceId 就会错位。
         val payload = QrCodeGenerator.encodeSafetyQrPayload(
             ownerUserId = "u1", ownerDeviceId = 7,

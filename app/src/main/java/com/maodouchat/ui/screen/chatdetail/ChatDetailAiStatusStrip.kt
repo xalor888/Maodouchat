@@ -40,13 +40,13 @@ import com.maodouchat.ui.theme.MaodouDesign
 /**
  * 输入框上方的 AI 状态条（G92 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 88 行）。
  *
- * **优先级分派**与**可见性条件**在 :domain:messaging 的 `AiStatusStripPolicy`，此处只留分支 UI：
- * 1. `STREAMING`——回复流式中：进度圈 + 建议胶囊（流式中且有建议时**不显示** working 文案）+ 取消；
- * 2. `WORKING`——普通工作中（如摘要生成）：进度圈 + working 文案；
- * 3. `SUGGESTIONS`——有建议列表：建议胶囊 + 可选重试 + 清除；
- * 4. `ERROR`——纯错误态：红字错误原因 + 重试 + 清除。
+ * 优先级分派与可见性条件在 :domain:messaging 的 `AiStatusStripPolicy`，此处只留分支 UI：
+ * 1. `STREAMING`，回复流式中：进度圈 + 建议胶囊（流式中且有建议时不显示 working 文案）+ 取消；
+ * 2. `WORKING`，普通工作中（如摘要生成）：进度圈 + working 文案；
+ * 3. `SUGGESTIONS`，有建议列表：建议胶囊 + 可选重试 + 清除；
+ * 4. `ERROR`，纯错误态：红字错误原因 + 重试 + 清除。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入。纯搬移，不改判断。
  *
  * @param isAiDraftStreaming 草稿是否正在流式输出（用于可见性排除）

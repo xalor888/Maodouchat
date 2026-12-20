@@ -356,7 +356,7 @@ class SignalDeviceIdRecoveryPolicyTest {
                 serverCode = SignalDeviceIdRecoveryPolicy.DEVICE_SESSION_CONFLICT_CODE,
             ).toExchangeException()
 
-        // P0-01：旧 DEVICE_SESSION_CONFLICT 没有释放旧绑定，随机换槽只会永远再冲突。
+        // 旧 DEVICE_SESSION_CONFLICT 没有释放旧绑定，随机换槽只会永远再冲突。
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, conflict))
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, conflict))
         assertFalse(

@@ -28,7 +28,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * P1-SEC-01：P0-21（#2511）已补初始/最终 URL 校验；这里锁定仍然存在的取消缺口：
+ * P0-21（#2511）已补初始/最终 URL 校验；这里锁定仍然存在的取消缺口：
  * 取消必须调用 Call.cancel() 中断下载，并把 CancellationException 重抛给调用方。
  */
 @RunWith(RobolectricTestRunner::class)

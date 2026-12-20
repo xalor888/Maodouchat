@@ -57,11 +57,11 @@ import com.maodouchat.ui.theme.MotionTokens
  *
  * 问答正文、可保存的任务清单（勾选/保存/错误态）、分享按钮。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 
-/** 1.11：发送名片——选择要分享的联系人（单聊会话对端用户）。1.27：支持搜索过滤。 */
+/** 发送名片，选择要分享的联系人（单聊会话对端用户）。1.27：支持搜索过滤。 */
 @Composable
 internal fun GroupAiAssistantDialog(
     question: String,

@@ -39,14 +39,14 @@ import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.MaodouDesign
 
 /** AI 画像与洞察对话框：会话画像、周报、消息分类。所需输入全经参数传入。 */
-// B4：会话画像对话框（本地统计 + 可选叙事摘要）
+// 会话画像对话框（本地统计 + 可选叙事摘要）
 @Composable
 internal fun ConversationProfileDialog(
     loading: Boolean,
     profile: ConversationProfile?,
     failed: Boolean,
     onDismiss: () -> Unit,
-    // 1.317：复制会话画像
+    // 复制会话画像
     onCopyProfile: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -108,7 +108,7 @@ internal fun ConversationProfileDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
         },
-        // 1.317：复制会话画像（转发/归档）
+        // 复制会话画像（转发/归档）
         dismissButton = {
             if (profile != null && !failed && !loading) {
                 TextButton(onClick = { onCopyProfile(profileText(context, profile)) }) {
@@ -119,7 +119,7 @@ internal fun ConversationProfileDialog(
     )
 }
 
-/** 1.317：将会话画像序列化为纯文本（复制用）。文案模板经 Context 解析，顺序与分隔符收在 domain 的 conversationProfileText。 */
+/** 将会话画像序列化为纯文本（复制用）。文案模板经 Context 解析，顺序与分隔符收在 domain 的 conversationProfileText。 */
 internal fun profileText(context: android.content.Context, profile: ConversationProfile): String =
     conversationProfileText(
         profile,
@@ -144,14 +144,14 @@ internal fun profileText(context: android.content.Context, profile: Conversation
         },
     )
 
-// B4：本周周报对话框（生成并缓存到本地）
+// 本周周报对话框（生成并缓存到本地）
 @Composable
 internal fun WeeklyReportDialog(
     loading: Boolean,
     report: WeeklyReport?,
     failed: Boolean,
     onDismiss: () -> Unit,
-    // 1.310：复制周报全文
+    // 复制周报全文
     onCopyReport: (String) -> Unit = {}
 ) {
     MaodouDialog(
@@ -184,7 +184,7 @@ internal fun WeeklyReportDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
         },
-        // 1.310：复制周报（转发/归档）
+        // 复制周报（转发/归档）
         dismissButton = {
             if (report != null && !failed && !loading) {
                 TextButton(onClick = { onCopyReport(report.report) }) {
@@ -195,14 +195,14 @@ internal fun WeeklyReportDialog(
     )
 }
 
-/** 8.47：消息分类统计对话框（纯本地词典分类，结果仅本机）。 */
+/** 消息分类统计对话框（纯本地词典分类，结果仅本机）。 */
 @Composable
 internal fun MessageClassifyDialog(
     loading: Boolean,
     categories: List<CategoryCount>,
     failed: Boolean,
     onDismiss: () -> Unit,
-    // 1.349：复制分类结果
+    // 复制分类结果
     onCopyClassify: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -268,7 +268,7 @@ internal fun MessageClassifyDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
         },
-        // 1.349：复制分类结果（dismissButton 位，仅分类成功时显示）
+        // 复制分类结果（dismissButton 位，仅分类成功时显示）
         dismissButton = {
             if (categories.isNotEmpty() && !failed && !loading) {
                 val classifyCopyText = classifyText(context, categories)
@@ -280,7 +280,7 @@ internal fun MessageClassifyDialog(
     )
 }
 
-/** 1.349：消息分类复制文本。文案模板经 Context 解析，逐行格式收在 domain 的 classifyResultText。 */
+/** 消息分类复制文本。文案模板经 Context 解析，逐行格式收在 domain 的 classifyResultText。 */
 internal fun classifyText(context: android.content.Context, categories: List<CategoryCount>): String =
     classifyResultText(
         categories,

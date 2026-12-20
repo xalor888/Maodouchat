@@ -96,7 +96,7 @@ internal fun UnreadSummaryBanner(
     isLoading: Boolean,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
-    // 1.194：复制未读摘要
+    // 复制未读摘要
     onCopy: () -> Unit = {}
 ) {
     val pulse by rememberMotionPulse(
@@ -149,7 +149,7 @@ internal fun UnreadSummaryBanner(
         }
         if (summary != null) {
             TextButton(onClick = onOpen) { Text(stringResource(R.string.chat_view)) }
-            // 1.194：复制未读摘要
+            // 复制未读摘要
             IconButton(onClick = onCopy, modifier = Modifier.size(MaodouDesign.Size.controlDense)) {
                 Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.chat_copy), tint = LocalChatPalette.current.textHint, modifier = Modifier.size(MaodouDesign.Size.iconDense))
             }

@@ -75,7 +75,7 @@ put("/announcements/{id}") {
     val startsAt = req.startsAt ?: current.startsAt
     val expiresAt = req.expiresAt ?: current.expiresAt
     if (startsAt > expiresAt) return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("生效时间不能晚于失效时间"))
-    // 9.136：显式传入的失效时间不得早于当前（与创建口径一致）——
+    // 显式传入的失效时间不得早于当前（与创建口径一致）：
     // 此前可把 expiresAt 改成过去值，公告状态仍为 ACTIVE 但对用户立即隐形（幽灵公告）。
     // 仅校验显式传入值：未传时沿用旧窗口，允许对已过期公告仅改标题/内容。
     if (req.expiresAt != null && req.expiresAt < System.currentTimeMillis()) {
@@ -85,13 +85,13 @@ put("/announcements/{id}") {
     if (audience !in setOf("ALL", "TAGGED")) {
         return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("公告受众非法"))
     }
-    // 8.34 修复：TAGGED 受众必须携带 tagId，否则公告对所有人不可见（隐形公告）；
+    // TAGGED 受众必须携带 tagId，否则公告对所有人不可见（隐形公告）；
     // 请求未传时沿用当前值（编辑标题等场景）
     val effectiveTagId = req.tagId ?: current.targetTagId
     if (audience == "TAGGED" && effectiveTagId.isNullOrBlank()) {
         return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("TAGGED 受众必须指定标签"))
     }
-    // 8.46 修复：只改标题/内容（不传 tagId）时仍沿用当前 targetTagId——
+    // 只改标题/内容（不传 tagId）时仍沿用当前 targetTagId：
     // 此前直接把 req.tagId（可空）写入仓库，TAGGED 公告被静默清空标签变隐形
     val resolvedTagId = if (audience == "TAGGED") effectiveTagId else null
     val updated = announcementRepo.update(

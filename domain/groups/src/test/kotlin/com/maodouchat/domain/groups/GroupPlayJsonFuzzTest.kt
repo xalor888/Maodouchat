@@ -204,9 +204,9 @@ class GroupPlayJsonFuzzTest {
 
     @Test
     fun `parseObjectList lets malformed json escape instead of degrading to empty`() {
-        // 现行行为钉住：parseObjectList(text) 对畸形 JSON 没有 runCatching 兜底，
+        // 现行行为钉住：parseObjectList(text) 对畸形 JSON 没有 runCatching 回退，
         // JsonDecodingException 逃逸到调用方；四处生产调用方（GroupChain/Checkin/Pk/Poll
-        // 四屏）目前各自包了 runCatching 兜底，故无现网崩溃路径，本轮只钉行为、不改生产。
+        // 四屏）目前各自包了 runCatching 回退，故无现网崩溃路径，本轮只钉行为、不改生产。
         assertFailsWith<SerializationException> {
             GroupPlayJsonPolicy.parseObjectList("{oops") { it.optString("id") }
         }

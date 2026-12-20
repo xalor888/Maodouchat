@@ -6,15 +6,15 @@ import kotlin.math.roundToInt
 /**
  * 窗口宽度分级（Material3 `WindowSizeClass` 的极简自实现）。
  *
- * 仓库要求依赖最小化，**不引入** `androidx.compose.material3:material3-window-size-class`，
+ * 仓库要求依赖最小化，不引入 `androidx.compose.material3:material3-window-size-class`，
  * 这里自己实现一个纯函数分类器 + 一层「手机横屏降级」。
  *
  * 三档（只看宽度，断点与 Material3 官方一致）：
- * - [WindowWidthClass.Compact]  ：width < 600dp —— 手机竖屏 / 手机横屏
- * - [WindowWidthClass.Medium]   ：600dp ≤ width < 840dp —— 小平板 / 折叠屏外屏 / 分屏
- * - [WindowWidthClass.Expanded] ：width ≥ 840dp —— 平板 / 折叠屏内屏 / 桌面
+ * - [WindowWidthClass.Compact]  ：width < 600dp，手机竖屏 / 手机横屏
+ * - [WindowWidthClass.Medium]   ：600dp ≤ width < 840dp，小平板 / 折叠屏外屏 / 分屏
+ * - [WindowWidthClass.Expanded] ：width ≥ 840dp，平板 / 折叠屏内屏 / 桌面
  *
- * [windowWidthClassFor] 是**唯一真源**（纯函数，可在单测里逐点验证边界 599/600/839/840）；
+ * [windowWidthClassFor] 是唯一真源（纯函数，可在单测里逐点验证边界 599/600/839/840）；
  * [effectiveWindowWidthClass] 在纯宽度分级之上叠一条「手机横屏降级」规则。
  */
 enum class WindowWidthClass {
@@ -43,7 +43,7 @@ object WindowWidthClassThresholds {
      *
      * 现代手机横屏后的窗口宽度常常 ≥ 840dp（1080×2400 @420dpi → 横屏 914dp），
      * 光看宽度会误判成平板档，把只有平板才该有的 NavigationRail / 双栏塞进手机。
-     * 手机横屏的**高度**才是它的身份特征（≈360–420dp，远低于平板的 ≥600dp）。
+     * 手机横屏的高度才是它的身份特征（≈360–420dp，远低于平板的 ≥600dp）。
      */
     const val MIN_LANDSCAPE_HEIGHT_DP = 480
 }

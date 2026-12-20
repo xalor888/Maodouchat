@@ -15,7 +15,7 @@ data class RuntimeSettingSpec(
 )
 
 /**
- * B13：typed runtime settings registry——单一事实源，描述每个运行时开关的类型、默认值、
+ * typed runtime settings registry，单一事实源，描述每个运行时开关的类型、默认值、
  * 数值范围、敏感性与重启要求。供管理后台渲染类型化编辑器，以及 [RuntimeConfigService]
  * 在 set/setMany 时做类型与范围校验。布尔/字符串占绝大多数；数值开关只此四处，范围即
  * 各 getter 里的 coerceIn 上/下界。

@@ -8,7 +8,7 @@ package com.maodouchat.ui.screen.chatdetail
  * 两个本地化辅助（`scheduleRepeatLabel` 重复规则文案、`formatMuteRemaining` 禁言剩余时长）。
  * 对话框簇（定时发送/稍后提醒时间选择）已拆到同包 `ChatDetailScheduleDialogs.kt`。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入。纯搬移，不改判断。
  */
 
@@ -123,7 +123,7 @@ internal fun ScheduledMessagesBanner(
                         style = MaterialTheme.typography.labelSmall,
                         color = LocalChatPalette.current.textSecondary
                     )
-                    // 1.15：重复定时消息显示重复标识（1.21：含次数上限）
+                    // 重复定时消息显示重复标识（1.21：含次数上限）
                                 scheduleRepeatLabel(context, item.repeatIntervalMs, item.repeatCount, item.occurrencesSent, item.weekdaysOnly)?.let { repeatLabel ->
                         Text(
                             text = repeatLabel,
@@ -155,7 +155,7 @@ internal fun ScheduledMessagesListSheet(
 ) {
     val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    // 1.174：全部取消确认
+    // 全部取消确认
     var showCancelAllConfirm by rememberSaveable { mutableStateOf(false) }
     val filteredItems = remember(items, searchQuery) {
         ScheduledMessageFilterPolicy.filter(items, searchQuery)
@@ -173,7 +173,7 @@ internal fun ScheduledMessagesListSheet(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = MaodouDesign.Spacing.sm)
             )
-            // 1.174：全部取消
+            // 全部取消
             if (items.isNotEmpty()) {
                 TextButton(onClick = { showCancelAllConfirm = true }) {
                     Text(stringResource(R.string.schedule_cancel_all), color = LocalChatPalette.current.unreadRed)
@@ -231,7 +231,7 @@ internal fun ScheduledMessagesListSheet(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LocalChatPalette.current.textSecondary
                                 )
-                                // 1.15：重复定时消息显示重复标识（1.21：含次数上限）
+                                // 重复定时消息显示重复标识（1.21：含次数上限）
                     scheduleRepeatLabel(context, item.repeatIntervalMs, item.repeatCount, item.occurrencesSent, item.weekdaysOnly)?.let { repeatLabel ->
                                     Text(
                                         text = repeatLabel,
@@ -243,7 +243,7 @@ internal fun ScheduledMessagesListSheet(
                             TextButton(onClick = { onReschedule(item.id) }) {
                                 Text(stringResource(R.string.schedule_reschedule), color = MaterialTheme.colorScheme.primary)
                             }
-                            // 1.168：立即发送
+                            // 立即发送
                             TextButton(onClick = { onSendNow(item.id) }) {
                                 Text(stringResource(R.string.schedule_send_now), color = MaterialTheme.colorScheme.primary)
                             }
@@ -263,7 +263,7 @@ internal fun ScheduledMessagesListSheet(
         }
     }
 
-    // 1.174：全部取消确认
+    // 全部取消确认
     if (showCancelAllConfirm) {
         MaodouDialog(
             onDismissRequest = { showCancelAllConfirm = false },
@@ -283,7 +283,7 @@ internal fun ScheduledMessagesListSheet(
 }
 
 
-/** 1.15：定时消息重复间隔 → 展示文案（0=一次性返回 null 不显示）。1.21/1.48：含次数与剩余次数。1.62：工作日重复。 */
+/** 定时消息重复间隔 → 展示文案（0=一次性返回 null 不显示）。1.21/1.48：含次数与剩余次数。1.62：工作日重复。 */
 internal fun scheduleRepeatLabel(context: android.content.Context, intervalMs: Long, repeatCount: Int, occurrencesSent: Int, weekdaysOnly: Boolean): String? {
     val kind = ScheduledMessageDisplay.repeatKind(intervalMs, weekdaysOnly) ?: return null
     val base = when (kind) {
@@ -298,7 +298,7 @@ internal fun scheduleRepeatLabel(context: android.content.Context, intervalMs: L
     } else base
 }
 
-/** 8.48：禁言剩余时长（分钟/小时/天）本地化显示。 */
+/** 禁言剩余时长（分钟/小时/天）本地化显示。 */
 internal fun formatMuteRemaining(context: android.content.Context, remainingMs: Long): String =
     when (val remaining = ScheduledMessageDisplay.muteRemaining(remainingMs)) {
         MuteRemaining.JustNow -> context.getString(R.string.time_just_now)

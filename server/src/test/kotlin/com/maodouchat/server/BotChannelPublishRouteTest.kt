@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * P1-SRV-01：频道发布权限必须由 ServiceMessageRepository 兜底，不能只靠 sendMessage
+ * 频道发布权限必须由 ServiceMessageRepository 回退，不能只靠 sendMessage
  * 路由上的 owner 检查。媒体/贴纸/投票/转发等 Bot 端点统一返回 403 + CHANNEL_READ_ONLY。
  */
 class BotChannelPublishRouteTest : ServerAuthzMatrixSupport() {

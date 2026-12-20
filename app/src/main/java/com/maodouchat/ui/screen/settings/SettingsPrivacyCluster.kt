@@ -100,7 +100,7 @@ internal fun PrivacyDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalChatPalette.current.textSecondary,
                 )
-                // D2：等宽分段控件，三段固定 1/3 宽 + 单行省略，避免「Nobod / y」断行与按钮不等宽
+                // 等宽分段控件，三段固定 1/3 宽 + 单行省略，避免「Nobod / y」断行与按钮不等宽
                 SettingsSegmentedRow(
                     selectedIndex = selectedOnlineIdx,
                     onSelect = { idx -> onOnlineVisibilityChange(onlineOptions[idx].first) },

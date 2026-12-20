@@ -47,7 +47,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.CustomThemeStore
 
 /**
- * 取色器：M3 底部 sheet —— 实时色卡预览 + 预设色板 + 最近使用 + RGB 滑杆 + HEX 输入。
+ * 取色器：M3 底部 sheet，实时色卡预览 + 预设色板 + 最近使用 + RGB 滑杆 + HEX 输入。
  *
  * 改动色值即刻反映到顶部大色卡与 HEX 文本（`picked` 由滑杆/色板/HEX 共同驱动），
  * 关闭时才算「完成」写回槽位，避免滑杆过程反复落盘。

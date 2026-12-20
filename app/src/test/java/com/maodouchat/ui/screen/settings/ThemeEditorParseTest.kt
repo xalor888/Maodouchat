@@ -8,19 +8,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G151：主题编辑器里两个解析函数的测试（`ThemeEditorScreen.kt` 的 private 函数，
+ * 主题编辑器里两个解析函数的测试（`ThemeEditorScreen.kt` 的 private 函数，
  * 经同包测试直接访问）。
  *
- * `parseHexColor` 的怪癖：它会**静默过滤掉所有非十六进制字符**，
- * 所以 `"#12x34x56"` 与 `"#123456"` 等价——这是实现细节，但必须钉住，
+ * `parseHexColor` 的怪癖：它会静默过滤掉所有非十六进制字符，
+ * 所以 `"#12x34x56"` 与 `"#123456"` 等价，这是实现细节，但必须钉住，
  * 否则「以为用户传了非法值会被拒」的改动会静默改变行为。
  *
  * `parseThemeFile` 的怪癖：at-theme 行（经 `TG_KEY_MAP` 映射）先落地，
- * 随后的 `key = value` 行**不覆盖已有 key**（`out.containsKey(key)` 直接跳过）。
+ * 随后的 `key = value` 行不覆盖已有 key（`out.containsKey(key)` 直接跳过）。
  */
 class ThemeEditorParseTest {
 
-    // ─── parseHexColor ───
+    // parseHexColor
 
     @Test
     fun `six digit hex gets an opaque alpha`() {
@@ -62,7 +62,7 @@ class ThemeEditorParseTest {
         assertNull(parseHexColor("gggggg"))
     }
 
-    // ─── parseThemeFile ───
+    // parseThemeFile
 
     @Test
     fun `at theme colors come through`() {

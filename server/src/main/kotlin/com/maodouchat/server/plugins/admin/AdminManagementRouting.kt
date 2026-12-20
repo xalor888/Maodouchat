@@ -59,7 +59,7 @@ internal fun Application.configureAdminManagementRouting(
             configureAdminObservabilityRoutes(ServerConfig)
 
 
-            // ─── 用户治理（见 AdminUsersRouting.kt） ───
+            // 用户治理（见 AdminUsersRouting.kt）
             configureAdminUsersRoutes(
                 userRepo = userRepo,
                 authTokenRepo = services.authTokenRepo,
@@ -69,13 +69,13 @@ internal fun Application.configureAdminManagementRouting(
                 accountDeletionOrchestrator = adminDeletionOrchestrator,
             )
 
-            // ─── 内容管理（动态 / 评论，见 AdminContentRouting.kt） ───
+            // 内容管理（动态 / 评论，见 AdminContentRouting.kt）
             configureAdminContentRoutes(postRepo, services.adminManagementRepo)
 
-            // ─── 群聊管理（见 AdminChatsRouting.kt） ───
+            // 群聊管理（见 AdminChatsRouting.kt）
             configureAdminChatsRoutes(services.adminManagementRepo)
 
-            // ─── 举报 + 风控（见 AdminModerationRouting.kt） ────
+            // 举报 + 风控（见 AdminModerationRouting.kt）
             configureAdminModerationRoutes(
                 reportRepo = services.reportRepo,
                 postRepo = postRepo,
@@ -86,10 +86,10 @@ internal fun Application.configureAdminManagementRouting(
                 adminManagementRepo = services.adminManagementRepo,
             )
 
-            // ─── 诊断（AI 审计 / 推送令牌 / Bot / Ops 快照，见 AdminDiagnosticsRouting.kt） ───
+            // 诊断（AI 审计 / 推送令牌 / Bot / Ops 快照，见 AdminDiagnosticsRouting.kt）
             configureAdminDiagnosticsRoutes(services.aiRepo, services.adminManagementRepo)
 
-            // ─── 系统安全快照 + 运营配置（见 AdminSystemRouting.kt） ───
+            // 系统安全快照 + 运营配置（见 AdminSystemRouting.kt）
             configureAdminSystemRoutes(services.adminManagementRepo)
             configureAdminExportsUserRoutes(services.authTokenRepo)
             configureAdminExportsContentRoutes(services.authTokenRepo)

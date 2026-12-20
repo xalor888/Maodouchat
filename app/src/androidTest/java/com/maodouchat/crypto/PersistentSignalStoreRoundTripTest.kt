@@ -36,25 +36,25 @@ import org.signal.libsignal.protocol.util.KeyHelper
 import java.util.UUID
 
 /**
- * E2EE 证据的第二层（G18）：**本仓库生产 store** + **跨重启存活**。
+ * E2EE 证据的第二层（G18）：本仓库生产 store + 跨重启存活。
  *
  * G17 的 `SignalE2eeRoundTripTest` 用 libsignal 自带的内存 store，只证明密码学可用；
  * 真正会藏 bug 的是本仓库的 [PersistentSignalProtocolStore]：它的 `loadPreKey`/`loadSession`
- * **只读内存 map**，写操作经 `daoWrite` 写穿到 Room，重启靠 `loadPersistedState()` 回填。
+ * 只读内存 map，写操作经 `daoWrite` 写穿到 Room，重启靠 `loadPersistedState()` 回填。
  * 本文件就是在这一层取证。
  *
  * 能证明什么：
- * - 两个参与方都用**生产** `PersistentSignalProtocolStore`（Room 支撑）完成真 X3DH 往返，
+ * - 两个参与方都用生产 `PersistentSignalProtocolStore`（Room 支撑）完成真 X3DH 往返，
  *   棘轮双向；
  * - 写穿是真的：DAO 里确实有 identity / session 行，且被消费的一次性 PreKey 行已删除；
- * - **重启存活**：新 store 实例 + `loadPersistedState()` 后仍能解开对端后续消息；
- * - **反过来**：不调用 `loadPersistedState()` 的新实例必须解不出来——证明「能继续」真的
+ * - 重启存活：新 store 实例 + `loadPersistedState()` 后仍能解开对端后续消息；
+ * - 反过来：不调用 `loadPersistedState()` 的新实例必须解不出来，证明「能继续」真的
  *   来自持久化回填，而不是内存残留或别的巧合；
- * - 行损坏被丢弃并计数，随后解密**大声失败**（不返回垃圾）；
+ * - 行损坏被丢弃并计数，随后解密显式失败（不返回垃圾）；
  * - 持久化失败被记录（写路径）/ 抛出（读路径），不静默；
  * - 账号隔离：另一个 accountId 的 store 解同一会话必须失败。
  *
- * 仍**不能**证明什么：`SignalDirectCipher`/`SignalProtocol.initialize` 的完整装配路径、
+ * 仍不能证明什么：`SignalDirectCipher`/`SignalProtocol.initialize` 的完整装配路径、
  * 群 SenderKey 分发、真实跨进程/跨网络双设备投递、日志/导出/备份、生产 PostgreSQL。
  */
 @RunWith(AndroidJUnit4::class)
@@ -125,7 +125,7 @@ class PersistentSignalStoreRoundTripTest {
     private fun plaintext(label: String) = "$label-${UUID.randomUUID()}"
 
     /**
-     * 解析**放在 runCatching 之外**：否则「解析失败」会被当成「解密失败」，
+     * 解析放在 runCatching 之外：否则「解析失败」会被当成「解密失败」，
      * 负断言就会因为完全无关的原因变绿（本轮真实踩到过这个坑）。
      */
     private fun parse(wire: CiphertextMessage) = when (wire.type) {
@@ -218,7 +218,7 @@ class PersistentSignalStoreRoundTripTest {
     fun aReloadedStoreWithoutHydrationCannotDecrypt() {
         val (alice, bob) = establishedPair()
 
-        // 刻意**不**调用 loadPersistedState()：内存是全空的，必须解不出来。
+        // 刻意不调用 loadPersistedState()：内存是全空的，必须解不出来。
         val coldStore = bob.newStore()
         val after = plaintext("cold")
         val wire = SessionCipher(alice.store, bob.address).encrypt(after.toByteArray(Charsets.UTF_8))
@@ -232,7 +232,7 @@ class PersistentSignalStoreRoundTripTest {
             error,
         )
 
-        // 回填之后同一个实例必须能解——证明失败原因确实是缺少回填。
+        // 回填之后同一个实例必须能解，证明失败原因确实是缺少回填。
         runBlocking { coldStore.loadPersistedState() }
         assertEquals(after, String(decryptParsed(SessionCipher(coldStore, alice.address), parsed), Charsets.UTF_8))
     }
@@ -259,7 +259,7 @@ class PersistentSignalStoreRoundTripTest {
         assertEquals("损坏的 session 行应当被丢弃并计数", 1, runBlocking { reloaded.loadPersistedState() })
         assertNull("损坏行应当已从 DAO 删除", runBlocking { db.signalKeyDao().getKey(sessionKey) })
 
-        // 而且必须**大声失败**，绝不能返回垃圾字符串。
+        // 而且必须显式失败，绝不能返回垃圾字符串。
         val after = plaintext("after-corruption")
         val wire = SessionCipher(alice.store, bob.address).encrypt(after.toByteArray(Charsets.UTF_8))
         val parsed = parse(wire)
@@ -296,7 +296,7 @@ class PersistentSignalStoreRoundTripTest {
 
     /**
      * 注入式失败 DAO：用 Kotlin 接口委托只覆写需要失败的少数方法。
-     * 不用「关闭 Room 库」来制造失败——实测那样**不会**失败：in-memory 库被 close 后再写会
+     * 不用「关闭 Room 库」来制造失败，实测那样不会失败：in-memory 库被 close 后再写会
      * 静默重开一个空库，写入照旧成功（本轮踩到过）。
      */
     private class FailingSignalKeyDao(
@@ -318,7 +318,7 @@ class PersistentSignalStoreRoundTripTest {
         val realKeys = db.signalKeyDao()
         val realTrust = db.identityTrustDao()
 
-        // 写路径：内存照旧更新，失败被**记录**而不是抛出
+        // 写路径：内存照旧更新，失败被记录而不是抛出
         //（上层靠 persistenceFailure()/isSignalStoreHealthy() 判断）。
         val writeStore = PersistentSignalProtocolStore(
             FailingSignalKeyDao(realKeys),
@@ -335,7 +335,7 @@ class PersistentSignalStoreRoundTripTest {
         )
         assertEquals("内存 map 仍会更新，但失败已经记录下来——这正是需要上层查健康的原因", 1, writeStore.preKeyCount())
 
-        // 读路径（daoWrite）：必须**抛出**，不能悄悄返回一个「看起来没问题」的结果。
+        // 读路径（daoWrite）：必须抛出，不能悄悄返回一个「看起来没问题」的结果。
         val readStore = PersistentSignalProtocolStore(
             realKeys,
             FailingIdentityTrustDao(realTrust),

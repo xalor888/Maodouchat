@@ -10,7 +10,7 @@ import com.maodouchat.core.model.ChatDetailUiState
 /**
  * 「构造一条待发意图」的统一工厂（G68）。
  *
- * **为什么抽它**：`sendMessage()` 与 `sendNudge()` 各自手搓了一条 `Message(...)`，
+ * 为什么抽它：`sendMessage()` 与 `sendNudge()` 各自手搓了一条 `Message(...)`，
  * 字段取舍靠抄。抄漏的后果都不是编译错，而是运行时静默错乱：
  * - `chatId` 没用 `activeChatId` 回落 `chatId` → 消息落到别的会话；
  * - `status` 不是 `SENDING` → 重试逻辑认不出它，永远无法重发；
@@ -47,7 +47,7 @@ object ChatSendIntentFactory {
     /**
      * 生效的会话 id：`activeChatId` 优先，空则回落构造时的 `chatId`。
      *
-     * `activeChatId` 会在「发送即创建」时被重新赋值，所以不能只看构造参数——
+     * `activeChatId` 会在「发送即创建」时被重新赋值，所以不能只看构造参数：
      * 只看它会建到错误的会话里；只看 `activeChatId` 又会在它还没赋值时就发空。
      */
     fun effectiveChatId(activeChatId: String, fallbackChatId: String): String =
@@ -57,7 +57,7 @@ object ChatSendIntentFactory {
     fun newMessageId(): String = "m_${UUID.randomUUID()}"
 
     /**
-     * 造一条**待发**消息：`SENDING` 起，字段由参数显式给定（不猜、不读全局）。
+     * 造一条待发消息：`SENDING` 起，字段由参数显式给定（不猜、不读全局）。
      *
      * @param meta 为空时用默认空 meta（mention / 回复引用都不会凭空出现）
      */

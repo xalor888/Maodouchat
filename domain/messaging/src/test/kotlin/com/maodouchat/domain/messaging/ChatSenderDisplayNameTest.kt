@@ -139,7 +139,7 @@ class ChatSenderDisplayNameTest {
 
     @Test
     fun `contact display name never blanks because it falls back to the id`() {
-        // User.displayName = nickname ?: name ?: id——所以 senderDisplayName 在单聊里
+        // User.displayName = nickname ?: name ?: id，所以 senderDisplayName 在单聊里
         // 几乎总能拿到一个非空值；unknownLabel 只在 contact 的 id 也为空时才用得上。
         assertEquals(
             "peer",
@@ -155,7 +155,7 @@ class ChatSenderDisplayNameTest {
 
     @Test
     fun `blank mapped name does not count as a hit`() {
-        // 映射存在但全空白——不能命中，要继续往后回退
+        // 映射存在但全空白，不能命中，要继续往后回退
         assertEquals(
             "abcdefgh",
             senderDisplayName(

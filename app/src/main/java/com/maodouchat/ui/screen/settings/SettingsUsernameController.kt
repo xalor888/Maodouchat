@@ -8,8 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * G361：用户名一族（公开主页 URL 加载 / 编辑器开关 / 保存）从 `SettingsViewModel` 抽出
- * （纯搬移不改判断）——五个方法逐字搬移。
+ * 用户名一族（公开主页 URL 加载 / 编辑器开关 / 保存）从 `SettingsViewModel` 抽出
+ * （纯搬移不改判断），五个方法逐字搬移。
  *
  * 依赖全经构造器注入：scope / 状态读写 / 文案 / 会话属主校验 / 账号安全仓库。
  */
@@ -77,7 +77,7 @@ internal class SettingsUsernameController(
             updateState { it.copy(isSaving = true, errorMessage = null) }
             try {
                 if (!isCurrentOwner(ownerUserId)) return@launch
-                // 8.37 修复：此前两分支的 Result 被当表达式语句丢弃、无条件 success——
+                // 此前两分支的 Result 被当表达式语句丢弃、无条件 success：
                 // 用户名重复/非法/网络失败被吞掉还显示「已更新」。改为真实返回。
                 val result = if (username.isBlank()) {
                     accountApi.clearUsername().map { username }

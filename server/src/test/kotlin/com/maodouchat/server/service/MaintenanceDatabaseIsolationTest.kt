@@ -19,11 +19,11 @@ import kotlin.test.assertTrue
  * 上一个 app 遗留的后台维护协程不得把 SQL 打到新库上。
  *
  * 复现的正是 CI `Server` 作业 1632/1633 的那条随机红：`ApplicationStopped` 里旧的
- * `scope.cancel()` 只是**请求**取消，而 [MaintenanceRunner] 的两个循环在 `delay()` 之前
+ * `scope.cancel()` 只是请求取消，而 [MaintenanceRunner] 的两个循环在 `delay()` 之前
  * 没有任何挂起点，cancel 返回后它还会继续跑完本轮清理；同时 Exposed 的 `transaction {}`
  * 解析的是进程级「最近一次 connect 的库」（`TransactionManager.databases` 队首）。
  * 于是下一个测试方法刚 connect、还没 `initDatabase()` 时，遗留协程的 `JOB_LEASES`
- * 查询就报 `Table ... not found`——恰好落在 `createDefaultUsers()` / `configureRouting()`。
+ * 查询就报 `Table ... not found`，恰好落在 `createDefaultUsers()` / `configureRouting()`。
  *
  * 测试环境约定关闭后台维护（与 `server/build.gradle.kts` 里
  * `MAINTENANCE_RUNNER_ENABLED=false` 一致）：修复前该开关不存在，循环照跑，本测试红。
@@ -66,7 +66,7 @@ class MaintenanceDatabaseIsolationTest {
                 val appDb = dbUrl("app", index)
                 val nextDb = dbUrl("next", index)
 
-                // ── 本轮 = 同一个 JVM 里的两个连续测试方法 ──
+                // 本轮 = 同一个 JVM 里的两个连续测试方法
                 connect(appDb)
                 initDatabase()
                 testApplication {

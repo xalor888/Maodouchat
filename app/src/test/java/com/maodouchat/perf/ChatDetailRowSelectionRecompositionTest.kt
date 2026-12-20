@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 「行内状态（选中 / 搜索高亮）不重跑正文」——`docs/render-performance.md` §9.4 的结构门禁。
+ * 「行内状态（选中 / 搜索高亮）不重跑正文」，`docs/render-performance.md` §9.4 的结构门禁。
  *
  * 口径：`RecompositionCounter.scopeEnters`（GPU 无关）。
  *
@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
  * modifier 每次重组都是新对象，气泡子树（冷组合 17 scope）必然跟着重跑。
  *
  * 第 9 轮把装饰层（底色/缩放）从气泡 modifier 拆到行级 draw 层，并 remember 住行入场
- * 过渡，切一次选中态从 **18 → 6**（生产口径）/ **20 → 7**（本测试口径，多一个 setContent
+ * 过渡，切一次选中态从 18 → 6（生产口径）/ 20 → 7（本测试口径，多一个 setContent
  * lambda）。进入的 7 个 scope 是：
  *
  * | scope | 说明 |
@@ -45,18 +45,18 @@ import org.robolectric.annotation.Config
  * | ChatMessageRow | 行外壳（必须重跑：装饰层要换状态） |
  * | AnimatedVisibility | 见下方「拆不掉的 1 层」 |
  * | content lambda | 同上 |
- * | MessageBubble | 只重跑分发（TextBubble 及以下 16 个 scope **0 次**） |
+ * | MessageBubble | 只重跑分发（TextBubble 及以下 16 个 scope 0 次） |
  * | MessageActionRow | 已读行外壳 |
  *
  * 「拆不掉的 1 层」：`AnimatedVisibility` 的 content lambda 在本仓编译器下不能被记忆化
  * （实测：捕获会变的实例、体内有 early return、体内有 if/else 条件分组，三者任一都会让
- * 整棵子树每次重跑），所以气泡的**分发壳**仍会进 1 次。要再往下压只能把 content 换成
+ * 整棵子树每次重跑），所以气泡的分发壳仍会进 1 次。要再往下压只能把 content 换成
  * 单次调用的子 composable，但那会给单行冷组合预算 +1（24 → 25），而预算棘轮只许收紧，
- * 因此本轮**主动放弃**，把这 1 层记在账上。
+ * 因此本轮主动放弃，把这 1 层记在账上。
  *
  * 门禁分两条：
  * 1. 选中/高亮某一行 → 进入的 scope 数不超过实测值 7（正文层 TextBubble 及以下为 0）；
- * 2. 对照组：同一条消息的**正文内容**变化 → 必须 ≥ 气泡冷组合量，证明这个测试看得见
+ * 2. 对照组：同一条消息的正文内容变化 → 必须 ≥ 气泡冷组合量，证明这个测试看得见
  *    气泡重跑（否则「很小」可能只是计数器失灵）。
  */
 @RunWith(AndroidJUnit4::class)
@@ -102,7 +102,7 @@ class ChatDetailRowSelectionRecompositionTest {
         isGroupChat = true,
     )
 
-    // 回调必须是**同一个实例**：真实列表里 `ChatDetailTimelineItem` 传的是编译器
+    // 回调必须是同一个实例：真实列表里 `ChatDetailTimelineItem` 传的是编译器
     // memo 过的 lambda，测试里若每次重组都新建，测到的就不是「装饰层重组」而是回调抖动。
     private val noopMessage: (Message) -> Unit = {}
     private val noopString: (String) -> Unit = {}
@@ -189,11 +189,11 @@ class ChatDetailRowSelectionRecompositionTest {
      * 对照组：正文内容变化必须看得见气泡重跑，证明计数器对气泡有分辨力。
      *
      * 口径修正（第 11 轮）：原来这条断言拿「[ChatDetailRowCompositionBudgetTest.BUBBLE_CAP]
-     * 冷组合上限」当分母，但对照组量的是**已组合子树的重跑**，冷组合里那些只付一次的
-     * scope 本来就不在分母里——两者不是同一个量。第 11 轮拆掉行内 `AnimatedVisibility`
+     * 冷组合上限」当分母，但对照组量的是已组合子树的重跑，冷组合里那些只付一次的
+     * scope 本来就不在分母里，两者不是同一个量。第 11 轮拆掉行内 `AnimatedVisibility`
      * 后，行外壳重跑少了它那 2 个 scope（16 → 14），旧断言（≥15）随之误报。
      *
-     * 现在改成**同一个组合里自校准**：先量「切装饰」（同样的壳、同样的计数器），
+     * 现在改成同一个组合里自校准：先量「切装饰」（同样的壳、同样的计数器），
      * 再量「改正文」，要求正文重跑至少是装饰切换的 3 倍、且不低于 [BODY_RERUN_FLOOR]。
      * 两个量在同一壳下测量，正文层的任何真实退化都还会被抓到。
      */
@@ -277,7 +277,7 @@ class ChatDetailRowSelectionRecompositionTest {
      * 真接入口径：`LazyColumn` 里 `rows` 行，命中集从 [from] 换成 [to]。
      *
      * 选择集走 `State` 句柄（生产里是 `ChatDetailDraftState.selection`），行内按 id 建
-     * `derivedStateOf`——只有选中值真的翻转的行才会失效。
+     * `derivedStateOf`，只有选中值真的翻转的行才会失效。
      */
     private fun timelineSelectionEnters(rows: Int, from: Set<String>, to: Set<String>): Int {
         val messages = List(rows) { index ->
@@ -313,10 +313,10 @@ class ChatDetailRowSelectionRecompositionTest {
     }
 
     /**
-     * 换代口径：3 行里把选中从 msg-0 移到 msg-1 —— 只有新旧两行该重组。
+     * 换代口径：3 行里把选中从 msg-0 移到 msg-1，只有新旧两行该重组。
      *
      * 改前 39（= 3 行各 7 + 列表开销）：选择集是 `ChatDetailTimelineRowInputs` 的字段，
-     * 在 item lambda 里被读，选中任何一行都会让**所有可见行**的 item scope 失效。
+     * 在 item lambda 里被读，选中任何一行都会让所有可见行的 item scope 失效。
      */
     @Test
     fun timelineSelectionMoveRecomposesOnlyOldAndNewRow() {
@@ -353,7 +353,7 @@ class ChatDetailRowSelectionRecompositionTest {
 
     /**
      * 缩放门禁：可见行数从 3 涨到 8，选中一行的成本不能跟着涨。
-     * 这是「一行操作、多行买单」的直接反例——上限与 3 行版本**相同**。
+     * 这是「一行操作、多行买单」的直接反例，上限与 3 行版本相同。
      */
     @Test
     fun timelineSelectionCostDoesNotScaleWithVisibleRows() {
@@ -378,13 +378,13 @@ class ChatDetailRowSelectionRecompositionTest {
         /**
          * 单行：行外壳 + 装饰层。
          *
-         * 实测 4（第 8 轮改前 20；第 10 轮 7；第 11 轮拆掉 `AnimatedVisibility` 后 4——
+         * 实测 4（第 8 轮改前 20；第 10 轮 7；第 11 轮拆掉 `AnimatedVisibility` 后 4：
          * 原来那层 content lambda 的分发壳不再进入，正文层仍为 0 次）。
          */
         const val DECORATION_CAP = 4
 
         /**
-         * 3 行 LazyColumn：把选中从一行移到另一行 —— 只有新旧两行重组。
+         * 3 行 LazyColumn：把选中从一行移到另一行，只有新旧两行重组。
          *
          * 第 9 轮实测 39（3 × 7 + 列表开销）；第 10 轮把选择集从 `inputs` 拆出、
          * 行内按 id 建 derivedStateOf 后：3 行 11、8 行 16（都是「新旧两行 + 少量列表开销」，

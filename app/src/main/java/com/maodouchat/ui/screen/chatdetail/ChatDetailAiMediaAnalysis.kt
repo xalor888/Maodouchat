@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 
 // AI 媒体分析：文件分析链路（resolveAiFileInput 已迁入 :domain:messaging）。
 // 语音转写、图片分析已拆出同包 ChatDetailAiVoiceAnalysis / ChatDetailAiImageAnalysis。
-// 安全约束（代码里已 enforce）：密聊会话禁止 AI 分析——解密明文不得送服务端 AI；
+// 安全约束（代码里已 enforce）：密聊会话禁止 AI 分析，解密明文不得送服务端 AI；
 // 纯文本附件超过 120k 或含 NUL / U+FFFD 时拒绝上传。
 
 internal fun ChatDetailViewModel.analyzeFileMessage(

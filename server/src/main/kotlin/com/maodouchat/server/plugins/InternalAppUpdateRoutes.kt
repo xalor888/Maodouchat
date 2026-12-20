@@ -37,7 +37,7 @@ internal fun Route.configureInternalAppUpdateRoutes() {
             call.respond(HttpStatusCode.BadRequest, ErrorResponse("版本号无效"))
             return@put
         }
-        // B14：不可降级——拒绝等于或低于当前已发布版本的发布。
+        // 不可降级，拒绝等于或低于当前已发布版本的发布。
         val currentVersionCode = RuntimeConfigService.getInt(RuntimeConfigService.KEY_UPDATE_VERSION_CODE, 0)
         if (com.maodouchat.server.update.AppUpdatePublishPolicy.isDowngrade(versionCode, currentVersionCode)) {
             call.respond(HttpStatusCode.Conflict, ErrorResponse("版本号不能低于或等于当前已发布版本"))
@@ -62,7 +62,7 @@ internal fun Route.configureInternalAppUpdateRoutes() {
         val apkUrl = com.maodouchat.server.update.AppUpdatePublishPolicy.publicApkUrl(ServerConfig.baseUrl)
         val apkSha256 = com.maodouchat.server.update.AppUpdateStorage.latestSha256()
             ?: error("update APK checksum unavailable")
-        // B14：先写不可变制品 manifest（sha256 与 APK 字节绑定），再写可编辑的运行时配置。
+        // 先写不可变制品 manifest（sha256 与 APK 字节绑定），再写可编辑的运行时配置。
         com.maodouchat.server.update.AppUpdateStorage.writeManifest(versionCode, versionName, apkSha256, saved.length())
         RuntimeConfigService.applyPublishedUpdate(versionCode, versionName, apkUrl, apkSha256, notes)
         call.respond(buildJsonObject {

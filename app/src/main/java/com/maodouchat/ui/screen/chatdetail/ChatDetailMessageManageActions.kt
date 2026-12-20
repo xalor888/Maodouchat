@@ -76,7 +76,7 @@ internal fun ChatDetailMessageManageActions(
             )
         }
     }
-    // 8.41：消息「稍后提醒」
+    // 消息「稍后提醒」
     TextButton(
         onClick = {
             onMessageToRemind(message)
@@ -127,7 +127,7 @@ internal fun ChatDetailMessageManageActions(
         ) { Text(stringResource(R.string.chat_edit), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
     }
     if (MessageActionAvailabilityPolicy.canRevoke(isOwn, withinEditWindow, message.type)) {
-        // 1.152：撤回倒计时（5 分钟窗口，向上取整分钟）。
+        // 撤回倒计时（5 分钟窗口，向上取整分钟）。
         // 第 15 轮：剩余分钟从主标题移到 13sp 副标题，对齐 TG ActionBarMenuSubItem 的 subtext。
         val revokeRemainingMin = MessageEditWindowPolicy.remainingMinutes(System.currentTimeMillis(), message.timestamp)
         MessageActionSheetItem(

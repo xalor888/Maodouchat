@@ -9,7 +9,7 @@ import com.maodouchat.domain.messaging.SecretTtlPolicy
  *
  * 开启后，密聊会话超过 [DEFAULT_TTL_SECONDS] 无活动即整体销毁（本地媒体、会话快照一并清除）。
  * 与既有 `secret_auto_disappear_enabled`（单条消息 24h 阅后即焚）互补：
- * 那是「消息级」计时，这是「会话级」TTL 兜底。
+ * 那是「消息级」计时，这是「会话级」TTL 回退。
  *
  * 账号隔离，默认开；仅本机生效，服务端不接触密聊明文。
  */

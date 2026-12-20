@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.filter
 /**
  * 作者主页的「评论数必须刷新」副作用：前台恢复 + 评论变更事件。
  *
- * 作者主页的动态列表是**一次性快照**：`post.commentCount` 在首屏加载后不会自己变。
+ * 作者主页的动态列表是一次性快照：`post.commentCount` 在首屏加载后不会自己变。
  * 别人删掉一条评论时，服务端 `posts.commentCount` 已经变了，但只要页面还开着，
  * 这里没有重新拉取，就会一直显示旧数字（QA：页面 1，接口 0）。
  *

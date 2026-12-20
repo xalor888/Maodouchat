@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * 13 组形状完全一致（PREFIX + esc(mode) + "|" + hostLabel + " 开关名"），逐字核对生产文件：
  * - mode 先 trim 再 take(40)，`|`/`^` 转义为 `\u0001`/`\u0002`，解析取 `|` 前段反转义，空白返 null；
  * - mode 含字面量 `\u0001`/`\u0002` 时往返会变义（unesc 把它翻回 `|`/`^`），故随机 mode
- *   不含这两个控制字符——这是实现约定的边界，不是测试遗漏；
+ *   不含这两个控制字符，这是实现约定的边界，不是测试遗漏；
  * - 各组 PREFIX 均以 `:` 结尾且互不为前缀，交叉解析恒 null。
  */
 class GroupPlaySealPolicyFuzzTest {

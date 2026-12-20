@@ -44,7 +44,7 @@ class DeveloperAccountParseFuzzTest {
         return JsonObject(entries.toMap())
     }
 
-    // ─── 第一块：登录字段 ───
+    // 第一块：登录字段
 
     // 旧内联写法的逐字复刻，只供等价性比对。
     private fun oldLoginWay(obj: JsonObject): DeveloperLoginFields {
@@ -94,7 +94,7 @@ class DeveloperAccountParseFuzzTest {
         ) { parseDeveloperLoginFields(obj) }
     }
 
-    // ─── 第二块：建 bot 字段 ───
+    // 第二块：建 bot 字段
 
     private fun oldBotCreateWay(obj: JsonObject): DeveloperBotCreateFields {
         val name = obj["name"]?.jsonPrimitive?.content.orEmpty()
@@ -140,7 +140,7 @@ class DeveloperAccountParseFuzzTest {
         assertFailsWith<IllegalArgumentException> { parseDeveloperBotCreateFields(obj) }
     }
 
-    // ─── 第三块：命令菜单数组 ───
+    // 第三块：命令菜单数组
 
     private class CmdErr(message: String) : IllegalStateException(message)
 

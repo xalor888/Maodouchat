@@ -89,7 +89,7 @@ class MediaViewerPolicyTest {
         assertFalse(MediaViewerPolicy.canShareLocal(false))
         assertFalse(MediaViewerPolicy.canExportLocal(true, secretChat = true))
         assertFalse(MediaViewerPolicy.canShareLocal(true, secretChat = true))
-        // exportBlockEnabled 是预留位，目前不影响判定——两处保持一致
+        // exportBlockEnabled 是预留位，目前不影响判定，两处保持一致
         assertTrue(MediaViewerPolicy.canExportLocal(true, exportBlockEnabled = false))
         assertTrue(MediaViewerPolicy.canShareLocal(true, exportBlockEnabled = false))
     }

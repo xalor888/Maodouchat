@@ -46,7 +46,7 @@ internal fun Route.configureAttachmentDirectDownloadRoutes(
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权下载该附件"))
                 return@get
             }
-            // 与历史消息一致：双向拉黑语义（8.30 隐私修复）——viewer 拉黑了发送者，
+            // 与历史消息一致：双向拉黑语义（8.30 隐私修复），viewer 拉黑了发送者，
             // 或发送者拉黑了 viewer，都不可下载其附件密文。
             val boundMessageId = record.messageId
             if (!boundMessageId.isNullOrBlank()) {
@@ -74,7 +74,7 @@ internal fun Route.configureAttachmentDirectDownloadRoutes(
             call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=encrypted-attachment.bin")
             call.response.header("Accept-Ranges", "bytes")
             val rangeHeader = call.request.header("Range")
-            // 9.151：多区段（含逗号）忽略回退全量（RFC 允许）；单区段非法/无法满足 → 416
+            // 多区段（含逗号）忽略回退全量（RFC 允许）；单区段非法/无法满足 → 416
             val range = rangeHeader?.takeIf { ',' !in it }?.let { parseAttachmentRange(it, file.length()) }
             if (rangeHeader != null && ',' !in rangeHeader && range == null) {
                 call.response.header("Content-Range", "bytes */${file.length()}")
@@ -108,7 +108,7 @@ internal fun Route.configureAttachmentDirectDownloadRoutes(
     }
 }
 
-// 9.151：支持 bytes=a-b / bytes=a- / bytes=-n 三种单区段形式（RFC 9110）。
+// 支持 bytes=a-b / bytes=a- / bytes=-n 三种单区段形式（RFC 9110）。
 // 非法或满足不了的单区段返回 null（→ 416）；多区段（含逗号）由调用方选择忽略回退全量。
 private fun parseAttachmentRange(value: String, fileSize: Long): LongRange? {
     if (fileSize <= 0L) return null

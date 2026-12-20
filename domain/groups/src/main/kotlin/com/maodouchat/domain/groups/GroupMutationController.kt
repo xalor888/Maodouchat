@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * 群变更向 UI 写入的文案种类。domain 侧只定种类，真正的本地化字符串由 app 侧
- * groupMutationMessageResId 映射提供——domain 模块不引用 app 的 R。
+ * groupMutationMessageResId 映射提供，domain 模块不引用 app 的 R。
  */
 enum class GroupMutationMessage {
     GROUP_NAME_UPDATED,
@@ -213,7 +213,7 @@ class GroupMutationController(
         ) { groupLifecycleService.setMemberMute(chatId(), userId, mutedUntil) }
     }
 
-    /** 0.99：全员静音（除群主/管理员）。 */
+    /** 全员静音（除群主/管理员）。 */
     fun muteAllMembers(mutedUntil: Long) {
         updateGroup(
             action = GroupMutationAction.MUTE,

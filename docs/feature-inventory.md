@@ -1,29 +1,28 @@
-# Maodouchat 功能全景与完整度盘点
-  
-**更新时间**：2026-09-24（本次按源码逐条校正 §12/§14 的符号、计数与「待接入」状态；主体 §1–§11 无改动。上一版为 2026-04-26 / 1.1.20）  
-**完整度标签**：
+# Maodouchat 功能清单
 
-| 标签 | 含义 |
+更新时间：2026-09-24。状态说明：
+
+| 状态 | 含义 |
 |------|------|
-| **完整** | 主路径有 UI/API/持久化/关键策略，可内部演示 |
-| **基本完整** | 主路径可用，有明确产品边界或体验限制 |
-| **半成品** | 有骨架/门禁/接口，功能未闭环或默认关闭 |
-| **未做** | 代码中不存在或明确不做 |
+| 完整 | 主路径包含 UI、API、持久化与核心策略 |
+| 基本完整 | 主路径可用，存在已知边界或功能限制 |
+| 半成品 | 已有基础结构或接口，功能未全部接通或默认关闭 |
+| 未做 | 当前未实现或暂无计划 |
 
-> **诚实边界**：本表描述「代码里有什么」，不等于可发布、不等于已通过双机/弱网/公网验收。
+> 说明：本表仅反映代码实现现状，不代表全部功能已完成双机、弱网或公网验收。
 
 ---
 
-## 1. 产品定位（代码事实）
+## 1. 产品概览
 
 | 项 | 内容 |
 |----|------|
 | 名称 | Maodouchat（毛豆聊天） |
-| 客户端 | Android，Jetpack Compose |
-| 服务端 | Ktor + Exposed，可选 Postgres |
-| 核心价值 | 即时通讯 + 群治理 + 动态 + 音视频通话 + Signal 系 E2EE + 加密附件 + 可选 AI + 管理后台 |
-| 明确未做 | iOS / 桌面客户端、支付/红包、小程序、大群 SFU 会议，网页端 （暂时不考虑）|
-| Bot / 官网 | **已有** Bot REST API + 官网静态页 + 开发者文档；开放平台产品化仍浅 |
+| 客户端 | Android（Jetpack Compose） |
+| 服务端 | Ktor + Exposed，支持 PostgreSQL |
+| 主要功能 | 即时通讯、群管理、动态、音视频通话、Signal E2EE、加密附件、可选 AI 与管理后台 |
+| 暂不支持 | iOS / 桌面客户端、支付/红包、小程序、大群 SFU 会议、网页聊天端 |
+| Bot 与官网 | 提供 Bot REST API、官网静态页与开发者文档 |
 
 ---
 
@@ -75,7 +74,7 @@
 | 文本收发 | 完整 | 幂等 client msg id、发件箱；群 @ 提及候选上限 80 + 可滚动选择条 | `chatdetail/ChatDetailViewModel.kt` + `MentionPolicy` |
 | 图/视频/文件/GIF/贴纸 | 完整 | 走加密附件管道；本机 GIF 搜索最近 48/结果 160/查询 80 字；贴纸最近 48；内置 3 包各 28 张+中英关键词（含生病/摇滚/食物/好运等）；内置表情扩展+关键词搜索；表情「最近使用」本地 36 条；远程图片贴纸包按需下载（OnDemandStickerStore + 服务端 manifest/静态文件端点，运营商在 STORAGE_DIR 放置 stickers-manifest.json 即启用） | `attachment/` + ChatDetail GIF/贴纸/表情面板 + `slim/OnDemandStickerStore` |
 | 快捷短语（常用语） | 完整 | 附件菜单「快捷短语」面板：默认 8 条 + 自定义增删（上限 40 条/80 字），点按插入草稿；按账号本地隔离，登出清理 | `util/QuickPhrase*` + ChatDetail `QuickPhrasesDialog` |
-| 剪贴板粘贴图片 | 完整 | 附件菜单「剪贴板图片」：系统剪贴板图片 uri 直接进入确认发送（含 view-once/spoiler）；bitmap 兜底存 FileProvider 授权目录；无图片时提示 | ChatInputBar `onPasteFromClipboard` + `PendingImageSend` |
+| 剪贴板粘贴图片 | 完整 | 附件菜单「剪贴板图片」：系统剪贴板图片 uri 直接进入确认发送（含 view-once/spoiler）；bitmap 回退存 FileProvider 授权目录；无图片时提示 | ChatInputBar `onPasteFromClipboard` + `PendingImageSend` |
 | 引用跳转 | 完整 | 点击引用预览跳转被回复消息（meta.replyToId）；目标未加载时自动翻页加载，翻尽不存在则提示 | `ChatDetailScreen` + `jumpToMessage` |
 | 语音消息 | 完整 | 录制预览发送 | VoiceRecorder/Player |
 | 位置消息 | 完整 | 本机定位权限/服务校验；气泡显示精度米数 | ChatDetail + `LocationProvider` |
@@ -183,7 +182,7 @@
 
 | 功能 | 完整度 | 说明 | 关键路径 |
 |------|--------|------|----------|
-| 本机助手 | 可用 | 客户端进程；用户自配 OpenAI 兼容模型（Key 加密存本机）；工具读 SQLCipher 已解密行；发消息需审批后写入 durable v2 outbox；密聊/未解锁 PIN 不可读。聊天明文不经毛豆 `/api/ai`。端侧既有能力全部是**纯本地启发式规则**（CJK 二元组 + 拉丁词统计），不引入 embedding 向量模型——原先此处写的 `OnDeviceEmbeddingGate` 类**已被删除**，不要再按它查代码。第 27 轮撤销第 26 轮的双请求：一次提问一次模型调用，Chat Completions 带工具轮也真流式（逐行读 SSE + 解析 `tool_calls`）；Anthropic/Responses 带工具轮仍整段，见 `docs/ai-stream-final-answer.md` | `ai/agent/*` + 设置「AI 与隐私」+ `Routes.AGENT` |
+| 本机助手 | 可用 | 客户端进程；用户自配 OpenAI 兼容模型（Key 加密存本机）；工具读 SQLCipher 已解密行；发消息需审批后写入 durable v2 outbox；密聊/未解锁 PIN 不可读。聊天明文不经毛豆 `/api/ai`。端侧既有能力全部是**纯本地启发式规则**（CJK 二元组 + 拉丁词统计），不引入 embedding 向量模型，原先此处写的 `OnDeviceEmbeddingGate` 类**已被删除**，不要再按它查代码。第 27 轮撤销第 26 轮的双请求：一次提问一次模型调用，Chat Completions 带工具轮也真流式（逐行读 SSE + 解析 `tool_calls`）；Anthropic/Responses 带工具轮仍整段，见 `docs/ai-stream-final-answer.md` | `ai/agent/*` + 设置「AI 与隐私」+ `Routes.AGENT` |
 | 改写（含流式） | 完整 | 草稿流式改写；模式 polish/shorten/formal/gentle/casual/professional/expand/bullet/clarify/translate；可取消；走本机模型 | `LocalAiGateway` + ChatDetail |
 | 回复建议 | 完整 | 候选条最多 4 条；上下文最多 20 条；语气 友好/自然/正式/简洁/温和/幽默/直接/共情/鼓励；可点入草稿 | ChatDetail AI 建议条 |
 | 翻译 | 完整 | 24 种目标语言；语言列表可搜索；已译语言打勾；本机模型 | ChatDetail `TranslationLanguageDialog` |
@@ -264,7 +263,7 @@
 | 动态 | 完整 | posts、like、comment；受禁动态限制 |
 | 举报 | 完整 | 用户提交 + 管理处置 |
 | 风控规则/风险事件 | 完整 | moderation rules + events；列表搜索 |
-| AI 网关 | 完整* | 依赖 `OPENAI_*` 配置。**服务端 AI 只做动态/评论审核**；聊天相关的翻译/总结/语义搜索等能力在客户端由用户自配模型完成，服务端**没有** `/api/ai/*` 聊天接口（请求会 404，测试里就是这么断言的） |
+| AI 网关 | 完整* | 依赖 `OPENAI_*` 配置。**服务端 AI 只做动态/评论审核**；聊天相关的翻译/总结/语义搜索等能力在客户端由用户自配模型完成，服务端没有 `/api/ai/*` 聊天接口（请求会 404，测试里就是这么断言的） |
 | 按需贴纸 | 完整 | `GET /api/stickers/manifest.json`（STORAGE_DIR/stickers-manifest.json，无文件返回空清单）+ `GET /static/stickers/{packId}/{name}`（白名单 + canonical 路径防穿越） |
 | Signal 密钥/设备 | 完整 | keys/upload、devices… |
 | 通话信令/TURN | 完整* | signaling + ice-config；依赖 TURN |
@@ -296,7 +295,7 @@
 | 多管理员角色体系 | 完整 | 3 角色（OWNER/ADMIN/MEMBER）+ ADMIN_ROLES 权限矩阵 + 所有权转让 + 成员提升/降级/禁言/踢出 + 审计日志（17 种 action）+ 客户端 GroupDetailScreen 角色管理 UI + isOwnerOrAdmin 检查 |
 
 静态资源：`server/src/main/resources/admin/admin.html|css|js`  
-路由：`server/src/main/kotlin/com/maodouchat/server/plugins/AdminRouting.kt`——它只是一份 22 行的**稳定注册表**（`configureAdminRouting` 把各域转调出去，被 `Routing.kt:288` 调用），真正的实现按域拆在同目录的 12 个 `Admin*Routing.kt` 里：`AdminManagementRouting` / `AdminUsersRouting` / `AdminChatsRouting` / `AdminContentRouting` / `AdminExportsRouting` / `AdminBulkRouting` / `AdminDiagnosticsRouting` / `AdminObservabilityRouting` / `AdminModerationRouting` / `AdminEnhanceRouting` / `AdminSystemRouting`，加静态资产 `AdminAssets`。
+路由：`server/src/main/kotlin/com/maodouchat/server/plugins/AdminRouting.kt`它只是一份 22 行的**稳定注册表**（`configureAdminRouting` 把各域转调出去，被 `Routing.kt:288` 调用），真正的实现按域拆在同目录的 12 个 `Admin*Routing.kt` 里：`AdminManagementRouting` / `AdminUsersRouting` / `AdminChatsRouting` / `AdminContentRouting` / `AdminExportsRouting` / `AdminBulkRouting` / `AdminDiagnosticsRouting` / `AdminObservabilityRouting` / `AdminModerationRouting` / `AdminEnhanceRouting` / `AdminSystemRouting`，加静态资产 `AdminAssets`。
 
 ---
 
@@ -378,12 +377,12 @@
 
 ## 12. 2026-07-20 运行时门控与密聊隐私栈（重写合并）
 
-> 本节合并原附录中 push #4…#66 的碎片记录。完整度均为 **代码面**；功能期以静态核验为主，**未**作为全量 Gradle 完成门禁。
+> 本节合并原附录中 push #4…#66 的碎片记录。完整度均为 **代码面**；功能期以静态核验为主，未作为全量 Gradle 完成门禁。
 
 ### 12.1 Surface 总表（密聊重点 #60–#70）
 
 > **2026-09-24 校正**：本表原先的「客户端」列列出的是 `SecretCopyBlockPrefs`、
-> `SecretMediaExportBlockPrefs`、`SealedSenderPrefs`、`PqxdhPreviewPrefs` 等十来个类名——
+> `SecretMediaExportBlockPrefs`、`SealedSenderPrefs`、`PqxdhPreviewPrefs` 等十来个类名：
 > **它们已经不存在**：`app/src/main/java/com/maodouchat/util/RuntimeFlags.kt:8` 记载
 > 「合并自原先 98 个结构相同的 *Prefs.kt」，全部开关收敛成一个 `Flag` 值对象表，
 > 读取统一走 `RuntimeFlags.isEnabled(context, RuntimeFlags.XXX)`。
@@ -486,7 +485,7 @@
 > 各区块完成度以编译 + 测试为准。**2026-09-24 实测口径**（此前写的「483 单测」是当时某一轮的数字，早已过期）：
 > App `testDebugUnitTest` **2114 例**、`androidTest` **156 例**、Server **578 例**、core/domain 模块 **59 例**，全绿；
 > Release APK 体积用 `:app:verifyReleaseSize` 护栏（基线见 `gradle.properties` 的 `MAODOU_SIZE_BASELINE_BYTES`）核对，
-> 本节记录的 11.72MB / 19.7MB 是历史数字，**不要**当成当前值引用。
+> 本节记录的 11.72MB / 19.7MB 是历史数字，不要当成当前值引用。
 
 | 区块 | 交付 | 验证 |
 |------|------|------|

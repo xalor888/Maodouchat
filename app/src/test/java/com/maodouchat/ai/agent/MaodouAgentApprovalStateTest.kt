@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 
 /**
  * 审批卡状态机：用户点「批准」时若本地 provider 已被删除/清空，旧实现直接 return，
- * pending 已清空但 ballState 仍停在 PENDING_APPROVAL——卡片消失、没有错误、也没有任何后续。
+ * pending 已清空但 ballState 仍停在 PENDING_APPROVAL，卡片消失、没有错误、也没有任何后续。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

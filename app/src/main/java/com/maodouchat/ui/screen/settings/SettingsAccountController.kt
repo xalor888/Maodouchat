@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * G359：账号级动作（登出 / 退出所有设备 / 注销账号）从 `SettingsViewModel` 抽出
- * （纯搬移不改判断）——三个方法逐字搬移；accountMutationJob 的所有权随之内聚。
+ * 账号级动作（登出 / 退出所有设备 / 注销账号）从 `SettingsViewModel` 抽出
+ * （纯搬移不改判断），三个方法逐字搬移；accountMutationJob 的所有权随之内聚。
  *
  * 依赖全经构造器注入：scope / 状态读写 / 文案 / 会话属主校验 / 账号安全仓库。
  */
@@ -30,7 +30,7 @@ internal class SettingsAccountController(
 
     fun logout() {
         if (accountMutationJob?.isActive == true) return
-        // 9.140：快照当前账号并带归属校验 purge——此前无 expectedOwnerUserId，
+        // 快照当前账号并带归属校验 purge，此前无 expectedOwnerUserId，
         // 按钮点击到协程体执行之间换号会把新账号会话一并清掉
         val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
         accountMutationJob = scope.launch {
@@ -41,7 +41,7 @@ internal class SettingsAccountController(
                     ),
                     expectedOwnerUserId = ownerUserId.takeIf { it.isNotBlank() }
                 )
-                // 1.103：登出清空「正在输入」presence，避免残留对端状态。
+                // 登出清空「正在输入」presence，避免残留对端状态。
                 // 放在 NonCancellable 内，避免 purge 后协程取消导致清理被跳过。
                 TypingPresenceStore.clear()
             }
@@ -50,8 +50,8 @@ internal class SettingsAccountController(
     }
 
     /**
-     * 8.62：退出所有设备（设备丢失/被盗时远程撤销全部会话，含当前设备）。
-     * 服务端已吊销当前会话——成功后本地必须 purge，否则残留假登录态。
+     * 退出所有设备（设备丢失/被盗时远程撤销全部会话，含当前设备）。
+     * 服务端已吊销当前会话，成功后本地必须 purge，否则残留假登录态。
      */
     fun logoutAllDevices() {
         if (accountMutationJob?.isActive == true) return
@@ -118,7 +118,7 @@ internal class SettingsAccountController(
                     expectedUserId = deleteOwnerUserId,
                 )
                 ) {
-                    // 8.38：门禁失败复位 isDeletingAccount，否则删号弹窗永久转圈
+                    // 门禁失败复位 isDeletingAccount，否则删号弹窗永久转圈
                     updateState { it.copy(isDeletingAccount = false, errorMessage = text(R.string.error_session_expired)) }
                     return@launch
                 }
@@ -135,7 +135,7 @@ internal class SettingsAccountController(
                             TypingPresenceStore.clear()
                             result
                         }
-                        // 8.33 修复：服务端账号已删除，即使本地 purge 失败也不能卡死在 loading——
+                        // 服务端账号已删除，即使本地 purge 失败也不能卡死在 loading：
                         // 提示用户手动登出（重试会因服务端已删而报错）。
                         updateState {
                             it.copy(

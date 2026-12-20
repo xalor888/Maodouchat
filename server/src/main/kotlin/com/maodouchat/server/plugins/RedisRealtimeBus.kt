@@ -21,8 +21,8 @@ import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 
 /**
- * B08：跨节点实时 fanout。发布侧把 `(userId, message)` 编码后 PUBLISH 到 Redis 频道；
- * 每个节点订阅同一频道，并把收到的消息投递到**本节点**的连接注册表。
+ * 跨节点实时 fanout。发布侧把 `(userId, message)` 编码后 PUBLISH 到 Redis 频道；
+ * 每个节点订阅同一频道，并把收到的消息投递到本节点的连接注册表。
  *
  * 语义说明：
  * - Redis pub/sub 会把消息送给所有订阅者（包括发布者自己），因此发布路径不做本地直投，

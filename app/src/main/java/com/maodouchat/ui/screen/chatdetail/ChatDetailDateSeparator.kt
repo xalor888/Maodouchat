@@ -19,8 +19,8 @@ import com.maodouchat.ui.theme.MaodouDesign
 /**
  * W33 P2-2：聊天详情日期分隔胶囊。
  *
- * 底色与文字由**同一个 Text 节点**在一次 draw 里绘制，不套 AnimatedVisibility /
- * Crossfade，也不对文字色做任何渐变——这样进入动画的首帧就不可能「只有底没有字」。
+ * 底色与文字由同一个 Text 节点在一次 draw 里绘制，不套 AnimatedVisibility /
+ * Crossfade，也不对文字色做任何渐变，这样进入动画的首帧就不可能「只有底没有字」。
  * 之前的实现把文字色接到 `inverseOnSurface`（深色方案下是 #1A1A1A）再压在半透明深底上，
  * 首帧测到 1.00:1（等于没有字）；#2363 已换成 ChatPalette 的 systemMessageText。
  * 这里把绘制单独抽出来并加 [dateSeparatorTextColor]/[dateSeparatorBackgroundColor]
@@ -32,7 +32,7 @@ internal fun DateSeparatorCapsule(label: String, modifier: Modifier = Modifier) 
     Text(
         label,
         // TG：Theme.java:8414 chat_actionTextPaint = dp(max(16, fontSize) − 2) = 14dp，
-        // Theme.java:8132 加粗——此前跟 M3 labelMedium(12sp)/Medium 走
+        // Theme.java:8132 加粗，此前跟 M3 labelMedium(12sp)/Medium 走
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
         color = dateSeparatorTextColor(palette),
         maxLines = 1,

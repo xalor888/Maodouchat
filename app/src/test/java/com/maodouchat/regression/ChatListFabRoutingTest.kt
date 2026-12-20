@@ -22,9 +22,9 @@ import kotlin.test.assertTrue
  * 为什么用源码文本断言而不是运行时断言：这两个 Composable 的导航目标是内联 lambda，
  * 单测环境（无 Robolectric UI 树）拿不到点击后的落点。
  *
- * **断言的是行为，不是实现**：修法可以多样（独立建群页 / 弹对话框 / 先发事件再跳 Tab），
+ * 断言的是行为，不是实现：修法可以多样（独立建群页 / 弹对话框 / 先发事件再跳 Tab），
  * 只要「Start group chat / New channel 在跳 Tab 之前先发出了对应的创建意图」即可。
- * 最初版本断言「onNavigateToTab(CONTACTS) 出现次数 < 3」，那是实现细节——
+ * 最初版本断言「onNavigateToTab(CONTACTS) 出现次数 < 3」，那是实现细节：
  * PR #2300 用 `ContactsCreateIntent.request(...)` + 跳 Tab 的正确方式修好了，
  * 却仍被那个断言判红（假红）。已改为意图断言。
  */

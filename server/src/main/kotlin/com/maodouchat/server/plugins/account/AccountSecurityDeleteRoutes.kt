@@ -26,7 +26,7 @@ internal fun Route.configureAccountSecurityDeleteRoutes(
     json: Json,
     actionGate: AccountSecurityActionGate,
 ) {
-    // B02：注销提交后的磁盘/会话/广播清理走可重试编排器（失败按退避重试，崩溃由维护循环续跑）。
+    // 注销提交后的磁盘/会话/广播清理走可重试编排器（失败按退避重试，崩溃由维护循环续跑）。
     val orchestrator = AccountDeletionOrchestrator(
         sessionService = sessionService,
         encryptedAttachmentRepo = encryptedAttachmentRepo,

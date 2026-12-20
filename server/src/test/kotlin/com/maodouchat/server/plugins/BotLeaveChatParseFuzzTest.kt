@@ -91,14 +91,14 @@ class BotLeaveChatParseFuzzTest {
     fun loudFailureCounterexamples() {
         val objVal = JsonObject(mapOf("a" to JsonPrimitive(1)))
         val arrVal = JsonArray(listOf(JsonPrimitive("c")))
-        // 对象 / 数组型 chatId 在 ?.jsonPrimitive 处大声失败（路由层映射 400，不是 500）。
+        // 对象 / 数组型 chatId 在 ?.jsonPrimitive 处显式失败（路由层映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException>("对象型 chatId 应大声失败") {
             parseOf(JsonObject(mapOf("chatId" to objVal)))
         }
         assertFailsWith<IllegalArgumentException>("数组型 chatId 应大声失败") {
             parseOf(JsonObject(mapOf("chatId" to arrVal)))
         }
-        // 反证：显式 null 不抛——得字面量 "null"→Ok。
+        // 反证：显式 null 不抛，得字面量 "null"→Ok。
         val nullChatId = okOf(JsonObject(mapOf("chatId" to JsonNull)))
         assertEquals("null", nullChatId.chatId)
     }

@@ -6,8 +6,8 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * G328c：`core/model` 此前**零测试**（审计点名的「零覆盖模块」之一）。
- * 这里补的不是「跑一遍不炸」，而是把这些 value class 的**契约**钉住：
+ * `core/model` 此前零测试（审计点名的「零覆盖模块」之一）。
+ * 这里补的不是「跑一遍不炸」，而是把这些 value class 的契约钉住：
  * 空值必须拒绝、相等性按值、以及它们是编译期的不同 ID 空间。
  */
 class StableIdsTest {

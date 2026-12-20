@@ -29,7 +29,7 @@ class ChatContactCardController(
             append(targetUserId)
             append("]")
         }
-        // 8.49 修复：改走 forceText——写入 inputText 再 sendMessage() 会把用户未发送的
+        // 改走 forceText，写入 inputText 再 sendMessage() 会把用户未发送的
         // 持久化草稿一并清除（sendMessage 清空输入框并 clearDraft），造成数据丢失
         sendMessage(cardContent)
     }

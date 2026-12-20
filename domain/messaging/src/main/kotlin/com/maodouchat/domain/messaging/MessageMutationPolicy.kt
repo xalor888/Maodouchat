@@ -18,7 +18,7 @@ fun isAmbiguousTransportFailure(error: Throwable?): Boolean {
         ApiFailureKind.TIMEOUT -> true
         ApiFailureKind.HTTP -> {
             val code = error.statusCode
-            // 8.53：429 批量删除命中服务端 60/min 限流——请求未应用，勿回滚（乐观删除保留），
+            // 429 批量删除命中服务端 60/min 限流，请求未应用，勿回滚（乐观删除保留），
             // 交由 mutation tracker 退避重试；否则 select-all 删 100+ 条会「删一半剩一半」
             code == 408 || code == 429 || code == 504 || (code ?: 0) >= 500
         }

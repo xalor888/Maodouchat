@@ -100,10 +100,10 @@ object AppUpdateStorage {
         return canonicalDir
     }
 
-    /** B14：不可变制品元数据——发布时原子写入 manifest 旁文件（与 APK 同目录，仅发布流程可写）。 */
+    /** 不可变制品元数据，发布时原子写入 manifest 旁文件（与 APK 同目录，仅发布流程可写）。 */
     fun writeManifest(versionCode: Int, versionName: String, apkSha256: String, bytes: Long) {
-        // G328c：这里原先还写一个 `signature` 字段，注释说「客户端据此验签」——
-        // 但客户端**没有** JWT_SECRET，不可能验证 HMAC；实测全仓（服务端、客户端、
+        // 这里原先还写一个 `signature` 字段，注释说「客户端据此验签」：
+        // 但客户端没有 JWT_SECRET，不可能验证 HMAC；实测全仓（服务端、客户端、
         // 发布脚本、测试）无一处消费该字段，它既没有安全价值，又让 JWT_SECRET
         // 多背一个用途。删除。
         // 真正的完整性保证不在这个字段上，而在客户端：SHA-256 逐字节比对 +
@@ -129,7 +129,7 @@ object AppUpdateStorage {
         }
     }
 
-    /** B14：读取已发布制品的不可变元数据（无发布时返回 null）。 */
+    /** 读取已发布制品的不可变元数据（无发布时返回 null）。 */
     fun readManifest(): Map<String, String>? {
         val file = manifestFile()
         if (!file.isFile) return null

@@ -75,7 +75,7 @@ fun AccountSecurityScreen(
     var appLockEnabled by remember(state.userId) { mutableStateOf(AppLockManager.isEnabled(context)) }
 
     // 退出全部设备 / 注销成功后状态机会把 isLoggedOut 置真。此前本页没有监听它，
-    // 用户会停在已失效的会话页上——这里接回导航回调（与设置一级页同一写法）。
+    // 用户会停在已失效的会话页上，这里接回导航回调（与设置一级页同一写法）。
     LaunchedEffect(state.isLoggedOut) {
         if (state.isLoggedOut) onLogout()
     }
@@ -96,7 +96,7 @@ fun AccountSecurityScreen(
                 .verticalScroll(scrollState)
                 .padding(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
-                    bottom = rememberSecondaryScreenBottomPadding(), // D4：二级页含导航栏 inset
+                    bottom = rememberSecondaryScreenBottomPadding(), // 二级页含导航栏 inset
                 ),
             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.lg),
         ) {

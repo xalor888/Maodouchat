@@ -10,8 +10,8 @@ import kotlin.test.assertTrue
 /**
  * W21A 缺陷④：编辑正文后译文缓存没作废。
  *
- * 译文凭的是**旧正文**。编辑路径此前只清了 AI 改写标记（`aiAssisted` /
- * `aiAssistantMode`），把译文留在原地——用户把「I go home today」改成
+ * 译文凭的是旧正文。编辑路径此前只清了 AI 改写标记（`aiAssisted` /
+ * `aiAssistantMode`），把译文留在原地，用户把「I go home today」改成
  * 「I stay home today」之后，气泡里挂的还是旧正文的英文译文「I go home」。
  *
  * 译文与 AI 标记同源（都由正文派生），失效必须同步。
@@ -43,7 +43,7 @@ class MessageEditMetaPolicyTest {
 
     @Test
     fun `editing keeps the attachment derived analyses`() {
-        // 改的是正文，附件没变——附件的分析结果依然成立，不能一起清。
+        // 改的是正文，附件没变，附件的分析结果依然成立，不能一起清。
         val meta = MessageMeta(
             aiImageAnalyses = mapOf("general" to "a cat"),
             aiFileAnalyses = mapOf("summary" to "doc"),

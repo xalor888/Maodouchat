@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | 空 `catch` 块（全仓 21 处） | `domain/messaging` 占 **2 处** | 核实确为 `ChatAiOperationsController.kt:78`、`:84`（见确证缺陷 C-21）。线索中另 4 处（`ChatListLocalCleanupCoordinator.kt:78`、`ChatListMutationCoordinator.kt:107`、`ChatListMissedCallCoordinator.kt:117,130`）位于 `domain/conversation/`，不在 S1 范围。本轮全量扫描 `domain/messaging` 共 **59 处 `catch`** 与 **64 处 `runCatching`**，新检出多处 `CancellationException` 吞咽与错误静默伪装（见 C-05、C-06、C-09、C-10、C-24）。 |
 | `!!` 非空断言 | 全仓生产代码 **209 处**；`domain/messaging` 仅占 **2 处** | 全仓分布：`app` 178、`server` 26、`domain/messaging` **2**、`domain/conversation` 2、`domain/calls` 1。`domain/messaging` 两处均在 `MessagingV2ContentPolicy.kt:29,31`，前一句已有 `?.isNotBlank() == true` 守卫（归入「取舍/低风险清理」）。 |
-| `runBlocking` 追踪 | `domain/messaging` 自身 **0 处**；但存在 **1 条直接触发主线程 `runBlocking` 的下沉链** | 线索提及的 `app/.../ai/agent/LocalAiRoomAccess.kt:21` 是 `app` 侧 `internal object`，仅被 `LocalAiProviderCrud` / `LocalAiSessionStorage` 调用，**未**被 `domain/messaging` 直接调用。但通读发现另一条更直接的风险链：`ScheduledMessageController.kt:30-186` 暴露同步非 `suspend` 方法给 UI，迫使 `AndroidConversationScheduleBackend.kt:31` 在主线程执行 `runBlocking(Dispatchers.IO)`，且 `addScheduled`（`:59`）漏包 `onDb` 直接在主线程调用 `upsertBlocking`（见 C-12）。 |
+| `runBlocking` 追踪 | `domain/messaging` 自身 **0 处**；但存在 **1 条直接触发主线程 `runBlocking` 的下沉链** | 线索提及的 `app/.../ai/agent/LocalAiRoomAccess.kt:21` 是 `app` 侧 `internal object`，仅被 `LocalAiProviderCrud` / `LocalAiSessionStorage` 调用，未被 `domain/messaging` 直接调用。但通读发现另一条更直接的风险链：`ScheduledMessageController.kt:30-186` 暴露同步非 `suspend` 方法给 UI，迫使 `AndroidConversationScheduleBackend.kt:31` 在主线程执行 `runBlocking(Dispatchers.IO)`，且 `addScheduled`（`:59`）漏包 `onDb` 直接在主线程调用 `upsertBlocking`（见 C-12）。 |
 
 ---
 
@@ -70,7 +70,7 @@
   - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ServiceEnvelopeContent.kt:6`
   - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/MessagingV2ContentPolicy.kt:10-18,71`
   - 对照未接线实现：`domain/messaging/.../ContentPayload.kt:13,113-122`
-- **问题**：三处生产入站反序列化器均硬编码 `Json { ignoreUnknownKeys = false }`；同时 `MessagingV2ContentPolicy` 限定 DATA 只接受 `version in setOf(1, 2)`、EVENT/RECEIPT/SERVICE 仅接受 `version == 1`。M01 验收引用的 `ContentEnvelope` + `decodeContentEnvelopeFailSafe` 在 `:app` 生产代码中**零引用**，真实 V2 链路传输的是 `MessagingV2Content`。
+- **问题**：三处生产入站反序列化器均硬编码 `Json { ignoreUnknownKeys = false }`；同时 `MessagingV2ContentPolicy` 限定 DATA 只接受 `version in setOf(1, 2)`、EVENT/RECEIPT/SERVICE 仅接受 `version == 1`。M01 验收引用的 `ContentEnvelope` + `decodeContentEnvelopeFailSafe` 在 `:app` 生产代码中零引用，真实 V2 链路传输的是 `MessagingV2Content`。
 - **影响**：一旦未来新版本客户端在 `MessagingV2Content` 或 `MessageMeta` 中新增任何字段或升级 `version = 3`，旧客户端会直接反序列化失败并将消息丢弃/打入 poison 队列，破坏滚动升级兼容。
 - **建议修法**：三处入站 `Json` 改为 `ignoreUnknownKeys = true`（可辅以结构化字段白名单校验），并对未来版本 DATA 设计显式降级占位而非直接拒收。
 
@@ -78,18 +78,18 @@
 - **位置**：
   - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatMessageStatusObservationController.kt:64-80,102-107`
   - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatReadWatermarkPolicy.kt:35-40`
-- **问题**：在 `enqueueReadReceipt` 执行（甚至 `delay(500)`）之前，控制器第 64–70 行就已把 `uiState.messages` 中这批未读消息状态改为 `MessageStatus.READ`，第 71–80 行同时异步把 Room 里这批消息标为 `READ`（且无 `try/catch` 和二次 `sessionMayContinue` 检查）。当第 94 行 `enqueueReadReceipt` 失败进入第 102 行 `catch` 时，虽然注释（G67）试图通过 `rollbackAfterFailure(readSeenMessages, plan)` + `setLastMessagesSeen(null)` 触发下一轮重试，但 `ChatReadWatermarkPolicy.plan` 第 38 行过滤条件是 `message.status != MessageStatus.READ`——这些消息在内存和 DB 中都已经是 `READ`，下一轮永远不会被选中。
+- **问题**：在 `enqueueReadReceipt` 执行（甚至 `delay(500)`）之前，控制器第 64–70 行就已把 `uiState.messages` 中这批未读消息状态改为 `MessageStatus.READ`，第 71–80 行同时异步把 Room 里这批消息标为 `READ`（且无 `try/catch` 和二次 `sessionMayContinue` 检查）。当第 94 行 `enqueueReadReceipt` 失败进入第 102 行 `catch` 时，虽然注释（G67）试图通过 `rollbackAfterFailure(readSeenMessages, plan)` + `setLastMessagesSeen(null)` 触发下一轮重试，但 `ChatReadWatermarkPolicy.plan` 第 38 行过滤条件是 `message.status != MessageStatus.READ`，这些消息在内存和 DB 中都已经是 `READ`，下一轮永远不会被选中。
 - **影响**：弱网/入队瞬时异常导致已读回执丢失后，即便后续 `uiState` 更新也永远不会重新入队。
 - **建议修法**：将本地 `READ` 投影与回执水印跟踪分离（或以独立 `pendingReadReceiptMessageId` 持久化/重试），并在第 71 行 IO 协程内补齐 `sessionMayContinue` 与异常日志。
 
-#### C-04 [P1] `ChatMessageLoadingController` 四重缺陷：分页空实现、非原子覆盖 `uiState`、兜底把 `chatId` 当 `messageId`、双次失效 SenderKey
+#### C-04 [P1] `ChatMessageLoadingController` 四重缺陷：分页空实现、非原子覆盖 `uiState`、回退把 `chatId` 当 `messageId`、双次失效 SenderKey
 - **位置**：
   - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatMessageLoadingController.kt:93-95,126-131,148,171,175,209-213,228-232`
   - 关联：`domain/conversation/.../ChatDetailLoadCoordinator.kt:46,75`、`app/.../ChatDetailScrollEffects.kt:46`、`app/.../ChatDetailNavigationEffects.kt:51`
 - **问题**：
   1. **分页被写死为空实现**（`:228-232`）：`loadOlderMessages()` 仅把 `hasMoreOlderMessages` 和 `isLoadingOlderMessages` 置为 `false`，从未查更早的历史消息。`HISTORY_PAGE_SIZE = 100` 以外的历史消息无法滚动加载，引用跳转（`ChatDetailNavigationEffects.kt:51`）翻页失效。
   2. **非原子状态覆盖**（`:148,171,175`）：在多次 `suspend` 调用后，先读 `uiState.value` 算 `plan` 再直接赋值 `uiState.value = plan.nextState`，覆盖期间并发到达的草稿、输入中、实时消息、AI 状态变更。
-  3. **已读回执兜底传入错误 ID**（`:209-213`）：`historyPlan.readReceiptThroughMessageId ?: effectiveChatId`——注释写“破约时宁可少发一次回执”，实际代码却把 **`chatId` 当作 `throughMessageId`** 塞进了回执发件箱。
+  3. **已读回执回退传入错误 ID**（`:209-213`）：`historyPlan.readReceiptThroughMessageId ?: effectiveChatId`，注释写“破约时宁可少发一次回执”，实际代码却把 **`chatId` 当作 `throughMessageId`** 塞进了回执发件箱。
   4. **重复失效群 SenderKey**（`:126-131` 与 `:93-95`）：`loadChat()` 在第 129 行刚调用一次 `invalidateGroupSenderKey`，随后 `planChatLoad` 计算出相同的 `plan.shouldInvalidateSenderKey = true`，第 149 行 `applyLoadEffects` 第 94 行**紧接着再调用一次** `invalidateGroupSenderKey`。
 - **影响**：长会话只能看最近 100 条；并发加载丢状态；破约时发脏回执；群成员变更打开会话时重复清空/重排群发件箱与附件。
 - **建议修法**：恢复基于游标/时间戳的 Room 向前分页；改用 `uiState.update { ... }` 合并变更；`:209` 改为 `historyPlan.readReceiptThroughMessageId?.let { ... }`；删掉 `:126-131` 重复失效块，统一由 `applyLoadEffects` 执行一次。
@@ -153,7 +153,7 @@
   - 接线点：`app/.../ui/screen/chatdetail/ChatDetailDeps.kt:224-252`
 - **问题**：
   1. **吞咽 `CancellationException`**（`:207`、`:253`）：`try { requireSession() } catch (e: Throwable)` 与 `try { resolveCurrentTargets(...) } catch (e: Throwable)` 均未重抛 `CancellationException`（其中 `resolveCurrentTargets` 内部在账号切换时会主动抛 `CancellationException("forward_session_changed")`）。
-  2. **`ForwardRequest.idempotencyKey` 完全未使用**：全文件 408 行对 `request.idempotencyKey` **零引用**，每次调用都 `messageId()` 生成新 UUID，重复请求必然产生重复转发。
+  2. **`ForwardRequest.idempotencyKey` 完全未使用**：全文件 408 行对 `request.idempotencyKey` 零引用，每次调用都 `messageId()` 生成新 UUID，重复请求必然产生重复转发。
   3. **`forward(request)` 多目标与附带留言语义漏洞**：未对 `request.targetConversationIds` 去重（不同于 `forwardBatch` 第 302 行）；未检查目标会话是否 `isSecret`/PIN 锁（附件转发直接调 `attachmentIntentController.submit` 绕过 `commandFacade`）；第 269–279 行若消息转发成功而附带留言 `sendNoteResolved` 失败，整个目标会被标记为 `success = false`（与 `:326` 注释“转发已持久化，留言失败独立”矛盾）。
   4. **旧重载与接线绕过 `ForwardPolicy` 与 `commandFacade`**：`forward(target, ...)`（`:93`）和 `forwardBatch(targets, ...)`（`:289`）完全不调用 `ForwardPolicy.evaluate`；且 `ChatDetailDeps.kt:225-252` 未注入 `commandFacade`，仍走旧 `stageMessage` 路径并用 `MessageJsonPolicy.composeContentWithMeta` 拼 `<meta>`（`:140`）。
 - **影响**：重复转发无去重；账号切换取消被吞并误报 `NOT_READY`；聊天页批量转发路径未经过统一的 `ForwardPolicy` 隐私/终态/PIN 锁校验。
@@ -181,7 +181,7 @@
 
 ---
 
-### 3.3 Signal 密钥与设备槽位——`SignalKeyIdentityAudit` 配合核查（Focus #3）
+### 3.3 Signal 密钥与设备槽位，`SignalKeyIdentityAudit` 配合核查（Focus #3）
 
 #### C-13 [P0] W26 吊销/换槽自愈策略双端契约错配：`DEVICE_SESSION_CONFLICT` 死循环清库 + 重试次数大于服务端吊销阈值
 - **位置**：
@@ -256,7 +256,7 @@
   2. **跨分支共有的确证缺陷（`main` 与 `32a2285ca` 均存在）**：当用户配置 `ANTHROPIC_MESSAGES` 或 `OPENAI_RESPONSES` 协议且开启 `provider.stream = true`，执行无工具流式文本任务（草稿改写、回复建议、摘要等）时：
      - `LocalAiAnthropicEncode.kt:20` 与 `LocalAiResponsesEncode.kt:18` 均发出 `"stream": true`；
      - 响应进入 `OpenAiCompatChatClient.kt:51-58` → `LocalAiSseCodec.parseSseChat`（`32a2285ca` 为 `SseChatAccumulator.acceptLine`）；
-     - `LocalAiSseCodec.kt:19-40` **只解析 OpenAI Chat Completions 的 `choices[0].delta.{content,reasoning_content}`**（以及无效的 `delta[0].text.text` / `delta.text[0].text` 兜底），完全不认 Anthropic 的 `{"type":"content_block_delta","delta":{"type":"text_delta","text":"..."}}`（`delta.text` 是字符串）和 OpenAI Responses 的 `{"type":"response.output_text.delta","delta":"..."}`（`delta` 是字符串）；
+     - `LocalAiSseCodec.kt:19-40` **只解析 OpenAI Chat Completions 的 `choices[0].delta.{content,reasoning_content}`**（以及无效的 `delta[0].text.text` / `delta.text[0].text` 回退），完全不认 Anthropic 的 `{"type":"content_block_delta","delta":{"type":"text_delta","text":"..."}}`（`delta.text` 是字符串）和 OpenAI Responses 的 `{"type":"response.output_text.delta","delta":"..."}`（`delta` 是字符串）；
      - 结果必然返回 `LocalAiCompletion.Error("empty stream")`，接着回落 `parseByProtocol(provider.protocol, payload)` 尝试把整段多行 SSE `event: ...\ndata: ...` 当单个 JSON 解析，再次失败。
 - **影响**：所有配置 Anthropic 或 OpenAI Responses 协议且开启流式的用户，其改写/摘要/回复流式功能 100% 报错不可用；同时第 27 轮单请求真流式守卫目前仅停留在未合并 PR #2481，未保护 `main`。
 - **建议修法**：按协议分派 SSE 行解析器（分别支持 Chat Completions、Anthropic `content_block_delta`、Responses `response.output_text.delta`），或在该两种协议未实现真 SSE 解析前于 `AgentChatStreamPolicy.shouldStream` 直接返回 `false`；完成 PR #2481 合入。
@@ -301,7 +301,7 @@
   ```
   仅 `SEARCH` 检查了 `!caps.isLocked`，其余 5 类敏感动作（包含导出、转发、AI、通知预览）**完全忽略 `caps.isLocked`**！此外 `ChatExportController.kt:63-66,130-133` 在 `secretChatCapabilities(chat.id)` 返回 `null` 时回退到 `isLocked = false`（fail-open）。
 - **影响**：PIN 锁定会话的统一能力策略存在越权缺口：直接依赖 `ConversationPrivacyPolicy.allows(caps, EXPORT/FORWARD/AI/NOTIFICATION_PREVIEW)` 的路径不会拦住未解锁的 PIN 会话（违背 M10 清单承诺与 `feature-inventory.md` PIN 锁契约）。
-- **建议修法**：按动作逐一明确 `isLocked` 约束——`SEARCH` / `EXPORT` / `FORWARD` / `AI` / `NOTIFICATION_PREVIEW` 在 `caps.isLocked == true` 时一律返回 `false`；`ChatExportController` 在 capabilities 缺失时改为 fail-closed（`isLocked = true`）。
+- **建议修法**：按动作逐一明确 `isLocked` 约束，`SEARCH` / `EXPORT` / `FORWARD` / `AI` / `NOTIFICATION_PREVIEW` 在 `caps.isLocked == true` 时一律返回 `false`；`ChatExportController` 在 capabilities 缺失时改为 fail-closed（`isLocked = true`）。
 
 #### C-23 [P1] `TypingPresenceStore` 三重并发缺陷：重复 `start()` 泄漏收集器、定时器竞态误清活跃状态、群聊停打误杀他人
 - **位置**：`domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/TypingPresenceStore.kt:30-41,75-97`
@@ -321,7 +321,7 @@
 - **影响**：存储异常误导用户；登出/换号竞态下可能泄漏上一账号聊天明文文件。
 - **建议修法**：DB 读取异常显式落 `EXPORT_FAILED`；在读库前、写文件前、分享前补齐 `sessionMayContinue(ownerId)` 校验（失败时删除临时导出文件）；统一提示字段。
 
-#### C-25 [P2] `ChatRealtimeController` 直出服务端原始错误文案且串行阻塞事件流；`ChatSessionTeardownController` 仍捕获 `this` 且草稿落盘无异常兜底
+#### C-25 [P2] `ChatRealtimeController` 直出服务端原始错误文案且串行阻塞事件流；`ChatSessionTeardownController` 仍捕获 `this` 且草稿落盘无异常回退
 - **位置**：
   - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatRealtimeController.kt:128-204,193-201`
   - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/ChatSessionTeardownController.kt:68-82,95-117`

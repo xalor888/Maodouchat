@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 后台周期任务健康注册表（B14：readiness 覆盖数据库/迁移/存储之外，
+ * 后台周期任务健康注册表（readiness 覆盖数据库/迁移/存储之外，
  * 再覆盖后台任务状态；此前任务失败仅打日志，滚动发布无法感知）。
  *
  * 语义：

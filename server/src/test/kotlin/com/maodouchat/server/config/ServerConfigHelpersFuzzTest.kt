@@ -4,7 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-// oracle：normalizeHttpScheme 逐字复述——trim（Kotlin trim 只去码位 <= 0x20
+// oracle：normalizeHttpScheme 逐字复述，trim（Kotlin trim 只去码位 <= 0x20
 // 的首尾字符）、去尾部 '/'、找到 "://" 后只把 scheme 部分小写，其余原样。
 internal fun normalizeHttpSchemeOracle242(raw: String): String {
     val trimmed = raw.trim().trimEnd('/')
@@ -13,7 +13,7 @@ internal fun normalizeHttpSchemeOracle242(raw: String): String {
     return trimmed.substring(0, schemeEnd).lowercase() + trimmed.substring(schemeEnd)
 }
 
-// oracle：maskHost 逐字复述——trim 后空白串得 ""、长度 <= 4 得 "••••"、
+// oracle：maskHost 逐字复述，trim 后空白串得 ""、长度 <= 4 得 "••••"、
 // 否则首 2 + "••••" + 尾 2；长度与取首都按 UTF-16 码元计。
 internal fun maskHostOracle242(value: String): String {
     val host = value.trim()

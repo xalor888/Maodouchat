@@ -94,14 +94,14 @@ class BotSetMyDescriptionParseFuzzTest {
 
     @Test
     fun loudFailureCounterProof() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages 映射 400，不是 500）。
+        // 对象 / 数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages 映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("description" to JsonObject(mapOf("x" to JsonPrimitive(1))))))
         }
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("description" to JsonArray(listOf(JsonPrimitive(1))))))
         }
-        // description 缺席时，about 的坏类型同样大声失败（回退键一样走 ?.jsonPrimitive）。
+        // description 缺席时，about 的坏类型同样显式失败（回退键一样走 ?.jsonPrimitive）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("about" to JsonObject(mapOf("x" to JsonPrimitive(1))))))
         }

@@ -103,7 +103,7 @@ class AccountRequestParamsParseFuzzTest {
         assertEquals("", parseAccountSearchQuery(parametersOf()))
     }
 
-    // ─── username ───
+    // username
 
     private fun oldUsernameWay(obj: JsonObject): String =
         obj["username"]?.jsonPrimitive?.content.orEmpty().trim().lowercase()

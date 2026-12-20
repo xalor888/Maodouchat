@@ -94,9 +94,9 @@ gen_secret() { # hex(24) = 48 chars, URL-safe, no special chars
   fi
 }
 
-# ────────────────────────────────────────────
+# ─
 # 0. --doctor 预检（只读，不修改任何文件，检查后退出）
-# ────────────────────────────────────────────
+# ─
 doctor_checks() {
   local status=0
   local warn=0
@@ -118,7 +118,7 @@ doctor_checks() {
   else
     doctor_fail "docker compose v2 not available."
   fi
-  # 1.371：docker 守护进程在运行（compose version 不连 daemon，若 daemon 未起部署会直接失败）
+  # docker 守护进程在运行（compose version 不连 daemon，若 daemon 未起部署会直接失败）
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     doctor_pass "docker daemon running"
   elif command -v docker >/dev/null 2>&1; then
@@ -169,7 +169,7 @@ doctor_checks() {
     doctor_warn "skipping .env secret checks (no .env yet)"
   fi
 
-  # 1.342：DATABASE_POOL_SIZE 数值校验（服务端要求 2..128；非法值会致连接池初始化失败）
+  # DATABASE_POOL_SIZE 数值校验（服务端要求 2..128；非法值会致连接池初始化失败）
   if [[ -f .env ]]; then
     local pool
     pool="$(sed -n 's/^DATABASE_POOL_SIZE=//p' .env | head -n1)"
@@ -179,7 +179,7 @@ doctor_checks() {
       doctor_pass "DATABASE_POOL_SIZE=$pool"
     fi
 
-    # 1.347：SMTP_PORT 应为有效端口（1..65535）；TURN_CREDENTIAL_TTL_SECONDS 应为正整数
+    # SMTP_PORT 应为有效端口（1..65535）；TURN_CREDENTIAL_TTL_SECONDS 应为正整数
     local smtp_port
     smtp_port="$(sed -n 's/^SMTP_PORT=//p' .env | head -n1)"
     if [[ -n "$smtp_port" && ( ! "$smtp_port" =~ ^[0-9]+$ || "$smtp_port" -lt 1 || "$smtp_port" -gt 65535 ) ]]; then
@@ -221,7 +221,7 @@ doctor_checks() {
     doctor_pass "ACME_EMAIL=$email"
   fi
 
-  # 1.303：BASE_URL 必须与 PUBLIC_HOST 一致（不一致 → 客户端 API 指向错误域名，部署「看起来成功」但 App 无法连接）
+  # BASE_URL 必须与 PUBLIC_HOST 一致（不一致 → 客户端 API 指向错误域名，部署「看起来成功」但 App 无法连接）
   local base_url
   base_url="$(sed -n 's/^BASE_URL=//p' .env 2>/dev/null | head -n1 || true)"
   if [[ -z "$host" || "$host" == replace-with* || "$host" == api.example.com ]]; then
@@ -237,11 +237,11 @@ doctor_checks() {
     fi
   fi
 
-  # 1.313：非 relaxed 模式必须配置 SMTP（否则验证码邮件发不出去，注册流程卡死）
+  # 非 relaxed 模式必须配置 SMTP（否则验证码邮件发不出去，注册流程卡死）
   if [[ -f .env ]]; then
     local relaxed_val
     relaxed_val="$(sed -n 's/^RELAXED_VERIFICATION=//p' .env | head -n1)"
-    # 1.318：--relaxed CLI 标志与 .env 值等效（`--doctor --relaxed` 首次预检不应误报 SMTP 缺失）
+    # --relaxed CLI 标志与 .env 值等效（`--doctor --relaxed` 首次预检不应误报 SMTP 缺失）
     if [[ "$RELAXED" == "true" ]]; then
       relaxed_val="true"
     fi
@@ -255,7 +255,7 @@ doctor_checks() {
       doctor_pass "SMTP_HOST=$smtp_host"
     fi
 
-    # 1.351：管理员配置完整性（MASTER_ADMINS 占位或 bootstrap 未启用 → 首个注册用户可能拿不到管理权限）
+    # 管理员配置完整性（MASTER_ADMINS 占位或 bootstrap 未启用 → 首个注册用户可能拿不到管理权限）
     local masters
     masters="$(sed -n 's/^MASTER_ADMINS=//p' .env | head -n1)"
     local bootstrap
@@ -270,7 +270,7 @@ doctor_checks() {
       doctor_pass "MASTER_ADMINS set"
     fi
 
-    # 1.354：非 relaxed 模式下 TURN 建议配置（缺失时通话降级 STUN-only，NAT 穿透可靠性下降）
+    # 非 relaxed 模式下 TURN 建议配置（缺失时通话降级 STUN-only，NAT 穿透可靠性下降）
     local turn_urls
     turn_urls="$(sed -n 's/^TURN_URLS=//p' .env | head -n1)"
     if [[ "$relaxed_val" == "true" ]]; then
@@ -281,7 +281,7 @@ doctor_checks() {
       doctor_pass "TURN_URLS set"
     fi
 
-    # 1.357：CORS_ORIGINS 若配置应为逗号分隔的 https 源（非空且非占位时校验，防拼写错误导致 web 端被 CORS 拦截）
+    # CORS_ORIGINS 若配置应为逗号分隔的 https 源（非空且非占位时校验，防拼写错误导致 web 端被 CORS 拦截）
     local cors
     cors="$(sed -n 's/^CORS_ORIGINS=//p' .env | head -n1)"
     if [[ -n "$cors" && "$cors" != replace-with* ]]; then
@@ -302,7 +302,7 @@ doctor_checks() {
     fi
   fi
 
-  # 1.358：上传/配额限制数值校验（服务端按整数解析，非法值致启动/上传异常）
+  # 上传/配额限制数值校验（服务端按整数解析，非法值致启动/上传异常）
   if [[ -f .env ]]; then
     for key in MAX_BASE64_IMAGE_CHARS MAX_IMAGE_BYTES MAX_IMAGE_DIMENSION MAX_ATTACHMENT_BYTES USER_STORAGE_QUOTA_BYTES; do
       local num
@@ -329,26 +329,26 @@ if [[ "$DOCTOR" == "true" ]]; then
   doctor_checks
 fi
 
-# ────────────────────────────────────────────
+# ─
 # 1. 基础环境检查
-# ────────────────────────────────────────────
+# ─
 command -v docker >/dev/null 2>&1 || fail "docker not found. Install Docker 24+ and Docker Compose v2 first."
 docker compose version >/dev/null 2>&1 || fail "docker compose v2 not available."
 
 echo "== Maodouchat deploy =="
 
-# ────────────────────────────────────────────
+# ─
 # 2. .env 准备（幂等）
-# ────────────────────────────────────────────
+# ─
 if [[ ! -f .env ]]; then
   cp .env.docker.example .env
   echo ".env created from .env.docker.example"
 fi
 
-# ────────────────────────────────────────────
+# ─
 # 首次部署交互式引导（0.65）：无 --host/--email 且终端可用时逐项提问，
 # 不再要求记忆参数名；已有有效值（幂等重跑）则自动跳过。
-# ────────────────────────────────────────────
+# ─
 if [[ -z "$HOST" && -t 0 ]]; then
   existing_host="$(sed -n 's/^PUBLIC_HOST=//p' .env | head -n1)"
   if [[ -z "$existing_host" || "$existing_host" == replace-with* || "$existing_host" == api.example.com ]]; then
@@ -372,7 +372,7 @@ if [[ -z "$HOST" && -z "$EMAIL" && -t 0 && "$RELAXED" == "false" ]]; then
   esac
 fi
 
-# 1.96：非交互环境（CI/cron 管道）缺失首次参数时直接报错，
+# 非交互环境（CI/cron 管道）缺失首次参数时直接报错，
 # 避免 PUBLIC_HOST 为空带病启动导致 Caddy 证书/域名错乱难以排查
 if [[ -z "$HOST" && ! -t 0 ]]; then
   existing_host="$(sed -n 's/^PUBLIC_HOST=//p' .env | head -n1)"
@@ -433,8 +433,8 @@ replace_key ADMIN_PATH "admin-$(tr -dc 'a-z0-9' </dev/urandom | head -c 14)"
 if [[ "$RELAXED" == "true" ]]; then
   replace_key RELAXED_VERIFICATION true
   replace_key DEV_LOG_CODES true
-  # 8.47 修复：不再清空用户已配置的 SMTP_HOST——relaxed 只放宽校验，用户已有 SMTP 时
-  # 仍可发真邮件（DEV_LOG_CODES 仅兜底）；此前 sed 强制清空会覆盖用户配置。
+  # 不再清空用户已配置的 SMTP_HOST，relaxed 只放宽校验，用户已有 SMTP 时
+  # 仍可发真邮件（DEV_LOG_CODES 仅回退）；此前 sed 强制清空会覆盖用户配置。
   ensure_key SMTP_HOST ""
   ok "relaxed mode: SMTP/TURN optional, codes printed to logs"
 fi
@@ -453,28 +453,28 @@ ACME_EMAIL_VALUE="$(sed -n 's/^ACME_EMAIL=//p' .env | head -n1)"
   && fail "BASE_URL not set. Run with --host your.domain.com"
 [[ -z "$ACME_EMAIL_VALUE" || "$ACME_EMAIL_VALUE" == replace-with* || "$ACME_EMAIL_VALUE" == admin@example.com ]] \
   && fail "ACME_EMAIL not set. Run with --email you@example.com"
-# 1.339：ACME_EMAIL 格式校验（Caddy 对非法邮箱报错晦涩，提前拦截）
+# ACME_EMAIL 格式校验（Caddy 对非法邮箱报错晦涩，提前拦截）
 if [[ -n "$ACME_EMAIL_VALUE" && "$ACME_EMAIL_VALUE" != localhost* ]]; then
   if [[ ! "$ACME_EMAIL_VALUE" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
     fail "ACME_EMAIL='$ACME_EMAIL_VALUE' does not look like a valid email (e.g. you@example.com)"
   fi
 fi
-# 1.350：PUBLIC_HOST 格式校验（非 localhost：裸域名，无 scheme/path/空格/端口——Caddy 报错晦涩，提前拦截）
+# PUBLIC_HOST 格式校验（非 localhost：裸域名，无 scheme/path/空格/端口，Caddy 报错晦涩，提前拦截）
 if [[ -n "$PUBLIC_HOST_VALUE" && "$PUBLIC_HOST_VALUE" != localhost* && "$PUBLIC_HOST_VALUE" != 127.0.0.1* ]]; then
   if [[ "$PUBLIC_HOST_VALUE" =~ [\ /] ]] || [[ "$PUBLIC_HOST_VALUE" == http* ]] || [[ "$PUBLIC_HOST_VALUE" == *:* ]]; then
     fail "PUBLIC_HOST='$PUBLIC_HOST_VALUE' invalid (expected bare hostname like chat.example.com — no scheme, path, space or port)"
   fi
 fi
-# 8.48：提前校验弱配置——JWT_SECRET/POSTGRES_PASSWORD/PUSH_HMAC_SECRET 若仍是占位或过短，
+# 提前校验弱配置，JWT_SECRET/POSTGRES_PASSWORD/PUSH_HMAC_SECRET 若仍是占位或过短，
 # 服务端生产校验会启动失败，与其在容器日志里绕圈，不如启动前直接拦截（含部署后手改 .env 的场景）
 JWT_SECRET_VALUE="$(sed -n 's/^JWT_SECRET=//p' .env | head -n1)"
 [[ ${#JWT_SECRET_VALUE} -lt 32 || "$JWT_SECRET_VALUE" == replace-with* ]] \
   && fail "JWT_SECRET must be at least 32 random characters (regenerate or set a strong value in .env)"
-# 1.340：POSTGRES_PASSWORD 强度校验（数据库访问凭据，弱口令即安全风险；占位会致服务端启动失败）
+# POSTGRES_PASSWORD 强度校验（数据库访问凭据，弱口令即安全风险；占位会致服务端启动失败）
 POSTGRES_PASSWORD_VALUE="$(sed -n 's/^POSTGRES_PASSWORD=//p' .env | head -n1)"
 [[ ${#POSTGRES_PASSWORD_VALUE} -lt 16 || "$POSTGRES_PASSWORD_VALUE" == replace-with* || "$POSTGRES_PASSWORD_VALUE" == "$JWT_SECRET_VALUE" ]] \
   && fail "POSTGRES_PASSWORD must be at least 16 random characters and not equal to JWT_SECRET (regenerate or set a strong value in .env)"
-# G328c：用途密钥若显式配置，就必须与主密钥不同——否则「分离」只是名义上的。
+# 用途密钥若显式配置，就必须与主密钥不同，否则「分离」只是名义上的。
 for _purpose_key in SEALED_SENDER_SECRET DEVELOPER_SESSION_SECRET; do
   _purpose_value="$(sed -n "s/^${_purpose_key}=//p" .env | head -n1)"
   if [[ -n "$_purpose_value" && "$_purpose_value" == "$JWT_SECRET_VALUE" ]]; then
@@ -482,21 +482,21 @@ for _purpose_key in SEALED_SENDER_SECRET DEVELOPER_SESSION_SECRET; do
   fi
 done
 
-# 1.303：BASE_URL 必须与 PUBLIC_HOST 一致（避免 App 连错域名）
+# BASE_URL 必须与 PUBLIC_HOST 一致（避免 App 连错域名）
 if [[ "$PUBLIC_HOST_VALUE" != localhost* && "$PUBLIC_HOST_VALUE" != 127.0.0.1* ]]; then
   expected_base="https://$PUBLIC_HOST_VALUE"
   if [[ "$BASE_URL_VALUE" != "$expected_base" && "$BASE_URL_VALUE" != "https://${PUBLIC_HOST_VALUE}/" ]]; then
     fail "BASE_URL=$BASE_URL_VALUE does not match PUBLIC_HOST=$PUBLIC_HOST_VALUE (expected $expected_base) — App 会连错域名。修正 .env 或重跑 --host"
   fi
-  # 1.341：非 localhost 部署 BASE_URL 必须为 https（Caddy 自动 HTTPS；http 会致客户端证书/安全策略异常）
+  # 非 localhost 部署 BASE_URL 必须为 https（Caddy 自动 HTTPS；http 会致客户端证书/安全策略异常）
   if [[ "$BASE_URL_VALUE" != https://* ]]; then
     fail "BASE_URL=$BASE_URL_VALUE must use https:// for non-localhost PUBLIC_HOST ($PUBLIC_HOST_VALUE)"
   fi
 fi
 
-# ────────────────────────────────────────────
+# ─
 # 3. 域名解析提示（不阻断）
-# ────────────────────────────────────────────
+# ─
 if [[ "$PUBLIC_HOST_VALUE" != localhost* && "$PUBLIC_HOST_VALUE" != 127.0.0.1* ]]; then
   resolved="$(getent ahostsv4 "$PUBLIC_HOST_VALUE" 2>/dev/null | head -n1 | awk '{print $1}')"
   if [[ -z "$resolved" ]]; then
@@ -506,9 +506,9 @@ if [[ "$PUBLIC_HOST_VALUE" != localhost* && "$PUBLIC_HOST_VALUE" != 127.0.0.1* ]
   fi
 fi
 
-# ────────────────────────────────────────────
+# ─
 # 4. 启动
-# ────────────────────────────────────────────
+# ─
 if [[ "$DRY_RUN" == "true" ]]; then
   echo "== DRY RUN: .env prepared, not starting containers =="
   echo
@@ -523,7 +523,7 @@ if [[ "$DRY_RUN" == "true" ]]; then
   echo "   TURN_URLS     = $(sed -n 's/^TURN_URLS=//p' .env | head -n1)"
   echo "   BACKUP_KEEP   = $(sed -n 's/^BACKUP_KEEP=//p' .env | head -n1)"
   echo "   ADMIN_PATH    = $(sed -n 's/^ADMIN_PATH=//p' .env | head -n1)"
-  # 1.312：dry-run 展示管理员与注册配置（首次部署易遗漏）
+  # dry-run 展示管理员与注册配置（首次部署易遗漏）
   echo "   MASTER_ADMINS = $(sed -n 's/^MASTER_ADMINS=//p' .env | head -n1)"
   echo "   BOOTSTRAP     = $(sed -n 's/^BOOTSTRAP_FIRST_USER_AS_ADMIN=//p' .env | head -n1)"
   echo "   ALLOW_REG     = $(sed -n 's/^ALLOW_REGISTRATION=//p' .env | head -n1)"
@@ -541,19 +541,19 @@ if [[ "$NO_BUILD" == "true" ]]; then
 else
   docker compose up -d --build
 fi
-# 1.374：Caddyfile 是 bind mount，compose 不会因文件内容变化重建 proxy；强制重载保证配置生效
+# Caddyfile 是 bind mount，compose 不会因文件内容变化重建 proxy；强制重载保证配置生效
 docker compose up -d --no-deps --force-recreate proxy
 
-# ────────────────────────────────────────────
+# ─
 # 5. 健康等待
-# ────────────────────────────────────────────
-# 1.85：HEALTH_TIMEOUT_SECONDS 可覆盖（默认 300s），慢启动/大迁移环境放宽等待
-# 1.208：--skip-health-wait 跳过等待（CI/bootstrap 不适用健康轮询时）
+# ─
+# HEALTH_TIMEOUT_SECONDS 可覆盖（默认 300s），慢启动/大迁移环境放宽等待
+# --skip-health-wait 跳过等待（CI/bootstrap 不适用健康轮询时）
 if [[ "${SKIP_HEALTH_WAIT:-}" == "true" ]]; then
   echo "== Skipping /health/ready wait (--skip-health-wait) =="
 else
 health_timeout="${HEALTH_TIMEOUT_SECONDS:-300}"
-# 1.369：本地部署（localhost/IP）时 Caddy 用自签证书且 80 端口 308 跳转，严格 https 探测必失败；
+# 本地部署（localhost/IP）时 Caddy 用自签证书且 80 端口 308 跳转，严格 https 探测必失败；
 # 与 status.sh 1.367 的 scheme 感知一致，真实域名保持严格 https 校验（防中间人）。
 health_scheme="https"
 curl_insecure=""
@@ -577,7 +577,7 @@ until curl -fsS $curl_insecure --max-time 10 "$health_scheme://${PUBLIC_HOST_VAL
   sleep 10
 done
 ok "$health_scheme://${PUBLIC_HOST_VALUE}/health/ready is ready"
-# 1.292：就绪后再校验各容器健康状态（db/server/proxy 均有 healthcheck），
+# 就绪后再校验各容器健康状态（db/server/proxy 均有 healthcheck），
 # 捕获「API 就绪但某服务 unhealthy」的潜伏问题（如 db 被 OOM 后 pg_isready 仍过、proxy 配置异常）
 unhealthy_services="$(docker compose --env-file .env ps --format '{{.Service}}\t{{.Status}}' 2>/dev/null | grep -i 'unhealthy' || true)"
 if [[ -n "$unhealthy_services" ]]; then
@@ -586,9 +586,9 @@ if [[ -n "$unhealthy_services" ]]; then
 fi
 fi
 
-# ────────────────────────────────────────────
+# ─
 # 6. 总结与指引
-# ────────────────────────────────────────────
+# ─
 echo
 echo "==============================="
 echo " Maodouchat is UP:"

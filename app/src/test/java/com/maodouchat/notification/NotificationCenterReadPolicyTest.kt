@@ -137,7 +137,7 @@ class NotificationCenterReadPolicyTest {
 
     @Test
     fun referencesMessageHandlesUnderscoredChatId() {
-        // 8.46 修复：chatId 本身含下划线时，用 "_m_" 锚点定位消息段。
+        // chatId 本身含下划线时，用 "_m_" 锚点定位消息段。
         assertTrue(
             NotificationCenterReadPolicy.referencesMessage(
                 messageId = "m_9",

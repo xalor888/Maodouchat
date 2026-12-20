@@ -34,7 +34,7 @@ data class AttachmentUploadSession(
 )
 
 /**
- * B07：加密附件门面。上传会话与提交/回收分属 [UploadSessionService] 与
+ * 加密附件门面。上传会话与提交/回收分属 [UploadSessionService] 与
  * [AttachmentCommitService]，本类仅组合依赖并保留原公开 API。
  */
 class EncryptedAttachmentRepository {

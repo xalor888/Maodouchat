@@ -97,17 +97,17 @@ internal object DatabaseMigrationsMiddle {
 
     val MIGRATION_22_23 = object : Migration(22, 23) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // D1: messages.type 独立索引 -> 加速全局搜索的 type IN (...) 过滤
+            // messages.type 独立索引 -> 加速全局搜索的 type IN (...) 过滤
             db.execSQL("CREATE INDEX IF NOT EXISTS index_messages_type ON messages(type)")
         }
     }
 
     val MIGRATION_23_24 = object : Migration(23, 24) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // D3: chats 表索引 -> 加速会话列表 archived/lastMessageTime 查询
+            // chats 表索引 -> 加速会话列表 archived/lastMessageTime 查询
             db.execSQL("CREATE INDEX IF NOT EXISTS index_chats_archived ON chats(archived)")
             db.execSQL("CREATE INDEX IF NOT EXISTS index_chats_lastMessageTime ON chats(lastMessageTime)")
-            // D4: missed_calls 表索引 -> 加速未接来电 receivedAt/isRead 查询
+            // missed_calls 表索引 -> 加速未接来电 receivedAt/isRead 查询
             db.execSQL("CREATE INDEX IF NOT EXISTS index_missed_calls_receivedAt ON missed_calls(receivedAt)")
             db.execSQL("CREATE INDEX IF NOT EXISTS index_missed_calls_isRead ON missed_calls(isRead)")
         }

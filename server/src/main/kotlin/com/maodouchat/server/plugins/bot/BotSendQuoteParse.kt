@@ -18,7 +18,7 @@ internal fun parseBotQuoteFields(obj: JsonObject): BotQuoteFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
     val quote = (obj["quote"] ?: obj["text"])?.jsonPrimitive?.content.orEmpty().take(1500)
     val note = obj["note"]?.jsonPrimitive?.content.orEmpty().take(500)
-    // 注意：双必填——quote 判的是裁掉 1500 字符的空白性；note 不参与必填
+    // 注意：双必填，quote 判的是裁掉 1500 字符的空白性；note 不参与必填
     // （原处理器逐字如此）。
     if (chatId.isBlank() || quote.isBlank()) {
         return BotQuoteFieldsResult.MissingRequired

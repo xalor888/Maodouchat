@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * G184d：**正典实现的接线必须真的受管辖**。
+ * 正典实现的接线必须真的受管辖。
  *
  * 正典实现已下移至 :core:model 的顶层函数 `isRemoteAttachmentUri`，
  * `MediaCache.isRemoteAttachmentUri` 改为委托。这条用例直接钉住它与

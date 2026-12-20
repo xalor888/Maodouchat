@@ -151,7 +151,7 @@ class BotSetWebhookParseFuzzTest {
 
     @Test
     fun loudFailOnObjectOrArrayUrl() {
-        // 对象/数组型在 ?.jsonPrimitive 处抛 IllegalArgumentException（大声失败），
+        // 对象/数组型在 ?.jsonPrimitive 处抛 IllegalArgumentException（显式失败），
         // 即使白名单会放行也先抛，不走 InvalidUrl。
         val objUrl = JsonObject(mapOf("url" to JsonObject(mapOf("x" to JsonPrimitive(1)))))
         assertFailsWith<IllegalArgumentException>("对象型 url 应大声失败") {

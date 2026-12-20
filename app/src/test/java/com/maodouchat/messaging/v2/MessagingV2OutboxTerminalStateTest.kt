@@ -42,12 +42,12 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * W34：发件箱「放弃」终态。
+ * 发件箱「放弃」终态。
  *
- * 缺陷现场：一条永久失败的消息从 01:29 转到 01:48 一直显示转圈——outbox 没有终态，
+ * 缺陷现场：一条永久失败的消息从 01:29 转到 01:48 一直显示转圈，outbox 没有终态，
  * 重试策略每 5 分钟再试一次、永不停止，用户既看不到错误也没有重试/删除入口。
  *
- * 这里用真实内存 Room 跑协调器：断言放弃时 **outbox 行消失 + message.status == FAILED**，
+ * 这里用真实内存 Room 跑协调器：断言放弃时 outbox 行消失 + message.status == FAILED，
  * 403 这类永久错误第一次就放弃；503 / IOException 这类瞬态错误永远不因 attempts 放弃，
  * 只有 24h 超龄才终止（W86）。
  */
@@ -434,7 +434,7 @@ class MessagingV2OutboxTerminalStateTest {
 
     @Test
     fun `coverage mismatch at the attempt ceiling keeps waiting instead of failing`() = runTest {
-        // W83 回归：第 8 次仍遇到「对方没有 CONFIRMED 设备」时，绝不能走 failTerminal——
+        // W83 回归：第 8 次仍遇到「对方没有 CONFIRMED 设备」时，绝不能走 failTerminal：
         // 否则对方一注册设备消息就已经死了，自动补发永远不会发生。
         seedSendingMessage(attempts = OutboxGiveUpPolicy.MAX_SEND_ATTEMPTS - 1)
         failWith(apiError(400, "DEVICE_COVERAGE_MISMATCH"))

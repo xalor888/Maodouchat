@@ -51,7 +51,7 @@ import androidx.compose.runtime.setValue
  *
  * 风险事件列表、审核规则、举报处理与复核。行组件、对话框与五个本地化辅助见 `ModerationRows.kt`。
  *
- * **拆解约束**：不直接抓应用级数据库单例（`ui/` 红线，读库只能经 ViewModel/repository）。
+ * 拆解约束：不直接抓应用级数据库单例（`ui/` 红线，读库只能经 ViewModel/repository）。
  * 纯搬移，不改判断。
  */
 
@@ -85,7 +85,7 @@ fun ModerationScreen(
                 .fillMaxSize()
                 .padding(
                     top = innerPadding.calculateTopPadding() + MaodouDesign.Spacing.xs,
-                    // D4：审核页是二级页（无悬浮底栏），底部留白要算上系统导航栏 inset。
+                    // 审核页是二级页（无悬浮底栏），底部留白要算上系统导航栏 inset。
                     bottom = rememberSecondaryScreenBottomPadding(),
                 )
                 .verticalScroll(scrollState)

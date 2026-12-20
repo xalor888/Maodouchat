@@ -17,7 +17,7 @@ class SenderKeyRetryTaskQueue(
     ) {
         val now = nowMs()
         val existing = store.get(ownerUserId, chatId)
-        // 8.41：同 epoch 重入不得把退避时间拉回 30s——覆盖问题持续期间每次发送都调 enqueue，
+        // 同 epoch 重入不得把退避时间拉回 30s，覆盖问题持续期间每次发送都调 enqueue，
         // 无条件重置会冲掉指数退避造成 SKDM 风暴；仅新 epoch 或无任务时重置
         val freshEpoch = existing == null || existing.epoch != epoch
         val nextAttemptAt = if (freshEpoch) {

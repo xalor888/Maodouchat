@@ -9,13 +9,13 @@ import com.maodouchat.core.model.UserDto
 import com.maodouchat.core.model.UserPrivacyDto
 
 /**
- * 账号与设备安全相关的**远端**调用（G328c）。
+ * 账号与设备安全相关的远端调用（G328c）。
  *
  * 覆盖「设置 → 账号与安全」那一屏真正需要的东西：资料与头像、用户名、设备清单与设备确认、
  * 全端下线、注销账号、拉黑名单。
  *
  * 为什么不塞进 `settings/repository/VersionedSettingsRepository`：那个仓库管的是
- * **可版本化的偏好**（隐私开关、客户端偏好，带冲突合并与乐观并发），而这里的操作是
+ * 可版本化的偏好（隐私开关、客户端偏好，带冲突合并与乐观并发），而这里的操作是
  * 一次性命令（改名字、删设备、注销），没有版本语义。混在一起会让「哪些操作需要版本号」
  * 变成需要读实现的隐知识。
  *
@@ -123,7 +123,7 @@ internal class AccountSecurityNetworkRepository(
     /**
      * 隐私设置（谁能看到在线状态、能不能被搜到、动态默认可见性）。
      *
-     * `updatePrivacy` 在 `ApiService` 上有 5 个可空字段，这里**只暴露改得动的那个**：
+     * `updatePrivacy` 在 `ApiService` 上有 5 个可空字段，这里只暴露改得动的那个：
      * 目前只有「动态默认可见性」在客户端有入口，其余由服务端/其他端维护。
      * 把 5 个都透传会让调用方以为能改别的，其实是给了一个改不动的旋钮。
      */

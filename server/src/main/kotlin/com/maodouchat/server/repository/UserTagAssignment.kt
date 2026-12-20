@@ -122,7 +122,7 @@ suspend fun UserTagRepository.userAssignments(userId: String): List<AssignmentRo
  *
  * `assignTags` 结尾要回读刚写入的行，此前是「事务套事务」：外层阻塞事务里再调
  * `userAssignments`，Exposed 复用当前事务所以没有额外连接。切到 `serverTransaction` 后，
- * 嵌套调用会走 `Dispatchers.IO` 上的新挂起事务——换线程换连接，而外层还握着用户行的
+ * 嵌套调用会走 `Dispatchers.IO` 上的新挂起事务，换线程换连接，而外层还握着用户行的
  * `FOR UPDATE`，同库自锁等待。这里抽成纯事务内函数，两条路径共用同一段 SQL 与排序。
  */
 private fun userAssignmentsInTx(userId: String): List<AssignmentRow> =

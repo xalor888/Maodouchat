@@ -9,7 +9,7 @@ import com.maodouchat.domain.messaging.ToolReceipt
 
 /**
  * 回执台账的 Room 实现：走与会话存储同一条 `LocalAiRoomAccess` 桥，
- * 进程被杀也不会丢——这正是「恢复后不重复执行」成立的前提。
+ * 进程被杀也不会丢，这正是「恢复后不重复执行」成立的前提。
  * 没有登录用户时不落盘（返回空、丢弃写入），不能跨账号串数据。
  */
 internal class AgentToolReceiptRoomStore(

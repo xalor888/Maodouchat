@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.Json
 
 /**
- * Server AI is **content moderation only** (posts/comments). Chat inference
+ * Server AI is content moderation only (posts/comments). Chat inference
  * (rewrite/summarize/translate/…) lives on the client with a user-configured model.
  */
 interface AiGateway {

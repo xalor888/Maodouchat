@@ -7,7 +7,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 /**
- * B08：在线状态迁移服务。锁内只做 DB setOnline，广播移到锁外（挂起 I/O），
+ * 在线状态迁移服务。锁内只做 DB setOnline，广播移到锁外（挂起 I/O），
  * 锁外二次确认避免新连接注册后被旧清理路径误标离线。
  */
 internal object PresenceService {

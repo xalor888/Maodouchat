@@ -47,11 +47,11 @@ internal object MainTabPagerPolicy {
 }
 
 /**
- * 首帧只组合当前页，相邻页**延到下一帧**再预组合。
+ * 首帧只组合当前页，相邻页延到下一帧再预组合。
  *
  * `beyondViewportPageCount = 1` 让首帧同时组合当前页与相邻页：实测一页会话列表
  * 首帧要 167 个 scope，两页就是 363（`docs/render-performance.md` §13）。相邻页在
- * 首帧没有任何可见像素，晚一帧组合不会造成空白——用户不可能在一帧内滑过去。
+ * 首帧没有任何可见像素，晚一帧组合不会造成空白，用户不可能在一帧内滑过去。
  *
  * 用 `withFrameNanos` 而不是普通 `LaunchedEffect`：后者可能在首帧绘制前就被
  * Recomposer 应用，等于没有延后。
@@ -111,7 +111,7 @@ internal fun MainTabPagerTabSync(
 }
 
 /**
- * 四个主 Tab 的横向 pager —— 手机与宽屏**共用同一份**实现。
+ * 四个主 Tab 的横向 pager，手机与宽屏共用同一份实现。
  *
  * 手机档：pager 铺满全屏，用户可以左右滑动切 Tab；
  * 宽屏档：pager 放在双栏左栏里，切 Tab 由左侧 NavigationRail 驱动
@@ -186,7 +186,7 @@ internal fun MainTabPager(
 }
 
 /**
- * 单个 Tab 页的内容 —— 四个主 Tab 的接线都在这里，
+ * 单个 Tab 页的内容，四个主 Tab 的接线都在这里，
  * 手机整屏与宽屏左栏共用同一份实现，样式与跳转行为不会各写一份而漂移。
  */
 @Composable

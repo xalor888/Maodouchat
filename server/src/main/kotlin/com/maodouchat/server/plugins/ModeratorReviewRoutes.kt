@@ -9,7 +9,7 @@ import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** 审核员：举报列表/改状态/执行处置——按读写域拆为两簇，本文件只做委托。 */
+/** 审核员：举报列表/改状态/执行处置，按读写域拆为两簇，本文件只做委托。 */
 internal fun Route.configureModeratorReviewRoutes(
     userRepo: UserRepository,
     postRepo: PostRepository,

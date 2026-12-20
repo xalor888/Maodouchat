@@ -8,10 +8,10 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * G328c：`core/network` 此前**零测试**（零覆盖模块之一）。
+ * `core/network` 此前零测试（零覆盖模块之一）。
  *
  * `NetworkResult` 是「领域错误」的冻结接口：调用方靠 `Kind` 决定重试/登出/提示，
- * 靠 `retryAfterMillis` 决定退避。这里钉住的是**错误信息不被吞掉**这个性质——
+ * 靠 `retryAfterMillis` 决定退避。这里钉住的是错误信息不被吞掉这个性质：
  * `getOrThrow` 抛出的异常必须带着原始 failure，否则上层只能看到一句泛泛的 message。
  */
 class NetworkResultTest {

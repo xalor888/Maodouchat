@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
  *
  * `SchemaUtils.createMissingTablesAndColumns` 内部是「先查索引是否存在、再 `CREATE INDEX`」的
  * 非原子序列。并发调用时两个线程会同时判定某索引缺失、随后同时创建，后者抛
- * `JdbcSQLSyntaxErrorException: Index "…" already exists`——这正是 CI 里 `AuthHardeningTest`
+ * `JdbcSQLSyntaxErrorException: Index "…" already exists`，这正是 CI 里 `AuthHardeningTest`
  * 偶发红在 `initDatabase()` 的形态（本地单独跑永远绿，因为只有一条线程）。
  * `Database.kt` 用 JVM 级锁把 DDL 串行化后，该竞态消失。
  *

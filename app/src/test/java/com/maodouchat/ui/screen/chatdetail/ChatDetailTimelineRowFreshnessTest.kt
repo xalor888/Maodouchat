@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 /**
  * 跳过重组不能变成「显示旧数据」：行被 Compose 跳过时，读到的状态仍必须是最新的。
  *
- * 这守护 `ChatDetailTimelineItem` 里的 `rememberUpdatedState(inputs)`——一旦有人改回
+ * 这守护 `ChatDetailTimelineItem` 里的 `rememberUpdatedState(inputs)`，一旦有人改回
  * 直接读参数快照，这条会红（旧内容会一直停在首帧）。
  */
 @RunWith(AndroidJUnit4::class)
@@ -46,7 +46,7 @@ class ChatDetailTimelineRowFreshnessTest {
         compose.waitForIdle()
         compose.onNodeWithText("0old1").assertExists()
 
-        // 换一个 item 身份、但传入**值相等**的快照：Compose 会用参数相等性跳过重组，
+        // 换一个 item 身份、但传入值相等的快照：Compose 会用参数相等性跳过重组，
         // 于是探针保留上一帧闭包，只有读实时状态才能看到新内容。
         itemKey = 1
         compose.waitForIdle()
@@ -79,7 +79,7 @@ private fun FreshnessProbe(inputs: ChatDetailTimelineRowInputs, itemKey: Int) {
     // 与 ChatDetailTimelineItem 相同的读取方式：rememberUpdatedState 后读 .value。
     probeCompositions++
     val live = androidx.compose.runtime.rememberUpdatedState(inputs)
-    // 只有调用点重新执行时才读 itemKey——和 ChatDetailTimelineItem 一样，跳过时闭包不再重跑。
+    // 只有调用点重新执行时才读 itemKey，和 ChatDetailTimelineItem 一样，跳过时闭包不再重跑。
     Text(itemKey.toString() + (live.value.messages.firstOrNull()?.content ?: "-") + live.value.messages.size)
 }
 

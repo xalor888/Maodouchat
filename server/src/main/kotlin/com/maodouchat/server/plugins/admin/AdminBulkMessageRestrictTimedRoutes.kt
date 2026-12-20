@@ -21,7 +21,7 @@ internal fun Route.configureAdminBulkMessageRestrictTimedRoutes(
                 val actorId = call.requireUserId()
                 val body = runCatching { call.receiveBoundedText(MAX_ADMIN_JSON_BODY_CHARS) }.getOrNull().orEmpty()
                 val obj = call.requireJsonObjectOr400(body) ?: return@post
-                // 9.131：上限改用策略常量——此前硬编码 3650 天（10 年）绕过
+                // 上限改用策略常量，此前硬编码 3650 天（10 年）绕过
                 // DispositionService.MAX_MESSAGE_RESTRICT_DAYS(90) 的处置上限
                 val days = parseAdminBulkDays(obj, 1, DispositionService.MAX_MESSAGE_RESTRICT_DAYS)
                 val ids = parseAdminIds(obj)
@@ -49,7 +49,7 @@ internal fun Route.configureAdminBulkMessageRestrictTimedRoutes(
                 val obj = call.requireJsonObjectOr400(body) ?: return@post
                 val ids = parseAdminIds(obj)
                 val until = parseAdminBulkTimestampMs(obj, "until", "untilMs").coerceAtLeast(0L)
-                // 8.37：与单用户端点一致的时间合法性校验（此前只 coerceAtLeast(0)，
+                // 与单用户端点一致的时间合法性校验（此前只 coerceAtLeast(0)，
                 // 过去时间戳被静默写成已过期限制，Long.MAX_VALUE 绕过 10 年上限）
                 val now = System.currentTimeMillis()
                 if (until > now + com.maodouchat.server.service.DispositionService.MAX_MESSAGE_RESTRICT_DAYS * 86_400_000L ||

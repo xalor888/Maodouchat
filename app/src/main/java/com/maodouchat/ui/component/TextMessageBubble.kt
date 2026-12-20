@@ -75,13 +75,13 @@ internal fun TextBubble(
     onPollVote: ((String, Int) -> Unit)? = null,
     secretChatId: String? = null,
     onInlineKeyboardClick: ((String, String) -> Unit)? = null,
-    /** 1.17：点击消息内联系人名片 → 打开该用户资料。 */
+    /** 点击消息内联系人名片 → 打开该用户资料。 */
     onContactCardClick: ((String) -> Unit)? = null,
-    /** 1.44：点击消息发送者名称 → 打开其资料。 */
+    /** 点击消息发送者名称 → 打开其资料。 */
     onSenderClick: ((String) -> Unit)? = null,
-    /** 9.1xx：点击已读状态图标（✓✓）→ 打开阅读详情。 */
+    /** 点击已读状态图标（✓✓）→ 打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
-    /** 0.65：发送者群内角色（群主/管理员徽章，仅群聊显示）。 */
+    /** 发送者群内角色（群主/管理员徽章，仅群聊显示）。 */
     memberRole: String? = null,
     showStatusIcon: Boolean = true,
     /** 回复话题串：该根消息的直接回复条数（0 = 不显示徽章）。 */
@@ -93,9 +93,9 @@ internal fun TextBubble(
         presentation.body
     }
     val palette = LocalChatPalette.current
-    // 12.5：TG 式动态气泡宽度——TG ChatMessageCell.java:7401（手机：min(父宽, 屏高) − 80dp）
+    // TG 式动态气泡宽度，TG ChatMessageCell.java:7401（手机：min(父宽, 屏高) − 80dp）
     // 与 :7399（平板：getMinTabletSide() − 80dp，同为 min(宽, 高)）；不再是 9.252 的
-    // 「屏宽 × 0.78、封顶 480dp」——口径见 resolveBubbleMaxWidth()
+    // 「屏宽 × 0.78、封顶 480dp」，口径见 resolveBubbleMaxWidth()
     val bubbleMaxWidth = resolveBubbleMaxWidth()
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -160,7 +160,7 @@ internal fun TextBubble(
                 )
             }
 
-            // 9.267：TG 式角尾——showAvatar 即组尾（含单条消息组），尾角侧用小圆角。
+            // TG 式角尾，showAvatar 即组尾（含单条消息组），尾角侧用小圆角。
             // 形状/内边距都在本作用域直接派生，不再多调 composable，少两个冷组合 scope。
             val bubbleShapes = LocalBubbleShapes.current
             val bubbleShape = bubbleShapeFor(
@@ -280,16 +280,16 @@ internal fun TextBubble(
                     )
                 } else {
                     RichTextContent(
-                        // 9.146：正文为空白时不得回退渲染原始 content——其中含 <meta> JSON
+                        // 正文为空白时不得回退渲染原始 content，其中含 <meta> JSON
                         //（附件解密密钥/转写文本等），曾整块显示在气泡上
                         text = displayBody,
                         mentionedUserIds = mentionedUserIds,
                         isOwnMessage = isOwnMessage,
                         onContactCardClick = onContactCardClick,
-                        // 9.266：TG 式内嵌时间戳——非 Markdown 文本消息时间戳随行尾渲染
+                        // TG 式内嵌时间戳，非 Markdown 文本消息时间戳随行尾渲染
                         inlineTimeSuffix = ChatDateDisplay.formatHourMinute(message.timestamp),
                         onLinkClick = { url ->
-                            // 1.17：名片点击 → 打开该用户资料
+                            // 名片点击 → 打开该用户资料
                             if (url.startsWith("contactcard://")) {
                                 val cardUserId = url.removePrefix("contactcard://")
                                 if (onContactCardClick != null) {
@@ -362,7 +362,7 @@ internal fun TextBubble(
                 )
             }
 
-            // 9.266：非 Markdown 文本消息时间戳已内嵌正文行尾，此处不重复。
+            // 非 Markdown 文本消息时间戳已内嵌正文行尾，此处不重复。
             val timeInline = isTimestampInlinedInBody(
                 LocalContext.current,
                 message.type,
@@ -408,7 +408,7 @@ internal fun TextBubble(
  * 正文里是否可能存在链接预览。
  *
  * 与 [LinkPreviewSlot] 函数体里的 `url == null` 早退同一口径（同一份 [LinkPreviewPolicy.firstHttpUrl]），
- * 用来把整个槽的调用变成条件调用——没有 URL 的消息不必为它付一个冷组合 scope。
+ * 用来把整个槽的调用变成条件调用，没有 URL 的消息不必为它付一个冷组合 scope。
  */
 internal fun hasLinkPreviewCandidate(body: String): Boolean =
     LinkPreviewPolicy.firstHttpUrl(body) != null

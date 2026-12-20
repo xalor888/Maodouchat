@@ -8,7 +8,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * G178：`WebRTCIcePolicy` 的测试（G178 刚从 WebRTCManager 的 3 处同构写法抽出）。
+ * `WebRTCIcePolicy` 的测试（G178 刚从 WebRTCManager 的 3 处同构写法抽出）。
  */
 class WebRTCIcePolicyTest {
 
@@ -25,7 +25,7 @@ class WebRTCIcePolicyTest {
             CallIceServer(listOf("turn:turn.example.com:3478"), "user", "pass")
         )
         assertEquals(configured, resolveIceServers(configured))
-        // 原样返回且是同一实例——不复制，避免引用被悄悄换掉
+        // 原样返回且是同一实例，不复制，避免引用被悄悄换掉
         assertSame(configured, resolveIceServers(configured))
     }
 

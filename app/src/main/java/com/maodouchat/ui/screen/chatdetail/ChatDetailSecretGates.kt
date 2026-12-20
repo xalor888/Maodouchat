@@ -27,7 +27,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 /**
  * 密聊的「闸门」态 UI（G184 从 ChatDetailRoute composable 抽出）。
  *
- * 这些是**互斥的整页拦截态**：设备未登记 / 需要聊天锁 / 正在加载……
+ * 这些是互斥的整页拦截态：设备未登记 / 需要聊天锁 / 正在加载……
  * 它们和路由本身无耦合，只是各自渲染一整页。
  */
 
@@ -36,7 +36,7 @@ import com.maodouchat.ui.theme.MaodouDesign
  *
  * 原先内联在 `ChatDetailRoute` 的 `} else if (deviceRiskLocked) {` 分支里。
  * 内联时它的收尾 `}` 与下一条 `else if (chatLockBlocking) {` 的起始 `{`
- * **在同一行**，括号配平无法单独确定边界（G184 踩过并记录）——
+ * 在同一行，括号配平无法单独确定边界（G184 踩过并记录）：
  * 所以改用「替换分支体」而不是「搬走整块」的方式抽出。
  */
 @Composable
@@ -69,7 +69,7 @@ internal fun SecretNewDeviceRiskLocked(onRegisterClick: () -> Unit) {
 /**
  * 新设备风控提示（G192 从 ChatDetailRoute 抽出，24 行）。
  *
- * **不可通过返回键/点击外部关闭**——设备未登记时用户必须做出选择：
+ * 不可通过返回键/点击外部关闭，设备未登记时用户必须做出选择：
  * 登记（[onRegister]）或继续锁定（[onKeepLocked]）。
  * 两个回调都是纯 I/O（写 Prefs + Toast），留在调用方。
  */

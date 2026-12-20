@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 回执台账落库：断言写进去的行能被「另一个进程」读出来——这正是杀进程恢复的前提。
+ * 回执台账落库：断言写进去的行能被「另一个进程」读出来，这正是杀进程恢复的前提。
  * 同时锁住指纹口径：参数键顺序不同的同一动作必须命中同一行。
  */
 @RunWith(AndroidJUnit4::class)

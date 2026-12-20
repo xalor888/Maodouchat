@@ -41,7 +41,7 @@ class AiTaskRepository(
     }
 
     /**
-     * 1.304：清除某会话全部已完成任务（取消其提醒调度 + 删除记录）。
+     * 清除某会话全部已完成任务（取消其提醒调度 + 删除记录）。
      */
     suspend fun deleteCompletedByChatId(chatId: String) {
         dao.getIdsByChatId(chatId).forEach { id ->

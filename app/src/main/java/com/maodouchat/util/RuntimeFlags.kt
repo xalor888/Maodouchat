@@ -14,7 +14,7 @@ import com.maodouchat.domain.messaging.RuntimeFlagPolicy
 object RuntimeFlags {
     private const val PREFS = "maodou_runtime_flags"
 
-    /** 服务端入口闸（/api/public/status 的 aiEnabled）——false 时折叠全部客户端 AI 入口。 */
+    /** 服务端入口闸（/api/public/status 的 aiEnabled），false 时折叠全部客户端 AI 入口。 */
     val AI_MASTER: Flag = Flag("ai_master_enabled", true)
     val AI_IMAGE_OCR: Flag = Flag("ai_image_ocr_enabled", true)
     val APP_LOCK: Flag = Flag("app_lock_enabled", true)
@@ -107,7 +107,7 @@ object RuntimeFlags {
 
     /**
      * 全部开关常量一览（与 `:domain:messaging` 的绑定表按值对照用；新增常量须同步进表或
-     * 排除集，否则 `ChatListServerFlagsTest` 的全量对照会大声失败）。
+     * 排除集，否则 `ChatListServerFlagsTest` 的全量对照会显式失败）。
      */
     val allFlags: List<Flag> = listOf(
         AI_MASTER,

@@ -1,7 +1,7 @@
 package com.maodouchat.server.watermark
 
 /**
- * 9.4xx：blind_watermark（github.com/guofei9987/blind_watermark）核心算法的 Kotlin 忠实移植。
+ * blind_watermark（github.com/guofei9987/blind_watermark）核心算法的 Kotlin 忠实移植。
  *
  * 与原版 `bwm_core.py` / `blind_watermark.py` 一一对应：
  * - read_img_arr：BGR→YUV → 补白边至偶数 → 每通道 2D Haar DWT，取 LL（ca）子带

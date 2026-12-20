@@ -78,7 +78,7 @@ fun GlobalSearchViewModel.refreshIndex() {
             }
             withContext(Dispatchers.IO) {
                 chatsById = chatRepository.getAllChats().firstOrNull().orEmpty().associateBy(Chat::id)
-                // 8.31 性能修复 F18：索引新鲜时跳过全量重建（依赖增量维护），
+                // 索引新鲜时跳过全量重建（依赖增量维护），
                 // 避免每次打开全局搜索都全表扫描卡顿。
                 searchRepository.refreshIndexIfStale()
             }

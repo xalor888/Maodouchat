@@ -12,7 +12,7 @@ data class AuthorProfileUiState(
     val isLoadingMore: Boolean = false,
     val hasMore: Boolean = true,
     val errorMessage: String? = null,
-    // 1.287：拉黑/解除拉黑
+    // 拉黑/解除拉黑
     val isBlocked: Boolean = false,
     val isBlocking: Boolean = false,
     val infoMessage: String? = null

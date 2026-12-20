@@ -64,7 +64,7 @@ object ReferenceBlindWatermark {
             wmAvg[i] = if (n == 0) 0.0 else sum / n
         }
         val (bits, centers) = BlindWatermarkBitstream.oneDimKmeans(wmAvg)
-        // 9.4xx：置信度门——真实水印的软比特在平均后紧密聚在 0/1 两侧（类中心分离大）；
+        // 置信度门，真实水印的软比特在平均后紧密聚在 0/1 两侧（类中心分离大）；
         // 无水印图片的软比特近似均匀噪声，kmeans 硬分后类中心分离小。
         // 分离度过低判定无水印返回 null，避免对干净图片提取出全 1/全 0 假阳性。
         if (centers.size < 2 || centers[1] - centers[0] < 0.6) return null

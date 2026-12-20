@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * P09：官服 APK 下载进入 WorkManager（可恢复、联网约束、唯一任务）。
+ * 官服 APK 下载进入 WorkManager（可恢复、联网约束、唯一任务）。
  * Worker 内完成下载+SHA/包名/签名/versionCode 校验，成功后弹出安装器。
  */
 object AppUpdateDownloadScheduler {

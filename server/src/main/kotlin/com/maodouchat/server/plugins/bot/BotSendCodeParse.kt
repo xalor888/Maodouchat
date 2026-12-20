@@ -18,7 +18,7 @@ internal fun parseBotCodeFields(obj: JsonObject): BotCodeFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
     val code = (obj["code"] ?: obj["text"])?.jsonPrimitive?.content.orEmpty().take(3500)
     val lang = obj["language"]?.jsonPrimitive?.content.orEmpty().take(24)
-    // 注意：双必填——code 判的是裁掉 3500 字符的空白性；language 不参与必填
+    // 注意：双必填，code 判的是裁掉 3500 字符的空白性；language 不参与必填
     // （原处理器逐字如此）。
     if (chatId.isBlank() || code.isBlank()) {
         return BotCodeFieldsResult.MissingRequired

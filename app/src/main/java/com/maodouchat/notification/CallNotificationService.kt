@@ -63,7 +63,7 @@ object CallNotificationService {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         if (!NotificationInfrastructure.notificationOwnerMatches(context, expectedUserId)) return
-        // 8.44：未接来电通知用独立 tag，避免与来电/动态互动在 null-tag id 空间哈希碰撞互相顶掉
+        // 未接来电通知用独立 tag，避免与来电/动态互动在 null-tag id 空间哈希碰撞互相顶掉
         NotificationInfrastructure.safeNotify(context, NotificationSlotPolicy.MISSED_CALL_TAG, NotificationSlotPolicy.missedCallNotifyId(callId), notification, expectedUserId)
         // 同步到通知中心：App 锁开启时隐藏联系人姓名
         runCatching {
@@ -133,7 +133,7 @@ object CallNotificationService {
             builder.setDefaults(NotificationCompat.DEFAULT_ALL)
         }
         if (!NotificationInfrastructure.notificationOwnerMatches(context, expectedUserId)) return
-        // 8.44：来电通知独立 tag（与前台服务 9001 / 动态互动隔离）
+        // 来电通知独立 tag（与前台服务 9001 / 动态互动隔离）
         NotificationInfrastructure.safeNotify(context, NotificationSlotPolicy.CALL_TAG, NotificationSlotPolicy.incomingCallNotifyId(callId), builder.build(), expectedUserId)
     }
 

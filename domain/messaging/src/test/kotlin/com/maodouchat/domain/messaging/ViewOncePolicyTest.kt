@@ -10,15 +10,15 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * G210b：`ViewOncePolicy` —— 阅后即焚（看一次）媒体的可见性判定。
+ * `ViewOncePolicy`，阅后即焚（看一次）媒体的可见性判定。
  *
  * 它被 6 个文件引用，KDoc 写着「纯函数，可单测」，零测试。
- * 这里守的是**隐私**而不是功能：
+ * 这里守的是隐私而不是功能：
  *
- * - **发送者永远能看自己的**（`isOwnMessage` 不锁）——否则自己发完就再也打不开；
- * - **没打开过的接收者能看**——否则消息发出去就是坏的；
- * - **打开过的接收者不能再开**（`isLockedForViewer`）——这是阅后即焚的本体；
- * - **类型不支持时整个机制不生效**（`supports`）——比如给文本消息打上 viewOnce
+ * - 发送者永远能看自己的（`isOwnMessage` 不锁），否则自己发完就再也打不开；
+ * - 没打开过的接收者能看，否则消息发出去就是坏的；
+ * - 打开过的接收者不能再开（`isLockedForViewer`），这是阅后即焚的本体；
+ * - 类型不支持时整个机制不生效（`supports`），比如给文本消息打上 viewOnce
  *   标记不该让文本消失，因为 KDoc 明确限定「1:1 的图片/视频/GIF」。
  */
 class ViewOncePolicyTest {
@@ -47,7 +47,7 @@ class ViewOncePolicyTest {
         listOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.GIF).forEach {
             assertTrue(ViewOncePolicy.supports(it), "$it 应支持阅后即焚")
         }
-        // 其它类型不支持——尤其文本（给文本打 viewOnce 不该让文本消失）
+        // 其它类型不支持，尤其文本（给文本打 viewOnce 不该让文本消失）
         listOf(MessageType.TEXT, MessageType.FILE, MessageType.VOICE, MessageType.LOCATION)
             .forEach { assertFalse(ViewOncePolicy.supports(it), "$it 不应支持") }
     }
@@ -164,7 +164,7 @@ class ViewOncePolicyTest {
 
     @Test
     fun senderSeesViewOnceMessageBeforeAndAfterOpening() {
-        // 发送者：未打开时能看；对方打开后（markOpened）自己依然能看——own 视角永不锁
+        // 发送者：未打开时能看；对方打开后（markOpened）自己依然能看，own 视角永不锁
         val fresh = msg(type = MessageType.IMAGE, viewOnce = true, opened = false, own = true)
         assertTrue(ViewOncePolicy.isViewOnce(fresh))
         assertFalse(ViewOncePolicy.isLockedForViewer(fresh, isOwnMessage = true))

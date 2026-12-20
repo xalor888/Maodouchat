@@ -22,16 +22,16 @@ import com.maodouchat.settings.repository.SettingsRepository
 import com.maodouchat.core.model.SettingsSession
 
 /**
- * G315c：`SettingsScreen` 本体的 **UI 层**覆盖（Q03 第 1 项的第七个入口）。
+ * `SettingsScreen` 本体的 UI 层覆盖（Q03 第 1 项的第七个入口）。
  *
  * 形态：`SettingsScreen(..., viewModel: SettingsViewModel = viewModel())`——
  * 与 Contacts/Explore 同一形状。`SettingsViewModel`（`SettingsViewModel.kt:77-81`）的三个依赖：
- * `SettingsRepository` 是**只有 7 个方法**的接口，`SecurityCoordinator` 又是收该接口的类，
+ * `SettingsRepository` 是只有 7 个方法的接口，`SecurityCoordinator` 又是收该接口的类，
  * 所以 fake 一个 7 方法接口即可构造整条链（与 G309c 的 `FeedRepository` 同量级）。
- * **`ChatListPorts` 那种 private 构造器 + 具体类协作者的情况在这里不存在。**
+ * `ChatListPorts` 那种 private 构造器 + 具体类协作者的情况在这里不存在。
  *
- * 覆盖：标题渲染 + 若干分组入口的**可见性与行为**（点哪项触发哪个 `onOpenXxx`）。
- * 这些是屏幕级接线——JVM 层的 ViewModel 测试碰不到，行级 composable 测试也没有。
+ * 覆盖：标题渲染 + 若干分组入口的可见性与行为（点哪项触发哪个 `onOpenXxx`）。
+ * 这些是屏幕级接线，JVM 层的 ViewModel 测试碰不到，行级 composable 测试也没有。
  *
  * 纪律同 G301c：文案一律 `R.string`；每例同时断言可见性与行为。
  */
@@ -51,7 +51,7 @@ class SettingsScreenUiTest {
         compose.onNodeWithTag(SettingsScreenListTestTag).performScrollToNode(hasText(label))
     }
 
-    /** 7 方法接口，全部返回空/成功值——本测试只关心 UI 渲染与回调。 */
+    /** 7 方法接口，全部返回空/成功值，本测试只关心 UI 渲染与回调。 */
     private fun createFakeSettingsRepository() = object : SettingsRepository {
         override fun currentSession(): SettingsSession? = session
         override fun isCurrent(session: SettingsSession): Boolean = true

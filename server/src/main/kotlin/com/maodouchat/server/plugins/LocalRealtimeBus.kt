@@ -6,7 +6,7 @@ import io.ktor.websocket.close
 import kotlinx.coroutines.CancellationException
 
 /**
- * B08：单进程实时总线实现。向 [userId] 的全部活跃 session 发送文本帧，失败 session
+ * 单进程实时总线实现。向 [userId] 的全部活跃 session 发送文本帧，失败 session
  * 按死连接清理（锁 + 限时发送见 [sendSafe]）。
  *
  * 配置了 `REDIS_URL` 时，进程级后端由 [useBackend] 切到 [RedisRealtimeBus]；所有既有

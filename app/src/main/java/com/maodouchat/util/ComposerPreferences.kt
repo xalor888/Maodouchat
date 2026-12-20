@@ -2,7 +2,7 @@ package com.maodouchat.util
 
 import android.content.Context
 
-/** 1.175：输入框偏好（账号隔离存储）。 */
+/** 输入框偏好（账号隔离存储）。 */
 object ComposerPreferences {
 
     private const val PREFS_NAME = "composer_prefs"

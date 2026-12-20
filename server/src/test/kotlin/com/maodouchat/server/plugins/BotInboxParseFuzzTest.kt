@@ -88,7 +88,7 @@ class BotInboxParseFuzzTest {
             fieldsOf(JsonObject(mapOf("text" to JsonNull))).text,
             "explicit null text -> \"null\" literal",
         )
-        // 对象 / 数组型 → ""（as? 静默失败，不抛——与 ?.jsonPrimitive 的大声失败不同）。
+        // 对象 / 数组型 → ""（as? 静默失败，不抛，与 ?.jsonPrimitive 的显式失败不同）。
         assertEquals(
             "",
             fieldsOf(JsonObject(mapOf("text" to JsonObject(emptyMap())))).text,
@@ -129,7 +129,7 @@ class BotInboxParseFuzzTest {
             fieldsOf(JsonObject(mapOf("botId" to JsonPrimitive("   ")))).botIdHint,
             "blank botId -> null",
         )
-        // 显式 null → "null"（非空字面量，不被滤掉——逐字怪语义）。
+        // 显式 null → "null"（非空字面量，不被滤掉，逐字怪语义）。
         assertEquals(
             "null",
             fieldsOf(JsonObject(mapOf("botId" to JsonNull))).botIdHint,
@@ -186,7 +186,7 @@ class BotInboxParseFuzzTest {
 
     @Test
     fun invalidJsonGateStaysInHandler() {
-        // 坏 JSON / 顶层非对象的 "invalid json" 判定仍在处理器（不在纯函数内）——
+        // 坏 JSON / 顶层非对象的 "invalid json" 判定仍在处理器（不在纯函数内）：
         // 纯函数只收 JsonObject；这里钉住 Json 解析层面的等价输入仍被正确抽取。
         val encoded = Json.encodeToString(JsonObject(mapOf("text" to JsonPrimitive("/ping"))))
         val decoded = Json.parseToJsonElement(encoded).let {

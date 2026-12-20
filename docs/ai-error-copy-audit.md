@@ -10,7 +10,7 @@
   都有中英双语文案；上游 JSON 只在分类器里读，横幅只显示分类文案。
 - chatdetail 的摘要/翻译/文件/图片/语音/画像/周报失败均走
   `userFacingErrorCopy` 或固定资源，不直出 `Throwable.message`。
-- 全局文本搜索与 AI 语义搜索都走 `UserFacingErrorPolicy` / 本地化兜底。
+- 全局文本搜索与 AI 语义搜索都走 `UserFacingErrorPolicy` / 本地化回退。
 - 本轮修复：工具卡只在 `ToolFinished` 后出现，但英文仍写 `Running tool`；
   已改成 `Tool: …`，中文同步改成 `工具：…`。
 

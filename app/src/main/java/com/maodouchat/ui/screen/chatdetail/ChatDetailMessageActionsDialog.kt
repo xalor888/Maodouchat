@@ -26,10 +26,10 @@ import com.maodouchat.core.model.ChatDetailUiState
  * 内含几条容易在后续改动中被破坏的判定，抽成独立 Composable 后可在预览里直接看：
  * - 密聊 + `SECRET_COPY_BLOCK` 开关 → 复制按钮变成「提示被阻止」而不是消失；
  * - 密聊 + `SECRET_FORWARD_BLOCK` → 不显示转发；
- * - 编辑只在**本人**、**5 分钟窗口内**、且类型为 TEXT/MARKDOWN 时出现；
+ * - 编辑只在本人、5 分钟窗口内、且类型为 TEXT/MARKDOWN 时出现；
  * - 撤回/删除只对本人显示；对他人只显示取消。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入，`Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  *
  * @param onDismiss 关闭（原 `onDismiss()`）

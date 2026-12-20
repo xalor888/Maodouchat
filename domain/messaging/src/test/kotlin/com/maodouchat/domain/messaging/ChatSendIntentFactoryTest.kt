@@ -17,7 +17,7 @@ import com.maodouchat.core.model.ChatDetailUiState
 /**
  * G68 安全网：`ChatSendIntentFactory` 的守卫与「待发意图」构造契约。
  *
- * 这两块此前分散在 `sendMessage()` 与 `sendNudge()` 里、各写一遍且**零覆盖**：
+ * 这两块此前分散在 `sendMessage()` 与 `sendNudge()` 里、各写一遍且零覆盖：
  * - nudge 四条守卫（密聊禁用 / 功能开关 / 空 chatId / 未登录含占位 owner）漏一条，
  *   用户就会看到「点了没反应」或者一个永远 SENDING 的僵尸气泡；
  * - 待发意图的 `chatId` 取错（没用 `activeChatId` 回落 `chatId`）→ 消息落到别的会话里；
@@ -36,7 +36,7 @@ class ChatSendIntentFactoryTest {
         messages = messages,
     )
 
-    // ─── nudge 守卫 ───
+    // nudge 守卫
 
     @Test
     fun `nudge is refused in a secret chat`() {
@@ -110,7 +110,7 @@ class ChatSendIntentFactoryTest {
         assertEquals("c1", result.chatId)
     }
 
-    // ─── 待发意图 ───
+    // 待发意图
 
     @Test
     fun `the intent carries every field the outbox needs`() {
@@ -158,7 +158,7 @@ class ChatSendIntentFactoryTest {
         assertFalse(a == b, "连续两次生成的 id 不能相同")
     }
 
-    // ─── chatId 回落 ───
+    // chatId 回落
 
     @Test
     fun `an active chat id wins over the constructor chat id`() {
@@ -176,7 +176,7 @@ class ChatSendIntentFactoryTest {
         assertEquals("", ChatSendIntentFactory.effectiveChatId(activeChatId = "", fallbackChatId = ""))
     }
 
-    // ─── nudge 意图 ───
+    // nudge 意图
 
     @Test
     fun `a nudge intent is typed NUDGE and carries the localized body`() {
@@ -210,7 +210,7 @@ class ChatSendIntentFactoryTest {
         assertTrue(intent.content.isNotBlank(), "调用方负责把空名换成占位文案")
     }
 
-    // ─── 守卫序与 Allow 携带 ───
+    // 守卫序与 Allow 携带
 
     @Test
     fun `secret chat wins when every guard would trip`() {
@@ -251,7 +251,7 @@ class ChatSendIntentFactoryTest {
         assertEquals("active", result.chatId, "Allow 必须带解析后的 chatId，调用方不再自己回落")
     }
 
-    // ─── build 的字段保真 ───
+    // build 的字段保真
 
     @Test
     fun `build keeps an explicit empty meta verbatim`() {

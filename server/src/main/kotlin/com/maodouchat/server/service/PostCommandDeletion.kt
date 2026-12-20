@@ -67,7 +67,7 @@ internal fun PostCommandService.deleteAllPostsForAuthor(authorId: String): Int =
 }
 
 internal fun PostCommandService.deletePostRow(postId: String): Boolean {
-    // 1.126：删除动态时一并清理其全部评论的点赞（孤儿行不再等 6h 兜底）
+    // 删除动态时一并清理其全部评论的点赞（孤儿行不再等 6h 回退）
     val claimedFilenames = Posts.select(Posts.imageUrls)
         .where { Posts.id eq postId }
         .firstOrNull()

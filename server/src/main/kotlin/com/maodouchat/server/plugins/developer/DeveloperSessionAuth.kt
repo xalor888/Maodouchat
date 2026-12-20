@@ -23,13 +23,13 @@ import java.util.UUID
 
 // Developer 会话鉴权：dev_session JWT 基础设施与统一鉴权入口（纯搬移，零行为改动）。
 
-// ═══ Developer-account session (dev_session JWT) ═══
+// Developer-account session (dev_session JWT)
 // A short-lived JWT minted from email+password login, carrying a
 // token_use=dev_session claim that every dev-session entry point enforces.
 // Like admin_session tokens, it also embeds the user's accessTokenVersion so
 // password-change / logout-all / suspension automatically invalidate it.
 //
-// G328c：签名密钥从 JWT_SECRET 改为**用途子密钥**（默认由主密钥派生，可用
+// 签名密钥从 JWT_SECRET 改为用途子密钥（默认由主密钥派生，可用
 // DEVELOPER_SESSION_SECRET 独立轮换）。此前它与 access token 共用一把密钥 + 同一个
 // issuer，于是两类令牌在 `JwtConfig.verifier` 眼里是同一族，隔离只靠一个 `token_use`
 // 字符串；现在 dev_session 有独立 verifier，拿 access token 或主密钥以外的任何
@@ -44,7 +44,7 @@ private const val JWT_ISSUER = "maodouchat"
 internal val devJson = Json { ignoreUnknownKeys = true }
 
 /**
- * dev_session 专用验证器。按密钥值缓存——[ServerConfig.developerSessionSecret] 是
+ * dev_session 专用验证器。按密钥值缓存，[ServerConfig.developerSessionSecret] 是
  * `get()`（每次读环境/系统属性），测试会在同一 JVM 内切换 JWT_SECRET，缓存必须跟着变。
  */
 
@@ -77,7 +77,7 @@ internal fun mintDevSessionToken(userId: String, tokenVersion: Long): String {
 /**
  * Validate the dev_session JWT from the Authorization header and return the
  * owning userId, or null (responding 401 is the caller's job). Verifies the
- * signature/issuer/expiry with the **dev_session 专用密钥**, enforces the
+ * signature/issuer/expiry with the dev_session 专用密钥, enforces the
  * dev_session purpose, and re-checks isAccessTokenAllowed so suspension /
  * version rotation revoke it.
  */
@@ -115,7 +115,7 @@ internal suspend fun ApplicationCall.respondDeveloperBotUnavailable() {
 }
 
 
-// ─── Bot token authentication helper ───────────────
+// Bot token authentication helper
 
 private suspend fun authenticateBotToken(call: ApplicationCall): BotDto? {
     val headerToken = call.request.headers["X-Bot-Token"].orEmpty()
@@ -149,7 +149,7 @@ internal suspend fun authenticateDeveloperBot(call: ApplicationCall, authTokenRe
         if (decoded != null && decoded.getClaim("token_use").asString() == TOKEN_USE_DEV_SESSION) {
             val userId = decoded.subject
             if (userId.isNullOrBlank() ||
-                // 8.48 修复 L3：dev_session 分支与 devSessionUserId 一致校验开发者白名单——
+                // dev_session 分支与 devSessionUserId 一致校验开发者白名单：
                 // 运营清空白名单后，已签发会话在其 2 小时有效期内仍可访问 dashboard/analytics/test-webhook
                 (userId !in ServerConfig.developerUserIds) ||
                 !authTokenRepo.isAccessTokenAllowed(userId, JwtConfig.tokenVersion(decoded), decoded.id)
@@ -175,7 +175,7 @@ internal suspend fun authenticateDeveloperBot(call: ApplicationCall, authTokenRe
     return authenticateBotToken(call)
 }
 
-/** 8.131：仅校验开发者身份（dev_session 或 bot token），不解析具体 bot——供 capabilities 等 bot 无关端点。 */
+/** 仅校验开发者身份（dev_session 或 bot token），不解析具体 bot，供 capabilities 等 bot 无关端点。 */
 
 internal suspend fun authenticateDeveloperIdentity(call: ApplicationCall, authTokenRepo: AuthTokenRepository): Boolean {
     val bearer = call.request.headers["Authorization"].bearerTokenOrNull().orEmpty()

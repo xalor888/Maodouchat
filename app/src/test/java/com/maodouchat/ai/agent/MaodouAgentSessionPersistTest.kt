@@ -281,7 +281,7 @@ class MaodouAgentSessionPersistTest {
         assertEquals("一次回复应当只做 1 次单行 upsert", 1, oneRowUpserts)
         assertEquals("一次回复不得整表 replaceAll", 0, replacedAll)
         val sql = StatementRecorder.statements()
-        // 只统计「整账号删光」——保留上限裁剪是合法的单行删除，不算全量重写。
+        // 只统计「整账号删光」，保留上限裁剪是合法的单行删除，不算全量重写。
         val deletes = sql.filter {
             it.contains("DELETE FROM agent_sessions", ignoreCase = true) && !it.contains("AND id", ignoreCase = true)
         }

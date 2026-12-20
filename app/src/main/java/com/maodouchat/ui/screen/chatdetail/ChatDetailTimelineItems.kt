@@ -47,29 +47,29 @@ import com.maodouchat.domain.conversation.toggleMessageSelection
 import com.maodouchat.core.model.ChatDetailUiState
 
 /**
- * 静态空选择集：给**不渲染选中态**的调用方（设备基准、冷组合预算测试、单行预览）用。
+ * 静态空选择集：给不渲染选中态的调用方（设备基准、冷组合预算测试、单行预览）用。
  * 身份恒定，不会让行参数每次重组都换实例。真实时间线必须传 `ChatDetailDraftState.selection`。
  */
 internal val NoMessageSelection: State<Set<String>> = androidx.compose.runtime.mutableStateOf(emptySet())
 
 /**
- * 主时间线的**单条 item** 渲染（G85 从 `ChatDetailRoute.kt` 拆出，原 231 行）。
+ * 主时间线的单条 item 渲染（G85 从 `ChatDetailRoute.kt` 拆出，原 231 行）。
  *
  * 刻意做成 `LazyItemScope` 的扩展函数：`Modifier.animateItem` 是 `LazyItemScope` 的成员，
  * 只有待在 `itemsIndexed` 的 lambda 里才有 placement 动画。把它降级成普通 Composable
- * 会让列表重排时的位移动画**静默消失**——所以用类型系统强制「只能在 LazyColumn 内调用」。
+ * 会让列表重排时的位移动画静默消失，所以用类型系统强制「只能在 LazyColumn 内调用」。
  *
  * 覆盖 `ChatItem` 三种类型：日期分隔胶囊、未读分隔线、消息气泡。
  * Msg 分支内含既有全部判断：选中态、已读数、翻译中、语音转写中、附件进度/错误、
  * 剧透揭示、投票、机器人回调、@提及高亮、阅后即焚标记。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所有输入经参数显式传入。纯搬移，不改判断。
  *
  * 参数走 `ChatDetailTimelineRowInputs`（只含行内真正读的字段）而不是整块
  * `ChatDetailUiState`：整块 state 在 core/model 里无法标 `@Immutable`（ArchUnit 禁止
  * core 依赖 androidx），编译器判它 unstable，输入框每敲一个字符都会让所有可见气泡重组。
- * `viewModel` 仍然传入，但**只做回调**，不在本文件里读它的任何状态。
+ * `viewModel` 仍然传入，但只做回调，不在本文件里读它的任何状态。
  *
  * @param items 已按时间倒序排好的列表项（`reversedChatItems`）
  * @param inputs 行内需要的状态快照（见 ChatDetailTimelineRowInputs）
@@ -83,8 +83,8 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     selection: State<Set<String>>,
     callbacks: ChatDetailTimelineCallbacks,
 ) {
-    // 这是**单条 item** 的渲染：Route 仍在 LazyColumn 里调 itemsIndexed，
-    // 把 (index, item) 传进来——因为 `Modifier.animateItem` 是 LazyItemScope 的扩展，
+    // 这是单条 item 的渲染：Route 仍在 LazyColumn 里调 itemsIndexed，
+    // 把 (index, item) 传进来，因为 `Modifier.animateItem` 是 LazyItemScope 的扩展，
     // 只有待在 itemsIndexed 的 lambda 里才能用，搬到普通 Composable 会丢 placement 动画。
     val context = androidx.compose.ui.platform.LocalContext.current
     // mediaLabel 是普通 lambda，里面不能调 stringResource；走 LocalResources
@@ -117,8 +117,8 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         }
     }
     is ChatItem.UnreadSeparator -> {
-        // 1.03：「以下为未读消息」分隔线；1.74：点击跳转到第一条未读消息
-        // 9.271：TG 式未读分隔条——全宽胶囊条 + 白字（TG 观感，原红线夹文字微信式）
+        // 「以下为未读消息」分隔线；1.74：点击跳转到第一条未读消息
+        // TG 式未读分隔条，全宽胶囊条 + 白字（TG 观感，原红线夹文字微信式）
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -140,7 +140,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
     is ChatItem.Msg -> {
         val message = item.message
         val row = liveInputs.value
-        // 选中集按行订阅：derivedStateOf 只在**本行**的选中值翻转时失效，
+        // 选中集按行订阅：derivedStateOf 只在本行的选中值翻转时失效，
         // 所以「选中第 2 行」只重组新旧两行，其余可见行 0 次。
         // 直接读整个选择集（或在 item lambda 里读）会让所有可见行一起重组。
         val isSelected by remember(message.id, selection) {
@@ -242,7 +242,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
             groupPosition = groupPosition,
             onImageClick = { callbacks.onShowFullscreenImage(it) },
             onVideoClick = { callbacks.onShowFullscreenVideo(it) },
-            // 1.47：群聊回复自动 @ 发送者需要读 inputText，所以整段提到调用方，
+            // 群聊回复自动 @ 发送者需要读 inputText，所以整段提到调用方，
             // 行内不再持有输入文本（否则每次敲键都会让所有气泡重组）。
             onReply = { callbacks.onReplyWithMention(message) },
             onReplyPreviewClick = { target ->
@@ -260,7 +260,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 callbacks.onRequestVoiceTranscript(id)
             },
             onCopyVoiceTranscript = { transcript ->
-                // P0-02：密聊 + SECRET_COPY_BLOCK 时转写文本不得进入剪贴板。
+                // 密聊 + SECRET_COPY_BLOCK 时转写文本不得进入剪贴板。
                 if (SecretChatUiPrivacyPolicy.canCopyContent(
                         isSecretChat = liveInputs.value.isSecretChat,
                         copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
@@ -295,15 +295,15 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 }
             },
             onWaitingDeviceClick = { callbacks.onRetryMessage(it) },
-            // 1.17：点击消息内名片 → 打开对方资料（未接线时提示）
+            // 点击消息内名片 → 打开对方资料（未接线时提示）
             onContactCardClick = { userId ->
                 callbacks.onOpenProfile(userId)
             },
-            // 1.44：点击消息发送者名称 → 打开其资料
+            // 点击消息发送者名称 → 打开其资料
             onSenderClick = { userId ->
                 callbacks.onOpenProfile(userId)
             },
-            // 1.51：点击已读状态图标 → 打开阅读详情（仅自己消息）
+            // 点击已读状态图标 → 打开阅读详情（仅自己消息）
             onStatusClick = { msg ->
                 if (ReadReceiptPolicy.canViewReceipts(
                         viewerId = liveInputs.value.currentUserId,

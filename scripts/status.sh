@@ -11,7 +11,7 @@ cd "$workspace"
 
 json=0
 short=0
-# 1.212：--health-check 仅按健康状态退出（0=健康 1=不健康），适合监控/cron
+# --health-check 仅按健康状态退出（0=健康 1=不健康），适合监控/cron
 health_check=0
 case "${1:-}" in
   --json) json=1 ;;
@@ -21,7 +21,7 @@ esac
 
 watch=0
 watch_interval="${STATUS_WATCH_INTERVAL:-5}"
-# 1.231：--watch 支持 --interval N 指定刷新秒数
+# --watch 支持 --interval N 指定刷新秒数
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --watch) watch=1; shift ;;
@@ -38,7 +38,7 @@ while [[ $# -gt 0 ]]; do
     *) break ;;
   esac
 done
-# 1.224：--watch 与其他参数（--short/--json 等）组合时，透传给内部调用
+# --watch 与其他参数（--short/--json 等）组合时，透传给内部调用
 inner_args=()
 for arg in "$@"; do
   case "$arg" in
@@ -60,7 +60,7 @@ if (( watch )); then
   trap 'echo; exit 0' INT
   tty=0
   [[ -t 1 ]] && tty=1
-  # 1.344：--watch --json 组合时每轮输出必须保持纯 JSON（分隔线会破坏下游逐行 JSON 解析）
+  # --watch --json 组合时每轮输出必须保持纯 JSON（分隔线会破坏下游逐行 JSON 解析）
   suppress_sep=0
   for arg in "${inner_args[@]}"; do
     [[ "$arg" == "--json" ]] && suppress_sep=1
@@ -84,7 +84,7 @@ fi
 services="$(docker compose --env-file "$env_file" ps --format '{{.Service}}\t{{.State}}\t{{.Status}}' 2>/dev/null || true)"
 
 # 健康检查
-# 1.367：本地部署（PUBLIC_HOST=localhost/127.0.0.1/IP）时 Caddy 用自签证书且 80 端口 308 跳转，
+# 本地部署（PUBLIC_HOST=localhost/127.0.0.1/IP）时 Caddy 用自签证书且 80 端口 308 跳转，
 # 严格 https 探测必然失败。本地按 http + 跟随跳转 + 忽略自签（同一主机信任上下文），
 # 真实域名保持严格 https 校验（防中间人）。
 ready="no"
@@ -102,7 +102,7 @@ fi
 latest_backup=""
 latest_backup_at=""
 latest_backup_version=""
-# 1.273：最新备份年龄（小时；无备份时为 空）
+# 最新备份年龄（小时；无备份时为 空）
 latest_backup_age_hours=""
 backup_count=0
 if [[ -d "$backup_root" ]]; then
@@ -123,16 +123,16 @@ except Exception:
 PY
 )"
     fi
-    # 1.221：最新备份记录的代码版本
+    # 最新备份记录的代码版本
     latest_backup_version="$(sed -n 's/^code_version=//p' "$latest_backup/METADATA.txt" 2>/dev/null | head -n1)"
   fi
 fi
 
-# 1.193：代码版本（git describe；非 git 仓库则为 -）
+# 代码版本（git describe；非 git 仓库则为 -）
 code_version="$(git describe --always --tags --dirty 2>/dev/null || echo "-")"
 
-# 1.212：--health-check 仅按健康状态退出
-# 1.302：同时扫描 compose 中 unhealthy 服务（API 就绪但某服务退化时也要告警）
+# --health-check 仅按健康状态退出
+# 同时扫描 compose 中 unhealthy 服务（API 就绪但某服务退化时也要告警）
 if (( health_check )); then
   unhealthy_list="$(printf '%s\n' "$services" | grep -i 'unhealthy' || true)"
   if [[ "$ready" == "yes" && -z "$unhealthy_list" ]]; then
@@ -147,11 +147,11 @@ if (( health_check )); then
   exit 1
 fi
 
-# 1.206：--short 一行摘要
+# --short 一行摘要
 if (( short )); then
   up_count="$(printf '%s\n' "$services" | grep -c 'running' || true)"
   unhealthy_count="$(printf '%s\n' "$services" | grep -c 'unhealthy' || true)"
-  # 1.334：--short 附带最新备份年龄（与 --json age_hours 一致，人眼快速核对新鲜度）
+  # --short 附带最新备份年龄（与 --json age_hours 一致，人眼快速核对新鲜度）
   printf 'ready=%s version=%s services_up=%s services_unhealthy=%s backups=%s latest=%s latest_backup_version=%s latest_backup_age=%s\n' \
     "$ready" "$code_version" "$up_count" "$unhealthy_count" "$backup_count" "${latest_backup_at:-none}" "${latest_backup_version:-none}" "${latest_backup_age_hours:-none}"
   exit 0
@@ -168,7 +168,7 @@ for line in services.splitlines():
     if len(parts) < 2:
         continue
     status_text = parts[2] if len(parts) > 2 else ""
-    # 1.290：从 compose status 提取健康状态（"healthy"/"unhealthy"/none）
+    # 从 compose status 提取健康状态（"healthy"/"unhealthy"/none）
     health = "unknown"
     if "unhealthy" in status_text:
         health = "unhealthy"

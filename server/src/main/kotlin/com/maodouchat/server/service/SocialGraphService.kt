@@ -13,7 +13,7 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 
 /**
- * B10：社交图查询。联系人 = 已建立好友 ∪ 完整 1:1 私聊对方（不含群成员）；
+ * 社交图查询。联系人 = 已建立好友 ∪ 完整 1:1 私聊对方（不含群成员）；
  * 拉黑集合复用 [ConversationVisibility.blockedUserIdsInTx]。
  */
 object SocialGraphService {

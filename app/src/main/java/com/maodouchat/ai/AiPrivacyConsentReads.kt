@@ -18,7 +18,7 @@ internal object AiPrivacyConsentReads {
             ?: false
 
     /**
-     * 本机模型上下文门闩：无登录账号、未明确同意或已撤销时一律 false——后台 OCR / 画像 /
+     * 本机模型上下文门闩：无登录账号、未明确同意或已撤销时一律 false，后台 OCR / 画像 /
      * 情绪回复 / 周报不得把消息正文发给用户配置的模型；聊天明文也不经毛豆 /api/ai。
      */
     fun mayUploadCloudContext(context: Context): Boolean =

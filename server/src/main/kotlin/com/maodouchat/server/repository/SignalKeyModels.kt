@@ -1,6 +1,6 @@
 package com.maodouchat.server.repository
 
-// 自 SignalKeyRepository 抽出的领域模型（B03：拆 DeviceRegistry/Store 前的模型分离）。
+// 自 SignalKeyRepository 抽出的领域模型（拆 DeviceRegistry/Store 前的模型分离）。
 
 /** 设备状态常量（自 SignalKeyRepository companion 抽出）。 */
 internal const val DEVICE_STATUS_CONFIRMED = "CONFIRMED"

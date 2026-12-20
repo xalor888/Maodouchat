@@ -94,7 +94,7 @@ interface MessagingV2OutboxDao {
      * （`lastErrorCode` 精确匹配 + `attempts >= minAttempts`），就把该会话内所有
      * 本机 SENDING 消息一并纳入解释文案，避免后续消息裸转圈。
      *
-     * 群聊走 mailbox，不会产生该错误码；这里再用 `chats.isGroup = 0` 兜底。
+     * 群聊走 mailbox，不会产生该错误码；这里再用 `chats.isGroup = 0` 回退。
      * FIFO 顺序仍由 `nextProcessableOutbox` 保持，本查询只是只读展示镜像。
      * `state IN (RETRY_PREPARE, RETRY_SEND)` 确保成功送达、尚在 SENDING 的瞬时
      * 请求不会沿用上一条残留错误码闪出「等待」。
@@ -266,13 +266,13 @@ interface MessagingV2OutboxDao {
         deleteQueuedGroupControls(ownerUserId, conversationId)
     }
 
-    /** M02：出站队列 pending 计数流（待发送/发送中），供 domain `MessagingV2Runtime` 端口。 */
+    /** 出站队列 pending 计数流（待发送/发送中），供 domain `MessagingV2Runtime` 端口。 */
     @Query(
         "SELECT COUNT(*) FROM messaging_v2_outbox WHERE ownerUserId = :ownerUserId AND state IN ('QUEUED','PREPARING','SENDING','READY')"
     )
     fun observePendingOutboxCount(ownerUserId: String): Flow<Int>
 
-    /** M02：出站队列 retrying 计数流（退避重试），供 domain `MessagingV2Runtime` 端口。 */
+    /** 出站队列 retrying 计数流（退避重试），供 domain `MessagingV2Runtime` 端口。 */
     @Query(
         "SELECT COUNT(*) FROM messaging_v2_outbox WHERE ownerUserId = :ownerUserId AND state IN ('RETRY_PREPARE','RETRY_SEND')"
     )

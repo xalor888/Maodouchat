@@ -60,7 +60,7 @@ import com.maodouchat.domain.messaging.VoiceTranscriptPolicy
  *
  * 含波形、时长、播放/暂停、未播放红点、播放速度、转写文案。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 
@@ -87,7 +87,7 @@ internal fun VoiceBubble(
     downloadFailed: Boolean = false,
     currentUserId: String? = null,
     onReactionClick: ((String) -> Unit)? = null,
-    /** 1.70：点击已读状态图标打开阅读详情。 */
+    /** 点击已读状态图标打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
     showStatusIcon: Boolean = true,
     /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */
@@ -107,7 +107,7 @@ internal fun VoiceBubble(
     val playerState by com.maodouchat.util.VoicePlayer.state.collectAsState()
     val isThisPlaying = playerState.messageId == message.id && playerState.isPlaying
     val isThisActive = playerState.messageId == message.id
-    // 1.176：该语音是否已播放（气泡未读红点）
+    // 该语音是否已播放（气泡未读红点）
     val isVoicePlayed = remember(message.id) { com.maodouchat.util.VoicePlayedStore.isPlayed(context, message.id) }
     val progress = if (isThisActive) playerState.progress else 0f
     val knownDuration = playerState.takeIf { it.messageId == message.id && it.durationMs > 0L }?.durationMs
@@ -120,7 +120,7 @@ internal fun VoiceBubble(
     )
     val earpiece = if (isThisActive) playerState.earpiece else false
 
-    // 注意：不再在气泡 onDispose 时停播——LazyColumn 回收滚出视口的气泡会触发 onDispose，
+    // 注意：不再在气泡 onDispose 时停播，LazyColumn 回收滚出视口的气泡会触发 onDispose，
     // 导致滚动阅读历史时正在播放的语音被骤然打断。播放归属聊天屏生命周期：
     // ChatDetailViewModel.onCleared() 统一 VoicePlayer.stop()（返回/退出聊天即停）。
     // 自然播完的连播逻辑走 VoicePlayer 的 onCompletion（见 ChatDetailScreen）。
@@ -240,7 +240,7 @@ internal fun VoiceBubble(
                         }
                     }
 
-                    // 8.44：播放进度条（仅当前播放中显示，可拖动跳转）
+                    // 播放进度条（仅当前播放中显示，可拖动跳转）
                     if (isThisActive && knownDuration > 0L) {
                         Slider(
                             value = progress.coerceIn(0f, 1f),
@@ -279,7 +279,7 @@ internal fun VoiceBubble(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (isOwnMessage) LocalSentBubbleContent.current else MaterialTheme.colorScheme.onSurface
                             )
-                            // 1.176：未播语音红点（他人消息、未播放且未在播放中）
+                            // 未播语音红点（他人消息、未播放且未在播放中）
                             if (!isOwnMessage && !isVoicePlayed && !isThisPlaying) {
                                 Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(UnreadRed))
                             }

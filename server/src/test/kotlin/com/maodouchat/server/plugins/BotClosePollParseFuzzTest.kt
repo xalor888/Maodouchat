@@ -117,7 +117,7 @@ class BotClosePollParseFuzzTest {
 
     @Test
     fun loudFailureOnWrongType() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处抛 IllegalArgumentException（大声失败，
+        // 对象 / 数组型在 ?.jsonPrimitive 处抛 IllegalArgumentException（显式失败，
         // 路由层 StatusPages 映射 400，不是 500）；显式 null 不抛。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("pollId" to JsonObject(mapOf("a" to JsonPrimitive(1))))))

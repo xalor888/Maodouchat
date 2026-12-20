@@ -21,7 +21,7 @@ object NotificationPreferences {
     const val KEY_PREVIEW = "preview"
     const val KEY_RINGTONE = "ringtone"
     const val KEY_RINGTONE_URI = "ringtone_uri"
-    /** 0.72：群聊独立通知铃声（本机，与单聊铃声分离）。 */
+    /** 群聊独立通知铃声（本机，与单聊铃声分离）。 */
     const val KEY_GROUP_RINGTONE_URI = "group_ringtone_uri"
     const val KEY_TASK_REMINDERS = "task_reminders"
     const val KEY_DND_START = "dnd_start"
@@ -30,7 +30,7 @@ object NotificationPreferences {
     const val KEY_DND_ENABLED = "dnd_enabled"
     const val KEY_DND_START_MINUTE = "dnd_start_minute"
     const val KEY_DND_END_MINUTE = "dnd_end_minute"
-    /** 8.34：本地存在未同步到服务端的设置修改（sync 失败持久化标记，防刷新静默回滚）。 */
+    /** 本地存在未同步到服务端的设置修改（sync 失败持久化标记，防刷新静默回滚）。 */
     const val KEY_PENDING_SYNC = "pending_sync"
 
     private const val KEY_MIGRATED = "account_scope_migrated"
@@ -70,14 +70,14 @@ object NotificationPreferences {
         }
     }
 
-    /** 0.72：群聊独立铃声 URI；空 = 回退单聊铃声。 */
+    /** 群聊独立铃声 URI；空 = 回退单聊铃声。 */
     fun groupRingtoneUri(context: Context): String? {
         val account = accountPreferences(context) ?: return null
         return account.prefs.getString(account.scopedKey(KEY_GROUP_RINGTONE_URI), null)
             ?.takeIf { it.isNotBlank() }
     }
 
-    /** 0.72：设置/清除群聊铃声（null/空 = 恢复默认，回退单聊铃声）。 */
+    /** 设置/清除群聊铃声（null/空 = 恢复默认，回退单聊铃声）。 */
     fun setGroupRingtoneUri(context: Context, uri: String?) {
         val account = accountPreferences(context) ?: return
         account.prefs.edit {
@@ -166,7 +166,7 @@ object NotificationPreferences {
         putBoolean(context, KEY_TASK_REMINDERS, enabled)
     }
 
-    /** 1.133：通知震动开关（渠道级生效，改动后需重新 ensureChannels）。 */
+    /** 通知震动开关（渠道级生效，改动后需重新 ensureChannels）。 */
     fun setVibrationEnabled(context: Context, enabled: Boolean) {
         putBoolean(context, KEY_VIBRATION, enabled)
     }
@@ -206,7 +206,7 @@ object NotificationPreferences {
     private fun getBoolean(context: Context, key: String, default: Boolean): Boolean =
         accountPreferences(context)?.getBoolean(key, default) ?: default
 
-    /** 8.34：本地是否有未同步的设置修改（sync 失败时置位，成功后清除）。 */
+    /** 本地是否有未同步的设置修改（sync 失败时置位，成功后清除）。 */
     fun hasPendingSync(context: Context): Boolean = getBoolean(context, KEY_PENDING_SYNC, false)
 
     fun markPendingSync(context: Context, pending: Boolean) {

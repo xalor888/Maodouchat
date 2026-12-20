@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# G327c：pre-push 闸门——跑 `:app:lintDebug`。
+# pre-push 闸门，跑 `:app:lintDebug`。
 #
-# 为什么加：G325c 推送后 CI 四个作业里**只有 lintDebug 红**
+# 为什么加：G325c 推送后 CI 四个作业里只有 lintDebug 红
 # （`ConfigRobustnessTest.kt:69: Constructing a view model in a composable`）。
 # 我本地一向只跑 testDebugUnitTest / server test / connectedDebugAndroidTest，
-# **lint 是我从不本地跑的那一门**，于是整整一轮 CI（约 20 分钟）才暴露。
+# lint 是我从不本地跑的那一门，于是整整一轮 CI（约 20 分钟）才暴露。
 # 这个 hook 的职责是「让 CI 会拒的东西推不出去」，lint 正是我反复漏的一门。
 #
 # 代价：冷缓存约 3 分钟，热缓存约 1 秒（Gradle 增量判定，实测）。
-# 这是**有意的交换**——3 分钟本地 vs 20 分钟 CI 红 + 重推。
+# 这是有意的交换，3 分钟本地 vs 20 分钟 CI 红 + 重推。
 # 若你确需跳过（例如连推多个小提交），用 `git push --no-verify`，
-# 但**代价自负**：lint 若真有问题，仍是 CI 红一轮。
+# 但代价自负：lint 若真有问题，仍是 CI 红一轮。
 #
-# 2026-09-24：本 hook 原先还有第一步——「DIRECTION.md 第 0 节与实测一致」
+# 2026-09-24：本 hook 原先还有第一步，「DIRECTION.md 第 0 节与实测一致」
 # （`scripts/sync-direction-numbers.py --check-fast`，约 1 秒）。DIRECTION.md 连同
 # `DirectionDocFreshnessTest` 一并删除后，该步及其修复指引已移除。
 #
-# 2026-09-27：新增第二步「活跃 lint issue 守卫」（scripts/check-lint-active.py）——
+# 2026-09-27：新增第二步「活跃 lint issue 守卫」（scripts/check-lint-active.py）：
 # 基线棘轮只数基线内条数，活跃集此前无人看守（#115 的 3 处活跃 UseKtx 漏了若干轮）。
 set -euo pipefail
 
@@ -41,7 +41,7 @@ MSG
   exit 1
 fi
 
-# 2026-09-27：第二步——活跃 lint issue 守卫。基线棘轮只数「基线内条数」，
+# 2026-09-27：第二步，活跃 lint issue 守卫。基线棘轮只数「基线内条数」，
 # 从未进基线的活跃 issue 此前无人看守（#115 收口时才发现 3 处活跃 UseKtx 漏了若干轮）。
 echo "pre-push: 活跃 lint issue 守卫…" >&2
 if ! python3 scripts/check-lint-active.py app/build/reports/lint-results-debug.xml > /tmp/pre-push-lint-active.log 2>&1; then

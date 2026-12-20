@@ -25,7 +25,7 @@ import com.maodouchat.core.model.CallType
 import com.maodouchat.ui.navigation.IncomingCallRoute
 
 /**
- * 通话域目的地（P08：自 `NavGraph.kt` 迁出的第三个 feature 簇）。
+ * 通话域目的地（自 `NavGraph.kt` 迁出的第三个 feature 簇）。
  * 只依赖 `navController`；原块闭包 `context` 改为块内 `LocalContext.current`
  *（同一 Activity，等价）；其余逐字搬运，行为不变。
  */
@@ -145,14 +145,14 @@ fun NavGraphBuilder.callDestinations(navController: NavHostController) {
         IncomingCallRoute(navController = navController, entryId = backStackEntry.id)
     }
 
-    // 1.29：通话记录
+    // 通话记录
     composable(Routes.CALL_HISTORY) {
         com.maodouchat.ui.screen.call.CallHistoryScreen(
             onBack = { navController.popBackStack() },
             onCall = { contactId, contactName, callType ->
                 navController.navigate(Routes.call(contactId, contactName, callType))
             },
-            // 1.366：长按单条「查看资料」跳作者主页
+            // 长按单条「查看资料」跳作者主页
             onOpenProfile = { userId ->
                 if (userId.isNotBlank()) navController.navigate(Routes.authorProfile(userId))
             }

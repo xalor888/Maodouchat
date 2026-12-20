@@ -34,11 +34,11 @@ import kotlin.test.assertTrue
  *
  * 8.46 修复的契约是：ack 必须与 `activeForUser` 同一可见性判定
  * （status=ACTIVE + 生效窗口 [startsAt, expiresAt] + 受众命中），
- * 否则任意用户都能对**不可见**的 TAGGED / 过期 / 未发布公告打已读，
+ * 否则任意用户都能对不可见的 TAGGED / 过期 / 未发布公告打已读，
  * 污染管理后台的 acked 统计。
  *
  * 这些用例在把 `AnnouncementRouting` 的 4 处裸事务下沉到
- * `AnnouncementRepository` **之前**建立：下沉只许搬代码，不许改行为。
+ * `AnnouncementRepository` 之前建立：下沉只许搬代码，不许改行为。
  */
 class AnnouncementAckVisibilityRouteTest {
 

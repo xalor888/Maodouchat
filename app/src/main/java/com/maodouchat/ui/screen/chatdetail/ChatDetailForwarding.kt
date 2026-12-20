@@ -48,7 +48,7 @@ fun ChatDetailViewModel.forwardMessage(message: Message, targetChatId: String) {
  * 批量转发的用户提示。
  *
  * `forwardResultWarningKind` 把「部分失败」压成 `REFRESH_FAILED_CACHED`，在转发表里就是
- * 「聊天列表刷新失败」——与用户刚做的动作无关；而 coordinator 整体抛异常时结果集为空，
+ * 「聊天列表刷新失败」，与用户刚做的动作无关；而 coordinator 整体抛异常时结果集为空，
  * 原逻辑会落到 `FORWARDED`（「已转发」），等于把失败报成成功。这里保留每种优先级，
  * 只为「有失败但无专门原因」与「部分成功」给出真实文案。
  */

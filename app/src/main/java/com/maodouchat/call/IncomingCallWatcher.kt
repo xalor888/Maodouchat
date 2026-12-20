@@ -72,7 +72,7 @@ class IncomingCallWatcher(
                 if (AppNavigationEvents.incomingCallWakeIsStale(wake)) {
                     return@collect
                 }
-                // 8.56：系统 Telecom「接听」唤醒 → 带 autoAnswer 进入轮询，命中的来电自动接听
+                // 系统 Telecom「接听」唤醒 → 带 autoAnswer 进入轮询，命中的来电自动接听
                 pollPendingOffers(scope, preferCallId = wake.callId, autoAnswer = wake.autoAnswer)
                 AppNavigationEvents.consumeIncomingCallWake(wake)
             }
@@ -155,7 +155,7 @@ class IncomingCallWatcher(
                     // 已有 pending/活跃通话：对后来的 offer 回 busy，避免静默覆盖
                     val existingPending = IncomingCallCoordinator.peekPending()
                     val activeId = CallForegroundService.getActiveCallId()
-                    // 8.35：同一 callId 已 pending（WS at-least-once 重投 / FCM 轮询先行送达）→ 幂等跳过
+                    // 同一 callId 已 pending（WS at-least-once 重投 / FCM 轮询先行送达）→ 幂等跳过
                     if (existingPending != null && existingPending.callId.isNotBlank() &&
                         existingPending.callId == event.callId
                     ) {
@@ -211,9 +211,9 @@ class IncomingCallWatcher(
                         val signalingCallId = event.callId.ifBlank { stillPending?.callId.orEmpty() }
                         // Clear coordinator so IncomingCallRoute pops and a later offer can ring.
                         IncomingCallCoordinator.clear()
-                        // 8.49 修复：振铃超时同步销毁 Telecom Connection——此前唯一销毁入口是
+                        // 振铃超时同步销毁 Telecom Connection，此前唯一销毁入口是
                         // CallViewModel.endCall，锁屏/后台来电 Activity 被回收时 VM 不在，
-                        // 系统通话 UI 无限期 RINGING（35s 自毁兜底之外的即刻路径）
+                        // 系统通话 UI 无限期 RINGING（35s 自毁回退之外的即刻路径）
                         if (signalingCallId.isNotBlank()) {
                             MaodouchatConnectionService.finishConnection(signalingCallId)
                         }
@@ -286,7 +286,7 @@ class IncomingCallWatcher(
             }
             // 先处理终端信令：清 FCM/系统来电通知与本地 pending，避免幽灵来电
             // 若本机正有活跃通话，必须转发给 CallViewModel（offersOnly 已消费 hang-up 行）
-            // ——逐字沿用原内联循环语义：逐个 re-peek，命中 pending 即清；
+            // 逐字沿用原内联循环语义：逐个 re-peek，命中 pending 即清；
             // 只有「对方挂断」才记未接墓碑。
             messages.filter { CallOfferSelector.isTerminalType(it.type) }.forEach { terminal ->
                 if (terminal.callId.isNotBlank()) {

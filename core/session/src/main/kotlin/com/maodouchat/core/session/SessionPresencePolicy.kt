@@ -15,7 +15,7 @@ object SessionPresencePolicy {
     ): Boolean {
         if (token.isNullOrBlank()) return false
         if (userId.isNullOrBlank()) return false
-        // access 未过期（或未记录过期时间）即视为已登录——refresh 本地记录失准时
+        // access 未过期（或未记录过期时间）即视为已登录，refresh 本地记录失准时
         // 不能把仍有效的 access 误踢回登录页。
         if (accessTokenExpiresAt <= 0L || accessTokenExpiresAt > nowMs) return true
         // access 已过期：只要本机还有 refresh 就视为仍登录。本地 refreshExpiresAt

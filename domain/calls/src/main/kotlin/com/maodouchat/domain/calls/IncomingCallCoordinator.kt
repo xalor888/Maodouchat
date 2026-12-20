@@ -20,7 +20,7 @@ object IncomingCallCoordinator {
     }
 
     fun consumePending(): PendingIncomingCall? {
-        // 9.163：读-清必须原子——Telecom「接听」回调与来电路由组合可并发消费，
+        // 读-清必须原子，Telecom「接听」回调与来电路由组合可并发消费，
         // 此前两步读写在两个消费方同时到达时会把同一来电交给两处（重复接听/挂断处理）
         var current: PendingIncomingCall? = null
         while (true) {
@@ -37,7 +37,7 @@ object IncomingCallCoordinator {
     }
 
     /**
-     * Telecom 系统接听后把同一 pending **替换**成 autoAnswer=true 的新对象。
+     * Telecom 系统接听后把同一 pending 替换成 autoAnswer=true 的新对象。
      * IncomingCallRoute 用 peek 快照 + LaunchedEffect(incomingCall)，必须换实例才能重跑自动接听。
      */
     fun markAutoAnswer(callId: String): Boolean {

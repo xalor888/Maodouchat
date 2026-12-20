@@ -9,8 +9,8 @@ import com.maodouchat.domain.messaging.ThemeFileColorPolicy
  * 原先这段映射和「读全局 ThemePreferences 解析 paint」耦在一个函数里，
  * 导致它无法被单测覆盖。拆开后映射本身是纯函数，用任意 ThemePaint 都能验。
  *
- * 注意 `chat_outBubble` / `chat_outText` 有兜底：发送气泡规格缺失时
- * 分别回落到 `colorScheme.primary` 与 `Color.White`——不兜底会 NPE。
+ * 注意 `chat_outBubble` / `chat_outText` 有回退：发送气泡规格缺失时
+ * 分别回落到 `colorScheme.primary` 与 `Color.White`，不回退会 NPE。
  */
 
 internal fun slotDefaultColor(paint: com.maodouchat.theme.ThemePaint, slot: String): Color {

@@ -88,7 +88,7 @@ fun StarredMessagesScreen(
     val context = LocalContext.current
     val motion = LocalMotionSettings.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    // 1.161：清空全部确认
+    // 清空全部确认
     var showClearStarredConfirm by rememberSaveable { mutableStateOf(false) }
     val title = if (state.globalScope) {
         stringResource(R.string.settings_starred_messages)
@@ -136,7 +136,7 @@ fun StarredMessagesScreen(
                     }
                 },
                 actions = {
-                    // 1.161：清空全部收藏
+                    // 清空全部收藏
                     if (state.messages.isNotEmpty()) {
                         IconButton(onClick = { showClearStarredConfirm = true }) {
                             Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.starred_clear_all), tint = MaterialTheme.colorScheme.primary)
@@ -208,11 +208,11 @@ fun StarredMessagesScreen(
                                 message = message,
                                 senderName = senderName(scopeChat, message, state.currentUserId),
                                 chatTitle = if (state.globalScope) chatTitle(scopeChat, state.currentUserId) else null,
-                                // 1.232：搜索高亮
+                                // 搜索高亮
                                 searchQuery = searchQuery,
-                                // 1.243：长按复制内容
+                                // 长按复制内容
                                 onCopy = {
-                                    // P0-02：密聊 + SECRET_COPY_BLOCK 时星标正文不得进入剪贴板。
+                                    // 密聊 + SECRET_COPY_BLOCK 时星标正文不得进入剪贴板。
                                     if (!SecretChatUiPrivacyPolicy.canCopyContent(
                                             isSecretChat = state.isSecretChat,
                                             copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
@@ -251,7 +251,7 @@ fun StarredMessagesScreen(
     } // end else(Scaffold)
     } // secret watermark Box
 
-    // 1.161：清空全部收藏确认
+    // 清空全部收藏确认
     if (showClearStarredConfirm) {
         MaodouDialog(
             onDismissRequest = { showClearStarredConfirm = false },
@@ -276,9 +276,9 @@ private fun StarredMessageRow(
     senderName: String,
     chatTitle: String?,
     modifier: Modifier = Modifier,
-    // 1.232：搜索高亮
+    // 搜索高亮
     searchQuery: String = "",
-    // 1.243：长按复制内容
+    // 长按复制内容
     onCopy: (() -> Unit)? = null,
     onClick: () -> Unit,
     onUnstar: () -> Unit
@@ -311,7 +311,7 @@ private fun StarredMessageRow(
             if (!chatTitle.isNullOrBlank()) {
                 Text(chatTitle, style = MaterialTheme.typography.labelSmall, color = LocalChatPalette.current.textHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            // 1.232：搜索时高亮匹配关键词
+            // 搜索时高亮匹配关键词
             val previewText = message.starredPreview(context)
             Text(
                 if (searchQuery.isNotBlank()) highlightedText(previewText, searchQuery) else androidx.compose.ui.text.AnnotatedString(previewText),

@@ -14,7 +14,7 @@ internal fun ensureIndexes() {
         "CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at)",
         "CREATE INDEX IF NOT EXISTS idx_posts_author_created ON posts(author_id, created_at)",
         "CREATE INDEX IF NOT EXISTS idx_post_likes_post_id ON post_likes(post_id)",
-        // 9.155：点赞者列表按 (post_id, created_at DESC, user_id DESC) 键集分页——复合覆盖索引
+        // 点赞者列表按 (post_id, created_at DESC, user_id DESC) 键集分页，复合覆盖索引
         "CREATE INDEX IF NOT EXISTS idx_post_likes_post_created_user ON post_likes(post_id, created_at, user_id)",
         "CREATE INDEX IF NOT EXISTS idx_post_comments_post_created ON post_comments(post_id, created_at)",
         "CREATE INDEX IF NOT EXISTS idx_friend_requests_to_status ON friend_requests(to_user_id, status)",
@@ -70,7 +70,7 @@ internal fun ensureIndexes() {
         "CREATE INDEX IF NOT EXISTS idx_rate_limit_stats_bucket_start ON rate_limit_stats_snapshots(bucket_start_ms)",
         "CREATE INDEX IF NOT EXISTS idx_device_event_log_user_ts ON device_event_consistency_log(user_id, last_seen_at)",
         "CREATE INDEX IF NOT EXISTS idx_device_event_log_status ON device_event_consistency_log(status, last_seen_at)",
-        // 8.48 修复：blocked_users.blocked_id 单列索引——此前仅在 Table.init{} 声明，
+        // blocked_users.blocked_id 单列索引，此前仅在 Table.init{} 声明，
         // 但 ensureIndexes 是权威创建路径（createMissingTablesAndColumns 对已存在表不建索引），
         // 未加入列表则对已部署库永不生效（双向拉黑过滤每次读消息全表扫）
         "CREATE INDEX IF NOT EXISTS idx_blocked_users_blocked_id ON blocked_users(blocked_id)",
@@ -106,7 +106,7 @@ internal fun ensureIndexes() {
         "CREATE INDEX IF NOT EXISTS idx_group_chain_entries_chain_user ON group_chain_entries(chain_id, user_id)",
         "CREATE INDEX IF NOT EXISTS idx_group_pk_chat_created ON group_pk_rounds(chat_id, created_at)",
         "CREATE INDEX IF NOT EXISTS idx_group_pk_votes_pk ON group_pk_votes(pk_id)",
-        // 8.48 修复 L15：管理仪表盘趋势/活跃用户范围扫描（Users.last_seen、Reports.created_at）
+        // 管理仪表盘趋势/活跃用户范围扫描（Users.last_seen、Reports.created_at）
         "CREATE INDEX IF NOT EXISTS idx_users_last_seen ON users(last_seen)",
         "CREATE INDEX IF NOT EXISTS idx_reports_created_at ON reports(created_at)",
     )
@@ -114,20 +114,20 @@ internal fun ensureIndexes() {
         TransactionManager.current().exec(sql)
     }
     // 部分唯一索引（8.27 调优）：PostgreSQL 支持 WHERE 子句并在部分行上强制唯一，
-    // 兜底并发绕过应用层去重；H2 不支持该语法，测试环境跳过（应用层冲突捕获仍有）。
+    // 回退并发绕过应用层去重；H2 不支持该语法，测试环境跳过（应用层冲突捕获仍有）。
     val isPostgres = TransactionManager.current().db.dialect is org.jetbrains.exposed.sql.vendors.PostgreSQLDialect
     if (isPostgres) {
         // 存量数据可能已经违反了这两个唯一性契约：8.27 之前去重只在应用层做（举报 24h 去重、
         // 好友申请靠行锁串行化），并发/旧版本留下的重复行完全可能存在。直接 CREATE UNIQUE INDEX
-        // 会报 `could not create unique index ... is duplicated`，让整个 v1 回滚、服务起不来——
-        // 尤其是从旧备份恢复出来的库（备份时索引还不存在）。所以先把重复行收敛掉，且**不删行**：
+        // 会报 `could not create unique index ... is duplicated`，让整个 v1 回滚、服务起不来：
+        // 尤其是从旧备份恢复出来的库（备份时索引还不存在）。所以先把重复行收敛掉，且不删行：
         // 举报改判为 REJECTED（终态，保留原文与时间线），好友申请改判为 CANCELLED（与撤回同义）。
         dedupeOpenReports()
         dedupePendingFriendRequests()
         val partialUniqueIndexes = listOf(
-            // 同一举报人对同一目标的 OPEN 举报唯一 —— 防并发提交绕过 24h 去重制造重复审核负载
+            // 同一举报人对同一目标的 OPEN 举报唯一，防并发提交绕过 24h 去重制造重复审核负载
             "CREATE UNIQUE INDEX IF NOT EXISTS uidx_reports_open_dedup ON reports(reporter_id, target_type, target_id) WHERE status = 'OPEN'",
-            // 好友 PENDING 申请唯一：正常路径有用户对行锁串行化，这里兜底未来不经锁的插入路径
+            // 好友 PENDING 申请唯一：正常路径有用户对行锁串行化，这里回退未来不经锁的插入路径
             "CREATE UNIQUE INDEX IF NOT EXISTS uidx_friend_requests_pending ON friend_requests(from_user_id, to_user_id) WHERE status = 'PENDING'",
         )
         for (sql in partialUniqueIndexes) {
@@ -194,12 +194,12 @@ private fun dedupePendingFriendRequests() {
 
 
 
-/** 9.4xx：PostgreSQL 模糊搜索索引。pg_trgm GIN 加速 %pattern% 形式的 LIKE（普通 B-tree 无法利用前导通配符）。 */
+/** PostgreSQL 模糊搜索索引。pg_trgm GIN 加速 %pattern% 形式的 LIKE（普通 B-tree 无法利用前导通配符）。 */
 internal fun ensureSearchIndexes() {
     if (isH2Db()) return
     // PostgreSQL 语义陷阱（M4 用真 PG 跑迁移矩阵时抓到）：
-    // 一条语句失败会让**整个事务**进入 aborted 状态，此后任何语句都报
-    // "current transaction is aborted"。也就是说「只 catch 异常并吞掉」并不能降级——
+    // 一条语句失败会让整个事务进入 aborted 状态，此后任何语句都报
+    // "current transaction is aborted"。也就是说「只 catch 异常并吞掉」并不能降级：
     // 它会把基线迁移 v1 整个拖垮，服务直接起不来。而这正是这里声称要支持的场景
     // （受限托管 PG / 无 superuser 建不了扩展）。
     // 正解是用 SAVEPOINT 把失败点回滚掉，让事务恢复可用。

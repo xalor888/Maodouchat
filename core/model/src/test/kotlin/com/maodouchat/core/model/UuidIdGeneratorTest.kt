@@ -5,9 +5,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G328c：`IdGenerator` 是「领域层不直接 `UUID.randomUUID()`」的冻结接口，
- * 存在的意义就是可注入。这里同时钉住默认实现的格式与唯一性——
- * 格式变了会让服务端的 id 校验正则失配，而这是**静默**的。
+ * `IdGenerator` 是「领域层不直接 `UUID.randomUUID()`」的冻结接口，
+ * 存在的意义就是可注入。这里同时钉住默认实现的格式与唯一性：
+ * 格式变了会让服务端的 id 校验正则失配，而这是静默的。
  */
 class UuidIdGeneratorTest {
 

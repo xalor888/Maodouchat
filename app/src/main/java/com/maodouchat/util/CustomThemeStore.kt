@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 9.253：自定义主题颜色覆盖存储（TG 式高自定义主题的第一步）。
+ * 自定义主题颜色覆盖存储（TG 式高自定义主题的第一步）。
  *
  * 设计对齐 Telegram 主题系统：
  * - 每个颜色槽位有稳定键名（与 .attheme 生态部分兼容，见 ThemeFileColorPolicy）

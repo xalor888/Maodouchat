@@ -60,13 +60,13 @@ fun loginPostAuthInitializer(application: Application): LoginPostAuthInitializer
     val appContext = application.applicationContext
     return LoginPostAuthInitializer(
         steps = listOf(
-            // P0-09：删库重建后可能留下已创建但未 start 的 runtime；登录钩子兜底。
+            // 删库重建后可能留下已创建但未 start 的 runtime；登录钩子回退。
             LoginPostAuthInitializer.Step { LoginAccess.ensureMessagingRuntimeStarted() },
             LoginPostAuthInitializer.Step { PushRegistrationManager.refreshRegistration(appContext) },
-            // 9.3xx：登录成功后按设置恢复推送保活（Ideaura 式）
+            // 登录成功后按设置恢复推送保活（Ideaura 式）
             LoginPostAuthInitializer.Step { PushKeepAlive.ensureForUser(appContext) },
             LoginPostAuthInitializer.Step { AiTaskReminderScheduler.ensureScheduled(appContext) },
-            // P1-NOTIF-04：登出会取消周期 Worker，同进程重登必须重新注册（KEEP 幂等）。
+            // 登出会取消周期 Worker，同进程重登必须重新注册（KEEP 幂等）。
             LoginPostAuthInitializer.Step { LoginWorkerReschedule.schedule(appContext) },
             LoginPostAuthInitializer.Step { AttachmentTransferCoordinator.reconcile(appContext) },
             LoginPostAuthInitializer.Step {

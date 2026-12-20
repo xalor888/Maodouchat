@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  * Float, mirroring the production op order (Float index math, Float boost
  * factors, `coerceIn` clamps). Two traps it nails down, both verified offline
  * before this file was written:
- * - the resample index is computed in **Float**: for
+ * - the resample index is computed in Float: for
  *   `(barCount=12, size=100, i=3)` the exact index is 26.999... but the
  *   Float computation yields 27, so bar 3 samples `waveform[27]`, not
  *   `waveform[26]` — a naive Double model would sample the wrong element

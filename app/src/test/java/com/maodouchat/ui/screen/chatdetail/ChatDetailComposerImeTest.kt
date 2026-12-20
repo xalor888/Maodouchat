@@ -203,7 +203,7 @@ class ChatDetailComposerImeTest {
         assertEquals(composer.top.value, body.bottom.value, 0.5f)
     }
 
-    /** 竖屏 411×924dp + IME：几何与修复前一致——输入栏在键盘上沿，body 在输入栏上方。 */
+    /** 竖屏 411×924dp + IME：几何与修复前一致，输入栏在键盘上沿，body 在输入栏上方。 */
     @Test
     @Config(sdk = [34], qualifiers = "w411dp-h924dp-port")
     fun portraitIme_keepsBodyAboveComposerAndComposerAboveKeyboard() {

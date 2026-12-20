@@ -203,7 +203,7 @@ DisposableEffect(isSecretChat) {
 - **成因与影响**：
   1. Compose `Dialog` 拥有独立的 `DialogWindow`，不继承宿主 `Activity.window` 的 `FLAG_SECURE`。
   2. 聊天页全屏图片/视频查看器（`ChatDetailFullscreenMedia.kt` 的 `FullscreenImageDialog` 与 `FullscreenVideoDialog`）**完全未设置 `FLAG_SECURE`**，在密聊点开任意大图/视频即可自由截屏与录屏。
-  3. 媒体中心全屏相册（`FullscreenMediaGalleryDialog.kt:123-134`）虽然写了 `FLAG_SECURE`，但错设在 `(context as? Activity)?.window` 而非 `(LocalView.current.parent as? DialogWindowProvider)?.window`——导致弹窗本身依然可截屏，且关闭弹窗时 `onDispose` 调用 `window.clearFlags(FLAG_SECURE)` **反向拆除了底层密聊页乃至全局防截屏开关的 `FLAG_SECURE`**。
+  3. 媒体中心全屏相册（`FullscreenMediaGalleryDialog.kt:123-134`）虽然写了 `FLAG_SECURE`，但错设在 `(context as? Activity)?.window` 而非 `(LocalView.current.parent as? DialogWindowProvider)?.window`，导致弹窗本身依然可截屏，且关闭弹窗时 `onDispose` 调用 `window.clearFlags(FLAG_SECURE)` **反向拆除了底层密聊页乃至全局防截屏开关的 `FLAG_SECURE`**。
   4. 两处全屏查看器（`ChatDetailFullscreenMedia.kt:91-95` 与 `FullscreenMediaGalleryDialog.kt:152-157`）都向 `ZoomableAsyncImage` 传入裸 URI 字符串，`ZoomableAsyncImage.kt:112-117` 调用 `OwnerScopedImageKeys.request(..., secretPayload = null)`，导致密聊原图既不叠加频域盲水印，又跳过 `DiskCachePolicy.DISABLED` 将明文原图写入 Coil 磁盘缓存。
 - **修复方向**：为两套 `Dialog` 统一在 `DialogWindowProvider.window` 上按 `isSecretChat || globalScreenSecure` 设置 `FLAG_SECURE`（禁止触碰 Activity window）；`ZoomableAsyncImage` 接受 `secretPayload` 透传给 `OwnerScopedImageKeys.request`。
 
@@ -229,7 +229,7 @@ onCopy = {
 - **成因与影响**：
   1. 开启 `SECRET_COPY_BLOCK` 的密聊中，普通文本复制被拦截，但语音消息的转写文本可通过气泡按钮（`ChatDetailTimelineSection.kt:126`）与长按菜单（`ChatDetailMessageCopyActions.kt:200`，位于 `isMessageCopyable` 块之外）直接复制到系统剪贴板；星标页长按（`StarredMessagesScreen.kt:212`）同样无密聊门禁。
   2. `ChatDetailWindowPrivacyEffects.kt:38-46` 专门为 PIN 输入页 `ChatLockGate` 调用 `MainActivity.notifyChatLockSurfaceChanged(true)` 开启 `FLAG_SECURE`，但 `MediaCenterScreen.kt:241`、`StarredMessagesScreen.kt:117`、`AiTasksScreen.kt:99` 渲染同一 `ChatLockGate` 时均漏调该通知，全局防截屏关闭时三处 PIN 输入页可被录屏窃取。
-- **修复方向**：将语音转写复制与星标复制纳入 `SECRET_COPY_BLOCK` 门控；把 `notifyChatLockSurfaceChanged` 下沉到 `ChatLockGate` 内部 `DisposableEffect` 统一兜底。
+- **修复方向**：将语音转写复制与星标复制纳入 `SECRET_COPY_BLOCK` 门控；把 `notifyChatLockSurfaceChanged` 下沉到 `ChatLockGate` 内部 `DisposableEffect` 统一回退。
 
 #### C-05【P0】平板/折叠屏双栏切会话与单聊跳转密聊复用旧 `ChatDetailViewModel`（界面冻结在上一会话），且双栏丢 `messageId` 与回调
 - **位置**：
@@ -295,7 +295,7 @@ LaunchedEffect(pagerState) {
     }
 }
 ```
-- **成因与影响**：`LaunchedEffect(pagerState)` 仅在初始化启动一次，捕获初始 `selectedTab = 0`。当用户点底栏切到第 1/2 页，再手势滑回第 0 页（Chats）时，`page (0) != selectedTab (0)` 恒为 `false`，`onSelectedTabChange(0)` 被跳过——页面已回到 Chats，但底栏高亮卡在旧 Tab；若 `selectedTab` 停在 `SETTINGS(3)`，还会把 `userScrollEnabled = selectedTab < MainTab.SETTINGS` 锁死为 `false`。
+- **成因与影响**：`LaunchedEffect(pagerState)` 仅在初始化启动一次，捕获初始 `selectedTab = 0`。当用户点底栏切到第 1/2 页，再手势滑回第 0 页（Chats）时，`page (0) != selectedTab (0)` 恒为 `false`，`onSelectedTabChange(0)` 被跳过，页面已回到 Chats，但底栏高亮卡在旧 Tab；若 `selectedTab` 停在 `SETTINGS(3)`，还会把 `userScrollEnabled = selectedTab < MainTab.SETTINGS` 锁死为 `false`。
 - **修复方向**：使用 `val currentSelectedTab by rememberUpdatedState(selectedTab)`，并比较 `if (page != currentSelectedTab)`。
 
 #### C-09【P1】会话列表长按菜单对密聊/PIN 锁会话多处泄密并绕过 `SensitiveActionGate`，且 E2EE 身份变化标记仍用 `participants.firstOrNull()`
@@ -541,8 +541,8 @@ GroupPlayPolicy.parseDice(parsedBody)?.let { (sides, value) -> return@run "Dice 
 | **P01** 通讯录、好友申请、备注、二维码 | `[x]` | 用例化已落地；但 `ScanScreen` 切后台漏释放相机、相册选图强拉 1600×1600（C-12），`ContactsListScreen` 搜索结果反向覆盖好友未读角标（C-19） | **勾了存在 P1 相机/扫码与角标 Bug** |
 | **P02** Explore、动态、评论、作者页 | `[x]` | `ExploreViewModel` 瘦身到位；但 `ExploreImageViewer` 保存/分享在主线程执行、泄漏临时文件、无采样解码大图（C-14） | **基本名实相符**（图片查看器 IO 待修） |
 | **P03** 音视频通话与 WebRTC | `[~]` | 来电页接听后因 `peekPending()` 重组变 `null` **直接弹出并挂断通话**（C-01，P0）；PiP `setAutoEnterEnabled(true)` 只开不关（C-06）；`CallHistoryScreen` 主线程读盘且群通话误展单聊操作（C-14、C-19） | **标注 `[~]`，但需补记 P0 接听闪退阻塞** |
-| **P04** 设置、主题、语言与多端偏好 | `[x]` | 清单宣称建立 `MaodouDesignTokens` 并消除设置页裸网络调用——**实测与事实相反**：`MaodouDesignTokens.kt` 生产 0 调用（C-22）；`DeveloperBotsScreen` 无 VM 且 6 处直调 `BotNetworkRepository`（C-19）；`ThemeEditorScreen` 主线程 SAF 写盘且失败误报成功（C-14）；`SettingsScreen` Snackbar 误清弹窗错误（C-19）；33 处 `Elevation` token 语义误用（C-21） | **勾了但多项宣称未落地** |
-| **P05** 安全中心、应用锁、PIN、TOTP、设备 | `[x]` | 清单宣称 `TotpCoordinator` 统一状态机且假聊天/防截屏完备——**实测不符**：`TotpCoordinator` 0 生产调用，页面并存两套裸网 TOTP UI 且 `TotpSetupDialog` 禁用 2FA 绕过 `SensitiveActionGate`（C-10）；全仓 0 处 `EXTRA_IS_SENSITIVE`（C-10）；`FakeChatScreen` 9 条硬编码中文英文界面穿帮（C-18）；三处 `ChatLockGate` 漏 `FLAG_SECURE`（C-04） | **勾了但存在多处安全与伪装缺口** |
+| **P04** 设置、主题、语言与多端偏好 | `[x]` | 清单宣称建立 `MaodouDesignTokens` 并消除设置页裸网络调用，**实测与事实相反**：`MaodouDesignTokens.kt` 生产 0 调用（C-22）；`DeveloperBotsScreen` 无 VM 且 6 处直调 `BotNetworkRepository`（C-19）；`ThemeEditorScreen` 主线程 SAF 写盘且失败误报成功（C-14）；`SettingsScreen` Snackbar 误清弹窗错误（C-19）；33 处 `Elevation` token 语义误用（C-21） | **勾了但多项宣称未落地** |
+| **P05** 安全中心、应用锁、PIN、TOTP、设备 | `[x]` | 清单宣称 `TotpCoordinator` 统一状态机且假聊天/防截屏完备，**实测不符**：`TotpCoordinator` 0 生产调用，页面并存两套裸网 TOTP UI 且 `TotpSetupDialog` 禁用 2FA 绕过 `SensitiveActionGate`（C-10）；全仓 0 处 `EXTRA_IS_SENSITIVE`（C-10）；`FakeChatScreen` 9 条硬编码中文英文界面穿帮（C-18）；三处 `ChatLockGate` 漏 `FLAG_SECURE`（C-04） | **勾了但存在多处安全与伪装缺口** |
 | **P06** AI、本地 Agent、改写、摘要、工具 | `[~]` | 交互界面已落地；`MaodouAgentBubbles` 光标动画无视减动效且每帧重建 `AnnotatedString`，`MaodouAgentScreen` 每 token 重启滚动动画（C-15） | **标注 `[~]` 准确** |
 | **P07** Push、后台保活与本地通知 | `[~]` | 非 UI 主体，但 UI 侧 `LoginViewModel.kt:314-328` 在 `viewModelScope` 被导航销毁的竞态窗口内触发推送刷新与保活启动（C-11） | **补充登录接线回归（C-11）** |
 | **P08** Navigation、Activity、深链与系统入口 | `[~]` | `CallNavigation` 接听闪退（C-01）、双栏与跳密聊 `launchSingleTop` 复用旧 VM（C-05）、`MainTabPager` 陈旧 `selectedTab` 卡死底栏（C-08）、`NavGraph` 每次回主页重查更新（C-19） | **标注 `[~]` 准确，导航核心体验缺口多** |
@@ -555,7 +555,7 @@ GroupPlayPolicy.parseDice(parsedBody)?.let { (sides, value) -> return@run "Dice 
 
 1. **立即止血 3 个 P0 级主链路与密聊防线击穿（低改动、高收益）**：
    - 修复 `CallNavigation.kt:53,72,95-98`（缓存来电快照 + 补 `BackHandler`），恢复来电接通能力（C-01）；同时在挂断/离开通话路由时重置 `setAutoEnterEnabled(false)`（C-06）。
-   - 修复 `MediaCenterScreen.kt:181-198` 抹零 `isSecretChat`、拦截 `MediaCenterContentGrid`/`MediaCenterCategoryLists` 密聊外跳与 `ChatDetailMessageCopyActions`/`StarredMessagesScreen` 密聊复制旁路，并为 `FullscreenImageDialog`/`FullscreenVideoDialog`/`FullscreenMediaGalleryDialog`（设在 `DialogWindowProvider.window` 上）及 `ChatLockGate` 统一兜底 `FLAG_SECURE` + 盲水印 + 禁盘缓存（C-02、C-03、C-04）。
+   - 修复 `MediaCenterScreen.kt:181-198` 抹零 `isSecretChat`、拦截 `MediaCenterContentGrid`/`MediaCenterCategoryLists` 密聊外跳与 `ChatDetailMessageCopyActions`/`StarredMessagesScreen` 密聊复制旁路，并为 `FullscreenImageDialog`/`FullscreenVideoDialog`/`FullscreenMediaGalleryDialog`（设在 `DialogWindowProvider.window` 上）及 `ChatLockGate` 统一回退 `FLAG_SECURE` + 盲水印 + 禁盘缓存（C-02、C-03、C-04）。
    - 修复 `MainContainerRoute.kt:229` 与 `AdaptiveChatDetailDestination.kt:75` 的 `launchSingleTop` 复用旧 `ChatDetailViewModel`（改为按 `chatId` 建 key 或非复用替换），消除双栏切会话与“单聊转密聊误发普通聊”风险（C-05）。
 
 2. **统一修补深浅色不可读与导航/安全基础体验（集中批次收口）**：

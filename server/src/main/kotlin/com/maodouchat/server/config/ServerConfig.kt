@@ -20,7 +20,7 @@ object ServerConfig {
     val appEnv: String = env("APP_ENV", "development").lowercase()
     val isProduction: Boolean = appEnv == "production" || appEnv == "prod"
 
-    /** 0.74：注册邮箱域名黑名单（一次性/垃圾邮箱域名，逗号分隔；空 = 不拦截）。 */
+    /** 注册邮箱域名黑名单（一次性/垃圾邮箱域名，逗号分隔；空 = 不拦截）。 */
     val emailDomainBlocklist: Set<String> get() =
         env("EMAIL_DOMAIN_BLOCKLIST", "")
             .split(',')
@@ -30,7 +30,7 @@ object ServerConfig {
 
     /**
      * 宽松校验模式（仅生产环境有意义）：适用于自托管 / 小规模私人部署。
-     * 开启后 SMTP 与 TURN 不再强制——无 SMTP 时验证码走日志（需 DEV_LOG_CODES=true），
+     * 开启后 SMTP 与 TURN 不再强制，无 SMTP 时验证码走日志（需 DEV_LOG_CODES=true），
      * 无 TURN 时通话降级为仅 STUN。JWT_SECRET / HTTPS BASE_URL / 持久化数据库等
      * 核心安全校验仍然强制，不会因此弱化。
      */
@@ -52,7 +52,7 @@ object ServerConfig {
             .toIntOrNull()?.coerceIn(2, 128) ?: (Runtime.getRuntime().availableProcessors() * 2 + 1).coerceAtMost(64)
 
     /**
-     * B08：跨节点实时 fanout 的 Redis URL（如 `redis://redis:6379/0`）。
+     * 跨节点实时 fanout 的 Redis URL（如 `redis://redis:6379/0`）。
      * 空 = 单进程 [com.maodouchat.server.plugins.LocalRealtimeBus]，不建立 Redis 连接。
      */
     val redisUrl: String get() = env("REDIS_URL", "").trim()
@@ -66,7 +66,7 @@ object ServerConfig {
      * 用 getter 而不是 `val`：[env] 优先读环境变量、其次读系统属性，而**系统属性正是
      * 测试覆盖配置的入口**（见 Application.kt 的说明）。写成 `val` 的话，值在
      * ServerConfig 对象初始化那一刻就被焊死，之后 `System.setProperty("STORAGE_DIR", ...)`
-     * 静默失效——同一 JVM 里没法让不同用例指向不同的存储根（例如「软链路径」与
+     * 静默失效，同一 JVM 里没法让不同用例指向不同的存储根（例如「软链路径」与
      * 「普通路径」两种前缀校验场景）。本对象里其余可运行时调整的配置项也都是 getter。
      */
     val storageDir: String get() = env("STORAGE_DIR", "./uploads")
@@ -77,9 +77,9 @@ object ServerConfig {
     val updateDeployToken: String get() = env("UPDATE_DEPLOY_TOKEN", "")
 
     /**
-     * 运维指标令牌（G328c）。空 = `/health/metrics` **关闭**（404）。
+     * 运维指标令牌（G328c）。空 = `/health/metrics` 关闭（404）。
      *
-     * 为什么改成默认关闭：审计点名的「未认证运维指标」——该端点无需任何凭据就返回
+     * 为什么改成默认关闭：审计点名的「未认证运维指标」，该端点无需任何凭据就返回
      * JVM 堆/运行时长、限流器的 allowed/rejected/maxBuckets/maxPerMinute（等于把全局
      * 预算告诉对方，便于贴着阈值刷）、每个缓存的 size/maxSize/ttl/hits/misses，
      * 以及在线用户数。这些都不该对匿名者开放。
@@ -134,7 +134,7 @@ object ServerConfig {
     val allowRegistration: Boolean get() = env("ALLOW_REGISTRATION", "true").toBooleanStrictOrNull() ?: true
 
     /**
-     * 9.206：第三方部署可关闭官网首页（PUBLIC_SITE=false）——“/” 改为展示极简服务器名片，
+     * 第三方部署可关闭官网首页（PUBLIC_SITE=false），“/” 改为展示极简服务器名片，
      * 自建服务器无需也不应替运营方展示毛豆官网。
      */
     val publicSiteEnabled: Boolean get() = env("PUBLIC_SITE", "true").toBooleanStrictOrNull() ?: true
@@ -283,11 +283,11 @@ object ServerConfig {
      *
      * 为什么需要：封存发送证书（sealed-sender）与开发者会话此前都直接用 `JWT_SECRET` 做
      * HMAC 密钥。同一把密钥服务多个互不相关的协议有两个后果：
-     * 1. **无法单独轮换**——换掉它等于把所有 access token 一起作废；
+     * 1. 无法单独轮换，换掉它等于把所有 access token 一起作废；
      * 2. 任何一处协议的弱点都会波及全部（例如长度扩展、规范化歧义），审计里这条被点名。
      *
      * 默认值由主密钥按用途派生（HMAC-SHA256(master, "maodouchat/v1/<purpose>")），
-     * 因此**不需要任何配置变更**就已分离；想真正独立轮换时，用 [envName] 单独配置即可，
+     * 因此不需要任何配置变更就已分离；想真正独立轮换时，用 [envName] 单独配置即可，
      * 换掉它只影响该用途（sealed-sender 证书 24 小时内自然轮换，开发者会话 2 小时）。
      */
     // Mac 非线程安全：ThreadLocal 每线程复用一个，取用前 reset 防脏状态。

@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * P0-22：Android 12+ 三段验证——聊天页 false → 通话路由 true → 挂断/离开 false。
+ * Android 12+ 三段验证，聊天页 false → 通话路由 true → 挂断/离开 false。
  * 另外覆盖 CallScreen 显式 PiP 入口在页面销毁时的 autoEnter 复位。
  */
 @RunWith(AndroidJUnit4::class)

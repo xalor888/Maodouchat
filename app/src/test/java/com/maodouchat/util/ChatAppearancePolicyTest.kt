@@ -34,7 +34,7 @@ class ChatAppearancePolicyTest {
 
     @Test
     fun `every preset has distinct light and dark colors`() {
-        // 16 个预设浅色/深色都有显式色值——resolveBackground 的 fallback 只是保险
+        // 16 个预设浅色/深色都有显式色值，resolveBackground 的 fallback 只是保险
         ChatWallpaperPreset.entries.forEach {
             val light = ChatAppearancePolicy.wallpaperColorLight(it)
             val dark = ChatAppearancePolicy.wallpaperColorDark(it)

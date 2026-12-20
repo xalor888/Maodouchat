@@ -14,7 +14,7 @@ object ExploreDraftPolicy {
     }
 
     /**
-     * 回落 "PRIVATE"——G179：与设置页的回落方向相反（那里回落 "PUBLIC"）。
+     * 回落 "PRIVATE"，与设置页的回落方向相反（那里回落 "PUBLIC"）。
      * 这处分歧待决策，见 G179 台账条目。
      */
     fun normalizeVisibility(value: String): String =

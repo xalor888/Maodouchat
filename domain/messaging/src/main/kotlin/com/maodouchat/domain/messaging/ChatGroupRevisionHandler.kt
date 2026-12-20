@@ -139,7 +139,7 @@ class ChatGroupRevisionHandler(
         }
         updateState { it.copy(groupEncryptionWarning = warning) }
         reloadChat()
-        // 8.48：群变更（含禁言/解禁 MUTE_UPDATED）后刷新本机禁言状态提示——
+        // 群变更（含禁言/解禁 MUTE_UPDATED）后刷新本机禁言状态提示：
         // 否则成员在 GroupDetail 被禁言/解禁后，聊天页提示不会更新直到重新进入
         refreshMyMemberRole(revisionOwnerUserId)
     }

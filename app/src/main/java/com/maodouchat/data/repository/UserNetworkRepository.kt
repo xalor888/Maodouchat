@@ -9,11 +9,11 @@ import com.maodouchat.core.model.UserDto
  *
  * 为什么单独一个仓库：`ui/` 直接调 `ApiService.getUser/getUsers/getCurrentUser*` 这件事
  * 被棘轮盯着（`ClientArchitectureTest.frozenUiApiCallers`）。这些调用点的归宿不是
- * `data/repository/UserRepository`——那个是**本地 Room** 仓库，把网络塞进去会让
+ * `data/repository/UserRepository`，那个是本地 Room 仓库，把网络塞进去会让
  * 「本地读写」与「远端拉取」两种失败语义混在一起（前者永不为空、后者要处理网络错误）。
  *
  * 因此这里只做一件事：把「远端用户资料」这组端点收成一个 data 层入口。
- * 刻意很薄（不缓存、不重试）——调用方（二维码页、通话页、实时联系人刷新）各自有
+ * 刻意很薄（不缓存、不重试），调用方（二维码页、通话页、实时联系人刷新）各自有
  * 自己的会话校验与容错，加策略只会让「谁负责」变模糊。构造器接受 lambda，
  * 因此本类自身可测。
  */

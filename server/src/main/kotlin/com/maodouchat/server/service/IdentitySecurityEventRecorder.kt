@@ -6,7 +6,7 @@ import org.jetbrains.exposed.sql.insert
 import java.util.UUID
 
 /**
- * B03：身份密钥安全事件写入 moderation_audit_log（与内容审核共用审计表，动作码隔离）。
+ * 身份密钥安全事件写入 moderation_audit_log（与内容审核共用审计表，动作码隔离）。
  * 调用方须已在 Exposed transaction 内。
  */
 object IdentitySecurityEventRecorder {

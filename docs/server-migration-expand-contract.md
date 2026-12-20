@@ -22,7 +22,7 @@ B01 要求破坏性 schema 变更不得在同一发布里「先删再建」。�
 
 ## 生产启动
 
-`Application` 在 Exposed 连接后**只**调用 `runDatabaseMigrations()`。  
+`Application` 在 Exposed 连接后只调用 `runDatabaseMigrations()`。  
 表结构的 expand 入口是 migration v1（`applyBaselineSchemaMigration` → `createSchemaTables`），不再在启动期单独 `initDatabase()`。
 
 `initDatabase()` 仍保留给 **测试夹具**：在不记录 migration 版本的情况下快速 `createMissingTablesAndColumns`，便于仓储/路由单测。需要验证版本链时测试应显式调用 `runDatabaseMigrations()`。

@@ -107,8 +107,8 @@ object AttachmentTransferCoordinator {
         if (dao.deleteUnlessSending(messageId, ownerUserId = ownerUserId) != 1) {
             return false
         }
-        // 8.49 修复：服务端对象删除降级为 best-effort——失败（会话失效/网络）不再中断本地清理。
-        // 服务端未提交对象有 24h TTL 兜底；此前 return false 会把密文/源文件与 DB 行全部留下，
+        // 服务端对象删除降级为 best-effort，失败（会话失效/网络）不再中断本地清理。
+        // 服务端未提交对象有 24h TTL 回退；此前 return false 会把密文/源文件与 DB 行全部留下，
         // 且孤儿 GC 因行存在而保护它们，登出后账号数据残留磁盘。
         if (deleteServerObject) {
             runCatching { deleteServerObject(context, transfer) }
@@ -167,9 +167,9 @@ object AttachmentTransferCoordinator {
             try {
                 if (transfer.state == "SENDING") {
                     // SENDING = 上传已完成、finalize（verify→sendMessage）可能在途：
-                    // 绝不能在此时删除服务端对象——否则 finalize 成功后消息引用已删附件，
+                    // 绝不能在此时删除服务端对象，否则 finalize 成功后消息引用已删附件，
                     // 收件人永久无法下载。只取消调度 + 清本地文件 + 删行；
-                    // 服务端未提交对象由 24h TTL 兜底，finalize 完成时 complete() 幂等收尾。
+                    // 服务端未提交对象由 24h TTL 回退，finalize 完成时 complete() 幂等收尾。
                     AttachmentTransferScheduler.cancel(context, transfer.messageId, ownerUserId)
                     deletePrivateUploadFile(context, transfer.encryptedPath)
                     MediaCache.deletePreparedAttachmentSource(context, transfer.sourceUri)
@@ -198,7 +198,7 @@ object AttachmentTransferCoordinator {
             AttachmentTransferScheduler.cancel(context, transfer.messageId, ownerUserId)
             if (transfer.state != "SENDING") {
                 // SENDING（finalize 在途）不删服务端对象，防止消息引用已删附件（见 cancelForChat）。
-                // 8.49 修复：服务端删除失败不再 return 中断剩余条目——best-effort + 24h TTL 兜底
+                // 服务端删除失败不再 return 中断剩余条目，best-effort + 24h TTL 回退
                 runCatching { deleteServerObject(context, transfer) }
                     .onFailure { android.util.Log.w("AttachmentTransferCoordinator", "server object delete failed for ${transfer.messageId}", it) }
             }

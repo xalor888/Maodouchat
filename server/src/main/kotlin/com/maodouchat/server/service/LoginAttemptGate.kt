@@ -4,12 +4,12 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 登录尝试门禁（B02：自 `Routing.kt` 局部函数 + `AuthRouting.kt` 内联检查抽出）。
+ * 登录尝试门禁（自 `Routing.kt` 局部函数 + `AuthRouting.kt` 内联检查抽出）。
  *
  * 单账号连续失败锁定：5 次失败锁定「该账号 + 该源 IP」15 分钟。
- * 8.51 修复 M1：锁定 key 加入源 IP——攻击者源 IP 的失败只锁该组合，
+ * 锁定 key 加入源 IP，攻击者源 IP 的失败只锁该组合，
  * 受害者从自己 IP 登录不受远程锁定影响（可用性 DoS 缓解）。
- * 8.40：锁定期满即清除失败计数，否则攻击者周期性错 1 次即可无限期锁死账号。
+ * 锁定期满即清除失败计数，否则攻击者周期性错 1 次即可无限期锁死账号。
  *
  * @param clock 可注入时钟（单测用假时钟；生产默认系统时间）。
  */

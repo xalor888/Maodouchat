@@ -34,7 +34,7 @@ import com.maodouchat.domain.contacts.qrScanFeedbackLabelKind
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
- * P08：群邀请落地页（深链 / QR / 系统入口统一）。
+ * 群邀请落地页（深链 / QR / 系统入口统一）。
  * 只提交 inviteCode，观察用例结果后导航；不在 Composable 内直写业务分支外的 API 细节。
  */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -18,7 +18,7 @@ data class AdminPushTokenRow(
 )
 
 /**
- * 管理搜索返回的消息**元数据**。
+ * 管理搜索返回的消息元数据。
  *
  * 刻意没有「内容」字段：人类消息正文对服务端不透明，这里永远读不到、也不该读。
  */
@@ -39,12 +39,12 @@ data class AdminMessageSearchFilter(
 )
 
 /**
- * M2/G15：管理后台各路由里直写事务的归属地。
+ * 管理后台各路由里直写事务的归属地。
  *
- * 职责：**本类只负责「取数据 / 写审计」**，响应 JSON 的形状仍由路由决定——路由管 HTTP，
+ * 职责：本类只负责「取数据 / 写审计」，响应 JSON 的形状仍由路由决定，路由管 HTTP，
  * repository 管 SQL。这一条是 `ServerArchitectureTest` 的棘轮在守的契约。
  *
- * 各方法的 SQL 都是从对应路由的 handler 内**逐字**搬过来的（搬迁前后行为一致），
+ * 各方法的 SQL 都是从对应路由的 handler 内逐字搬过来的（搬迁前后行为一致），
  * 唯一的改动是把 `Chats` / `RiskEvents` 等表的列名对齐到 `db/` 下各表文件的真实定义。
  */
 class AdminManagementRepository

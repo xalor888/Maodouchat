@@ -24,23 +24,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * W26：同槽身份不一致 → 会话被吊销 → 401 风暴的回归测试。
+ * 同槽身份不一致 → 会话被吊销 → 401 风暴的回归测试。
  *
  * ## 复现的失败模式
  *
  * 同一个账号下，某个设备槽位（deviceId）上已经有了一个 identity；另一枚登录会话
- * （或同一枚会话的另一份本地密钥库）带着**另一个** identity 来上传密钥包。服务端把
- * 这判成身份不一致，**吊销整枚 auth session 及其全部 refresh token**；客户端下一次
+ * （或同一枚会话的另一份本地密钥库）带着另一个 identity 来上传密钥包。服务端把
+ * 这判成身份不一致，吊销整枚 auth session 及其全部 refresh token；客户端下一次
  * refresh 被拒（`InvalidToken`）→ 客户端 purge 整个会话 → 之后所有请求都是 401。
  *
- * 一次事件打死共享会话，后面全部连坐——这正是 CI 两设备 E2E 里随机红的那 9 个用例。
+ * 一次事件打死共享会话，后面全部连坐，这正是 CI 两设备 E2E 里随机红的那 9 个用例。
  *
  * ## 修复后的语义
  *
  * - 不一致一律检出 + 审计（`ACTION_MISMATCH`）；
- * - 服务端已有的 identity **绝不覆盖**；
- * - 单次不一致**不再吊销会话**，也**不清空已确认会话的槽位绑定**；
- * - 同一会话**连续** N 次不一致（中间没有一次成功上传）才吊销（防劫持）。
+ * - 服务端已有的 identity 绝不覆盖；
+ * - 单次不一致不再吊销会话，也不清空已确认会话的槽位绑定；
+ * - 同一会话连续 N 次不一致（中间没有一次成功上传）才吊销（防劫持）。
  */
 class AuthSessionIdentityMismatchRevocationTest {
 
@@ -65,7 +65,7 @@ class AuthSessionIdentityMismatchRevocationTest {
             upload(repo, sessionA.sessionId, deviceId = 1, identity = newIdentity()),
         )
 
-        // 会话 B：另一枚登录会话，带着**另一个** identity 占用同一个 deviceId=1。
+        // 会话 B：另一枚登录会话，带着另一个 identity 占用同一个 deviceId=1。
         val sessionB = tokens.issueRefreshToken(USER_ID)
         assertEquals(
             UploadKeyPackageResult.DEVICE_IDENTITY_MISMATCH,
@@ -272,7 +272,7 @@ class AuthSessionIdentityMismatchRevocationTest {
         /**
          * 连续身份不一致多少次才吊销会话。
          * 与 `IdentitySecurityEventPolicy.MAX_CONSECUTIVE_IDENTITY_MISMATCHES` 同值；
-         * 这里写成本地常量，是为了让这条用例**在修复前也能编译**（修复前还没有那个常量），
+         * 这里写成本地常量，是为了让这条用例在修复前也能编译（修复前还没有那个常量），
          * 从而能拿到"修复前 = 红"的原文。
          */
         const val MAX_CONSECUTIVE_MISMATCHES = 3

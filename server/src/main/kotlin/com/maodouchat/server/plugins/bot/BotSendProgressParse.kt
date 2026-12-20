@@ -16,10 +16,10 @@ internal sealed interface BotSendProgressFieldsResult {
 
 internal fun parseBotSendProgressFields(obj: JsonObject): BotSendProgressFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
-    // 注意：ifBlank 在 take 之前——缺省/空白回 "Progress"；显式 null 得字面 "null"
+    // 注意：ifBlank 在 take 之前，缺省/空白回 "Progress"；显式 null 得字面 "null"
     //（非空白，ifBlank 不触发）；不 trim，前导空格计入 40 上限（原处理器逐字顺序）。
     val title = obj["title"]?.jsonPrimitive?.content.orEmpty().ifBlank { "Progress" }.take(40)
-    // 注意：字符串解析 + 钳制——缺省/显式 null/非数字/小数一律回 0，再 coerceIn(0, 100)
+    // 注意：字符串解析 + 钳制，缺省/显式 null/非数字/小数一律回 0，再 coerceIn(0, 100)
     //（原处理器逐字如此）。
     val percent = (obj["percent"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0).coerceIn(0, 100)
     if (chatId.isBlank()) {
@@ -31,7 +31,7 @@ internal fun parseBotSendProgressFields(obj: JsonObject): BotSendProgressFieldsR
 /**
  * 与原处理器逐字一致的进度条消息内容组装。
  *
- * 前置条件：`percent` 须已钳制在 0..100（[parseBotSendProgressFields] 保证）——
+ * 前置条件：`percent` 须已钳制在 0..100（[parseBotSendProgressFields] 保证）：
  * `filled = percent / 10` 为整数除法，`bar` 为 10 格 `"#" + "-"`。
  */
 internal fun buildBotProgressContent(title: String, percent: Int): String {

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * P0-22：`currentNavRoute` 是填充后的 URL，不能和 `Routes.CALL` 模式串做等值比较。
+ * `currentNavRoute` 是填充后的 URL，不能和 `Routes.CALL` 模式串做等值比较。
  */
 class CallPictureInPicturePolicyTest {
 

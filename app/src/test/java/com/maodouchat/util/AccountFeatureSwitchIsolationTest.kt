@@ -9,15 +9,15 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * G184b：`AccountFeatureSwitch` 的**账号隔离**覆盖。
+ * `AccountFeatureSwitch` 的账号隔离覆盖。
  *
  * 这是整个 `Secret*Prefs` 家族（10 个文件）的公共地基，KDoc 明写
  * 「账号隔离，默认开；仅本机生效」。但在本测试出现前，
  * 全仓库没有任何一处验证过隔离性。
  *
  * 为什么值得专门测：key 格式是 `"$base:$userId"`。哪天有人「简化」成 `base`
- * （去掉 `:$userId`），账号 A 的开关/设备指纹/白名单就会**泄漏到账号 B**。
- * 在 E2EE 项目里这是安全性质，不是普通功能 bug——而它编译通过、肉眼审 diff 也极易漏看。
+ * （去掉 `:$userId`），账号 A 的开关/设备指纹/白名单就会泄漏到账号 B。
+ * 在 E2EE 项目里这是安全性质，不是普通功能 bug，而它编译通过、肉眼审 diff 也极易漏看。
  *
  * 这里直接测 `AccountFeatureSwitch` 本身（不经由某个 `Secret*Prefs`），
  * 用真的 SharedPreferences + 注入的 `userIdProvider`，不 mock。
@@ -100,7 +100,7 @@ class AccountFeatureSwitchIsolationTest {
         check(switch.isEnabled(ctx)) { "无账号时应 fail-open 返回 true" }
         check(!switch.isUserSet(ctx)) { "无账号时应视为未设置" }
 
-        // setEnabled 在无账号时静默不写——prefs 里不应留下任何键
+        // setEnabled 在无账号时静默不写，prefs 里不应留下任何键
         switch.setEnabled(ctx, false)
         val prefs = ctx.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
         check(prefs.all.isEmpty()) { "无账号时 setEnabled 不该写入任何键，实际写入了 ${prefs.all.keys}" }
@@ -113,10 +113,10 @@ class AccountFeatureSwitchIsolationTest {
     /**
      * 只断言「注入的 provider 被真的用上了」。
      *
-     * ⚠️ 原来的版本还想顺便断言「空 userId 应视为无账号」，**那条删掉了**：
-     * `takeIf { it.isNotBlank() }` 过滤写在**默认** provider（`TokenManager` 那条）里，
+     * 注意：原来的版本还想顺便断言「空 userId 应视为无账号」，那条删掉了：
+     * `takeIf { it.isNotBlank() }` 过滤写在默认 provider（`TokenManager` 那条）里，
      * 而本测试把 provider 换成了 `{ currentUser }`，换掉之后就不再有那层过滤。
-     * 换句话说——这条保护在生产代码里有，但**经由注入测不到**；
+     * 换句话说，这条保护在生产代码里有，但经由注入测不到；
      * 想测它就得用默认 provider，而默认 provider 依赖 Keystore（Robolectric 下不可用）。
      */
     @Test

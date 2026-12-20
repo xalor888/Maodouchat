@@ -48,7 +48,7 @@ class WebRTCManager(
     private val mainExecutor = ContextCompat.getMainExecutor(appContext)
     private val audioController = CallAudioController(appContext)
 
-    // 8.35：ICE 服务器可在通话中热替换（TURN 短期凭据 1h 到期后，新 PeerConnection
+    // ICE 服务器可在通话中热替换（TURN 短期凭据 1h 到期后，新 PeerConnection
     // 与重连时使用新凭据；由 CallViewModel 定期 fetchIceServers 刷新）
     @Volatile
     private var configuredIceServers: List<CallIceServer> = resolveIceServers(initialIceServers)
@@ -74,7 +74,7 @@ class WebRTCManager(
             onAudioRoutesChanged?.invoke(available, selected)
         }
         audioController.setOnAudioFocusChangedListener { granted ->
-            // 9.166：焦点回调跑在音频系统线程——released 后不得触碰已销毁的本地音轨
+            // 焦点回调跑在音频系统线程，released 后不得触碰已销毁的本地音轨
             if (released) return@setOnAudioFocusChangedListener
             runCatching { localAudioTrack?.setEnabled(granted && !userMuted) }
             if (!granted) onAudioFocusLost?.invoke()
@@ -106,7 +106,7 @@ class WebRTCManager(
     private val groupRemoteDescriptionSet = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicBoolean>()
     private val groupPendingIceCandidates = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CopyOnWriteArrayList<IceCandidate>>()
     private var localAudioSource: AudioSource? = null
-    // 9.166：焦点/信令回调线程读取，须 @Volatile 保证可见性（清理路径在锁内置空）
+    // 焦点/信令回调线程读取，须 @Volatile 保证可见性（清理路径在锁内置空）
     @Volatile private var localAudioTrack: AudioTrack? = null
     @Volatile private var userMuted = false
     private var localVideoSource: VideoSource? = null
@@ -158,7 +158,7 @@ class WebRTCManager(
 
         val base = EglBase.create()
         try {
-            // 9.306：默认加载器走 System.loadLibrary（按库名），与 WebRtcNativeLibraryLoader 的
+            // 默认加载器走 System.loadLibrary（按库名），与 WebRtcNativeLibraryLoader 的
             // System.load（按绝对路径）被 linker 视为两次独立 dlopen → JNI_OnLoad 重复执行，
             // 原生层 Check failed: !g_jvm 直接 SIGABRT 闪退。改用自定义加载器按同一路径
             // System.load，linker 对已加载库直接复用句柄，保证全程只加载一次。
@@ -421,7 +421,7 @@ class WebRTCManager(
         try {
             peerConnection?.restartIce()
         } catch (error: Exception) {
-            // G328c：这里原先静默吞掉。重启 ICE 失败意味着弱网恢复不会发生——
+            // 这里原先静默吞掉。重启 ICE 失败意味着弱网恢复不会发生：
             // 属于「用户感知得到、日志里却查不到」的那一类，至少留一行。
             android.util.Log.w("WebRTCManager", "restartIce failed: ${error.message}")
         }
@@ -591,7 +591,7 @@ class WebRTCManager(
         runCatching { pc.setRemoteDescription(object : SdpObserver {
             override fun onCreateSuccess(p0: SessionDescription?) {}
             override fun onSetSuccess() {
-                // 8.49 修复：回调在途时 pc 可能已被 removeGroupPeer 替换/销毁——与
+                // 回调在途时 pc 可能已被 removeGroupPeer 替换/销毁，与
                 // acceptGroupOffer 的 onSetSuccess 一致做 session 门禁，且不把 stale
                 // 的 remoteDescriptionSet 留给该 peer 的下一个 session（否则新 session
                 // 的候选会在远端描述未设置时被直接 add 丢弃）
@@ -776,7 +776,7 @@ class WebRTCManager(
             return null
         }
         groupPeerSessions[peerUserId] = session
-        // 8.49：新 session 重置该 peer 的远端描述/候选缓冲标志——上一 session 的 stale
+        // 新 session 重置该 peer 的远端描述/候选缓冲标志，上一 session 的 stale
         // 状态不能留给新连接（否则新 session 候选会在远端描述未设置时被直接 add 丢弃）
         groupRemoteDescriptionSet[peerUserId]?.set(false)
         groupPendingIceCandidates[peerUserId]?.clear()
@@ -784,7 +784,7 @@ class WebRTCManager(
     }
 
     private fun ensureLocalMedia(type: CallType): Boolean {
-        // 8.39：与直连路径（createPeerConnection 显式检查）一致的权限预检——
+        // 与直连路径（createPeerConnection 显式检查）一致的权限预检：
         // 群 mesh 此前缺检查，权限缺失时静默返回 null 且无权限类提示，通话中撤销权限直接哑掉
         if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
@@ -801,7 +801,7 @@ class WebRTCManager(
         if (localAudioTrack == null) {
             val created = createLocalAudioTrack("AUDIO_TRACK")
             if (created == null) {
-                // 9.166：本地音轨创建失败时回滚刚获取的音频焦点/通话模式——调用方
+                // 本地音轨创建失败时回滚刚获取的音频焦点/通话模式，调用方
                 // cleanupUnusedGroupMedia 只在无对端连接时清理，已有对端时焦点泄漏到进程结束
                 audioController.stop()
                 return false
@@ -895,7 +895,7 @@ class WebRTCManager(
                     try { peerConnection?.restartIce() } catch (_: Exception) {}
                     invokeSafely { onIceConnectionDisconnected?.invoke() }
                 } else if (state == PeerConnection.IceConnectionState.FAILED) {
-                    // 不在 restart 预算用尽前把 manager 标 DISCONNECTED——否则 VM 若尚未
+                    // 不在 restart 预算用尽前把 manager 标 DISCONNECTED，否则 VM 若尚未
                     // 抢先 CONNECTED 会直接丢掉 FAILED 回调，通话在 RINGING/CALLING 就死。
                     invokeSafely { onIceConnectionFailed?.invoke() }
                 }
@@ -1053,7 +1053,7 @@ class WebRTCManager(
     private fun cleanupCallResources() {
         val session = directCallSession
         if (session != 0L && !directCallGate.isCurrent(session)) {
-            // 9.166：晚到的旧会话清理回调（异步错误路径）——新通话已 begin()，
+            // 晚到的旧会话清理回调（异步错误路径），新通话已 begin()，
             // 直接返回：既不动新会话的门/标记，也不销毁其 PeerConnection/轨道
             return
         }
@@ -1177,7 +1177,7 @@ class WebRTCManager(
         return null
     }
 
-    // G390：连接统计采样簇（WebRTCConnectionStatsSnapshot + WebRTCConnectionStatsCollector）抽到 WebRTCConnectionStats.kt。
+    // 连接统计采样簇（WebRTCConnectionStatsSnapshot + WebRTCConnectionStatsCollector）抽到 WebRTCConnectionStats.kt。
     private val statsCollector = WebRTCConnectionStatsCollector(
         directConnection = { peerConnection },
         groupConnections = { peerConnections.values }, isReleased = { released },

@@ -26,7 +26,7 @@ object ImagePicker {
      * @return Base64 编码字符串
      */
     /**
-     * 9.299：file:// URI 直接走 File 流读取——ContentResolver.openInputStream 对
+     * file:// URI 直接走 File 流读取，ContentResolver.openInputStream 对
      * 应用私有目录的 file:// 在新版 Android 上会返回 null（SELinux/FileProvider 策略），
      * 导致已持久化的草稿图片读取失败无法发布。
      */
@@ -41,7 +41,7 @@ object ImagePicker {
                 try {
                     file.inputStream()
                 } catch (e: Exception) {
-                    // 9.300：把真实异常打出来（exists/length 一并记录），定位私有目录读取失败根因
+                    // 把真实异常打出来（exists/length 一并记录），定位私有目录读取失败根因
                     Log.w(TAG, "openImageStream: file:// read failed exists=${file.exists()} length=${file.length()} canRead=${file.canRead()} uri=$uri", e)
                     null
                 }
@@ -80,7 +80,7 @@ object ImagePicker {
         var scaledBitmap: Bitmap? = null
         return try {
             // 文件大小预检：超过 15 MB 直接拒绝，避免后续整图 base64 导致 OOM。
-            // 9.300：file:// 不走 ContentResolver（对私有目录可能返回 null/抛异常），直接 File.length()
+            // file:// 不走 ContentResolver（对私有目录可能返回 null/抛异常），直接 File.length()
             val fileSize = if (uri.scheme == "file") {
                 uri.path?.let { java.io.File(it).length() } ?: -1
             } else {
@@ -92,7 +92,7 @@ object ImagePicker {
             }
 
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            // 9.300：此前 ?.use{decodeStream} ?: run 写法有逻辑错误——inJustDecodeBounds=true 时
+            // 此前 ?.use{decodeStream} ?: run 写法有逻辑错误，inJustDecodeBounds=true 时
             // decodeStream 恒返回 null Bitmap，导致流明明打开成功也被误判为"读取失败"，
             // 所有图片都无法发布。改为先显式判空流，再解码。
             val boundsStream = openImageStream(context, uri)
@@ -171,7 +171,7 @@ object ImagePicker {
     private const val MAX_IMAGE_PIXELS = 4_000_000
     private const val MAX_COMPRESSED_IMAGE_BYTES = 1_200_000
 
-    // G207b：private -> internal，只为让纯函数可被 JVM 单测直接覆盖
+    // private -> internal，只为让纯函数可被 JVM 单测直接覆盖
     // （不引入任何仅测试用的状态/开关，改一个可见性修饰符即可）。
     internal fun calculateInSampleSize(width: Int, height: Int, maxWidth: Int, maxPixels: Int): Int {
         var sampleSize = 1

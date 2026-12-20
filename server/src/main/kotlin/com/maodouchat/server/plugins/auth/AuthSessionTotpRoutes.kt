@@ -24,7 +24,7 @@ internal fun Route.configureAuthSessionTotpRoutes(
             call.respond(TotpStatusResponse(enabled = mfaService.isTotpEnabled(userId)))
         }
 
-        // 0.77：重新生成恢复码（验证当前 TOTP；旧码全部作废）
+        // 重新生成恢复码（验证当前 TOTP；旧码全部作废）
         post("/api/auth/totp/recover-codes") {
             val userId = call.requireUserId()
             if (!totpManageRateLimiter.acquire(userId, maxPerMinute = 5)) {
@@ -54,7 +54,7 @@ internal fun Route.configureAuthSessionTotpRoutes(
 
         post("/api/auth/totp/confirm") {
             val userId = call.requireUserId()
-            // 8.40：2FA 管理端点限流 + 失败锁定——6 位码 ±1 窗口可爆破，此前无限流
+            // 2FA 管理端点限流 + 失败锁定，6 位码 ±1 窗口可爆破，此前无限流
             if (!totpManageRateLimiter.acquire(userId, maxPerMinute = 5)) {
                 return@post call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
             }
@@ -64,13 +64,13 @@ internal fun Route.configureAuthSessionTotpRoutes(
             if (backupCodes == null) {
                 return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid totp code", code = "TOTP_INVALID"))
             }
-            // 0.75：恢复码明文仅此一次返回（App 提示用户妥善保存）
+            // 恢复码明文仅此一次返回（App 提示用户妥善保存）
             call.respond(TotpStatusResponse(enabled = true, backupCodes = backupCodes))
         }
 
         post("/api/auth/totp/disable") {
             val userId = call.requireUserId()
-            // 8.40：与 confirm 一致限流；disable 需验码，爆破同样应被抑制
+            // 与 confirm 一致限流；disable 需验码，爆破同样应被抑制
             if (!totpManageRateLimiter.acquire(userId, maxPerMinute = 5)) {
                 return@post call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
             }

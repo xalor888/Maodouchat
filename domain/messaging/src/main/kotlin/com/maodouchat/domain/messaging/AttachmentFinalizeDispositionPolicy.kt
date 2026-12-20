@@ -4,7 +4,7 @@ package com.maodouchat.domain.messaging
 /** 附件传输 finalize 结果处置（纯逻辑）：收尾 outcome → worker 下一步。 */
 object AttachmentFinalizeDispositionPolicy {
 
-    /** worker 总重试上限：6——服务端限流窗口（429 Retry-After ≤60s）内不再烧光次数直接标 FAILED。 */
+    /** worker 总重试上限：6，服务端限流窗口（429 Retry-After ≤60s）内不再烧光次数直接标 FAILED。 */
     const val MAX_TRANSFER_RETRIES = 6
 
     /** 重试耗尽时 markFailed 用的失败码。 */

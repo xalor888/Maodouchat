@@ -24,16 +24,16 @@ import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.component.mochi.MaodouDialog
 
 /**
- * 聊天页的 **AI 相关对话框簇**（G74 从 `ChatDetailRoute.kt` 拆出）。
+ * 聊天页的 AI 相关对话框簇（G74 从 `ChatDetailRoute.kt` 拆出）。
  *
  * 这是 `ChatDetailRoute`（5000+ 行）拆出的第一个 Composable 簇，覆盖 10 个对话框：
  * AI 同意、摘要范围选择、摘要历史、摘要结果、会话画像、周报、消息分类、
  * 图片分析结果、文件分析结果、群 AI 助手（含「确认分享」二级对话框）。
  *
- * **拆解约束（与本项目其它端口化改动一致）**：
+ * 拆解约束（与本项目其它端口化改动一致）：
  * - 本文件不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * - 所有输入经参数显式传入（状态 + 回调），因此它可以在没有真实 ViewModel 的情况下被预览/测试；
- * - 纯搬移，不改变任何判断——每个 `if` 的条件与原先一字不差。
+ * - 纯搬移，不改变任何判断，每个 `if` 的条件与原先一字不差。
  *
  * @param showAiSummaryScopeDialog / showConversationProfile / showWeeklyReport / showMessageClassify
  *        这四个开关原先由 Route 用 `rememberSaveable` 持有，其 setter 经 [onDismissAiSummaryScope] 等回调传回，
@@ -124,42 +124,42 @@ internal fun ChatDetailAiDialogs(
         )
     }
 
-    // B4：会话画像对话框（本地统计 + 可选叙事摘要）
+    // 会话画像对话框（本地统计 + 可选叙事摘要）
     if (showConversationProfile) {
         ConversationProfileDialog(
             loading = conversationProfileLoading,
             profile = conversationProfile,
             failed = conversationProfileFailed,
             onDismiss = onDismissConversationProfile,
-            // 1.317：复制会话画像
+            // 复制会话画像
             onCopyProfile = { profileText ->
                 copyToClipboard(profileCopyTitle, profileText)
             }
         )
     }
 
-    // B4：本周周报对话框（生成并缓存到本地）
+    // 本周周报对话框（生成并缓存到本地）
     if (showWeeklyReport) {
         WeeklyReportDialog(
             loading = weeklyReportLoading,
             report = weeklyReport,
             failed = weeklyReportFailed,
             onDismiss = onDismissWeeklyReport,
-            // 1.310：复制周报全文
+            // 复制周报全文
             onCopyReport = { reportText ->
                 copyToClipboard(reportCopyTitle, reportText)
             }
         )
     }
 
-    // 8.47：消息分类统计对话框（纯本地）
+    // 消息分类统计对话框（纯本地）
     if (showMessageClassify) {
         MessageClassifyDialog(
             loading = classifyLoading,
             categories = chatClassifications,
             failed = classifyFailed,
             onDismiss = onDismissMessageClassify,
-            // 1.349：复制分类结果（与周报/画像复制一致）
+            // 复制分类结果（与周报/画像复制一致）
             onCopyClassify = { classifyText ->
                 copyToClipboard(classifyCopyTitle, classifyText)
             }

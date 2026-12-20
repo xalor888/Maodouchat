@@ -26,7 +26,7 @@ suspend fun PinnedMessageRepository.toggle(
     requireBotDeliverable: Boolean = false
 ): ToggleOutcome {
     // PG：唯一冲突后当前事务 abort，同事务任何后续查询都抛 25P02（500）；
-    // 且嵌套事务复用外层连接救不回来——必须 catch 在事务外、回滚后开新事务回读。
+    // 且嵌套事务复用外层连接救不回来，必须 catch 在事务外、回滚后开新事务回读。
     return try {
         serverTransaction {
             if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {

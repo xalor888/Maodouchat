@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import java.util.concurrent.TimeUnit
 
 /**
- * P0-22：挂断（离开通话路由）时不仅要复位 autoEnter，还必须关闭已经存在的 PiP 小窗。
+ * 挂断（离开通话路由）时不仅要复位 autoEnter，还必须关闭已经存在的 PiP 小窗。
  * `setAutoEnterEnabled(false)` 只影响下一次 HOME，无法让当前小窗退出；只有结束 Activity 可以。
  */
 @RunWith(AndroidJUnit4::class)

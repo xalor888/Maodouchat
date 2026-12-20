@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * P0-16：实时事件门禁必须读实时会话，不能拿事件携带的期望账号冒充实时账号。
+ * 实时事件门禁必须读实时会话，不能拿事件携带的期望账号冒充实时账号。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

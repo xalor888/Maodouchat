@@ -39,7 +39,7 @@ fun Application.configureDeveloperRouting(
             configureDeveloperPortalRoutes(developerAnalyticsService, authTokenRepo)
         }
 
-        // ═══ Developer-account routes (dev_session JWT auth) ═══
+        // Developer-account routes (dev_session JWT auth)
         // These let a developer log in with email+password and manage ALL their
         // bots without needing each bot's token. Auth via Authorization: Bearer
         // <dev_session JWT>, validated by authenticateDevSession().

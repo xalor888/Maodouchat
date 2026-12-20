@@ -16,7 +16,7 @@ internal fun ChatDetailMessageArrivalEffects(
     targets: ChatDetailMessageTargetState,
     context: Context,
 ) {
-    // 1.05：语音连续播放——一条语音自然播放结束后自动播下一条同会话语音
+    // 语音连续播放，一条语音自然播放结束后自动播下一条同会话语音
     LaunchedEffect(com.maodouchat.util.VoicePlayer.lastCompletedId) {
         val completed = com.maodouchat.util.VoicePlayer.lastCompletedId ?: return@LaunchedEffect
         val voiceMessages = state.messages.filter { it.type == MessageType.VOICE }

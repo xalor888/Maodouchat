@@ -198,7 +198,7 @@ internal fun ContactsMainListArea(
                         when {
                             requestQuery.isNotEmpty() -> MaodouEmptyState(
                                 title = stringResource(R.string.contacts_no_matching_users),
-                                message = stringResource(R.string.chat_empty_search_subtitle),
+                                message = stringResource(R.string.chat_empty_search_subtitle).takeIf { it.isNotBlank() },
                                 icon = { ContactsEmptyStateIcon(EmptyStateType.SEARCH) },
                                 action = {
                                     MaodouButton(
@@ -230,7 +230,7 @@ internal fun ContactsMainListArea(
                             )
                             else -> MaodouEmptyState(
                                 title = stringResource(R.string.contacts_empty_title),
-                                message = stringResource(R.string.contacts_empty_subtitle),
+                                message = stringResource(R.string.contacts_empty_subtitle).takeIf { it.isNotBlank() },
                                 icon = { ContactsEmptyStateIcon(EmptyStateType.CONTACTS) },
                                 action = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {

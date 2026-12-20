@@ -106,15 +106,15 @@ class RealtimeEventPolicyTest {
     }
 
     /**
-     * 客户端能收到的**全部** WS 事件类型，冻结成棘轮。
+     * 客户端能收到的全部 WS 事件类型，冻结成棘轮。
      *
-     * **本轮修复**：此前这里的白名单是一份**虚构的名字表**（`Typing` / `UserStatusChanged` /
+     * 本轮修复：此前这里的白名单是一份虚构的名字表（`Typing` / `UserStatusChanged` /
      * `CallOffer` …），与 `WebSocketEvent` 的真实子类（`UserTyping` / `UserOnline` /
-     * `SignalingReceived` …）完全对不上，所以它一直在红——只是这个文件本身编译不过，
+     * `SignalingReceived` …）完全对不上，所以它一直在红，只是这个文件本身编译不过，
      * 红也没人看见。两处都会说谎：一份对不上的白名单，和一次从未执行过的断言。
      *
-     * 现在改成：真实子类集合**精确相等** + **非空守卫** + 具名正文投递事件黑名单。
-     * 非空守卫是关键——`sealedSubclasses` 若因任何原因返回空集合，原写法会静默通过。
+     * 现在改成：真实子类集合精确相等 + 非空守卫 + 具名正文投递事件黑名单。
+     * 非空守卫是关键，`sealedSubclasses` 若因任何原因返回空集合，原写法会静默通过。
      */
     @Test
     fun `client websocket event definition contains no human chat payload events`() {
@@ -162,7 +162,7 @@ class RealtimeEventPolicyTest {
             actual.intersect(forbiddenEventNames)
         )
 
-        // 明确记录哪些名字**看起来**可疑但已被核对过：
+        // 明确记录哪些名字看起来可疑但已被核对过：
         //   *MessagesUpdated 是「置顶/阅后即焚设置变更」通知，载荷只有
         //   chatId/messageId/pinnedBy/pinnedAt（见 PinnedMessageDto），不含正文；
         //   PostCommentsChanged 只带 postId，是「去重拉」信号，不含评论正文；

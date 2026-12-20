@@ -5,7 +5,7 @@ import com.maodouchat.server.repository.SignalingRepository
 import com.maodouchat.server.repository.UserRepository
 
 /**
- * B09：通话信令领域门面。REST durable fallback 与 WS 共享同一校验、邀请限流与仓储，
+ * 通话信令领域门面。REST durable fallback 与 WS 共享同一校验、邀请限流与仓储，
  * 终端信令（hang-up/busy/reject）与同 callId 旧信令清理同事务；
  * epoch/sequence 准入由 [CallSignalingOrderPolicy] 判定；挂断撤销会话级 TURN。
  *

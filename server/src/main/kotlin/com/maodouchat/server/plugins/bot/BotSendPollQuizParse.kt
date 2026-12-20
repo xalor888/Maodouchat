@@ -17,16 +17,16 @@ internal sealed interface BotSendPollQuizFieldsResult {
 
 internal fun parseBotSendPollQuizFields(obj: JsonObject): BotSendPollQuizFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
-    // 注意：?: 接在字段存在性上——question 键存在（哪怕是显式 JSON null）就不穿透到 text；
+    // 注意：?: 接在字段存在性上，question 键存在（哪怕是显式 JSON null）就不穿透到 text；
     // orEmpty().take(200) 不 trim，前导空格计入上限（原处理器逐字语义）。
     val question = (obj["question"] ?: obj["text"])?.jsonPrimitive?.content.orEmpty().take(200)
-    // 注意：as? JsonArray——非数组不是错误而是 emptyList（随即 < 2 判缺）；
+    // 注意：as? JsonArray，非数组不是错误而是 emptyList（随即 < 2 判缺）；
     // 元素 (as? JsonPrimitive) 让对象/数组元素静默丢弃，显式 null 得字面 "null" 选项。
     val optionsEl = obj["options"] as? kotlinx.serialization.json.JsonArray
     val options = optionsEl?.mapNotNull {
         (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()?.take(80)
     }?.filter { it.isNotBlank() }?.take(10).orEmpty()
-    // 注意：correct 抽取在必填检查之前——类型错即使必填缺失也先抛（原处理器逐字顺序）。
+    // 注意：correct 抽取在必填检查之前，类型错即使必填缺失也先抛（原处理器逐字顺序）。
     val correct = obj["correctOptionIndex"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
     if (chatId.isBlank() || question.isBlank() || options.size < 2) {
         return BotSendPollQuizFieldsResult.MissingRequired

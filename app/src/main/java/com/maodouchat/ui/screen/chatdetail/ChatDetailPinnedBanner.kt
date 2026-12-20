@@ -40,9 +40,9 @@ internal fun PinnedMessagesBanner(
     canManage: Boolean,
     onOpen: (String) -> Unit,
     onUnpin: (String) -> Unit,
-    // 1.49：显示置顶者（解析 userId → 显示名）
+    // 显示置顶者（解析 userId → 显示名）
     resolvePinnerName: (String) -> String = { it },
-    // 1.53：点击置顶者名称 → 打开其资料
+    // 点击置顶者名称 → 打开其资料
     onPinnerClick: ((String) -> Unit)? = null
 ) {
     if (pins.isEmpty()) return
@@ -91,7 +91,7 @@ internal fun PinnedMessagesBanner(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            // 1.49：置顶者（本地解析显示名，服务端不可见时回退 userId）；1.56：附带置顶时间；1.58：pinnedAt<=0 回退无时间格式
+            // 置顶者（本地解析显示名，服务端不可见时回退 userId）；1.56：附带置顶时间；1.58：pinnedAt<=0 回退无时间格式
             if (current.pinnedBy.isNotBlank()) {
                 Text(
                     text = if (current.pinnedAt > 0) {
@@ -111,7 +111,7 @@ internal fun PinnedMessagesBanner(
                     color = LocalChatPalette.current.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    // 1.53：点击置顶者名称打开其资料
+                    // 点击置顶者名称打开其资料
                     modifier = if (onPinnerClick != null) {
                         Modifier.clickable { onPinnerClick(current.pinnedBy) }
                     } else {

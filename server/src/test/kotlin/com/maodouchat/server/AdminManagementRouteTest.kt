@@ -47,11 +47,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * M2/G15 特征测试：先把 `AdminManagementRouting.kt` 的**对外契约**钉死，再动重构。
+ * M2/G15 特征测试：先把 `AdminManagementRouting.kt` 的对外契约钉死，再动重构。
  *
- * 该文件有 525 行、**6 处 `transaction {`**、且没有任何行为测试。没有安全网就把 SQL
+ * 该文件有 525 行、6 处 `transaction {`、且没有任何行为测试。没有安全网就把 SQL
  * 搬进 service/repository，是拿管理后台赌运气。所以这里锁住：
- * 状态码、响应字段、权限边界、参数校验，以及**三处审计写入（`ModerationAuditLog`）**——
+ * 状态码、响应字段、权限边界、参数校验，以及三处审计写入（`ModerationAuditLog`）：
  * 恰好就是本轮要搬走的那三处事务；它们一旦搬错，这里必须红。
  */
 class AdminManagementRouteTest {
@@ -93,7 +93,7 @@ class AdminManagementRouteTest {
     }
 
     /**
-     * 管理路由只认**管理员会话 token**：普通登录 token 换发一次（与 `AdminExportsRouteTest` 同流程）。
+     * 管理路由只认管理员会话 token：普通登录 token 换发一次（与 `AdminExportsRouteTest` 同流程）。
      * 实测：直接用普通登录 token 打这些路由会得到 401 `管理员会话无效或已过期`。
      */
     private suspend fun ApplicationTestBuilder.adminToken(): String {
@@ -210,7 +210,7 @@ class AdminManagementRouteTest {
         application { moduleUnderTest() }
         val alice = nonAdminToken()
 
-        // 实测：非管理员**拿不到管理员会话**，所以在这一层就被拒为 401，
+        // 实测：非管理员拿不到管理员会话，所以在这一层就被拒为 401，
         // 走不到 handler 里那句 `isAdminUser()` 的 403。403 分支只有在
         // 「先发了 admin session、之后 MASTER_ADMINS 被改掉并重启」时才可达。
         assertEquals(
@@ -310,7 +310,7 @@ class AdminManagementRouteTest {
         seedFixtures()
 
         // `revoked` 的实际语义（读实现得到，不是猜的）：`sessionChanged + tokenChanged`——
-        // **会话数与被一并吊销的 token 数相加**。命中一个 session 时，该 session 会被置撤销，
+        // 会话数与被一并吊销的 token 数相加。命中一个 session 时，该 session 会被置撤销，
         // 它名下的活跃 refresh token 全部置撤销，两笔各算 1。这里按这个真实语义算期望值。
         val sessionsBefore = transaction {
             AuthSessions.selectAll()

@@ -22,7 +22,7 @@ internal fun Route.configureSocialPostCommentLikeRoutes(
 ) {
     authenticate("auth-jwt") {
 
-        // 1.52：评论点赞/取消点赞（1.83：独立限流与动态点赞隔离）
+        // 评论点赞/取消点赞（1.83：独立限流与动态点赞隔离）
         post("/api/posts/{id}/comments/{cid}/like") {
             val userId = call.requireUserId()
             if (call.rejectIfPostRestricted(userRepo, userId)) return@post
@@ -37,11 +37,11 @@ internal fun Route.configureSocialPostCommentLikeRoutes(
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("评论不存在"))
                 return@post
             }
-            // 1.87：新点赞时通知评论作者（非本人、双向拉黑过滤）；1.113：互动类型细化 COMMENT_LIKE
+            // 新点赞时通知评论作者（非本人、双向拉黑过滤）；1.113：互动类型细化 COMMENT_LIKE
             if (newLike) {
                 val commentAuthor = postRepo.getCommentAuthorId(cid)
                 if (commentAuthor != null && commentAuthor != userId && !userRepo.isBlockedEitherWay(commentAuthor, userId)) {
-                    // 1.130：评论被赞附内容预览；1.132：附评论 id
+                    // 评论被赞附内容预览；1.132：附评论 id
                     val preview = postRepo.getComment(cid, userId)?.content
                     pushService.enqueuePostInteraction(commentAuthor, userId, postId, "COMMENT_LIKE", preview, cid)
                 }

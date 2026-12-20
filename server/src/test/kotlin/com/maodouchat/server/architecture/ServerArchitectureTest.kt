@@ -7,28 +7,28 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * M1：服务端架构棘轮门禁。
+ * 服务端架构棘轮门禁。
  *
  * 背景：`docs/full-project-refactor-checklist.md` 把「repository=SQL 边界、service=领域门面、
  * route→service→repository」写成中心契约，但实测 `plugins/` 里曾躺着 75 处 handler 内直写事务、
  * 36 个 plugin 文件直接 import Exposed，另有 `repository/`→`plugins/` 反向依赖。
- * 只写在文档里的契约不是契约——这份测试把它变成**会失败的东西**。
+ * 只写在文档里的契约不是契约，这份测试把它变成会失败的东西。
  * （G292b 更新：那 36 个 import 已随 G249b–G262b 的工作全部删净，
- *  `plugins/` 下 import Exposed 的文件数现为 **0**，见 `frozenPluginsImportingExposed`。）
+ *  `plugins/` 下 import Exposed 的文件数现为 0，见 `frozenPluginsImportingExposed`。）
  *
  * 两类规则：
  *
- * 1. **绝对不变量（absolute）**：今天已经是 0 违规、且没有正当理由违反的依赖方向。
+ * 1. 绝对不变量（absolute）：今天已经是 0 违规、且没有正当理由违反的依赖方向。
  *    一旦违反立即红，没有基线可调。
  *
- * 2. **棘轮（ratchet）**：今天确实存在的历史债。基线**精确冻结**在下面的常量里，
+ * 2. 棘轮（ratchet）：今天确实存在的历史债。基线精确冻结在下面的常量里，
  *    断言 `actual == baseline`：
  *      - 违规变多 → 红（不许新增）。
- *      - 违规变少 → 也红，但这是**好消息**：把对应常量改小即可（这是预期工作流）。
+ *      - 违规变少 → 也红，但这是好消息：把对应常量改小即可（这是预期工作流）。
  *    之所以用相等而不是 `<=`，是因为本项目的历史教训是「乐观叙述」：`[x]` 曾经写进了
  *    文档却没有证据。精确相等保证这份基线数字永远等于代码的真实状态，不会悄悄失真。
  *
- * 度量口径是**文本扫描**（与 `grep -roE` 对齐，便于人工复核），不做 AST 解析；
+ * 度量口径是文本扫描（与 `grep -roE` 对齐，便于人工复核），不做 AST 解析；
  * 宁可多报（如注释里的引用），不可漏报。
  */
 class ServerArchitectureTest {
@@ -41,20 +41,20 @@ class ServerArchitectureTest {
      * `plugins/` 下每个文件的 `transaction {` 出现次数。
      *
      * G46–G57 逐轮下沉后已归零（最后一个是 `DeveloperRouting.kt` 的 4 处）。
-     * 这里保留**空 map + 棘轮断言**：今后任何路由层新开事务都会立刻红。
+     * 这里保留空 map + 棘轮断言：今后任何路由层新开事务都会立刻红。
      */
     private val frozenRouteTransactions: Map<String, Int> = emptyMap()
 
     /**
      * `plugins/` 下直接 import Exposed（`org.jetbrains.exposed`）的文件。
      *
-     * G292b：**基线从 17 个文件下调为 0**。这 17 个文件各带 1-5 行 Exposed import，
-     * 经 G249b–G262b 十四个轮次证明**全部零使用**（结构证：枚举全部 60 个 Table 对象，
+     * 基线从 17 个文件下调为 0。这 17 个文件各带 1-5 行 Exposed import，
+     * 经 G249b–G262b 十四个轮次证明全部零使用（结构证：枚举全部 60 个 Table 对象，
      * plugins/ 内无任何 Table 接收者；具名证：eq/selectAll/andWhere/ResultRow/
      * SqlExpressionBuilder/transaction 全层零引用；连带证：plugins/ 内无通配 import
      * 依赖兄弟文件），已全部删净。
      *
-     * 因此本棘轮的方向也随之反转：此前是「不许新增」，现在是「**必须保持为 0**」——
+     * 因此本棘轮的方向也随之反转：此前是「不许新增」，现在是「必须保持为 0」：
      * 任何新增的 Exposed import 都会让 actual 非空而立刻报红。
      *
      * 注：`StatusPages.kt` 仍会有 `exception<...ExposedSQLException>` 的全限定名引用，
@@ -63,12 +63,12 @@ class ServerArchitectureTest {
     private val frozenPluginsImportingExposed: Set<String> = emptySet()
 
     /**
-     * `repository/` 反向依赖 `plugins/` 的**引用处数**（非仅文件数）。已归零 (0 处 / 0 个文件)。
+     * `repository/` 反向依赖 `plugins/` 的引用处数（非仅文件数）。已归零 (0 处 / 0 个文件)。
      */
     private val frozenRepositoryDependingOnPlugins: Map<String, Int> = emptyMap()
 
     /**
-     * `service/` 反向依赖 `plugins/` 的**引用处数**。已归零 (0 处 / 0 个文件)。
+     * `service/` 反向依赖 `plugins/` 的引用处数。已归零 (0 处 / 0 个文件)。
      */
     private val frozenServicesDependingOnPlugins: Map<String, Int> = emptyMap()
 
@@ -82,7 +82,7 @@ class ServerArchitectureTest {
     /**
      * 剥掉行注释与块注释后的源码（字符串字面量里的双斜线 与 斜线星 不误剥）。
      *
-     * 本文件此前**六处判决全是裸 `readText()`**——注释掉的 `transaction {`、注释掉的
+     * 本文件此前六处判决全是裸 `readText()`，注释掉的 `transaction {`、注释掉的
      * `import ...plugins` 都被当成真实违规计入棘轮。方向是「虚高」，于是会逼人去
      * 「修」一个不存在的问题；临时注释掉代码也会让门禁红。
      *
@@ -122,7 +122,7 @@ class ServerArchitectureTest {
         return out.toString()
     }
 
-    /** 读源文件并剥注释——本文件所有源码文本判决都应走这里。 */
+    /** 读源文件并剥注释，本文件所有源码文本判决都应走这里。 */
     private fun File.codeText(): String = stripComments(readText())
 
     // ------------------------------------------------------------------
@@ -192,8 +192,8 @@ class ServerArchitectureTest {
     @Test
     fun `plugins must not gain new files that touch Exposed`() {
         val actual = filesUnder("plugins")
-            // G218b：判据从「代码文本里出现过 org.jetbrains.exposed」收紧成
-            // 「真的有 import 行」。原判据把 StatusPages.kt 也算进来了——
+            // 判据从「代码文本里出现过 org.jetbrains.exposed」收紧成
+            // 「真的有 import 行」。原判据把 StatusPages.kt 也算进来了：
             // 它只是在 catch 里写了个全限定名 `org.jetbrains.exposed.exceptions.ExposedSQLException`
             // 做错误映射，那不算「自己写 SQL」。
             // 原判据的害处是双向的：既让基线多一项（虚高），
@@ -243,14 +243,14 @@ class ServerArchitectureTest {
     }
 
     /**
-     * G217b：`messaging/` 的**分层债**棘轮。
+     * `messaging/` 的分层债棘轮。
      *
      * `messaging must not depend on route layer plugins` 那条的 KDoc 把 messaging/
-     * 称作「消息领域层」，但它实际上**直接用 Exposed DSL、直接 import db/ 表对象**
+     * 称作「消息领域层」，但它实际上直接用 Exposed DSL、直接 import db/ 表对象
      * （实测 27 处 db 引用 + 大量 org.jetbrains.exposed import）。
      * 也就是说：那条门禁只覆盖了两个越界依赖里的一个，另一个从来没被记过。
      *
-     * 这里不改成绝对禁止（那会立刻红，是一次大重构），而是**按现有棘轮模式冻结**：
+     * 这里不改成绝对禁止（那会立刻红，是一次大重构），而是按现有棘轮模式冻结：
      * 每文件的 db 引用数与 Exposed import 数都记成基线，只能降不能升。
      * 债要可见，才可能被还。
      */
@@ -302,7 +302,7 @@ class ServerArchitectureTest {
     /**
      * 定位服务端源码根目录。
      *
-     * 找不到时**直接失败**——源码扫描型门禁最危险的失败模式是「扫了个空目录所以通过」。
+     * 找不到时直接失败，源码扫描型门禁最危险的失败模式是「扫了个空目录所以通过」。
      */
     private val serverSourceRoot: File by lazy {
         val markers = listOf(
@@ -343,7 +343,7 @@ class ServerArchitectureTest {
     private fun Set<String>.asRatchet(): Map<String, String> = associateWith { "1" }
 
     /**
-     * 棘轮断言：`actual` 必须**精确等于** `baseline`。
+     * 棘轮断言：`actual` 必须精确等于 `baseline`。
      *
      * 变多 → 红；变少 → 也红，但提示这是改进，请下调基线（保证基线永远等于真实状态）。
      */
@@ -395,15 +395,15 @@ class ServerArchitectureTest {
         /** 与 `grep -o 'com\.maodouchat\.server\.plugins'` 等价的文本口径（按引用处计数）。 */
         val PLUGINS_PACKAGE_REFERENCE = Regex("""com\.maodouchat\.server\.plugins""")
 
-        /** G217b：与 `grep -o 'com\.maodouchat\.server\.db'` 等价（按引用处计数）。 */
+        /** 与 `grep -o 'com\.maodouchat\.server\.db'` 等价（按引用处计数）。 */
         val DB_PACKAGE_REFERENCE = Regex("""com\.maodouchat\.server\.db""")
 
-        /** G217b：Exposed 的 import 行（`import org.jetbrains.exposed...`）。G218b 起也用于 plugins 判据。 */
+        /** Exposed 的 import 行（`import org.jetbrains.exposed...`）。G218b 起也用于 plugins 判据。 */
         val EXPOSED_IMPORT = Regex("""^import\s+org\.jetbrains\.exposed""", RegexOption.MULTILINE)
 
         /**
          * G217b 冻结值：messaging/ → db/ 的按文件引用数。
-         * 由门禁首次运行自报后填入（不手推——G167b 的教训）。
+         * 由门禁首次运行自报后填入（不手推，G167b 的教训）。
          */
         val frozenMessagingDbRefs: Map<String, String> = mapOf(
             "ConversationDeviceSnapshotStore.kt" to "4",

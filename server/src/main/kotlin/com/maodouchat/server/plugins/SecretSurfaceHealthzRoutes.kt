@@ -10,7 +10,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 internal fun Route.configureSecretSurfaceHealthzRoutes() {
-    // ── 8 个新 surface 的 healthz（burnz/ttlz/fwlz/simz/2faz/ndz/dvz/sntz）──
+    // 8 个新 surface 的 healthz（burnz/ttlz/fwlz/simz/2faz/ndz/dvz/sntz）
     get("/api/bot/burnz") { surfaceHealth(call, "burnz", 71) }
     get("/api/bot/ttlz") { surfaceHealth(call, "ttlz", 72) }
     get("/api/bot/fwlz") { surfaceHealth(call, "fwlz", 73) }

@@ -61,7 +61,7 @@ internal fun PostDetailCommentRow(
 ) {
     Row(
         verticalAlignment = Alignment.Top,
-        // 1.134：通知跳转目标评论短暂高亮
+        // 通知跳转目标评论短暂高亮
         modifier = Modifier
             .fillMaxWidth()
             .background(
@@ -76,12 +76,12 @@ internal fun PostDetailCommentRow(
             avatarUrl = comment.author.avatar,
             size = AvatarSize.SM,
             isOnline = comment.author.isOnline,
-            // 1.205：详情页评论头像点击打开作者主页
+            // 详情页评论头像点击打开作者主页
             modifier = Modifier.clickable { onOpenAuthor(comment.author.id) }
         )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
-            // 1.200：详情页评论作者名 + 楼主徽章同行
+            // 详情页评论作者名 + 楼主徽章同行
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     comment.author.name,
@@ -89,7 +89,7 @@ internal fun PostDetailCommentRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    // 1.213：点击作者名打开主页
+                    // 点击作者名打开主页
                     modifier = Modifier.weight(1f, fill = false).clickable { onOpenAuthor(comment.author.id) }
                 )
                 if (postAuthorId == comment.author.id) {
@@ -108,7 +108,7 @@ internal fun PostDetailCommentRow(
                     }
                 }
             }
-            // 1.104：详情页回复目标标识（与评论弹窗一致，父作者不存在时隐藏）；1.105：点击跳转父评论
+            // 详情页回复目标标识（与评论弹窗一致，父作者不存在时隐藏）；1.105：点击跳转父评论
             if (!comment.parentId.isNullOrBlank()) {
                 val parentAuthor = parentAuthorNameOf(comment.parentId)
                 if (!parentAuthor.isNullOrBlank()) {
@@ -123,7 +123,7 @@ internal fun PostDetailCommentRow(
                     )
                 }
             }
-            // 1.235：双击评论内容点赞；1.247：长按弹出操作菜单
+            // 双击评论内容点赞；1.247：长按弹出操作菜单
             Text(
                 comment.content,
                 style = MaterialTheme.typography.bodyMedium,
@@ -136,7 +136,7 @@ internal fun PostDetailCommentRow(
             )
             Text(relativeTime(comment.createdAt), style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.textSecondary)
         }
-        // 1.95：详情页评论操作（点赞/删除自己评论）
+        // 详情页评论操作（点赞/删除自己评论）
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (comment.author.id == currentUserId) {
                 IconButton(onClick = { onDelete(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
@@ -156,7 +156,7 @@ internal fun PostDetailCommentRow(
                     modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                 )
             }
-            // 1.245：举报评论（他人评论）
+            // 举报评论（他人评论）
             if (comment.author.id != currentUserId) {
                 IconButton(onClick = { onReport(comment) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                     Icon(
@@ -174,7 +174,7 @@ internal fun PostDetailCommentRow(
                     color = if (comment.likedByMe) LikeAccent else LocalChatPalette.current.textSecondary
                 )
             }
-            // 1.97：回复该评论
+            // 回复该评论
             MaodouButton(
                 onClick = { onReply(comment) },
                 style = MaodouButtonStyle.Text,
@@ -187,7 +187,7 @@ internal fun PostDetailCommentRow(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            // 1.115：复制评论文本（与评论弹窗一致）
+            // 复制评论文本（与评论弹窗一致）
             MaodouButton(
                 onClick = { onCopy(comment) },
                 style = MaodouButtonStyle.Text,

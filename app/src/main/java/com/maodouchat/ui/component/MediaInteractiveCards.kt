@@ -48,11 +48,11 @@ import kotlinx.serialization.json.contentOrNull
  * `InteractivePollCard`（投票卡片：题目、选项、票数、截止时间、已投态）与
  * `InlineKeyboardGrid`（行内键盘按钮网格）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 
-// ─── InteractivePollCard ───
+// InteractivePollCard
 @Composable
 internal fun InteractivePollCard(
     pollJson: JsonObject,

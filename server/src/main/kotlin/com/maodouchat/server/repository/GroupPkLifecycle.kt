@@ -53,7 +53,7 @@ fun GroupPkRepository.votePk(pkId: String, userId: String, choice: String): PkDt
 }
 
 private fun GroupPkRepository.votePkInTransaction(pkId: String, userId: String, choice: String): PkDto? = transaction {
-    // 8.50 修复 H1：先锁 chat 再锁 pk（原「先 pk 后 chat」与删除路径构成死锁环）
+    // 先锁 chat 再锁 pk（原「先 pk 后 chat」与删除路径构成死锁环）
     val chatId = GroupPkRounds.select(GroupPkRounds.chatId)
         .where { GroupPkRounds.id eq pkId }
         .firstOrNull()?.get(GroupPkRounds.chatId) ?: return@transaction null

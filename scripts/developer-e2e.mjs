@@ -58,7 +58,7 @@ async function api(path, opt) {
 async function main() {
   await waitForServer();
 
-  // ─── REST 流程：开发者登录 → 建 bot → 签发 token → bot 身份 ───
+  // REST 流程：开发者登录 → 建 bot → 签发 token → bot 身份
   const login = await api('/api/developer-account/login', {
     method: 'POST',
     body: JSON.stringify({ email: 'alex@example.com', password: 'password123' })
@@ -103,7 +103,7 @@ async function main() {
   });
   assert.equal(unauthorized.status, 401, 'missing dev session should return 401');
 
-  // ─── 浏览器 UI 流程：开发者登录进入控制台 ───
+  // 浏览器 UI 流程：开发者登录进入控制台
   const browser = await chromium.launch({
     executablePath: findChromium(),
     headless: process.env.HEADED !== '1',

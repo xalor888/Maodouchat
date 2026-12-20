@@ -60,7 +60,7 @@ class SignalKeyUploadRepositoryTest {
             assertEquals(1, events.size)
             assertEquals(USER_ID, events.single()[com.maodouchat.server.db.ModerationAuditLog.userId])
             val session = AuthSessions.selectAll().where { AuthSessions.id eq "contending-session" }.single()
-            // W26：单次身份不一致**不再**吊销会话——吊销会堵死客户端的换槽自愈路径，
+            // 单次身份不一致不再吊销会话，吊销会堵死客户端的换槽自愈路径，
             // 一次不一致会被放大成「整台设备登出 + 后续全部 401」的 401 风暴。
             assertNull(session[AuthSessions.revokedAt])
             val occupying = AuthSessions.selectAll().where { AuthSessions.id eq "occupying-session" }.single()

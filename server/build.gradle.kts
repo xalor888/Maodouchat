@@ -21,7 +21,7 @@ repositories {
 val ktorVersion = "2.3.7"
 val exposedVersion = "0.46.0"
 
-// 9.303：仅用于提取 WebRTC .so 的独立配置（不进运行时 classpath）
+// 仅用于提取 WebRTC .so 的独立配置（不进运行时 classpath）
 val webrtcNative = configurations.create("webrtcNative") { isTransitive = false }
 
 dependencies {
@@ -64,7 +64,7 @@ dependencies {
     // Verify device-approval signatures made by Signal identity keys.
     implementation("org.signal:libsignal-client:0.41.0")
 
-    // 9.303：WebRTC 原生库仅用于构建期提取 .so（GET /api/webrtc/lib/{abi} 自服下载）。
+    // WebRTC 原生库仅用于构建期提取 .so（GET /api/webrtc/lib/{abi} 自服下载）。
     // 此前 .so 靠 scripts/webrtc-sync-native.sh 手工同步到 resources 且被 gitignore/dockerignore
     // 双重排除 → 生产镜像永远缺库 → 通话首次拉库 503，语音/视频通话全挂。
     // 现改为构建期从 Maven 依赖自动提取，Docker 构建自足。
@@ -85,7 +85,7 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 
-    // B08：跨节点实时 fanout（Redis pub/sub）。单机部署不配置 REDIS_URL 时不建立连接。
+    // 跨节点实时 fanout（Redis pub/sub）。单机部署不配置 REDIS_URL 时不建立连接。
     // 6.x 与 Ktor 2.3.7 的 Netty 4.1 对齐；7.x 会把 Netty 拉到 4.2，风险更大。
     implementation("io.lettuce:lettuce-core:6.9.0.RELEASE")
 
@@ -100,7 +100,7 @@ dependencies {
     testImplementation("io.ktor:ktor-client-core:$ktorVersion")
 }
 
-// 9.303：构建期从 stream-webrtc-android AAR 提取 arm64-v8a/x86_64 的 libjingle_peerconnection_so.so
+// 构建期从 stream-webrtc-android AAR 提取 arm64-v8a/x86_64 的 libjingle_peerconnection_so.so
 // 到生成的资源目录（服务端 WebRtcBinaryService 从 classpath /webrtc/... 惰性解压提供下载）。
 // 输出到 build/generated/resources，不污染 src/main/resources 源码树。
 val extractWebRtcNativeLib = tasks.register("extractWebRtcNativeLib") {
@@ -129,7 +129,7 @@ tasks.named("processResources") { dependsOn(extractWebRtcNativeLib) }
 tasks.withType<Test> {
     useJUnitPlatform()
     // MessagingInvariantTraceabilityTest（M3 追溯门禁）在运行期读这份文档做解析。
-    // 不声明成输入的话，只改文档时 Gradle 会认为 test 是 UP-TO-DATE 而不重跑门禁——
+    // 不声明成输入的话，只改文档时 Gradle 会认为 test 是 UP-TO-DATE 而不重跑门禁：
     // 实测踩过：改坏了文档里的测试引用，`gradlew test` 1 秒「BUILD SUCCESSFUL」什么都没跑。
     inputs.file(project.file("../docs/messaging-v2-architecture.md"))
         .withPropertyName("messagingV2InvariantDoc")
@@ -140,10 +140,10 @@ tasks.withType<Test> {
     maxParallelForks = 1
     // 测试不需要后台维护循环：MaintenanceRunner 两个循环启动即跑（`delay()` 之前没有
     // 挂起点），而同一 JVM 内各测试方法共用 Exposed 的进程级默认库，「取消」与「下一个
-    // 方法 connect 新库」存在时间窗——遗留清理 SQL 会打到新库上报 `Table ... not found`
+    // 方法 connect 新库」存在时间窗，遗留清理 SQL 会打到新库上报 `Table ... not found`
     // （CI 偶发 1632/1633）。这里统一关闭；生产默认开启，行为不变。
     systemProperty("MAINTENANCE_RUNNER_ENABLED", "false")
-    // 9.218：测试环境隔离——开发者 shell 中导出的服务器 env（如 E2E 起服务时 export 的
+    // 测试环境隔离，开发者 shell 中导出的服务器 env（如 E2E 起服务时 export 的
     // JWT_SECRET/MASTER_ADMINS/DATABASE_URL）会泄漏进测试 JVM：ServerConfig.env() 优先取真实
     // 环境变量，压过测试的 System.setProperty 覆盖，导致 secret 切换/角色断言等用例失败。
     // 这里统一剥离已知干扰键（2026-08-20 实测复现并验证修复）。
@@ -153,7 +153,7 @@ tasks.withType<Test> {
         "APP_ENV", "BASE_URL", "SEED_DEMO_USERS", "HOST", "PORT", "SMTP_HOST",
         "ADMIN_E2E_BASE_URL", "SERVER_NAME", "PUBLIC_SITE", "ALLOW_REGISTRATION",
         // STORAGE_DIR 同样会被 ServerConfig.env() 优先读到，压过测试的 System.setProperty
-        // 覆盖——贴纸路由的软链/普通路径用例需要精确控制存储根。
+        // 覆盖，贴纸路由的软链/普通路径用例需要精确控制存储根。
         "STORAGE_DIR",
         // 同上：真实环境变量优先于系统属性，不能让外部导出的开关意外把维护循环放回测试里。
         "MAINTENANCE_RUNNER_ENABLED",
@@ -164,14 +164,14 @@ tasks.withType<Test> {
 // 测试分桶：纯逻辑类共用一个 JVM，连库/起 testApplication 的类保持每类一个 JVM。
 //
 // `forkEvery = 1` 的初衷是「Ktor 2.3.7 + H2 + Exposed 在多个 testApplication 同进程下
-// 互相串台」，但这条约束只对**真的连库/起应用**的类成立。*FuzzTest / *PolicyTest /
+// 互相串台」，但这条约束只对真的连库/起应用的类成立。*FuzzTest / *PolicyTest /
 // *ParseTest 这类纯函数测试既不开事务也不起 Ktor，各起一个 JVM 只是白付 190 次 JVM 启动
 // （实测每次 ~0.6-1.2s，占 CI 32 分钟里的 2-4 分钟）。
 //
 // 分桶规则（文本口径，和 TestPartitionPolicyTest 完全一致，两边任何一处改动都会红）：
 //   1) 类名以 PURE_TEST_SUFFIXES 之一结尾；
 //   2) 类体里不出现 DB / 应用宿主 / 进程级可变状态的标记。
-// 只要有一条不满足就留在隔离桶——拿不准就隔离，绝不为了省时间放宽隔离。
+// 只要有一条不满足就留在隔离桶，拿不准就隔离，绝不为了省时间放宽隔离。
 // ---------------------------------------------------------------------------
 val pureTestSuffixes = listOf(
     "FuzzTest", "PolicyTest", "ParseTest", "CodecTest", "NormalizationTest", "ValidatorsTest", "ValidatorTest"
@@ -218,7 +218,7 @@ val pureTestClassNames: List<String> = run {
  * 纯逻辑测试：不连库、不起 testApplication、不改进程级状态 → 可以共用一个 JVM。
  *
  * `forkEvery = 0` 只在这一个任务上成立，且这个任务的类集由上面的规则从源码算出来。
- * **不要**把这个设置挪到 `test` 上——那会让连库的类回到同进程，把 401/空列表的随机红
+ * 不要把这个设置挪到 `test` 上，那会让连库的类回到同进程，把 401/空列表的随机红
  * 重新引回来。
  */
 tasks.register<Test>("testSharedJvm") {

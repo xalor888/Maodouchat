@@ -16,7 +16,7 @@ internal fun Route.configureCallSignalingIceRoutes(
     authenticate("auth-jwt") {
         get("/api/calls/ice-config") {
             val userId = call.requireUserId()
-            // P1-SRV-13：ICE/TURN 凭证下发前校验封禁与禁发消息，
+            // ICE/TURN 凭证下发前校验封禁与禁发消息，
             // 受限用户不得刷取有效 TURN 凭据。
             if (call.rejectIfSuspended(userRepo, userId)) return@get
             if (call.rejectIfMessageRestricted(userRepo, userId)) return@get

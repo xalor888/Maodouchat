@@ -12,7 +12,7 @@ import com.maodouchat.core.model.AppLinkRouter
 import com.maodouchat.core.model.resolveUserFacingUrl
 
 /**
- * P08：用户面链接的 Android 侧打开器。
+ * 用户面链接的 Android 侧打开器。
  *
  * 决策在 [com.maodouchat.core.model.AppLinkRouter.resolveUserFacingUrl]；此处只做 Intent 派发。
  * - [com.maodouchat.core.model.AppLinkDestination.ExternalUrl] → 系统浏览器（不钉包名）

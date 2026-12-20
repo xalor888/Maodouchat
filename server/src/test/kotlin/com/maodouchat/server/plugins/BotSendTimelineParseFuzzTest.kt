@@ -54,7 +54,7 @@ class BotSendTimelineParseFuzzTest {
     private fun basePayload(random: Random, i: Int): Pair<MutableMap<String, JsonElement>, BotSendTimelineFields> {
         val base = mutableMapOf<String, JsonElement>()
         // 必填字段确定性合法（第四十一块 CI 教训）：chatId 恒为 "c<i>"、items 恒为
-        // 三个确定性字符串条目——未知键注入永不触达必填。
+        // 三个确定性字符串条目，未知键注入永不触达必填。
         base["chatId"] = JsonPrimitive("c" + i)
         // title 无 trim：首尾空格原样保留；取 " t<i> " 钉住该语义。
         val title = " t" + i + " "
@@ -209,9 +209,9 @@ class BotSendTimelineParseFuzzTest {
             mixedOk.items,
             "非 primitive 元素静默丢弃、JsonNull 得字面 null",
         )
-        // 显式 JSON null 的 items 在 ?.jsonArray 处大声失败（逐字语义）。
+        // 显式 JSON null 的 items 在 ?.jsonArray 处显式失败（逐字语义）。
         assertFailsWith<IllegalArgumentException> { parseItems(JsonNull) }
-        // 对象型 items 同样大声失败。
+        // 对象型 items 同样显式失败。
         assertFailsWith<IllegalArgumentException> {
             parseItems(JsonObject(mapOf("k" to JsonPrimitive("v"))))
         }

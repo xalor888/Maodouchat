@@ -32,7 +32,7 @@ internal fun Route.configurePollPkChatsRoutes() {
             val userId = call.requireUserId()
             if (call.rejectIfSuspendedForPolls(userId)) return@post
             val chatId = call.requirePathParamOr400("chatId", "missing chatId") ?: return@post
-            // 8.47：成员校验先于限流（同 checkin 口径）
+            // 成员校验先于限流（同 checkin 口径）
             if (!PollRepository.isMember(chatId, userId)) {
                 return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该群"))
             }

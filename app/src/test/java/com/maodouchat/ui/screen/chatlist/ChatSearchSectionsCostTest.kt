@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 /**
  * 会话内联搜索的分组结果必须在滚动/无关重组时复用。
  *
- * 改前三段 `filter` 直接写在 `LazyColumn` 的内容 lambda 里——那个 lambda 每次滚动、
+ * 改前三段 `filter` 直接写在 `LazyColumn` 的内容 lambda 里，那个 lambda 每次滚动、
  * 每次父级重组都会重新执行，于是每帧对全部会话重跑 3 遍过滤（`in Set` + isGroup 判定）。
  * 判据用实例同一性：`filter` 每次都返回新 List，同一输入拿到同一个实例才说明没重算。
  */

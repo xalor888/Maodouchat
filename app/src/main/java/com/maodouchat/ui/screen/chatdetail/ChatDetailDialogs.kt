@@ -13,10 +13,10 @@ import com.maodouchat.ui.theme.LocalChatPalette
 /**
  * 「忘记聊天锁密码？」确认框。
  *
- * 确认是**破坏性**的：会清掉本地聊天锁（`forgotChatLockAndClearLocal`），
+ * 确认是破坏性的：会清掉本地聊天锁（`forgotChatLockAndClearLocal`），
  * 所以确认按钮用警示色、且需要二次确认。
  *
- * `visible` 为 false 时什么都不渲染——调用方不需要自己包 `if`。
+ * `visible` 为 false 时什么都不渲染，调用方不需要自己包 `if`。
  */
 @Composable
 internal fun ForgotChatLockConfirmDialog(
@@ -45,9 +45,9 @@ internal fun ForgotChatLockConfirmDialog(
 /**
  * 「清空本地聊天历史」确认框（G186 从 ChatDetailRoute 抽出）。
  *
- * 确认是**破坏性且不可恢复**的（清本地历史），所以：
+ * 确认是破坏性且不可恢复的（清本地历史），所以：
  * - 确认按钮用警示色；
- * - 真正的动作由调用方在 [onConfirm] 里做——那里通常还要过
+ * - 真正的动作由调用方在 [onConfirm] 里做，那里通常还要过
  *   `SensitiveActionGate` 的二次鉴权。鉴权逻辑留在调用方，
  *   因为它和「这个弹窗长什么样」无关。
  */

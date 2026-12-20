@@ -16,7 +16,7 @@ import com.maodouchat.ui.theme.LocalMotionSettings
  * 导航 tab 的按压反馈。
  *
  * 底部导航（`AnimatedBottomNav.kt:148`）和侧边导航（`NavigationRailBar.kt:164`）原来都是
- * `indication = null`，且没有任何其它按压态——手指按下去界面**完全没有变化**，
+ * `indication = null`，且没有任何其它按压态，手指按下去界面完全没有变化，
  * 这正是「按下去没反应」的来源。这里补一个与 M3 状态层同量级的按压缩放。
  */
 internal object NavTabPressFeedback {

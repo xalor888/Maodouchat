@@ -43,14 +43,14 @@ import com.maodouchat.util.RuntimeFlags
  * 输入框的附件菜单（G91 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 142 行）。
  *
  * 内含三条容易在后续改动中被破坏的判定：
- * 1. **哪些条目出现由 `AttachMenuPolicy.items(...)` 决定**，且随运行开关
- *    （VIEW_ONCE / CONTACT_CARD / NUDGE / AI 入口）实时变化——本 Composable 只渲染，不判断；
- * 2. **群聊与频道下隐藏 VIEW_ONCE / LIVE_LOCATION / NUDGE**（提前 `return@forEach`）——
+ * 1. 哪些条目出现由 `AttachMenuPolicy.items(...)` 决定，且随运行开关
+ *    （VIEW_ONCE / CONTACT_CARD / NUDGE / AI 入口）实时变化，本 Composable 只渲染，不判断；
+ * 2. 群聊与频道下隐藏 VIEW_ONCE / LIVE_LOCATION / NUDGE（提前 `return@forEach`）：
  *    阅后即焚与戳一戳只对单聊有意义，群/频道里发了也没有接收方语义；
- * 3. **附件被禁用时点击给 Toast 而不是静默无响应**（`onDisabledClick`）——
+ * 3. 附件被禁用时点击给 Toast 而不是静默无响应（`onDisabledClick`）：
  *    否则用户以为按钮坏了。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入，`Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  *
  * @param visible 菜单是否展开（原 `showAttachMenu`）
@@ -99,7 +99,7 @@ internal fun ChatDetailAttachMenu(
     val scheduleNeedTextTip = stringResource(R.string.schedule_need_text)
     val attachmentDisabledText = disabledMessage
 
-    // D8：选中任一项进入下一屏（相册/文件/录音/地图/定时/名片）后菜单必须收起，
+    // 选中任一项进入下一屏（相册/文件/录音/地图/定时/名片）后菜单必须收起，
     // 否则九宫格一直压在消息区上，用户得再点一次 + 或返回键才能消失。
     fun dismissThen(action: () -> Unit) {
         onDismiss()

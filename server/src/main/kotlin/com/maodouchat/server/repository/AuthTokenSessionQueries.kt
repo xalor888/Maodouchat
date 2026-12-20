@@ -62,7 +62,7 @@ fun AuthTokenRepository.countActiveRefreshSessions(userId: String): Int = transa
 
 
 /**
- * 8.48 修复 M7：批量统计多个用户的活跃 refresh 会话数（/sessions-summary-export
+ * 批量统计多个用户的活跃 refresh 会话数（/sessions-summary-export
  * 此前逐用户 countActiveRefreshSessions → N+1，limit 2 万 → 2 万次查询）。
  * 一次事务内先取批量活跃 session，再 GROUP BY userId 聚合 refresh token。
  */

@@ -45,7 +45,7 @@ internal fun ChatDetailScaffold(
  * 不能把输入区留在 body 的 `imePadding()` Column 里：横屏 IME 会把整列压到比输入区自然高度
  * 还矮（411dp 屏只剩 ~59dp），Column 按剩余高度测量非 weight 子项，输入框会被压成 0 高度，
  * 整块输入栏不绘制。作为 bottomBar 后输入区按自身高度测量，Scaffold 再把它的高度计入
- * content 的 bottom padding，时间线自然让位——竖屏/无键盘时的几何与修复前逐 dp 一致。
+ * content 的 bottom padding，时间线自然让位，竖屏/无键盘时的几何与修复前逐 dp 一致。
  *
  * 底部 inset 取 IME 与导航栏的 union（逐边取大，不是相加）：本机实测键盘画到屏幕最底部
  * （手势条压在键盘上），`WindowInsets.ime` 已包含导航栏区域；即使导航栏仍报 24dp，union

@@ -277,7 +277,7 @@ class DefaultConversationCommandFacadeTest {
 
     @Test
     fun `account switch changes sender of subsequent sends`() = runTest {
-        // facade 的 owner 是每次发送时读的 lambda，不是构造时快照——账号切换后新消息必须归属新账号。
+        // facade 的 owner 是每次发送时读的 lambda，不是构造时快照，账号切换后新消息必须归属新账号。
         val gateway = FakeGateway()
         var currentOwner = "owner-1"
         var msgSeq = 0

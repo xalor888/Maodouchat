@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 /**
- * P0-13：MaodouchatConnection 的 35s 振铃自毁定时器必须在应用内接听/结束时取消。
+ * MaodouchatConnection 的 35s 振铃自毁定时器必须在应用内接听/结束时取消。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])

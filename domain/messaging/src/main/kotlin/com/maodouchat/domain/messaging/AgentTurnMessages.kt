@@ -22,7 +22,7 @@ object AgentTurnMessages {
 
     /**
      * 审批后继续同一轮：历史末尾已经有那条带 `tool_calls` 的 assistant 行，
-     * 不能再补一条用户消息，也不能再补一条 assistant 行——否则三协议都会看到
+     * 不能再补一条用户消息，也不能再补一条 assistant 行，否则三协议都会看到
      * 重复的 tool_call id。
      */
     fun resume(

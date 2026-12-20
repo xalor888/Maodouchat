@@ -26,7 +26,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * B12：webhook outbox worker lease 的原子抢占、过期回收与终态保护。
+ * webhook outbox worker lease 的原子抢占、过期回收与终态保护。
  */
 class BotWebhookOutboxTest {
 

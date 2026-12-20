@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  * 滑窗语义的安全网：桶内时间戳按升序维护后，「最老一条」= 队首、过期 = 前缀出窗。
  *
  * 这些断言不依赖实现细节（只在公开 API 上观察），但能钉住重写后的行为与旧实现
- * （`removeAll { it < windowStart }` + `minOrNull()`）逐字一致——包括窗口边界那条
+ * （`removeAll { it < windowStart }` + `minOrNull()`）逐字一致，包括窗口边界那条
  * 「恰好 60000ms 前的不算过期」和乱序时钟（测试注入）下 retry-after 仍取真正最早的时间戳。
  */
 class GlobalRateLimiterWindowTest {

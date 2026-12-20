@@ -88,16 +88,16 @@ internal fun reserveFloatingDockSpace(
     windowHeightDp < WindowWidthClassThresholds.MIN_LANDSCAPE_HEIGHT_DP
 
 /**
- * 主框架容器 —— 宽度分级外壳 + Tab 切换。
+ * 主框架容器，宽度分级外壳 + Tab 切换。
  *
  * - Compact（<600dp，手机竖屏 / 手机横屏）：悬浮玻璃底栏 + 状态保留型
- *   HorizontalPager + 长按快捷菜单 + 滚动自动收放（**改造前的行为，逐字保留**）；
+ *   HorizontalPager + 长按快捷菜单 + 滚动自动收放（改造前的行为，逐字保留）；
  * - Medium（600–839dp）：左侧紧凑 NavigationRail + 单栏；
  * - Expanded（≥840dp）：左侧展开 NavigationRail + 双栏（左 Tab 内容 / 右会话详情）。
  *
  * 宽度分级见 [com.maodouchat.ui.layout.WindowWidthClass]。
  *
- * 关键约束：**宽度分级切换不重建 NavHost，也不重建详情宿主**——
+ * 关键约束：宽度分级切换不重建 NavHost，也不重建详情宿主：
  * 详情用的嵌套 `NavHost` 由 [rememberNavController] 在稳定位置创建，
  * 旋转屏幕 / 切换 Tab 都不会丢聊天位置。
  */
@@ -202,7 +202,7 @@ internal fun MainContainer(navController: NavHostController) {
     val longClickActionLabel = stringResource(R.string.chat_more)
     val liquidBackdrop = rememberLayerBackdrop()
 
-    // 双栏详情宿主（嵌套 NavHost）活在**稳定位置**：宽度分级切换 / Tab 切换
+    // 双栏详情宿主（嵌套 NavHost）活在稳定位置：宽度分级切换 / Tab 切换
     // 都不重建它，旋转屏幕不丢聊天位置。
     val detailNavController = rememberNavController()
 
@@ -233,7 +233,7 @@ internal fun MainContainer(navController: NavHostController) {
             }
         }
         // 双栏右栏开着会话时，系统返回先关掉右栏会话而不是退出应用。
-        // 状态直接取嵌套图的当前目的地——会话页自己的返回箭头 pop 之后，
+        // 状态直接取嵌套图的当前目的地，会话页自己的返回箭头 pop 之后，
         // 这里也会同步失效，不会出现「按系统返回没反应」。
         val detailEntry by detailNavController.currentBackStackEntryAsState()
         val detailHasChat = detailEntry?.destination?.route == Routes.CHAT_DETAIL_TWO_PANE

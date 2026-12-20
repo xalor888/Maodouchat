@@ -13,11 +13,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app", "src", "main", "java", "com", "maodouchat")
-# G328c：路由**契约**（Routes 常量、AppLink*、目标类型）已从 ui/navigation 抽到
+# 路由契约（Routes 常量、AppLink*、目标类型）已从 ui/navigation 抽到
 # com/maodouchat/navigation，让 notification/ 与 group/ 不必 import ui 包；
-# 而**含 @Composable 的**导航文件仍留在 ui/navigation（NavGraph / CallNavigation /
+# 而含 @Composable 的导航文件仍留在 ui/navigation（NavGraph / CallNavigation /
 # MainContainerRoute 及三个只注册不实现的 Destinations）。注册点因此分布在两处，
-# 本脚本必须两处都扫——只扫新的会漏掉仍留在 ui 的那几个文件。
+# 本脚本必须两处都扫，只扫新的会漏掉仍留在 ui 的那几个文件。
 NAV_DIRS = [
     os.path.join(SRC, "navigation"),
     os.path.join(SRC, "ui", "navigation"),

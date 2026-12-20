@@ -3,7 +3,7 @@ package com.maodouchat.server.messaging.v2
 import kotlinx.serialization.json.Json
 
 /**
- * B06：服务消息发布子域。bot / system 服务内容以明文发布，与设备邮箱行在同一事务
+ * 服务消息发布子域。bot / system 服务内容以明文发布，与设备邮箱行在同一事务
  * 内提交；幂等由 (id + requestDigest) 保证。
  */
 class ServiceMessagePublisher(

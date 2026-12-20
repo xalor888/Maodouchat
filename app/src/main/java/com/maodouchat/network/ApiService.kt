@@ -82,7 +82,7 @@ object ApiService :
     internal val ATTACHMENT_ID_REGEX = Regex("^att_[A-Za-z0-9_-]{20,100}$")
     internal val POST_IMAGE_FILENAME_REGEX = Regex("^[A-Za-z0-9_.-]+$")
 
-    // 8.49：replay=1——NavGraph 收集器随 Activity 重建（旋转/深色切换）时无收集器窗口内
+    // replay=1，NavGraph 收集器随 Activity 重建（旋转/深色切换）时无收集器窗口内
     // tryEmit 的 401 事件会被直接丢弃，用户停留在已失效会话直到下一次 401
     private val _tokenExpired = MutableSharedFlow<TokenExpiredEvent>(replay = 1, extraBufferCapacity = 1)
     val tokenExpired: SharedFlow<TokenExpiredEvent> = _tokenExpired.asSharedFlow()
@@ -293,7 +293,7 @@ object ApiService :
         memoryAccessTokenExpiresAt = auth.expiresAt
         memoryAccessTokenOwnerUserId = expectedUserId
         // REST 刷新后立刻让 WS 用新 JWT 重连，避免 scheduleReconnect 继续用过期 token。
-        // 9.234：传 isReconnect=true + 当前会话代号——此前默认 isReconnect=false 走「手动连接」
+        // 传 isReconnect=true + 当前会话代号，此前默认 isReconnect=false 走「手动连接」
         // 语义，绕过 disconnect() 的 shouldReconnect 守卫，登出瞬间晚到的 refresh 会拿旧账号
         // 新 token 复活连接（旧账号持续在线污染事件流）；重连预算也得以继承而非被清零。
         runCatching {
@@ -305,8 +305,8 @@ object ApiService :
 
     /**
      * WebSocket 重连专用：为当前会话刷新 access token。
-     * 复用 executeWithRefresh 同一套 refresh 机制（并发互斥 + 内存/落盘兜底）；
-     * 成功返回新 token，会话已死/网络失败返回 null（WS 保持重试，REST 401 兜底清库）；[failedAccessToken] 必须来自被拒绝请求，否则本地 diskExp 未过期时会复用旧 JWT。
+     * 复用 executeWithRefresh 同一套 refresh 机制（并发互斥 + 内存/落盘回退）；
+     * 成功返回新 token，会话已死/网络失败返回 null（WS 保持重试，REST 401 回退清库）；[failedAccessToken] 必须来自被拒绝请求，否则本地 diskExp 未过期时会复用旧 JWT。
      */
     suspend fun refreshAccessTokenForCurrentSession(failedAccessToken: String?): String? {
         val manager = tokenManager ?: return null
@@ -440,7 +440,7 @@ object ApiService :
     /** 阻塞 OkHttp 调用统一切到 IO 线程，避免从 Main 调度器调用时 NetworkOnMainThreadException。 */
     internal suspend fun executeForText(req: Request, errorPrefix: String): Result<String> =
         executeForText(req, errorPrefix) { request ->
-            // 8.61：带 Authorization 的请求走 executeWithRefresh——401 自动刷新 + 触发 tokenExpired，
+            // 带 Authorization 的请求走 executeWithRefresh，401 自动刷新 + 触发 tokenExpired，
             // 避免 TOTP/密封发件人证书等端点绕过刷新（会话 15min 过期后停留页面呈假登录态且错误原文透出）
             if (request.header("Authorization").isNullOrBlank()) {
                 executeRequest(request)

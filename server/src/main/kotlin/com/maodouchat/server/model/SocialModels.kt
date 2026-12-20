@@ -50,15 +50,15 @@ data class PostCommentResponse(
     val content: String,
     val createdAt: Long,
     val isMine: Boolean = false,
-    /** 1.76：被回复评论 id（null=顶级评论）。 */
+    /** 被回复评论 id（null=顶级评论）。 */
     val parentId: String? = null,
-    /** 1.52：评论点赞数与我是否已赞。 */
+    /** 评论点赞数与我是否已赞。 */
     val likeCount: Int = 0,
     val likedByMe: Boolean = false
 )
 
 
-/** 1.93：动态点赞者列表（最新在前，过滤双向拉黑）。 */
+/** 动态点赞者列表（最新在前，过滤双向拉黑）。 */
 @Serializable
 data class PostLikersResponse(
     val postId: String,

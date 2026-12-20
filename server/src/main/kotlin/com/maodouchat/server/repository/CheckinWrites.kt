@@ -13,7 +13,7 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import java.time.LocalDate
 
-// ── 群签到 ──────────────────────────────────────────
+// 群签到
 
 suspend fun GroupCheckinRepository.checkIn(chatId: String, userId: String): CheckinDto? {
     if (!isValidId(chatId) || !isValidId(userId)) return null
@@ -21,7 +21,7 @@ suspend fun GroupCheckinRepository.checkIn(chatId: String, userId: String): Chec
     return try {
         checkInInTransaction(chatId, userId, today)
     } catch (error: Exception) {
-        // 9.152：并发双签（双击/客户端重试）——两请求同时通过 existing==null 检查，
+        // 并发双签（双击/客户端重试），两请求同时通过 existing==null 检查，
         // 后到者 INSERT 撞 (chatId,userId,checkinDate) 唯一约束。捕获必须在事务外
         //（PG 唯一冲突会 abort 整事务），回滚后新事务幂等回读当日已存在行。
         if (!isUniqueViolation(error)) throw error

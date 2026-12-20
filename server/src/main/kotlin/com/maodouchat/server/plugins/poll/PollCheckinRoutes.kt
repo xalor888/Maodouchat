@@ -20,12 +20,12 @@ import io.ktor.server.routing.post
 internal fun Route.configurePollCheckinRoutes() {
     authenticate("auth-jwt") {
 
-        // ── 群签到 ─────────────────────────────────────
+        // 群签到
         post("/api/chats/{chatId}/checkins") {
             val userId = call.requireUserId()
             if (call.rejectIfSuspendedForPolls(userId)) return@post
             val chatId = call.requirePathParamOr400("chatId", "missing chatId") ?: return@post
-            // 8.47：成员校验先于限流——非成员不应能消耗自己对该 chat 的配额
+            // 成员校验先于限流，非成员不应能消耗自己对该 chat 的配额
             //（此前限流先行，非成员可反复探测耗尽配额）
             if (!PollRepository.isMember(chatId, userId)) {
                 return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该群"))
@@ -48,7 +48,7 @@ internal fun Route.configurePollCheckinRoutes() {
         get("/api/chats/{chatId}/checkins/me") {
             val userId = call.requireUserId()
             val chatId = call.requirePathParamOr400("chatId", "missing chatId") ?: return@get
-            // 8.39：与同文件其余读端点一致，先校验成员返回 403（此前落到 404「签到信息不存在」，
+            // 与同文件其余读端点一致，先校验成员返回 403（此前落到 404「签到信息不存在」，
             // 把非成员与群不存在合并暴露权限边界）
             if (!PollRepository.isMember(chatId, userId)) {
                 return@get call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该群"))

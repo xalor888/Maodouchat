@@ -78,7 +78,7 @@ class CallSystemIntegrationTest {
                 false
             },
         )
-        // Telecom 不可用时返回 false——调用方据此回退到应用内来电界面。
+        // Telecom 不可用时返回 false，调用方据此回退到应用内来电界面。
         assertFalse(integration.placeIncomingCall("Carol", "c7", isVideo = true))
         assertEquals(Triple("Carol", "c7", true), placed)
     }
@@ -111,7 +111,7 @@ class CallSystemIntegrationTest {
             activeCallId = { active },
             hasPendingIncomingCall = { pending },
         )
-        // 全空白 id 视同无通话——锁屏旗标不开启。
+        // 全空白 id 视同无通话，锁屏旗标不开启。
         assertFalse(integration.lockScreenFlagsNeeded())
         pending = true
         assertTrue(integration.lockScreenFlagsNeeded())
@@ -142,7 +142,7 @@ class CallSystemIntegrationTest {
 
     @Test
     fun stopWithoutStartStillDelegates() {
-        // 取消语义：没 start 就 stop——无守卫，照样透传一次。
+        // 取消语义：没 start 就 stop，无守卫，照样透传一次。
         var stops = 0
         val integration = CallSystemIntegration(
             appContext = mockk(relaxed = true),

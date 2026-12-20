@@ -32,17 +32,17 @@ import com.maodouchat.ui.theme.MaodouDesign
  * 「@提及」候选选择器（G89 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 61 行）。
  *
  * 内含三条容易在后续改动中被破坏的判定：
- * 1. **候选为空则不渲染**（`AnimatedVisibility(visible = candidates.isNotEmpty())`）——
+ * 1. 候选为空则不渲染（`AnimatedVisibility(visible = candidates.isNotEmpty())`）：
  *    空列表时不该占任何高度，否则输入框会被顶上去；
- * 2. **`@所有人` 是候选之一**（`candidate.isEveryone`），文案用 `everyoneLabel`，
+ * 2. `@所有人` 是候选之一（`candidate.isEveryone`），文案用 `everyoneLabel`，
  *    且是否出现在候选里由 `MentionPolicy.filterCandidates(includeEveryone = …)` 决定，
  *    这里只负责渲染；
- * 3. **候选 ≥ 8 个时显示计数提示**——列表被限高 220dp，用户需要知道还有多少没显示。
+ * 3. 候选 ≥ 8 个时显示计数提示，列表被限高 220dp，用户需要知道还有多少没显示。
  *
  * 点击候选时通过 `MentionPolicy.insertMention` 把 `@显示名 ` 插入输入框，
  * 光标固定 `value.length`（输入框就是当前草稿，没有跨组件光标状态）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入。纯搬移，不改判断。
  *
  * @param candidates 候选列表（已由 `MentionPolicy.filterCandidates` 过滤）

@@ -92,7 +92,7 @@ class BotSetChatPermissionsParseFuzzTest {
                 is BotSetChatPermissionsFieldsResult.Invalid
         )
         // canSend 非布尔 → Invalid：数字 / 空字符串 / 显式 null 皆落空。
-        // 注意：content.toBooleanStrictOrNull() 大小写不敏感——"TRUE"/"True"
+        // 注意：content.toBooleanStrictOrNull() 大小写不敏感，"TRUE"/"True"
         // 同样得 true（第四十九块 CI 曾据此红过，见 BotExportChatInviteLinkParseFuzzTest），
         // 所以 "TRUE" → Ok(true)，见下面的 okOf 断言。
         assertTrue(
@@ -129,7 +129,7 @@ class BotSetChatPermissionsParseFuzzTest {
             "canSendMessages" to JsonPrimitive("TRUE")))).canSend)
         assertEquals(false, okOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),
             "canSendMessages" to JsonPrimitive("False")))).canSend)
-        // snake 别名兜底：camel 缺席时生效。
+        // snake 别名回退：camel 缺席时生效。
         assertEquals(true, okOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),
             "can_send_messages" to JsonPrimitive(true)))).canSend)
         // camel 优先：camel 给出布尔时别名不覆盖。
@@ -206,7 +206,7 @@ class BotSetChatPermissionsParseFuzzTest {
 
     @Test
     fun loudFailureCounterProof() {
-        // 对象/数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages 映射 400，不是 500）。
+        // 对象/数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages 映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),
                 "canSendMessages" to JsonPrimitive(true),

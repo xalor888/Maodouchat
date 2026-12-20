@@ -70,15 +70,11 @@ internal fun GroupDetailOverview(
             )
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Text(
-                if (state.canManageGroup) {
-                    pluralStringResource(
-                        R.plurals.chat_channel_member_count,
-                        state.members.size,
-                        state.members.size
-                    )
-                } else {
-                    stringResource(R.string.chat_channel_subscriber_hint)
-                },
+                pluralStringResource(
+                    R.plurals.chat_channel_member_count,
+                    state.members.size,
+                    state.members.size
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalChatPalette.current.textSecondary,
                 modifier = Modifier.weight(1f)

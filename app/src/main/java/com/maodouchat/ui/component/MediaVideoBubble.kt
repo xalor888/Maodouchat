@@ -48,7 +48,7 @@ import com.maodouchat.ui.theme.TextWhite
 import com.maodouchat.util.MediaCache
 import com.maodouchat.util.RuntimeFlags
 
-// ─── VideoBubble ───
+// VideoBubble
 @Composable
 internal fun VideoBubble(
     message: Message,
@@ -70,10 +70,10 @@ internal fun VideoBubble(
     currentUserId: String? = null,
     onReactionClick: ((String) -> Unit)? = null,
     secretChatId: String? = null,
-    // 9.146：视频补齐阅后即焚/防剧透守卫（此前 VIDEO 完全缺失，ViewOncePolicy.supports 却包含 VIDEO）
+    // 视频补齐阅后即焚/防剧透守卫（此前 VIDEO 完全缺失，ViewOncePolicy.supports 却包含 VIDEO）
     onViewOnceOpened: ((String) -> Unit)? = null,
     onRevealSpoiler: ((String) -> Unit)? = null,
-    /** 9.302：与图片气泡一致，补上发送状态图标 */
+    /** 与图片气泡一致，补上发送状态图标 */
     onStatusClick: ((Message) -> Unit)? = null,
     showStatusIcon: Boolean = true,
     /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */
@@ -85,7 +85,7 @@ internal fun VideoBubble(
     val attachment = presentation.attachment
     val mediaContent = attachment?.uri.orEmpty()
     val viewOnceLocked = attachment?.viewOnce == true && !isOwnMessage && attachment.viewOnceOpened
-    // P1-UI-09：已打开的阅后即焚视频本地文件已销毁，锁定态不得再触发一次下载。
+    // 已打开的阅后即焚视频本地文件已销毁，锁定态不得再触发一次下载。
     val needsDownload = remember(presentation.id, attachment?.attachmentId, mediaContent, viewOnceLocked) {
         !viewOnceLocked && attachment?.attachmentId != null && !MediaCache.isReadableLocalUri(context, mediaContent)
     }
@@ -130,7 +130,7 @@ internal fun VideoBubble(
                     .widthIn(max = MaodouDesign.Size.bubbleMediaMaxWidth)
                     // 非对称圆角的 clip 会参与命中测试；可点击层必须留在 clip 外层。
                     .then(
-                        // 9.146：与 ImageBubble 同构——阅后即焚锁定不可点；防剧透点击揭示；
+                        // 与 ImageBubble 同构，阅后即焚锁定不可点；防剧透点击揭示；
                         // 正常点击打开视频并标记 view-once 已查看
                         if (viewOnceLocked) Modifier
                         else if (spoilerHidden) Modifier.clickable { onRevealSpoiler?.invoke(message.id) }
@@ -146,7 +146,7 @@ internal fun VideoBubble(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (viewOnceLocked) {
-                        // 9.146：已查看的阅后即焚视频显示占位（与图片一致），不再渲染缩略图
+                        // 已查看的阅后即焚视频显示占位（与图片一致），不再渲染缩略图
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -175,7 +175,7 @@ internal fun VideoBubble(
                         contentScale = ContentScale.FillWidth,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MaodouDesign.Radius.md)).height(MaodouDesign.Size.videoBubbleHeight)
                     )
-                    // 9.146：防剧透视频叠遮罩（与图片一致）
+                    // 防剧透视频叠遮罩（与图片一致）
                     if (spoilerHidden) {
                         Box(
                             modifier = Modifier

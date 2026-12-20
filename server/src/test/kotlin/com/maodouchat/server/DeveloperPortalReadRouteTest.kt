@@ -32,13 +32,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * G57 安全网：开发者门户四个**只读**端点的行为契约。
+ * G57 安全网：开发者门户四个只读端点的行为契约。
  *
  * 这四个端点的查询目前写在 `plugins/DeveloperRouting.kt` 的裸 `transaction {` 里
  * （dashboard 聚合 / analytics 按天聚合 / logs 分页 / health 探针），下沉前先把行为钉住：
- * 1. **数字必须与原始表一致**（dashboard 的 totalCommands / 24h 命令数 / 去重用户数）；
- * 2. **logs 的 total 是「过滤后的总行数」**，不是本页条数（否则客户端翻页判断失效）；
- * 3. **bot token / dev_session 只能看自己的 bot**（越权 403）；
+ * 1. 数字必须与原始表一致（dashboard 的 totalCommands / 24h 命令数 / 去重用户数）；
+ * 2. logs 的 total 是「过滤后的总行数」，不是本页条数（否则客户端翻页判断失效）；
+ * 3. bot token / dev_session 只能看自己的 bot（越权 403）；
  * 4. analytics 的 dailyStats 必须覆盖请求的天数、且按天归集正确。
  */
 class DeveloperPortalReadRouteTest {

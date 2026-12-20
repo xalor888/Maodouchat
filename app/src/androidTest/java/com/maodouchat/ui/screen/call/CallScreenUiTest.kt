@@ -18,19 +18,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * G315c：`CallScreen` 本体的 **UI 层**覆盖（Q03 第 1 项的第六个入口）。
+ * `CallScreen` 本体的 UI 层覆盖（Q03 第 1 项的第六个入口）。
  *
- * 与其他屏幕最大的不同：`CallScreen`（`CallScreen.kt:100-132`）**完全没有 viewModel 参数**，
- * 只收约 20 个纯数据参数加一串回调——所以连 fake VM 都不用造，
+ * 与其他屏幕最大的不同：`CallScreen`（`CallScreen.kt:100-132`）完全没有 viewModel 参数，
+ * 只收约 20 个纯数据参数加一串回调，所以连 fake VM 都不用造，
  * 直接 `setContent { CallScreen(contactName = ..., callState = ...) }`。
  *
  * 覆盖的 state → UI 映射（此前只有编译保证）：
  * - `isIncoming && callState == RINGING` → 同时出现「接听」与「挂断」；
- * - 非该组合 → **不出现**「接听」（只有挂断）；
+ * - 非该组合 → 不出现「接听」（只有挂断）；
  * - `callState == CONNECTED` → 显示通话时长文案；
  * - `errorMessage != null` → 出现「知道了」并触发 `onDismissError`。
  *
- * 最后两条是**屏幕级行为**：接听/挂断/知道了都是屏幕自己接的回调，
+ * 最后两条是屏幕级行为：接听/挂断/知道了都是屏幕自己接的回调，
  * 行级 composable 测试碰不到这层接线。
  *
  * 纪律同 G301c/G309c：每例同时断言可见性与行为；文案一律 `R.string`。

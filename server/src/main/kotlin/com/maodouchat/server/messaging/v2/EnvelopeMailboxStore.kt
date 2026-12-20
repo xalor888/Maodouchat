@@ -12,7 +12,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-/** B06：设备邮箱子域。未 ACK 信封拉取与幂等 ACK。 */
+/** 设备邮箱子域。未 ACK 信封拉取与幂等 ACK。 */
 class EnvelopeMailboxStore(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {

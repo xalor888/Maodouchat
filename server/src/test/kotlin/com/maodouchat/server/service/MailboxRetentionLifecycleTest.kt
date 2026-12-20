@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * P1-SRV-15：MailboxRetentionService 必须由 MaintenanceRunner 托管，
+ * MailboxRetentionService 必须由 MaintenanceRunner 托管，
  * 不能在 Application.kt 里裸起 `CoroutineScope(...).launch`。
  *
  * 修复前 Application.kt 直接裸起协程、MaintenanceRunner 不接收 MailboxRetentionService，

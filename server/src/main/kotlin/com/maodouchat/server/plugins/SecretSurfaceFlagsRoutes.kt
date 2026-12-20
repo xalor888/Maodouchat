@@ -20,7 +20,7 @@ import kotlinx.serialization.json.put
 
 internal fun Route.configureSecretSurfaceFlagsRoutes() {
 
-    // ── flags 集合（一次取回全部 8 个门）──
+    // flags 集合（一次取回全部 8 个门）
     get("/api/bot/getSecretSurfaceFlags") {
         val bot = authenticateBot(call) ?: return@get
         BotRepository.logCommand(bot.id, null, null, "getSecretSurfaceFlags")

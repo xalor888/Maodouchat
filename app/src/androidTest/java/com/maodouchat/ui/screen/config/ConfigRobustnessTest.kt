@@ -44,17 +44,17 @@ import com.maodouchat.core.model.SecurityPreferences
 import com.maodouchat.core.model.SecurityPreferencesPatch
 
 /**
- * G325c：**配置健壮性探针**——屏幕在 RTL 与大字体下是否仍能渲染。
+ * 配置健壮性探针，屏幕在 RTL 与大字体下是否仍能渲染。
  *
  * 为什么做这个而不是像素截图：Q03 第 2 项要的是「浅/深色、手机/平板、横屏、
- * 大字体、RTL、中英文」的截图覆盖，但仓库里**零截图基建**
+ * 大字体、RTL、中英文」的截图覆盖，但仓库里零截图基建
  * （无 paparazzi / roborazzi），像素回归需要新增构建依赖。
  * 本轮走零依赖的路：用 `CompositionLocalProvider` 覆盖配置，
- * 断言「屏幕不崩 + 关键内容仍在」——这捕捉的是一类真实缺陷：
+ * 断言「屏幕不崩 + 关键内容仍在」，这捕捉的是一类真实缺陷：
  * 异常配置下崩溃、或文字被截断/丢失（只测默认配置时永远看不见）。
  *
- * **本轮最大的自欺风险是「配置其实没生效、测试在默认配置下空跑」。**
- * 所以每个用例都**先把生效的配置值捕获出来断言**（`capturedDirection` /
+ * 本轮最大的自欺风险是「配置其实没生效、测试在默认配置下空跑」。
+ * 所以每个用例都先把生效的配置值捕获出来断言（`capturedDirection` /
  * `capturedFontScale`），再断言关键节点仍在。没有前者，后者毫无意义。
  */
 @RunWith(AndroidJUnit4::class)
@@ -70,12 +70,12 @@ class ConfigRobustnessTest {
         InstrumentationRegistry.getInstrumentation()
             .targetContext.applicationContext as android.app.Application
 
-    /** 被探针捕获到的「实际生效」的配置值——用来证明覆盖真的生效了。 */
+    /** 被探针捕获到的「实际生效」的配置值，用来证明覆盖真的生效了。 */
     private var capturedDirection: LayoutDirection? = null
     private var capturedFontScale: Float? = null
 
     /**
-     * 在 composable **之外**构造 VM——`setContent { }` 与这里的 `var content` 都是
+     * 在 composable 之外构造 VM，`setContent { }` 与这里的 `var content` 都是
      * composable lambda，在里面构造 VM 会触发 lint 的
      * `ViewModelConstructorInComposable`（G325c 实测：CI 的 `lintDebug` 因此红过一次）。
      */
@@ -90,7 +90,7 @@ class ConfigRobustnessTest {
         compose.setContent {
             // 逐层覆盖：RTL 与字体缩放互不依赖，可分别施加。
             var content: @androidx.compose.runtime.Composable () -> Unit = {
-                // 捕获实际生效值——这是「配置真的生效」的唯一证据。
+                // 捕获实际生效值，这是「配置真的生效」的唯一证据。
                 capturedDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
                 capturedFontScale = LocalConfiguration.current.fontScale
                 ChatListScreen(
@@ -123,7 +123,7 @@ class ConfigRobustnessTest {
     }
 
     private fun assertFolderChipsStillThere() {
-        // 常驻 chrome 的四个系统文件夹 chip——与数据无关，稳定存在。
+        // 常驻 chrome 的四个系统文件夹 chip，与数据无关，稳定存在。
         compose.onNodeWithText(str(R.string.chat_folder_all)).assertExists()
         compose.onNodeWithText(str(R.string.chat_folder_unread)).assertExists()
         compose.onNodeWithText(str(R.string.chat_folder_groups)).assertExists()
@@ -134,7 +134,7 @@ class ConfigRobustnessTest {
     fun chatListScreenRendersUnderRtl() {
         setChatListScreenUnder(direction = LayoutDirection.Rtl)
 
-        // ① 先证明配置真的生效——否则后面全是空跑
+        // ① 先证明配置真的生效，否则后面全是空跑
         assert(capturedDirection == LayoutDirection.Rtl) {
             "RTL 覆盖未生效：实际捕获到 $capturedDirection"
         }
@@ -338,7 +338,7 @@ class ConfigRobustnessTest {
 
     // ---------- 第四个屏幕：ExploreScreen（fake FeedRepository 5 方法） ----------
 
-    /** 复刻自 ExploreScreenUiTest（G309c）——logged-in + 空 feed，最小可渲染态。 */
+    /** 复刻自 ExploreScreenUiTest（G309c），logged-in + 空 feed，最小可渲染态。 */
     private fun fakeFeedRepository(): FeedRepository = object : FeedRepository {
         override fun currentSession(): FeedSession? = FeedSession("owner-1")
         override fun isCurrent(session: FeedSession): Boolean = true

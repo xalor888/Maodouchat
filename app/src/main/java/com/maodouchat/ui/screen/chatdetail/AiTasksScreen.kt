@@ -135,7 +135,7 @@ fun AiTasksScreen(
                     }
                 },
                 actions = {
-                    // 1.304：一键清空已完成任务
+                    // 一键清空已完成任务
                     if (!state.isLoading && state.tasks.any { it.isCompleted }) {
                         IconButton(onClick = { viewModel.clearCompleted() }) {
                             Icon(

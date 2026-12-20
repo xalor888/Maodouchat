@@ -4,7 +4,7 @@ import com.maodouchat.call.CallMediaBridge
 import com.maodouchat.domain.calls.CallAudioRoute
 import org.webrtc.SurfaceViewRenderer
 
-// 媒体簇：从 CallViewModel 纯搬移——音视频开关/摄像头/音频路由透传、
+// 媒体簇：从 CallViewModel 纯搬移，音视频开关/摄像头/音频路由透传、
 // 本地+对端+群成员渲染器挂载/卸载透传。VM 只留同签名公开委托。
 internal class CallMediaController(
     private val mediaBridge: CallMediaBridge,

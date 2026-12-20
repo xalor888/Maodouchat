@@ -99,7 +99,7 @@ class BotSetChatDescriptionParseFuzzTest {
         assertEquals("d1", okOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),
             "description" to JsonPrimitive("d1"),
             "announcement" to JsonPrimitive("a1")))).description)
-        // announcement 兜底：description 缺席时生效。
+        // announcement 回退：description 缺席时生效。
         assertEquals("a1", okOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),
             "announcement" to JsonPrimitive("a1")))).description)
         // trim：前后空白被去掉。
@@ -153,7 +153,7 @@ class BotSetChatDescriptionParseFuzzTest {
 
     @Test
     fun loudFailureCounterProof() {
-        // announcement 数组型在 ?.jsonPrimitive 处大声失败（description 缺席时走别名抽取）。
+        // announcement 数组型在 ?.jsonPrimitive 处显式失败（description 缺席时走别名抽取）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),
                 "announcement" to JsonArray(listOf(JsonPrimitive(1))))))

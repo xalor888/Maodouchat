@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * M10: 密聊与会话隐私统一控制器。
+ * 密聊与会话隐私统一控制器。
  *
  * 实现了 [SecretConversationController]，集中管理：
  * - 统一会话能力获取 [capabilities] 与权限判定 [isAllowed]，消除各子系统散写的密聊/锁定分支

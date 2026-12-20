@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
  * -PMAODOU_API_BASE_URL=https://api.example.com
  * -PMAODOU_WS_URL=wss://api.example.com/ws
  *
- * 8.45：支持运行时覆盖（设置 → 服务器）——部署方无需重新构建 APK，
+ * 支持运行时覆盖（设置 → 服务器），部署方无需重新构建 APK，
  * 直接安装通用包后在应用内填入服务器地址即可（支持 http/https、局域网 IP）。
  */
 object ApiConfig {
@@ -64,7 +64,7 @@ object ApiConfig {
             )
         }
         val prefs = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        // 9.285：保存的地址等于编译期官服时按「恢复默认」处理——不写入 runtime 配置，
+        // 保存的地址等于编译期官服时按「恢复默认」处理，不写入 runtime 配置，
         // 避免用户只是重新保存官服地址就被误判为第三方服务器模式
         if (normalized == normalizeBaseUrl(BuildConfig.API_BASE_URL)) {
             val cleared = prefs.edit().remove(PREF_KEY_BASE_URL).remove(PREF_KEY_WS_URL).commit()
@@ -152,7 +152,7 @@ object ApiConfig {
     private fun normalizeBaseUrl(value: String): String =
         ServerUrlNormalizationPolicy.normalizeBaseUrl(value)
 
-    // 8.48：校验错误资源化（此前硬编码中文，服务器设置页英文用户看到中文）
+    // 校验错误资源化（此前硬编码中文，服务器设置页英文用户看到中文）
     private fun validateBaseUrl(value: String, context: Context): String? {
         val problem = ServerUrlPolicy.validate(value, BuildConfig.DEBUG) ?: return null
         return when (problem) {

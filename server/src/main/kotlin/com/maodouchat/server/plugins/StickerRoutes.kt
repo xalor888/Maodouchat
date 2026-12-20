@@ -23,7 +23,7 @@ private const val STICKER_MANIFEST_EMPTY =
 /**
  * 存储根目录的 canonical 路径（解析软链）。
  *
- * 贴纸清单与贴纸文件必须用**同一套** canonical 语义：canonical 会把软链解析成真实
+ * 贴纸清单与贴纸文件必须用同一套 canonical 语义：canonical 会把软链解析成真实
  * 路径（macOS 上 /tmp → /private/tmp、/var → /private/var），而只做 `normalize` 的
  * 路径不会。两套语义混在一起比较，会把合法路径误判成越界。
  */

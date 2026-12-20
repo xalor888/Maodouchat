@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * 长会话的上下文预算：按「轮」裁剪 + 把更早的轮折叠成一条摘要占位。
  *
  * 硬约束（第 1 轮修的就是它）：裁剪绝不能把 assistant.tool_calls 和对应的 tool 结果
- * 切开——切开的窗口发给上游就是 400。
+ * 切开，切开的窗口发给上游就是 400。
  */
 class AgentSessionHistoryTest {
 

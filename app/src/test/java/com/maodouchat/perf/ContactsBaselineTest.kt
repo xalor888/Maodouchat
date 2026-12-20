@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
  *
  * 口径与 [RenderBaselineReportTest] 一致：`RecompositionCounter.scopeEnters`，GPU 无关。
  * 联系人页的首帧由 `ContactsMainListArea` 承担，但它需要整块 `ContactsUiState`；
- * 这里量的是它真正的行组件 [ContactItem]——单行冷组合、以及逐行滚动 20 行的累计。
+ * 这里量的是它真正的行组件 [ContactItem]，单行冷组合、以及逐行滚动 20 行的累计。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

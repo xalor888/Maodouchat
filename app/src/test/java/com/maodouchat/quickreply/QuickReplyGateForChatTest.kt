@@ -21,7 +21,7 @@ import org.junit.Test
 
 /**
  * 定时消息 worker 在 IO 线程调用 gateForChat。冷启动时能力缓存可能尚未就绪，
- * 后台门禁必须走 getCapabilities() 查库，而不是同步 capabilities() 的 fail-closed 兜底，
+ * 后台门禁必须走 getCapabilities() 查库，而不是同步 capabilities() 的 fail-closed 回退，
  * 否则正常会话会被误判成密聊并放弃发送。
  */
 class QuickReplyGateForChatTest {

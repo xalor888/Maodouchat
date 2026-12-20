@@ -24,7 +24,7 @@ data class Message(
     val sealedSender: Boolean = false
 ) {
     /** 解包 content 里的 <meta>{...}</meta> 标签。
-     * 9.143：用 lastIndexOf——正文可能含字面 "<meta>"（用户输入），真实 meta 块恒由
+     * 用 lastIndexOf，正文可能含字面 "<meta>"（用户输入），真实 meta 块恒由
      * composeContentWithMeta 追加在末尾；此前 substringBefore 取首个出现位置，
      * 含该字面量的消息会被截断显示（正文后段丢失）。 */
     fun parsedContent(): String = content.lastIndexOf(META_TAG_PREFIX).let { idx ->

@@ -96,7 +96,7 @@ class CallSessionMachineTest {
         machine.finish(first.epoch)
         val second = machine.beginOutgoing("peer-2")
 
-        // 旧 epoch 的过渡指令不得改动新会话——重试重放的陈旧信令被隔离。
+        // 旧 epoch 的过渡指令不得改动新会话，重试重放的陈旧信令被隔离。
         val before = machine.snapshot()
         machine.markConnecting(first.epoch)
         assertEquals(before, machine.snapshot())
@@ -178,7 +178,7 @@ class CallSessionMachineTest {
 
     @Test
     fun endingFromConnectingThenFinishEndsSession() {
-        // 取消：接通前挂断——CONNECTING→ENDING→ENDED，会话收尾。
+        // 取消：接通前挂断，CONNECTING→ENDING→ENDED，会话收尾。
         val machine = CallSessionMachine()
         val started = machine.beginOutgoing("peer-1")
         machine.markConnecting(started.epoch)
@@ -204,7 +204,7 @@ class CallSessionMachineTest {
 
     @Test
     fun newSessionAfterEndingResetsPeerAndIncomingFlag() {
-        // 切换：上轮去电结束后来电——peerId/incoming 随新会话重置，epoch 递增。
+        // 切换：上轮去电结束后来电，peerId/incoming 随新会话重置，epoch 递增。
         val machine = CallSessionMachine()
         val first = machine.beginOutgoing("peer-1")
         machine.beginEnding(first.epoch)

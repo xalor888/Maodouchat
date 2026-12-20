@@ -30,7 +30,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
     private val _uiState = MutableStateFlow(NearbyUiState())
     val uiState: StateFlow<NearbyUiState> = _uiState.asStateFlow()
 
-    /** 8.38：重叠刷新代际计数（旧响应不得覆盖新响应）。 */
+    /** 重叠刷新代际计数（旧响应不得覆盖新响应）。 */
     private var refreshGeneration = 0
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)
@@ -156,7 +156,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
         viewModelScope.launch {
-            // 8.58：先使所有在途 refresh 失效——否则关闭共享时进行中的 refresh 会把位置
+            // 先使所有在途 refresh 失效，否则关闭共享时进行中的 refresh 会把位置
             // 重新广播到服务端（stop 晚到被反转，位置对他人可见直到 TTL）
             ++refreshGeneration
             if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(
@@ -198,7 +198,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
         val radiusKm = NearbyPolicy.normalizeRadiusKm(_uiState.value.radiusKm)
-        // 8.38：代际计数防止重叠刷新互相覆盖——慢响应先回、快响应后回时旧数据/旧失败态
+        // 代际计数防止重叠刷新互相覆盖，慢响应先回、快响应后回时旧数据/旧失败态
         // 不得覆盖新结果（下拉刷新 / 半径切换 / enableSharing 回调会并发触发 refresh）
         val generation = ++refreshGeneration
         viewModelScope.launch {
@@ -219,7 +219,7 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
                         ) {
                             return@onSuccess
                         }
-                        // 8.58：POST 前再校验——关闭共享后（stopSharing 已递增代际）跳过广播，
+                        // POST 前再校验，关闭共享后（stopSharing 已递增代际）跳过广播，
                         // 杜绝在途 refresh 把位置重新广播
                         if (generation != refreshGeneration || !_uiState.value.isSharing) return@onSuccess
                         NearbyNetworkRepository().updateLocation(latitude = location.latitude, longitude = location.longitude).onSuccess { status ->

@@ -66,7 +66,7 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
     /** 每次发起投票 +1；供卡片在请求结束后（即使 Compose 没看到 voting=true）回滚乐观选中。 */
     private val _voteAttempt = MutableStateFlow(0)
     val voteAttempt: StateFlow<Int> = _voteAttempt.asStateFlow()
-    // 1.314：i18n —— 用资源字符串替代硬编码中文错误文案
+    // i18n，用资源字符串替代硬编码中文错误文案
 
     init {
         if (chatId.isNotBlank()) {
@@ -92,7 +92,7 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
         if (chatId.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(loading = true, error = null)
-            // 9.4xx：/polls/sync 的 PollSnapshot 不含 myVotes（已投状态永远不显示），
+            // /polls/sync 的 PollSnapshot 不含 myVotes（已投状态永远不显示），
             // 改用 /polls 端点（PollDto 含 myVotes）
             val resp = GroupPlayHttp.get(authToken(), "/api/chats/$chatId/polls")
             if (!resp.ok) {
@@ -160,7 +160,7 @@ class GroupPollViewModel(application: Application, savedStateHandle: SavedStateH
         _uiState.value = s.copy(creating = true, error = null, notice = null)
         viewModelScope.launch {
             val result = GroupPollNetworkRepository().createPoll(authToken(), chatId, question, options, s.multi, s.anonymous)
-            // 9.4xx：接口返回整段 PollDto JSON（executeForText 原始 body），
+            // 接口返回整段 PollDto JSON（executeForText 原始 body），
             // 此前把整段 JSON 当 pollId 塞进分享快捷符 → 群友无法投票
             val pollId = result.getOrNull()?.let { GroupPlayJsonPolicy.parsePollId(it) }
             if (pollId == null) {

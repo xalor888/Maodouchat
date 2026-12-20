@@ -1,6 +1,6 @@
 package com.maodouchat.domain.calls
 
-// 会话重置簇：从 CallViewModel 纯搬移——呼出/呼入前重置 VM 状态的四个
+// 会话重置簇：从 CallViewModel 纯搬移，呼出/呼入前重置 VM 状态的四个
 // inline lambda 原样搬入，各 controller 接线改方法引用。语句顺序与原实现逐字一致。
 class CallSessionResetController(
     private val beginCallSession: (peerId: String, incoming: Boolean) -> Long,
@@ -20,7 +20,7 @@ class CallSessionResetController(
         setActiveCallId(newCallId())
         setActiveGroupId("")
         setMeshGroupMemberIds(emptyList())
-        // 8.55：呼出时快照账号，作为通话记录写入的 expectedUserId 守卫
+        // 呼出时快照账号，作为通话记录写入的 expectedUserId 守卫
         setCallLogOwnerUserId(ownerUserId())
         return session
     }
@@ -31,7 +31,7 @@ class CallSessionResetController(
         setActiveCallId(newCallId())
         setActiveGroupId(chatId)
         setMeshGroupMemberIds((remoteMembers + selfUserId).sorted())
-        // 8.55：群呼同样在开始时快照发起账号，作为通话记录写入的 expectedUserId 守卫
+        // 群呼同样在开始时快照发起账号，作为通话记录写入的 expectedUserId 守卫
         setCallLogOwnerUserId(selfUserId)
         return session
     }
@@ -60,7 +60,7 @@ class CallSessionResetController(
     }
 
     fun markIncomingSessionOwner() {
-        // 8.55：呼入时快照账号，作为通话记录写入的 expectedUserId 守卫
+        // 呼入时快照账号，作为通话记录写入的 expectedUserId 守卫
         setCallLogOwnerUserId(ownerUserId())
     }
 }

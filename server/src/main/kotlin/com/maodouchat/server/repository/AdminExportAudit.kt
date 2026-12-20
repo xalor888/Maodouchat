@@ -63,7 +63,7 @@ suspend fun AdminExportRepository.auditExportRows(scope: String, fromMs: Long, t
             }.orderBy(UserTagAssignments.createdAt to SortOrder.ASC)
                 .limit(limit)
                 .toList()
-            // 8.48 修复 M11：批量回查标签名（此前逐赋值查询 → N+1）
+            // 批量回查标签名（此前逐赋值查询 → N+1）
             val tagIds = rows.map { it[UserTagAssignments.tagId] }.distinct()
             val tagNameById = if (tagIds.isEmpty()) {
                 emptyMap()

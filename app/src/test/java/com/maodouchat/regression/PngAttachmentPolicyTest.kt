@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * 从「只认 JPEG `FF D8 FF`」改为 JPEG + PNG 完整 8 字节签名 + WebP（RIFF…WEBP）。
  *
  * 本测试直接调用真实 `isAttachmentContentCompatible`（无本地包装、无旧签名），覆盖
- * PNG 完整/截断签名、JPEG、WebP、非图片拒绝，并钉住「放宽只发生在 IMAGE」这条边界——
+ * PNG 完整/截断签名、JPEG、WebP、非图片拒绝，并钉住「放宽只发生在 IMAGE」这条边界：
  * FILE / GIF / VIDEO / VOICE 各自的分支行为不能被 PNG 修复顺手改松。
  */
 class PngAttachmentPolicyTest {
@@ -30,7 +30,7 @@ class PngAttachmentPolicyTest {
     /** PNG 完整 8 字节签名：89 50 4E 47 0D 0A 1A 0A。 */
     private val pngSignature = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
 
-    /** PNG 前 4 字节（89 50 4E 47）——不足以通过完整签名校验。 */
+    /** PNG 前 4 字节（89 50 4E 47），不足以通过完整签名校验。 */
     private val pngPrefix4 = pngSignature.copyOf(4)
 
     /** JPEG 完整 3 字节 SOI 标记，用于确认「JPEG 分支没被改坏」。 */
@@ -55,7 +55,7 @@ class PngAttachmentPolicyTest {
     @Test
     fun `PNG truncated to 4 bytes is rejected`() {
         // 当前生产实现要求完整 8 字节签名（含 0D 0A 1A 0A 检查位）。
-        // 只读前 4 字节 89 50 4E 47 不足以证明是合法 PNG，必须继续拒绝——
+        // 只读前 4 字节 89 50 4E 47 不足以证明是合法 PNG，必须继续拒绝：
         // 这条同时防止「为了修 D3 把 PNG 分支缩成 4 字节前缀」的隐性放宽。
         assertFalse(
             isAttachmentContentCompatible(MessageType.IMAGE, pngPrefix4),

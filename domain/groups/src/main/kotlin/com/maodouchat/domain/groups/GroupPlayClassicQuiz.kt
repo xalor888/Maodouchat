@@ -21,7 +21,7 @@ internal object GroupPlayClassicQuiz {
     }
 
     fun formatQuiz(question: String, answer: String, options: List<String>, hostLabel: String): String {
-        // 9.224 修复：先逐项 esc 再 join——此前 join 后才 esc，选项内的 ^/| 与连接符
+        // 先逐项 esc 再 join，此前 join 后才 esc，选项内的 ^/| 与连接符
         // 一并被转义，解析端无法区分导致选项断裂（round-trip 破坏）
         val opts = options.joinToString("^") { GroupPlayFieldEscape.esc(it.take(40)) }
         return "${GroupPlayPolicy.QUIZ_PREFIX}${GroupPlayFieldEscape.esc(question.take(120))}|${GroupPlayFieldEscape.esc(answer)}|${opts}|${hostLabel} quiz"
@@ -30,7 +30,7 @@ internal object GroupPlayClassicQuiz {
     fun parseQuiz(content: String): Triple<String, String, List<String>>? {
         if (!content.startsWith(GroupPlayPolicy.QUIZ_PREFIX)) return null
         val body = content.removePrefix(GroupPlayPolicy.QUIZ_PREFIX)
-        // 9.224：选项段先按 ^ 切分再逐项 unesc，与 format 的「先 esc 再 join」对偶；
+        // 选项段先按 ^ 切分再逐项 unesc，与 format 的「先 esc 再 join」对偶；
         // q/ans 仍整段 unesc。旧格式（无真 ^ 分隔）退化为单项展示，不崩溃。
         val parts = body.split('|')
         if (parts.size < 3) return null
@@ -72,7 +72,7 @@ internal object GroupPlayClassicQuiz {
     fun parseRiddle(content: String): Pair<String, String>? {
         if (!content.startsWith(GroupPlayPolicy.RIDDLE_PREFIX)) return null
         val body = content.removePrefix(GroupPlayPolicy.RIDDLE_PREFIX)
-        // 9.225：畸形格式（缺分隔符）拒绝解析，避免 a 回退为 q 的错误展示
+        // 畸形格式（缺分隔符）拒绝解析，避免 a 回退为 q 的错误展示
         if (!body.contains('|')) return null
         val q = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
         val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
@@ -97,7 +97,7 @@ internal object GroupPlayClassicQuiz {
     fun parseTrivia(content: String): Pair<String, String>? {
         if (!content.startsWith(GroupPlayPolicy.TRIVIA_PREFIX)) return null
         val body = content.removePrefix(GroupPlayPolicy.TRIVIA_PREFIX)
-        // 9.225：同 riddle——缺分隔符的畸形格式拒绝解析
+        // 同 riddle，缺分隔符的畸形格式拒绝解析
         if (!body.contains('|')) return null
         val q = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
         val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))

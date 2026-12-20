@@ -14,7 +14,7 @@ class ChatListSettingsToggleCoordinator(
     private val featureDisabledText: () -> String,
     private val updateChatSettings: (chat: Chat, optimistic: Chat, request: UpdateChatSettingsRequest) -> Unit,
 ) {
-    // 9.150：按 chatId 现查最新快照取反，不再信任调用方传入的
+    // 按 chatId 现查最新快照取反，不再信任调用方传入的
     // Chat 快照（长按菜单 menuChat 可能在 WS 刷新后陈旧，反向操作会覆盖新值）
     fun togglePinned(chatId: String) =
         toggleSetting(chatId, ChatSettingsToggle.PIN, pinEnabled)

@@ -182,7 +182,7 @@ class MissedCallRoomActionsTest {
 
     @Test
     fun deleteThenClearAllHitsTheDaoInOrder() {
-        // 成功：delete 在前、clearAll 在后——各走各的 dao 方法，按序落库。
+        // 成功：delete 在前、clearAll 在后，各走各的 dao 方法，按序落库。
         MissedCallRoomActions.repositoryFactory = { MissedCallRepository(dao) }
         runBlocking {
             MissedCallRoomActions.delete("call-9")
@@ -208,7 +208,7 @@ class MissedCallRoomActionsTest {
 
     @Test
     fun deleteStillReachesDaoAfterClearAllFailure() {
-        // 取消：clearAll 失败不影响 delete——两个动作互不污染。
+        // 取消：clearAll 失败不影响 delete，两个动作互不污染。
         dao.throwOnDeleteAll = true
         MissedCallRoomActions.repositoryFactory = { MissedCallRepository(dao) }
         assertThrows(RuntimeException::class.java) {
@@ -233,7 +233,7 @@ class MissedCallRoomActionsTest {
 
     @Test
     fun factorySwitchMidSequenceReroutesOnlySubsequentCalls() {
-        // 切换：工厂中途换仓库——换之前走旧 dao，换之后走新 dao。
+        // 切换：工厂中途换仓库，换之前走旧 dao，换之后走新 dao。
         val firstDao = FakeDao()
         val secondDao = FakeDao()
         MissedCallRoomActions.repositoryFactory = { MissedCallRepository(firstDao) }

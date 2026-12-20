@@ -14,8 +14,8 @@ internal sealed interface BotDeleteUpdatesFieldsResult {
 }
 
 /**
- * 与原处理器逐字一致的三层回退 + 必填校验：body `upToId` 优先、body `offset` 兜底、
- * query `upToId`（调用方用 parseRawOrNull 传入）再兜底、缺省 `0L`；
+ * 与原处理器逐字一致的三层回退 + 必填校验：body `upToId` 优先、body `offset` 回退、
+ * query `upToId`（调用方用 parseRawOrNull 传入）再回退、缺省 `0L`；
  * 回退只看「能否解析出 Long」；`upTo <= 0L`→Invalid（处理器侧 400 `"upToId required"`）。
  */
 internal fun parseBotDeleteUpdatesFields(

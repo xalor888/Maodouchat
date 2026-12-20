@@ -5,7 +5,7 @@ import com.maodouchat.core.model.Message
 /**
  * 消息回复话题串（reply thread）的纯策略：本地回复计数与整串构建。
  *
- * 回复关系由 [Message.meta] 的 `replyToId` 表达——被回复消息的 id。回复可以嵌套
+ * 回复关系由 [Message.meta] 的 `replyToId` 表达，被回复消息的 id。回复可以嵌套
  * （回复的回复），嵌套回复的 `replyToId` 指向其父回复，但同属根消息的同一个串。
  *
  * 计数口径：收到与发出都算，只统计直接回复（`replyToId == 根 id`）的条数，
@@ -29,7 +29,7 @@ object ReplyThreadPolicy {
     /**
      * 构建话题串：根消息 + 全部后代回复，按时间升序。
      *
-     * 后代包含嵌套回复（回复的回复）——它们通过 replyToId 链最终指向根。
+     * 后代包含嵌套回复（回复的回复），它们通过 replyToId 链最终指向根。
      * 根消息允许不在 [replies] 中（被删除后的降级场景）：调用方仍用传入的
      * [root] 占位，后代照常收齐，保证串仍能打开。
      */

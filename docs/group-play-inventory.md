@@ -2,18 +2,18 @@
 
 > 本文件由 G221b 生成。数据来源**不是手工统计**，而是项目里那两条棘轮门禁
 > 自行报出的结果（`GroupPlayPolicyTest.unreferenced members only shrink`
-> 与 `unreferenced vals only shrink`）——临时把基线改成错误值、让门禁失败并打印全量清单，
+> 与 `unreferenced vals only shrink`），临时把基线改成错误值、让门禁失败并打印全量清单，
 > 再原样恢复。口径与门禁完全一致（剥注释、全仓 5 个源码树、定义行计数）。
 
 ## 结论一句话
 
 > **2026-09-24 重新实测**：本文件此前头部的「715 个声明 / 470 个零引用 / `UNREFERENCED_BASELINE = 297`」
-> 是**很久以前的快照**，与当前代码差了约 30 倍——`fun` 的零引用数早就从 297 降到 10 了。
+> 是**很久以前的快照**，与当前代码差了约 30 倍，`fun` 的零引用数早就从 297 降到 10 了。
 > 下面这组数字是重跑两条棘轮门禁拿到的实测值（方法与本文件原本声明的一致：
 > 临时把基线改成错误值、让门禁失败并打印全量清单，再原样恢复；基线已还原）。
 
 `GroupPlayPolicy.kt` 共 **553** 个声明（380 `fun` + 173 `val`，1945 行），其中 **183** 个
-在全仓库（含 app/server/core/domain/feature 与测试）**零引用**：
+在全仓库（含 app/server/core/domain/feature 与测试）零引用：
 
 - `fun` 成员：**10** 个（棘轮基线 `UNREFERENCED_BASELINE = 10`；G295c 删掉 4 个确证死成员后从 14 降到 10）
 - `val`/`var` 声明：**173** 个（棘轮基线 `UNREFERENCED_VAL_BASELINE = 173`，基线是**精确相等**判定，故 173 个全部零引用）

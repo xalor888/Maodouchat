@@ -27,7 +27,7 @@ fun GroupChainRepository.listChains(chatId: String, viewerId: String, limit: Int
             .orderBy(GroupChains.createdAt to SortOrder.DESC, GroupChains.id to SortOrder.DESC)
             .limit(limit.coerceIn(1, 100))
             .toList()
-        // 8.48 修复 H2：批量取全部条目（此前 toChainDto 逐条查 → N+1）
+        // 批量取全部条目（此前 toChainDto 逐条查 → N+1）
         val chainIds = chains.map { it[GroupChains.id] }
         val entriesByChain = if (chainIds.isEmpty()) emptyMap() else
             GroupChainEntries.selectAll()

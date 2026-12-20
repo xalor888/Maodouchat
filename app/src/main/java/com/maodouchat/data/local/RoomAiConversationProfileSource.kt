@@ -7,7 +7,7 @@ import com.maodouchat.domain.messaging.ConversationProfile
 /**
  * `AiConversationProfileSource` 的装配实现（G73）。
  *
- * **为什么必须放在 data 层**：它是全项目唯一同时认识 `Context` / `AppDatabase` 与
+ * 为什么必须放在 data 层：它是全项目唯一同时认识 `Context` / `AppDatabase` 与
  * UI 端口的地方。放进 `ui/` 会让 `ui/` 重新 import `data.local` 或抓应用单例，
  * `ClientArchitectureTest` 的两条棘轮都会红（G64 已经这样逼过一次）。
  *

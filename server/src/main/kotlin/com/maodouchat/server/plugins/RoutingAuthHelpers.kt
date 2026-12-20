@@ -15,7 +15,7 @@ import io.ktor.server.application.ApplicationCall
  * 认证/地址/账号 helper 簇（从 RoutingHelpers.kt 按域拆出，零行为改动）。
  */
 
-// ── 地址解析 ──────────────────────────
+// 地址解析
 
 internal fun ApplicationCall.remoteHost(): String {
     val trustProxyHeaders = ServerConfig.trustProxyHeaders
@@ -60,9 +60,9 @@ internal fun resolveClientAddress(
  * RFC 6750 的 token68 字符集（`[A-Za-z0-9-._~+/]+=*`）。
  *
  * 为什么要卡到 token68：限流器验签成功后会把结果挂到 call 上，`authenticate` 直接复用、
- * **不再二次解析** Authorization 头（上一版两次解析中第二次的 `parseAuthorizationHeader`
+ * 不再二次解析 Authorization 头（上一版两次解析中第二次的 `parseAuthorizationHeader`
  * 在 JFR 里占 7%）。只有在「本函数接受的 token 一定是 Ktor 会解析成 Single 的 token」时，
- * 跳过第二次解析才与旧行为逐字等价——否则像 `Bearer a@b` 这种头旧代码会 401（Ktor 解析成
+ * 跳过第二次解析才与旧行为逐字等价，否则像 `Bearer a@b` 这种头旧代码会 401（Ktor 解析成
  * Parameterized），新代码却会放行。收紧字符集只会让畸形 token 回到「未认证 IP 预算 +
  * 401」，不会放松鉴权。
  *
@@ -99,7 +99,7 @@ internal fun String?.bearerTokenOrNull(): String? {
     return header.substring(tokenStart, end)
 }
 
-// ── 认证辅助 ──────────────────────────
+// 认证辅助
 
 internal fun issueAuthResponse(
     user: UserResponse,
@@ -122,7 +122,7 @@ internal fun issueAuthResponse(
     )
 }
 
-// ── 账号辅助 ──────────────────────────
+// 账号辅助
 
 internal fun String.normalizedEmail(): String = trim().lowercase()
 

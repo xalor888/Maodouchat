@@ -71,7 +71,7 @@ private fun isWithinPathPrefix(path: String, prefix: String): Boolean =
 
 /**
  * Find the TTL for a given path by matching route prefixes.
- * 8.47 修复：段级匹配——`/api/public/statusXYZ` 不再命中 `/api/public/status` 的 TTL
+ * 段级匹配，`/api/public/statusXYZ` 不再命中 `/api/public/status` 的 TTL
  *（此前 startsWith 无路径边界，仅为多余缓存头，现已收窄）。
  * 返回 null 如果未配置 TTL。
  */

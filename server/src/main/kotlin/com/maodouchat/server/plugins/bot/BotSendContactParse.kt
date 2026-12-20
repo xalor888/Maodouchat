@@ -17,10 +17,10 @@ internal sealed interface BotSendContactFieldsResult {
 
 internal fun parseBotSendContactFields(obj: JsonObject): BotSendContactFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
-    // 注意：?: 接在 jsonPrimitive 之前——主字段存在即不穿透别名（哪怕显式 null），原处理器逐字语义。
+    // 注意：?: 接在 jsonPrimitive 之前，主字段存在即不穿透别名（哪怕显式 null），原处理器逐字语义。
     val contactName = (obj["name"] ?: obj["firstName"])?.jsonPrimitive?.content.orEmpty().trim().take(80)
     val phone = (obj["phone"] ?: obj["phoneNumber"])?.jsonPrimitive?.content.orEmpty().trim().take(40)
-    // 注意：userId 没有 trim()——与 name/phone 不对称，原处理器逐字如此。
+    // 注意：userId 没有 trim()，与 name/phone 不对称，原处理器逐字如此。
     val userId = obj["userId"]?.jsonPrimitive?.content?.take(64).orEmpty()
     if (chatId.isBlank() || (contactName.isBlank() && userId.isBlank() && phone.isBlank())) {
         return BotSendContactFieldsResult.MissingRequired

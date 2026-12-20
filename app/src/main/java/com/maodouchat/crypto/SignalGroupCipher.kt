@@ -183,7 +183,7 @@ class SignalGroupCipher internal constructor(
                 //（`reportUnexpectedException` → `new AssertionError(e)`），而 AssertionError extends Error，
                 // 所以下面的 catch (e: Exception) 抓不到它。被篡改/损坏的群信封正好走这条路：实测
                 // `InvalidKeyException: invalid signature detected` 会从 GroupCipher.decrypt 抛出并直接
-                // 穿出本方法——调用方按契约写的分类逻辑全部失效，该信封也不会被记入重试状态。
+                // 穿出本方法，调用方按契约写的分类逻辑全部失效，该信封也不会被记入重试状态。
                 // 本方法的契约是返回 DecryptResult，所以在这里收敛成 Failed。
                 Log.w(SignalProtocolConstants.TAG, "decryptGroupContentEnvelope native assertion", e)
                 DecryptResult.Failed

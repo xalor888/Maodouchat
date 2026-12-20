@@ -31,7 +31,7 @@ import com.maodouchat.util.RuntimeFlags
 /** TG ChatMessageCell.java:7401：气泡左右各留 40dp，合计 80dp。 */
 private val BubbleHorizontalGutter = 80.dp
 
-// ─── LocalChatBubbleParentWidth ───
+// LocalChatBubbleParentWidth
 /**
  * 时间线所在容器的父宽。双栏右栏可能窄于窗口，TG 取的是
  * `min(getParentWidth(), displaySize.y) - dp(80)`，不能继续用窗口宽代替父宽。
@@ -69,7 +69,7 @@ internal fun isTimestampInlinedInBody(
         MarkdownDetectionPolicy.looksLikeMarkdown(body)
     ))
 
-// ─── bubbleTextHorizontalPadding ───
+// bubbleTextHorizontalPadding
 /**
  * 气泡正文左右内边距：TG `ui/Cells/ChatMessageCell.java:13856-13860`。
  *
@@ -107,7 +107,7 @@ internal fun rememberBubbleTextHorizontalPadding(isOwnMessage: Boolean, isGroupE
     }
 }
 
-// ─── resolveBubbleMaxWidth ───
+// resolveBubbleMaxWidth
 /**
  * 气泡最大宽度：TG `ui/Cells/ChatMessageCell.java:7401`（手机）与 `:7399`（平板）。
  *
@@ -116,19 +116,19 @@ internal fun rememberBubbleTextHorizontalPadding(isOwnMessage: Boolean, isGroupE
  *   （`getMinTabletSide()` 本身就是 `min(displaySize.x, displaySize.y)`，见
  *   `org/telegram/messenger/AndroidUtilities.java:3007`）
  *
- * 单栏下父宽≈窗口宽，两个分支等价于 **min(宽, 高) − 80dp**（左右各留 40dp）；
+ * 单栏下父宽≈窗口宽，两个分支等价于 min(宽, 高) − 80dp（左右各留 40dp）；
  * 双栏右侧会话栏会通过 [LocalChatBubbleParentWidth] 传入实际父宽，避免按整窗算宽。
  * 此前是「屏宽 × 0.78、封顶 480dp」（9.252 的临时口径），与 TG 不一致。
  *
  * 尺寸取自 `LocalWindowInfo.current.containerSize`（窗口容器的像素尺寸，再按密度折 dp），
- * 而不是 `Configuration.screenWidthDp/screenHeightDp`——后者的 inset 语义随
+ * 而不是 `Configuration.screenWidthDp/screenHeightDp`，后者的 inset 语义随
  * targetSdk 变化、且会被取整（lint `ConfigurationScreenWidthHeight` 也指向这条）。
  */
 @Composable
 internal fun resolveBubbleMaxWidth(): Dp {
     val density = LocalDensity.current
     val container = LocalWindowInfo.current.containerSize
-    // 容器尺寸未知（预览 / 视图还没 attach）时不限宽，交给上层约束兜底
+    // 容器尺寸未知（预览 / 视图还没 attach）时不限宽，交给上层约束回退
     if (container.width <= 0 || container.height <= 0) return Dp.Infinity
     val screenHeight = with(density) { container.height.toDp() }
     val parentWidth = LocalChatBubbleParentWidth.current
@@ -136,7 +136,7 @@ internal fun resolveBubbleMaxWidth(): Dp {
     return bubbleMaxWidthFor(parentWidth, screenHeight).coerceAtLeast(Dp(0f))
 }
 
-// ─── resolveBubbleShape ───
+// resolveBubbleShape
 internal fun bubbleShapeFor(
     base: androidx.compose.ui.graphics.Shape,
     isOwnMessage: Boolean,
@@ -181,7 +181,7 @@ internal fun resolveBubbleShape(isOwnMessage: Boolean, isGroupEdge: Boolean): an
 
 /** 输入框上方的「回复某条消息」提示条 */
 
-// ─── ReplyTargetBar ───
+// ReplyTargetBar
 @Composable
 fun ReplyTargetBar(senderName: String, preview: String, onCancel: () -> Unit) {
     val palette = LocalChatPalette.current
@@ -204,7 +204,7 @@ fun ReplyTargetBar(senderName: String, preview: String, onCancel: () -> Unit) {
 
 @Preview(showBackground = true)
 
-// ─── RoleBadge ───
+// RoleBadge
 @Composable
 internal fun RoleBadge(label: String, owner: Boolean) {
     val background = if (owner) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant

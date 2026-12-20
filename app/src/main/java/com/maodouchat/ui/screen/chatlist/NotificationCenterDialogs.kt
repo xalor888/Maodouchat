@@ -50,7 +50,7 @@ internal fun NotificationCenterDialogs(
         )
     }
 
-    // 1.170：清除某个会话的全部通知
+    // 清除某个会话的全部通知
     clearChatId?.let { chatId ->
         MaodouDialog(
             onDismissRequest = { onClearChatIdChange(null) },
@@ -72,7 +72,7 @@ internal fun NotificationCenterDialogs(
         )
     }
 
-    // 1.268：长按操作菜单（复制通知内容 / 清除该会话通知）
+    // 长按操作菜单（复制通知内容 / 清除该会话通知）
     notifyMenuFor?.let { (item, chatId) ->
         MaodouDialog(
             onDismissRequest = { onNotifyMenuForChange(null) },

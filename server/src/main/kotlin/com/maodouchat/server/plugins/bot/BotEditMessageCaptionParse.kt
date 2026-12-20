@@ -16,14 +16,14 @@ internal sealed interface BotEditMessageCaptionFieldsResult {
 internal fun parseBotEditMessageCaptionFields(obj: JsonObject): BotEditMessageCaptionFieldsResult {
     val messageId = obj["messageId"]?.jsonPrimitive?.content.orEmpty()
     // 注意：caption 双别名（caption → text）+ 无 trim + 截 1000，逐字保留；
-    // 显式 JSON null 得字面量 "null"；对象/数组型在 ?.jsonPrimitive 处大声失败。
+    // 显式 JSON null 得字面量 "null"；对象/数组型在 ?.jsonPrimitive 处显式失败。
     val caption = (obj["caption"] ?: obj["text"])?.jsonPrimitive?.content.orEmpty().take(1000)
     if (messageId.isBlank()) return BotEditMessageCaptionFieldsResult.MissingMessageId
     return BotEditMessageCaptionFieldsResult.Ok(BotEditMessageCaptionFields(messageId, caption))
 }
 
 /**
- * 与原处理器逐字一致的**对端 E2EE 消息拒绝判定**：只认既有消息正文原文——
+ * 与原处理器逐字一致的对端 E2EE 消息拒绝判定：只认既有消息正文原文：
  * 以 `E2EE:` 开头、或以 `{` 开头且含 `"ciphertext"` 的正文都视为对端加密信封，
  * bot 纯文本卡片不允许编辑（400 `"cannot edit peer E2EE message"`，文案逐字）。
  */

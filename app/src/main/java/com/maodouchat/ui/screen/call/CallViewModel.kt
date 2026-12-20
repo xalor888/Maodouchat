@@ -72,7 +72,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     private var activeDomainSession: Long = 0L
     private var activeGroupId: String = ""
     private var meshGroupMemberIds: List<String> = emptyList()
-    // 8.56：volatile——onIceConnectionChange 等在 WebRTC signaling 线程回调，与主线程 endCall 并发
+    // volatile，onIceConnectionChange 等在 WebRTC signaling 线程回调，与主线程 endCall 并发
     @Volatile
     private var endingCall = false
     private var activeGroupMemberIds: Set<String> = emptySet()
@@ -81,7 +81,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     private val hangUpSender = createCallHangUpSender(outboundSignalingCursor)
     /** Per sender last accepted (epoch, sequence) for the active call. */
     private val inboundSignalingCursors = mutableMapOf<String, Cursor>()
-    // 8.55：通话开始时的账号快照——writeCallLog 用其作 expectedUserId 守卫，通话中异地登出换号后旧通话不写进新账号 key
+    // 通话开始时的账号快照，writeCallLog 用其作 expectedUserId 守卫，通话中异地登出换号后旧通话不写进新账号 key
     private var callLogOwnerUserId: String = ""
 
     private companion object {
@@ -420,7 +420,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     fun detachLocalRenderer(renderer: org.webrtc.SurfaceViewRenderer) = mediaController.detachLocalRenderer(renderer)
     fun detachRemoteRenderer(renderer: org.webrtc.SurfaceViewRenderer) = mediaController.detachRemoteRenderer(renderer)
 
-    // G372：通话记录写入抽到 CallLogWriter（纯搬移不改判断）。
+    // 通话记录写入抽到 CallLogWriter（纯搬移不改判断）。
     private val callLogWriter by lazy {
         createCallLogWriter(
             app = app,

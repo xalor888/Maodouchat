@@ -35,20 +35,20 @@ class ArchitectureTest {
             .resideInAnyPackage("com.maodouchat.network..", "com.maodouchat.data..", "com.maodouchat.ui..")
 
     /**
-     * G222b：**覆盖面守卫**。
+     * 覆盖面守卫。
      *
      * 上面两条 ArchUnit 规则看着很硬，但有一个结构性盲区一直没人说过：
-     * 本模块是**纯 JVM**，只能依赖同平台模块。而 `core/crypto`、`core/network`、
-     * `core/realtime`、`core/session` 是 **Android library**
-     * （platform-type = androidJvm）——往 `core/testing` 加它们的依赖会
+     * 本模块是纯 JVM，只能依赖同平台模块。而 `core/crypto`、`core/network`、
+     * `core/realtime`、`core/session` 是 Android library
+     * （platform-type = androidJvm），往 `core/testing` 加它们的依赖会
      * 「No matching variant」直接编译失败。所以上面的规则对这 4 个模块
-     * **结构上照不到**（实测：只补 core/util 之后，ArchUnit 共看见 103 个类 /
+     * 结构上照不到（实测：只补 core/util 之后，ArchUnit 共看见 103 个类 /
      * 4 个包；这 4 个 Android 模块的类一个都不在）。
      *
-     * 这条测试把那个事实**钉住**，而不是让它埋在注释里：
-     * 1. 下限——若低于 [MIN_SCANNABLE_CLASSES]，说明某个 JVM 模块掉出了 classpath
+     * 这条测试把那个事实钉住，而不是让它埋在注释里：
+     * 1. 下限，若低于 [MIN_SCANNABLE_CLASSES]，说明某个 JVM 模块掉出了 classpath
      *    （有人从 build.gradle.kts 里删了依赖），规则会开始静默失效；
-     * 2. 盲区集合必须**正好**是那 4 个 Android 包——哪天它们改成 JVM 模块，
+     * 2. 盲区集合必须正好是那 4 个 Android 包，哪天它们改成 JVM 模块，
      *    这里会红，提醒你补依赖表（否则白捡的覆盖没人用）。
      *
      * 对 Android 模块的架构约束由 `:app` 侧的 ClientArchitectureTest 补
@@ -75,16 +75,16 @@ class ArchitectureTest {
     }
 
     private companion object {
-        /** G222b 103 → G222c 四个模块全纳入后实测 **194**。 */
+        /** G222b 103 → G222c 四个模块全纳入后实测 194。 */
         const val MIN_SCANNABLE_CLASSES = 190
 
         /**
          * JVM 测试结构上照不到的包（Android library 模块）。
          * 对它们的约束由 :app 侧 ClientArchitectureTest 负责。
          */
-        // G222c：四个模块（crypto / network / realtime / session）已全部由
+        // 四个模块（crypto / network / realtime / session）已全部由
         // Android library 改为 org.jetbrains.kotlin.jvm 并纳入依赖表，
-        // 结构性盲区**已清零**。这里留一个空集，让上面的断言可读；
+        // 结构性盲区已清零。这里留一个空集，让上面的断言可读；
         // 将来若又有模块退回 Android library，要如实登记回来。
         val STRUCTURALLY_UNREACHABLE_PACKAGES = emptySet<String>()
     }

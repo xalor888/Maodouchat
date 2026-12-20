@@ -257,7 +257,7 @@ class BotSendChecklistParseFuzzTest {
             withItems(JsonArray(listOf(JsonPrimitive(42), JsonPrimitive("b")))).items,
             "数字元素必须按 content 字符串保留",
         )
-        // 非原始类型元素（对象/数组）被 (as? JsonPrimitive) 静默丢弃——不抛错
+        // 非原始类型元素（对象/数组）被 (as? JsonPrimitive) 静默丢弃，不抛错
         assertEquals(
             listOf("a", "b"),
             withItems(
@@ -289,7 +289,7 @@ class BotSendChecklistParseFuzzTest {
 
     @Test
     fun `sendChecklist content assembly keeps production shape`() {
-        // 标题非空：**title**\n 前缀 + 每项 - [ ] 前缀
+        // 标题非空：title\n 前缀 + 每项 - [ ] 前缀
         assertEquals(
             "**今晚清单**\n- [ ] 火锅\n- [ ] 烧烤",
             buildBotChecklistContent("今晚清单", listOf("火锅", "烧烤")),

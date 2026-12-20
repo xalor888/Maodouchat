@@ -17,7 +17,7 @@ internal object ImageOcrRecognitionPersist {
         ownerUserId: String
     ): Boolean {
         if (ocrText.isBlank()) return false
-        // 网络往返后、落库前复查会话——OCR 结果不得写进新账号/清库中的共享 DB。
+        // 网络往返后、落库前复查会话，OCR 结果不得写进新账号/清库中的共享 DB。
         if (!ImageOcrGates.sessionGate(ownerUserId)) return false
         // 与手动 AI 分析一致：结果写入 meta.aiImageAnalyses["ocr"]（本地缓存 + 可同步），
         // 且立即重算搜索索引（AiMessageResultStore.commit 内部完成）。

@@ -45,7 +45,7 @@ class VoicePlaybackSpeedTest {
 
     @Test
     fun unknownSpeedIsNeverReturnedAsIs() {
-        // 兜底不能让垃圾值继续流传：返回值必须仍是档位表成员
+        // 回退不能让垃圾值继续流传：返回值必须仍是档位表成员
         listOf(0.75f, 3f, 0f, -1f, 1.25f, 100f).forEach { unknown ->
             val out = VoicePlaybackSpeed.nextSpeed(unknown)
             assertTrue(out in steps, "nextSpeed($unknown)=$out 必须落在档位表内")
@@ -117,7 +117,7 @@ class VoicePlaybackSpeedTest {
 
     @Test
     fun formatSpeedLabelTreatsOutOfRangeAsOneX() {
-        // 非档位值统一兜底 "1x"
+        // 非档位值统一回退 "1x"
         assertEquals("1x", VoicePlaybackSpeed.formatSpeedLabel(-0.5f))
         assertEquals("1x", VoicePlaybackSpeed.formatSpeedLabel(3f))
         assertEquals("1x", VoicePlaybackSpeed.formatSpeedLabel(100f))

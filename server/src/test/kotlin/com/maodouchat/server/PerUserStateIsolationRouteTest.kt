@@ -57,12 +57,12 @@ import kotlin.test.assertTrue
 /**
  * 跨账号隔离（per-user 状态）。
  *
- * 客户端那边我给账号隔离立了源码闸门（G205b `DaoOwnerScopingTest`），但**服务端不行**——
+ * 客户端那边我给账号隔离立了源码闸门（G205b `DaoOwnerScopingTest`），但服务端不行：
  * 实测 414 个 Exposed 查询点里 314 个的调用片段不含 `userId`，绝大多数是合法的
- * （登出清理、`selectAll` 后另行过滤）。所以服务端只能靠**行为测试**。
+ * （登出清理、`selectAll` 后另行过滤）。所以服务端只能靠行为测试。
  *
  * 这里验证的是同一个性质的另一侧：u1 的私有状态（星标、会话设置）不能被 u2 看见。
- * 每个用例都按同一个套路——**先把两个账号的数据都造出来，再分别用各自的 token 读**。
+ * 每个用例都按同一个套路，先把两个账号的数据都造出来，再分别用各自的 token 读。
  * 这样「读不到别人的」和「自己的还能读到」两件事同时被验证，避免测试因为
  * 「谁都读不到」而假绿。
  */
@@ -141,7 +141,7 @@ class PerUserStateIsolationRouteTest {
     @Test
     fun `starred messages are isolated between accounts`() = testApplication {
         application { moduleUnderTest() }
-        // ⚠️ 必须先发一次请求（登录）把 app 起起来：`application { }` 只是配置，
+        // 注意：必须先发一次请求（登录）把 app 起起来：`application { }` 只是配置，
         // Database.connect() 在里面，app 未启动时直接造数据会
         // 报 "Please call Database.connect() before using this code"。
         val u1 = client.login("alex@example.com")
@@ -247,7 +247,7 @@ private class PerUserIsolationFakeAiGateway : AiGateway {
  * repo 层的跨账号检查。
  *
  * 上面那个用例走 HTTP；这里直接打 repository。之所以还要这一层：
- * 路由 404 说明「接口没接」，而 repo 层的检查才能说明**数据本身**没串账号——
+ * 路由 404 说明「接口没接」，而 repo 层的检查才能说明数据本身没串账号：
  * 将来若有人给 `/api/chats` 之类接上线，路由层的断言也会跟着补。
  */
 private class PerUserStateRepoIsolationTest {

@@ -36,7 +36,7 @@
   <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
 </button>
 
-<!-- ═══ 登录页 ═══ -->
+<!-- 登录页 -->
 <div id="loginPage" class="dev-login">
   <div class="dev-login-card">
     <div class="dev-login-brand">
@@ -64,7 +64,7 @@
         <div id="loginError" class="dev-error"></div>
       </form>
       <p class="login-footnote">
-        在 App「设置 → 我的机器人」创建 Bot 获取 Token
+        在 App 设置里的「我的机器人」创建 Bot，拿到 Token
       </p>
     </div>
 
@@ -89,13 +89,13 @@
         <div id="devLoginError" class="dev-error"></div>
       </form>
       <p class="login-footnote">
-        使用你的毛豆聊天账号登录，可管理名下全部机器人
+        用毛豆聊天账号登录，管理名下全部机器人
       </p>
     </div>
   </div>
 </div>
 
-<!-- ═══ 主应用 ═══ -->
+<!-- 主应用 -->
 <div id="appPage" class="dev-layout hidden">
   <!-- 顶栏 -->
   <header class="dev-header">
@@ -239,7 +239,7 @@
       <div id="rotateTokenDialog" class="dev-dialog hidden">
         <div class="dev-dialog-card">
           <h3>轮换 Token</h3>
-          <p>轮换后旧 Token 立即失效，请确保更新你的应用配置。</p>
+          <p>轮换后旧 Token 立即失效，应用里配置的旧 Token 要一起换。</p>
           <div class="dev-dialog-actions">
             <button class="dev-btn dev-btn-ghost" onclick="DevApp.hideRotateToken()">取消</button>
             <button class="dev-btn dev-btn-danger" onclick="DevApp.rotateToken()">确认轮换</button>

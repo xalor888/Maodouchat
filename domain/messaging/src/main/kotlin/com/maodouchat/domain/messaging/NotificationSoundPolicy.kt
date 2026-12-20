@@ -4,7 +4,7 @@ package com.maodouchat.domain.messaging
  * 通知声音生效判定。
  *
  * 服务端 `notification_sound_enabled`（RuntimeFlags.NOTIFICATION_SOUND）此前只在设置页
- * 拦截开关（管理员关闭后用户无法再开启），但通知实际发声路径从未读取该 flag——
+ * 拦截开关（管理员关闭后用户无法再开启），但通知实际发声路径从未读取该 flag：
  * 存量用户已开启的声音在管理员关掉后依然会响。此处把「flag 与用户偏好同时为真才发声」
  * 收敛为纯函数，供各通知服务统一调用。
  */
@@ -31,7 +31,7 @@ object NotificationSoundPolicy {
 
     /**
      * 当前打开的会话内短提示音（与托盘共用 raw/notify_message，避开系统通知渠道）。
-     * 应用在前台时一律不响——用户已经看着屏幕。
+     * 应用在前台时一律不响，用户已经看着屏幕。
      */
     fun inAppReceiveToneEnabled(
         inAppSoundsFlag: Boolean,

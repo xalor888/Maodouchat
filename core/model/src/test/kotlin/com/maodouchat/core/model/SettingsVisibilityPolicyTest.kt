@@ -6,9 +6,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * G179：`normalizeVisibility` 的测试（G179 刚从两处同构实现收敛而来）。
+ * `normalizeVisibility` 的测试（G179 刚从两处同构实现收敛而来）。
  *
- * 重点是把**两个方向相反的回落**都钉住：调用方显式传 PUBLIC 就回落 PUBLIC，
+ * 重点是把两个方向相反的回落都钉住：调用方显式传 PUBLIC 就回落 PUBLIC，
  * 显式传 PRIVATE 就回落 PRIVATE。将来若要统一，这两条会先红。
  */
 class SettingsVisibilityPolicyTest {
@@ -38,7 +38,7 @@ class SettingsVisibilityPolicyTest {
 
     @Test
     fun `matching is case sensitive`() {
-        // 全小写/混合大小写都不算认识的值——图里的键必须与协议完全一致
+        // 全小写/混合大小写都不算认识的值，图里的键必须与协议完全一致
         assertEquals("PUBLIC", normalizeVisibility("public", "PUBLIC"))
         assertEquals("PUBLIC", normalizeVisibility("Public", "PUBLIC"))
         assertEquals("PUBLIC", normalizeVisibility("CONTACTS ", "PUBLIC"))
@@ -46,7 +46,7 @@ class SettingsVisibilityPolicyTest {
 
     @Test
     fun `the two fallback directions are genuinely different`() {
-        // 把同一输入喂给两个方向，结果必须不同——否则这处分歧就消失了
+        // 把同一输入喂给两个方向，结果必须不同，否则这处分歧就消失了
         assertEquals(
             false,
             normalizeVisibility("weird", "PUBLIC") == normalizeVisibility("weird", "PRIVATE"),

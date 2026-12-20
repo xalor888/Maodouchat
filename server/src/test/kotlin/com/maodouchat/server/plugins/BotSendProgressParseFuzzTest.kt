@@ -242,7 +242,7 @@ class BotSendProgressParseFuzzTest {
 
     @Test
     fun `sendProgress content template is pinned`() {
-        // 与原处理器逐字一致："**$title**\n`[$bar]` $percent%"，bar 为 10 格，filled = percent / 10
+        // 与原处理器逐字一致："$title\n`[$bar]` $percent%"，bar 为 10 格，filled = percent / 10
         // 注：期望串用拼接构造，避免模板内嵌套引号（K2 Syntax error 坑）。
         val bar0 = "----------"
         assertEquals(

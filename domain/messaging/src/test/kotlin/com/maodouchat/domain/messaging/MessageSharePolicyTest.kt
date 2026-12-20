@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * P1-UI-09：分享入口不得成为阅后即焚媒体的旁路。
+ * 分享入口不得成为阅后即焚媒体的旁路。
  *
  * 复用 [ViewOncePolicy] 的「标记 + 支持类型」口径，避免 UI 与策略各写一份；
  * 无论接收方是否已经打开过，只要标记仍在就不能分享。

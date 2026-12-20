@@ -22,7 +22,7 @@ object ChatAppearancePreferences {
     private const val KEY_BUBBLE_SHAPE = "bubble_shape"
 
     /**
-     * 9.207：外观变更版本号——气泡色/气泡形状在 NavGraph 层 remember，
+     * 外观变更版本号，气泡色/气泡形状在 NavGraph 层 remember，
      * 设置页修改后以此驱动重算，无需重进会话。
      */
     private val _appearanceVersion = MutableStateFlow(0L)

@@ -19,7 +19,7 @@ import com.maodouchat.ui.screen.chatlist.ChatListViewModel
 import com.maodouchat.navigation.Routes
 
 /**
- * 聊天域目的地（P08：自 `NavGraph.kt` 迁出的第六个 feature 簇，最大的一块）。
+ * 聊天域目的地（自 `NavGraph.kt` 迁出的第六个 feature 簇，最大的一块）。
  * 只依赖 `navController`；逐字搬运，行为不变。
  */
 fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
@@ -51,7 +51,7 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
             viewModel = groupViewModel,
             onEditGroup = { id -> navController.navigate(Routes.groupEdit(id)) },
             onOpenGroupInvite = { id -> navController.navigate(Routes.groupInvite(id)) },
-            // 1.08：点击群成员查看资料
+            // 点击群成员查看资料
             onOpenProfile = { userId -> navController.navigate(Routes.authorProfile(userId)) },
             onOpenGroupPoll = { id -> navController.navigate(Routes.groupPoll(id)) },
             onOpenGroupCheckin = { id -> navController.navigate(Routes.groupCheckin(id)) },

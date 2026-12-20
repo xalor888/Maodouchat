@@ -42,9 +42,9 @@ import kotlin.test.assertTrue
  *
  * 与 `AdminExportsRouteTest` 同一套路：先把对外契约钉死，再动重构。这个文件里的 SQL
  * 分布在 4 个 handler、`buildAuditExportCsv`（5 个 scope 分支）、`DeviceEventConsistencyGuard`
- * 和 `purgeAdminOperationalData` 里，搬动面比导出那次更散——没有安全网就是拿管理后台赌运气。
+ * 和 `purgeAdminOperationalData` 里，搬动面比导出那次更散，没有安全网就是拿管理后台赌运气。
  *
- * 注意这里刻意**不复用**生产常量：CSV 表头与 JSON 字段名都是逐字写死的，
+ * 注意这里刻意不复用生产常量：CSV 表头与 JSON 字段名都是逐字写死的，
  * 生产改了而这里没改就必须红。
  */
 class AdminEnhanceRouteTest {
@@ -70,7 +70,7 @@ class AdminEnhanceRouteTest {
         configureSerialization()
         configureStatusPages()
         configureRouting(userRepo = userRepo, postRepo = PostRepository(), aiGateway = EnhanceFakeAiGateway())
-        // 注意：enhance 路由**不在** configureRouting 里，生产由 Application.kt 单独装配。
+        // 注意：enhance 路由不在 configureRouting 里，生产由 Application.kt 单独装配。
         configureAdminEnhanceRouting(
             announcementRepo = AnnouncementRepository(),
             userTagRepo = UserTagRepository(),

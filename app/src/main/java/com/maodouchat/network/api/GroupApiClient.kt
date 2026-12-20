@@ -79,7 +79,7 @@ override suspend fun updateMemberTitle(token: String, chatId: String, memberId: 
 override suspend fun updateMemberMute(token: String, chatId: String, memberId: String, mutedUntil: Long): Result<Unit> =
     sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/members/$memberId/mute").addHeader("Authorization", "Bearer $token").put(jsonBody(json.encodeToString(UpdateMemberMuteRequest.serializer(), UpdateMemberMuteRequest(mutedUntil)))).build())
 
-/** 0.99：全员静音（除群主/管理员；mutedUntil=0 解除全员）。 */
+/** 全员静音（除群主/管理员；mutedUntil=0 解除全员）。 */
 
 override suspend fun muteAllMembers(token: String, chatId: String, mutedUntil: Long): Result<Unit> =
     sendUnit(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/mute-all").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(UpdateMemberMuteRequest.serializer(), UpdateMemberMuteRequest(mutedUntil)))).build())
@@ -97,7 +97,7 @@ override suspend fun getOrCreateGroupInvite(token: String, chatId: String, rotat
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/invite-token").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(CreateGroupInviteRequest.serializer(), CreateGroupInviteRequest(rotate, expiresInSeconds, maxUses)))).build(), GroupInviteResponse.serializer())
 
 override suspend fun getGroupAudit(token: String, chatId: String, limit: Int, offset: Int): Result<List<GroupAuditLogDto>> =
-    // 8.64：支持 offset 分页（历史审计翻页）
+    // 支持 offset 分页（历史审计翻页）
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/$chatId/audit?limit=${limit.coerceIn(1, 100)}&offset=${offset.coerceAtLeast(0)}").addHeader("Authorization", "Bearer $token").get().build(), ListSerializer(GroupAuditLogDto.serializer()))
 
 override suspend fun joinGroupByInvite(token: String, inviteToken: String): Result<ChatDto> =

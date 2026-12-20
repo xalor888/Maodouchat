@@ -21,13 +21,13 @@ internal sealed interface BotChatCallbackFieldsResult {
 /**
  * 与原处理器逐字一致的请求体抽取 + 合并必填与超长校验。
  * `messageId`/`botUserId`（无 trim；显式 null 得字面量 `"null"`；上限 80）、
- * `callbackData`（无 trim；显式 null 得字面量 `"null"`；上限 128）——
+ * `callbackData`（无 trim；显式 null 得字面量 `"null"`；上限 128）：
  * 任一缺/空/纯空白或超长 → Invalid（处理器侧 400
  * `"messageId/botUserId/callbackData required"`）。
  */
 internal fun parseBotChatCallbackFields(obj: JsonObject): BotChatCallbackFieldsResult {
     // 注意：无 trim；三键显式 null → 字面量 "null"（不判空）；对象/数组型在
-    // ?.jsonPrimitive 处大声失败。
+    // ?.jsonPrimitive 处显式失败。
     val messageId = obj["messageId"]?.jsonPrimitive?.content.orEmpty()
     val botUserId = obj["botUserId"]?.jsonPrimitive?.content.orEmpty()
     val callbackData = obj["callbackData"]?.jsonPrimitive?.content.orEmpty()

@@ -10,14 +10,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * G210b：`ChatFolderPolicy` —— 会话文件夹。KDoc 自己写着「纯函数，可单测」，零测试。
+ * `ChatFolderPolicy`，会话文件夹。KDoc 自己写着「纯函数，可单测」，零测试。
  *
- * 这里几条判据都是**会在将来被顺手改坏的**：
+ * 这里几条判据都是会在将来被顺手改坏的：
  * - 上限 28 / 名称 48 字（数字写错就是「用户建到第 29 个才报错」之类的怪事）；
- * - 文件夹名**大小写不敏感**去重（`Work` 与 `work` 算同一个——
+ * - 文件夹名大小写不敏感去重（`Work` 与 `work` 算同一个：
  *   否则用户会建出一堆看起来一样的文件夹）；
- * - `moveFolder` 是**交换**语义、`reorderFolder` 是**插入**语义（注释里明确说了两者不同）；
- * - 会话**单归属**（`moveChatToFolder` 先从所有文件夹移除再放入目标），
+ * - `moveFolder` 是交换语义、`reorderFolder` 是插入语义（注释里明确说了两者不同）；
+ * - 会话单归属（`moveChatToFolder` 先从所有文件夹移除再放入目标），
  *   否则未读数会被重复计数。
  */
 class ChatFolderPolicyTest {

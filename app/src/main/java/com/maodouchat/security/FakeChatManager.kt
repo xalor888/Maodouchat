@@ -102,7 +102,7 @@ object FakeChatManager {
         val userId = userId(ctx)
         if (userId.isBlank()) return false
         val stored = prefs(ctx).getString(key(KEY_PIN, userId), null)
-        // 未设置 PIN：绝不接受任何输入（不再有默认密码兜底）
+        // 未设置 PIN：绝不接受任何输入（不再有默认密码回退）
         if (stored == null) return false
         val now = System.currentTimeMillis()
         val lockedUntil = prefs(ctx).getLong(key(KEY_LOCKED_UNTIL, userId), 0L)

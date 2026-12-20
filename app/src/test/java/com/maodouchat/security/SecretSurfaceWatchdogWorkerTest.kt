@@ -30,7 +30,7 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * P1-PRIV-05：换卡（SIM 变更）路径必须擦除磁盘上的全部密聊明文媒体与搜索索引，
+ * 换卡（SIM 变更）路径必须擦除磁盘上的全部密聊明文媒体与搜索索引，
  * 而不是只清进程内 surface 标记。
  */
 class SecretSurfaceWatchdogWorkerTest {

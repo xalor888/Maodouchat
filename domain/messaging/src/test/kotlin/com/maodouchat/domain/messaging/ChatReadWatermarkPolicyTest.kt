@@ -35,7 +35,7 @@ class ChatReadWatermarkPolicyTest {
         sessionMayContinue = sessionMayContinue,
     )
 
-    // ─── 整体跳过 ───
+    // 整体跳过
 
     @Test
     fun `no chat means nothing to mark`() {
@@ -80,7 +80,7 @@ class ChatReadWatermarkPolicyTest {
         assertTrue(seen.isEmpty(), "门禁不通过时不得记录 seen")
     }
 
-    // ─── 哪些算新未读 ───
+    // 哪些算新未读
 
     @Test
     fun `my own messages are never unread`() {
@@ -153,7 +153,7 @@ class ChatReadWatermarkPolicyTest {
         assertEquals(setOf("keep1", "keep2"), seen.snapshot(), "只有合格未读该进 seen-set")
     }
 
-    // ─── 水印选择 ───
+    // 水印选择
 
     @Test
     fun `the watermark is the newest by timestamp`() {
@@ -192,7 +192,7 @@ class ChatReadWatermarkPolicyTest {
         assertEquals(5L, result.watermarkTimestamp, "水印时间戳必须可用于 throughTimestamp")
     }
 
-    // ─── 失败回滚 ───
+    // 失败回滚
 
     @Test
     fun `a failed receipt enqueue rolls back so the next pass retries`() {

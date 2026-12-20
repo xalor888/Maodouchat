@@ -33,9 +33,9 @@ class MissedCallTimeoutPolicyTest {
 
     @Test
     fun blankCallIdFallsBackToSynthetic() {
-        // 8.35：空 callId 时用固定前缀 + 联系人 + 分钟桶，保证双路径（NavGraph 计时器 /
+        // 空 callId 时用固定前缀 + 联系人 + 分钟桶，保证双路径（NavGraph 计时器 /
         // CallViewModel RINGING 超时，相差 < 1 分钟）写入同一 id 幂等；
-        // 8.49：分钟桶让同一联系人的不同未接来电不再互相覆盖
+        // 分钟桶让同一联系人的不同未接来电不再互相覆盖
         assertEquals(
             "mc_u9_0",
             MissedCallTimeoutPolicy.missedRecordId(

@@ -16,7 +16,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  * DWT+SVD first, DCT-QIM fallback for legacy screenshots.
  */
 object AdminWatermarkExtractor {
-    // 8.46 修复：解压炸弹防御——与 FileStorageService 同标准（维度 ≤ 8192、像素 ≤ 16M），
+    // 解压炸弹防御，与 FileStorageService 同标准（维度 ≤ 8192、像素 ≤ 16M），
     // 否则一个几 KB 的 50000×50000 PNG 解码即分配 ~10GB 堆内存打崩进程。
     const val MAX_DIMENSION = 8192
     const val MAX_PIXELS = 16_000_000

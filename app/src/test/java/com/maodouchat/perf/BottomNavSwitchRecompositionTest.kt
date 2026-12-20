@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 切 tab 的重组上限：**选中色动画不允许在组合期逐帧读值**。
+ * 切 tab 的重组上限：选中色动画不允许在组合期逐帧读值。
  *
  * 第 7 轮基线测到只切底栏（内容页为空）就有 126 次 scope 进入 / 8 次组合，
  * 根因是 `animateColorAsState` 的返回值在组合体里读（图标 tint、标签 color），

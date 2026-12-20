@@ -16,7 +16,7 @@ internal sealed interface BotSendDiceCustomFieldsResult {
 
 internal fun parseBotSendDiceCustomFields(obj: JsonObject): BotSendDiceCustomFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
-    // 注意：?: 接在 toIntOrNull() 之后——显式 sides 非数字/缺省/显式 null 都直接回 6
+    // 注意：?: 接在 toIntOrNull() 之后，显式 sides 非数字/缺省/显式 null 都直接回 6
     //（与 sendDice 穿透到 emoji 映射默认故意不同，原处理器逐字语义）。
     val sides = (obj["sides"]?.jsonPrimitive?.content?.toIntOrNull() ?: 6).coerceIn(2, 100)
     if (chatId.isBlank()) return BotSendDiceCustomFieldsResult.MissingRequired

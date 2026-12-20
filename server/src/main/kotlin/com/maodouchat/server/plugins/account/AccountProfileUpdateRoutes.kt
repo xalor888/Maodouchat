@@ -24,14 +24,14 @@ internal fun Route.configureAccountProfileUpdateRoutes(
         put("/api/users/profile") {
             val userId = call.optionalUserId()
             if (userId == null) { call.respond(HttpStatusCode.Unauthorized, ErrorResponse("未认证")); return@put }
-            // 8.33 修复：封禁用户不得修改资料（此前仅部分写路径有检查）
+            // 封禁用户不得修改资料（此前仅部分写路径有检查）
             if (call.rejectIfSuspended(userRepo, userId)) return@put
             val req = call.receiveJson<UpdateProfileRequest>()
             if (req == null) { call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效")); return@put }
             val before = userRepo.getById(userId)
             userRepo.updateProfile(userId, name = req.name, status = req.status)
             val updated = userRepo.getById(userId)
-            // 0.93：资料变更失效公开主页缓存
+            // 资料变更失效公开主页缓存
             before?.username?.let { cacheService.invalidateUserProfile("user_profile:$it") }
             if (updated != null) call.respond(updated)
             else call.respond(HttpStatusCode.NotFound, ErrorResponse("用户不存在"))

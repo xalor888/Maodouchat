@@ -35,7 +35,7 @@
 | 登录 | `LoginViewModel.kt` | `toUserFacingMessage` 后仍可能带内部串 | 追加 `sanitizeDisplayedCopy` |
 | 设置 | `AiPrivacySettingsRows.kt`、`SettingsServerErrorText.kt` | 服务端错误文本清洗与 Policy 重复/不一致 | 合并到 `isSafeUserCopy`，语言匹配规则保留 |
 | 导航 | `NavGraph.kt` | 创建会话失败 Toast 直出 `outcome.message` | 走 `sanitizeDisplayedCopy` |
-| 领域层 | `domain/messaging/ChatFileTransferController.kt` | 附件失败曾透传 `serverMessage` | main 的 #2413 已改成一律本地化兜底（比本策略更严格），本 PR 保留该行为、不重复改 |
+| 领域层 | `domain/messaging/ChatFileTransferController.kt` | 附件失败曾透传 `serverMessage` | main 的 #2413 已改成一律本地化回退（比本策略更严格），本 PR 保留该行为、不重复改 |
 
 ## 守卫测试（防回归）
 

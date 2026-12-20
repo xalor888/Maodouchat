@@ -144,7 +144,7 @@ class GroupMembershipHttpE2ETest {
         }
     }
 
-    /** 登录种子账号并把它注册成**首设备**：服务端对每账号第一台设备自确认，无需审批。 */
+    /** 登录种子账号并把它注册成首设备：服务端对每账号第一台设备自确认，无需审批。 */
     private suspend fun loginAndBootstrapFirstDevice(email: String, expectedUserId: String): Account {
         val auth = AuthApiClient.login(email, "password123", "").getOrThrow()
         check(auth.userId == expectedUserId) { "$email 应当是 $expectedUserId，实际 ${auth.userId}" }
@@ -224,7 +224,7 @@ class GroupMembershipHttpE2ETest {
         return TestGroup(chat.id)
     }
 
-    /** 受邀方从**自己的收件箱**拿邀请并接受，模拟真机路径。 */
+    /** 受邀方从自己的收件箱拿邀请并接受，模拟真机路径。 */
     private fun acceptIncomingInvitation(member: Account, chatId: String) {
         val invite = incomingInvitation(member, chatId)
         runBlocking { ApiService.acceptGroupInvitation(member.token, invite.id).getOrThrow() }
@@ -297,7 +297,7 @@ class GroupMembershipHttpE2ETest {
     )
 
     /**
-     * 用**真实 sender key** 往群里发一条文本（先分发、后文本），返回文本 messageId。
+     * 用真实 sender key 往群里发一条文本（先分发、后文本），返回文本 messageId。
      * 与生产发送路径使用同一组 `SignalProtocol` API（`createGroupSenderKeyDistribution` /
      * `encryptGroupTextEnvelope`），不是手写密文。
      */
@@ -492,7 +492,7 @@ class GroupMembershipHttpE2ETest {
         val memberList = call("GET", "/api/chats/${group.chatId}/members", f.memberC.token)
         assertEquals("被踢成员读成员列表必须 403；body=${memberList.body}", 403, memberList.code)
 
-        // 用**被踢前**的真实快照 + 真实 sender key 密文发一条消息：必须在参与者闸门处被拒。
+        // 用被踢前的真实快照 + 真实 sender key 密文发一条消息：必须在参与者闸门处被拒。
         val kickedSend = SendMessageRequestV2(
             id = "gme2e-kicked-${UUID.randomUUID()}",
             conversationId = group.chatId,

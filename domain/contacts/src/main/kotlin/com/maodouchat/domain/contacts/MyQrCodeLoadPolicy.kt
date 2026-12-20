@@ -17,7 +17,7 @@ object MyQrCodeLoadPolicy {
         if (token.isBlank() && userId.isBlank()) {
             return MyQrCodeDecision.Reject(RejectReason.NO_SESSION)
         }
-        // 门禁不通过（已登出/切号）时不得采用远端资料——那可能是下一个账号的
+        // 门禁不通过（已登出/切号）时不得采用远端资料，那可能是下一个账号的
         val live = remote?.getOrNull()?.takeIf { sessionMayContinue }
         val name = live?.name?.takeIf { it.isNotBlank() } ?: local?.name.orEmpty()
         val avatar = live?.avatar ?: local?.avatar

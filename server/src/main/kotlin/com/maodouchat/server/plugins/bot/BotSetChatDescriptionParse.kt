@@ -24,7 +24,7 @@ internal sealed interface BotSetChatDescriptionFieldsResult {
  * trim 后 description 超 1200 字符 → TooLong（处理器侧 400 `"description too long"`）。
  */
 internal fun parseBotSetChatDescriptionFields(obj: JsonObject): BotSetChatDescriptionFieldsResult {
-    // 注意：两处抽取都在必填判空之前；description 别名回退只看存在性——空字符串 /
+    // 注意：两处抽取都在必填判空之前；description 别名回退只看存在性，空字符串 /
     // 显式 null 的 description 都不回退到 announcement；显式 null 经 ?.jsonPrimitive
     //（JsonNull 是 JsonPrimitive，不抛）得字面量 "null"，trim 后仍非空。
     // trim 在长度校验之前；chatId 判空在长度校验之前，与原处理器逐字一致。

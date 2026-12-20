@@ -174,7 +174,7 @@ class BotSendNoticeParseFuzzTest {
     @Test
     fun `sendNotice text legacy quirks are pinned`() {
         // 不 trim：前导空格原样保留并计入 300 上限
-        // 注：repeat 提到模板外——Kotlin 2.4.0（K2）下模板内转义引号嵌套报 Syntax error。
+        // 注：repeat 提到模板外，Kotlin 2.4.0（K2）下模板内转义引号嵌套报 Syntax error。
         val xs = "x".repeat(340)
         val leading = "  系统通知 " + xs
         val expected = leading.take(300)

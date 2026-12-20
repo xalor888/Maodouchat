@@ -195,7 +195,7 @@ internal fun chatSenderMessageResId(message: ChatSenderMessage): Int = when (mes
     ChatSenderMessage.CHAT_SEND_FAILED -> R.string.chat_send_failed
 }
 
-/** D2：domain 侧发送失败种类到 app 文案的映射（原始异常信息永不进入文案）。 */
+/** domain 侧发送失败种类到 app 文案的映射（原始异常信息永不进入文案）。 */
 internal fun sendFailureMessageResId(kind: SendFailureKind): Int = when (kind) {
     SendFailureKind.CRYPTO_NOT_READY -> R.string.chat_send_crypto_not_ready
     SendFailureKind.NETWORK -> R.string.chat_send_network_failed

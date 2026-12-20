@@ -11,7 +11,7 @@ object Reports : Table("reports") {
     val targetId = varchar("target_id", 100)
     val chatId = varchar("chat_id", 50).nullable()
     val messageId = varchar("message_id", 100).nullable()
-    // 9.144：列宽与 ReportWorkflow 常量对齐（80/800）——此前 60/500 窄于仓库截断上限，
+    // 列宽与 ReportWorkflow 常量对齐（80/800），此前 60/500 窄于仓库截断上限，
     // PG 严格 VARCHAR(n) 下 61-80/501-800 字符直接 22001 → 500（H2 宽松模式不暴露）
     val reason = varchar("reason", 80)
     val description = varchar("description", 800).nullable()
@@ -32,14 +32,14 @@ object Reports : Table("reports") {
 }
 
 /** 管理员操作审计：用户/内容/规则变更留痕 */
-/** 9.154：moderation_audit_log.detail 列宽与入库截断上限（auditDetail 前缀 + 500 字备注超 500）。 */
+/** moderation_audit_log.detail 列宽与入库截断上限（auditDetail 前缀 + 500 字备注超 500）。 */
 
 object ModerationAuditLog : Table("moderation_audit_log") {
     val id = varchar("id", 100).clientDefault { java.util.UUID.randomUUID().toString() }
     val actorId = varchar("actor_id", 50).nullable()
     val userId = varchar("user_id", 50).nullable()
     val action = varchar("action", 40)
-    // 9.154：detail 加宽 500→800——auditDetail 前缀 + 500 字备注超 500 字节（PG 22001 → 整事务回滚，
+    // detail 加宽 500→800，auditDetail 前缀 + 500 字备注超 500 字节（PG 22001 → 整事务回滚，
     // 封禁落空且 500）；入库侧统一按 MODERATION_AUDIT_DETAIL_MAX_CHARS 截断
     val detail = varchar("detail", 800).nullable()
     val createdAt = long("created_at").default(System.currentTimeMillis())
@@ -57,7 +57,7 @@ object AiAuditLogs : Table("ai_audit_logs") {
     val contextMessages = integer("context_messages").default(0)
     val durationMs = long("duration_ms").nullable()
     val error = varchar("error", 200).nullable()
-    // 9.137：token 列正式进 Table 单例（此前靠运行时 ALTER TABLE + 裸 SQL 写入，
+    // token 列正式进 Table 单例（此前靠运行时 ALTER TABLE + 裸 SQL 写入，
     // ALTER 失败会毒化 PG 事务并让 AI 主流程 500）。启动期 createMissingTablesAndColumns 自动补列。
     val inputTokens = long("input_tokens").nullable()
     val outputTokens = long("output_tokens").nullable()
@@ -97,7 +97,7 @@ object RiskEvents : Table("risk_events") {
     val sourceValue = varchar("source", 20)
     val ruleId = varchar("rule_id", 80).nullable()
     val action = varchar("action", 20)
-    // 9.144：与 ModerationRuleRepository.MAX_MATCHED_LENGTH(280) 对齐，防 PG 22001
+    // 与 ModerationRuleRepository.MAX_MATCHED_LENGTH(280) 对齐，防 PG 22001
     val matched = varchar("matched", 280).nullable()
     val referenceId = varchar("reference_id", 100).nullable()
     val needsReview = bool("needs_review").default(false)

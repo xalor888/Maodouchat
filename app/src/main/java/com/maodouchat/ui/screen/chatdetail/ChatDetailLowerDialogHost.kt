@@ -17,7 +17,7 @@ import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.security.SensitiveClipboard
 
 /**
- * G352：会话详情「下半区」弹窗簇从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）——
+ * 会话详情「下半区」弹窗簇从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）：
  * 群公告全文、批量删除确认、消息长按操作面板、AI 图像/文件分析、稍后提醒、图片/视频发送预览、
  * 翻译/举报/复制/编辑/重试/撤回/删除确认、跳转日期、已读回执、转发选择、删除粒子动效。
  *
@@ -52,7 +52,7 @@ internal fun ChatDetailLowerDialogHost(
 ) {
     val context = LocalContext.current
     val secretActive = state.isSecretChat == true
-    // 8.57：群公告全文弹窗
+    // 群公告全文弹窗
     val groupAnnouncementText = state.chat?.groupAnnouncement?.trim().orEmpty()
     GroupAnnouncementDialog(
         visible = flows.showAnnouncementDialog, announcement = groupAnnouncementText,
@@ -71,7 +71,7 @@ internal fun ChatDetailLowerDialogHost(
         onDismiss = { flows.showAnnouncementDialog = false },
     )
 
-    // G86：批量删除确认对话框（50 行）抽到 ChatDetailBatchDeleteDialog.kt，纯搬移不改判断。
+    // 批量删除确认对话框（50 行）抽到 ChatDetailBatchDeleteDialog.kt，纯搬移不改判断。
     if (dialogs.showBatchDeleteConfirm) {
         ChatDetailBatchDeleteDialog(
             selectedMessages = selectedMessages,
@@ -128,7 +128,7 @@ internal fun ChatDetailLowerDialogHost(
 
     ChatDetailMessageToolDialogs(messageActions = messageActions, drafts = drafts, viewModel = viewModel)
 
-    // G79：图片发送前预览（47 行）抽到 ChatDetailSendPreviews.kt，纯搬移不改判断。
+    // 图片发送前预览（47 行）抽到 ChatDetailSendPreviews.kt，纯搬移不改判断。
     sendPending.imageConfirm?.let { pending ->
         ImageSendPreviewDialog(
             pending = pending,
@@ -154,7 +154,7 @@ internal fun ChatDetailLowerDialogHost(
         )
     }
 
-    // G79：视频发送前预览（37 行）抽到 ChatDetailSendPreviews.kt，纯搬移不改判断。
+    // 视频发送前预览（37 行）抽到 ChatDetailSendPreviews.kt，纯搬移不改判断。
     sendPending.videoConfirm?.let { pending ->
         VideoSendPreviewDialog(
             pending = pending,
@@ -170,7 +170,7 @@ internal fun ChatDetailLowerDialogHost(
 
 
 
-    // G332：已读回执面板 176 行搬进 `ChatDetailReadReceiptsSheet.kt`。
+    // 已读回执面板 176 行搬进 `ChatDetailReadReceiptsSheet.kt`。
     messageActions.messageForReadReceipts?.let { receiptMessage ->
         ChatDetailReadReceiptsSheet(
             messageId = receiptMessage.id,
@@ -190,7 +190,7 @@ internal fun ChatDetailLowerDialogHost(
 
 
     // 转发目标选择弹窗
-    // G75：转发目标选择弹窗（235 行）抽到 ChatDetailForwardPicker.kt，纯搬移不改判断。
+    // 转发目标选择弹窗（235 行）抽到 ChatDetailForwardPicker.kt，纯搬移不改判断。
     if (messageActions.messagesToForward.isNotEmpty()) {
         ChatDetailForwardPicker(
             messages = messageActions.messagesToForward,
@@ -208,7 +208,7 @@ internal fun ChatDetailLowerDialogHost(
     }
 
 
-    // G76：全屏图片/视频查看器（207 行）抽到 ChatDetailFullscreenMedia.kt，纯搬移不改判断。
+    // 全屏图片/视频查看器（207 行）抽到 ChatDetailFullscreenMedia.kt，纯搬移不改判断。
     media.fullScreenImage?.let { msg ->
         FullscreenImageDialog(
             msg = msg,

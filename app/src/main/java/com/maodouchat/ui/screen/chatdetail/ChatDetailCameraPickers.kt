@@ -18,7 +18,7 @@ import java.io.File
  * 拍照（`ACTION_IMAGE_CAPTURE`）的持有类。
  *
  * 单独一个文件、而不是并进 `ChatDetailPickers.kt`：那份是「既有 9 个入口」的清单
- * （图片/视频/文件/GIF/权限），拍照是**另一个族**——它自带「权限要先申请」
+ * （图片/视频/文件/GIF/权限），拍照是另一个族，它自带「权限要先申请」
  * 「失败要静默」「输出文件要回收」这些新语义，混进去反而看不清边界。
  */
 internal class ChatDetailCameraPickers(
@@ -34,12 +34,12 @@ private class ChatDetailCameraCaptureHolder {
 /**
  * 拍照入口。
  *
- * **为什么必须先申请运行时权限**：本项目的 `AndroidManifest.xml` 已经声明了
+ * 为什么必须先申请运行时权限：本项目的 `AndroidManifest.xml` 已经声明了
  * `android.permission.CAMERA`（视频通话要用），而按 Android 官方文档，
  * 「声明了 CAMERA 但未授予时调用 `ACTION_IMAGE_CAPTURE` 会抛 `SecurityException`」。
  * 所以必须把「申请 → 授权 → 拍照 → 回调」整条链接通，不能指望系统相机兜住。
  *
- * **失败为什么必须静默**：用户按返回键（取消）、设备没有相机应用、权限被拒，
+ * 失败为什么必须静默：用户按返回键（取消）、设备没有相机应用、权限被拒，
  * 三种情况都不能崩，也不能留下 0 字节的垃圾文件。
  */
 @Composable

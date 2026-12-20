@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  * 与本地 `localhost:8080` 实打实来回一次的举报失败证据（不跑 UI）。
  *
  * 服务端不可达时自动跳过（assumeTrue），因此不会让离线机器的 `:app:testDebugUnitTest` 变红。
- * 这里断言的是**真实响应体**被归类为本地化文案，而不是把 `block_report_disabled` /
+ * 这里断言的是真实响应体被归类为本地化文案，而不是把 `block_report_disabled` /
  * 中文原文塞进英文界面。
  */
 @RunWith(AndroidJUnit4::class)

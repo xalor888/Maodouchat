@@ -10,10 +10,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G160：`ThemeEditorScreen.slotDefaultColor` 的测试（G160 刚从 defaultSlotColor 抽出）。
+ * `ThemeEditorScreen.slotDefaultColor` 的测试（G160 刚从 defaultSlotColor 抽出）。
  *
  * 手搭一个「每个字段一个唯一色」的 ThemePaint，就能逐槽位断言
- * **精确取到哪个字段**——这比「颜色非空」或「与某个内置主题相等」都强。
+ * 精确取到哪个字段，这比「颜色非空」或「与某个内置主题相等」都强。
  */
 class ThemeSlotColorTest {
 
@@ -119,7 +119,7 @@ class ThemeSlotColorTest {
 
     @Test
     fun `a null spec never throws`() {
-        // 两条兜底路径都走一遍，确保不 NPE
+        // 两条回退路径都走一遍，确保不 NPE
         listOf(
             "accent", "chat_background", "chat_inBubble", "chat_inText", "chat_outBubble",
             "chat_outText", "text_primary", "input_background", "unread_badge",

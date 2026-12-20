@@ -58,7 +58,7 @@ import com.maodouchat.server.repository.ConfirmDeviceResult
  *
  * 架构要点：
  * - 每个测试类只放 1-2 个最小化的断言；配合 build.gradle.kts 中 `forkEvery = 1`，
- *   每个测试类跑在独立 JVM 进程 → 彻底避免 Ktor 2.3.7 + H2 in-memory
+ *   每个测试类跑在独立 JVM 进程 → 避免 Ktor 2.3.7 + H2 in-memory
  *   的 Exposed TransactionManager 跨 testApplication 同进程串台。
  *
  * 覆盖链：
@@ -73,7 +73,7 @@ private fun freshDbUrl(): String =
     "jdbc:h2:mem:test-${kotlin.random.Random.nextInt(1_000_000)}-${AtomicInteger().incrementAndGet()};DB_CLOSE_DELAY=-1"
 
 /**
- * 9.3xx：群邀请同意流程——测试辅助：以 token 用户身份接受全部待处理群邀请。
+ * 群邀请同意流程，测试辅助：以 token 用户身份接受全部待处理群邀请。
  * 建群后参与者不再自动入群，必须先本人接受邀请。
  */
 private suspend fun io.ktor.server.testing.ApplicationTestBuilder.acceptAllGroupInvites(token: String) {
@@ -287,7 +287,7 @@ class HealthCheckRouteTest {
         assertTrue(ready.bodyAsText().contains("\"status\":\"ready\""), ready.bodyAsText())
         assertTrue(ready.bodyAsText().contains("\"database\":\"ok\""), ready.bodyAsText())
         assertTrue(ready.bodyAsText().contains("\"storage\":\"ok\""), ready.bodyAsText())
-        // B14：readiness 覆盖后台周期任务状态。
+        // readiness 覆盖后台周期任务状态。
         assertTrue(ready.bodyAsText().contains("\"backgroundTasks\""), ready.bodyAsText())
         assertEquals(HttpStatusCode.OK, client.get("/api/health").status)
     }
@@ -469,7 +469,7 @@ class GroupMeshSignalingRouteTest {
             setBody("""{"participantIds":["u2","u3"],"isGroup":true,"groupName":"Mesh Test"}""")
         }
         val groupId = (Json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(owner)
         acceptAllGroupInvites(alice)
         acceptAllGroupInvites(login("bob@example.com"))
@@ -750,7 +750,7 @@ class GroupInviteAndAvatarRouteTest {
             setBody("""{"participantIds":["u2"],"isGroup":true,"groupName":"Invite Guard"}""")
         }
         val chatId = (Json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(member)
 
         val invite = client.post("/api/chats/$chatId/invite-token") {
@@ -878,7 +878,7 @@ class GroupOwnershipRouteTest {
         }
         assertEquals(HttpStatusCode.Created, group.status)
         val chatId = (Json.parseToJsonElement(group.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(targetToken)
         acceptAllGroupInvites(memberToken)
 
@@ -1074,7 +1074,7 @@ class GroupMemberConcurrencyRouteTest {
             setBody("""{"participantIds":["u2","u3"],"isGroup":true,"groupName":"Concurrent"}""")
         }
         val chatId = Json.parseToJsonElement(group.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(adminToken)
         acceptAllGroupInvites(login("bob@example.com"))
         assertEquals(HttpStatusCode.OK, client.put("/api/chats/$chatId/members/u2/role") {
@@ -1144,7 +1144,7 @@ class GroupProfilePermissionRouteTest {
             setBody("""{"participantIds":["u2"],"isGroup":true,"groupName":"Original"}""")
         }
         val chatId = Json.parseToJsonElement(created.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(member)
         assertEquals(HttpStatusCode.OK, client.put("/api/chats/$chatId/members/u2/role") {
             header(HttpHeaders.Authorization, "Bearer $owner")
@@ -1300,7 +1300,7 @@ class NewFeaturesRouteTest {
         }
         assertEquals(HttpStatusCode.Created, groupResp.status)
         val chatId = (Json.parseToJsonElement(groupResp.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(extractToken(
             client.post("/api/auth/login") {
                 contentType(ContentType.Application.Json)
@@ -1587,7 +1587,7 @@ class CorsSameOriginRouteTest {
     @Test
     fun `same origin browser requests with Origin header are not rejected`() = testApplication {
         application { moduleUnderTest(seedDemoUsers = true) }
-        // 模拟浏览器：携带与 BASE_URL 同源的 Origin 头做 POST——此前被 CORS 空白名单 403
+        // 模拟浏览器：携带与 BASE_URL 同源的 Origin 头做 POST，此前被 CORS 空白名单 403
         val origin = "http://localhost:8080"
         val login = client.post("/api/auth/login") {
             header(io.ktor.http.HttpHeaders.Origin, origin)
@@ -1595,7 +1595,7 @@ class CorsSameOriginRouteTest {
             setBody("""{"email":"alex@example.com","password":"password123"}""")
         }
         assertEquals(HttpStatusCode.OK, login.status, login.bodyAsText())
-        // 注：跨域拒绝在开发模式（anyHost）下不可断言——生产白名单路径由
+        // 注：跨域拒绝在开发模式（anyHost）下不可断言，生产白名单路径由
         // ServerConfig.corsOrigins 分支与上述 same-origin allowHost 共同约束
     }
 }
@@ -1743,7 +1743,7 @@ class SenderKeyDistributionRouteTest {
         }
         assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
         val chatId = (Json.parseToJsonElement(created.bodyAsText()) as JsonObject)["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         acceptAllGroupInvites(aliceToken)
 
         SignalKeyRepository().apply {
@@ -1754,7 +1754,7 @@ class SenderKeyDistributionRouteTest {
                 identityKey: String? = null,
                 identityPrivateKey: org.signal.libsignal.protocol.ecc.ECPrivateKey? = null
             ) {
-                // 9.298：服务端上传验签后，测试必须用真实密钥包（identity 签 SPK）
+                // 服务端上传验签后，测试必须用真实密钥包（identity 签 SPK）
                 val generatedPair = if (identityKey == null) Curve.generateKeyPair() else null
                 val actualIdentityKey = identityKey
                     ?: Base64.getEncoder().encodeToString(generatedPair!!.publicKey.serialize())
@@ -2345,7 +2345,7 @@ class GroupPlayRoutesTest {
         }
         assertEquals(HttpStatusCode.Created, chat.status, chat.bodyAsText())
         val chatId = Json.parseToJsonElement(chat.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
-        // 9.3xx：参与者先接受群邀请才成为正式成员
+        // 参与者先接受群邀请才成为正式成员
         val aliceInviteToken = extractToken(
             client.post("/api/auth/login") {
                 contentType(ContentType.Application.Json)
@@ -3053,11 +3053,11 @@ class BotHintRoutingTest {
 /**
  * 不变量 3 的后半句：「WebSocket only emits `INBOX_AVAILABLE_V2`」。
  *
- * 此前只有一个反向用例（`legacy websocket message commands are rejected`，证明 WS **不再接受**
- * 发送命令），但没有任何用例断言**投递时真正发到 socket 上的帧**是什么形状——也就是
+ * 此前只有一个反向用例（`legacy websocket message commands are rejected`，证明 WS 不再接受
+ * 发送命令），但没有任何用例断言投递时真正发到 socket 上的帧是什么形状，也就是
  * 「wake 帧里会不会被塞进消息内容」这条没人守；而 `/api/v2/messages` 至今没有 HTTP 级测试。
  *
- * 这里把发送端点真跑一遍，用**真实 WebSocket 连接**接收收件人实际收到的帧
+ * 这里把发送端点真跑一遍，用真实 WebSocket 连接接收收件人实际收到的帧
  * （不用 mock：mock 只能证明「我以为会发什么」）。
  */
 class MessagingV2DeliveryWakeupTest {
@@ -3191,15 +3191,15 @@ class MessagingV2DeliveryWakeupTest {
 }
 
 /**
- * M5 第一片（G12）：**双设备端到端投递 + 离线可取 + ACK 按设备**。
+ * M5 第一片（G12）：双设备端到端投递 + 离线可取 + ACK 按设备。
  *
  * 与 `MessagingV2DeliveryWakeupTest` 的分工：那个用例只证明「投递时推的帧是纯信号」，
- * 本用例证明**消息本身真的跨设备送达**——走真实 HTTP：A 发送 → B（从未建立任何 WebSocket，
- * 即离线）拉取收件箱拿到**逐字节相同**的密文 → B 确认后自己清空 → 但发给同一会话里
+ * 本用例证明消息本身真的跨设备送达，走真实 HTTP：A 发送 → B（从未建立任何 WebSocket，
+ * 即离线）拉取收件箱拿到逐字节相同的密文 → B 确认后自己清空 → 但发给同一会话里
  * 另一个设备的副本必须还在。
  *
- * 最后一条是关键：如果不查这一条，「ACK 生效」完全可能是靠把**所有**设备的副本一起删掉
- * 来实现的——那在真实使用里就是「一个人读了，另一个人的消息也没了」。
+ * 最后一条是关键：如果不查这一条，「ACK 生效」完全可能是靠把所有设备的副本一起删掉
+ * 来实现的，那在真实使用里就是「一个人读了，另一个人的消息也没了」。
  */
 class MessagingV2TwoDeviceDeliveryTest {
 
@@ -3237,7 +3237,7 @@ class MessagingV2TwoDeviceDeliveryTest {
         val cipherForU2Device2 = "CIPHER-U2D2-" + java.util.UUID.randomUUID()
 
         org.jetbrains.exposed.sql.transactions.transaction {
-            // u2 刻意给**两台**设备：只有这样才钉得住「收件箱是按设备隔离的」。
+            // u2 刻意给两台设备：只有这样才钉得住「收件箱是按设备隔离的」。
             // 若 u2 只有一台设备，「按 deviceId 过滤」与「按 userId 过滤」结果相同，
             // 去掉设备过滤的回归就测不出来（本轮反证时实测到这一点）。
             listOf("u1" to 1, "u1" to 2, "u2" to 1, "u2" to 2).forEach { (userId, deviceId) ->
@@ -3300,7 +3300,7 @@ class MessagingV2TwoDeviceDeliveryTest {
         }
         assertEquals(HttpStatusCode.Accepted, sent.status, sent.bodyAsText())
 
-        // B 是**离线**的：本用例从未为 u2 建立任何 WebSocket 连接。把这一点变成可核对的事实，
+        // B 是离线的：本用例从未为 u2 建立任何 WebSocket 连接。把这一点变成可核对的事实，
         // 而不是叙述。
         assertTrue(
             com.maodouchat.server.plugins.ConnectionRegistry.onlineUsers["u2"].isNullOrEmpty(),
@@ -3343,7 +3343,7 @@ class MessagingV2TwoDeviceDeliveryTest {
             "确认之后自己的收件箱应当清空：${afterAck.bodyAsText()}",
         )
 
-        // 关键：ACK 必须是**按设备**的。同一会话里 u1/d2 那一份不能因为别人确认而消失。
+        // 关键：ACK 必须是按设备的。同一会话里 u1/d2 那一份不能因为别人确认而消失。
         val repository = com.maodouchat.server.messaging.v2.MessagingV2Repository()
         val sibling = repository.pending("u1", 2, 100)
         assertEquals(1, sibling.envelopes.size, "另一个账号设备的副本被误删了——ACK 变成了全局删除")
@@ -3354,9 +3354,9 @@ class MessagingV2TwoDeviceDeliveryTest {
         assertEquals(1, sameAccountSibling.envelopes.size, "同账号另一台设备的副本被误删了——ACK 是按账号生效了")
         assertEquals(cipherForU2Device2, sameAccountSibling.envelopes.single().ciphertext)
 
-        // ACK 的**授权作用域**：拿着别人的 envelopeId 不能替别人确认。
+        // ACK 的授权作用域：拿着别人的 envelopeId 不能替别人确认。
         // envelopeId 在客户端之间并非秘密（密文信封本来就带 id），所以「知道 id 就能删」
-        // 是一条真实的越权路径——那会让攻击者静默清掉别人尚未解密的消息。
+        // 是一条真实的越权路径，那会让攻击者静默清掉别人尚未解密的消息。
         val foreignEnvelopeId = sibling.envelopes.single().envelopeId
         val foreignAck = client.post("/api/v2/inbox/ack") {
             header(HttpHeaders.Authorization, "Bearer $aliceToken")
@@ -3377,11 +3377,11 @@ class MessagingV2TwoDeviceDeliveryTest {
     }
 
     /**
-     * G38：人类消息经 **HTTP 路由** `/api/v2/messages` 发出后，用**枚举全 schema**的方式扫它的明文标记——
-     * 必须只出现在信封密文列，并且**检索面取不回**。
+     * 人类消息经 HTTP 路由 `/api/v2/messages` 发出后，用枚举全 schema的方式扫它的明文标记：
+     * 必须只出现在信封密文列，并且检索面取不回。
      *
      * 之所以要有这一条：仓库里现有的最强证据（`ServerPlaintextSweepTest`）走的是 repository，
-     * 而**路由层**才是真正的攻击面。
+     * 而路由层才是真正的攻击面。
      */
     @Test
     fun `a human v2 payload sent over http lives in exactly one column and is not searchable`() = testApplication {
@@ -3451,8 +3451,8 @@ class MessagingV2TwoDeviceDeliveryTest {
                 .single()[com.maodouchat.server.db.Chats.memberRevision]
         }
 
-        // 载荷是**不透明**的：服务端只需把它当字节搬，不需要、也不允许理解它。
-        // 每个收件设备用**各自不同**的标记：这样「每个标记恰好出现 1 次」才是精确断言
+        // 载荷是不透明的：服务端只需把它当字节搬，不需要、也不允许理解它。
+        // 每个收件设备用各自不同的标记：这样「每个标记恰好出现 1 次」才是精确断言
         // （同一个密文发给两台设备会落两行信封，用同一个标记就只能断言「2 次」，说明不了位置）。
         val markerForU1Device2 = "HTTP-HUMAN-OPAQUE-U1D2-" + java.util.UUID.randomUUID()
         val markerForU2Device1 = "HTTP-HUMAN-OPAQUE-U2D1-" + java.util.UUID.randomUUID()
@@ -3471,7 +3471,7 @@ class MessagingV2TwoDeviceDeliveryTest {
         // 控制组：HTTP 发送必须真的成功，否则后面的负结论毫无意义。
         assertTrue(sent.status.value in 200..299, "HTTP 发送必须成功：${sent.status} ${sent.bodyAsText()}")
 
-        // ① 枚举**全部用户表**的所有列，对**每个**标记断言「恰好出现在它自己的信封行里」。
+        // ① 枚举全部用户表的所有列，对每个标记断言「恰好出现在它自己的信封行里」。
         listOf(markerForU1Device2, markerForU2Device1).forEach { marker ->
             val hits = sweepAllTables(marker)
             assertEquals(
@@ -3485,12 +3485,12 @@ class MessagingV2TwoDeviceDeliveryTest {
             )
         }
 
-        // ② 正对照：服务端**确实**保存明文的地方（bot/service 消息正文）必须被**同一套**扫描扫到，
+        // ② 正对照：服务端确实保存明文的地方（bot/service 消息正文）必须被同一套扫描扫到，
         //    否则「没扫到」可能只是扫描本身坏了，而不是服务端真的没存。
         val serviceMarker = "SERVICE-PLAINTEXT-" + java.util.UUID.randomUUID()
         org.jetbrains.exposed.sql.transactions.transaction {
             // service 消息的插入条件（读 `ServiceMessageRepository.insert` 得到）：
-            // bot 存在且 enabled、其 owner 可投递、会话非密聊、且 **bot 是该会话的参与者**。
+            // bot 存在且 enabled、其 owner 可投递、会话非密聊、且 bot 是该会话的参与者。
             com.maodouchat.server.db.Users.insert {
                 it[id] = "bot_sweep"
                 it[name] = "sweep"
@@ -3510,7 +3510,7 @@ class MessagingV2TwoDeviceDeliveryTest {
                 it[updatedAt] = 1L
             }
             com.maodouchat.server.db.ChatParticipants.insert {
-                // 注意：必须写全限定列名——本作用域里有同名局部变量 `chatId`，
+                // 注意：必须写全限定列名，本作用域里有同名局部变量 `chatId`，
                 // 直接 `it[chatId]` 会被解析成那个 String 变量而不是列（实测编译报错）。
                 it[com.maodouchat.server.db.ChatParticipants.chatId] = chatId
                 it[com.maodouchat.server.db.ChatParticipants.userId] = "bot_sweep"
@@ -3532,8 +3532,8 @@ class MessagingV2TwoDeviceDeliveryTest {
             "扫描必须能找到服务端**确实**保存的明文（bot/service 正文），否则扫描本身不可信",
         )
 
-        // ③ 不得检索：管理面的消息检索**只允许元数据**，不得回出人类载荷。
-        // 管理面走的是**独立的管理员会话**（实测：直接用用户 token 会 401「管理员会话无效或已过期」）。
+        // ③ 不得检索：管理面的消息检索只允许元数据，不得回出人类载荷。
+        // 管理面走的是独立的管理员会话（实测：直接用用户 token 会 401「管理员会话无效或已过期」）。
         val adminSession = client.post("/api/admin/session") {
             header(HttpHeaders.Authorization, "Bearer $alexToken")
             contentType(ContentType.Application.Json)
@@ -3552,13 +3552,13 @@ class MessagingV2TwoDeviceDeliveryTest {
             search.status.value in 200..299,
             "管理检索接口应当可用：${search.status} ${search.bodyAsText()}",
         )
-        // 控制组：检索**必须真的返回了这条消息的元数据**——否则「没回出明文」可能只是接口空转。
+        // 控制组：检索必须真的返回了这条消息的元数据，否则「没回出明文」可能只是接口空转。
         assertTrue(
             search.bodyAsText().contains("http_sweep_1"),
             "检索应当返回该消息的元数据（否则下面的负结论是空转）：${search.bodyAsText()}",
         )
-        // **两个**信封的标记都要断言：只查其中一个会漏掉「回出了另一个信封」的泄漏
-        // （这正是 P3 探针第一次没能变红的原因——它回出的其实是另一个信封的载荷）。
+        // 两个信封的标记都要断言：只查其中一个会漏掉「回出了另一个信封」的泄漏
+        // （这正是 P3 探针第一次没能变红的原因，它回出的其实是另一个信封的载荷）。
         listOf(markerForU1Device2, markerForU2Device1).forEach { leaked ->
             assertFalse(
                 search.bodyAsText().contains(leaked),
@@ -3568,16 +3568,16 @@ class MessagingV2TwoDeviceDeliveryTest {
     }
 
     /**
-     * 枚举**全部用户表的所有列**扫一个标记。
+     * 枚举全部用户表的所有列扫一个标记。
      *
-     * 刻意**不**维护人工表清单：新增的表或列会被自动纳入——「不保存明文」是全称断言，
+     * 刻意不维护人工表清单：新增的表或列会被自动纳入，「不保存明文」是全称断言，
      * 用人工清单扫就等于把结论建立在一份会过期的名单上。
      */
     private fun sweepAllTables(needle: String): List<String> =
         org.jetbrains.exposed.sql.transactions.transaction {
             val hits = mutableListOf<String>()
-            // 关键：**复用应用自己的连接**（Exposed 当前事务的底层 JDBC 连接），不另开连接。
-            // 实测教训：另开 DriverManager 连接去打 H2 内存库会 28000 认证失败——即便
+            // 关键：复用应用自己的连接（Exposed 当前事务的底层 JDBC 连接），不另开连接。
+            // 实测教训：另开 DriverManager 连接去打 H2 内存库会 28000 认证失败，即便
             // url/user/password 全都取自 ServerConfig 也一样；复用同一连接才是可靠做法。
             @Suppress("UNCHECKED_CAST")
             val jdbc = (
@@ -3585,7 +3585,7 @@ class MessagingV2TwoDeviceDeliveryTest {
                     as org.jetbrains.exposed.sql.statements.api.ExposedConnection<java.sql.Connection>
                 ).connection
 
-            // 扫描面 = **数据库里的全部用户表**（用 JDBC 元数据枚举，不维护人工表清单：
+            // 扫描面 = 数据库里的全部用户表（用 JDBC 元数据枚举，不维护人工表清单：
             // 以后新增的表/列会自动进入扫描面，而不是把结论建立在一份会过期的名单上）。
             val tables = mutableListOf<String>()
             jdbc.metaData.getTables(null, null, "%", arrayOf("TABLE")).use { rs ->
@@ -3810,7 +3810,7 @@ class SignalingWatermarkPerTargetRouteTest {
         )
 
         // 弱网乱序：同一目标 u3 上 ICE(seq=2) 先到、offer(seq=1) 后到，服务端必须仍判旧；
-        // 这钉住「客户端同目标串行发送」是必要前提——服务端不会为乱序回退水位。
+        // 这钉住「客户端同目标串行发送」是必要前提，服务端不会为乱序回退水位。
         val call = "call_ooo"
         assertEquals(HttpStatusCode.OK, send("u3", "ice-candidate", "audio|0|early-ice", call, 12, 2).status)
         val lateOffer = send("u3", "offer", "late-offer", call, 12, 1)

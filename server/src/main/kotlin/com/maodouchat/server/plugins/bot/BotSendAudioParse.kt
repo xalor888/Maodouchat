@@ -23,10 +23,10 @@ internal fun parseBotSendAudioFields(obj: JsonObject): BotSendAudioFieldsResult 
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
     // 注意：title 双别名 + trim + 截 80，逐字保留；显式 JSON null 得字面量 "null"。
     val title = (obj["title"] ?: obj["fileName"])?.jsonPrimitive?.content.orEmpty().trim().take(80)
-    // 注意：duration 双别名 + toIntOrNull 回 0（非数字不抛）；对象/数组型在 ?.jsonPrimitive 处大声失败。
+    // 注意：duration 双别名 + toIntOrNull 回 0（非数字不抛）；对象/数组型在 ?.jsonPrimitive 处显式失败。
     val duration = (obj["duration"] ?: obj["durationSec"])?.jsonPrimitive?.content?.toIntOrNull() ?: 0
     val caption = obj["caption"]?.jsonPrimitive?.content.orEmpty().take(500)
-    // 注意：三别名优先级逐字保留；显式 JSON null 不回退——JsonNull 是 JsonPrimitive，
+    // 注意：三别名优先级逐字保留；显式 JSON null 不回退，JsonNull 是 JsonPrimitive，
     // .content 得字面量 "null"（非空→Ok，逐字怪语义，特意钉住）。
     val b64 = (obj["audioBase64"] ?: obj["fileBase64"] ?: obj["data"])
         ?.jsonPrimitive?.content.orEmpty()
@@ -40,7 +40,7 @@ internal const val BOT_AUDIO_MAX_BYTES = 10 * 1024 * 1024
 /**
  * 与原处理器逐字一致的 base64 解码取字节数（含 data-URI 前缀剥离与空白剔除）。
  *
- * 注意：解码失败（非法 base64）**不抛**，只返回 0——原处理器用
+ * 注意：解码失败（非法 base64）不抛，只返回 0，原处理器用
  * `runCatching { ... }.getOrDefault(0)`（外层还有 `isNotBlank` 守卫，空串同样判 0），
  * 与 sendPhoto 的「坏 base64 判 400」故意不同，零行为改动。
  */

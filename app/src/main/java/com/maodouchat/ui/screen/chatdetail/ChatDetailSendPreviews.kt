@@ -34,7 +34,7 @@ import com.maodouchat.ui.theme.MaodouDesign
  * 两个 `@Composable`：图片预览（8.43，选图 → 预览 → 发送/取消，含「重新选择」）与
  * 视频预览（0.69，文件信息 + 发送/取消；此前点即发，误选无法挽回）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入，`Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  *
  * @param pending 待发送的媒体（含 uri / viewOnce / spoiler）
@@ -66,7 +66,7 @@ internal fun ImageSendPreviewDialog(
                         .heightIn(max = MaodouDesign.Size.reminderMaxHeight)
                         .clip(MaodouDesign.DesignShapes.control)
                 )
-                // 0.71：预览后可选「重新选择」（误选不用取消再进一次相册）
+                // 预览后可选「重新选择」（误选不用取消再进一次相册）
                 TextButton(
                     onClick = { onRechoose(pending.viewOnce, pending.spoiler) },
                     modifier = Modifier.align(Alignment.End)

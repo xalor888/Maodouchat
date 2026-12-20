@@ -49,7 +49,7 @@ fun ChatLockGate(
     onUnlock: (pin: String, onResult: (Boolean) -> Unit) -> Unit,
     onForgotPin: () -> Unit = {}
 ) {
-    // P0-02：PIN 输入表面由 ChatLockGate 自己统一兜底 FLAG_SECURE。
+    // PIN 输入表面由 ChatLockGate 自己统一回退 FLAG_SECURE。
     // 任何宿主页面（ChatDetail / MediaCenter / AiTasks / Starred）只要组合本门闩即自动受保护。
     val context = LocalContext.current
     DisposableEffect(context) {

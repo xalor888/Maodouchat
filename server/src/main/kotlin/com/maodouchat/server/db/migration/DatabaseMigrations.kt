@@ -16,7 +16,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 fun runDatabaseMigrations(): List<Int> = MigrationRunner(DatabaseMigrations.all).run()
 
 /**
- * B14：就绪探针——最新已应用迁移版本。
+ * 就绪探针，最新已应用迁移版本。
  * 表不存在（测试/直接建表环境）或为空时返回 null，由调用方按「未走迁移」判定。
  */
 fun appliedMigrationVersion(): Int? = runCatching {
@@ -31,7 +31,7 @@ fun appliedMigrationVersion(): Int? = runCatching {
     }
 }.getOrNull()
 
-/** B14：就绪探针——期望的最新迁移版本。 */
+/** 就绪探针，期望的最新迁移版本。 */
 fun expectedMigrationVersion(): Int = DatabaseMigrations.all.last().version
 
 internal object DatabaseMigrations {
@@ -110,7 +110,7 @@ internal object DatabaseMigrations {
             override val description = "Add auth_sessions.identity_mismatch_count for identity mismatch escalation"
 
             override fun apply() {
-                // W26：既有库不会重跑 v1，因此给 auth_sessions 加新列必须走版本化迁移
+                // 既有库不会重跑 v1，因此给 auth_sessions 加新列必须走版本化迁移
                 // （否则线上既有库缺列 → 每次成功的密钥包上传都会撞 SQL 错误）。
                 addAuthSessionIdentityMismatchCountColumn()
             }

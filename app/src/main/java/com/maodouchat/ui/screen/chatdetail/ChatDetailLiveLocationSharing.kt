@@ -139,7 +139,7 @@ fun ChatDetailViewModel.stopLiveLocationSharing(notifyPeer: Boolean = true) {
         )
     }
     if (notifyPeer && messageId != null && terminalPayload != null) {
-        // 8.45：终态更新改走 applicationScope——此前依赖 viewModelScope，在
+        // 终态更新改走 applicationScope，此前依赖 viewModelScope，在
         // onCleared 路径（viewModelScope 已取消）下终态被丢弃，对端地图持续显示
         // live 位置直到原始过期时间。协程内引用仅用于网络发送，完成后即释放。
         AppRuntime.applicationScope.launch {

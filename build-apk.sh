@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# ── 定位 JDK 21（与 scripts/use-jdk21.sh 相同优先级）──
+# 定位 JDK 21（与 scripts/use-jdk21.sh 相同优先级）
 jdk=""
 for c in \
   "${JAVA_HOME_21:-}" \

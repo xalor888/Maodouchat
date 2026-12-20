@@ -182,7 +182,7 @@ class BotSetMyCommandsParseFuzzTest {
 
     @Test
     fun loudFailureInsideItems() {
-        // 项内 command 对象型 → ?.jsonPrimitive 大声失败（与顶层 as? 安全转型不同）。
+        // 项内 command 对象型 → ?.jsonPrimitive 显式失败（与顶层 as? 安全转型不同）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(
                 JsonObject(
@@ -201,7 +201,7 @@ class BotSetMyCommandsParseFuzzTest {
                 )
             )
         }
-        // 项内 description 数组型 → 同样大声失败。
+        // 项内 description 数组型 → 同样显式失败。
         assertFailsWith<IllegalArgumentException> {
             parseOf(
                 JsonObject(

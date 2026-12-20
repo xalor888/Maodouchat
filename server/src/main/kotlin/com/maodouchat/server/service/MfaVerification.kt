@@ -16,7 +16,7 @@ fun MfaService.isTotpEnabled(userId: String): Boolean = transaction {
 }
 
 /**
- * 8.51 修复 M2：TOTP counter DB 原子 CAS——仅当候选 counter 严格大于已持久化值才接受并落库。
+ * TOTP counter DB 原子 CAS，仅当候选 counter 严格大于已持久化值才接受并落库。
  * 调用方须在同一事务内持该用户行锁（forUpdate），杜绝重启/多实例后重放同一步 code。
  */
 fun MfaService.acceptTotpCounter(row: org.jetbrains.exposed.sql.ResultRow, candidate: Long): Boolean {
@@ -28,7 +28,7 @@ fun MfaService.acceptTotpCounter(row: org.jetbrains.exposed.sql.ResultRow, candi
     return true
 }
 
-/** 0.75：校验并单次消费恢复码（匹配即删除该码）。调用方须持用户行锁在同一事务内。 */
+/** 校验并单次消费恢复码（匹配即删除该码）。调用方须持用户行锁在同一事务内。 */
 fun MfaService.consumeBackupCode(row: org.jetbrains.exposed.sql.ResultRow, code: String): Boolean {
     val raw = row[Users.totpBackupCodes] ?: return false
     if (raw.isBlank()) return false
@@ -45,7 +45,7 @@ fun MfaService.consumeBackupCode(row: org.jetbrains.exposed.sql.ResultRow, code:
     return true
 }
 
-/** 0.75：生成 8 位数字恢复码（SecureRandom，杜绝可预测序列）。 */
+/** 生成 8 位数字恢复码（SecureRandom，杜绝可预测序列）。 */
 internal fun MfaService.generateBackupCode(): String {
     val sb = StringBuilder(8)
     repeat(8) { sb.append('0' + secureRandom.nextInt(10)) }

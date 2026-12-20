@@ -21,16 +21,16 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 /**
- * **本地数据的生命周期与备份面**（G37）。
+ * 本地数据的生命周期与备份面（G37）。
  *
- * 这个类**故意独立于** `TwoAccountHttpRoundTripTest`：本类里的换号清理用例会**真的销毁并重建**
+ * 这个类故意独立于 `TwoAccountHttpRoundTripTest`：本类里的换号清理用例会真的销毁并重建
  * 进程内的 app 数据库（`SecureSessionManager` 在 destroy 分支后经 `onEncryptedDatabaseDestroyed`
  * 触发 `rebuildLocalStorage()`），放在主类里会影响其余 22 个用例。
  *
  * 分层说明：
- * - 策略层（纯函数）与备份面（`PackageManager`/`ApplicationInfo`）是**运行时**证据；
- * - 「**不存在应用内备份/恢复功能**」是**静态**结论（无 UI 入口、无数据备份 API），
- *   只能在台账里以静态证据说明，**不作为**运行时证据。
+ * - 策略层（纯函数）与备份面（`PackageManager`/`ApplicationInfo`）是运行时证据；
+ * - 「不存在应用内备份/恢复功能」是静态结论（无 UI 入口、无数据备份 API），
+ *   只能在台账里以静态证据说明，不作为运行时证据。
  */
 @RunWith(AndroidJUnit4::class)
 class ClientDataLifecycleTest {
@@ -45,10 +45,10 @@ class ClientDataLifecycleTest {
     }
 
     /**
-     * ① 登出/换号的去留是**显式策略**，且派生策略必须与主策略一致。
+     * ① 登出/换号的去留是显式策略，且派生策略必须与主策略一致。
      *
-     * 这条断言同时把设计语义写成可执行事实：**同账号登出保留加密库**（重登要能解密历史）、
-     * **换号/删号/信任域变更毁库**。
+     * 这条断言同时把设计语义写成可执行事实：同账号登出保留加密库（重登要能解密历史）、
+     * 换号/删号/信任域变更毁库。
      */
     @Test
     fun logoutStorePolicyIsExplicitAndConsistent() {
@@ -94,7 +94,7 @@ class ClientDataLifecycleTest {
         }
     }
 
-    /** ② 备份面在**已安装**应用上的取值（不是照抄 manifest 源码）。 */
+    /** ② 备份面在已安装应用上的取值（不是照抄 manifest 源码）。 */
     @Test
     fun backupSurfaceIsClosedAtRuntime() {
         val ctx = ApplicationProvider.getApplicationContext<MaodouchatApp>()
@@ -110,7 +110,7 @@ class ClientDataLifecycleTest {
             info.backupAgentName,
         )
 
-        // 直接解析**已安装 APK** 里的排除规则资源 —— 这是运行时读取，不是照抄 manifest 源码。
+        // 直接解析已安装 APK 里的排除规则资源，这是运行时读取，不是照抄 manifest 源码。
         val parser = ctx.resources.getXml(com.maodouchat.R.xml.data_extraction_rules)
         val pairs = mutableSetOf<String>()
         var section = ""
@@ -141,10 +141,10 @@ class ClientDataLifecycleTest {
     }
 
     /**
-     * ③ **换号清理必须真的清掉本地明文**（真代码 + 真库）。
+     * ③ 换号清理必须真的清掉本地明文（真代码 + 真库）。
      *
-     * 夹具说明：这里用生产的 `LocalMessageStore.insertMessage` 把带标记的消息写进**真实** app 库
-     * （而不是走 G32/G34 的投影器路径）——本用例的被测对象是**清理**，投影路径已由 G32/G34 覆盖。
+     * 夹具说明：这里用生产的 `LocalMessageStore.insertMessage` 把带标记的消息写进真实 app 库
+     * （而不是走 G32/G34 的投影器路径），本用例的被测对象是清理，投影路径已由 G32/G34 覆盖。
      */
     @Test
     fun accountSwitchPurgeRemovesLocalPlaintext() {
@@ -169,7 +169,7 @@ class ClientDataLifecycleTest {
         val before = runBlocking { ctx.database.messageDao().getMessageById(messageId) }
         assertTrue("控制组失败：标记必须真的写进本地库，实际=$before", before?.content?.contains(marker) == true)
 
-        // 按**生产策略**决定是否毁库（换号 = true），再跑**生产**清理。
+        // 按生产策略决定是否毁库（换号 = true），再跑生产清理。
         val destroy = LogoutStorePolicy.destroyEncryptedDatabase(Reason.ACCOUNT_SWITCH)
         assertTrue("换号策略必须是毁库，否则本条用例测不到清理", destroy)
         val purged = runBlocking {

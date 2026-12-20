@@ -7,7 +7,7 @@
     <string name="common_save">Save</string>
     <string name="common_confirm">OK</string>
     <string name="ai_privacy_image_ocr">Auto-detect text in images</string>
-    <string name="ai_privacy_image_ocr_hint">Recognize text inside images and add it to global search, so text in screenshots becomes searchable. Requires AI processing consent</string>
+    <string name="ai_privacy_image_ocr_hint">Reads text in images into global search. Requires local AI consent</string>
     <string name="common_share">Share</string>
     <string name="common_clear">Clear</string>
 
@@ -19,16 +19,15 @@
     <string name="chat_acknowledge">OK</string>
     <string name="chat_group">Group chat</string>
     <string name="chat_channel_default_name">Broadcast channel</string>
-    <string name="chat_channel_read_only">This channel is a one-way broadcast; only the creator can send messages</string>
+    <string name="chat_channel_read_only">Only the creator can post</string>
     <string name="chat_channel_create_title">Create channel</string>
-    <string name="chat_channel_create_subtitle">The creator broadcasts one-way; subscribers can only view. You can add subscribers at any time.</string>
+    <string name="chat_channel_create_subtitle">Only you can post. Subscribers read.</string>
     <string name="chat_channel_name_hint">Channel name</string>
     <string name="chat_channel_create_button">Create channel</string>
     <plurals name="chat_channel_member_count">
         <item quantity="one">%1$d subscriber</item>
         <item quantity="other">%1$d subscribers</item>
     </plurals>
-    <string name="chat_channel_subscriber_hint">Only the creator can send messages; subscribers are read-only</string>
     <string name="chat_create_channel">New channel</string>
     <string name="chat_detail_channel_header">Channel</string>
     <string name="chat_channel_leave">Leave channel</string>
@@ -44,21 +43,21 @@
     <string name="chat_multi_select">Select multiple</string>
     <string name="chat_empty_search_title">No matching chats</string>
     <string name="chat_empty_title">No chats yet</string>
-    <string name="chat_empty_search_subtitle">Try another search</string>
-    <string name="chat_empty_subtitle">Add a friend or scan a code to start your first encrypted chat</string>
+    <string name="chat_empty_search_subtitle"></string>
+    <string name="chat_empty_subtitle"></string>
     <string name="chat_empty_action_add">Add contact</string>
     <string name="chat_empty_action_scan">Scan</string>
     <string name="post_login_guide_title">Welcome to Maodouchat</string>
-    <string name="post_login_guide_body">End-to-end encryption is on by default. Add a friend or scan a QR code to start chatting.</string>
+    <string name="post_login_guide_body"></string>
     <string name="post_login_guide_add">Add a friend</string>
     <string name="post_login_guide_scan">Scan QR</string>
     <string name="post_login_guide_later">Not now</string>
     <string name="contacts_empty_title">No contacts yet</string>
-    <string name="contacts_empty_subtitle">Search by username, or scan their QR code</string>
+    <string name="contacts_empty_subtitle"></string>
     <string name="contacts_empty_action_search">Search to add</string>
     <string name="contacts_empty_action_scan">Scan</string>
     <string name="chat_detail_empty_title">No messages yet</string>
-    <string name="chat_detail_empty_subtitle">Say hello, or send a photo</string>
+    <string name="chat_detail_empty_subtitle"></string>
     <string name="message_preview_image">[Image]</string>
     <string name="message_preview_gif">[GIF]</string>
     <string name="message_preview_sticker">[Sticker]</string>
@@ -72,11 +71,11 @@
     <string name="chat_leave_failed">Could not leave the chat. Try again later.</string>
     <string name="chat_leave_group">Leave group</string>
     <string name="chat_owner_transfer_required_title">Transfer ownership first</string>
-    <string name="chat_owner_transfer_required_message">Other members are still in this group. Open group management and transfer ownership before leaving.</string>
+    <string name="chat_owner_transfer_required_message">Other members are still here. Transfer ownership to a member first.</string>
     <string name="chat_refresh_failed_cached">Could not refresh chats. Showing cached conversations.</string>
     <string name="chat_role_owner">Owner</string>
     <string name="chat_role_admin">Admin</string>
-    <string name="message_forwarded_from">Forwarded · from %1$s</string>
+    <string name="message_forwarded_from">Forwarded from %1$s</string>
     <string name="chat_video_send_preview">Send video</string>
     <string name="call_minimize">Minimize</string>
     <string name="chat_copy_plain">Copy as plain text</string>
@@ -109,7 +108,7 @@
     <string name="contacts_search_placeholder">Search username to add a contact</string>
     <string name="contacts_quick_message">Message</string>
     <string name="contacts_quick_call">Call</string>
-    <string name="contacts_my_qr_card_subtitle">Share your QR code so friends can add you</string>
+    <string name="contacts_my_qr_card_subtitle">Let others scan to add you</string>
     <string name="contacts_add_contact">Add contact</string>
     <string name="contacts_new_group">New group</string>
     <string name="contacts_empty">No contacts found</string>
@@ -125,7 +124,6 @@
     <string name="contacts_select_members">Select members (%1$d, optional)</string>
     <string name="contacts_create">Create</string>
     <string name="contacts_enter_group_name">Enter a group name</string>
-    <string name="contacts_group_members_optional">Members are optional. You can create a group alone and invite people later.</string>
     <string name="error_session_expired">Your session expired. Sign in again.</string>
     <string name="contacts_create_chat_failed">Could not create the chat</string>
     <string name="contacts_load_failed">Could not load contacts. Check your network and try again.</string>
@@ -219,12 +217,12 @@
     <string name="explore_nearby_search_empty">No matching nearby users</string>
     <string name="explore_nearby_distance_meters" tools:ignore="PluralsCandidate">About %1$d m away</string>
     <string name="explore_nearby_distance_km">About %1$s km away</string>
-    <string name="explore_nearby_distance_online">%1$s · Online</string>
+    <string name="explore_nearby_distance_online">%1$s, online</string>
     <string name="explore_nearby_radius_label">Search radius</string>
     <string name="explore_nearby_radius_km">%1$s km</string>
     <string name="explore_nearby_remaining" tools:ignore="PluralsCandidate">Hides in about %1$d min</string>
     <string name="explore_nearby_remaining_soon">Hiding soon</string>
-    <string name="explore_nearby_updated">Updated · %1$s</string>
+    <string name="explore_nearby_updated">Location updated %1$s</string>
     <plurals name="explore_nearby_count">
         <item quantity="one">%1$d nearby</item>
         <item quantity="other">%1$d nearby</item>
@@ -264,7 +262,7 @@
     <string name="explore_other_person">User</string>
     <string name="explore_like_failed">Could not update like</string>
 
-    <string name="login_subtitle">Enter your email address to sign in or create an account.</string>
+    <string name="login_subtitle">Sign in or sign up with email.</string>
     <string name="login_tab">Sign in</string>
     <string name="register_tab">Register</string>
     <string name="forgot_password_tab">Reset</string>
@@ -280,7 +278,7 @@
     <string name="hide_password">Hide password</string>
     <string name="login_footer">No account yet? Select Register above.</string>
     <string name="register_footer">Already have an account? Select Sign in above.</string>
-    <string name="forgot_password_footer">Enter email and code to set a new password, then sign in.</string>
+    <string name="forgot_password_footer">Set a new password with your email and code, then sign in.</string>
     <string name="error_enter_email">Enter your email address</string>
     <string name="error_invalid_email">Enter a valid email address</string>
     <string name="error_enter_password">Enter your password</string>
@@ -299,7 +297,7 @@
     <string name="error_invalid_response">The server returned an invalid response. Please try again.</string>
 
     <string name="contacts_add_friend">Add</string>
-    <!-- 9.3xx: group invite consent -->
+    <!-- Group invite consent -->
     <string name="contacts_group_invites_title">Group invitations</string>
     <string name="contacts_group_invite_accept">Accept</string>
     <string name="contacts_group_invite_decline">Decline</string>
@@ -354,11 +352,11 @@
     <string name="contacts_action_remove_friend">Remove friend</string>
     <string name="contacts_action_block">Block</string>
     <string name="contacts_block_title">Block contact</string>
-    <string name="contacts_block_message">Block %1$s? They will not be able to contact you, and your posts and profile will be hidden from them.</string>
+    <string name="contacts_block_message">Block %1$s? They can’t message you or see your posts and profile.</string>
     <string name="contacts_friend_blocked">Blocked %1$s</string>
 
     <string name="chat_export_empty">No messages to export in this chat</string>
-    <string name="chat_clear_history_body">Deletes decrypted messages and media for this chat on this device. This cannot be undone. The server only has ciphertext, not a readable backup; the same envelopes cannot be decrypted again. Other devices are not affected.</string>
+    <string name="chat_clear_history_body">Deletes decrypted messages and media on this device. This can’t be undone; the server has ciphertext only, not a readable backup. Other devices aren’t affected.</string>
     <string name="chat_clear_history_done">Local plaintext cleared. There is no readable cloud backup.</string>
     <string name="chat_clear_history_partial">Some local data could not be cleared. Try again.</string>
     <string name="chat_permission_record">Microphone access is required to record audio</string>
@@ -375,8 +373,8 @@
     <string name="chat_add_member">Add members</string>
     <string name="chat_add">Add</string>
     <string name="chat_contact">Contact</string>
-    <string name="chat_blocked_description">This user is blocked. Blocking is mutual: they can no longer message you, view your profile, or call you, and the friendship has been removed. Unblock to restore.</string>
-    <string name="chat_block_description">Blocking is mutual: this user will no longer be able to message you, view your profile, or call you, and the friendship will be removed. You also stop receiving their messages.</string>
+    <string name="chat_blocked_description">Blocked. They can’t contact you or see your profile; the friendship has ended.</string>
+    <string name="chat_block_description">Blocking is mutual: they can’t message or call you, or see your profile, and the friendship ends.</string>
     <string name="chat_unblock_user">Unblock user</string>
     <string name="chat_block_user">Block user</string>
     <string name="chat_view_profile">View profile</string>
@@ -403,7 +401,7 @@
     <string name="chat_batch_pin_partial" tools:ignore="PluralsCandidate">Some messages could not be pinned (%1$d succeeded, %2$d failed)</string>
     <string name="chat_batch_unpin_partial" tools:ignore="PluralsCandidate">Some messages could not be unpinned (%1$d succeeded, %2$d failed)</string>
     <string name="chat_pinned_banner_title">Pinned</string>
-    <string name="chat_pinned_by_time">Pinned by %1$s · %2$s</string>
+    <string name="chat_pinned_by_time">Pinned by %1$s, %2$s</string>
     <string name="chat_pinned_by">Pinned by %1$s</string>
     <string name="chat_pinned_preview_image">[Photo]</string>
     <string name="chat_pinned_preview_voice">[Voice]</string>
@@ -479,7 +477,7 @@
         <item quantity="one">%1$d more member</item>
         <item quantity="other">%1$d more members</item>
     </plurals>
-    <string name="group_detail_invite_status" tools:ignore="PluralsCandidate">Valid until %1$s · Used %2$d/%3$d · %4$d remaining</string>
+    <string name="group_detail_invite_status" tools:ignore="PluralsCandidate">Valid until %1$s, %2$d/%3$d used, %4$d left</string>
     <string name="group_detail_invite_expiry">Invite expiration</string>
     <string name="group_detail_invite_max_uses">Maximum uses</string>
     <string name="group_detail_invite_one_day">1 day</string>
@@ -518,7 +516,7 @@
     <string name="group_audit_member_left">left the group</string>
     <string name="group_audit_ownership_transferred">transferred ownership</string>
     <string name="group_audit_other">performed a group action</string>
-    <string name="group_detail_read_only_hint">You can view group settings. Only owners and admins can change them.</string>
+    <string name="group_detail_read_only_hint">Only owners and admins can change settings.</string>
     <string name="group_detail_audit_empty">No group activity yet</string>
     <string name="chat_typing">Typing…</string>
     <string name="chat_typing_user">%1$s is typing…</string>
@@ -555,7 +553,7 @@
     <string name="disappear_24h">24 hours</string>
     <string name="disappear_7d">7 days</string>
     <string name="disappear_30d">30 days</string>
-    <string name="disappear_banner_on">Disappearing messages on · %1$s</string>
+    <string name="disappear_banner_on">Disappearing messages on, %1$s</string>
     <string name="disappear_banner_change">Change</string>
     <string name="disappear_updated">Disappearing messages updated</string>
     <string name="disappear_update_failed">Could not update disappearing messages</string>
@@ -588,8 +586,8 @@
     <string name="chat_semantic_search_no_context">No searchable text in the current filters</string>
     <string name="chat_semantic_search_failed">AI semantic search failed</string>
     <string name="chat_semantic_search_no_results">No semantically related messages found</string>
-    <string name="chat_semantic_search_candidates" tools:ignore="PluralsCandidate">Uploads up to the latest %1$d searchable messages in this filter (not full-library vectors)</string>
-    <string name="chat_semantic_search_candidates_empty">No candidate messages in the current filter to upload</string>
+    <string name="chat_semantic_search_candidates" tools:ignore="PluralsCandidate">Sends the latest %1$d searchable messages within the current filter</string>
+    <string name="chat_semantic_search_candidates_empty">No searchable messages in the current filter.</string>
     <string name="chat_message_actions">Message actions</string>
     <string name="chat_message_info">Message info</string>
     <string name="chat_message_info_sender">Sender</string>
@@ -600,7 +598,7 @@
     <string name="chat_message_info_id">Message ID</string>
     <string name="chat_message_info_you">You</string>
     <string name="chat_ai_section_context">AI</string>
-    <string name="chat_ai_entry_primary_hint">Main entry: rewrite / summarize / smart replies</string>
+    <string name="chat_ai_entry_primary_hint">Rewrite, summarize, suggest replies</string>
     <string name="chat_ai_entry_context_hint">Long-press: translate / transcribe / analyze</string>
     <string name="chat_ai_disabled_short">AI is off for this chat</string>
     <string name="chat_clipboard_message">Message</string>
@@ -633,7 +631,7 @@
     <string name="chat_report">Report</string>
     <string name="chat_loading">Loading</string>
     <string name="chat_no_read_receipts">No read receipts yet</string>
-    <string name="chat_read_at">Read · %1$s</string>
+    <string name="chat_read_at">Read %1$s</string>
     <string name="chat_unread">Unread</string>
     <string name="chat_revoke_title">Unsend message</string>
     <string name="chat_revoke_message">Other members will see that this message was unsent.</string>
@@ -665,9 +663,9 @@
     <string name="chat_send_failed_retry">This message failed to send. Try again?</string>
     <string name="chat_send_waiting_device">The recipient has not enabled an encrypted device yet, so it cannot be delivered right now</string>
     <string name="chat_send_waiting_device_title">The recipient has not enabled an encrypted device yet</string>
-    <string name="chat_send_waiting_device_retry">The recipient has not enabled an encrypted device yet. This message will be sent automatically once their device is ready; no manual retry is needed.</string>
+    <string name="chat_send_waiting_device_retry">The other side has no encrypted device yet; the message sends once one is ready.</string>
     <string name="chat_send_waiting_device_action">Got it</string>
-    <string name="chat_send_crypto_not_ready">Encryption isn\'t ready yet. Approve this device from another confirmed device, or try again later.</string>
+    <string name="chat_send_crypto_not_ready">The encrypted session isn’t ready. Approve this device from a confirmed device.</string>
     <string name="chat_send_network_failed">The network is unstable and the message wasn\'t sent. Please try again.</string>
     <string name="chat_retry">Retry</string>
     <string name="chat_fullscreen_image">Full-screen image</string>
@@ -687,12 +685,12 @@
     <string name="chat_safety_status">Status: %1$s</string>
     <string name="chat_safety_not_ready">No encrypted session exists for this device yet. A safety number appears after an encrypted message is sent or received.</string>
     <string name="chat_safety_scan_hint">Ask them to scan the matching device QR code, then mark the identity as trusted.</string>
-    <string name="chat_safety_format_note">Safety codes use Maodouchat\u2019s own 5-digit groups — not Signal\u2019s official Safety Number layout. Compare only inside this app.</string>
+    <string name="chat_safety_format_note">The safety code uses 5-digit groups and isn’t compatible with Signal’s Safety Number. Compare it only in this app.</string>
     <string name="chat_safety_devices_search_hint">Search device ID / trust / fingerprint</string>
     <string name="chat_safety_devices_search_empty">No matching devices</string>
     <string name="chat_safety_copy_code">Copy safety code</string>
     <string name="chat_safety_code_copied">Safety code copied</string>
-    <string name="chat_safety_changed_sticky_hint">Safety number changed: verify the digits or QR out of band before marking verified. Avoid sensitive content until verified.</string>
+    <string name="chat_safety_changed_sticky_hint">Safety code changed. Verify it out of band, then mark verified; hold sensitive messages until then.</string>
     <string name="chat_safety_review_later">Verify later</string>
     <string name="chat_safety_devices_load_failed">Could not load this contact’s device safety state. Check your connection and try again.</string>
     <string name="chat_later">Later</string>
@@ -707,14 +705,14 @@
     <string name="chat_trust_unknown">No safety number</string>
     <string name="chat_trust_first">Trusted on first use</string>
     <string name="chat_trust_changed">Safety number changed</string>
-    <string name="chat_group_sender_key_enabled">Group Sender Key enabled</string>
+    <string name="chat_group_sender_key_enabled">Group keys are active</string>
     <string name="chat_identity_changed_warning">Their safety number changed. Verify their identity through another channel.</string>
     <string name="chat_identity_changed_warning_short">Safety number changed</string>
     <string name="chat_identity_unknown_warning">No secure session yet. A safety number appears after an encrypted message is sent or received.</string>
     <string name="chat_identity_trusted_warning">Identity trusted on first use. Verify the safety number when possible.</string>
     <string name="chat_ai_consent_title">Enable AI assistant</string>
-    <string name="chat_ai_consent_data">When you actively use AI rewriting, translation, transcription, image understanding, smart replies, summaries, the group assistant, or semantic search, only the draft, messages, audio, or compressed image required for that task is sent to the Maodouchat AI Gateway.</string>
-    <string name="chat_ai_consent_privacy">End-to-end encrypted chats are never uploaded automatically, and the AI Gateway does not retain plaintext. Generated summaries can sync to your confirmed devices with Signal end-to-end encryption; the server retains ciphertext for no more than 30 days. Do not submit passwords or verification codes.</string>
+    <string name="chat_ai_consent_data">When you use AI rewriting, translation, transcription, image understanding, suggested replies, summaries, the group assistant or semantic search, only the draft, messages, audio or compressed image needed for that task is sent to the Maodouchat AI Gateway.</string>
+    <string name="chat_ai_consent_privacy">End-to-end encrypted chats are never uploaded automatically, and the AI Gateway doesn’t keep plaintext. Summaries sync to your confirmed devices with Signal end-to-end encryption; the server holds ciphertext for up to 30 days. Don’t submit passwords or verification codes.</string>
     <string name="chat_ai_accept">Agree and continue</string>
     <string name="chat_ai_summary_title">Chat summary</string>
     <string name="chat_ai_summary_disclaimer">AI generated summary. Check the original messages for accuracy.</string>
@@ -738,7 +736,7 @@
     <string name="chat_ai_summary_scope_month_description">Up to 36 most recent messages from the last 30 days</string>
     <string name="chat_ai_summary_scope_search_count" tools:ignore="PluralsCandidate">%1$d matches found, up to 36 will be summarized</string>
     <string name="chat_ai_summary_scope_search_empty">Search this chat first</string>
-    <string name="chat_ai_summary_scope_privacy">Only the necessary decrypted excerpts are sent after you confirm. Summaries are stored in SQLCipher and synced to confirmed devices with Signal end-to-end encryption.</string>
+    <string name="chat_ai_summary_scope_privacy">Only the excerpts you confirm are sent. Summaries live in local SQLCipher and sync to confirmed devices with end-to-end encryption.</string>
     <string name="chat_ai_summary_history_menu">Summary history</string>
     <string name="chat_ai_summary_history_title">Chat summary history</string>
     <string name="chat_ai_summary_history_empty">No summaries for this chat yet</string>
@@ -753,7 +751,7 @@
     <string name="chat_ai_image_mode_describe_description">Summarize the subject, setting, and important visible details</string>
     <string name="chat_ai_image_mode_ocr_description">Extract visible text, numbers, and links in reading order</string>
     <string name="chat_ai_image_mode_safety_description">Check for phishing, impersonation, payment pressure, and exposed private data</string>
-    <string name="chat_ai_image_privacy">Only a compressed copy up to 1024 px on its longest side is uploaded after you choose. The server does not retain the original end-to-end encrypted image.</string>
+    <string name="chat_ai_image_privacy">Uploads a compressed copy (longest side up to 1024 px) only when you choose; the server doesn’t keep the original.</string>
     <string name="chat_ai_image_unavailable">This image could not be read or compressed</string>
     <string name="chat_ai_image_failed">AI image analysis failed</string>
     <string name="chat_ai_image_result_title">AI image result</string>
@@ -765,7 +763,7 @@
     <string name="chat_ai_file_mode_question">Ask about file</string>
     <string name="chat_ai_file_mode_summarize_description">Extract key points, facts, dates, decisions, and action items</string>
     <string name="chat_ai_file_mode_question_description">Answer one specific question using the file contents</string>
-    <string name="chat_ai_file_privacy">Only the locally decrypted copy you select is uploaded, up to 1.2 MB. PDF, TXT, Markdown, CSV, JSON, and XML are supported. The server does not retain file contents.</string>
+    <string name="chat_ai_file_privacy">Uploads the decrypted copy you select, up to 1.2 MB. PDF, TXT, Markdown, CSV, JSON and XML are supported; the server doesn’t keep file contents.</string>
     <string name="chat_ai_file_question_title">Ask about this file</string>
     <string name="chat_ai_file_question_placeholder">For example: Which deadlines were confirmed in this document?</string>
     <string name="chat_ai_file_question_empty">Enter a question about the file</string>
@@ -834,16 +832,16 @@
     <string name="chat_ai_section_draft">Draft rewrite</string>
     <string name="chat_ai_section_chat">Chat assist</string>
     <string name="chat_ai_section_settings">Settings</string>
-    <string name="chat_ai_menu_footer">Only on demand; minimal context; cancel anytime. Rate limits apply; retries may be billed again.</string>
+    <string name="chat_ai_menu_footer">Runs only when you trigger it, with minimal context; cancel anytime. Frequent calls are rate-limited; retries may be billed again.</string>
     <string name="chat_ai_polish">Polish draft</string>
     <string name="chat_ai_shorter">Make shorter</string>
     <string name="chat_ai_formal">Use a formal tone</string>
     <string name="chat_ai_gentle">Use a gentle tone</string>
-    <string name="chat_ai_casual">Make it casual</string>
-    <string name="chat_ai_professional">Make it professional</string>
+    <string name="chat_ai_casual">A bit more casual</string>
+    <string name="chat_ai_professional">A bit more formal</string>
     <string name="chat_ai_expand">Add more detail</string>
     <string name="chat_ai_bullet">Rewrite as bullets</string>
-    <string name="chat_ai_clarify">Clarify</string>
+    <string name="chat_ai_clarify">A bit clearer</string>
     <string name="chat_ai_translate_draft">Translate draft…</string>
     <string name="chat_ai_smart_replies">Smart replies</string>
     <string name="chat_ai_reply_tone_friendly">Replies · Friendly</string>
@@ -887,7 +885,7 @@
     <string name="chat_quiet_hours_clear">Turn off quiet hours</string>
     <string name="chat_quiet_hours_saved">Quiet hours set</string>
     <string name="chat_quiet_hours_cleared">Quiet hours off</string>
-    <string name="chat_quiet_hours_hint">Local only, complements global DND; notifications outside the window still show</string>
+    <string name="chat_quiet_hours_hint">Applies on this device, adds to global Do Not Disturb, and leaves other times alone</string>
     <string name="chat_report_description">Additional details (optional)</string>
     <string name="chat_submit">Submit</string>
     <string name="chat_sticker">Stickers</string>
@@ -925,7 +923,7 @@
     <string name="chat_yesterday">Yesterday</string>
     <string name="chat_section_this_week">This week</string>
     <string name="chat_section_earlier">Earlier</string>
-    <string name="chat_group_members_changed_key">Group membership changed. Group keys will be redistributed with the next message.</string>
+    <string name="chat_group_members_changed_key">Membership changed; group keys update with the next message</string>
     <string name="chat_left_group_key_cleared">You are no longer in this group. Local group keys were removed.</string>
     <string name="chat_group_name_updated">Group name updated</string>
     <string name="chat_group_role_updated">Group roles updated</string>
@@ -947,7 +945,7 @@
     <string name="lock_forgot_pin_working">Erasing local data…</string>
     <string name="lock_forgot_pin_failed">Could not erase local data. The app lock is still on. Try again.</string>
     <string name="settings_app_lock">App lock</string>
-    <string name="settings_app_lock_subtitle">Use biometrics or device credentials after a cold start or timeout. The on/off switch is device-local; the timeout preference can sync</string>
+    <string name="settings_app_lock_subtitle">Unlock with biometrics or device credentials after a cold start or timeout. Applies to this device</string>
     <string name="settings_app_lock_unavailable">Set up a fingerprint, face, or device screen lock in system settings first</string>
     <string name="settings_app_lock_timeout">Lock timeout (syncs across devices)</string>
     <string name="settings_app_lock_timeout_1min">1 minute</string>
@@ -966,7 +964,7 @@
     <string name="settings_app_lock_state_off">App lock is off: no unlock needed to open the app</string>
     <string name="settings_screen_secure_state_on">Screenshot protection is on: this window blocks system screenshots/recordings</string>
     <string name="settings_screen_secure_state_off">Screenshot protection is off: system screenshots/recordings allowed</string>
-    <string name="secret_screenshot_burn_state_on">Burn on screenshot is on: capture attempts wipe the local decrypted cache</string>
+    <string name="secret_screenshot_burn_state_on">Burn on screenshot is on: captures clear the local decrypted cache</string>
     <string name="secret_screenshot_burn_state_off">Burn on screenshot is off: screenshots do not trigger a wipe</string>
     <string name="status_title">Status</string>
     <string name="status_subtitle">Shown in contacts and chat headers</string>
@@ -1004,9 +1002,9 @@
     <string name="privacy_show_status_title">Show status</string>
     <string name="privacy_show_status_subtitle">When off, others cannot see your status text</string>
     <string name="settings_sensitive_gate">Require verification for sensitive actions</string>
-    <string name="settings_sensitive_gate_subtitle">Verify with biometrics or device credentials before logout, export, turning off App lock, or deleting the account; preference syncs across devices</string>
+    <string name="settings_sensitive_gate_subtitle">Verify identity before signing out, exporting chats, turning off app lock, or deleting the account</string>
     <string name="settings_screen_secure">Block screenshots &amp; recording</string>
-    <string name="settings_screen_secure_subtitle">When on, the window blocks system screenshots/recordings (secure flag is written to window attributes and re-applied on focus). If an OEM still writes a file to the gallery, that capture is deleted immediately. Secret chat always forces this on. External cameras cannot be blocked</string>
+    <string name="settings_screen_secure_subtitle">Blocks system screenshots and screen recording; saves that still land in the gallery are deleted. Always on for secret chats. Can’t stop another device from photographing the screen</string>
     <string name="schedule_send">Schedule send</string>
     <string name="schedule_title">Choose send time</string>
     <string name="message_reminder_menu">Remind me later</string>
@@ -1094,7 +1092,7 @@
     <string name="about_privacy_value">E2EE End-to-End Encrypted</string>
     <string name="about_security">Security</string>
     <string name="about_security_value">Signal Protocol + SQLCipher</string>
-        <string name="about_tagline">Simple, secure and fast messaging</string>
+        <string name="about_tagline">End-to-end encrypted messaging</string>
 <string name="about_copyright">© 2026 Maodouchat</string>
     <string name="chat_group_announcement_updated">Group announcement updated</string>
     <string name="group_announcement_banner_title">Group announcement</string>
@@ -1157,7 +1155,7 @@
     <string name="chat_ai_operation_invalid_result">The AI service returned no usable result</string>
     <string name="chat_ai_operation_rate_limited" tools:ignore="PluralsCandidate">Too many AI requests. Wait about %1$d seconds, then retry. This run did not finish; retries may be billed again.</string>
     <string name="chat_ai_operation_quota_exceeded">AI quota or budget is exhausted. Try again later and reduce frequency to limit charges.</string>
-    <string name="chat_ai_operation_running_billing">Processing. You can cancel anytime. Stopping does not undo upstream work that may already be billed.</string>
+    <string name="chat_ai_operation_running_billing">Processing. You can cancel anytime, though requests already sent to the model may still be billed.</string>
     <string name="chat_ai_operation_retry_may_bill">Retrying may be billed again</string>
     <string name="chat_ai_operation_retry">Retry AI task</string>
     <string name="chat_ai_operation_cancel">Cancel AI task</string>
@@ -1184,9 +1182,9 @@
     <string name="chat_group_ai_copied">AI result copied</string>
     <string name="chat_group_ai_share">Share to group…</string>
     <string name="chat_group_ai_share_confirm_title">Share to group?</string>
-    <string name="chat_group_ai_share_confirm_body">This will be sent as your own message and labeled “AI assisted · confirmed by sender”. It will never look like a system message.</string>
+    <string name="chat_group_ai_share_confirm_body">Sent as your own message and labeled “AI assisted, confirmed by sender”; never as a system message.</string>
     <string name="chat_group_ai_share_confirm_action">Confirm share</string>
-    <string name="message_ai_assisted_shared">AI assisted · confirmed by sender</string>
+    <string name="message_ai_assisted_shared">AI assisted, confirmed by sender</string>
     <string name="chat_voice_cache_missing">The voice file was removed or is too large to transcribe</string>
     <string name="chat_voice_transcript_empty">The transcript was empty</string>
     <string name="chat_voice_transcribed">Voice message transcribed</string>
@@ -1217,17 +1215,17 @@
     <string name="chat_report_failed">Could not submit the report</string>
     <string name="chat_group_name_length">Group name must be 1–50 characters</string>
     <string name="chat_group_name_failed">Could not update the group name</string>
-    <string name="chat_group_member_added_key">Member added. Group keys will be redistributed with the next message.</string>
+    <string name="chat_group_member_added_key">Member added; group keys update with the next message</string>
     <string name="chat_group_add_failed">Could not add the group member</string>
-    <string name="chat_group_member_removed_key">Member removed. Group keys will be redistributed with the next message.</string>
+    <string name="chat_group_member_removed_key">Member removed; group keys update with the next message</string>
     <string name="chat_group_remove_failed">Could not remove the group member</string>
     <string name="chat_group_call_empty">No group members are available for a call</string>
     <string name="chat_ws_send_failed">Real-time delivery failed</string>
     <string name="chat_ws_connection_failed">Real-time connection unavailable. Reconnecting…</string>
     <string name="chat_ws_data_invalid">Received real-time data could not be processed</string>
     <string name="chat_invalid_conversation">Invalid conversation. Go back and try again.</string>
-    <string name="chat_decrypt_group_newer">[Newer group key epoch. Refresh group info]</string>
-    <string name="chat_decrypt_group_key_missing">[Missing group Sender Key. Waiting for redistribution]</string>
+    <string name="chat_decrypt_group_newer">[Group key changed. Refresh group info.]</string>
+    <string name="chat_decrypt_group_key_missing">[Missing group key. Wait for a member to resend.]</string>
     <string name="chat_decrypt_group_identity_changed">[Member safety number changed. Verify identity]</string>
     <string name="chat_decrypt_group_failed">[Unable to decrypt group message]</string>
     <string name="chat_decrypt_session_missing">[Missing session key. Waiting for resend]</string>
@@ -1337,10 +1335,10 @@
     <string name="group_detail_no_addable_contacts">No contacts available to add</string>
     <string name="group_detail_invite_qr">Group invite QR code</string>
     <string name="group_detail_qr_failed">Could not generate QR code</string>
-    <string name="group_detail_invite_hint">The server verifies this invite before adding a member to the group.</string>
+    <string name="group_detail_invite_hint">Scan to join</string>
     <string name="group_detail_invite_copy">Copy invite link</string>
     <string name="group_detail_invite_copied">Invite link copied</string>
-    <string name="group_detail_invite_limit_note">Refresh the QR so the new expiry and use limit take effect.</string>
+    <string name="group_detail_invite_limit_note">New expiry and use limits apply after you refresh the QR code</string>
     <string name="group_detail_invite_rotate_confirm_title">Refresh invite link?</string>
     <string name="group_detail_invite_rotate_confirm_message">The current link and QR code will stop working immediately, and anyone you shared them with won\'t be able to join. This can\'t be undone.</string>
     <string name="group_detail_invite_rotate_confirm_action">Refresh and revoke old link</string>
@@ -1366,9 +1364,9 @@
     <string name="group_detail_invite_admin_hint">Owners and admins can generate a QR code to invite members</string>
     <string name="group_detail_sender_key">Group key</string>
     <string name="group_detail_no_key_record">No group key distribution records</string>
-    <string name="group_detail_key_auto_hint">A Sender Key will be distributed when the next group message is sent</string>
+    <string name="group_detail_key_auto_hint">Keys are distributed with your next group message</string>
     <string name="group_detail_distribute_now">Distribute now</string>
-    <string name="group_detail_epoch">epoch %1$d</string>
+    <string name="group_detail_epoch">Key version %1$d</string>
     <plurals name="group_detail_device_stats">
         <item quantity="one">%1$d device · %2$d sent · %3$d failed · %4$d pending</item>
         <item quantity="other">%1$d devices · %2$d sent · %3$d failed · %4$d pending</item>
@@ -1379,8 +1377,8 @@
     <string name="group_detail_retry_pending_devices">Continue pending devices</string>
     <string name="group_detail_redistribute_key">Redistribute group key</string>
     <string name="group_detail_key_reason_local_missing">This device has not minted the current group key yet</string>
-    <string name="group_detail_key_reason_epoch_mismatch">Members changed (epoch mismatch); redistribute required</string>
-    <string name="group_detail_key_reason_failed">Some devices failed; one-tap compensation available</string>
+    <string name="group_detail_key_reason_epoch_mismatch">Membership changed; keys need redistribution</string>
+    <string name="group_detail_key_reason_failed">Distribution failed on some devices; retry</string>
     <string name="group_detail_key_reason_pending">Some devices are still pending</string>
     <string name="group_detail_key_reason_unknown">Unknown distribution status; redistribute recommended</string>
     <string name="group_detail_key_reason_no_record">No server distribution record yet</string>
@@ -1452,10 +1450,10 @@
     <string name="secret_chat_copy_blocked">Messages in secret chats cannot be copied</string>
     <string name="secret_chat_media_export_blocked">Media in secret chats cannot be saved or shared</string>
     <string name="secret_chat_confirm_enable_title">Start a secret chat?</string>
-    <string name="secret_chat_confirm_enable_body">Opens a separate 1:1 secret chat with this person. It does not convert this conversation. The other person also gets that secret chat. Groups cannot have secret chat. Messages burn after read, cannot be copied or forwarded, and the window blocks screenshots with masked names/avatars.</string>
+    <string name="secret_chat_confirm_enable_body">Opens a separate one-to-one secret chat; the other person gets it too. Groups can’t have secret chats. Messages burn after reading and can’t be copied or forwarded; the window blocks screenshots and masks names and avatars. This chat’s history is untouched.</string>
 
     <string name="secret_chat_banner">Secret chat · burns after read · system captures are black frames · watermark on</string>
-    <string name="secret_chat_banner_limit">Blocked system screenshots do not alert; the detector only covers bypasses. External cameras cannot be stopped. AOSP recording is typically black frames — not a guarantee against every OEM capture app</string>
+    <string name="secret_chat_banner_limit">Blocked system screenshots do not trigger alerts; detection only covers bypasses. External cameras cannot be blocked, and screen recording behavior varies across devices.</string>
     <string name="secret_chat_screenshot_detected">Bypass screenshot/recording attempt detected (secret chat)</string>
     <string name="starred_load_failed">Could not load starred messages</string>
     <string name="starred_empty">No starred messages yet</string>
@@ -1492,13 +1490,13 @@
     <string name="call_group_name">Group call (%1$d)</string>
     <string name="call_group_start_failed">Could not start group call: %1$s</string>
     <string name="call_group_no_active_members">Everyone has left or did not answer</string>
-    <string name="call_group_mesh_limit" tools:ignore="PluralsCandidate">Lightweight group calls support up to %1$d people; larger meetings still require an SFU</string>
-    <string name="call_group_mesh_capacity">Group call %1$d / %2$d (mesh)</string>
+    <string name="call_group_mesh_limit" tools:ignore="PluralsCandidate">Group calls support up to %1$d people</string>
+    <string name="call_group_mesh_capacity">Group call %1$d / %2$d</string>
     <string name="call_select_members_title">Choose call members</string>
     <string name="call_select_members_count" tools:ignore="PluralsCandidate">Selected %1$d of %2$d</string>
     <string name="call_select_members_search_hint">Search by name or ID</string>
     <string name="call_select_members_search_empty">No matching members</string>
-    <string name="call_select_members_needed_hint">This group exceeds the mesh limit — next step is picking participants.</string>
+    <string name="call_select_members_needed_hint">This group exceeds the call limit. Choose participants next.</string>
     <string name="call_start_selected_members">Start call</string>
     <string name="call_rate_limited" tools:ignore="PluralsCandidate">Too many call attempts. Try again in about %1$d seconds</string>
     <string name="call_group_member_connecting">Connecting</string>
@@ -1557,7 +1555,7 @@
     </plurals>
     <string name="security_fingerprint_unavailable">—</string>
     <string name="security_scope_title">Encryption and privacy scope</string>
-    <string name="security_scope_body">• 1:1 / group bodies and encrypted attachments: E2EE; the server stores ciphertext and routing metadata only\n• Safety codes: Maodouchat\u2019s own 5-digit groups for out-of-band checks; changes surface as in-chat warnings\n• Secret chat: local FLAG_SECURE + blind watermark + redacted notify/export; device-local only, not a two-party protocol; cannot stop external cameras\n• Local DB: SQLCipher; sign-out purges this device session per policy\n• Push: WebSocket keep-alive (no FCM or vendor channels)\n• AI: never reads ciphertext by default; user-triggered and can be disabled; admin audit has no prompts/bodies\n• Backups: if server backup is enabled, scope follows the backup notice — not plaintext access</string>
+    <string name="security_scope_body">Chat bodies and encrypted attachments are end-to-end encrypted; the server stores ciphertext and routing metadata only.\nSafety codes use 5-digit groups for out-of-band checks and surface changes in the chat.\nSecret chats block screenshots on this device, add a blind watermark and redact notifications and exports; they can’t stop an external camera.\nThe local database uses SQLCipher; signing out clears this device’s sessions per policy.\nPush runs on a WebSocket connection with a foreground service, without FCM or vendor channels.\nAI never reads ciphertext by default, runs only when you trigger it, and can be turned off in Settings; admin audit holds no prompts or bodies.\nIf server backup is on, its scope follows the backup notice; backup is not plaintext access.</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_ai_privacy">AI and privacy</string>
@@ -1565,7 +1563,7 @@
     <string name="settings_general">General</string>
     <string name="settings_starred_messages">All starred messages</string>
     <string name="settings_logout">Sign out</string>
-    <string name="settings_logout_message">Signing out keeps this account’s encrypted identity and chat history on this device. Switching accounts clears the local store. Continue?</string>
+    <string name="settings_logout_message">Your encrypted identity and chat history stay on this device; signing in with another account clears them. Sign out?</string>
     <string name="settings_logout_confirm">Sign out</string>
     <string name="profile_change_avatar">Change profile photo</string>
     <string name="profile_remove_avatar">Remove profile photo</string>
@@ -1576,7 +1574,7 @@
     <string name="profile_my_qr">My QR code</string>
     <string name="settings_set_username">Set username</string>
     <string name="settings_username_title">Set username</string>
-    <string name="settings_username_hint">Set a unique username so people can find you at chat.mdou.me/u/username</string>
+    <string name="settings_username_hint">Usernames are unique; others can find you at chat.mdou.me/u/username</string>
     <string name="settings_username_placeholder">Enter a username (3–50 letters, digits, underscores)</string>
     <string name="settings_username_profile_url">Profile: %1$s</string>
     <string name="settings_username_too_short">Username must be at least 3 characters</string>
@@ -1594,7 +1592,7 @@
     <string name="settings_group_expand">Expand section</string>
     <string name="settings_data_export">Export local data</string>
     <string name="profile_screen_title">Profile</string>
-    <string name="profile_screen_subtitle">Your avatar, nickname, status and username are visible to contacts. Tap the QR code to share your profile.</string>
+    <string name="profile_screen_subtitle">Avatar, nickname, status and username are visible to contacts. Tap the QR code to share your profile</string>
     <string name="privacy_show_online_title">Who can see you online</string>
     <string name="privacy_online_visibility_subtitle">Who can see when you are using Maodouchat</string>
     <string name="privacy_online_everyone">Everyone</string>
@@ -1615,9 +1613,9 @@
     <string name="about_update_failed">Could not check for updates</string>
     <string name="about_update_notes">Release notes</string>
     <string name="developer_bots_commands_title">Available bot commands</string>
-    <string name="developer_bots_commands_body">Create / rotate token / webhook / sendMessage / pin / reactions / polls / getUpdates / listCapabilities. Full contract: docs/bot-developer-api.md in the open-source repo.</string>
+    <string name="developer_bots_commands_body">Create a bot, rotate its token, set a webhook, and call sendMessage, pin, reactions, polls, getUpdates and listCapabilities. Full reference: docs/bot-developer-api.md.</string>
     <string name="ai_privacy_auto_translate">Auto-translate incoming messages</string>
-    <string name="ai_privacy_auto_translate_hint">When on, incoming foreign-language messages are translated with the model configured on this device. Chat plaintext is not sent to the Maodou server.</string>
+    <string name="ai_privacy_auto_translate_hint">Translates incoming foreign messages on this device</string>
     <string name="privacy_searchable_title">Allow discovery</string>
     <string name="privacy_searchable_subtitle">When off, you will not appear in the public contact directory</string>
     <string name="privacy_default_post_visibility">Default post audience</string>
@@ -1637,7 +1635,7 @@
     <string name="account_qr">Maodouchat ID QR code</string>
     <string name="account_qr_hint">Let others scan to add you as a contact</string>
     <string name="totp_backup_codes_title">Save recovery codes</string>
-    <string name="totp_backup_codes_hint">These recovery codes are shown only once. Keep them safe. Use one to sign in if you lose your authenticator (each code works once).</string>
+    <string name="totp_backup_codes_hint">Recovery codes are shown once. Use one to sign in if you lose your authenticator; each works once.</string>
     <string name="totp_regenerate_codes">Regenerate recovery codes</string>
     <string name="chat_export_failed">Export failed</string>
     <string name="settings_my_reports">My reports</string>
@@ -1657,7 +1655,7 @@
     <string name="chat_clear_local_history">Delete cache on this device</string>
     <string name="chat_clear_local_history_confirm">Delete decrypted messages and media for "%1$s" on this device? This cannot be undone. There is no readable cloud backup.</string>
     <string name="general_floating_dock">Floating dock</string>
-    <string name="general_floating_dock_subtitle">Use the floating capsule dock in Default theme. Turn it off to pin the bar and keep the chat-list plus uncovered.</string>
+    <string name="general_floating_dock_subtitle">Uses a floating bar; when off, navigation sits at the bottom</string>
     <string name="group_detail_play">Group tools</string>
     <string name="chat_view_shared_media">View shared media</string>
     <string name="chat_view_starred">View starred</string>
@@ -1732,8 +1730,8 @@
     <string name="account_delete">Delete account</string>
     <string name="account_delete_subtitle">Anonymize your profile, revoke sessions, and clear encrypted local data</string>
     <string name="account_logout_all">Log out of all devices</string>
-    <string name="account_logout_all_subtitle">Revoke all login sessions remotely (including this device); local data is kept</string>
-    <string name="account_logout_all_confirm">All sessions for this account will be revoked, including this device, which will be logged out. Encrypted local data will be kept. Continue?</string>
+    <string name="account_logout_all_subtitle">Signs out everywhere, including this device; local data stays.</string>
+    <string name="account_logout_all_confirm">Signs out on every device, including this one. Local encrypted data stays. Continue?</string>
     <string name="settings_logout_all_failed">Failed to log out of all devices, please retry</string>
     <string name="account_reject_device">Reject new device</string>
     <string name="account_remove_device">Remove device</string>
@@ -1750,7 +1748,7 @@
     <string name="account_pending_other_hint">Approval is required before encrypted messages and group keys are shared</string>
     <string name="account_rename_device">Rename</string>
     <string name="account_approve_device">Approve</string>
-    <string name="account_delete_description">Deleting your account anonymizes your profile, revokes every session, and clears local chat data and encryption keys. Existing chats will show a deleted user.</string>
+    <string name="account_delete_description">After deletion your profile is anonymized, every session ends, and local chat caches and keys are cleared. Past chats show “Deleted user”.</string>
     <string name="account_current_password">Current password</string>
     <string name="account_confirm_delete">Delete account</string>
     <string name="account_old_password">Old password</string>
@@ -1876,12 +1874,12 @@
     <string name="moderation_action_failed">Could not apply action</string>
 
     <string name="ai_privacy_global">In-chat AI</string>
-    <string name="ai_privacy_global_enabled_hint">Allow rewrite, reply suggestions, and summaries in chats. The model is configured on this device; chat plaintext is not sent through the Maodou server.</string>
+    <string name="ai_privacy_global_enabled_hint">Rewrite, suggest replies and summarize in chats, using your local model</string>
     <string name="agent_title">Maodou assistant</string>
     <string name="agent_new_session">New chat</string>
     <string name="agent_more_actions">More actions</string>
     <string name="ai_audit_title">AI read log</string>
-    <string name="ai_audit_subtitle">Only chats, tools, counts, and time are recorded — never message text. Visible on this device only.</string>
+    <string name="ai_audit_subtitle">Records chats, tools, counts and time, never message text; visible on this device only</string>
     <string name="ai_audit_empty">No reads recorded yet</string>
     <string name="ai_audit_entry">%1$s · %2$d · %3$s</string>
     <string name="ai_audit_all_chats">All chats</string>
@@ -1946,7 +1944,7 @@
     <string name="agent_retry_in_progress">Retrying (attempt %1$d)</string>
     <string name="agent_debug_title">AI debug</string>
     <string name="agent_debug_mode">Debug mode</string>
-    <string name="agent_debug_mode_hint">Shows this turn\'s request body, response and tool chain; memory only, never uploaded.</string>
+    <string name="agent_debug_mode_hint">Shows request bodies, responses and tool calls; memory only</string>
     <string name="agent_debug_empty">No turn recorded yet</string>
     <string name="agent_debug_round">Request %1$d · %2$s</string>
     <string name="agent_debug_request">Request body</string>
@@ -1962,7 +1960,7 @@
         <item quantity="one">%1$d earlier message omitted</item>
         <item quantity="other">%1$d earlier messages omitted</item>
     </plurals>
-    <string name="ai_status_online">On-device · Private</string>
+    <string name="ai_status_online">Local · Private</string>
     <string name="ai_session_started">New session started</string>
     <string name="ai_message_delete">Delete message</string>
     <string name="ai_message_delete_confirm_title">Delete this message?</string>
@@ -1991,7 +1989,7 @@
     <string name="ai_session_deleted">Chat deleted</string>
     <string name="ai_session_delete_busy">Generating or waiting for approval — try again later</string>
     <string name="ai_setup_needed_title">No model configured yet</string>
-    <string name="ai_setup_needed_body">Add an endpoint, model name, and key first. Chat content only travels between this device and your model endpoint, never through the Maodou server.</string>
+    <string name="ai_setup_needed_body">Enter the endpoint, model name and key. Content goes straight to that endpoint.</string>
     <string name="ai_setup_needed_action">Set up</string>
     <string name="ai_copied">Copied to clipboard</string>
     <string name="ai_message_actions">Message actions</string>
@@ -2075,7 +2073,7 @@
     <string name="agent_onboarding_step2">2. Turn on AI Assistant and accept the consent</string>
     <string name="agent_onboarding_step3">3. Ask here; write actions always ask for your approval first</string>
     <string name="agent_onboarding_open_settings">Open settings</string>
-    <string name="ai_welcome_desc">A private AI assistant that runs on your device. Summarize chats, rewrite replies, search local files and read images — your data never leaves the device.</string>
+    <string name="ai_welcome_desc">Summaries, rewrites, file search and image reading, with the model configured on this device</string>
     <string name="ai_welcome_suggestion_summary">Summarize today\'s unread group messages</string>
     <string name="ai_welcome_suggestion_polish">Polish a gracious thank-you reply for me</string>
     <string name="ai_welcome_suggestion_files">Find important files I received recently</string>
@@ -2093,30 +2091,30 @@
     <string name="ai_approval_expired_dismiss">Got it</string>
     <string name="agent_send">Send</string>
     <string name="agent_stop">Stop generating</string>
-    <string name="agent_error_auth">Model authentication failed. Check the API key in Settings.</string>
+    <string name="agent_error_auth">Invalid key. Check the AI &amp; privacy settings.</string>
     <string name="agent_error_disabled">Enable AI and grant on-device permission in Settings first.</string>
-    <string name="agent_error_provider_missing">Configure a local model, API key, and context under Settings → AI and privacy first.</string>
+    <string name="agent_error_provider_missing">Configure the model and key in Settings, under AI &amp; privacy.</string>
     <string name="agent_error_rate_limited">The model service is busy or rate-limited. Try again later.</string>
     <string name="agent_error_timeout">The model timed out. Try again.</string>
     <string name="agent_error_network">No network connection. Check your connection and retry.</string>
     <string name="agent_error_server">The model service is temporarily unavailable. Try again later.</string>
-    <string name="agent_error_upstream">The model service returned an error. Check the model configuration or retry later.</string>
+    <string name="agent_error_upstream">The model service returned an error. Check the settings or retry.</string>
     <string name="agent_error_unknown">The model request failed. Try again later.</string>
     <string name="agent_error_retry">Retry</string>
-    <string name="agent_error_retry_hint">%1$s. You can retry; actions that already ran will not run twice.</string>
+    <string name="agent_error_retry_hint">%1$s. You can retry; completed actions won’t run again.</string>
     <string name="agent_error_no_retry_hint">%1$s. Retrying will not help; check your settings first.</string>
     <string name="agent_error_content_too_long">The conversation is longer than the model context window. Start a new session or shorten it.</string>
     <string name="agent_error_quota">The model account is out of quota. Check billing or use another API key.</string>
     <string name="ai_tool_failed">Tool %1$s failed. Rephrase the request or try again later.</string>
     <string name="agent_open">Open assistant</string>
     <string name="agent_provider_title">On-device model</string>
-    <string name="agent_provider_hint">Model settings stay in encrypted storage on this device and are never sent to Maodou. Supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Chat ciphertext is never sent through Maodou to a model.</string>
+    <string name="agent_provider_hint">The key stays on this device. Supports OpenAI Chat Completions, OpenAI Responses and Anthropic Messages</string>
     <string name="agent_provider_name">Name</string>
     <string name="agent_provider_base_url">Base URL</string>
     <string name="agent_provider_model">Model</string>
     <string name="agent_settings_title">AI settings</string>
     <string name="agent_settings_prompt">System prompt (optional)</string>
-    <string name="agent_settings_prompt_hint">Synced with your account; local AI only and cannot override safety rules.</string>
+    <string name="agent_settings_prompt_hint">Syncs with your account; applies to local AI only</string>
     <string name="agent_settings_saved">Saved and synced</string>
     <string name="agent_provider_api_key">API key</string>
     <string name="agent_provider_protocol">Protocol</string>
@@ -2134,14 +2132,14 @@
     <string name="agent_provider_top_p">Top P (optional)</string>
     <string name="agent_provider_timeout">Timeout seconds</string>
     <string name="agent_provider_stream">Streaming</string>
-    <string name="agent_provider_stream_hint">OpenAI-compatible endpoints stream over SSE, including tool rounds. Anthropic/Responses tool rounds stay non-stream.</string>
+    <string name="agent_provider_stream_hint">OpenAI-compatible endpoints stream; Anthropic and Responses don’t stream tool rounds</string>
     <string name="agent_provider_save">Save model</string>
     <string name="agent_provider_saved">On-device model saved</string>
     <string name="ai_privacy_global_disabled_hint">Chat AI features are unavailable when this is off</string>
     <string name="ai_privacy_local_consent">AI consent on this device</string>
-    <string name="ai_privacy_local_consent_hint">When off, you will be asked to review data processing again before the next AI request</string>
+    <string name="ai_privacy_local_consent_hint">When off, AI asks for consent again before the next use</string>
     <string name="ai_privacy_recent_calls">AI request history (unavailable)</string>
-    <string name="ai_privacy_audit_hint">This build neither stores nor displays AI request history; the former server audit endpoint has been removed</string>
+    <string name="ai_privacy_audit_hint">No AI call history is kept</string>
     <string name="ai_privacy_history_unavailable_short">Unavailable</string>
     <string name="ai_privacy_loading">Loading</string>
     <string name="ai_privacy_empty">This build has no AI request history to display</string>
@@ -2171,11 +2169,11 @@
     <string name="ai_privacy_local_allowed">AI features allowed on this device</string>
     <string name="ai_privacy_local_revoked">AI consent revoked on this device</string>
     <string name="ai_privacy_local_safety">On-device message safety alerts</string>
-    <string name="ai_privacy_local_safety_hint">Off by default. When enabled, suspicious links, payment pressure, and sensitive data are checked only on this device. Chat content is never uploaded for this check</string>
+    <string name="ai_privacy_local_safety_hint">Off by default. Checks suspicious links, payment lures and sensitive data on this device; nothing is uploaded</string>
     <string name="ai_privacy_local_safety_enabled">On-device message safety alerts enabled</string>
     <string name="ai_privacy_local_safety_disabled">On-device message safety alerts disabled</string>
     <string name="ai_privacy_writing_style">Writing style preference</string>
-    <string name="ai_privacy_writing_style_hint">Off by default. Affects AI rewrite tone; account-scoped, multi-device sync, clearable anytime</string>
+    <string name="ai_privacy_writing_style_hint">Off by default. Adjusts rewrite tone; syncs across devices</string>
     <string name="ai_privacy_writing_style_preset">Tone preset</string>
     <string name="ai_privacy_writing_style_preset_none">None</string>
     <string name="ai_privacy_writing_style_preset_concise">Concise</string>
@@ -2190,7 +2188,7 @@
     <string name="ai_privacy_writing_style_preset_diplomatic">Diplomatic</string>
     <string name="ai_privacy_writing_style_custom">Optional style note</string>
     <string name="ai_privacy_writing_style_custom_count">%1$d / %2$d</string>
-    <string name="ai_privacy_writing_style_local_only">Tone preference can sync across devices. Sent as a rewrite hint; no cloud style memory</string>
+    <string name="ai_privacy_writing_style_local_only">Tone preference syncs across devices and is sent as a hint when rewriting</string>
     <string name="ai_privacy_writing_style_clear">Clear style preference</string>
     <string name="ai_privacy_writing_style_enabled">Writing style preference enabled</string>
     <string name="ai_privacy_writing_style_disabled">Writing style preference disabled</string>
@@ -2210,15 +2208,15 @@
     <string name="notifications_saving">Saving to your account</string>
     <string name="notifications_enable_title">Allow message notifications</string>
     <string name="settings_notifications_permission_blocked_title">System notifications are blocked</string>
-    <string name="settings_notifications_permission_blocked_body">The system is blocking Maodou notifications, so the switches below have no effect. Allow notifications in system settings.</string>
+    <string name="settings_notifications_permission_blocked_body">Notifications are disabled in the system, so the switches below have no effect</string>
     <string name="settings_notifications_permission_open">Open settings</string>
     <string name="notifications_enable_subtitle">When off, banners and sounds are disabled</string>
     <string name="notifications_sound_title">Message sounds</string>
-    <string name="notifications_sound_subtitle">Play a sound for new messages</string>
+    <string name="notifications_sound_subtitle">Plays a sound for new messages, including the open chat</string>
     <string name="notifications_vibration_title">Vibration</string>
     <string name="notifications_vibration_subtitle">Vibrate for new messages</string>
     <string name="notifications_preview_title">Notification previews</string>
-    <string name="notifications_preview_subtitle">When on, banners may show local summaries; secret/locked chats always redact</string>
+    <string name="notifications_preview_subtitle">Shows message previews in notifications. Secret and locked chats stay hidden</string>
     <string name="notifications_ringtone_title">Call ringtone</string>
     <string name="notifications_test_title">Send test notification</string>
     <string name="notifications_test_subtitle">Verify current ringtone and vibration settings</string>
@@ -2246,7 +2244,7 @@
     <string name="notifications_dnd_start_time">Start time</string>
     <string name="notifications_dnd_end_time">End time</string>
     <string name="notifications_dnd_overnight_hint">A start later than the end means an overnight period (e.g. 22:30 to 07:00 the next day)</string>
-    <string name="notifications_dnd_empty_window">Start and end time can\'t be the same. To turn off the DND schedule, switch it off instead.</string>
+    <string name="notifications_dnd_empty_window">Start and end time can’t be the same.</string>
     <string name="notifications_synced">Notification settings synced</string>
     <string name="notifications_sync_failed">Could not sync notification settings</string>
     <string name="notifications_saved_to_account">Saved to account</string>
@@ -2269,7 +2267,7 @@
     <string name="contacts_start_scan">Start scanning</string>
     <string name="contacts_scan_from_gallery">Choose from gallery</string>
     <string name="contacts_gallery_qr_not_found">No QR code found in the image</string>
-    <string name="contacts_camera_permission_needed">Camera permission is required to scan. You can also pick a QR image from the gallery</string>
+    <string name="contacts_camera_permission_needed">Scanning needs camera access; you can also pick a QR image from the gallery</string>
     <string name="contacts_camera_grant">Grant camera permission</string>
     <string name="contacts_invalid_qr_title">QR code not recognized</string>
     <string name="contacts_invalid_qr_message">This is not a supported Maodouchat QR code.</string>
@@ -2290,7 +2288,7 @@
     <string name="contacts_online_empty">No contacts are online right now</string>
     <string name="contacts_show_all">Show all contacts</string>
     <string name="contacts_offline">Offline</string>
-    <string name="contacts_invite_invalid_or_expired">This group invite is missing or expired. Ask an admin to share a new QR code.</string>
+    <string name="contacts_invite_invalid_or_expired">This invite is gone or expired. Ask an admin to share the QR code again.</string>
     <string name="contacts_invite_blocked">Cannot join: you are blocked with a group member</string>
     <string name="contacts_invite_group_full">This group is full</string>
     <string name="contacts_invite_network">Network error. Check your connection and try again.</string>
@@ -2338,21 +2336,21 @@
     <string name="general_language_chinese">简体中文</string>
     <string name="general_language_english">English</string>
     <string name="general_clear_cache">Clear cache</string>
-    <string name="general_cache_summary">%1$s cached · removes temporary media, files, and transfer data</string>
+    <string name="general_cache_summary">%1$s cached; clears temporary media, files and transfer data</string>
     <string name="general_about">About Maodouchat</string>
-    <string name="general_about_summary">Secure messaging · see product bounds</string>
-    <string name="general_clear_cache_message">This removes temporary media, decrypted files, and unfinished transfers. Chat history is kept, and attachments can be downloaded again.</string>
+    <string name="general_about_summary">Version and privacy notes</string>
+    <string name="general_clear_cache_message">Clears media, decrypted files and unfinished transfers. Chat history stays.</string>
     <string name="general_cache_cleared">Cleared %1$s</string>
     <string name="general_link_preview_title">Link previews</string>
-    <string name="general_link_preview_subtitle">Parse page summaries on this device. When off, no network fetch and URLs are never sent to a third-party preview service</string>
+    <string name="general_link_preview_subtitle">Fetches link previews on this device without a third party. When off, no outbound requests.</string>
     <string name="general_unread_priority_title">Unread first</string>
     <string name="general_enter_to_send_title">Enter to send</string>
     <string name="general_enter_to_send_subtitle">Send directly with Enter; disable to use Enter for a new line</string>
-    <string name="general_unread_priority_subtitle">Chats with unread messages float higher (muted excluded). Never auto-reads; preference can sync across devices</string>
+    <string name="general_unread_priority_subtitle">Chats with unread messages come first, except muted ones</string>
     <string name="chat_unread_priority_hint" tools:ignore="PluralsCandidate">Unread first · %1$d chats</string>
     <string name="chat_unread_priority_hint_dismiss">Got it</string>
     <string name="general_media_auto_download_title">Auto-download media</string>
-    <string name="general_media_auto_download_subtitle">When a chat is open, whether new photos/videos/files auto-download (subject to admin toggle; never in secret chats)</string>
+    <string name="general_media_auto_download_subtitle">Downloads new photos, videos and files when you open a chat. Admins can turn this off; never in secret chats</string>
     <string name="general_media_auto_download_wifi">Wi-Fi only</string>
     <string name="general_media_auto_download_always">Always</string>
     <string name="general_media_auto_download_off">Off</string>
@@ -2397,7 +2395,7 @@
     <string name="general_chat_font_xlarge">Larger</string>
     <string name="general_chat_font_xxlarge">Largest</string>
     <string name="general_swipe_action_title">Left swipe action</string>
-    <string name="general_swipe_action_subtitle">Action revealed when you swipe a chat left; Default keeps mute, archive and delete</string>
+    <string name="general_swipe_action_subtitle">Shown when you swipe a chat left; mute, archive and delete by default</string>
     <string name="general_swipe_action_default">Default three</string>
     <string name="message_link_preview_open">Open link</string>
 
@@ -2466,7 +2464,7 @@
     <string name="ai_tasks_clear_completed">Clear completed</string>
     <string name="ai_tasks_clear_completed_failed">Couldn\'t clear completed tasks</string>
     <string name="ai_tasks_empty_title">No AI tasks yet</string>
-    <string name="ai_tasks_empty_body">In a group chat, enter “@AI tasks …” and save the result after reviewing it.</string>
+    <string name="ai_tasks_empty_body">In a group chat, send “@AI tasks …”, then review and save.</string>
     <string name="notifications_task_reminders_title">AI task reminders</string>
     <string name="notifications_task_reminders_subtitle">Remind at local task deadlines and deliver after Do Not Disturb hours</string>
     <string name="notifications_task_reminders_saved">AI task reminder setting saved on this device</string>
@@ -2480,7 +2478,7 @@
     <string name="global_search_mode_keyword">Keyword</string>
     <string name="global_search_mode_ai">AI semantic</string>
     <string name="global_search_ai_action">Search chats with AI</string>
-    <string name="global_search_ai_privacy">Only a small set of locally recalled candidates is submitted. Chats with AI disabled are excluded.</string>
+    <string name="global_search_ai_privacy">Sends only a few locally matched messages; chats with AI off are excluded.</string>
     <string name="global_search_index_failed">Couldn\'t update the encrypted search index</string>
     <string name="global_search_ai_no_context">No authorized local messages are available for AI search</string>
     <string name="global_search_ai_failed">Cross-chat AI search failed</string>
@@ -2498,7 +2496,7 @@
     <plurals name="global_search_results_count"><item quantity="one">%1$d result</item><item quantity="other">%1$d results</item></plurals>
     <string name="global_search_recent_title">Recent searches</string>
     <string name="global_search_recent_clear">Clear</string>
-    <string name="global_search_ai_consent_data">Cross-chat AI search processes a small set of locally recalled message excerpts for semantic ranking.</string>
+    <string name="global_search_ai_consent_data">Cross-chat AI search analyzes a small set of locally matched message excerpts to rank results by relevance.</string>
     <string name="search_filter_all">All</string>
     <string name="search_filter_text">Text</string>
     <string name="search_filter_image">Images</string>
@@ -2522,7 +2520,7 @@
     <string name="notif_center_actions">Notification actions</string>
     <string name="notif_center_mark_unread">Mark as unread</string>
     <string name="notif_center_empty_title">No notifications yet</string>
-    <string name="notif_center_empty_subtitle">New messages, missed calls, AI reminders, friend requests, and post updates will appear here.</string>
+    <string name="notif_center_empty_subtitle"></string>
     <string name="notif_center_empty_action">Back to chats</string>
     <string name="notif_center_bucket_today">Today</string>
     <string name="notif_center_bucket_yesterday">Yesterday</string>
@@ -2542,10 +2540,10 @@
     <string name="notif_center_search_hint">Search notification title or preview</string>
     <string name="notif_center_search_empty">No matching notifications</string>
     <string name="ai_privacy_reset_consent">Revoke local AI authorization</string>
-    <string name="ai_privacy_enable_all_title">Enable All AI Features</string>
-    <string name="ai_privacy_enable_all_subtitle">Enable in-chat AI, local consent, message auto-translation, and image text search in one tap.</string>
-    <string name="ai_privacy_enable_all_subtitle_provider_missing">Enable in-chat AI, local consent, message auto-translation, and image text search in one tap. No local model is configured yet: in-chat AI will not work until you add one.</string>
-    <string name="ai_privacy_enable_all_btn">Enable All</string>
+    <string name="ai_privacy_enable_all_title">Turn on all AI features</string>
+    <string name="ai_privacy_enable_all_subtitle">Turns on in-chat AI, local consent, message translation and text search in images</string>
+    <string name="ai_privacy_enable_all_subtitle_provider_missing">Turns on in-chat AI, local consent, message translation and text search in images. No local model is configured yet, so in-chat AI stays off until you add one.</string>
+    <string name="ai_privacy_enable_all_btn">Turn on all</string>
     <string name="ai_privacy_enable_all_active">All AI Features Enabled</string>
     <string name="agent_provider_supports_vision">Multimodal Vision</string>
     <string name="agent_provider_supports_vision_hint">Enable to analyze and recognize images in agent chat. Keep disabled for text-only models.</string>
@@ -2572,12 +2570,12 @@
     <string name="call_network_fair">Network fair</string>
     <string name="call_network_poor">Network poor</string>
     <string name="call_network_measuring">Measuring network…</string>
-    <string name="call_ice_stun_only">STUN only (no TURN) — may fail on strict NAT</string>
+    <string name="call_ice_stun_only">TURN isn’t configured; some networks may fail to connect</string>
     <string name="notifications_push_channel_title">Message channel</string>
-    <string name="notifications_push_ready">WebSocket connected</string>
+    <string name="notifications_push_ready">Background connection ready</string>
     <string name="notifications_push_configured_not_ready">Keep-alive enabled; waiting for the socket</string>
     <string name="notifications_push_missing">Socket not ready (stay signed in and allow background running)</string>
-    <string name="notifications_push_vendor_note">No FCM or vendor push; background delivery uses a foreground keep-alive WebSocket</string>
+    <string name="notifications_push_vendor_note">No FCM or vendor push; keeps a long connection alive in the background.</string>
     <string name="call_active_title">Call in progress</string>
     <string name="call_active_video_subtitle">On a video call with %1$s</string>
     <string name="call_active_audio_subtitle">On an audio call with %1$s</string>
@@ -2629,14 +2627,14 @@
     <string name="empty_state_retry">Retry</string>
     <string name="chat_screenshot_detected_disappearing">Screenshot detected: disappearing messages may have been saved</string>
     <string name="user_last_seen_prefix">Last seen</string>
-    <string name="watermark_forensic_desc">Extract frequency-domain blind watermark payload from screenshots to trace leak sources</string>
+    <string name="watermark_forensic_desc">Extracts the blind watermark from a screenshot to trace the leak</string>
     <string name="watermark_forensic_entry">Watermark Forensics</string>
     <string name="watermark_forensic_error">Extraction failed</string>
     <string name="watermark_forensic_image_too_small">Image too small to extract</string>
     <string name="watermark_forensic_image_preview">Image selected for watermark forensics</string>
     <string name="watermark_forensic_no_watermark">No watermark detected</string>
     <string name="watermark_forensic_payload">Payload (Hex)</string>
-    <string name="watermark_forensic_hint_time">Frequency payload is a user/chat/device hash; on-screen tiles include user id and timestamp. Admins can also extract in the console.</string>
+    <string name="watermark_forensic_hint_time">The watermark carries user, chat and device hashes; the visible overlay shows user ID and time, and the developer console can extract it too.</string>
     <string name="watermark_forensic_pick">Select Image</string>
     <string name="watermark_forensic_result">Result</string>
     <string name="watermark_forensic_title">Watermark Forensics</string>
@@ -2717,7 +2715,7 @@
     <string name="settings_totp_status_enabled">Status: enabled</string>
     <string name="settings_totp_status_disabled">Status: disabled</string>
     <string name="settings_totp_secret">Secret: %1$s</string>
-    <string name="settings_totp_setup_hint">Import the secret or link into your authenticator, then enter a code to confirm.</string>
+    <string name="settings_totp_setup_hint">Import the key or link into your authenticator, then enter the code.</string>
     <string name="settings_totp_enabled">Two-factor authentication enabled</string>
     <string name="settings_totp_confirm_failed">Confirmation failed</string>
     <string name="settings_totp_confirm_enable">Confirm enable</string>
@@ -2821,7 +2819,7 @@
     <string name="voice_call_disabled">Voice calls are disabled by admin</string>
 
     <!-- Fake chat mode / hide launcher icon (privacy disguise) -->
-    <!-- B5 floating ball (system integration) -->
+    <!-- Floating ball -->
     <string name="fake_chat_peer_name">Alex</string>
     <string name="fake_chat_peer_status">last seen 5 minutes ago</string>
     <string name="fake_chat_announcement"></string>
@@ -2834,7 +2832,7 @@
         <item quantity="one">Too many attempts. Try again in %1$d second</item>
         <item quantity="other">Too many attempts. Try again in %1$d seconds</item>
     </plurals>
-    <!-- B1 block · on-demand sticker packs (OnDemandStickerStore) status text, 2026-08-01 -->
+    <!-- On-demand sticker pack status copy -->
     <string name="sticker_store_downloaded">Sticker pack ready</string>
     <string name="sticker_store_download_failed">Sticker pack download failed. Try again later</string>
     <plurals name="sticker_store_partial">
@@ -2845,7 +2843,7 @@
     <string name="sticker_store_remote_refresh">Refresh</string>
     <string name="sticker_store_remote_empty">No remote sticker packs available</string>
     <string name="sticker_store_remote_download">Download</string>
-    <!-- B3 block · group play: poll / check-in+leaderboard / chain / PK, 2026-08-01 -->
+    <!-- Group play: poll, check-in leaderboard, chain, PK -->
     <string name="group_play_poll_title">Group poll</string>
     <string name="group_play_poll_question_hint">Poll question (≤200 chars)</string>
     <string name="group_play_poll_option_hint">Option %1$d</string>
@@ -2887,7 +2885,7 @@
     <string name="group_play_pk_vote_right">Vote right</string>
     <string name="group_play_back">Back</string>
     <string name="group_play_close">Close</string>
-    <!-- B4 block · AI enhance capabilities (profile/archive/weekly/emotion/cross-chat/classify), 2026-08-01 -->
+    <!-- AI enhancement features -->
     <string name="ai_enhance_archive_title">Archive suggestions</string>
     <string name="ai_enhance_archive_hint">Chats worth archiving based on idle time and activity</string>
     <string name="ai_enhance_classify_title">Message categories</string>
@@ -2904,7 +2902,7 @@
     <string name="widget_description">View recent conversations and unread messages on your home screen</string>
     <string name="widget_reply">Reply</string>
     <string name="widget_mark_read">Mark as read</string>
-    <!-- B5 block · widget supplementary strings (ConversationWidget), 2026-08-01 -->
+    <!-- Home screen widget copy -->
     <string name="widget_signed_out">Sign in to use the widget</string>
     <string name="widget_attachment_label">[Attachment]</string>
     <string name="widget_config_title">Widget settings</string>
@@ -2919,28 +2917,28 @@
     <string name="widget_config_compact_label">Compact layout (up to 3 rows)</string>
     <string name="widget_config_requires_login">Sign in before configuring the widget</string>
     <string name="widget_config_load_failed">Failed to load conversations</string>
-    <!-- B5 block · quick reply (QuickReply) -->
+    <!-- Quick reply -->
     <string name="quick_reply_action">Reply</string>
     <string name="quick_reply_hint">Type a reply…</string>
     <string name="quick_reply_rejected">Quick reply is unavailable for this chat (secret or locked)</string>
-    <!-- B5 block · floating ball (FloatingBall) -->
+    <!-- Floating ball copy -->
     <string name="floating_ball_removed">Floating ball removed</string>
-    <!-- B6 block · system announcements (AnnouncementPolicy / /api/announcements/active), 2026-08-01 -->
+    <!-- System announcements -->
     <string name="announcement_level_emergency">Emergency</string>
     <string name="announcement_level_maintenance">Maintenance</string>
     <string name="announcement_level_info">Notice</string>
-    <!-- B5 block · adaptive two-pane layout (AdaptiveLayout), 2026-08-01 -->
+    <!-- Adaptive two-pane layout -->
     <string name="two_pane_empty_hint">Select a conversation to start chatting</string>
     <string name="two_pane_empty_title">No conversation selected</string>
 
-    <!-- B2 block · secret-chat leak-prevention extension (Surface #71–#78), 2026-08-01 -->
+    <!-- Secret chat leak prevention -->
     <string name="secret_screenshot_burn_title">Burn on screenshot</string>
-    <string name="secret_screenshot_burn_subtitle">Burns this secret chat’s local decrypted cache when a screenshot/screen-record attempt is detected</string>
+    <string name="secret_screenshot_burn_subtitle">Clears this secret chat’s local plaintext cache when a screenshot or recording is detected</string>
     <string name="secret_screenshot_burn_enabled_toast">Burn on screenshot enabled</string>
     <string name="secret_screenshot_burn_disabled_toast">Burn on screenshot disabled</string>
     <string name="secret_forward_whitelist_add">Add to whitelist</string>
-    <string name="secret_2fa_gate_title">Secret chat 2FA gate</string>
-    <string name="secret_2fa_gate_subtitle">Requires a second factor (App lock / biometrics) before opening secret chats; stays open within the grace window</string>
+    <string name="secret_2fa_gate_title">Secret chat 2FA</string>
+    <string name="secret_2fa_gate_subtitle">Verify before entering a secret chat; valid for a while</string>
     <string name="secret_2fa_gate_verify_hint">Complete the second factor to open secret chats</string>
     <string name="secret_new_device_risk_register">Register this device</string>
     <string name="secret_new_device_risk_registered">This device is registered</string>
@@ -2970,7 +2968,7 @@
     <string name="settings_server_test_failed">Connection failed. Check the server address and network.</string>
     <string name="settings_server_session_clear_failed">Could not safely clear the current session. Server not changed.</string>
     <string name="settings_server_save_failed">Could not save the server configuration. Try again.</string>
-    <string name="settings_server_ws_hint">WebSocket address is derived automatically (http→ws, https→wss, path /ws)</string>
+    <string name="settings_server_ws_hint">The WebSocket URL is derived automatically</string>
     <string name="settings_server_reset">Reset to default server</string>
     <string name="settings_server_reset_subtitle">Use the built-in default address</string>
     <string name="settings_server_reset_confirm">Reset to the built-in default server address?</string>
@@ -3014,8 +3012,8 @@
     <string name="secret_chat_screenshot_burned">Screenshot/screen recording detected: secret chat decryption cache burned</string>
     <string name="secret_forward_whitelist_added">%1$s added to forward whitelist</string>
     <string name="secret_new_device_risk_locked">Device not registered, secret chat stays locked</string>
-    <string name="secret_new_device_risk_prompt_body">First time opening a secret chat on this device. Register this device as trusted? Secret chat content is shown only after registration.</string>
-    <string name="secret_new_device_risk_prompt_title">New device risk check</string>
+    <string name="secret_new_device_risk_prompt_body">First secret chat on this device. Content appears once this device is marked trusted.</string>
+    <string name="secret_new_device_risk_prompt_title">Confirm new device</string>
     <string name="settings_account_deleted_local_purge_failed">Account deleted, but local data cleanup was incomplete. Please sign out manually.</string>
     <string name="settings_secret_security">Secret chat security</string>
     <string name="settings_secret_security_hint">Secret chat protection toggles (device-local only)</string>
@@ -3023,7 +3021,7 @@
 
     <string name="ai_enhance_classify_failed">Classification failed, please retry</string>
     <string name="ai_enhance_classify_empty">No classified messages in this conversation</string>
-    <string name="ai_enhance_classify_disclaimer">Stats use a local rule lexicon; results stay on this device (SQLCipher)</string>
+    <string name="ai_enhance_classify_disclaimer">Counted with local rules; stored on this device only</string>
 
     <string name="ai_enhance_classify_count" tools:ignore="PluralsCandidate">%1$d messages</string>
 
@@ -3100,7 +3098,7 @@
     <string name="theme_preset_amoled">Amoled</string>
     <string name="theme_preset_dark_violet">Dark Violet</string>
     <string name="theme_preset_dark_forest">Dark Forest</string>
-    <!-- 9.3xx: push keep-alive (Ideaura-style: foreground / media player / fake call) -->
+    <!-- Push keep-alive modes -->
     <string name="push_keepalive_channel_name">Background push service</string>
     <string name="push_keepalive_channel_desc">Keep connection to receive new messages</string>
     <string name="push_keepalive_notification_title">Push service running</string>
@@ -3170,7 +3168,7 @@
     <string name="group_play_chain_detail_title">Chain %1$d/%2$d</string>
     <string name="group_play_chain_detail_empty">No entries yet</string>
     <string name="group_play_chain_ended">Chain ended</string>
-    <!-- D10: recover from the single-device reinstall identity deadlock -->
+    <!-- Single-device reinstall identity recovery -->
     <string name="device_reset_required_title">This device can\'t complete encryption verification</string>
     <string name="device_reset_required_body">No other confirmed device can approve it, and the old device key was lost in the reinstall. Only an identity reset restores encrypted messaging.</string>
     <string name="device_reset_action">Reset my device</string>
@@ -3189,7 +3187,7 @@
     <string name="settings_server_error_wrong_password">Incorrect password</string>
     <string name="settings_server_error_totp_invalid">The verification code is incorrect or has expired</string>
     <string name="settings_server_error_maintenance">The server is under maintenance, please try again later</string>
-    <!-- Residual Chinese in the UI -->
+    <!-- Additional UI strings -->
     <string name="chat_export_share_text">Chat history export</string>
     <string name="secret_code_launcher_restored">Launcher icon restored</string>
     <string name="telecom_account_label">Maodouchat calls</string>

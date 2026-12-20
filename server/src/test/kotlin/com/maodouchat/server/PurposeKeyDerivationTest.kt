@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  * 的 HMAC 密钥、dev_session 的签名密钥。一把密钥服务三个协议意味着：无法单独轮换
  * （换掉它等于把所有人踢下线），且任何一处协议的弱点都波及全部。
  *
- * 这里只测**派生与覆盖**这一类纯配置行为，不碰 JwtConfig/JwtVerifier——那些对象把
+ * 这里只测派生与覆盖这一类纯配置行为，不碰 JwtConfig/JwtVerifier，那些对象把
  * 密钥缓存在 val 里（进程内首次访问即固定），与本类里反复改系统属性的做法会互相污染。
  * 需要起服务的隔离测试在同包的 `DeveloperSessionKeyIsolationTest`（forkEvery=1 按类分 JVM）。
  */
@@ -118,7 +118,7 @@ class PurposeKeyDerivationTest {
         withProperty("JWT_SECRET", "master-secret-123456789012345678901234567890") {
             val issued = SealedSenderCertificateService.issue("u1", 1, ttlMs = 3600_000L)
             assertNotNull(issued)
-            // 显式换成独立密钥：这就是「单独轮换」的可操作性——只影响这一个用途，
+            // 显式换成独立密钥：这就是「单独轮换」的可操作性，只影响这一个用途，
             // 主密钥与登录态毫发无损（sealed-sender 证书 24 小时内自然换新）。
             withProperty("SEALED_SENDER_SECRET", "independent-sealed-sender-key-32-chars") {
                 assertNull(SealedSenderCertificateService.verify(issued.certificate))

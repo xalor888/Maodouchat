@@ -24,7 +24,7 @@ import kotlin.math.abs
  * 进度（位移 → 0..1）和缩放都在 `graphicsLayer` / `drawBehind` 里从 `offsetPx` 现算：
  * 组合期一次都不读动画值，弹簧回弹的每一帧只重画这一小块，不重组整行。
  * 旧写法在组合期算 `replyProgress`、把 scale 目标喂给第二个 `animateFloatAsState`、
- * 还要读位移决定图标底色——30 帧回弹实测重组 78 次。
+ * 还要读位移决定图标底色，30 帧回弹实测重组 78 次。
  */
 @Composable
 internal fun SwipeReplyIndicator(

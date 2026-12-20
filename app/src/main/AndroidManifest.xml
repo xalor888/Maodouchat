@@ -148,10 +148,10 @@
         <!--
             拨号盘 `*#*#75263#*#*`：恢复被隐藏的桌面图标并拉起 App（假聊天模式配套）。
 
-            G328c 复审（已知残余风险，未改行为）：`Telephony.SECRET_CODE` 是**普通隐式广播**，
+            G328c 复审（已知残余风险，未改行为）：`Telephony.SECRET_CODE` 是普通隐式广播，
             任何已安装的应用都能发同样的 intent（host 猜中即生效），于是「隐藏入口」这一层
             可被本地恶意应用撤销。为什么不直接加 UID 校验：秘密码广播的发送方在不同 OEM 拨号器
-            上并不一致（系统/拨号器/空 UID 都有实测案例），加严会**直接弄坏恢复入口**——
+            上并不一致（系统/拨号器/空 UID 都有实测案例），加严会直接弄坏恢复入口：
             而这是用户在紧急场景下唯一的入口。已记入 docs/docker-deployment.md 的残余风险表。
         -->
         <receiver
@@ -182,17 +182,17 @@
             </intent-filter>
         </service>
 
-        <!-- ===== B5 新增组件（仅追加，未改动既有节点）===== -->
+        <!-- B5 新增组件（仅追加，未改动既有节点） -->
 
         <!-- 主屏小组件：Provider + 实例配置页 + 同步服务（周期由 AlarmManager 驱动，见 ConversationWidgetData.startSync） -->
-        <!-- G338：exported 由 true 收紧为 false。小组件的全部交互（行点击/标记已读/快捷回复/周期同步）
-             都经由**本应用创建**的 PendingIntent 或 AlarmManager 投递——PendingIntent 以创建者身份执行，
+        <!-- exported 由 true 收紧为 false。小组件的全部交互（行点击/标记已读/快捷回复/周期同步）
+             都经由本应用创建的 PendingIntent 或 AlarmManager 投递，PendingIntent 以创建者身份执行，
              同 uid 投递不受 exported 限制；生命周期广播 APPWIDGET_UPDATE 由 system_server 发出
              （AppWidgetServiceImpl.sendBroadcastAsUser，身份为 system uid），系统本就允许送达非导出组件。
              收紧后第三方应用与 adb shell 的伪造广播在系统层被丢弃（实测：静默丢弃，Provider 未被调用）。
              事故说明：旧实现 exported=true + 依赖 getSentFromUid 的代码守卫；而 API 34 起
              getSentFromUid 仅在发送方 BroadcastOptions.setShareIdentityEnabled(true) 时才带真实 uid，
-             本应用自己的投递实测恒为 INVALID_UID(-1)——守卫把**所有**合法投递也一并拒了，
+             本应用自己的投递实测恒为 INVALID_UID(-1)，守卫把所有合法投递也一并拒了，
              小组件交互与周期同步实际全死。判据见 ConversationWidgetProviderInstrumentedTest。 -->
         <receiver
             android:name=".widget.ConversationWidgetProvider"
@@ -230,7 +230,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- ===== 前台 WebSocket 传输 ===== -->
+        <!-- 前台 WebSocket 传输 -->
 
         <service
             android:name=".push.PushKeepAliveService"

@@ -1,13 +1,13 @@
-/* ═══════════════════════════════════════════════════════
-   毛豆聊天 开发者中心 - 交互逻辑
-   双模式登录：
-     - bot   : Bot Token (X-Bot-Token)
-     - dev   : 开发者账号 (email+password -> dev_session JWT, Bearer)
-   ═══════════════════════════════════════════════════════ */
+/*
+   毛豆聊天开发者中心：交互逻辑
+   两种登录模式：
+     - bot：Bot Token（X-Bot-Token）
+     - dev：开发者账号（邮箱 + 密码换 dev_session JWT，Bearer）
+*/
 (function () {
   'use strict';
 
-  // ─── State ───────────────────────────
+  // State
   // session shape: { mode:'bot'|'dev', token, userId?, email?, name?, bots?, selectedBotId? }
   var session = null;
   var botData = null;        // bot-mode: /api/bot/me result
@@ -31,7 +31,7 @@
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
   }
 
-  // ─── DOM Helpers ─────────────────────
+  // DOM Helpers
   var el = function (id) { return document.getElementById(id); };
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -45,7 +45,7 @@
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   };
 
-  // ─── Toast ──────────────────────────
+  // Toast
   function toast(msg, type) {
     var t = document.createElement('div');
     t.className = 'dev-toast' + (type ? ' ' + type : '');
@@ -54,7 +54,7 @@
     setTimeout(function () { t.remove(); }, 3000);
   }
 
-  // ─── API ────────────────────────────
+  // API
   // Branches auth header on session.mode:
   //   dev -> Authorization: Bearer <dev_session JWT>
   //   bot -> X-Bot-Token: <bot token>
@@ -103,7 +103,7 @@
     return (isDev() && session.selectedBotId) ? ('?bot_id=' + encodeURIComponent(session.selectedBotId)) : '';
   }
 
-  // ─── Theme ──────────────────────────
+  // Theme
   var themeToggle = document.getElementById('themeToggle');
   var iconSun = document.getElementById('iconSun');
   var iconMoon = document.getElementById('iconMoon');
@@ -143,7 +143,7 @@
     });
   }
 
-  // ─── Login tabs ─────────────────────
+  // Login tabs
   function selectLoginTab(tab) {
     var isBot = tab === 'bot';
     el('loginTabBot').classList.toggle('active', isBot);
@@ -156,7 +156,7 @@
     el('loginTabDev').addEventListener('click', function () { selectLoginTab('dev'); });
   }
 
-  // ─── Bot-token login ────────────────
+  // Bot-token login
   if (el('botLoginForm')) {
     el('botLoginForm').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -183,7 +183,7 @@
     });
   }
 
-  // ─── Developer-account login ────────
+  // Developer-account login
   if (el('devLoginForm')) {
     el('devLoginForm').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -235,7 +235,7 @@
     });
   }
 
-  // ─── Enter / leave app ──────────────
+  // Enter / leave app
   function enterApp() {
     el('loginPage').classList.add('hidden');
     el('appPage').classList.remove('hidden');
@@ -274,7 +274,7 @@
     });
   }
 
-  // ─── Logout ─────────────────────────
+  // Logout
   if (el('logoutBtn')) {
     el('logoutBtn').addEventListener('click', function () {
       clearSession();
@@ -289,7 +289,7 @@
     });
   }
 
-  // ─── Navigation ─────────────────────
+  // Navigation
   document.querySelectorAll('.dev-nav-item').forEach(function (btn) {
     btn.addEventListener('click', function () {
       activePage = btn.dataset.page;
@@ -312,7 +312,7 @@
     }
   }
 
-  // ─── Health (sidebar + header indicators) ─────
+  // Health (sidebar + header indicators)
   async function loadHealth() {
     var dot = el('healthDot');
     var label = el('healthLabel');
@@ -338,7 +338,7 @@
     }
   }
 
-  // ─── Inline SVG sparkline ───────────
+  // Inline SVG sparkline
   function sparkline(stats) {
     if (!stats || stats.length === 0) {
       return '<div style="color:var(--text-muted);padding:24px;text-align:center">暂无数据</div>';
@@ -377,9 +377,9 @@
       '</svg>';
   }
 
-  // ═══ DevApp (page controllers) ═══════
+  // DevApp (page controllers)
   var DevApp = window.DevApp = {
-    // ─── Dashboard ──────────────────────
+    // Dashboard
     loadDashboard: async function () {
       try {
         var bid = currentBotId();
@@ -442,7 +442,7 @@
       }
     },
 
-    // ─── Bots Management ────────────────
+    // Bots Management
     loadBots: async function () {
       var createBtn = document.querySelector('[onclick="DevApp.showCreateBot()"]');
       if (!isDev()) {
@@ -472,8 +472,7 @@
             '<div><h3 style="font-size:16px">' + esc(b.name) + (enabled ? '' : ' <span style="color:var(--text-muted);font-size:12px">（已停用）</span>') + '</h3>' +
             '<div style="font-size:12px;color:var(--text-muted);font-family:monospace">' + esc(b.id) + '</div></div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            // 8.47 修复：内联 onclick 手写转义（仅处理 \\ 与 '）→ data-* 属性 + 委托监听
-            //（esc() 在双引号属性中完整转义，杜绝未来 id 格式变化时的属性逃逸/注入）
+            // 使用 data-* 属性与委托监听代替内联 onclick，避免 id 变化导致属性转义逃逸
             '<button class="dev-btn dev-btn-ghost" data-bot-action="webhook" data-bot-id="' + esc(b.id) + '">Webhook</button>' +
             '<button class="dev-btn dev-btn-ghost" data-bot-action="commands" data-bot-id="' + esc(b.id) + '">命令菜单</button>' +
             '<button class="dev-btn dev-btn-ghost" data-bot-action="toggle" data-bot-id="' + esc(b.id) + '" data-enabled="' + (!enabled) + '">' + (enabled ? '停用' : '启用') + '</button>' +
@@ -487,7 +486,7 @@
             '</div></div>';
         });
         el('botsList').innerHTML = html;
-        // 8.47：bot 操作按钮事件委托
+        // bot 操作按钮事件委托
         el('botsList').onclick = function (e) {
           var btn = e.target.closest('[data-bot-action]');
           if (!btn) return;
@@ -530,7 +529,7 @@
         el('newBotDesc').value = '';
         toast('机器人创建成功', 'success');
         if (bot && bot.tokenOnce) {
-          // 8.47 修复：不再 alert 明文 token（屏录/截图/日志泄露）——复制到剪贴板 + 提示
+          // 不弹窗展示明文 token，复制到剪贴板并提示
           DevApp.copyTokenOnce(bot.tokenOnce);
         }
         DevApp.loadBots();
@@ -567,7 +566,7 @@
         DevApp.hideRotateToken();
         toast('Token 已轮换，请更新你的应用配置', 'success');
         if (result && result.tokenOnce) {
-          // 8.47 修复：不再 alert 明文 token
+          // 不弹窗展示明文 token
           DevApp.copyTokenOnce(result.tokenOnce);
         }
         DevApp.loadBots();
@@ -576,7 +575,7 @@
       }
     },
 
-    // 8.47：一次性复制新 token（剪贴板 + toast），避免明文弹出泄露
+    // 一次性复制新 token 到剪贴板，避免明文弹窗暴露
     copyTokenOnce: function (token) {
       var done = function () { toast('新 Token 已复制到剪贴板（仅显示一次）', 'success'); };
       var fail = function () { toast('无法自动复制，请查看浏览器控制台', 'error'); };
@@ -598,7 +597,7 @@
       }
     },
 
-    // ─── Webhook form + test ────────────
+    // Webhook form + test
     showWebhook: async function (id) {
       webhookTargetId = id;
       var bot = null;
@@ -646,7 +645,7 @@
       }
     },
 
-    // ─── Command menu editor ────────────
+    // Command menu editor
     showCommands: async function (id) {
       commandsTargetId = id;
       el('commandsDialog').classList.remove('hidden');
@@ -724,7 +723,7 @@
         .catch(function (x) { toast('删除失败: ' + x.message, 'error'); });
     },
 
-    // ─── Capabilities page ──────────────
+    // Capabilities page
     loadCapabilities: async function () {
       try {
         var c = await api('/api/developer/capabilities' + botQuery());
@@ -759,7 +758,7 @@
       }
     },
 
-    // ─── API Explorer ───────────────────
+    // API Explorer
     loadExplorer: function () {
       if (isDev()) {
         el('explorerEndpoints').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">API 探索器需逐 Bot 调用消息接口，请退出后使用「Bot Token 登录」使用此页。</div>';
@@ -890,7 +889,7 @@
       }
     },
 
-    // ─── Docs ──────────────────────────
+    // Docs
     loadDocs: function () {
       el('docsContent').innerHTML =
         '<div class="doc-section">' +
@@ -977,7 +976,7 @@
         '</div>';
     },
 
-    // ─── Logs ──────────────────────────
+    // Logs
     loadLogs: async function () {
       try {
         var bid = currentBotId();
@@ -1028,7 +1027,7 @@
       '</tr>';
   }
 
-  // ─── Restore session on load ────────
+  // Restore session on load
   session = loadSession();
   if (session && session.token) {
     if (session.mode === 'bot') {
@@ -1058,7 +1057,7 @@
 
 })();
 
-// 9.206：第三方服务器品牌化——开发者中心展示运营方自定义服务器名称
+// 第三方服务器品牌化：在开发者中心展示自定义服务器名称
 (function () {
   try {
     fetch('/api/server/info').then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {

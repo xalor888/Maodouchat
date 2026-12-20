@@ -19,14 +19,14 @@ import com.maodouchat.ui.theme.MaodouDesign
  * 输入框 AI 入口的下拉菜单（G94 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 177 行）。
  *
  * 内含几条容易在后续改动中被破坏的判定：
- * 1. **草稿改写只动输入框内容**（polish / shorten / formal / gentle / casual / professional /
+ * 1. 草稿改写只动输入框内容（polish / shorten / formal / gentle / casual / professional /
  *    expand / bullet / clarify 共 9 种），不发送、不改历史；
- * 2. **语气建议读上下文**（`onSuggestReplies(tone)`），与改写是两类不同语义的入口；
- * 3. **消息分类不依赖 AI 开关**（纯本地词典统计），且**密聊不参与**——
+ * 2. 语气建议读上下文（`onSuggestReplies(tone)`），与改写是两类不同语义的入口；
+ * 3. 消息分类不依赖 AI 开关（纯本地词典统计），且密聊不参与：
  *    所以它不能和 AI 开关项放在同一个 `if (aiEnabled)` 里；
- * 4. **每个菜单项点完都先关菜单**（`onDismiss`）——否则菜单挂着挡住输入框。
+ * 4. 每个菜单项点完都先关菜单（`onDismiss`），否则菜单挂着挡住输入框。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入。纯搬移，不改判断。
  *
  * @param expanded 菜单是否展开（原 `showAiMenu`）
@@ -201,7 +201,7 @@ DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
             }
         )
     }
-    // 8.47：消息分类（纯本地词典统计，不依赖 AI 开关；密聊不参与）
+    // 消息分类（纯本地词典统计，不依赖 AI 开关；密聊不参与）
     DropdownMenuItem(
         text = { Text(stringResource(R.string.ai_enhance_classify_title)) },
         enabled = !isSecretChat,

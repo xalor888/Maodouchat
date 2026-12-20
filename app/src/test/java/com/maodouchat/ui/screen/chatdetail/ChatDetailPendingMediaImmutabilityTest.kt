@@ -10,7 +10,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * 渲染性能：待发送媒体模型必须对 Compose 是**稳定**的。
+ * 渲染性能：待发送媒体模型必须对 Compose 是稳定的。
  *
  * `PendingMediaPick` 是 `ChatDetailPendingMediaBar` 的列表元素（`items: List<PendingMediaPick>`），
  * `PendingImageSend` 是图片/视频预览对话框的入参。两者都持有 `android.net.Uri`，

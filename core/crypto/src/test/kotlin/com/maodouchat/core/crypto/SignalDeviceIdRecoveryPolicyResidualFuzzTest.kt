@@ -88,7 +88,7 @@ private fun sdirCodeOracle148(chain: List<Pair<Char, String?>>): String? {
 }
 
 private fun sdirInvalidatesOracle148(chain: List<Pair<Char, String?>>): Boolean {
-    // P0-01：只有服务端明确回 DEVICE_IDENTITY_MISMATCH 才清本地加密库；
+    // 只有服务端明确回 DEVICE_IDENTITY_MISMATCH 才清本地加密库；
     // 会话冲突/吊销/绑定时即使包在 IdentityRecoveryFailedException 里也不清。
     return sdirCodeOracle148(chain) == "DEVICE_IDENTITY_MISMATCH"
 }
@@ -111,7 +111,7 @@ private fun sdirShouldReallocOracle148(chain: List<Pair<Char, String?>>, restore
         maxAttempts > 0 &&
         attempt < maxAttempts - 1
 
-/** P0-01：只有身份不一致才换槽；会话槽位冲突是会话问题，不随机换槽。 */
+/** 只有身份不一致才换槽；会话槽位冲突是会话问题，不随机换槽。 */
 private fun sdirShouldReallocSlotOracle148(chain: List<Pair<Char, String?>>, restored: Boolean, attempt: Int, maxAttempts: Int): Boolean =
     sdirMayReallocOracle148(restored, chain) &&
         sdirCodeOracle148(chain) == "DEVICE_IDENTITY_MISMATCH" &&
@@ -166,7 +166,7 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null)))
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('I' to null, 'S' to "OTHER")))
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
-        // W26：会话槽位冲突不再清本地加密库——改走换槽自愈。
+        // 会话槽位冲突不再清本地加密库，改走换槽自愈。
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('A' to "DEVICE_SESSION_CONFLICT")))
         assertTrue(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('O' to null, 'S' to "DEVICE_IDENTITY_MISMATCH")))
         assertFalse(SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(chainOf148('S' to "DEVICE_ID_CONFLICT")))
@@ -191,7 +191,7 @@ class SignalDeviceIdRecoveryPolicyResidualFuzzTest {
         // restored identity pinned; anything else never moves.
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
         assertTrue(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_IDENTITY_MISMATCH")))
-        // P0-01：旧会话槽位冲突没有释放绑定，绝不随机换槽。
+        // 旧会话槽位冲突没有释放绑定，绝不随机换槽。
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(false, chainOf148('S' to "DEVICE_SESSION_CONFLICT")))
         assertFalse(SignalDeviceIdRecoveryPolicy.mayReallocateDeviceId(true, chainOf148('S' to "DEVICE_ID_CONFLICT")))

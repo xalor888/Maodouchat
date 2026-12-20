@@ -37,7 +37,7 @@ suspend fun FriendRepository.acceptRequest(userId: String, requestId: String): F
     if (isBlockedEitherWay(fromId, toId)) {
         return@serverTransaction FriendRequestResult.Failure("存在屏蔽关系，无法成为好友", "BLOCKED")
     }
-    // 8.40：受理时复查双方好友上限——sendRequest 只检查发送时刻，请求积压期间
+    // 受理时复查双方好友上限，sendRequest 只检查发送时刻，请求积压期间
     // 任一方可能已通过其他路径累积到上限，接受后不可回滚。
     // toId 是当前操作者（接收方），超限文案用「好友数量已达上限」；fromId 是申请方。
     if (friendCountInTransaction(toId) >= FriendRepository.MAX_FRIENDS_PER_USER) {

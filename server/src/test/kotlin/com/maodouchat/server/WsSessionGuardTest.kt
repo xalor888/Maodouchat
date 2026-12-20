@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
  * WS watchdog 复检：一条查询给出「能否继续 + 关闭原因」，并与改造前文案/关闭码逐字一致。
  *
  * 关键不变量：历史封禁已过期（suspendedUntil 非 0 但 < now）的用户，在版本不符/踢线时
- * 必须报「会话已失效」——`getSuspendedUntil` 会把过期值归一成 0，合并查询也必须跟 now 比较。
+ * 必须报「会话已失效」，`getSuspendedUntil` 会把过期值归一成 0，合并查询也必须跟 now 比较。
  */
 class WsSessionGuardTest {
 

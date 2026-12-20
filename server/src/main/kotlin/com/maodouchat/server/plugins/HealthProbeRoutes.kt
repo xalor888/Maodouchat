@@ -14,7 +14,7 @@ import java.nio.file.Paths
 
 /** 存活/就绪探针与最小状态：无需 JWT，供部署探针与兼容检查使用。 */
 internal fun Route.configureHealthProbeRoutes() {
-    // 注意：不要在这里注册 get("/")——Routing.kt 在 "/" 提供官网首页；存活探针请用 /health/live。
+    // 注意：不要在这里注册 get("/")，Routing.kt 在 "/" 提供官网首页；存活探针请用 /health/live。
     get("/health/live") {
         call.respond(HealthStatusResponse(status = "ok"))
     }
@@ -39,7 +39,7 @@ internal fun Route.configureHealthProbeRoutes() {
 
 internal suspend fun ApplicationCall.respondReadiness() {
     val databaseReady = com.maodouchat.server.db.isDatabaseReady()
-    // B14：迁移状态——已应用版本需达到期望最新版本，否则判定未就绪（滚动发布期间暂停流量）。
+    // 迁移状态，已应用版本需达到期望最新版本，否则判定未就绪（滚动发布期间暂停流量）。
     // 表缺失（直接建表/测试环境）视为无待办迁移，仅当表存在但版本落后才判 pending。
     val migrationsReady = runCatching {
         val applied = com.maodouchat.server.db.migration.appliedMigrationVersion()
@@ -49,7 +49,7 @@ internal suspend fun ApplicationCall.respondReadiness() {
         val path = Paths.get(ServerConfig.storageDir).toAbsolutePath().normalize()
         Files.isDirectory(path) && Files.isWritable(path)
     }.getOrDefault(false)
-    // B14：后台周期任务状态——连续失败 >= 阈值判 degraded；从未运行为 unknown，不拉低就绪。
+    // 后台周期任务状态，连续失败 >= 阈值判 degraded；从未运行为 unknown，不拉低就绪。
     val backgroundTasks = com.maodouchat.server.service.BackgroundTaskHealth.global
     val backgroundDegraded = backgroundTasks.degradedTasks()
     val checks = linkedMapOf(

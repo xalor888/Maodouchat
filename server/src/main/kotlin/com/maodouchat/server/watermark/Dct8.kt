@@ -12,7 +12,7 @@ import kotlin.math.PI
  *
  * 不依赖任何 Android / 第三方库，可在 JVM 单元测试中直接验证往返精度。
  * 这是频域盲水印的数学底座：把图像分块做 DCT，在中频系数上做 QIM 嵌入，
- * 再 IDCT 还原——对 JPEG 重编码、缩放、裁剪有较好鲁棒性，且人眼不可见。
+ * 再 IDCT 还原，对 JPEG 重编码、缩放、裁剪有较好鲁棒性，且人眼不可见。
  */
 object Dct8 {
     const val N = 8

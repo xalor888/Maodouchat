@@ -33,7 +33,7 @@ class PushTokenRepository {
         timezoneOffsetMinutes: Int,
         authSessionId: String
     ): Boolean {
-        // 8.46 修复：FCM token 长度/格式校验——此前任意字符串直接入库（列宽 512），
+        // FCM token 长度/格式校验，此前任意字符串直接入库（列宽 512），
         // 攻击者可灌大量垃圾 token 占存储，FCM 侧逐个 400 后才被清理。
         val safeToken = token.trim()
         // 与路由 32..512、列宽 varchar(512) 对齐。此前上限 255 会把合法 FCM token
@@ -107,7 +107,7 @@ class PushTokenRepository {
     }
 
     /**
-     * 8.48 修复 H8：批量获取多用户的活跃推送 token（FCM 批量投递用）。
+     * 批量获取多用户的活跃推送 token（FCM 批量投递用）。
      * 一次事务内取全部活跃 session 再过滤 token，替代逐用户 getForUser。
      */
     suspend fun getForUsers(userIds: List<String>): Map<String, List<PushTokenRecord>> = serverTransaction {

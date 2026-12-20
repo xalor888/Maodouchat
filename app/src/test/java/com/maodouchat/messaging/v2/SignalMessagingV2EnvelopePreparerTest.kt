@@ -21,14 +21,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 
 /**
- * G13：Signal 信封**加密准备器**的第一批证据。
+ * Signal 信封加密准备器的第一批证据。
  *
  * 这个类决定「哪些明文、加密给哪些设备」，是客户端侧最要害的一段逻辑，
- * 而它此前**零测试**（`app/src/test/java/com/maodouchat/messaging/v2/` 下 20 个文件里没有它）。
+ * 而它此前零测试（`app/src/test/java/com/maodouchat/messaging/v2/` 下 20 个文件里没有它）。
  *
  * 它只依赖三个可注入的东西（`SignalProtocol` + 快照 provider + `ensureGroupReady`），
- * 所以能在 JVM 单测里把加密层替换成替身，专门验「准备器自己的守卫」——
- * 快照归属、群控过期、覆盖集合、以及**明文不出现在信封里**。
+ * 所以能在 JVM 单测里把加密层替换成替身，专门验「准备器自己的守卫」：
+ * 快照归属、群控过期、覆盖集合、以及明文不出现在信封里。
  */
 class SignalMessagingV2EnvelopePreparerTest {
 
@@ -169,14 +169,14 @@ class SignalMessagingV2EnvelopePreparerTest {
     }
 
     /**
-     * 明文边界（与已立的不变量 9 呼应）：明文**进**加密层，密文**出**到信封。
+     * 明文边界（与已立的不变量 9 呼应）：明文进加密层，密文出到信封。
      *
      * 断言刻意分三截，缺一不可：
      * 1. 加密层确实收到了明文（证明这次真的加密了，不是「什么都没做」也能过）；
      * 2. 加密层确实产出了信封（同上）；
-     * 3. 信封里带的是加密层返回的**密文标记**，而不是明文。
+     * 3. 信封里带的是加密层返回的密文标记，而不是明文。
      *
-     * 只断言 3 会变成自证——一个什么都不做的实现也能满足「信封里没有明文」。
+     * 只断言 3 会变成自证，一个什么都不做的实现也能满足「信封里没有明文」。
      */
     @Test
     fun `the plaintext goes into the cipher and never into the envelope`() = runTest {

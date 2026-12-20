@@ -12,11 +12,11 @@ import okhttp3.OkHttpClient
 import org.json.JSONObject
 
 /**
- * MCP 客户端接**真实外部 server**（不是进程内的假实现）：
+ * MCP 客户端接真实外部 server（不是进程内的假实现）：
  * - stdio：拉起一个 python3 子进程，走真实管道做 initialize / tools/list / tools/call；
  * - HTTP：在真实端口上起 `com.sun.net.httpserver`，走真实 socket 做同样三步。
  *
- * 之前只有 `McpLoopbackTest`（内存传输）——协议逻辑对，但没验证过「线」，
+ * 之前只有 `McpLoopbackTest`（内存传输），协议逻辑对，但没验证过「线」，
  * 子进程握手、真实 HTTP 状态码/SSE 帧都没跑过。
  */
 class McpLiveServerTest {
@@ -222,7 +222,7 @@ class McpLiveServerTest {
     /**
      * 真实现场：官方 MCP SDK 的 Streamable HTTP server 在 `initialize` 响应头里下发
      * `Mcp-Session-Id`，后续每个请求都必须带回去，否则 400。
-     * 之前的传输层完全不看/不回传这个头——接真实 server 时 tools/list 直接失败。
+     * 之前的传输层完全不看/不回传这个头，接真实 server 时 tools/list 直接失败。
      */
     @Test
     fun `http client echoes the session id issued by a real streamable server`() = runBlocking {

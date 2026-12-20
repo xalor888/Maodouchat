@@ -153,14 +153,14 @@ object ChatListPreviewPolicy {
         val t = content.trim()
         return t.startsWith("file:") ||
             t.startsWith("content:") ||
-            // G184d：`maodou-attachment://` 判定曾内联于此，后接 MediaCache.isRemoteAttachmentUri；
+            // `maodou-attachment://` 判定曾内联于此，后接 MediaCache.isRemoteAttachmentUri；
             // 随本策略迁入 :core:model，正典实现下移为同包顶层函数 isRemoteAttachmentUri，
             // MediaCache.isRemoteAttachmentUri 改为委托，仍是全仓唯一事实来源。
             isRemoteAttachmentUri(t)
     }
 
     /**
-     * 9.3xx：严格版 Signal 密文判定——详情气泡兜底。此前 FutureEpoch/断线补拉路径把
+     * 严格版 Signal 密文判定，详情气泡回退。此前 FutureEpoch/断线补拉路径把
      * wire envelope 原样落库，气泡整块输出 ciphertext/设备号等元数据。
      * 仅当 JSON 结构同时命中 algorithm/ciphertext/distributionMessage 等 Signal 特征才判定，
      * 避免误伤用户正常发送的 `{...}` 开头的文本。

@@ -2,18 +2,18 @@
 #
 # 备份 → 恢复 演练（Q06）。
 #
-# 这个脚本**只在本机跑**，用真实的 PostgreSQL 复现生产 `scripts/backup-production.sh` +
+# 这个脚本只在本机跑，用真实的 PostgreSQL 复现生产 `scripts/backup-production.sh` +
 # `scripts/restore-production.sh` 的数据库那一半，并做逐表行数比对。
 # 它不会、也不能连接生产：所有库名都带 `maodou_rehearse_` 前缀，且只操作这些库。
 #
-# 为什么要它：生产备份脚本的恢复路径从未被真正演练过——「有备份」不等于「能恢复」。
-# 这里用与生产**完全相同**的 pg_dump 参数（`--create --format=custom`）造备份，
-# 用与生产**相同**的健全性检查（`pg_restore --list`）验归档，再恢复到一个 scratch 库
+# 为什么要它：生产备份脚本的恢复路径从未被真正演练过，「有备份」不等于「能恢复」。
+# 这里用与生产完全相同的 pg_dump 参数（`--create --format=custom`）造备份，
+# 用与生产相同的健全性检查（`pg_restore --list`）验归档，再恢复到一个 scratch 库
 # 并逐表比对行数。另外包含负面用例：截断/损坏的 dump 必须被拒绝，而不是「通过」。
 #
 # 分工：本脚本覆盖「备份 → 恢复」这半程（pg 工具链 + 内容比对 + 坏备份拒绝）；
 # 「恢复出来的旧副本 → 升级到最新版本」那半程由
-# `server/src/test/.../PostgresRestoreUpgradeTest.kt`（@Tag("postgres")）覆盖——
+# `server/src/test/.../PostgresRestoreUpgradeTest.kt`（@Tag("postgres")）覆盖：
 # 它用同样的生产参数 dump 一个停在 v3 的库，恢复后跑完整迁移链并核对版本与数据。
 # 两者在 CI 的 server job 里都会真跑，合起来才是完整演练。
 #
@@ -155,7 +155,7 @@ src_idx="$(psql_db "$src_db" -tAc "SELECT count(*) FROM pg_indexes WHERE tablena
 dst_idx="$(psql_db "$scratch_db" -tAc "SELECT count(*) FROM pg_indexes WHERE tablename='messages'" 2>/dev/null || echo missing)"
 [[ "$src_idx" == "$dst_idx" && "$src_idx" != "0" ]] && ok "messages 索引数量一致（${src_idx}）" || bad "索引数量不一致：源库 $src_idx / 恢复库 $dst_idx"
 
-# ── 负面用例：坏备份必须被拒绝 ───────────────────────────────────────────────
+# 负面用例：坏备份必须被拒绝
 # 这些是演练的核心价值：如果坏 dump 也能「通过」，那这个演练只是在自我安慰。
 
 step "负面用例 1：截断的 dump 必须被拒绝"

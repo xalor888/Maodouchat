@@ -51,7 +51,7 @@ internal class RecompositionCounter : AutoCloseable {
 
     /**
      * 只统计这些 scope（默认全部）。用于「场景里还有别的会重组的节点（LazyColumn 新行）
-     * 时，单独量某个探针节点的重组」——例如把探针 scope 用 `currentRecomposeScope` 捕获。
+     * 时，单独量某个探针节点的重组」，例如把探针 scope 用 `currentRecomposeScope` 捕获。
      */
     var scopeFilter: ((RecomposeScope) -> Boolean)? = null
 

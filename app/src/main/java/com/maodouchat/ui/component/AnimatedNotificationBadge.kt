@@ -103,7 +103,7 @@ fun PulsingDot(
 ) {
     val motion = LocalMotionSettings.current
     // 动画禁用时 motion.duration 返回 0，infiniteRepeatable(0ms) 会抛
-    // IllegalArgumentException——与其它脉冲组件一致，先守卫再创建无限动画。
+    // IllegalArgumentException，与其它脉冲组件一致，先守卫再创建无限动画。
     val pulseAlpha: Float = if (motion.animationsEnabled) {
         val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "pulsingDot")
         val alpha by infiniteTransition.animateFloat(

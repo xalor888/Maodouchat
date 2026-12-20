@@ -1,7 +1,7 @@
 package com.maodouchat.core.model
 
 /**
- * W3-02: pure optimistic feed mutations with rollback-friendly snapshots.
+ * pure optimistic feed mutations with rollback-friendly snapshots.
  */
 object ExploreFeedPolicy {
 
@@ -35,7 +35,7 @@ object ExploreFeedPolicy {
             if (post.id == postId) post.copy(commentCount = post.commentCount + 1) else post
         }
 
-    /** 1.117：删除评论后递减评论计数（不低于 0）。 */
+    /** 删除评论后递减评论计数（不低于 0）。 */
     fun decrementCommentCount(posts: List<PostDto>, postId: String): List<PostDto> =
         posts.map { post ->
             if (post.id == postId && post.commentCount > 0) post.copy(commentCount = post.commentCount - 1) else post
@@ -43,7 +43,7 @@ object ExploreFeedPolicy {
 
     /**
      * 单条帖子的版本：详情页展示的是 `detailPost` 快照，光改 `posts` 不会让页面上的
-     * 「Comments (n)」和卡片计数变化——两条路径必须一起改。
+     * 「Comments (n)」和卡片计数变化，两条路径必须一起改。
      */
     fun incrementCommentCount(post: PostDto?, postId: String): PostDto? =
         post?.let { if (it.id == postId) it.copy(commentCount = it.commentCount + 1) else it }
@@ -59,7 +59,7 @@ object ExploreFeedPolicy {
         return index.coerceIn(0, size - 1)
     }
 
-    /** 1.139：大数紧凑显示（1.2K / 1.3万），0 保持 "0"。 */
+    /** 大数紧凑显示（1.2K / 1.3万），0 保持 "0"。 */
     fun formatCount(n: Int): String {
         if (n <= 0) return "0"
         return when {

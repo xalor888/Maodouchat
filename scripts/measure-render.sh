@@ -209,7 +209,7 @@ for metric, value, unit, method, note in rows:
     label = labels.get(metric, (metric, unit))[0]
     out.append(f"| {label} | {value} | {unit} | {method} | {note} |")
 
-# ── 测量可信度 ──
+# 测量可信度
 # 设备毫秒在共享宿主上会被调度延迟支配：本机实测长帧里 85–90% 是
 # FrameMetrics.UNKNOWN_DELAY（主线程没被调度到），layout/draw 全是 0。
 # 每核 load ≥ 1 时设备数字只作参考，回归门禁用 JVM 的 scope 计数。

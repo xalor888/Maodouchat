@@ -5,7 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 
 /**
- * 设置域目的地（P08：自 `NavGraph.kt` 迁出的第一个 feature 簇）。
+ * 设置域目的地（自 `NavGraph.kt` 迁出的第一个 feature 簇）。
  * 只依赖 `navController`；逐字搬运，行为不变。
  */
 fun NavGraphBuilder.settingsDestinations(navController: NavHostController) {

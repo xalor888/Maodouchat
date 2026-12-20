@@ -91,9 +91,9 @@ internal fun BoxScope.ChatDetailTimelineSection(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val contactCardTapHint = stringResource(R.string.chat_contact_card_tap_hint)
-    // 1.47：群聊回复自动 @ 发送者。原来写在 item 内部，需要读 state.inputText，
+    // 群聊回复自动 @ 发送者。原来写在 item 内部，需要读 state.inputText，
     // 于是整条时间线都持有了输入文本；提到这里后行内不再依赖输入态。
-    // 注意：回调被 remember 到行里，所以这里必须读**实时值**（下面的 rememberUpdatedState），
+    // 注意：回调被 remember 到行里，所以这里必须读实时值（下面的 rememberUpdatedState），
     // 否则会永久捕获首帧的 state（草稿/群标记都过期）。
     val latestState = androidx.compose.runtime.rememberUpdatedState(state)
     val latestResolveSenderName = androidx.compose.runtime.rememberUpdatedState(resolveSenderName)
@@ -133,7 +133,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
             onShowFullscreenImage = { media.fullScreenImage = it },
             onShowFullscreenVideo = { media.fullScreenVideo = it },
             onCopyTranscript = { transcript ->
-                // P0-02：密聊 + SECRET_COPY_BLOCK 时转写文本不得进入剪贴板。
+                // 密聊 + SECRET_COPY_BLOCK 时转写文本不得进入剪贴板。
                 val liveState = latestState.value
                 if (!SecretChatUiPrivacyPolicy.canCopyContent(
                         isSecretChat = liveState.isSecretChat == true,
@@ -181,7 +181,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
         )
     }
     // 双栏右栏可能窄于窗口：气泡最大宽取「父宽」而不是窗口宽（TG ChatMessageCell.java:7401）。
-    // 气泡动效的**列表级单一驱动**：整条时间线只创建一条 infinite transition，
+    // 气泡动效的列表级单一驱动：整条时间线只创建一条 infinite transition，
     // 各状态图标/位置脉冲/语音转写都读它，且只在 graphicsLayer 绘制阶段读值。
     val hasBubblePulse = remember(state.messages, state.transcribingVoiceMessageIds) {
         state.messages.any { it.status == MessageStatus.SENDING || it.type == MessageType.LOCATION } ||
@@ -211,8 +211,8 @@ internal fun BoxScope.ChatDetailTimelineSection(
         key = { _, item -> item.listKey },
         contentType = { _, item -> item.timelineContentType() }
     ) { index, item ->
-        // G85：单条 item 渲染（231 行）抽到 ChatDetailTimelineItems.kt。
-        // 必须是 LazyItemScope 扩展——`Modifier.animateItem` 只在 itemsIndexed 内有效，
+        // 单条 item 渲染（231 行）抽到 ChatDetailTimelineItems.kt。
+        // 必须是 LazyItemScope 扩展，`Modifier.animateItem` 只在 itemsIndexed 内有效，
         // 降级成普通 Composable 会让重排时的位移动画静默消失。
         ChatDetailTimelineItem(
             index = index,
@@ -309,7 +309,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
     } else if (!state.isLoading && state.messages.isEmpty()) {
         EmptyState(
             title = stringResource(R.string.chat_detail_empty_title),
-            subtitle = stringResource(R.string.chat_detail_empty_subtitle),
+            subtitle = stringResource(R.string.chat_detail_empty_subtitle).takeIf { it.isNotBlank() },
             type = EmptyStateType.CHAT_LIST,
             modifier = Modifier.align(Alignment.Center).fillMaxWidth()
         )

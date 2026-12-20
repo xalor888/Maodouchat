@@ -190,7 +190,7 @@ class BotSendDividerParseFuzzTest {
 
     @Test
     fun `sendDivider content template is pinned`() {
-        // 与原处理器逐字一致："---\n**$label**\n---"
+        // 与原处理器逐字一致："---\n$label\n---"
         assertEquals(
             "---\n**段落标题**\n---",
             buildBotDividerContent("段落标题"),

@@ -49,7 +49,7 @@ class NotificationCenterViewModel(application: Application) : AndroidViewModel(a
         if (item != null) dismissTrayFor(listOf(item))
     }
 
-    /** 1.170：清除某个会话的全部通知（含托盘通知）。 */
+    /** 清除某个会话的全部通知（含托盘通知）。 */
     fun removeChat(chatId: String) {
         if (chatId.isBlank()) return
         val affected = NotificationTrayDismissPolicy.affectedItemsForChat(repo.snapshot(), chatId)
@@ -72,7 +72,7 @@ class NotificationCenterViewModel(application: Application) : AndroidViewModel(a
                     is NotificationTrayDismissAction.CancelMissedCall ->
                         com.maodouchat.notification.CallNotificationService.cancelMissedCall(ctx, action.callId)
                     is NotificationTrayDismissAction.CancelAiTaskRemindersForChat ->
-                        // 8.44：优先按 chat 整组清理（含 group-summary）——cancelAiTaskReminder
+                        // 优先按 chat 整组清理（含 group-summary），cancelAiTaskReminder
                         // 单任务不清理 summary，会造成托盘残留
                         com.maodouchat.notification.ReminderNotificationService.cancelAiTaskRemindersForChat(ctx, action.chatId)
                     is NotificationTrayDismissAction.CancelAiTaskReminder ->

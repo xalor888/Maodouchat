@@ -18,7 +18,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
  *
  * 返回每个表本次删除的行数（仅供日志观测）。
  *
- * M2：从 plugins/AdminEnhanceRouting.kt 迁到 repository/。顺带消除了
+ * 从 plugins/AdminEnhanceRouting.kt 迁到 repository/。顺带消除了
  * service(MaintenanceRunner) → plugins 的一条反向依赖。
  */
 fun purgeAdminOperationalData(): Map<String, Int> {

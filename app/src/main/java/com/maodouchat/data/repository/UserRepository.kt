@@ -37,7 +37,7 @@ class UserRepository(private val userDao: UserDao) {
         if (users.isEmpty()) return
         // 权威用户资料同步：在线态与 lastSeen 跟随服务端（离线态可覆盖本地在线态），
         // 空 nickname/avatar/email/status 仍保留本地已有值。
-        // 9.213：批量预查替代逐条 getUserById（N+1），分批 500 规避绑定变量上限。
+        // 批量预查替代逐条 getUserById（N+1），分批 500 规避绑定变量上限。
         val existingById = HashMap<String, com.maodouchat.data.local.entity.UserEntity>(users.size)
         users.map { it.id }.chunked(500).forEach { chunk ->
             userDao.getUsersByIds(chunk).forEach { existingById[it.id] = it }

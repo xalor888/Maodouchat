@@ -5,7 +5,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * B08：WS 连接注册表。在线 session 映射、access jti / auth session id 关联与
+ * WS 连接注册表。在线 session 映射、access jti / auth session id 关联与
  * 按 session 的发送互斥锁统一收敛于此，替代原先散落在 Sockets.kt 顶部的全局状态。
  */
 internal object ConnectionRegistry {

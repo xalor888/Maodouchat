@@ -4,7 +4,7 @@ import org.webrtc.EglBase
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 
-// 渲染器 attach/detach 一族：从 WebRTCManager 纯搬移过来。锁不在这——委托层保持
+// 渲染器 attach/detach 一族：从 WebRTCManager 纯搬移过来。锁不在这，委托层保持
 // @Synchronized，onTrack 那边是 synchronized(this@WebRTCManager)，必须同一把锁。
 internal class WebRTCRendererController(
     private val eglContext: () -> EglBase.Context?,

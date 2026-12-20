@@ -7,7 +7,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 群玩法客户端 JSON 兜底：列表端点偶发对象包装、失败体是 `{error}`，
+ * 群玩法客户端 JSON 回退：列表端点偶发对象包装、失败体是 `{error}`，
  * 硬 `JSONArray(text)` 会把整页打成空白。
  */
 object GroupPlayJson {

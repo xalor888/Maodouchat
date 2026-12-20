@@ -18,8 +18,8 @@ internal sealed interface BotSetChatPermissionsFieldsResult {
 
 /**
  * 与原处理器逐字一致的请求体抽取 + 布尔/别名归一化 + 合并必填校验。
- * 三字段端点：`chatId`（无 trim）+ `canSend`（camel 优先、snake 兜底、严格布尔）+
- * `until`（camel 优先、`untilDate` 兜底、缺省 0L）；
+ * 三字段端点：`chatId`（无 trim）+ `canSend`（camel 优先、snake 回退、严格布尔）+
+ * `until`（camel 优先、`untilDate` 回退、缺省 0L）；
  * chatId 缺/空/纯空白，或 canSend 给不出布尔 → Invalid（处理器侧 400
  * `"chatId/canSendMessages required"`）。
  */

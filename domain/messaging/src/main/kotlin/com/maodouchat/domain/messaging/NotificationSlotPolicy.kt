@@ -4,7 +4,7 @@ package com.maodouchat.domain.messaging
  * P07 首切片：通知槽位纯策略（纯 Kotlin，无 Android 依赖）。
  *
  * 背景：已删除的 `AppNotifier` 1057 行巨型静态入口内曾散落着各通知的
- * tag/id/分组/data-URI/requestCode 分配——8.44 修过三类通知共用 null-tag id 空间
+ * tag/id/分组/data-URI/requestCode 分配，8.44 修过三类通知共用 null-tag id 空间
  * 导致来电被动态互动顶掉的碰撞 bug。本文件把"槽位分配与去重"冻结为唯一事实源：
  * 各通知服务只调用、不再手写字面量；单测锁定槽位字符串与隔离性。
  *

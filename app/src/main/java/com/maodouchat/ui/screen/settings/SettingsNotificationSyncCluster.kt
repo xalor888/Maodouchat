@@ -139,7 +139,7 @@ internal fun NotificationSettingsViewModel.sync() {
                             return@fold
                         }
                         lastSyncedRevision = settingsRevision
-                        // 8.34：同步成功清除未同步标记（失败置位见 onFailure）
+                        // 同步成功清除未同步标记（失败置位见 onFailure）
                         NotificationPreferences.markPendingSync(app, false)
                         saveLocal(remote)
                         _uiState.update {
@@ -164,7 +164,7 @@ internal fun NotificationSettingsViewModel.sync() {
                     },
                     onFailure = { error ->
                         if (generation == syncGeneration && isCurrentOwner(syncOwnerUserId)) {
-                            // 8.34：失败持久化标记——本地新值不得被后续 refresh 静默回滚
+                            // 失败持久化标记，本地新值不得被后续 refresh 静默回滚
                             NotificationPreferences.markPendingSync(app, true)
                             val message = SettingsServerErrorText.localize(error, R.string.notifications_save_failed) { id -> text(id) }
                             _uiState.update { it.copy(isSaving = false, errorMessage = message) }
@@ -180,7 +180,7 @@ internal fun NotificationSettingsViewModel.sync() {
             throw error
         } catch (error: Throwable) {
             if (generation == syncGeneration && isCurrentOwner(syncOwnerUserId)) {
-                // 8.34：同步异常同样置未同步标记（防刷新回滚）
+                // 同步异常同样置未同步标记（防刷新回滚）
                 NotificationPreferences.markPendingSync(app, true)
                 val message = SettingsServerErrorText.localize(error, R.string.notifications_save_failed) { id -> text(id) }
                 _uiState.update { it.copy(isSaving = false, errorMessage = message) }

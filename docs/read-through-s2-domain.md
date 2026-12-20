@@ -144,7 +144,7 @@ nameHit || chat.lastMessage.contains(searchQuery, ignoreCase = true) ||
 ```
 - **问题**：用户在「密聊」系统文件夹（`SYSTEM_SECRET_ID`）下输入搜索词时，`:59` 仅针对 `lockedChatIds` 屏蔽了正文/草稿命中，完全未检查 `chat.isSecret || chat.id in secretChatIds`。密聊的 `lastMessage`、本地 `drafts`、FTS `messageMatchedChatIds` 以及未脱敏的 `participants`（真实姓名、备注、邮箱）全部参与匹配；此外 `participants.any` 未排除当前用户自身，搜自己姓名/邮箱会命中全部单聊。
 - **影响**：违反密聊隐私隔离契约（密聊列表对外已隐藏预览与对象信息，却可通过搜索关键字逐字探测密聊对象邮箱/姓名、草稿及最后一条消息）。
-- **建议修法**：对 `chat.isSecret || chat.id in secretChatIds` 单独处理——禁止匹配 `lastMessage`、`drafts`、`messageMatchedChatIds` 与未脱敏 `email`；并在 `participants.any` 中排除 `currentUserId`。
+- **建议修法**：对 `chat.isSecret || chat.id in secretChatIds` 单独处理，禁止匹配 `lastMessage`、`drafts`、`messageMatchedChatIds` 与未脱敏 `email`；并在 `participants.any` 中排除 `currentUserId`。
 
 ---
 
@@ -218,7 +218,7 @@ result.fold(
   1. `createChatRemote` 返回后，`onSuccess` 完全未调用 `sessionMayContinue(owner)`，切号后仍把旧账号密聊写入本地 `touchSecretChat`、Room `cacheChats`，并调用 `setCreatedSecretChatId(chat.id)` 触发新账号界面跳转旧账号密聊。
   2. `:315-316` 用 `runCatching` 包裹两个 `suspend` 调用，静默吞掉 `CancellationException`；`:349` `onFailure` 也未检查 `if (error is CancellationException) throw error` 与 `sessionMayContinue(owner)`。
   3. `:350` 将 `error.message`（例如服务端 `secret_chat_disabled` 等原始错误码）直接送入 `showError`——`docs/call-secretchat-audit.md` D-S1 仅修复了 `ChatDetailSecretChat.kt`，遗漏了此处会话列表发起密聊路径。
-- **影响**：账号切换期间密聊数据跨号落盘并误导航；功能关闭或失败时向用户暴露内部错误码或被 UI 兜底抹成通用错误。
+- **影响**：账号切换期间密聊数据跨号落盘并误导航；功能关闭或失败时向用户暴露内部错误码或被 UI 回退抹成通用错误。
 - **建议修法**：在 `onSuccess`/`onFailure` 入口重抛 `CancellationException` 并复检 `sessionMayContinue(owner)`；替换 `runCatching` 为显式 `try/catch`；对已知密聊错误码做本地化枚举映射。
 
 ---
@@ -282,7 +282,7 @@ if (event is RealtimeDomainEvent.Presence) {
     }
 ```
 - **问题**：两处都在顶层 `allEvents.collect { ... }` 内直接执行 Room 写库 / SenderKey 失效，没有任何 `try/catch`（除 `CancellationException` 外的异常）；此外 `GroupDetailRealtimeObserver.kt:48` 甚至未将 `applyRealtimeVisibility` 切到 `ioDispatcher`（对比同文件 `:101` 的 `withContext(ioDispatcher)`）。
-- **影响**：一次瞬时 SQLite 锁超时、磁盘满或异常事件会导致整个实时事件收集协程终止——会话列表的连接态横幅、群修订刷新、在线态、管理员通知从此彻底静默，直到重建 ViewModel。
+- **影响**：一次瞬时 SQLite 锁超时、磁盘满或异常事件会导致整个实时事件收集协程终止，会话列表的连接态横幅、群修订刷新、在线态、管理员通知从此彻底静默，直到重建 ViewModel。
 - **建议修法**：在 `collect` 体内部围绕每条事件处理包裹 `try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { logWarning(...) }`；将 `GroupDetailRealtimeObserver.kt:48` 放入 `withContext(ioDispatcher)`。
 
 ---
@@ -303,7 +303,7 @@ return when (dest) {
     else -> NotificationCenterOpenOutcome.None
 }
 ```
-- **问题**：`SocialNotificationService.showGroupInvite` 向通知中心写入的条目携带 `type = GROUP_INVITE` 与 `deeplink = "maodouchat:group_invites"`，`AppLinkSanitizers` 将其正确解析为 `AppLinkDestination.GroupInvitesTab`。但 `NotificationCenterOpenController` 的 `when (dest)` 漏掉了 `AppLinkDestination.GroupInvitesTab`（且无 `GROUP_INVITE` 空 deeplink 兜底），统一落入 `else -> NotificationCenterOpenOutcome.None`。
+- **问题**：`SocialNotificationService.showGroupInvite` 向通知中心写入的条目携带 `type = GROUP_INVITE` 与 `deeplink = "maodouchat:group_invites"`，`AppLinkSanitizers` 将其正确解析为 `AppLinkDestination.GroupInvitesTab`。但 `NotificationCenterOpenController` 的 `when (dest)` 漏掉了 `AppLinkDestination.GroupInvitesTab`（且无 `GROUP_INVITE` 空 deeplink 回退），统一落入 `else -> NotificationCenterOpenOutcome.None`。
 - **影响**：所有通过系统推送落入通知中心的群邀请条目点击完全无反应，用户无法跳转处理群邀请。
 - **建议修法**：在 `NotificationCenterOpenController` 中为 `AppLinkDestination.GroupInvitesTab`（及 `item.type == GROUP_INVITE` 空 deeplink）增加处理分支，导航至群邀请页或触发 `emitOpenContacts()`。
 
@@ -501,7 +501,7 @@ fun admit(incoming: Cursor, lastAccepted: Cursor?): Admit {
 ```
 - **问题**：
   1. `CallSignalingSender` 在调用线程先分配单调递增的 `(epoch, sequence)`，随后每条信令各自 `scope.launch` 并发发送（关键信令 `offer`/`answer` 走 WS + REST，小体量 `ice-candidate` 走 WS-first）。当 `offer`/`answer`（`seq=1`）遇 WS 瞬断回退 REST 时，紧随其后的 `ice-candidate`（`seq=2`）可先经 WS 到达服务端或对端，把水位推高到 `seq=2`；随后晚到几十毫秒的 `offer`/`answer`（`seq=1`）即被服务端以 `409 CALL_SIGNAL_STALE` 拒收、被对端以 `Decision.DROP` 永久丢弃。
-  2. 在**群呼（Mesh）**中问题成倍放大：`CallOutgoingCallController.kt:216-234` 同时向最多 5 名成员发 `offer` 与 ICE，所有成员共享同一个 `CallSignalingOutboundCursor`，而服务端 `latestCursor(request.callId, fromUserId)` **未包含 `toUserId` 维度**——成员 B 的 `seq=2` 先到达服务端就会导致成员 A 的 `seq=1` `offer` 直接 `409 CALL_SIGNAL_STALE`！
+  2. 在**群呼（Mesh）**中问题成倍放大：`CallOutgoingCallController.kt:216-234` 同时向最多 5 名成员发 `offer` 与 ICE，所有成员共享同一个 `CallSignalingOutboundCursor`，而服务端 `latestCursor(request.callId, fromUserId)` **未包含 `toUserId` 维度**，成员 B 的 `seq=2` 先到达服务端就会导致成员 A 的 `seq=1` `offer` 直接 `409 CALL_SIGNAL_STALE`！
   3. 另：`CallSignalingSender` 缺少 `ownerUserId` 切号门禁与 `onFailure` 中的 `CancellationException` 重抛。
 - **影响**：弱网/WS 重连场景下 1:1 通话接通卡死（`answer` 或关键 ICE 被当旧包丢弃）；3 人及以上群呼并发建边时大概率出现部分成员根本收不到 `offer`。
 - **建议修法**：(a) 出站游标按 `(callId, toUserId)` 分配并与服务端水位键 `(callId, fromUserId, toUserId)` 对齐；(b) 对同一目标的出站信令通过单消费者 `Channel` / `Mutex` 串行发包，或将无序 ICE 候选与关键状态信令（`offer`/`answer`/`hang-up`）的顺序水位解耦。

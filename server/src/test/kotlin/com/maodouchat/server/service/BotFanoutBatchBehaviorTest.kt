@@ -144,7 +144,7 @@ class BotFanoutBatchBehaviorTest {
 
     /**
      * 装一个「只收不投」的投递运行时：webhook 投递 lambda 进队列后无人消费，
-     * 保证断言期间不会被异步 DEAD 兜底回写 inbox 干扰。
+     * 保证断言期间不会被异步 DEAD 回退回写 inbox 干扰。
      */
     private fun installNonDrainingRuntime() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

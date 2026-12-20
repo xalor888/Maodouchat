@@ -4,7 +4,7 @@ import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 
 /**
- * G328c：解密状态判定的 ViewModel 转发。抽到独立文件以给 [ChatDetailViewModel] 热点行数腾位。
+ * 解密状态判定的 ViewModel 转发。抽到独立文件以给 [ChatDetailViewModel] 热点行数腾位。
  *
  * 判定本身在 [com.maodouchat.core.crypto.ChatDetailDecryptStatus]（纯 JVM 可测）；
  * 这里只保留同名转发，调用点不变。

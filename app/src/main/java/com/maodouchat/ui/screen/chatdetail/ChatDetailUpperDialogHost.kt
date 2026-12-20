@@ -52,7 +52,7 @@ internal fun ChatDetailUpperDialogHost(
         )
     }
 
-    // G74：AI 相关对话框簇（10 个）抽到 ChatDetailAiDialogs.kt，纯搬移不改判断。
+    // AI 相关对话框簇（10 个）抽到 ChatDetailAiDialogs.kt，纯搬移不改判断。
     // 四个 rememberSaveable 开关的 setter 经回调传回，所有权仍在本 Composable。
     ChatDetailAiDialogs(
         state = state,
@@ -90,9 +90,9 @@ internal fun ChatDetailUpperDialogHost(
         )
     }
 
-    // 8.46：会话免打扰时段（本地 per-chat 静音窗）
+    // 会话免打扰时段（本地 per-chat 静音窗）
     if (schedule.showQuietHoursDialog && state.chat?.id?.isNotBlank() == true) {
-        // 9.219：捕获局部 chatId——onPick 回调延迟执行时 state.chat 可能已变空（会话删除竞态）
+        // 捕获局部 chatId，onPick 回调延迟执行时 state.chat 可能已变空（会话删除竞态）
         val quietChatId = state.chat?.id ?: return
         @Suppress("NAME_SHADOWING")
         val _ignored = quietChatId
@@ -121,10 +121,10 @@ internal fun ChatDetailUpperDialogHost(
         )
     }
 
-    // 1.02：临时静音至（本地，1/8/24 小时）
-    // G83：静音至对话框（45 行）抽到 ChatDetailChatSettingsDialogs.kt，纯搬移不改判断。
+    // 临时静音至（本地，1/8/24 小时）
+    // 静音至对话框（45 行）抽到 ChatDetailChatSettingsDialogs.kt，纯搬移不改判断。
     if (schedule.showSilentUntilDialog && state.chat?.id?.isNotBlank() == true) {
-        // 9.219：捕获局部 chatId（同免打扰段，回调延迟执行防会话删除竞态）
+        // 捕获局部 chatId（同免打扰段，回调延迟执行防会话删除竞态）
         val chatIdForSilent = state.chat?.id ?: return
         ChatSilentUntilDialog(
             chatId = chatIdForSilent,
@@ -132,10 +132,10 @@ internal fun ChatDetailUpperDialogHost(
         )
     }
 
-    // 8.48：稍后提醒列表（查看/取消）
-    // G82：稍后提醒列表对话框（65 行）抽到 ChatDetailReminderListDialog.kt，纯搬移不改判断。
+    // 稍后提醒列表（查看/取消）
+    // 稍后提醒列表对话框（65 行）抽到 ChatDetailReminderListDialog.kt，纯搬移不改判断。
     if (schedule.showReminderList && state.chat?.id?.isNotBlank() == true) {
-        // 9.219：捕获局部 chatId（同免打扰段，回调延迟执行防会话删除竞态）
+        // 捕获局部 chatId（同免打扰段，回调延迟执行防会话删除竞态）
         val reminderChatId = state.chat?.id ?: return
         // G22（第二十二批）：列表数据收进 ChatDetailScheduleState。打开瞬间已在点击处同步加载
         // （首帧即有数据，与原 remember 初始化一致）；旋转重建 / 打开期间切会话时按 chatId 重载，
@@ -168,7 +168,7 @@ internal fun ChatDetailUpperDialogHost(
                 viewModel.scheduleMessageAt(sendAt)
             },
             onDismiss = { schedule.showScheduleDialog = false },
-            // 1.07：重复定时发送（1.21：支持次数上限；1.62：工作日重复）
+            // 重复定时发送（1.21：支持次数上限；1.62：工作日重复）
             onPickRepeat = { intervalMs, repeatCount, weekdaysOnly ->
                 schedule.showScheduleDialog = false
                 viewModel.scheduleMessageRepeat(intervalMs, repeatCount, weekdaysOnly)
@@ -183,22 +183,22 @@ internal fun ChatDetailUpperDialogHost(
             onReschedule = { id ->
                 schedule.beginReschedule(id, state.scheduledMessages.firstOrNull { it.id == id }?.text.orEmpty())
             },
-            // 1.168：立即发送
+            // 立即发送
             onSendNow = { viewModel.sendScheduledNow(it) },
-            // 1.174：全部取消
+            // 全部取消
             onCancelAll = { viewModel.cancelAllScheduledMessages() },
             onDismiss = { schedule.showScheduledList = false }
         )
     }
 
     schedule.rescheduleTargetId?.let { targetId ->
-        // 1.43：重排时可编辑文案（初值取当前待发文案；状态收进 ChatDetailScheduleState，第二十二批）
+        // 重排时可编辑文案（初值取当前待发文案；状态收进 ChatDetailScheduleState，第二十二批）
         ScheduleSendDialog(
             titleRes = R.string.schedule_reschedule_title,
             initialText = schedule.rescheduleTextDraft,
             onTextEdited = { schedule.rescheduleTextDraft = it },
             onPickDelay = { delayMs ->
-                // 1.46：清空编辑框时保留原文（null 表示不改文案）；先取草稿再清状态。
+                // 清空编辑框时保留原文（null 表示不改文案）；先取草稿再清状态。
                 val text = schedule.rescheduleTextDraft.takeIf { it.isNotBlank() }
                 schedule.clearReschedule()
                 viewModel.rescheduleScheduledMessage(targetId, delayMs, text)
@@ -212,7 +212,7 @@ internal fun ChatDetailUpperDialogHost(
         )
     }
 
-    // G81：设置聊天锁对话框（71 行）抽到 ChatDetailSetChatLockDialog.kt，纯搬移不改判断。
+    // 设置聊天锁对话框（71 行）抽到 ChatDetailSetChatLockDialog.kt，纯搬移不改判断。
     if (chatLock.showSetChatLock) {
         ChatDetailSetChatLockDialog(
             pinDraft = chatLock.setLockPinDraft,
@@ -227,7 +227,7 @@ internal fun ChatDetailUpperDialogHost(
         )
     }
 
-    // G83：解除聊天锁对话框（35 行）抽到 ChatDetailChatSettingsDialogs.kt，纯搬移不改判断。
+    // 解除聊天锁对话框（35 行）抽到 ChatDetailChatSettingsDialogs.kt，纯搬移不改判断。
     if (chatLock.showDisableChatLock) {
         ChatDisableChatLockDialog(
             pinDraft = chatLock.disableLockPinDraft,
@@ -257,7 +257,7 @@ internal fun ChatDetailUpperDialogHost(
         )
     }
 
-    // G83：联系人操作对话框（45 行）抽到 ChatDetailChatSettingsDialogs.kt，纯搬移不改判断。
+    // 联系人操作对话框（45 行）抽到 ChatDetailChatSettingsDialogs.kt，纯搬移不改判断。
     if (contactSheets.showContactActions && !state.chatIsGroup) {
         ChatContactActionsDialog(
             contactDisplayName = state.contact.displayName,
@@ -326,7 +326,7 @@ internal fun ChatDetailUpperDialogHost(
         onDismiss = { groupCall.showGroupCallTypeDialog = false },
     )
 
-    // G78：群通话成员选择对话框（123 行）抽到 ChatDetailGroupCallMemberDialog.kt，纯搬移不改判断。
+    // 群通话成员选择对话框（123 行）抽到 ChatDetailGroupCallMemberDialog.kt，纯搬移不改判断。
     // 三个 rememberSaveable 开关的所有权留在 Route（打开入口也在这里），以「值 + setter」传入。
     if (groupCall.showGroupCallMemberDialog) {
         ChatDetailGroupCallMemberDialog(

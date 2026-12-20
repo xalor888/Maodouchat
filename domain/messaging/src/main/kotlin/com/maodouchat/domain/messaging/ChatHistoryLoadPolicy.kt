@@ -10,7 +10,7 @@ import com.maodouchat.core.model.MessageType
 object ChatHistoryLoadPolicy {
 
     /**
-     * @param readBoundaryMessageId 最新一条**来电**消息 id（`getLatestIncomingMessage`）；
+     * @param readBoundaryMessageId 最新一条来电消息 id（`getLatestIncomingMessage`）；
      *        没有来电消息时为 null，此时不得发回执
      * @param groupRevision 群成员 revision；直聊传 null
      */
@@ -49,9 +49,9 @@ object ChatHistoryLoadPolicy {
 /**
  * 「以下为未读消息」分隔线落在哪条消息上。
  *
- * 规则：未读数必须**大于 0 且小于**非控制消息条数，才取「倒数第 unreadCount 条」的首条；
+ * 规则：未读数必须大于 0 且小于非控制消息条数，才取「倒数第 unreadCount 条」的首条；
  * 否则返回 null（没有未读、或整屏都是未读时分隔线没有意义）。
- * `SK_DIST` 等控制消息不参与分母——否则用户明明只缺 1 条，分隔线却标到很前面。
+ * `SK_DIST` 等控制消息不参与分母，否则用户明明只缺 1 条，分隔线却标到很前面。
  */
 fun unreadSeparatorId(unreadCount: Int, messages: List<Message>): String? {
     if (unreadCount <= 0) return null

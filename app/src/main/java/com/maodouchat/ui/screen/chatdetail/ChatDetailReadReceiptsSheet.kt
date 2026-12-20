@@ -3,12 +3,12 @@ package com.maodouchat.ui.screen.chatdetail
 /**
  * 「已读回执」详情面板（G332，从 `ChatDetailRoute.kt` 搬出 176 行）。
  *
- * 为什么单独一个文件：这块是**自带搜索状态**的一个整体（输入过滤 + 未读优先排序 +
- * 进度条 + 动画）。它只依赖三样东西——消息 id（用作 `remember` 的 key）、
+ * 为什么单独一个文件：这块是自带搜索状态的一个整体（输入过滤 + 未读优先排序 +
+ * 进度条 + 动画）。它只依赖三样东西，消息 id（用作 `remember` 的 key）、
  * 回执列表、加载中标记，以及一个「关掉」回调。
  * 留在 Route 里时，读的人会以为它和别的弹层共享状态，其实没有。
  *
- * 搬移时只做了三处**机械改名**（不改判断、不改布局）：
+ * 搬移时只做了三处机械改名（不改判断、不改布局）：
  * `receiptMessage.id` → `messageId`、`state.readReceipts` → `receipts`、
  * `state.isLoadingReadReceipts` → `isLoading`、`viewModel.clearReadReceipts()`
  * → `onDismiss()`（清回执与关面板原本就是同一个动作，由调用方一起做）。
@@ -88,7 +88,7 @@ internal fun ChatDetailReadReceiptsSheet(
     val readCount = receipts.count { it.readAt != null }
     val totalCount = receipts.size
     val progress = if (totalCount > 0) readCount.toFloat() / totalCount else 0f
-    // 1.68：remember 避免每次重组都全量排序
+    // remember 避免每次重组都全量排序
     val filteredReadReceipts = remember(readReceiptSearch, receipts) {
         ReadReceiptFilterPolicy.filter(receipts, readReceiptSearch)
     }
@@ -190,7 +190,7 @@ internal fun ChatDetailReadReceiptsSheet(
                     filteredReadReceipts.forEach { receipt ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            // 1.59：点击已读/未读成员打开其资料
+                            // 点击已读/未读成员打开其资料
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = MaodouDesign.Spacing.xxs)
@@ -198,7 +198,7 @@ internal fun ChatDetailReadReceiptsSheet(
                                     onOpenProfile?.invoke(receipt.userId)
                                 }
                         ) {
-                            // 1.60：成员头像（Avatar 组件自带 JWT 认证加载，回退首字母）
+                            // 成员头像（Avatar 组件自带 JWT 认证加载，回退首字母）
                             Avatar(
                                 name = receipt.name.ifBlank { receipt.userId },
                                 avatarUrl = receipt.avatar,
@@ -208,7 +208,7 @@ internal fun ChatDetailReadReceiptsSheet(
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(receipt.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                    // 1.65：在线状态小绿点
+                                    // 在线状态小绿点
                                     if (receipt.isOnline) {
                                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.hairline))
                                         Box(modifier = Modifier.size(MaodouDesign.Spacing.micro).clip(CircleShape).background(OnlineGreen))

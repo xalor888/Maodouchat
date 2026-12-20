@@ -64,7 +64,7 @@ object ChatDetailDataAccess {
     fun messageSearchRepository() =
         com.maodouchat.data.repository.MessageSearchRepository(MaodouchatApp.instance.database)
 
-    // ─── 2026-09-28：ChatDetailDeps 装配收口（棘轮 17 → 0）所需的其余 DAO/仓库 ───
+    // 2026-09-28：ChatDetailDeps 装配收口（棘轮 17 → 0）所需的其余 DAO/仓库
 
     fun messageRepo() = com.maodouchat.data.repository.LocalMessageStore(
         MaodouchatApp.instance.database.messageDao(),
@@ -98,11 +98,11 @@ object ChatDetailDataAccess {
 
     fun chatDraftDao() = MaodouchatApp.instance.database.chatDraftDao()
 
-    // ─── 2026-12-05：ChatDetailDeps 里 7 处原始 AppDatabase 句柄的装配收口 ───
+    // 2026-12-05：ChatDetailDeps 里 7 处原始 AppDatabase 句柄的装配收口
     //
     // 此前这里暴露了 `appDatabase` 属性，让 ui 层的 ChatDetailDeps 直接拿库去 new 仓库。
     // 那个属性名刻意避开 `database`，于是三份棘轮（`database.` / `secretChatDao` /
-    // `MaodouchatApp`）一个都看不见它——等于给「UI 层直连持久层」开了一条静默通道。
+    // `MaodouchatApp`）一个都看不见它，等于给「UI 层直连持久层」开了一条静默通道。
     // 现在改成在这里一次性装配好仓库/端口，ui 只拿现成对象，不再接触 AppDatabase。
     fun aiConversationProfileSource(context: android.content.Context): com.maodouchat.domain.messaging.AiConversationProfileSource =
         com.maodouchat.data.local.RoomAiConversationProfileSource(context, MaodouchatApp.instance.database)

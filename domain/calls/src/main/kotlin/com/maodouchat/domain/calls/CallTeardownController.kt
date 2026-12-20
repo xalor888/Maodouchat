@@ -6,7 +6,7 @@ import com.maodouchat.domain.calls.CallIceRecovery
 import com.maodouchat.domain.calls.CallRingingTimeout
 import com.maodouchat.domain.calls.CallSessionTimersController
 
-// 通话拆卸簇：从 CallViewModel 纯搬移——endCall 全量收尾（job 停摆、媒体释放、
+// 通话拆卸簇：从 CallViewModel 纯搬移，endCall 全量收尾（job 停摆、媒体释放、
 // 通知/Telecom 清理、通话记录回写、对端挂断信令、会话字段复位）。
 // VM 只留同签名委托。
 class CallTeardownController(
@@ -72,7 +72,7 @@ class CallTeardownController(
             // 销毁系统级 Telecom Connection，避免应用内挂断后系统残留「活跃通话」(幽灵来电)
             finishTelecomConnection(hangupCallId)
         }
-        // 8.52：挂断前按最终状态回写（接通→补时长；未接→保持 MISSED）
+        // 挂断前按最终状态回写（接通→补时长；未接→保持 MISSED）
         if (logMissed) {
             writeCallLog(
                 if (currentState().callState == CallState.CONNECTED)
@@ -81,7 +81,7 @@ class CallTeardownController(
                     State.MISSED
             )
         } else {
-            // 8.53：主动拒接（logMissed=false）——仅回写已接通话时长，不落 MISSED
+            // 主动拒接（logMissed=false），仅回写已接通话时长，不落 MISSED
             if (currentState().callState == CallState.CONNECTED) {
                 writeCallLog(State.ANSWERED)
             }

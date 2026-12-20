@@ -103,9 +103,9 @@ class TabPagerPrecomposeTest {
     }
 
     /**
-     * 首帧只有当前页：相邻页**延到下一帧**才预组合。
+     * 首帧只有当前页：相邻页延到下一帧才预组合。
      *
-     * 生产接线是 `rememberDeferredBeyondViewportPages()`——首帧返回 0，下一帧返回
+     * 生产接线是 `rememberDeferredBeyondViewportPages()`，首帧返回 0，下一帧返回
      * `MainTabPagerPolicy.BEYOND_VIEWPORT_PAGES`。
      */
     @Test

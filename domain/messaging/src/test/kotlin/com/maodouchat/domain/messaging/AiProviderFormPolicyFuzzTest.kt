@@ -172,7 +172,7 @@ class AiProviderFormPolicyFuzzTest {
 
     @Test
     fun `int fields parse without trimming and fall back to defaults`() {
-        // 注意：parse*Int 一律不 trim——" 512" 不是合法整数，回默认值。
+        // 注意：parse*Int 一律不 trim，" 512" 不是合法整数，回默认值。
         val random = Random(0xA2_2046)
         val cases = listOf(
             AiProviderFormPolicy::parseMaxTokens to 4_096,

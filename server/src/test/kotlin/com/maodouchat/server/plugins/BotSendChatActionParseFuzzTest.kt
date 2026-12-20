@@ -121,7 +121,7 @@ class BotSendChatActionParseFuzzTest {
         assertEquals("upload_photo", actionOf(JsonPrimitive("upload_photo")))
         assertEquals("upload_photo", actionOf(JsonPrimitive("UPLOAD_PHOTO")))
         assertEquals("record_video", actionOf(JsonPrimitive("Record_Video")))
-        // 非典型值原样（小写化后）通过，不校验白名单——路由层照旧透传。
+        // 非典型值原样（小写化后）通过，不校验白名单，路由层照旧透传。
         assertEquals("cancel", actionOf(JsonPrimitive("cancel")))
         assertEquals(" md ", actionOf(JsonPrimitive(" MD ")))
         // 显式 null 得字面量 "null"→非空→不回退 "typing" 的逐字怪语义。
@@ -137,7 +137,7 @@ class BotSendChatActionParseFuzzTest {
 
     @Test
     fun loudFailureCounterexamples() {
-        // 对象 / 数组型已知字段在 ?.jsonPrimitive 处大声失败（路由层映射 400，不是 500）。
+        // 对象 / 数组型已知字段在 ?.jsonPrimitive 处显式失败（路由层映射 400，不是 500）。
         val badChatIdObj = JsonObject(mapOf("chatId" to JsonObject(mapOf("a" to JsonPrimitive(1))), "action" to JsonPrimitive("typing")))
         assertFailsWith<IllegalArgumentException> { parseOf(badChatIdObj) }
         val badChatIdArr = JsonObject(mapOf("chatId" to JsonArray(listOf(JsonPrimitive("c"))), "action" to JsonPrimitive("typing")))

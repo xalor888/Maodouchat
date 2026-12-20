@@ -76,8 +76,8 @@ internal fun LoginActions(
         }
     }
 
-    // 9.204：第三方服务器模式下登录前明示当前服务器身份，避免误登。
-    // 2026-11-30：入口从「常驻一行服务器地址」改成「高级」折叠区——地址不再抢占表单空间，
+    // 第三方服务器模式下登录前明示当前服务器身份，避免误登。
+    // 2026-11-30：入口从「常驻一行服务器地址」改成「高级」折叠区，地址不再抢占表单空间，
     // 但换服务器仍然只需要一次点击（展开 → 切换）。
     val serverIdentity by ServerIdentity.current.collectAsState()
     val serverLabel = if (ApiConfig.isUsingRuntimeServer) {

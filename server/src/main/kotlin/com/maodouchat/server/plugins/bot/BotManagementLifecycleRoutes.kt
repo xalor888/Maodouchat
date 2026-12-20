@@ -68,7 +68,7 @@ get("/api/bots") {
         val userId = call.requireUserId()
         if (call.rejectIfSuspended(userRepo, userId)) return@delete
         val botId = call.requirePathParamOr400("botId", "missing botId") ?: return@delete
-        // 8.33 修复：删除 bot 会 bump memberRevision，但此前无广播，客户端成员列表残留
+        // 删除 bot 会 bump memberRevision，但此前无广播，客户端成员列表残留
         val affectedGroupIds = com.maodouchat.server.repository.BotRepository.groupChatIdsFor(botId)
         val ok = com.maodouchat.server.repository.BotRepository.deleteBot(botId, userId)
         if (!ok) return@delete call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权操作"))

@@ -70,13 +70,13 @@ internal fun ComposerCard(
     visibilityReady: Boolean = true,
     onTextChange: (String) -> Unit,
     onPickImages: () -> Unit,
-    // 1.158：从剪贴板粘贴图片
+    // 从剪贴板粘贴图片
     onPasteImages: () -> Unit,
     onRemoveImage: (String) -> Unit,
-    // 1.211：重试失败的上传图片
+    // 重试失败的上传图片
     onRetryImage: (String) -> Unit = {},
     onVisibilitySelected: (String) -> Unit,
-    // 1.202：清空发布框
+    // 清空发布框
     onClear: () -> Unit = {},
     onPublish: () -> Unit
 ) {
@@ -90,7 +90,7 @@ internal fun ComposerCard(
                     }
                 }
             }
-            // 1.207：点击已选图片预览大图
+            // 点击已选图片预览大图
             var previewDraftUri by remember { mutableStateOf<String?>(null) }
             if (previewDraftUri != null) {
                 androidx.compose.ui.window.Dialog(
@@ -152,7 +152,7 @@ internal fun ComposerCard(
                                     .fillMaxSize()
                                     .clip(RoundedCornerShape(MaodouDesign.Radius.md))
                                     .background(MaterialTheme.colorScheme.surface)
-                                    // 1.207：点击预览大图
+                                    // 点击预览大图
                                     .then(if (!draft.isUploading) Modifier.clickable { previewDraftUri = draft.uri.toString() } else Modifier)
                             )
                             if (draft.isUploading || draft.errorMessage != null) {
@@ -163,7 +163,7 @@ internal fun ComposerCard(
                                     if (draft.isUploading) {
                                         MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconAction), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
                                     } else {
-                                        // 1.211：上传失败 → 点击重试
+                                        // 上传失败 → 点击重试
                                         IconButton(onClick = { onRetryImage(draft.id) }, modifier = Modifier.size(MaodouDesign.Size.iconWide)) {
                                             Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.explore_retry_upload), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
                                         }
@@ -190,7 +190,7 @@ internal fun ComposerCard(
                     label = { Text(stringResource(R.string.explore_add_images, imageDrafts.size)) },
                     leadingIcon = { Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(MaodouDesign.Size.iconDense)) }
                 )
-                // 1.158：从剪贴板粘贴图片
+                // 从剪贴板粘贴图片
                 AssistChip(
                     onClick = onPasteImages,
                     enabled = imageDrafts.size < 9 && !isPublishing,

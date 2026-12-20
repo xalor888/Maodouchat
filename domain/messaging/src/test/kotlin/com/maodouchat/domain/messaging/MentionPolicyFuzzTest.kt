@@ -396,7 +396,7 @@ class MentionPolicyFuzzTest {
 
     @Test
     fun `boundary characters after a mention behave as the boundary table`() {
-        // 边界字符表：空白 , . ! ? : ; ， 。 ！ ？ ——其余字符（字母/数字/@）不断开提及。
+        // 边界字符表：空白 , . ! ? : ; ， 。 ！ ？其余字符（字母/数字/@）不断开提及。
         val participants = listOf(User(id = "u1", name = "Alice"))
         for (ch in BOUNDARY_CHARS) {
             val text = "hi @Alice${ch}ok"

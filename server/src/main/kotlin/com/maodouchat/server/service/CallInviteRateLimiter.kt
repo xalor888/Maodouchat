@@ -39,7 +39,7 @@ class CallInviteRateLimiter(
             val first = attempts.firstOrNull { it.key == callId }
             val entry = dedupHitsByKey[dedupKey]
             val hits = entry?.hits ?: 0
-            // 9.165：此前 MAX_DEDUP_HITS=64 且无时间窗——群通话 fan-out 每收件人一次去重，
+            // 此前 MAX_DEDUP_HITS=64 且无时间窗，群通话 fan-out 每收件人一次去重，
             // 超过 64 成员的群（默认上限 200/硬上限 500）第 65+ 收件人被回落常规限流
             //（5 次/分钟），大群通话邀请后半段全部失败。上限提到群硬上限，并限定在
             // 首次尝试后 60s 的 fan-out 窗口内，防 1:1 复用 callId 的长时刷量。
@@ -73,11 +73,11 @@ class CallInviteRateLimiter(
         private const val ONE_MINUTE_MS = 60_000L
         private const val TEN_MINUTES_MS = 10 * ONE_MINUTE_MS
         private const val SWEEP_INTERVAL_MS = 60_000L
-        /** 9.165：去重上限对齐群成员硬上限（500）——大群通话 fan-out 不再被 64 截断。 */
+        /** 去重上限对齐群成员硬上限（500），大群通话 fan-out 不再被 64 截断。 */
         private const val MAX_GROUP_DEDUP_HITS = 500
         /** 1:1 同 session 仅允许少量 offer 重试；再刷则计入 5/min、20/10min。 */
         private const val MAX_DIRECT_DEDUP_HITS = 3
-        /** 9.165：fan-out 去重窗口——同 callId 仅在首次尝试后 60s 内免计次。 */
+        /** fan-out 去重窗口，同 callId 仅在首次尝试后 60s 内免计次。 */
         private const val FANOUT_WINDOW_MS = 60_000L
         private const val GROUP_SESSION_PREFIX = "g:"
         private const val DIRECT_SESSION_PREFIX = "d:"

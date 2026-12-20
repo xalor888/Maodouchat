@@ -50,7 +50,7 @@ class GroupChainViewModel(application: Application, savedStateHandle: SavedState
 
     private val _uiState = MutableStateFlow(GroupChainUiState())
     val uiState: StateFlow<GroupChainUiState> = _uiState.asStateFlow()
-    // 1.314：i18n —— 用资源字符串替代硬编码中文错误文案
+    // i18n，用资源字符串替代硬编码中文错误文案
     private fun text(id: Int): String = getApplication<Application>().getString(id)
 
     init {

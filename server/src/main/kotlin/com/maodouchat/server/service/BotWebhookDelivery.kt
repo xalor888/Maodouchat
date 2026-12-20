@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 internal fun BotWebhookService.enqueue(delivery: suspend () -> Unit) {
     val queue = activeQueue() ?: run {
         // 服务未 start / 已 shutdown 时静默丢弃会掩盖 bot 能力“看起来没反应”的问题，
-        // 此前直接丢弃（webhook bot 连收件箱兜底都没有）→ 事件永久丢失。
+        // 此前直接丢弃（webhook bot 连收件箱回退都没有）→ 事件永久丢失。
         val dropped = droppedNotRunning.incrementAndGet()
         if (dropped == 1L || dropped % 100L == 0L) {
             logger.warn("Bot webhook service not running; falling back direct delivery ({} total)", dropped)
@@ -27,7 +27,7 @@ internal fun BotWebhookService.enqueue(delivery: suspend () -> Unit) {
     runFallback(delivery)
 }
 
-/** 8.50 修复 M3：在受控并发下执行一次 fallback 投递，满则丢弃。 */
+/** 在受控并发下执行一次 fallback 投递，满则丢弃。 */
 internal fun BotWebhookService.runFallback(delivery: suspend () -> Unit) {
     if (!fallbackSemaphore.tryAcquire()) {
         val dropped = droppedFallbackOverflow.incrementAndGet()

@@ -125,7 +125,7 @@ class BotDeleteMessageParseFuzzTest {
 
     @Test
     fun loudFailureOnBadTypes() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages → 400，不是 500）。
+        // 对象 / 数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages → 400，不是 500）。
         // 抽取顺序 chatId 先、messageId 后。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonObject(mapOf("a" to JsonPrimitive(1))),

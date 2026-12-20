@@ -64,7 +64,7 @@ import com.maodouchat.util.QrCodeGenerator
  * `DeviceSafetyRow`（单台设备的信任态行）、`SafetyQrCard`（二维码卡片）、
  * `IdentityTrustState.toLabel()`（信任态文案）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 

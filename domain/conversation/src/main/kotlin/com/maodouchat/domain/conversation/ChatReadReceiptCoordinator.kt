@@ -23,7 +23,7 @@ class ChatReadReceiptCoordinator(
     private val errorMessage: (Throwable) -> String,
     /**
      * 落库所在调度器。默认 [Dispatchers.IO]（生产）；测试注入测试调度器后，
-     * 用例可以等调度器空闲而不是**真的睡 2 秒**——G328c 之前
+     * 用例可以等调度器空闲而不是真的睡 2 秒，G328c 之前
      * `ChatReadReceiptCoordinatorTest.awaitQuiescence()` 就是 `repeat(200) { delay(10) }`，
      * 每个用例实打实耗掉两秒墙钟，还是「希望它收敛」式等待。
      */

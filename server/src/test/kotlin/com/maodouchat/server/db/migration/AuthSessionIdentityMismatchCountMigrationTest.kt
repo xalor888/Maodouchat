@@ -12,13 +12,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * W26：既有生产库（`schema_migrations` 已到 v6）必须由 **v7** 补上
+ * 既有生产库（`schema_migrations` 已到 v6）必须由 v7 补上
  * `auth_sessions.identity_mismatch_count`。
  *
  * 为什么要专门测这一条：
- * - 生产启动只跑 `runDatabaseMigrations()`，**不再**单独建表；
- * - `SchemaUtils.createMissingTablesAndColumns` 只在 migration **v1** 里被调用，而
- *   `MigrationRunner` 跳过已应用版本 → 既有库**不会**自动补这一列；
+ * - 生产启动只跑 `runDatabaseMigrations()`，不再单独建表；
+ * - `SchemaUtils.createMissingTablesAndColumns` 只在 migration v1 里被调用，而
+ *   `MigrationRunner` 跳过已应用版本 → 既有库不会自动补这一列；
  * - 线上是带卷的 PostgreSQL，库不会重建 → 缺列就是「每次成功的密钥包上传都撞
  *   `column not found`」。
  *
@@ -30,7 +30,7 @@ class AuthSessionIdentityMismatchCountMigrationTest {
     fun `an existing database at v6 gets identity_mismatch_count from v7`() {
         connectDatabase()
         transaction {
-            // 既有生产库形态：auth_sessions 存在，但**没有** W26 新增的那一列。
+            // 既有生产库形态：auth_sessions 存在，但没有 W26 新增的那一列。
             TransactionManager.current().exec(
                 """
                 CREATE TABLE auth_sessions (

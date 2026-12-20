@@ -76,7 +76,7 @@ post("/reports/{reportId}/action") {
     }
     val commentsChangedAudience = commentPostIdForBroadcast?.let { postRepo.getPostBroadcastAudience(it) }
     var broadcastCommentsChangedFor: Pair<String, PostBroadcastAudience>? = null
-    // P1-SRV-13：审核删动态（POST）同样需要广播，避免在线客户端时间线残留已删违规动态。
+    // 审核删动态（POST）同样需要广播，避免在线客户端时间线残留已删违规动态。
     val postDeleteAudience = if (action == "DELETE_CONTENT" && existingReport.targetType == "POST") {
         postRepo.getPostBroadcastAudience(existingReport.targetId)
     } else {

@@ -43,7 +43,7 @@ internal fun stickerPackLabel(nameKey: String): String = when (stickerPackLabelK
 
 
 /**
- * 9.223：表情/贴纸格子项——按压缩放回弹（TG 式手感）。
+ * 表情/贴纸格子项，按压缩放回弹（TG 式手感）。
  * 系统关闭动画时退化为无动效点击；无 indication（缩放即反馈）。
  */
 @Composable

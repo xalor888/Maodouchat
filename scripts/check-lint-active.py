@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """Fail if the lint report has active (unbaselined) issues outside an allowlist.
 
-为什么要有这一步（2026-09-27）：`LintBaselineRatchetTest` 只棘轮「基线文件里有多少条」，
-**从未进过基线的活跃 issue 对它是不可见的**——本轮实测到 3 处活跃的 `UseKtx`
-（AppLinkOpener 迁包、ChatDetailMessageActionsSheet 抽层后产生）在报告里挂了若干轮，
-没有任何门禁出声。本脚本把「活跃集」也接进门禁。
+LintBaselineRatchetTest 只监控基线文件条数，无法发现未进基线的新增活跃 issue；
+本脚本直接检查 lint 报告中的活跃告警。
 
-- 白名单（依赖更新类 + 信息性提示）之外的任何活跃 issue → 退出码 1；
-- 报告不存在 → 退出码 2（说明 lintDebug 没跑，别静默通过）。
+- 白名单（依赖更新类与信息性提示）之外存在活跃 issue 时返回退出码 1；
+- 报告不存在时返回退出码 2，避免未运行 lintDebug 时静默通过。
 
 用法：check-lint-active.py [report.xml]
-默认 app/build/reports/lint-results-debug.xml（`:app:lintDebug` 的产物）。
+默认读取 app/build/reports/lint-results-debug.xml。
 """
 from __future__ import annotations
 
@@ -23,7 +21,7 @@ DEFAULT_REPORT = ROOT / "app/build/reports/lint-results-debug.xml"
 
 # 白名单：依赖更新是 dependabot 的决策域；LintBaseline* 是信息性提示（不算问题）。
 # 2026-10-08：AndroidGradlePluginVersion（"有新版 Gradle 可用"，如 8.14.6）与
-# GradleDependency/NewerVersionAvailable 同类——升级已由用户搁置，不由重构循环决策。
+# GradleDependency/NewerVersionAvailable 同类，升级已由用户搁置，不由重构循环决策。
 ALLOW = {
     "AndroidGradlePluginVersion",
     "GradleDependency",

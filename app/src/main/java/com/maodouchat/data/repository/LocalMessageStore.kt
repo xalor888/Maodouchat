@@ -100,7 +100,7 @@ class LocalMessageStore(
             return
         }
         database.withTransaction {
-            // 9.213：批量预查消除 N+1（断线收敛热路径每页可达 100 条，原先逐条 SELECT）；
+            // 批量预查消除 N+1（断线收敛热路径每页可达 100 条，原先逐条 SELECT）；
             // 分批 500 条规避 SQLite 绑定变量上限。
             val existingById = HashMap<String, MessageEntity>(messages.size)
             messages.map { it.id }.chunked(500).forEach { chunk ->
@@ -145,7 +145,7 @@ class LocalMessageStore(
             .firstOrNull { it.id != message.id && MessageDuplicatePolicy.isSameDelivery(it, message) }
     }
 
-    /** 9.213：批量查重——返回已存在于库中的消息 id 集合（断线收敛新消息判定，消除逐条 SELECT）。 */
+    /** 批量查重，返回已存在于库中的消息 id 集合（断线收敛新消息判定，消除逐条 SELECT）。 */
     suspend fun getExistingMessageIds(ids: List<String>): Set<String> {
         if (ids.isEmpty()) return emptySet()
         if (database != null) {
@@ -253,7 +253,7 @@ class LocalMessageStore(
     suspend fun deleteExpiredMessages(now: Long = System.currentTimeMillis()): List<String> {
         val ids = messageDao.getExpiredMessageIds(now)
         if (ids.isEmpty()) return emptyList()
-        // 8.47 修复：分批删除（SQLite 变量数上限 ~999）——大批自毁消息同时到期时
+        // 分批删除（SQLite 变量数上限 ~999），大批自毁消息同时到期时
         // 全量 IN(...) 会抛 "too many SQL variables" 崩溃
         ids.chunked(900).forEach { chunk -> messageDao.deleteMessagesByIds(chunk) }
         return ids

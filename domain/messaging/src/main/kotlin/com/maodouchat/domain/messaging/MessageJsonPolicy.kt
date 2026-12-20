@@ -28,12 +28,12 @@ object MessageJsonPolicy {
     fun encodeMessageMeta(meta: MessageMeta): String = MessageMetaJson.encodeMessageMeta(meta)
 
     /**
-     * 9.144：统一的「正文 + <meta> 标签」编码入口。
+     * 统一的「正文 + <meta> 标签」编码入口。
      * 此前 ViewModel / AiMessageMetaSyncRepository / ImageOcrAutoIndexer 各持一份手写
      * 副本，分别漏掉 forwardedFrom / viewOnce / silent / spoilerMedia 等字段，跨设备
-     * AI meta 同步与 OCR 回写落库时会把隐私标志静默清除——所有副本一律委托到此处。
+     * AI meta 同步与 OCR 回写落库时会把隐私标志静默清除，所有副本一律委托到此处。
      *
-     * 8.49：`<meta>` / `</meta>` 字面量是协议保留字——发送方完全可控的字符串值
+     * `<meta>` / `</meta>` 字面量是协议保留字，发送方完全可控的字符串值
      * （fileName / forwardedFrom 等）携带字面量会破坏 parsedContent/parsedMeta 的
      * 定位解析（正文截断或整段 meta 丢弃），编码前一律剥离。
      */

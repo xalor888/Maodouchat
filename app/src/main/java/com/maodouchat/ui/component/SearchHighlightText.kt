@@ -11,12 +11,12 @@ import androidx.compose.ui.text.font.FontWeight
 import com.maodouchat.domain.messaging.GlobalSearchTextHighlight
 
 /**
- * 搜索结果高亮（G156：从全 app **12 处**重复的私有 `highlightedText` 收敛而来）。
+ * 搜索结果高亮（从全 app 12 处重复的私有 `highlightedText` 收敛而来）。
  *
  * 原先每个屏幕都有一份 18 行的私有副本，只差高亮配色，共约 220 行重复。
- * 两种既有配色保留为命名常量，调用方按原样选一个，**不改变任何一处的视觉**：
- * - [SearchHighlightAccent] —— `primary` 文字 + `primary α=0.12` 背景（9 处）
- * - [SearchHighlightSurface] —— `onSurface` 文字 + `primaryContainer` 背景（3 处）
+ * 两种既有配色保留为命名常量，调用方按原样选一个，不改变任何一处的视觉：
+ * - [SearchHighlightAccent]，`primary` 文字 + `primary α=0.12` 背景（9 处）
+ * - [SearchHighlightSurface]，`onSurface` 文字 + `primaryContainer` 背景（3 处）
  *
  *逻辑与原先完全一致：`remember(text, query)` 缓存 snippet，
  * 无高亮直接返回原文，有高亮则按 span 切片并 push/pop 样式。

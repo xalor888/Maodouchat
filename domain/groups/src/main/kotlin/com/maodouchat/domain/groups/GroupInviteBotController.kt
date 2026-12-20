@@ -4,7 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** 群详情邀请自有机器人时向 UI 写入的文案种类。domain 侧只定种类，真正的本地化字符串由 app 侧映射提供——domain 模块不引用 app 的 R。 */
+/** 群详情邀请自有机器人时向 UI 写入的文案种类。domain 侧只定种类，真正的本地化字符串由 app 侧映射提供，domain 模块不引用 app 的 R。 */
 enum class GroupInviteBotMessage {
     INVITED,
     INVITE_FAILED,

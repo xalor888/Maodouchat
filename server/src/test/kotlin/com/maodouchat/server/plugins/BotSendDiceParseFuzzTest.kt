@@ -123,13 +123,13 @@ class BotSendDiceParseFuzzTest {
         assertEquals(6, fieldsOf(JsonObject(mapOf("chatId" to JsonPrimitive("c"), "emoji" to JsonPrimitive("🎲")))).sides)
         assertEquals(6, fieldsOf(JsonObject(mapOf("chatId" to JsonPrimitive("c"), "emoji" to JsonPrimitive("🎯")))).sides)
         assertEquals(6, fieldsOf(JsonObject(mapOf("chatId" to JsonPrimitive("c")))).sides)
-        // 显式 JSON null：jsonPrimitive 是 JsonPrimitive、content 为 "null"，isBlank 判不住→emoji="null"，映射兜底 6
+        // 显式 JSON null：jsonPrimitive 是 JsonPrimitive、content 为 "null"，isBlank 判不住→emoji="null"，映射回退 6
         val explicitNull = fieldsOf(
             JsonObject(mapOf("chatId" to JsonPrimitive("c"), "emoji" to JsonNull))
         )
         assertEquals("null", explicitNull.diceEmoji, "显式 JSON null 的 content \"null\" 必须逐字保留")
         assertEquals(6, explicitNull.sides, "显式 null emoji 映射兜底必须为 6")
-        // 纯空格 emoji → isBlank → null → 兜底 6
+        // 纯空格 emoji → isBlank → null → 回退 6
         val blankEmoji = fieldsOf(
             JsonObject(mapOf("chatId" to JsonPrimitive("c"), "emoji" to JsonPrimitive("  ")))
         )
@@ -139,7 +139,7 @@ class BotSendDiceParseFuzzTest {
 
     @Test
     fun `sendDice emoji is not trimmed and when is exact match`() {
-        // emoji 不 trim：带前导空格的 "  🏀" 原样保留，when 全字串比较不命中 → 兜底 6 面
+        // emoji 不 trim：带前导空格的 "  🏀" 原样保留，when 全字串比较不命中 → 回退 6 面
         val spaced = fieldsOf(
             JsonObject(mapOf("chatId" to JsonPrimitive("c"), "emoji" to JsonPrimitive("  🏀")))
         )

@@ -113,14 +113,14 @@ internal fun NotificationRow(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    // 1.284：搜索关键词高亮
+    // 搜索关键词高亮
     highlightQuery: String = ""
 ) {
     val (icon, accent) = iconForType(item)
     val dismissState = rememberSwipeToDismissBoxState()
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     // confirmValueChange 已废弃：改为观察落点状态。删除是内存同步操作，条目随即
-    // 从列表消失；reset() 只是兜底，防止仓库拒绝删除时留下一条隐形的滑出条目。
+    // 从列表消失；reset() 只是回退，防止仓库拒绝删除时留下一条隐形的滑出条目。
     LaunchedEffect(dismissState.currentValue) {
         if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
             currentOnDismiss()
@@ -150,7 +150,7 @@ internal fun NotificationRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // 8.48 修复 M4：未读行用淡主色背景区分（此前两分支相同 → 视觉高亮失效）
+                // 未读行用淡主色背景区分（此前两分支相同 → 视觉高亮失效）
                 .background(if (item.read) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer)
                 .then(
                     if (onLongClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -172,7 +172,7 @@ internal fun NotificationRow(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        // 1.284：搜索时标题高亮匹配关键词（无搜索时原样渲染）
+                        // 搜索时标题高亮匹配关键词（无搜索时原样渲染）
                         if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(item.title)
                         else highlightedText(item.title, highlightQuery),
                         style = MaterialTheme.typography.bodyLarge,
@@ -241,7 +241,7 @@ internal fun EmptyNotificationCenter(modifier: Modifier, onBack: (() -> Unit)? =
     MaodouEmptyState(
         modifier = modifier,
         title = stringResource(R.string.notif_center_empty_title),
-        message = stringResource(R.string.notif_center_empty_subtitle),
+        message = stringResource(R.string.notif_center_empty_subtitle).takeIf { it.isNotBlank() },
         icon = {
             Icon(
                 Icons.Outlined.NotificationsOff,

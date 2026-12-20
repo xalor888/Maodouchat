@@ -18,7 +18,7 @@
 | 接龙 | **部分通过**：发起、参与、重复参与、顺序均通过；**没有结束入口/端点**，`closedAt` 从未写入，记为确认缺口（未改服务端） |
 | 打卡 | **通过**：打卡、同日重复、连续天数、今日排名/人数均实测 |
 | PK | **通过**：发起、双方计分、改票、结束态、非创建者关闭、结束后投票均实测 |
-| 空态 / 断网 / 4xx 文案 | **通过（代码路径）**：四屏均有空态与本地化兜底；确认并修复一条内部 code 直出 |
+| 空态 / 断网 / 4xx 文案 | **通过（代码路径）**：四屏均有空态与本地化回退；确认并修复一条内部 code 直出 |
 | AI 对话 | **无法端到端**：本地服务端无 chat inference 端点，宿主无模型 key，设备侧 provider 未配置；只做静态审计 + 离线错误分类测试 |
 | AI 摘要 / 翻译 / 智能回复 | **静态审计**：无上下文/无文本提示、超长截断、chatdetail 的错误文案过滤均在代码中确认；未发真实模型请求 |
 | 工具审批 | **静态审计**：批准 / 拒绝可用；**没有超时机制**，记为存疑 |
@@ -75,7 +75,7 @@
 - 四个屏幕都使用 `GroupPlayEmptyState`、`GroupPlayErrorState`，错误为空时回退到 `group_play_load_failed` / `group_play_create_failed` / `group_play_vote_failed` 等本地化文案。
 - `GroupPlayHttp` 把网络异常收敛为 `code=-1, body=""`，不会把异常 message 直接贴到 UI。
 - **确认缺陷（已修）**：服务端在投票开关关闭时返回 `{"error":"polls_disabled"}`；修复前 `GroupPlayResponse.errorText` / `GroupPlayErrorPolicy.serverErrorText` 会把它原样交给四屏横幅，属于内部 code 直出。
-- 修复方式：在 `GroupPlayJson.errorMessage` 的中央出口过滤 identifier-like code（长度 ≥6、无空白、下划线分段、仅字母数字/下划线），例如 `polls_disabled`、`GROUP_PERMISSION_DENIED`；中文句子、带空格英文、短值 `a_b` 保留。调用方已有本地化兜底，因此过滤后不会出现空白错误。
+- 修复方式：在 `GroupPlayJson.errorMessage` 的中央出口过滤 identifier-like code（长度 ≥6、无空白、下划线分段、仅字母数字/下划线），例如 `polls_disabled`、`GROUP_PERMISSION_DENIED`；中文句子、带空格英文、短值 `a_b` 保留。调用方已有本地化回退，因此过滤后不会出现空白错误。
 
 红灯原始输出：
 
@@ -151,7 +151,7 @@ BUILD FAILED
 - 智能回复：`requestAiSuggestions` 在 `buildAiContextMessages(limit=12)` 为空时提示 `chat_ai_no_reply_context`。
 - 翻译：`translateTextMessage` 对找不到消息、非文本、空文本分别走 `CONTEXT_MISSING` 或 `chat_ai_no_translation_text`；生成结果 `AiDraftTextPolicy.truncate` 截到 4000。
 - 改写：空草稿提示 `chat_ai_enter_draft`；流式预览有 4000 字符预算，停止/重试入口在 `ChatDetailAiComposerBars` / `ChatDetailAiStatusStrip`。
-- chatdetail 的错误横幅已有 `userFacingErrorCopy`：只放行 ≤160 字、含中文、不含 `{}` / `Exception` / 服务器内部错误前缀的文案，否则用本地化兜底；这与本次 Agent 横幅修复互补。
+- chatdetail 的错误横幅已有 `userFacingErrorCopy`：只放行 ≤160 字、含中文、不含 `{}` / `Exception` / 服务器内部错误前缀的文案，否则用本地化回退；这与本次 Agent 横幅修复互补。
 - “无选中消息”在当前实现中不是一个独立的多选状态：摘要按范围选候选，翻译/回复绑定具体消息或最近上下文；没有找到可复用的“未选择消息”统一提示，按具体入口的提示记录。
 
 ## 5. 修改清单

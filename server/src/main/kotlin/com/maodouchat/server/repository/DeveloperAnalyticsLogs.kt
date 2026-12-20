@@ -12,7 +12,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
- * 命令日志分页。`total` 是**过滤后的总行数**（不是本页条数）——
+ * 命令日志分页。`total` 是过滤后的总行数（不是本页条数）：
  * 客户端按 limit/offset 翻页时靠它判断是否还有下一页。
  */
 fun DeveloperAnalyticsRepository.commandLogs(

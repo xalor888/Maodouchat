@@ -41,7 +41,7 @@ internal object GroupPlayClassicDuel {
     }
 
     fun formatBingo(board: List<String>, hostLabel: String): String {
-        // 9.224：同 quiz 修复——先逐项 esc 再 join，避免格内 ^ 与连接符混淆
+        // 同 quiz 修复，先逐项 esc 再 join，避免格内 ^ 与连接符混淆
         val cells = board.joinToString("^") { GroupPlayFieldEscape.esc(it.take(4)) }
         return "${GroupPlayPolicy.BINGO_PREFIX}$cells|${hostLabel} bingo board"
     }
@@ -54,7 +54,7 @@ internal object GroupPlayClassicDuel {
     }
 
     fun formatLottery(pool: List<String>, winner: String, hostLabel: String): String {
-        // 9.224：同 quiz 修复——奖池可能含任意用户输入，必须先逐项 esc 再 join
+        // 同 quiz 修复，奖池可能含任意用户输入，必须先逐项 esc 再 join
         val p = pool.joinToString("^") { GroupPlayFieldEscape.esc(it.take(24)) }.take(200)
         return "${GroupPlayPolicy.LOTTERY_PREFIX}${GroupPlayFieldEscape.esc(winner)}|$p|${hostLabel} lottery"
     }

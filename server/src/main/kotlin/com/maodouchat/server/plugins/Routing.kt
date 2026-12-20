@@ -66,7 +66,7 @@ fun Application.configureRouting(
     )
     val aiSummaryCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val json = Json { ignoreUnknownKeys = true }
-    // B02：注销清理重试编排器（维护循环按退避重试失败/崩溃遗留的清理作业）。
+    // 注销清理重试编排器（维护循环按退避重试失败/崩溃遗留的清理作业）。
     val accountDeletionOrchestrator = com.maodouchat.server.service.AccountDeletionOrchestrator(
         sessionService = services.sessionService,
         encryptedAttachmentRepo = services.encryptedAttachmentRepo,
@@ -86,7 +86,7 @@ fun Application.configureRouting(
             )
         },
     )
-    // B01：周期维护循环本体在 MaintenanceRunner，路由只做装配与启停。
+    // 周期维护循环本体在 MaintenanceRunner，路由只做装配与启停。
     val maintenanceRunner = com.maodouchat.server.service.MaintenanceRunner(
         orphanGcJob = services.orphanGcJob,
         aiRepo = services.aiRepo,
@@ -115,7 +115,7 @@ fun Application.configureRouting(
     val limiters = buildRateLimiterAssembly()
     // 1-on-1 聊天创建锁：防止同一对用户并发创建多个聊天
 
-    // 管理后台路由（/admin/*）—— 首个「明确未完成」模块落地
+    // 管理后台路由（/admin/*），首个「明确未完成」模块落地
     configureAdminRouting(userRepo, postRepo, services)
 
     // 开发者路由（/api/developer/*、/api/developer-account/*）：authTokenRepo 与
@@ -250,7 +250,7 @@ fun Application.configureRouting(
             sessionService = services.sessionService,
         )
 
-        // ─── 官网静态页面（无需认证） ─────────────
+        // 官网静态页面（无需认证）
 
         configurePublicSiteRoutes()
         configureAttachmentRoutes(

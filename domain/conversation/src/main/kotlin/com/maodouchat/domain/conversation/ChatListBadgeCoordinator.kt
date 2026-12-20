@@ -31,7 +31,7 @@ class ChatListBadgeCoordinator(
         .map { items -> items.count { !it.read } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), initialNotificationUnreadCount())
 
-    // 1.112：Explore 标签「动态互动」未读角标（仅 POST_INTERACTION 未读）
+    // Explore 标签「动态互动」未读角标（仅 POST_INTERACTION 未读）
     val exploreBadgeCount: StateFlow<Int> = notificationItems
         .map { items -> items.count { !it.read && it.type == NotificationCenterType.POST_INTERACTION } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
@@ -47,22 +47,22 @@ class ChatListBadgeCoordinator(
                 }
             }
         }
-        // 1.54：底部导航未读角标——汇总未读数推送到 UnreadBadgeStore
+        // 底部导航未读角标，汇总未读数推送到 UnreadBadgeStore
         scope.launch {
-            // 8.49 修复：与 unreadChatCount/文件夹角标口径统一，排除已归档会话——
+            // 与 unreadChatCount/文件夹角标口径统一，排除已归档会话：
             // 否则归档会话来消息时 Tab 角标上涨，默认列表却看不到对应未读
             chats.map { list -> list.filter { !it.archived }.sumOf { it.unreadCount } }
                 .distinctUntilChanged()
                 .collect { UnreadBadgeStore.totalUnread.value = it }
         }
-        // 1.112：Explore 标签「动态互动」未读角标
+        // Explore 标签「动态互动」未读角标
         scope.launch {
             notificationItems
                 .map { items -> items.count { !it.read && it.type == NotificationCenterType.POST_INTERACTION } }
                 .distinctUntilChanged()
                 .collect { ExploreBadgeStore.count.value = it }
         }
-        // 1.103：会话列表「正在输入」presence（3s 过期由 store 维护）
+        // 会话列表「正在输入」presence（3s 过期由 store 维护）
         scope.launch {
             typingByChat.collect { typing ->
                 updateTypingByChat(typing)

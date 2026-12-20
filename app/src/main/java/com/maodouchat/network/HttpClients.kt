@@ -7,17 +7,17 @@ import java.util.concurrent.TimeUnit
 /**
  * 全应用共享的连接池与 OkHttp 客户端工厂（G328c）。
  *
- * **为什么要它**：审计数到 app 里有 **9 处独立的 `OkHttpClient.Builder()`**。它们各自的
- * 超时是有意不同的（下面对每个用途都有说明），所以这不是「重复代码」——真正的问题是
- * 每个 `OkHttpClient` 都会**自建一份连接池与线程池**：9 个实例 = 9 份池子，
+ * 为什么要它：审计数到 app 里有 9 处独立的 `OkHttpClient.Builder()`。它们各自的
+ * 超时是有意不同的（下面对每个用途都有说明），所以这不是「重复代码」，真正的问题是
+ * 每个 `OkHttpClient` 都会自建一份连接池与线程池：9 个实例 = 9 份池子，
  * 同一个主机（尤其是自己的 API 主机）的连接无法复用，空闲连接也各占各的。
  *
  * 做法：一个共享 [ConnectionPool] + 每用途一个 builder（profile 保留、语义显式）。
- * OkHttp 官方的建议正是「共享连接池，dispatch 各自独立」——本工厂照此实现：
- * 池子共享，**没有**共享 Dispatcher，避免一个慢请求（比如 AI 推理）占住其它请求的线程额度。
+ * OkHttp 官方的建议正是「共享连接池，dispatch 各自独立」，本工厂照此实现：
+ * 池子共享，没有共享 Dispatcher，避免一个慢请求（比如 AI 推理）占住其它请求的线程额度。
  *
- * 新增用途时请在这里加一个带注释的命名 profile，而不是就地 `OkHttpClient.Builder()`——
- * 后者会让第 10 份池子悄悄出现。
+ * 新增用途时请在这里添加带注释的命名 profile，不要就地构造 `OkHttpClient.Builder()`，
+ * 避免额外新建独立连接池。
  */
 object HttpClients {
 
@@ -66,7 +66,7 @@ object HttpClients {
         .build()
 
     /**
-     * 链接预览：**故意不跟随重定向**——由应用层显式校验每一跳的目标 URL；
+     * 链接预览：故意不跟随重定向，由应用层显式校验每一跳的目标 URL；
      * 超时也压到 4s/5s（预览失败不该拖慢输入框）。
      */
     fun linkPreview(): OkHttpClient = base()

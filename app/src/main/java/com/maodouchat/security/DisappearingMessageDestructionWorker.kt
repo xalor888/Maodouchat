@@ -14,7 +14,7 @@ import com.maodouchat.network.TokenManager
 import java.util.concurrent.TimeUnit
 
 /**
- * M10: 阅后即焚消息到期持久化自毁 Worker。
+ * 阅后即焚消息到期持久化自毁 Worker。
  *
  * 即使应用被杀、设备重启，WorkManager 也会确保在到期时刻（或开机后立即）执行清理，
  * 彻底消除私密消息因未打开页面而永久驻留磁盘的风险。

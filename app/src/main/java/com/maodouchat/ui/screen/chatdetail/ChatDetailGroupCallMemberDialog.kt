@@ -44,10 +44,10 @@ import com.maodouchat.ui.theme.MaodouDesign
  * 覆盖候选人过滤（显示名 / userId）、`GroupCallPolicy.MAX_MESH_MEMBERS - 1` 上限、
  * 多选、搜索、确认发起。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所有输入经参数显式传入。纯搬移，不改判断。
  *
- * 三个 `rememberSaveable` 开关的所有权**留在 Route**（打开入口也在那里用），
+ * 三个 `rememberSaveable` 开关的所有权留在 Route（打开入口也在那里用），
  * 因此这里以「值 + setter」形式传入，而不是把状态搬进来。
  *
  * @param pendingCallType 待发起的通话类型（null 表示尚未选择）

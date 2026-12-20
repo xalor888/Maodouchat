@@ -20,7 +20,7 @@ import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * B06：消息准入子域。校验发送者状态、revision、覆盖集与幂等，并在单事务内写入
+ * 消息准入子域。校验发送者状态、revision、覆盖集与幂等，并在单事务内写入
  * metadata + envelopes。设备快照/拉黑过滤委托 [ConversationDeviceSnapshotStore]。
  */
 // MessageDigest 非线程安全：ThreadLocal 每线程复用一个，取用前 reset 防脏状态。
@@ -37,7 +37,7 @@ class MessageAdmissionPolicy(
     ): SendMessageV2Result = withSerializationRetry {
         transaction {
             val now = clock()
-            // P1-SRV-06：全局锁序 Users → Chats → Participants → Messages。
+            // 全局锁序 Users → Chats → Participants → Messages。
             // 先锁发送者用户行再锁会话行，与上传会话创建（Users → Chats）保持一致，
             // 消除两条入口交叉持锁时的 AB-BA 死锁。
             val sender = Users.selectAll()

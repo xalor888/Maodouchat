@@ -3,7 +3,7 @@ package com.maodouchat.navigation
 import android.net.Uri
 
 /**
- * 路由定义（P08：自 `NavGraph.kt` 迁出，注册只剩 composable 装配）。
+ * 路由定义（自 `NavGraph.kt` 迁出，注册只剩 composable 装配）。
  *
  * 本文件只放路由模式串与 builder；各 feature 的 destination contract
  * 在此基础上按域分组演进（后续步骤）。
@@ -32,7 +32,7 @@ object Routes {
     const val SETTINGS_MODERATION = "settings/moderation"
     const val SETTINGS_GENERAL = "settings/general"
     const val SETTINGS_ABOUT = "settings/about"
-    // 9.253：主题编辑器（TG 式高自定义 + .attheme 导入导出）
+    // 主题编辑器（TG 式高自定义 + .attheme 导入导出）
     const val SETTINGS_THEME_EDITOR = "settings/theme_editor"
     const val SETTINGS_THEME_WORKBENCH = "settings/theme_workbench"
     const val SETTINGS_SERVER = "settings/server"
@@ -48,17 +48,17 @@ object Routes {
     const val GLOBAL_SEARCH = "global_search"
     const val NOTIFICATION_CENTER = "notification_center"
     const val PUBLIC_PROFILE = "public_profile/{username}"
-    // 群玩法 B3：群投票 / 群签到+排行 / 群接龙 / 群 PK
+    // 群玩法：群投票 / 群签到+排行 / 群接龙 / 群 PK
     const val GROUP_POLL = "group_poll/{chatId}"
     const val GROUP_CHECKIN = "group_checkin/{chatId}"
     const val GROUP_CHAIN = "group_chain/{chatId}"
     const val GROUP_PK = "group_pk/{chatId}"
-    // B5 新增（仅追加）：平板双栏布局路由（列表左栏 / 聊天详情右栏）
+    // 平板双栏布局路由（列表左栏 / 聊天详情右栏）
     const val CHAT_DETAIL_LIST_PANE = "chat_detail_list_pane"
     const val CHAT_DETAIL_TWO_PANE = "chat_detail_two_pane/{chatId}?messageId={messageId}"
 
     fun authorProfile(authorId: String) = "author/${Uri.encode(authorId)}"
-    // 1.132：可带 comment 查询参数（通知跳转定位到具体评论）
+    // 可带 comment 查询参数（通知跳转定位到具体评论）
     fun postDetail(postId: String, commentId: String? = null) =
         "post/${Uri.encode(postId)}?comment=${Uri.encode(commentId.orEmpty())}"
     fun publicProfile(username: String) = "public_profile/${Uri.encode(username)}"
@@ -66,7 +66,7 @@ object Routes {
     fun groupCheckin(chatId: String) = "group_checkin/${Uri.encode(chatId)}"
     fun groupChain(chatId: String) = "group_chain/${Uri.encode(chatId)}"
     fun groupPk(chatId: String) = "group_pk/${Uri.encode(chatId)}"
-    // B5 新增（仅追加）：双栏「详情」路由 builder（嵌套 NavHost 内使用）
+    // 双栏「详情」路由 builder（嵌套 NavHost 内使用）
     fun chatDetailTwoPane(chatId: String, messageId: String? = null): String {
         val base = "chat_detail_two_pane/${Uri.encode(chatId)}"
         return messageId?.takeIf(String::isNotBlank)?.let { "$base?messageId=${Uri.encode(it)}" } ?: base

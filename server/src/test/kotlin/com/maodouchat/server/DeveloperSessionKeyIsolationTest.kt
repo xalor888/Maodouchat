@@ -37,12 +37,12 @@ import kotlin.test.assertNull
 /**
  * dev_session 与 access token 的密钥隔离（G328c）。
  *
- * 分离前：dev_session 用**同一把** JWT_SECRET、同一个 issuer 签发，于是 `JwtConfig.verifier`
- * 接受它——隔离完全依赖一个 `token_use` 字符串，且换密钥会同时作废两类令牌。
+ * 分离前：dev_session 用同一把 JWT_SECRET、同一个 issuer 签发，于是 `JwtConfig.verifier`
+ * 接受它，隔离完全依赖一个 `token_use` 字符串，且换密钥会同时作废两类令牌。
  * 分离后：dev_session 有自己的密钥与验证器，主验证器不再接受它。
  *
  * 单独一个类：`JwtConfig` 把密钥缓存在 val 里（进程内首次访问即固定），
- * 而 `forkEvery = 1` 是按**类**分 JVM，所以本类全程用同一个密钥，不与别的测试串味。
+ * 而 `forkEvery = 1` 是按类分 JVM，所以本类全程用同一个密钥，不与别的测试串味。
  */
 class DeveloperSessionKeyIsolationTest {
 

@@ -39,7 +39,7 @@ internal fun PollCard(
     onClose: () -> Unit,
 ) {
     var pendingSelection by remember(poll.id, poll.myVotes) { mutableStateOf(poll.myVotes.toSet()) }
-    // 断网时请求可能在一帧内就失败，Compose 观察不到 voting=true；用投票序号兜底，
+    // 断网时请求可能在一帧内就失败，Compose 观察不到 voting=true；用投票序号回退，
     // 只要一次投票已结束且不在进行中，就恢复服务端快照（成功路径由 myVotes 变化刷新）。
     LaunchedEffect(voteAttempt, voting, poll.myVotes) {
         if (!voting) pendingSelection = poll.myVotes.toSet()

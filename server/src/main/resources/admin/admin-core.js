@@ -1,11 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   毛豆聊天管理后台 — 共享框架层（admin-core）
+/*
+   毛豆聊天管理后台：共享框架层（admin-core）
 
-   会话态 / DOM 与格式化工具 / toast / API 客户端 / 会话时钟 /
-   模态框（confirm · prompt · select · form）/ 抽屉 / 基础 UI 片段。
+   会话态、DOM 与格式化工具、toast、API 客户端、会话时钟、
+   模态框（confirm、prompt、select、form）、抽屉与基础 UI 片段。
 
-   对外只暴露 window.Admin。admin.js 与 admin-ops.js 都从这里取能力。
-   ═══════════════════════════════════════════════════════════════════════ */
+   对外只暴露 window.Admin；admin.js 和 admin-ops.js 都从这里取能力。
+*/
 (function () {
   'use strict';
 
@@ -108,7 +108,7 @@
     var code = body && (body.code || body.errorCode);
     if (!msg) {
       msg = '请求失败 ' + r.status + (r.statusText ? ' ' + r.statusText : '');
-      if (text && text.length < 160 && text.indexOf('<') < 0) msg += ' · ' + text.trim();
+      if (text && text.length < 160 && text.indexOf('<') < 0) msg += ' ' + text.trim();
     }
     var err = new Error(msg);
     err.status = r.status;
@@ -176,7 +176,7 @@
     sessionTimer = setInterval(tick, 1000);
   }
 
-  /* ─── 模态框 ─────────────────────────────────────────────────────── */
+  /* 模态框 */
   var modalCallback = null;
 
   function resetModalChrome() {
@@ -289,7 +289,7 @@
     modalCallback = null;
   }
 
-  /* ─── 模态框事件接线 ─────────────────────────────────────────────── */
+  /* 模态框事件接线 */
   el('modal-cancel').onclick = closeModal;
   el('modal-overlay').onclick = function (e) { if (e.target === el('modal-overlay')) closeModal(); };
   el('modal-confirm').onclick = async function () {
@@ -328,7 +328,7 @@
     if (e.key === 'Enter') { e.preventDefault(); el('modal-confirm').click(); }
   };
 
-  /* ─── 抽屉 ───────────────────────────────────────────────────────── */
+  /* 抽屉 */
   function closeDrawer() { el('drawer-overlay').classList.add('hidden'); }
   el('drawer-close').onclick = closeDrawer;
   el('drawer-overlay').onclick = function (e) { if (e.target === el('drawer-overlay')) closeDrawer(); };
@@ -345,7 +345,7 @@
     closeSidebar();
   });
 
-  /* ─── 基础 UI 片段 ───────────────────────────────────────────────── */
+  /* 基础 UI 片段 */
   function badge(text, tone) {
     return '<span class="badge' + (tone ? ' badge-' + tone : '') + '">' + esc(text) + '</span>';
   }
@@ -377,11 +377,11 @@
 
   function errorBanner(err) {
     var status = err && err.status ? 'HTTP ' + err.status : 'NETWORK';
-    var code = err && err.code ? ' · ' + err.code : '';
+    var code = err && err.code ? '（' + err.code + '）' : '';
     var msg = err && err.message ? err.message : String(err || '未知错误');
     return '<div class="error-banner" role="alert">' +
       '<span class="error-icon">' + icon('alert') + '</span>' +
-      '<div class="error-copy"><strong>请求没有完成</strong><p>' + esc(msg) + '</p>' +
+      '<div class="error-copy"><strong>请求失败</strong><p>' + esc(msg) + '</p>' +
       '<div class="error-meta">' + esc(status) + esc(code) + '</div></div>' +
       '<div class="error-actions"><button class="btn btn-sm" type="button" data-retry="1">' + icon('refresh') + '重试</button></div>' +
       '</div>';

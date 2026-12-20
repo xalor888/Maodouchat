@@ -24,7 +24,7 @@ internal fun sanitizeBotHint(raw: String?): String = (raw ?: "")
     .trim()
     .take(120)
 
-/** 9.136：改为 internal 供 SecretSurfaceRouting 的 8 个 hint 端点复用（9.131 仅覆盖 Routing.kt 内部家族）。 */
+/** 改为 internal 供 SecretSurfaceRouting 的 8 个 hint 端点复用（9.131 仅覆盖 Routing.kt 内部家族）。 */
 internal suspend fun fanoutBotMessage(
     userRepo: UserRepository,
     participantRepository: ConversationParticipantRepository,

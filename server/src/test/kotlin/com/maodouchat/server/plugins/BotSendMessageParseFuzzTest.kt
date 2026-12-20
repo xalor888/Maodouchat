@@ -179,7 +179,7 @@ class BotSendMessageParseFuzzTest {
             )
         }
         // replyToMessageId 显式 null：JsonNull 本身是 JsonPrimitive（content == "null"），
-        // ?.jsonPrimitive 不抛——这是搬移前的原有行为（main 上 BotCoreRouting.kt:57 同式），
+        // ?.jsonPrimitive 不抛，这是搬移前的原有行为（main 上 BotCoreRouting.kt:57 同式），
         // 2026-09-29 CI 实证：assertFailsWith 在此失败。按"零行为改动"原则钉住原有语义，不改源码。
         assertEquals(
             "null",

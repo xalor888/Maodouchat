@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicLong
  * - `wall`：`setContent` → `waitForIdle` 的墙钟毫秒（组合 + 布局 + 首次绘制提交）；
  * - `frame`：`Window.OnFrameMetricsAvailableListener` 收到的第一帧 `TOTAL_DURATION`。
  *
- * 只回答「这一屏首帧多长」，不回答「比上一版快多少」——版本间对比要走同一时段交替安装，
+ * 只回答「这一屏首帧多长」，不回答「比上一版快多少」，版本间对比要走同一时段交替安装，
  * 见 `docs/render-performance.md` 的口径。
  */
 @RunWith(AndroidJUnit4::class)

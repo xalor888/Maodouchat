@@ -9,12 +9,12 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * G328c：`core/serialization` 此前**零测试**（零覆盖模块之一）。
+ * `core/serialization` 此前零测试（零覆盖模块之一）。
  *
- * 两个 Json 实例的差别是**协议兼容策略**，不是风格：
- * - `strict`：未知字段直接失败 —— 用于自己完全掌控的持久化载荷，
+ * 两个 Json 实例的差别是协议兼容策略，不是风格：
+ * - `strict`：未知字段直接失败，用于自己完全掌控的持久化载荷，
  *   让「字段改名忘了迁移」在测试期就炸，而不是静默丢数据。
- * - `forwardCompatible`：忽略未知字段 —— 用于服务端可能先上线新字段的线上协议。
+ * - `forwardCompatible`：忽略未知字段，用于服务端可能先上线新字段的线上协议。
  * 这里把两者的差别钉住；改错方向会让线上旧客户端直接崩或静默丢字段。
  */
 class MaodouJsonTest {

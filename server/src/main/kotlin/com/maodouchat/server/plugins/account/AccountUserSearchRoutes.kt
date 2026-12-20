@@ -24,7 +24,7 @@ internal fun Route.configureAccountUserSearchRoutes(
                 call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
                 return@get
             }
-            // 8.38：与 /api/users/search 一致截断 q 到 100（底层 LIKE 四列全表扫描）
+            // 与 /api/users/search 一致截断 q 到 100（底层 LIKE 四列全表扫描）
             val q = parseAccountSearchQuery(call.request.queryParameters)
             val limit = parseAccountPageLimit(call.request.queryParameters, 30)
             val offset = parseAccountPageOffset(call.request.queryParameters)
@@ -40,7 +40,7 @@ internal fun Route.configureAccountUserSearchRoutes(
         }
 
         get("/api/users/search") {
-            // 8.33 修复：q 截断到 100 字符（底层 LIKE 全表扫描，超长关键字无意义且放大成本）
+            // q 截断到 100 字符（底层 LIKE 全表扫描，超长关键字无意义且放大成本）
             val q = parseAccountSearchQuery(call.request.queryParameters)
             val limit = parseAccountPageLimit(call.request.queryParameters, 30)
             if (q.length < 2) {

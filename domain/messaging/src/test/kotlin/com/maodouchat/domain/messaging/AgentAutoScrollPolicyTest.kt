@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
  * 流式回复的自动滚动。
  *
  * 现场：`LaunchedEffect(messages.size, streamingText) { animateScrollToItem(total - 1) }`
- * 每来一个 token 就强制拉到底。用户往上翻看之前的回答，会一直被拽回来——
+ * 每来一个 token 就强制拉到底。用户往上翻看之前的回答，会一直被拽回来：
  * 长回复下根本无法阅读。
  */
 class AgentAutoScrollPolicyTest {

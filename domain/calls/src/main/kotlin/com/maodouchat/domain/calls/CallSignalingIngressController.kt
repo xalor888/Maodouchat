@@ -48,7 +48,7 @@ class CallSignalingIngressController(
 ) {
     private var pollingJob: Job? = null
     private var webSocketJob: Job? = null
-    // 8.56：群 mesh 中「成员已先接听、本端 manager 未建」时缓冲其 offer，接听后统一 flush，
+    // 群 mesh 中「成员已先接听、本端 manager 未建」时缓冲其 offer，接听后统一 flush，
     // 否则该边 offer 被静默丢弃导致成员连接永久缺失
     private val pendingGroupOffers = mutableMapOf<String, String>()
 
@@ -152,7 +152,7 @@ class CallSignalingIngressController(
     }
 
     /**
-     * 8.56：群 mesh——本端 manager 就绪后统一处理被缓冲的成员边 offer
+     * 群 mesh，本端 manager 就绪后统一处理被缓冲的成员边 offer
      * （成员先接听、本端尚在 RINGING/CALLING 时，offer 曾被打消）。
      */
     fun flushPendingGroupOffers(manager: CallSignalingWebRtc, session: Long) {
@@ -176,7 +176,7 @@ class CallSignalingIngressController(
         }
     }
 
-    /** 挂断时清群边 offer 缓冲——否则过期 offer 会串入下一通点对点通话（flush 误建 group peer）。 */
+    /** 挂断时清群边 offer 缓冲，否则过期 offer 会串入下一通点对点通话（flush 误建 group peer）。 */
     fun clearPendingGroupOffers() {
         pendingGroupOffers.clear()
     }
@@ -364,7 +364,7 @@ class CallSignalingIngressController(
                         groupMesh.scheduleGroupPeerTimeout(fromUserId)
                         val manager = webRtc()
                         if (manager == null) {
-                            // 8.56：本端 manager 尚未创建（成员先接听）——缓冲该边 offer，
+                            // 本端 manager 尚未创建（成员先接听），缓冲该边 offer，
                             // 接听/建 manager 后统一 flush，避免边永久丢失
                             pendingGroupOffers[fromUserId] = payload
                         } else {

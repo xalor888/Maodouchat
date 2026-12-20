@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * G194b：阅后即焚策略的覆盖。纯 Kotlin，不需要 Robolectric。
+ * 阅后即焚策略的覆盖。纯 Kotlin，不需要 Robolectric。
  */
 class DisappearingMessagePolicyTest {
 
@@ -67,7 +67,7 @@ class DisappearingMessagePolicyTest {
         )
         assertEquals(1_030_000L, expiresAt)
 
-        // 对方再次已读（更晚的时间点）——必须保持原样
+        // 对方再次已读（更晚的时间点），必须保持原样
         val secondRead = 9_000_000L
         val after = DisappearingMessagePolicy.resolveExpiresAt(
             existingExpiresAt = expiresAt, timerSeconds = 30, readAtMs = secondRead,
@@ -149,7 +149,7 @@ class DisappearingMessagePolicyTest {
     }
 
     // ---- 两个「只看密聊」的判定 ----
-    // ⚠️ 注意：这两个函数的第二个参数目前**没有被使用**（见下方说明）。
+    // 注意：这两个函数的第二个参数目前没有被使用（见下方说明）。
 
     @Test
     fun armingAndReadReceiptsAreSecretOnlyToday() {
@@ -198,7 +198,7 @@ class DisappearingMessagePolicyTest {
 
     @Test
     fun skipReadReceiptsIgnoresBlockFlag() {
-        // 第二个参数今天不用——只看 isSecretChat
+        // 第二个参数今天不用，只看 isSecretChat
         assertTrue(DisappearingMessagePolicy.shouldSkipReadReceipts(isSecretChat = true, blockReadReceipts = false))
         assertFalse(DisappearingMessagePolicy.shouldSkipReadReceipts(isSecretChat = false, blockReadReceipts = false))
     }

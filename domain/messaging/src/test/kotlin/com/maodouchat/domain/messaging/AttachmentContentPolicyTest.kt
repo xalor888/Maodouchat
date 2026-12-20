@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * D3：`MessageType.IMAGE` 此前只认 JPEG 的 `FF D8 FF`，相册截图（PNG）与
+ * `MessageType.IMAGE` 此前只认 JPEG 的 `FF D8 FF`，相册截图（PNG）与
  * 系统相机常见的 WebP 都被判成「内容与声明类型不符」而拒发。这里锁定
  * IMAGE 分支同时接受 JPEG / PNG / WebP，且 GIF 走独立分支（IMAGE 不接受 GIF）。
  */

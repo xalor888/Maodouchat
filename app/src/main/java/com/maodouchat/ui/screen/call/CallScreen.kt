@@ -107,7 +107,7 @@ fun CallScreen(
         staticValue = 1f
     )
 
-    // 注意：不再对 errorMessage 做 auto-hang-up —— ViewModel.startRingingTimeout
+    // 注意：不再对 errorMessage 做 auto-hang-up，ViewModel.startRingingTimeout
     // 已经调用 endCall(notifyPeer=true) 处理超时；重复调用会导致双 hang-up 信号
 
     Box(
@@ -157,7 +157,7 @@ fun CallScreen(
                 onRelease = { onLocalRendererReleased?.invoke(it) },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    // 9.247：此前硬编码 48dp 不含状态栏，打孔屏上小窗顶进挖孔区
+                    // 此前硬编码 48dp 不含状态栏，打孔屏上小窗顶进挖孔区
                     .statusBarsPadding()
                     .padding(top = MaodouDesign.Spacing.md, end = MaodouDesign.Spacing.lg)
                     .size(120.dp, 180.dp)

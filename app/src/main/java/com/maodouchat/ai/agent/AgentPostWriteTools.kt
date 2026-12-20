@@ -13,7 +13,7 @@ internal object AgentPostWriteTools {
             val body = AgentToolInputPolicy.cleanPostBody(text)
             if (body.isBlank()) return AgentWriteErrorPolicy.required("text")
             val token = ports.token ?: return AgentWriteErrorPolicy.notSignedIn()
-            // G154c：可见性白名单与隐私设置页共用一份
+            // 可见性白名单与隐私设置页共用一份
             val vis = AgentWriteInputPolicy.resolvePostVisibility(visibility)
             val post = ApiService.createPost(token, body, emptyList(), vis).getOrElse { return AgentToolHost.fail(it) }
             return AgentPostResultPolicy.created(post.id)

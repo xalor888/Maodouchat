@@ -9,10 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G162：`ChatDetailScreenHelpers.safetyDetailText` 的测试（G162 刚从 messageSafetyWarning 抽出）。
+ * `ChatDetailScreenHelpers.safetyDetailText` 的测试（G162 刚从 messageSafetyWarning 抽出）。
  *
  * 原函数是 `@Composable`，只能靠仪器测试覆盖；抽出后普通 JVM 单测就能逐分支断言。
- * 返回 `(资源 id, host)` 二元组——host 只有「可疑链接」那一支可能非空。
+ * 返回 `(资源 id, host)` 二元组，host 只有「可疑链接」那一支可能非空。
  */
 class MessageSafetyDetailResTest {
 
@@ -42,7 +42,7 @@ class MessageSafetyDetailResTest {
 
     @Test
     fun `suspicious link without a usable host uses the plain variant`() {
-        // null / 空串 / 全空白都算「没有主机」——否则文案里会出现一个空括号
+        // null / 空串 / 全空白都算「没有主机」，否则文案里会出现一个空括号
         listOf(null, "", "   ", "\t", "\n").forEach { matched ->
             val (res, host) = safetyDetailText(S.CODE_SUSPICIOUS_LINK, matched)
             assertEquals("matched=$matched 应走无主机版", R.string.chat_safety_suspicious_link, res)

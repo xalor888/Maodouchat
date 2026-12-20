@@ -22,20 +22,20 @@ import kotlin.test.assertEquals
  * 冻结「服务端不得为人类消息派生 preview / unread」这条不变量。
  *
  * 背景：`/api/chats` 恒返回 `lastMessage=""`、`unreadCount=0`，曾被当成 bug 立项
- * （md-server-loop 第 1 轮起点）。实际是 E2EE 的**设计结果**，不是缺陷：
+ * （md-server-loop 第 1 轮起点）。实际是 E2EE 的设计结果，不是缺陷：
  *
- * - 人类 V2 正文只以每设备密文落在 `messaging_v2_envelopes.ciphertext`，服务端**解不开**，
+ * - 人类 V2 正文只以每设备密文落在 `messaging_v2_envelopes.ciphertext`，服务端解不开，
  *   因此没有任何「预览文本」可填；任何填入都只能是明文副本，直接违反
  *   `ServerPlaintextSweepTest#human v2 payload stays inside its own envelope` 守住的不变量。
  * - 「已读」在服务端没有持久水位：读回执是加密 EVENT（`READ_RECEIPT`），
  *   且仅在打开会话时发送；服务端无法据此算出可信的 per-user 未读数。
  *
- * 所以 preview / unread 由**客户端本地时间线**派生（见 `docs/messaging-v2-architecture.md`
+ * 所以 preview / unread 由客户端本地时间线派生（见 `docs/messaging-v2-architecture.md`
  * 的 Retired Surfaces）。本用例把这条结论变成会失败的东西，防止后人再把「恒为空」
  * 当 bug 去「修」成明文预览或伪造未读。
  *
- * 非空洞证明：`lastMessageTime` 必须反映最新人类消息时间——说明查询确实看得到这些行，
- * `lastMessage`/`unreadCount` 的空零是**刻意**的，而不是「查不到数据」。
+ * 非空洞证明：`lastMessageTime` 必须反映最新人类消息时间，说明查询确实看得到这些行，
+ * `lastMessage`/`unreadCount` 的空零是刻意的，而不是「查不到数据」。
  */
 class ChatListServerDerivedPreviewInvariantTest {
 

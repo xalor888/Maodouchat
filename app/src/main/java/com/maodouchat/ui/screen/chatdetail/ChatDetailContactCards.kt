@@ -64,7 +64,7 @@ import com.maodouchat.ui.theme.Primary
  * 三个声明：`ContactProfileSheet`（联系人资料底部弹层）、
  * `ContactCardPickerDialog`（选联系人发名片）、`ProfileAction`（资料行内的单个操作项）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 

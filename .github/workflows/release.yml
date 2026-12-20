@@ -3,7 +3,7 @@ name: Release
 # 打 tag（v*）自动构建并发布 GitHub Release；也可手动触发（workflow_dispatch）。
 # 需要的仓库 Secrets：
 #   RELEASE_API_BASE_URL / RELEASE_WS_URL  发布版 App 指向的服务端地址（https/wss）
-#   KEYSTORE_BASE64                         签名用的 .jks 文件 base64（**必配**：缺失时 "Decode signing keystore" 步骤 `exit 1`，发布直接失败，不会产出未签名 APK）
+#   KEYSTORE_BASE64                         签名用的 .jks 文件 base64（必配：缺失时 "Decode signing keystore" 步骤 `exit 1`，发布直接失败，不会产出未签名 APK）
 #   KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD  签名证书信息
 on:
   push:
@@ -44,7 +44,7 @@ env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx3g
 
 jobs:
-  # Q06：「Release 必须依赖同 commit 全门禁成功」此前不成立——release.yml 由 tag /
+  # 「Release 必须依赖同 commit 全门禁成功」此前不成立，release.yml 由 tag /
   # workflow_dispatch 独立触发，与 ci.yml 无任何依赖关系（grep workflow_run|needs: → 0 命中），
   # 所以在 CI 已经红的 commit 上打 tag 仍会照常构建并发布。这个 job 把门禁补上。
   verify-ci:
@@ -138,7 +138,7 @@ jobs:
         # 「Set up Android SDK」阶段就直接退出（`Warning: Failed to find package 'tools'`
         # → sdkmanager exit 1），job 在任何编译之前失败。
         # ci.yml 的两个 Android job 在 2026-09-15 实测复现过（run 34914731652 的
-        # attempt 1 与 2），当时只修了 ci.yml，**发布链路一直留着这个雷**——
+        # attempt 1 与 2），当时只修了 ci.yml，发布链路一直留着这个雷：
         # 而发布链路才是产出用户拿到的东西的那条。这里补齐同样的写法。
         # ubuntu-latest 镜像本身已预装 cmdline-tools 与 platform-tools，
         # 这里只做定位与导出，后续步骤继续直接用 `sdkmanager`（不依赖第三方 action）。
@@ -224,11 +224,11 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           ls -la
 
-      # G331c：把制品另存为 artifact。
-      # 为什么：`release-assets/` 本来是**工作目录本地目录**（上面 mkdir 建的），
+      # 把制品另存为 artifact。
+      # 为什么：`release-assets/` 本来是工作目录本地目录（上面 mkdir 建的），
       # 而下面「Upload APK to chat server」失败时的恢复指引是「生产恢复后重跑本步骤即可」。
       # 若重跑的 semantics 是「只重跑失败步骤、复用成功步骤产物」，新 runner 的工作区里
-      # 不会有 release-assets/，上传步骤会以 `APK missing` 退出 1——**照指引做反而失败**。
+      # 不会有 release-assets/，上传步骤会以 `APK missing` 退出 1，照指引做反而失败。
       # 存成 artifact 后，无论重跑是整 job 还是只重跑失败步骤，APK 都在手边。
       # 这不是重复发布：Release 资产仍由下面 `Publish GitHub Release` 负责。
       - name: Stash release assets as an artifact (for recovery)
@@ -244,10 +244,10 @@ jobs:
           CURRENT_TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
-          # 选「上一个正式版 tag」：版本号**严格小于**当前版本、且排除预发布（-rc/-beta/...）。
-          # 不能用 `git tag --sort=-version:refname | grep '^v' | sed -n '2p'`——那个排序里
-          # **预发布排在正式版之前**（1.4.0-rc1 > 1.4.0），仓库里同时存在 vX.Y.Z 和
-          # vX.Y.Z-rcN 时第 2 行常常就是**正在发布的 tag 自己**，于是 `git log vX.Y.Z..HEAD`
+          # 选「上一个正式版 tag」：版本号严格小于当前版本、且排除预发布（-rc/-beta/...）。
+          # 不能用 `git tag --sort=-version:refname | grep '^v' | sed -n '2p'`，那个排序里
+          # 预发布排在正式版之前（1.4.0-rc1 > 1.4.0），仓库里同时存在 vX.Y.Z 和
+          # vX.Y.Z-rcN 时第 2 行常常就是正在发布的 tag 自己，于是 `git log vX.Y.Z..HEAD`
           # 为空、Release 的「### 本次变更」是空的（实测 v1.4.0 的正文只有 399 字节）。
           # 详见 scripts/release-prev-tag.sh。
           PREV_TAG="$(bash scripts/release-prev-tag.sh "$CURRENT_TAG")"
@@ -294,7 +294,7 @@ jobs:
           files: |
             release-assets/*
 
-      # G331c：把制品从 artifact 取回工作区。
+      # 把制品从 artifact 取回工作区。
       # 上面的 `Stash release assets as an artifact` 已存一份；这里取回，
       # 于是即使本次 run 的上传失败、日后 `gh run rerun --failed` 只重跑失败步骤，
       # APK 依然在（不必依赖工作目录是否保留）。
@@ -306,11 +306,11 @@ jobs:
 
       - name: Upload APK to chat server
         if: success()
-        # G299c：去掉 `continue-on-error: true`。
-        # 它把「APK 没送到用户手上」藏成了绿灯——v1.3.0 就是这样：
+        # 去掉 `continue-on-error: true`。
+        # 它把「APK 没送到用户手上」藏成了绿灯，v1.3.0 就是这样：
         # curl 连不上 chat.mdou.me:443（退出 28），步骤仍报 success、
         # 整个 release run success，Release 页面显示发布成功。
-        # 而这一步是用户拿到更新的**唯一**通道（GitHub 直链被禁为更新源），
+        # 而这一步是用户拿到更新的唯一通道（GitHub 直链被禁为更新源），
         # 静默失败正是「宣称成立而路径其实没有」这一类问题的典型形态。
         env:
           UPDATE_DEPLOY_TOKEN: ${{ secrets.UPDATE_DEPLOY_TOKEN }}
@@ -324,8 +324,8 @@ jobs:
           API="${UPDATE_SERVER_URL:-${{ steps.urls.outputs.api }}}"
           API="${API%/}"
           # OTA 平台是可选组件：它可能压根没有部署（域名不解析），也可能只是从
-          # GitHub runner 这个网络位置不可达（内网 / 分区域名）。这两种情况都**不是**
-          # 「上传失败」，不该把整次发布标红——否则每次发版都会因为一个和制品无关的
+          # GitHub runner 这个网络位置不可达（内网 / 分区域名）。这两种情况都不是
+          # 「上传失败」，不该把整次发布标红，否则每次发版都会因为一个和制品无关的
           # 外部系统而报错，反而让真正的失败被淹没。
           # 判据：先只做一次 DNS 解析。解析不到就明确跳过并给出可执行的后续动作；
           # 解析得到但上传仍失败，才按失败处理（保留 G299c 的原始意图）。
@@ -343,7 +343,7 @@ jobs:
             exit 1
           fi
           NOTES="$(tr '\r\n' '  ' < RELEASE_NOTES.md | cut -c1-800)"
-          # 三次尝试：瞬时网络抖动不该让整次发布失败，但**持续失败必须红**。
+          # 三次尝试：瞬时网络抖动不该让整次发布失败，但持续失败必须红。
           for attempt in 1 2 3; do
             if curl --fail-with-body -sS -X PUT "${API}/api/internal/app-update" \
               -H "Authorization: Bearer ${UPDATE_DEPLOY_TOKEN}" \

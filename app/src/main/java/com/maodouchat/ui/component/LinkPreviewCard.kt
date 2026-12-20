@@ -27,7 +27,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.domain.messaging.LinkPreviewPolicy
 import com.maodouchat.domain.messaging.Preview
 
-// ─── LinkPreviewCard ───
+// LinkPreviewCard
 @Composable
 internal fun LinkPreviewCard(
     preview: Preview,

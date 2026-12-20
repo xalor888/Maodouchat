@@ -15,7 +15,7 @@ import java.io.IOException
  *   成功，第一次即可放弃。
  * - [Kind.RECOVERABLE_GAP]：设备覆盖缺口 / 群版本不一致。不是终态，保留 outbox 行；
  *   重新加密与 15 分钟长退避由 [com.maodouchat.domain.messaging.OutboxRetryPolicy] 决定。
- * - [Kind.TRANSIENT]：可证明的暂时性故障——IOException（含 DNS / 连接拒绝 / SocketTimeout
+ * - [Kind.TRANSIENT]：可证明的暂时性故障，IOException（含 DNS / 连接拒绝 / SocketTimeout
  *   与本地 Signal 存储暂时不可用）、NETWORK/TIMEOUT/INVALID_RESPONSE、5xx、401/408/429、
  *   本机加密未就绪、收件人暂无设备（等对方注册设备即可自愈）、设备/附件尚未就绪的三类
  *   409。断网或 token 过期不是「这条消息永远发不出去」，消息必须留在 outbox，网络恢复或

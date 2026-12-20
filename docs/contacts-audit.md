@@ -138,7 +138,7 @@
 ### 防重复提交
 
 - 服务端：`ReportSubmission.kt:80-93` 对同一举报人、同一目标、24h 内已有 `OPEN` 举报直接返回已有记录；路由层另有 5 次/分钟限流（`ReportUserReportRoutes.kt:28`）。
-- 客户端：对话框提交后立即关闭（`ContactsDialogs.kt:131-139`），没有独立的 in-flight 锁，但服务端去重+限流兜底。
+- 客户端：对话框提交后立即关闭（`ContactsDialogs.kt:131-139`），没有独立的 in-flight 锁，但服务端去重+限流回退。
 
 ### 测试与红→绿
 

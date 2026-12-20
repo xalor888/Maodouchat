@@ -112,7 +112,7 @@ class CallOfferSelectorTest {
 
     @Test
     fun emptyOffersThrowNoSuchElement() {
-        // 失败：空列表无首选可回退——调用方须保证非空，这里钉死抛错语义。
+        // 失败：空列表无首选可回退，调用方须保证非空，这里钉死抛错语义。
         try {
             CallOfferSelector.selectPrimary(emptyList(), "c1")
             fail("空列表应当抛 NoSuchElementException")
@@ -122,7 +122,7 @@ class CallOfferSelectorTest {
 
     @Test
     fun duplicateCallIdsKeepFirstMatchOnly() {
-        // 重复：同 callId 出现两次——prefer 命中第一条实例，rest 用引用相等排除，只剔掉 primary 本体。
+        // 重复：同 callId 出现两次，prefer 命中第一条实例，rest 用引用相等排除，只剔掉 primary 本体。
         val first = msg(id = "m1", callId = "c1")
         val dup = msg(id = "m1b", callId = "c1")
         val (primary, rest) = CallOfferSelector.selectPrimary(listOf(first, dup), "c1")
@@ -143,7 +143,7 @@ class CallOfferSelectorTest {
 
     @Test
     fun rejectTypeCountsAsTerminated() {
-        // 取消：拒接即终止——reject 进 terminatedCallIds。
+        // 取消：拒接即终止，reject 进 terminatedCallIds。
         val ids = CallOfferSelector.terminatedCallIds(
             listOf(msg(type = "reject", callId = "r1"), msg(type = "offer", callId = "o1"))
         )
@@ -152,7 +152,7 @@ class CallOfferSelectorTest {
 
     @Test
     fun blankPreferFallsBackToFirst() {
-        // 空白 prefer 视为未指定——回退到首个。
+        // 空白 prefer 视为未指定，回退到首个。
         val offers = listOf(msg(id = "m1", callId = "c1"), msg(id = "m2", callId = "c2"))
         val (primary, rest) = CallOfferSelector.selectPrimary(offers, "   ")
         assertEquals("m1", primary.id)

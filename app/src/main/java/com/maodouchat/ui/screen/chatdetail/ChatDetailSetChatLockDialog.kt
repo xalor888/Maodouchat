@@ -30,7 +30,7 @@ import com.maodouchat.ui.theme.MaodouDesign
  * - 错误信息在用户继续输入时立即清空（不留 stale 错误）；
  * - 保存成功后清空两个草稿与错误，并关闭对话框。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 四个 `rememberSaveable` 状态以「值 + setter」传入（所有权留在 Route），
  * `Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  *

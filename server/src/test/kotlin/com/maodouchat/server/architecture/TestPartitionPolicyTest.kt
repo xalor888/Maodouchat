@@ -14,9 +14,9 @@ import kotlin.test.fail
  * 真连库/起应用的类成立；`*FuzzTest` / `*PolicyTest` / `*ParseTest` 这类纯函数测试各起一个
  * JVM 只是白付启动成本（412 个类 → 412 次 JVM 启动，冷缓存下把 Server job 顶到 32 分钟）。
  *
- * 分桶由 `build.gradle.kts` 的 `pureTestClassNames` 从源码算出，本测试用**同一套文本规则**
+ * 分桶由 `build.gradle.kts` 的 `pureTestClassNames` 从源码算出，本测试用同一套文本规则
  * 重算一遍并比对：两边任何一处改动（后缀表、隔离标记表、切块方式）都会红。这样「Gradle 认为
- * 是纯逻辑、实际连了库」这类错误不会悄悄把隔离放宽——因为两个实现会先打起来。
+ * 是纯逻辑、实际连了库」这类错误不会悄悄把隔离放宽，因为两个实现会先打起来。
  */
 class TestPartitionPolicyTest {
 
@@ -37,7 +37,7 @@ class TestPartitionPolicyTest {
             "build.gradle.kts 的 isolationMarkers 与 TestPartitionPolicyTest 不一致。",
         )
 
-        // 2) 用同一套规则重算，结果不能为空——空集会让「门禁恒真」。
+        // 2) 用同一套规则重算，结果不能为空，空集会让「门禁恒真」。
         val recomputed = computePureTestClassNames()
         assertTrue(
             recomputed.size > 100,

@@ -15,7 +15,7 @@ import io.ktor.server.response.respond
  * Signal 密钥 helper 簇（从 RoutingHelpers.kt 按域拆出，零行为改动）。
  */
 
-// ── 验证辅助 ──────────────────────────
+// 验证辅助
 
 internal fun String.isValidBase64Field(maxLength: Int): Boolean {
     if (isBlank() || length > maxLength) return false
@@ -23,10 +23,10 @@ internal fun String.isValidBase64Field(maxLength: Int): Boolean {
 }
 
 internal fun UploadKeysRequest.isValid(): Boolean {
-    // 9.138：registrationId 收紧到 libsignal 非扩展区间（客户端 generateRegistrationId(false) 生成 1..16380）
+    // registrationId 收紧到 libsignal 非扩展区间（客户端 generateRegistrationId(false) 生成 1..16380）
     return registrationId in 1..16_380 &&
         deviceId in 1..255 &&
-        // 9.312：Signed PreKey ID 同样必须 1..16_777_215（与 PreKey / libsignal 24-bit 一致）
+        // Signed PreKey ID 同样必须 1..16_777_215（与 PreKey / libsignal 24-bit 一致）
         signedPreKeyId in 1..16_777_215 &&
         identityKey.isValidBase64Field(maxLength = 4096) &&
         signedPreKey.isValidBase64Field(maxLength = 4096) &&
@@ -41,7 +41,7 @@ internal fun UploadKeysRequest.isValid(): Boolean {
         preKeys.all { it.keyId in 1..16_777_215 && it.publicKey.isValidBase64Field(maxLength = 4096) }
 }
 
-// ── Signal 密钥辅助 ───────────────────
+// Signal 密钥辅助
 
 internal fun DeviceBundle.toPreKeyBundleResponse(): PreKeyBundleResponse = PreKeyBundleResponse(
     registrationId = registrationId,

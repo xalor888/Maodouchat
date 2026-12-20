@@ -16,7 +16,7 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
-/** B06：消息元数据子域。单条元数据读取、审核删除与 cascade 清理。 */
+/** 消息元数据子域。单条元数据读取、审核删除与 cascade 清理。 */
 class MessageMetadataStore {
     fun messageMetadata(messageId: String): MessagingV2MessageMetadata? = transaction {
         MessagingV2Messages.selectAll()

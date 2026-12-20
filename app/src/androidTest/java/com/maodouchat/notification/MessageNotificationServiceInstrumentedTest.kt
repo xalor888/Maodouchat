@@ -87,7 +87,7 @@ class MessageNotificationServiceInstrumentedTest {
         (context.applicationContext as Application).registerActivityLifecycleCallbacks(lifecycleProbe)
         grantIfMissing(Manifest.permission.POST_NOTIFICATIONS)
         // 前台服务（BAL 豁免用）需要 RECORD_AUDIO 才能 startForeground(MICROPHONE)：
-        // 缺它时服务抛 SecurityException 被自身吞掉并 stopSelf()——同 FGS/Widget 两片的实测结论。
+        // 缺它时服务抛 SecurityException 被自身吞掉并 stopSelf()，同 FGS/Widget 两片的实测结论。
         grantIfMissing(Manifest.permission.RECORD_AUDIO)
         stopServiceAndWait()
     }
@@ -113,7 +113,7 @@ class MessageNotificationServiceInstrumentedTest {
     @Test
     fun postsTappableNotificationWithOwnerAndChatIdAndTapLaunchesMainActivity() {
         seedLoggedIn(OWNER)
-        // P1-PRIV-04：capabilities 在缓存未就绪时 fail-closed（按密聊/锁定处理），
+        // capabilities 在缓存未就绪时 fail-closed（按密聊/锁定处理），
         // UI 通知只应针对本地已加载的真实会话；先落一行非锁定会话，再等能力缓存确认。
         seedLoadedNonLockedChat(CHAT_ID)
         ensureForegroundExemption()

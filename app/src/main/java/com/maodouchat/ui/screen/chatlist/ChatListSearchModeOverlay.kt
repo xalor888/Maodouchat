@@ -207,7 +207,7 @@ internal fun ChatListSearchOverlay(
             item(key = "search-empty") {
                 MaodouEmptyState(
                     title = stringResource(R.string.chat_empty_search_title),
-                    message = stringResource(R.string.chat_empty_search_subtitle),
+                    message = stringResource(R.string.chat_empty_search_subtitle).takeIf { it.isNotBlank() },
                     action = {
                         MaodouButton(
                             onClick = onOpenGlobalSearch,

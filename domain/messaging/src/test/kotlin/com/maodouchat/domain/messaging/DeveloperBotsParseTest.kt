@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * G154：`DeveloperBotsScreen` 里三个 JSON 解析函数的测试。
+ * `DeveloperBotsScreen` 里三个 JSON 解析函数的测试。
  *
  * 随函数迁入 :domain:messaging；原 org.junit 写法转 kotlin.test（运行在 JUnit Platform）。
  *
@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  */
 class DeveloperBotsParseTest {
 
-    // ─── extractBotArray ───
+    // extractBotArray
 
     @Test
     fun `top level array is used directly`() {
@@ -60,7 +60,7 @@ class DeveloperBotsParseTest {
         assertEquals("inner", arr?.getJSONObject(0)?.optString("id"))
     }
 
-    // ─── extractTokenOnce ───
+    // extractTokenOnce
 
     @Test
     fun `token once at the top level`() {
@@ -103,7 +103,7 @@ class DeveloperBotsParseTest {
         assertNull(extractTokenOnce("[]"))
     }
 
-    // ─── parseBots ───
+    // parseBots
 
     @Test
     fun `bots are parsed with their fields`() {

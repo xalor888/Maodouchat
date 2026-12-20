@@ -27,7 +27,7 @@ internal fun Route.configureAccountPrivacyPolicyRoutes(
 
         put("/api/users/privacy") {
             val userId = call.requireUserId()
-            // 8.38：封禁用户不得改隐私（与头像/资料/附近位置一致，防关闭 searchable 逃避检索处置）
+            // 封禁用户不得改隐私（与头像/资料/附近位置一致，防关闭 searchable 逃避检索处置）
             if (call.rejectIfSuspended(userRepo, userId)) return@put
             val req = call.receiveJson<UpdatePrivacyRequest>()
             if (req == null) { call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效")); return@put }

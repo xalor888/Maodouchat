@@ -173,7 +173,7 @@ internal fun displayedTranslationOracle184t(meta: MessageMeta): String? {
  * 别名感知的译文查找（独立于生产策略的最小实现）。
  *
  * 翻译有两个写入方，各记各的语言键：自动翻译记 ISO 码（"en"/"zh"），
- * 手动翻译记展示名（"English"/"中文"）。生产策略在两种拼写之间互相兜底，
+ * 手动翻译记展示名（"English"/"中文"）。生产策略在两种拼写之间互相回退，
  * 这里独立复刻同一语义（fuzz 的语言池只有 en / zh / 中文 三种键）。
  */
 private fun lookupTranslation184t(translations: Map<String, String>, language: String?): String? {

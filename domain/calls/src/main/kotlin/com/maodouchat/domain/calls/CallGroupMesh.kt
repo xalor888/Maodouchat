@@ -15,7 +15,7 @@ data class CallGroupMeshProfile(
 
 /**
  * 群组通话网格状态簇（成员连接状态 / 邀请超时与重连 / 确定性 mesh 建边）：
- * 从 app 侧同名类纯搬入 :domain:calls——WebRTC 走 CallWebRtcSession 端口
+ * 从 app 侧同名类纯搬入 :domain:calls，WebRTC 走 CallWebRtcSession 端口
  * （纯数据回调，IceCandidate / SessionDescription 组装留 app 侧适配器），
  * 会话守卫、画像加载与文案走注入端口，VM 状态经 lambda 注入。
  * 群 job 双 map（邀请超时 / 重连）由本类内部持有，VM 不再直接触碰。

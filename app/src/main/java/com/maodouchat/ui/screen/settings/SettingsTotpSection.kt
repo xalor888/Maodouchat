@@ -54,7 +54,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 /**
  * 两步验证（TOTP 2FA）唯一设置入口。
  *
- * P1-SEC-03：旧 TotpSetupDialog 与本节两套状态互相打架；现在全部动作走
+ * 旧 TotpSetupDialog 与本节两套状态互相打架；现在全部动作走
  * [TotpSettingsController] → [com.maodouchat.security.totp.TotpCoordinator]，
  * 禁用 2FA 固定「6 位码校验 → SensitiveActionGate → 网络」。
  */

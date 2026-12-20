@@ -80,7 +80,7 @@ class BotEnabledParseFuzzTest {
 
     @Test
     fun strictStringBooleans() {
-        // "true"/"false" 有效（toBooleanStrictOrNull 大小写不敏感，"TRUE"/"True" 同样有效——
+        // "true"/"false" 有效（toBooleanStrictOrNull 大小写不敏感，"TRUE"/"True" 同样有效：
         // 与原处理器逐字语义一致，生产代码无辜，错的是旧测试期望）。
         assertEquals(true, enabledOf(bodyOf(JsonObject(mapOf("enabled" to JsonPrimitive("true"))))), "\"true\" string")
         assertEquals(false, enabledOf(bodyOf(JsonObject(mapOf("enabled" to JsonPrimitive("false"))))), "\"false\" string")
@@ -114,7 +114,7 @@ class BotEnabledParseFuzzTest {
 
     @Test
     fun badTypeSwallowedNotLoud() {
-        // enabled 为对象/数组型：?.jsonPrimitive 处抛 → 被吞 → null（大声失败的反证）。
+        // enabled 为对象/数组型：?.jsonPrimitive 处抛 → 被吞 → null（显式失败的反证）。
         assertNull(
             enabledOf(bodyOf(JsonObject(mapOf("enabled" to JsonObject(emptyMap()))))),
             "object enabled -> null",

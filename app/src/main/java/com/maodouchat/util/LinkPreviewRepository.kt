@@ -39,7 +39,7 @@ object LinkPreviewRepository {
     private val negativeCache = ConcurrentHashMap.newKeySet<String>()
     private val inFlight = ConcurrentHashMap<String, InFlightLock>()
     private val generation = AtomicLong(0L)
-    // 9.142：跨 URL 并发 fetch 各自持 per-URL 锁，共享缓存的裁剪需要独立全局监视器——
+    // 跨 URL 并发 fetch 各自持 per-URL 锁，共享缓存的裁剪需要独立全局监视器：
     // 此前两个并发 fetch 同时算 remaining 并批量删除，会超额清空缓存
     private val trimMonitor = Any()
 
@@ -65,7 +65,7 @@ object LinkPreviewRepository {
      * @return 有用预览或 null（失败/无 meta 均 null，调用方不提示）
      */
     suspend fun fetch(url: String): Preview? {
-        // 0.80：链接预览运行时开关——服务端可整体关闭（此前 flag 写入但从未生效）
+        // 链接预览运行时开关，服务端可整体关闭（此前 flag 写入但从未生效）
         if (!RuntimeFlags.isEnabled(com.maodouchat.MaodouchatApp.instance, RuntimeFlags.LINK_PREVIEW)) return null
         val fetchGeneration = generation.get()
         val safe = LinkPreviewPolicy.sanitizeUrl(url) ?: return null

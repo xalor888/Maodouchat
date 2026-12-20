@@ -85,7 +85,7 @@ internal fun PostDetailAuthorHeader(
                     )
                 }
             }
-            // 1.123：作者状态（个性签名，非空时显示，一行省略）
+            // 作者状态（个性签名，非空时显示，一行省略）
             if (post.author.status.isNotBlank() && com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status) != stringResource(R.string.chat_online)) {
                 Text(
                     com.maodouchat.ui.component.localizedCustomStatusLabel(post.author.status),

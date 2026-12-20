@@ -88,7 +88,7 @@ class ChatMessageObservationControllerTest {
     @Test
     fun `terminal FAILED from local store replaces optimistic SENDING without reopening`() = runTest(dispatcher) {
         // P0 回归：outbox 放弃把 DB 行改成 FAILED 时，正在打开的聊天详情必须立刻从
-        // 转圈变成失败气泡——此前合并规则让 FAILED 永远输给 SENDING，只有重进会话才刷新。
+        // 转圈变成失败气泡，此前合并规则让 FAILED 永远输给 SENDING，只有重进会话才刷新。
         state = ChatDetailUiState(messages = listOf(message("m1", 1L).copy(status = MessageStatus.SENDING)))
         controller(backgroundScope).observeLocalMessages()
 

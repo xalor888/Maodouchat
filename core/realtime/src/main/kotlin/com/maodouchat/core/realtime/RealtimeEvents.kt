@@ -1,7 +1,7 @@
 package com.maodouchat.core.realtime
 
 /**
- * A05: 领域类型化实时事件集合。
+ * 领域类型化实时事件集合。
  * 将传输层的 WebSocket 帧与原始 JSON 解析解耦，分发为强类型领域事件。
  */
 sealed class RealtimeDomainEvent {

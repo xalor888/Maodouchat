@@ -17,7 +17,7 @@ internal sealed interface BotReactionFieldsResult {
 internal fun parseBotReactionFields(obj: JsonObject): BotReactionFieldsResult {
     val messageId = obj["messageId"]?.jsonPrimitive?.content.orEmpty()
     val emoji = obj["emoji"]?.jsonPrimitive?.content.orEmpty().trim()
-    // 注意：双必填先于白名单——判的是 trim() 之后的空白性。
+    // 注意：双必填先于白名单，判的是 trim() 之后的空白性。
     if (messageId.isBlank() || emoji.isBlank()) {
         return BotReactionFieldsResult.MissingRequired
     }

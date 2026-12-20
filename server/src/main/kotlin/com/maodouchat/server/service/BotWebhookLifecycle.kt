@@ -70,7 +70,7 @@ internal fun BotWebhookService.newRuntime(): Runtime {
             }
         }
     }
-    // B12：周期性重放——回收崩溃 worker 遗留的过期租约，兜底进程中途退出。
+    // 周期性重放，回收崩溃 worker 遗留的过期租约，回退进程中途退出。
     scope.launch {
         while (isActive) {
             delay(WEBHOOK_REPLAY_INTERVAL_MS)

@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  *
  * 先钉清两处幂等语义再写 oracle（源码实测）：
  * - `normalizeBaseUrl` 幂等：真（trim + 去尾 `/` + 仅 scheme 小写，二次调用是 no-op）。
- * - `wsUrlFor` 幂等：假——每次调用都追加一段 `/ws`，恒有
+ * - `wsUrlFor` 幂等：假，每次调用都追加一段 `/ws`，恒有
  *   `wsUrlFor(wsUrlFor(x)) == wsUrlFor(x) + "/ws"`；不得断言它幂等。
  * - `normalize` 与 `wsUrlFor` 的交换只在 scheme 已小写（或无 scheme）时成立：
  *   大写非 http(s) scheme（如 `FTP://`）经 normalize 会被小写，wsUrlFor 侧保留原大小写。

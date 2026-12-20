@@ -9,11 +9,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G157：`ChatListComponents` 里两个时间函数的测试。
+ * `ChatListComponents` 里两个时间函数的测试。
  *
- * `daysBetween` 按**零点对齐**算自然日差——所以「同一天的不同时刻」差是 0，
+ * `daysBetween` 按零点对齐算自然日差，所以「同一天的不同时刻」差是 0，
  * 这一点是 `formatChatTime` 能正确显示「今天」的前提。
- * `formatChatTime` 的断言只用**形状**（正则/长度），不写死具体值，
+ * `formatChatTime` 的断言只用形状（正则/长度），不写死具体值，
  * 因为 HH:mm / EEE / MM-dd 都随区域与语言变化。
  */
 class DaysBetweenAndFormatChatTimeTest {
@@ -29,7 +29,7 @@ class DaysBetweenAndFormatChatTimeTest {
     private fun at(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
         cal(y, m, d, h, min).timeInMillis
 
-    // ─── daysBetween ───
+    // daysBetween
 
     @Test
     fun `same day is zero even at different times`() {
@@ -68,7 +68,7 @@ class DaysBetweenAndFormatChatTimeTest {
         assertEquals(1, daysBetween(cal(2026, 4, 10, 23, 59), cal(2026, 4, 11, 0, 1)))
     }
 
-    // ─── formatChatTime ───
+    // formatChatTime
 
     @Test
     fun `non positive timestamp renders as empty`() {
@@ -81,7 +81,7 @@ class DaysBetweenAndFormatChatTimeTest {
     fun `today renders as a clock time`() {
         val now = System.currentTimeMillis()
         val out = formatChatTime(now)
-        // HH:mm 或 H:mm——两个数字、一个冒号、两个数字
+        // HH:mm 或 H:mm，两个数字、一个冒号、两个数字
         assertTrue("今天的消息应显示时刻，实际：$out", out.matches(Regex("\\d{1,2}:\\d{2}")))
     }
 
@@ -117,11 +117,11 @@ class DaysBetweenAndFormatChatTimeTest {
 
     @Test
     fun `the day difference is measured in the device time zone`() {
-        // G158：上一轮我把「daysBetween 依赖默认时区」误判成隐患，其实是**正确语义**——
+        // 上一轮我把「daysBetween 依赖默认时区」误判成隐患，其实是正确语义：
         // 聊天列表要按用户设备所在时区显示「今天 / 周一 / 日期」。
-        // 这里把语义钉住：入参用任意时区构造，结果都按**默认时区**的自然日差算。
+        // 这里把语义钉住：入参用任意时区构造，结果都按默认时区的自然日差算。
         //
-        // 取 UTC+14 的 4/10 00:00 与 4/10 23:00——在 UTC+14 看是同一天，
+        // 取 UTC+14 的 4/10 00:00 与 4/10 23:00，在 UTC+14 看是同一天，
         // 但在 UTC-5 之类的负偏移设备上是两天。设备时区才是准绳。
         val tz14 = TimeZone.getTimeZone("Pacific/Kiritimati")
         fun cal(d: Int, h: Int): Calendar =

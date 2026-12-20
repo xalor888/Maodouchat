@@ -128,7 +128,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                         _uiState.update { it.copy(errorMessage = ExploreErrorDisplayPolicy.message(error, text(R.string.explore_author_load_failed))) }
                     }
                 }
-                // 1.287：加载拉黑状态（决定操作按钮显示「拉黑」还是「解除拉黑」）
+                // 加载拉黑状态（决定操作按钮显示「拉黑」还是「解除拉黑」）
                 loadBlockedUserIds().onSuccess { blockedIds ->
                     if (loadGeneration == generation && com.maodouchat.session.CurrentSession.snapshot().userId == loadOwnerUserId) {
                         _uiState.update { it.copy(isBlocked = authorId in blockedIds) }
@@ -214,7 +214,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
                                 }
                             } else {
                                 // 内容世代已被 refresh 抬高：结果作废，但 isLoadingMore 是 THIS
-                                // 次翻页自己置的，必须由它自己撤掉——否则 refresh 之后
+                                // 次翻页自己置的，必须由它自己撤掉，否则 refresh 之后
                                 // isLoadingMore 永久为 true，loadMore() 的入口判断会一直提前返回。
                                 clearLoadingMore(loadMoreRun)
                             }
@@ -244,7 +244,7 @@ class AuthorProfileViewModel @JvmOverloads constructor(
         }
     }
 
-    /** 1.287：拉黑/解除拉黑（与 ChatDetail.blockContact/unblockContact 同模式）。 */
+    /** 拉黑/解除拉黑（与 ChatDetail.blockContact/unblockContact 同模式）。 */
     fun toggleBlock(authorId: String) {
         val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
         if (authorId.isBlank() || authorId == ownerUserId) return

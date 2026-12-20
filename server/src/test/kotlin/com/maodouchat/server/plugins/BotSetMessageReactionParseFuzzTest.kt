@@ -151,7 +151,7 @@ class BotSetMessageReactionParseFuzzTest {
 
     @Test
     fun wrongTypedKnownFieldsFailLoudly() {
-        // messageId 对象型 → 抛（大声失败，路由层 StatusPages 映射 400，不是 500）。
+        // messageId 对象型 → 抛（显式失败，路由层 StatusPages 映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("messageId" to JsonObject(mapOf("x" to JsonPrimitive(1))), "emoji" to JsonPrimitive(allowedEmoji(0)))))
         }

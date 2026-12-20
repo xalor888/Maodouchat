@@ -44,7 +44,7 @@ bash scripts/deploy.sh --host chat.example.com --email you@example.com --dry-run
 bash scripts/deploy.sh --doctor
 ```
 
-`--doctor` 预检逐项报告 `[PASS] / [FAIL] / [WARN]`：docker / docker compose 环境、`.env` 就绪性、密钥强度（JWT_SECRET / POSTGRES_PASSWORD / PUSH_HMAC_SECRET）、域名 DNS 解析与 ACME 邮箱、`BASE_URL` 与 `PUBLIC_HOST` 一致性、`docker compose config` 可解析性；存在 `[FAIL]` 时退出码为 1。适合首次部署前先跑一遍排查环境问题。`BASE_URL` 与 `PUBLIC_HOST` 不一致时（如 `BASE_URL=https://a.example.com` 但 `PUBLIC_HOST=b.example.com`），部署会直接 fail——否则 App 客户端会连错域名。
+`--doctor` 预检会逐项报告 `[PASS]`、`[FAIL]` 和 `[WARN]`，覆盖 Docker 环境、`.env` 完整性、密钥强度（`JWT_SECRET` / `POSTGRES_PASSWORD` / `PUSH_HMAC_SECRET`）、域名 DNS 解析与 ACME 邮箱、`BASE_URL` 与 `PUBLIC_HOST` 是否一致以及 `docker compose config` 语法校验；存在 `[FAIL]` 时返回非零退出码。当 `BASE_URL` 与 `PUBLIC_HOST` 域名不一致时预检会直接失败，防止客户端连错地址。
 
 查看部署/更新工具版本（排障核对代码版本）：
 
@@ -98,7 +98,7 @@ docker compose up -d --build
 `REDIS_URL` 都指向同一个 Redis。
 也可以用外部托管 Redis（`rediss://` 走 TLS），只需保证：
 
-- **不要**把 Redis 端口发布到公网；本 compose 的 Redis 只在内部 `data` 网络，未映射宿主端口。
+- 不要把 Redis 端口发布到公网；本 compose 的 Redis 只在内部 `data` 网络，未映射宿主端口。
 - 各节点 `REDIS_CHANNEL` 必须完全一致；不同环境（预发/生产）建议用不同频道隔离。
 - Redis pub/sub 是**瞬时广播**，不需要持久化；节点断线期间的实时帧会丢失，客户端重连后
   通过 mailbox pull 同步收敛（消息真相源仍是数据库）。
@@ -198,23 +198,23 @@ bash scripts/deploy.sh --no-build   # 复用镜像，快速重启
 数据库迁移在服务启动时自动执行：`Application.kt:76` 调 `runDatabaseMigrations()`
 （`db/migration/MigrationRunner.kt`，单事务 + advisory lock 串行化）。
 注意与 `server-migration-expand-contract.md` 的说法对齐：`SchemaUtils.createMissingTablesAndColumns`
-只用于建**缺失**的表/列（`db/Database.kt`），**不**承担版本化迁移职责。
+只用于建**缺失**的表/列（`db/Database.kt`），不承担版本化迁移职责。
 
-## 已知残余风险（2026-09-25 记录，未修）
+## 已知残余风险
 
-诚实起见，以下是审计发现但**本轮没有修**的点，部署前请知悉：
+部署前请注意以下当前架构限制：
 
 | 项 | 现状 | 为什么留着 | 缓解 |
 |----|------|-----------|------|
-| 限流是**进程内**的 | 登录 10/min/IP、发码 3/min/email、管理后台 5/5min 等都在单 JVM 内存里 | 改成共享限流需要 Redis 或等价设施，会改变部署形态 | 当前 compose 是**单实例**；横向扩容（`--scale`）会让每个预算成倍放大，且验证码可能落到另一实例。要扩容先做共享限流 |
-| TOTP 密钥**明文**存库 | `users.totp_secret` 是明文列 | 加密需要引入密钥管理（应用侧主密钥 + 轮换），且会让既有用户无法登录，属于需要单独设计的变更 | 库被读走即等于 2FA 失效；因此**数据库访问权限**与备份加密是当前唯一防线。恢复码是 BCrypt 哈希，不受影响 |
-| 基础镜像**未固定 digest** | `server/Dockerfile` 用的是版本标签（如 `eclipse-temurin:21-jre-alpine`） | 固定 digest 需要能解析镜像仓库元数据（本机无 Docker/网络时无法取得真实 digest，写一个猜的值比不写更糟） | 版本标签已固定到 minor；要求更强的可复现性时，用 `docker pull` 后 `docker inspect` 取 digest 再钉 |
-| `TRUST_PROXY_HEADERS=true` | compose 里固定开启 | 它**只有在 Ktor 端口未被发布时才安全**（否则任何人可伪造 `X-Forwarded-For` 绕过按 IP 的限流与锁定） | `docker-compose.yml` 用 `expose` 而非 `ports`，且 CI 有断言「server 不得发布宿主端口」——见 `.github/workflows/ci.yml` 的 `Verify production network isolation`。**改 compose 时不要给它加 ports** |
+| 限流是进程内的 | 登录 10/min/IP、发码 3/min/email、管理后台 5/5min 等都在单 JVM 内存里 | 改成共享限流需要 Redis 或等价设施，会改变部署形态 | 当前 compose 是单实例；横向扩容（`--scale`）会让每个预算成倍放大，且验证码可能落到另一实例。要扩容先做共享限流 |
+| TOTP 密钥明文存库 | `users.totp_secret` 是明文列 | 加密需要引入密钥管理（应用侧主密钥 + 轮换），且会影响既有用户登录，需单独设计迁移 | 库被读走即等于 2FA 失效，因此数据库访问权限与备份加密是当前主要防线。恢复码为 BCrypt 哈希，不受影响 |
+| 基础镜像未固定 digest | `server/Dockerfile` 使用版本标签（如 `eclipse-temurin:21-jre-alpine`） | 固定 digest 需解析镜像仓库元数据 | 版本标签已固定到 minor；如需更强可复现性，可用 `docker pull` 后 `docker inspect` 取得 digest 并固定 |
+| `TRUST_PROXY_HEADERS=true` | compose 默认开启 | 仅在 Ktor 端口未暴露到宿主机时安全，否则外部可伪造 `X-Forwarded-For` 绕过按 IP 限流与锁定 | `docker-compose.yml` 使用 `expose` 而非 `ports`，且 CI 的 `Verify production network isolation` 会校验 server 未发布宿主端口；修改 compose 时不要加 `ports` |
 ## 客户端已知残余风险（2026-09-25 复审）
 
 | 项 | 现状 | 为什么不改 |
 |----|------|-----------|
-| `SecretCodeReceiver` 对外导出 | 拨号盘秘密码 `*#*#75263#*#*` 的 `Telephony.SECRET_CODE` 是普通隐式广播，**任何本地应用**都能发同样 intent（host 猜中即生效），可撤销「隐藏桌面入口」 | 发送方 UID 在不同 OEM 拨号器上不一致，加严会弄坏恢复入口——而那是用户在紧急场景下唯一的入口。见 `AndroidManifest.xml` 内同一段说明 |
+| `SecretCodeReceiver` 对外导出 | 拨号盘秘密码 `*#*#75263#*#*` 的 `Telephony.SECRET_CODE` 是普通隐式广播，**任何本地应用**都能发同样 intent（host 猜中即生效），可撤销「隐藏桌面入口」 | 发送方 UID 在不同 OEM 拨号器上不一致，加严会弄坏恢复入口，而那是用户在紧急场景下唯一的入口。见 `AndroidManifest.xml` 内同一段说明 |
 | `REQUEST_INSTALL_PACKAGES` / `SYSTEM_ALERT_WINDOW` | 分别用于应用内更新与悬浮球 | 均为功能必需，且运行时需用户在系统设置里显式授权 |
 | `READ_PHONE_STATE` / `MANAGE_OWN_CALLS` | 电信框架集成（系统通话 UI） | 用于通话功能；`MANAGE_OWN_CALLS` 是自管理连接服务的前提 |
 | `NotificationCenterRepository` 的同步桥接 | 4 处 `runBlocking(Dispatchers.IO)`，DAO 配 `*Blocking` 同步变体 | 调用方含 Compose lambda 与非协程回调，改 suspend 要连带改调用链；当前是单行 Room 操作 |

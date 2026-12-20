@@ -10,9 +10,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * G149：`ChatDetailScheduleComponents.kt` 里两个时间显示函数的测试。
+ * `ChatDetailScheduleComponents.kt` 里两个时间显示函数的测试。
  *
- * 两者都只做「选单位 + 取整 + 拼字符串」，逻辑全在分档与取整上——
+ * 两者都只做「选单位 + 取整 + 拼字符串」，逻辑全在分档与取整上：
  * 用 mockk 把 `Context.getString` / `resources.getQuantityString` 打成
  * 「回显资源名与参数」的桩，就能只验分档与取整，不依赖真实资源。
  */
@@ -41,7 +41,7 @@ class ChatDetailScheduleComponentsTest {
 
     private val ctx = stubContext()
 
-    // ─── formatMuteRemaining ───
+    // formatMuteRemaining
 
     @Test
     fun `mute remaining picks the minute unit below one hour`() {
@@ -53,7 +53,7 @@ class ChatDetailScheduleComponentsTest {
     @Test
     fun `mute remaining falls back to just now at or below zero`() {
         assertEquals("just_now", formatMuteRemaining(ctx, 0L))
-        // 59 秒整数除法得 0 分钟 —— 必须走 just_now，不能显示 "0 分钟"
+        // 59 秒整数除法得 0 分钟，必须走 just_now，不能显示 "0 分钟"
         assertEquals("just_now", formatMuteRemaining(ctx, 59_000L))
         // 60 秒恰好 1 分钟，进分钟档
         assertEquals("min(1)", formatMuteRemaining(ctx, 60_000L))
@@ -78,7 +78,7 @@ class ChatDetailScheduleComponentsTest {
         assertEquals("day(7)", formatMuteRemaining(ctx, 7 * 24 * 60 * 60_000L))
     }
 
-    // ─── scheduleRepeatLabel ───
+    // scheduleRepeatLabel
 
     @Test
     fun `weekdays only wins over the interval`() {

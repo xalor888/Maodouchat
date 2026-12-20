@@ -23,7 +23,7 @@ fun DeviceRegistry.getDeviceInfos(userId: String, currentDeviceId: Int? = null, 
     }
     return getDeviceIds(userId, confirmedOnly = false).mapNotNull { deviceId ->
         val identityKey = identityKeyProvider(userId, deviceId) ?: return@mapNotNull null
-        // B03：缺元数据行不再合成 PENDING——由 migration v5 backfillMissingSignalDevices 补齐。
+        // 缺元数据行不再合成 PENDING，由 migration v5 backfillMissingSignalDevices 补齐。
         val meta = metadata[deviceId] ?: return@mapNotNull null
         val status = meta.status
         if (!includePending && status != DEVICE_STATUS_CONFIRMED) return@mapNotNull null

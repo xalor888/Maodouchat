@@ -22,7 +22,7 @@ suspend fun AdminExportRepository.chats(limit: Int): List<List<Any?>> = serverTr
         .orderBy(Chats.memberRevision to SortOrder.DESC)
         .limit(limit)
         .toList()
-    // 8.48 修复 H2：GROUP BY 批量成员计数（此前逐会话 count → 最多 1 万次查询）
+    // GROUP BY 批量成员计数（此前逐会话 count → 最多 1 万次查询）
     val chatIds = chats.map { it[Chats.id] }
     val membersByChat = if (chatIds.isEmpty()) {
         emptyMap()

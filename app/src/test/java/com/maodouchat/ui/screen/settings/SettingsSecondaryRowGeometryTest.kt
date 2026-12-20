@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
  * 设备同密度 `w411dp-h891dp-420dpi`（NATIVE 图形模式）下的实际高度，再与 TG TextSettingsCell 50dp、
  * TextCheckCell 64dp（带 value 第二行）对照。
  *
- * 第 22 轮修正：原来的 `xxhdpi`（3.0）+ 默认 LEGACY 图形模式**量不了文本行高**——
+ * 第 22 轮修正：原来的 `xxhdpi`（3.0）+ 默认 LEGACY 图形模式量不了文本行高：
  * Robolectric LEGACY 的 `Paint` 不做字体度量（`fontMetrics` 全 0、`measureText` 与字号无关），
  * 任意文本节点都退化成 35px 高。NATIVE + 设备 dpi（2.625）才能复现设备值
  * （英文通知行 71.61905dp，设备 71.62dp）。详见 `SettingsRowTextMetricsDiagnosticTest`。
@@ -160,7 +160,7 @@ class SettingsSecondaryRowGeometryTest {
     }
 
     /**
-     * `jvm-anchor`：账号安全 `InfoRow` 的 50dp 只有 JVM 锚点，**尚未设备复核**
+     * `jvm-anchor`：账号安全 `InfoRow` 的 50dp 只有 JVM 锚点，尚未设备复核
      * （第 22 轮 `emulator-5556` 因 AVD 单实例锁无法启动，`emulator-5558` 上装的是
      * 第 19 轮 50dp 提交之前的旧 APK）。这里断言的是「代码里确实是 50dp」，
      * 不是「设备上量到 50dp」。设备复核完成后才能升级为设备一致。
@@ -186,11 +186,11 @@ class SettingsSecondaryRowGeometryTest {
     /**
      * 第 22 轮修正：这条守卫原来的「≤64dp」上限与设备实测冲突，而且比它更松。
      *
-     * 设备 emulator-5556（420dpi）上带单行副标题的行是 188px = **71.62dp**，
-     * 双行副标题是 241px = **91.81dp**；NATIVE/420dpi 下英文文案逐项复现。
+     * 设备 emulator-5556（420dpi）上带单行副标题的行是 188px = 71.62dp，
+     * 双行副标题是 241px = 91.81dp；NATIVE/420dpi 下英文文案逐项复现。
      * TG `TextCheckCell` 的 64dp 是 `MEASURE_SPEC.EXACTLY` 硬压的 value 行，
      * Maodou 的 title+subtitle 自然高本来就高于它，继续断言「≤64」只会逼人裁切内容。
-     * 这里改成**钉死设备实测值**（±0.2dp），比原来的「≤64」范围更窄、更严格。
+     * 这里改成钉死设备实测值（±0.2dp），比原来的「≤64」范围更窄、更严格。
      */
     @Test
     fun `subtitle and switch rows match the device 71_62 and 91_81 dp`() {

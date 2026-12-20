@@ -7,16 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * G146：隐私开关一族（G88 从 `GroupPlayPolicy.kt` 抽出）的往返一致性测试。
+ * 隐私开关一族（G88 从 `GroupPlayPolicy.kt` 抽出）的往返一致性测试。
  *
  * `GroupPlaySealPolicy` 是 13 对 `formatX(mode, hostLabel)` / `parseX(content)`：
  * format 把「模式 + 宿主标签」编码成一条可显示的字符串，parse 再从字符串里取回模式。
- * 两端用 `${PREFIX}${esc(mode)}|${hostLabel} ...` 的同一形状，所以**每对都必须往返一致**。
+ * 两端用 `${PREFIX}${esc(mode)}|${hostLabel} ...` 的同一形状，所以每对都必须往返一致。
  *
  * 这里最容易坏的有三处：
- * 1. `esc`/`unesc` 不对称——`|` 和 `^` 是负载分隔符，不转义就会把 mode 切断；
- * 2. 前缀拼错/改错——parse 直接返回 null，功能静默失效；
- * 3. `substringBefore('|')` 的边界——hostLabel 里含 `|` 不能影响取回 mode。
+ * 1. `esc`/`unesc` 不对称，`|` 和 `^` 是负载分隔符，不转义就会把 mode 切断；
+ * 2. 前缀拼错/改错，parse 直接返回 null，功能静默失效；
+ * 3. `substringBefore('|')` 的边界，hostLabel 里含 `|` 不能影响取回 mode。
  */
 class GroupPlaySealPolicyTest {
 
@@ -107,7 +107,7 @@ class GroupPlaySealPolicyTest {
     @Test
     fun `prefixes are the stable wire-format constants`() {
         // 前缀是协议常量（对端按它识别这条负载），拼错一个字母虽然往返仍自洽，
-        // 但会对端解析失败——所以把 13 个字面值逐个钉住。
+        // 但会对端解析失败，所以把 13 个字面值逐个钉住。
         assertEquals("LINKLOCK:", GroupPlaySealPolicy.LINK_LOCK_PREFIX)
         assertEquals("PREVIEWMUTE:", GroupPlaySealPolicy.PREVIEW_MUTE_PREFIX)
         assertEquals("URLFENCE:", GroupPlaySealPolicy.URL_FENCE_PREFIX)

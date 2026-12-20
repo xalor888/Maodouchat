@@ -5,7 +5,7 @@ import com.maodouchat.server.model.UserResponse
 import com.maodouchat.server.repository.PostJson
 import org.jetbrains.exposed.sql.ResultRow
 
-/** B10：动态 feed/详情/评论/点赞者查询子域（可见性 + 社交图 + 批量聚合）。 */
+/** 动态 feed/详情/评论/点赞者查询子域（可见性 + 社交图 + 批量聚合）。 */
 class FeedQueryService {
 
     private val json = PostJson.json

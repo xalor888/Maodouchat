@@ -48,7 +48,7 @@ class AdminBulkBooleanSettingParseFuzzTest {
             else -> null
         }
 
-    // 新旧都可能抛（对象/数组/JsonNull 在 jsonPrimitive 处大声失败）：比对成功态与结果。
+    // 新旧都可能抛（对象/数组/JsonNull 在 jsonPrimitive 处显式失败）：比对成功态与结果。
     private fun assertSameBoolean(obj: JsonObject, key: String, msg: String) {
         val oldResult = runCatching { oldBooleanWay(obj, key) }
         val newResult = runCatching { parseAdminBulkBooleanSetting(obj, key) }

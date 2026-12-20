@@ -1,7 +1,7 @@
 package com.maodouchat.core.session
 
 /**
- * W2-02: pure rules for logout / account-switch data boundaries.
+ * pure rules for logout / account-switch data boundaries.
  * Keeps SecureSessionManager free of branching that is hard to unit-test without Android.
  */
 

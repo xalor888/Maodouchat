@@ -31,7 +31,7 @@ object BotCommandLogs : Table("bot_command_logs") {
     override val primaryKey = PrimaryKey(id)
 }
 
-/** B12：webhook 投递 outbox/死信（重启可重放 PENDING，失败入 DEAD 供审计/重放）。 */
+/** webhook 投递 outbox/死信（重启可重放 PENDING，失败入 DEAD 供审计/重放）。 */
 
 
 object BotWebhookOutbox : Table("bot_webhook_outbox") {

@@ -31,7 +31,7 @@ class ChatRetrySender(
      * - FILE/IMAGE/GIF/VIDEO/VOICE: 恢复持久化对象传输，或从保留的本机源重新加密
      */
     fun retrySendMessage(messageId: String) {
-        // G66：重试准入同样走纯函数（归属、状态、类型三条一起判）
+        // 重试准入同样走纯函数（归属、状态、类型三条一起判）
         val retryOwnerUserId = ownerUserId()
         val decision = ChatSendGuard.checkRetry(currentState(), messageId, retryOwnerUserId, token())
         if (decision is ChatRetryDecision.NeedsAttachmentRetry) {
@@ -48,7 +48,7 @@ class ChatRetrySender(
             }
             return
         }
-        // G328c：原先这里是 `!!`——checkRetry 与这次查找之间，撤销/批量删除/服务端投影都可能把消息移走，用户点「重试」会崩。找不到即返回。
+        // 原先这里是 `!!`，checkRetry 与这次查找之间，撤销/批量删除/服务端投影都可能把消息移走，用户点「重试」会崩。找不到即返回。
         val failedMsg = currentState().messages.find { it.id == messageId } ?: return
         val sendingMsg = failedMsg.copy(status = MessageStatus.SENDING)
         updateState { st -> st.copy(messages = st.messages.map { m -> if (m.id == messageId) sendingMsg else m }) }

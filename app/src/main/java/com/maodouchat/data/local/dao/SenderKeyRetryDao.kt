@@ -28,7 +28,7 @@ interface SenderKeyRetryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(task: SenderKeyRetryEntity)
 
-    // 8.48 修复：收养 v24→v25 迁移遗留的孤儿行（ownerUserId=''，迁移注释声称
+    // 收养 v24→v25 迁移遗留的孤儿行（ownerUserId=''，迁移注释声称
     // 「重试时会重新绑定当前用户」但无任何绑定代码 → 永久失联）。处理前将孤儿行
     // 归属到当前账号。
     @Query("UPDATE sender_key_retry_queue SET ownerUserId = :ownerUserId WHERE ownerUserId = ''")

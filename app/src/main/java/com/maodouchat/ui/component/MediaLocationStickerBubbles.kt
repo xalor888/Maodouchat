@@ -57,7 +57,7 @@ import androidx.compose.ui.platform.LocalContext
  * 拆解约束：不抓全局单例、不读数据库、不 import `MaodouchatApp`。
  */
 
-// ─── LocationBubble ───
+// LocationBubble
 @Composable
 internal fun LocationBubble(
     message: Message,
@@ -69,7 +69,7 @@ internal fun LocationBubble(
     onBoundsMeasured: ((IntOffset, IntSize) -> Unit)?,
     currentUserId: String?,
     onReactionClick: ((String) -> Unit)? = null,
-    /** 1.70：点击已读状态图标打开阅读详情。 */
+    /** 点击已读状态图标打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
     showStatusIcon: Boolean = true,
     /** 统一引用块：与文本气泡共用 UnifiedBubbleChrome。 */

@@ -95,7 +95,7 @@ class BotAnswerCallbackQueryParseFuzzTest {
             JsonObject(mapOf("id" to JsonPrimitive("alias-only")))
         )
         assertEquals("alias-only", alias.callbackQueryId, "缺 callbackQueryId 时必须回退到 id")
-        // 双缺省回 ""（不 400——端点只做 ack，无必填）
+        // 双缺省回 ""（不 400，端点只做 ack，无必填）
         val empty = parseBotAnswerCallbackQueryFields(JsonObject(emptyMap()))
         assertEquals("", empty.callbackQueryId, "两键都缺必须回空串")
         assertNull(empty.text, "text 缺失纯函数返回 null（\"\" 的回退在处理器组装响应时）")
@@ -138,7 +138,7 @@ class BotAnswerCallbackQueryParseFuzzTest {
 
     @Test
     fun `answerCallbackQuery explicit null keeps legacy semantics`() {
-        // 「怪」语义钉住：JsonNull.content 为 "null" 字符串——显式 null 的 callbackQueryId
+        // 「怪」语义钉住：JsonNull.content 为 "null" 字符串，显式 null 的 callbackQueryId
         // 得字面 "null"，且 `?:` 接在字段存在性上所以不穿透到 id（零行为改动）。
         val nullMain = parseBotAnswerCallbackQueryFields(
             JsonObject(

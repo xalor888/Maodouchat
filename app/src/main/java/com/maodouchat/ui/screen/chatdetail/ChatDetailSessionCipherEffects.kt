@@ -46,9 +46,9 @@ internal fun ChatDetailSessionCipherEffects(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 aiSafety.refreshFrom(context)
-                // 9.150：刷新外观偏好（设置页修改后返回即时生效）
+                // 刷新外观偏好（设置页修改后返回即时生效）
                 appearance.refreshFrom(context)
-                // 8.32 修复 F2：回到前台恢复 activeChatId（MainActivity.onPause 已清空），
+                // 回到前台恢复 activeChatId（MainActivity.onPause 已清空），
                 // 使「打开中的聊天」重新享有消息不弹通知/不计未读的语义。
                 val resumePeer = state.contact.id.takeIf { it.isNotBlank() && it != "me" && !state.chatIsGroup }
                 when {

@@ -3,7 +3,7 @@ package com.maodouchat.server.service
 import java.io.File
 
 /**
- * B07：本地文件系统 blob 后端。所有解析经 [BlobRoot] 做路径穿越防护。
+ * 本地文件系统 blob 后端。所有解析经 [BlobRoot] 做路径穿越防护。
  */
 object LocalBlobStorage : BlobStorage {
     private val storageRoot = BlobRoot.storageRoot

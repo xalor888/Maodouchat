@@ -20,13 +20,13 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * G14：解密路径 `SignalMessagingV2EnvelopeProcessor` 的第一批证据。
+ * 解密路径 `SignalMessagingV2EnvelopeProcessor` 的第一批证据。
  *
- * 这段代码守着整个 App 最隐蔽的一类失败：**「消息收到了，但是解不开」**。
+ * 这段代码守着整个 App 最隐蔽的一类失败：「消息收到了，但是解不开」。
  * 如果它把解不开的信封当成已提交（或静默丢掉正文），用户看到的是「消息没了」，
- * 而日志里一切正常——没有任何测试挡得住。
+ * 而日志里一切正常，没有任何测试挡得住。
  *
- * 因此本文件的重点不是「解密成功会怎样」，而是**每条失败路径都不许静默**：
+ * 因此本文件的重点不是「解密成功会怎样」，而是每条失败路径都不许静默：
  * 必须抛错（进入重试/死信），且 `domainSink.commit` 一次都不能被调用。
  */
 class SignalMessagingV2EnvelopeProcessorTest {

@@ -20,7 +20,7 @@ internal sealed interface BotSendAnimationFieldsResult {
 internal fun parseBotSendAnimationFields(obj: JsonObject): BotSendAnimationFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
     val caption = obj["caption"]?.jsonPrimitive?.content.orEmpty().take(500)
-    // 注意：四别名优先级逐字保留；显式 JSON null 不回退——JsonNull 是 JsonPrimitive，
+    // 注意：四别名优先级逐字保留；显式 JSON null 不回退，JsonNull 是 JsonPrimitive，
     // .content 得字面量 "null"（非空→Ok，逐字怪语义，特意钉住）。
     val b64 = (obj["animationBase64"] ?: obj["gifBase64"] ?: obj["fileBase64"] ?: obj["data"])
         ?.jsonPrimitive?.content.orEmpty()
@@ -34,7 +34,7 @@ internal const val BOT_ANIMATION_MAX_BYTES = 8 * 1024 * 1024
 /**
  * 与原处理器逐字一致的 base64 解码取字节数（含 data-URI 前缀剥离与空白剔除）。
  *
- * 注意：解码失败（非法 base64）**不抛**，只返回 0——原处理器用
+ * 注意：解码失败（非法 base64）不抛，只返回 0，原处理器用
  * `runCatching { ... }.getOrDefault(0)`，与 sendPhoto 的「坏 base64 判 400」
  * 故意不同，零行为改动。
  */

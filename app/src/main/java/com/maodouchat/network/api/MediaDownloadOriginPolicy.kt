@@ -3,10 +3,10 @@ package com.maodouchat.network.api
 import java.net.URI
 
 /**
- * P1-SEC-01：动态图下载的鉴权边界。
+ * 动态图下载的鉴权边界。
  *
  * 只允许把 Bearer token 发给与 API base 完全同源（scheme + host + port）的地址。
- * 跨域图片仍可下载，但不带 token——第三方/CDN 地址拿不到登录凭证。
+ * 跨域图片仍可下载，但不带 token，第三方/CDN 地址拿不到登录凭证。
  *
  * 用 [URI] 解析后比较结构化的 origin，不做字符串前缀判断：
  * userinfo、空 host、空白/反斜杠、非 http(s) scheme 一律视为不可信。

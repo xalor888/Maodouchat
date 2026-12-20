@@ -24,21 +24,21 @@ import org.signal.libsignal.protocol.state.PreKeyRecord
 import org.signal.libsignal.protocol.state.SignedPreKeyRecord
 
 /**
- * 解密契约的**畸形输入矩阵**（G20）。
+ * 解密契约的畸形输入矩阵（G20）。
  *
- * 契约：凡是返回 `DecryptResult` 的解密入口，就必须**只能**返回 `DecryptResult`——
+ * 契约：凡是返回 `DecryptResult` 的解密入口，就必须只能返回 `DecryptResult`——
  * 任何 `Throwable` 从里面逃出来都是缺陷。G19 已经因为 `AssertionError`（libsignal 的
  * `FilterExceptions` 会把意外的 checked exception 包成它，而它 `extends Error`）踩过一次；
- * 本文件的作用是**把这一类漏洞一次性钉死**，而不是再等着某个输入去撞它。
+ * 本文件的作用是把这一类漏洞一次性钉死，而不是再等着某个输入去撞它。
  *
  * 断言刻意比「允许抛出调用方会处理的协议异常」更严：这些入口自己就带分类链，
- * 所以**任何**逃逸都算红。用例会把所有逃逸**收集起来一次性报出**，避免一次只看到一条。
+ * 所以任何逃逸都算红。用例会把所有逃逸收集起来一次性报出，避免一次只看到一条。
  *
  * 另外两点也很重要：
- * 1. 同一段密文会在**多个偏移**各翻一个 bit——只测一个位置会漏掉「改动落在非密码学字段上
+ * 1. 同一段密文会在多个偏移各翻一个 bit，只测一个位置会漏掉「改动落在非密码学字段上
  *    因此仍能正常解密」这种情况；
  * 2. 每次调用前清理重试状态：`decryptRetryTracker` 是按发送方累计失败的，矩阵连打同一个
- *    发送方会让后续用例提前走「跳过密码学尝试」的短路，从而**把逃逸掩盖掉**（矩阵假绿）。
+ *    发送方会让后续用例提前走「跳过密码学尝试」的短路，从而把逃逸掩盖掉（矩阵假绿）。
  */
 @RunWith(AndroidJUnit4::class)
 class SignalDecryptInputMatrixTest {
@@ -100,7 +100,7 @@ class SignalDecryptInputMatrixTest {
         fun resetRetryState(senderId: String) = direct.clearDecryptRetryStateForSender(senderId)
     }
 
-    /** 收集逃逸，而不是第一个就断言失败——否则一轮只能看到一条。 */
+    /** 收集逃逸，而不是第一个就断言失败，否则一轮只能看到一条。 */
     private val escapes = mutableListOf<String>()
 
     private fun expectNoEscape(label: String, block: () -> DecryptResult) {
@@ -171,7 +171,7 @@ class SignalDecryptInputMatrixTest {
                 bob.direct.decryptContentEnvelope("alice", tampered)
             }
         }
-        // 证明这些「坏输入」真的各不相同、也真的不同于合法输入——否则矩阵可能已经静默地
+        // 证明这些「坏输入」真的各不相同、也真的不同于合法输入，否则矩阵可能已经静默地
         // 不再篡改任何东西却依然全绿（这正是「探针漏一个偏移」要防的那种假绿）。
         assertEquals("篡改后的输入必须两两不同", tamperedDirect.size, tamperedDirect.distinct().size)
         assertTrue("篡改后的输入必须不同于合法输入", tamperedDirect.none { it == validEnvelope })
@@ -282,8 +282,8 @@ class SignalDecryptInputMatrixTest {
             }
         }
 
-        // 把群信封喂给直发入口（跨类型）。必须**先建分发**，否则拿到的不是群信封而是
-        // 一个失败的 Result——那会变成「测试自己抛异常」，看起来像逃逸，其实不是（本轮踩过）。
+        // 把群信封喂给直发入口（跨类型）。必须先建分发，否则拿到的不是群信封而是
+        // 一个失败的 Result，那会变成「测试自己抛异常」，看起来像逃逸，其实不是（本轮踩过）。
         alice.senderKeys.createGroupSenderKeyDistribution("g-matrix", 1)
         val groupEnvelope = alice.cipher.encryptGroupTextEnvelope("g-matrix", "x", "text", 1).getOrThrow()
         bob.resetRetryState("alice")
@@ -291,7 +291,7 @@ class SignalDecryptInputMatrixTest {
             bob.direct.decryptContentEnvelope("alice", groupEnvelope)
         }
 
-        // 直接把多设备信封喂给那个**没有 try/catch** 的公开入口（静态普查发现它没有任何分类链）。
+        // 直接把多设备信封喂给那个没有 try/catch 的公开入口（静态普查发现它没有任何分类链）。
         val parsed = MultiDeviceEnvelopePolicy.parse(tamperedMulti)
         if (parsed != null) {
             bob.resetRetryState("alice")

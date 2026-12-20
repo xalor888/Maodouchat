@@ -27,7 +27,7 @@ class ChatNudgeSender(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     fun sendNudge() {
-        // G68：nudge 守卫与待发意图构造都下沉到纯工厂（可单测），这里只编排副作用。
+        // nudge 守卫与待发意图构造都下沉到纯工厂（可单测），这里只编排副作用。
         val nudgeOwnerUserId = ownerUserId()
         val decision = ChatSendIntentFactory.checkNudge(
             state = currentState(),

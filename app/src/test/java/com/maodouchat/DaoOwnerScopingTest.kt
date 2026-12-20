@@ -6,16 +6,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * G205b：**账号隔离**的 DAO 闸门。
+ * 账号隔离的 DAO 闸门。
  *
- * 背景：`AccountFeatureSwitch` 的账号隔离我立过闸门（G184b），但**数据库这边没有**。
+ * 背景：`AccountFeatureSwitch` 的账号隔离我立过闸门（G184b），但数据库这边没有。
  * `data/local/dao/` 下 263 条 `@Query`，其中触及「有 `ownerUserId` 列的表」的约 130 条。
  * 这个仓是本地多账号的（切号不删库），所以**漏一条 `ownerUserId` 谓词就等于
  * 账号 A 能读到/删掉账号 B 的定时消息、附件传输、草稿、AI 结果**。
  *
- * 做法：源码文本判据（按源码文本门禁约定 **先剥注释再比**）——
+ * 做法：源码文本判据（按源码文本门禁约定 先剥注释再比）：
  * 每条触及 owner 表的 `@Query` 必须含 `ownerUserId = :ownerUserId`；
- * 例外放进一张**显式豁免表**（附理由），宁可显式豁免也不静默放过。
+ * 例外放进一张显式豁免表（附理由），宁可显式豁免也不静默放过。
  */
 class DaoOwnerScopingTest {
 
@@ -97,14 +97,14 @@ class DaoOwnerScopingTest {
     }
 
     /**
-     * G328c：子串判据的真实缺口——`... WHERE ownerUserId = :ownerUserId OR 1=1`，以及
+     * 子串判据的真实缺口，`... WHERE ownerUserId = :ownerUserId OR 1=1`，以及
      * 「把谓词塞进 `(... OR ...)` 组里」，都满足「含该子串」，却让谓词变成可选的：
      * `A OR B` 只要 B 成立就整体成立，于是账号 A 照样读到账号 B 的行。
      * 本闸门存在的理由正是防这个，所以补上一刀：
-     * **任何深度不深于谓词的 `OR`，都判该谓词不是合取项**。
+     * 任何深度不深于谓词的 `OR`，都判该谓词不是合取项。
      *
      * 取向保守：`(owner=:o AND x) OR (owner=:o AND y)` 这种「两个分支都带谓词」的写法
-     * 也会被判违规——那是对的，请加进豁免表并写明理由，而不是把判据放松。
+     * 也会被判违规，那是对的，请加进豁免表并写明理由，而不是把判据放松。
      */
     private fun ownerPredicateIsMandatory(sql: String): Boolean {
         val n = spaced(sql)
@@ -115,16 +115,16 @@ class DaoOwnerScopingTest {
 
     /** 显式豁免：这些查询故意不加 `ownerUserId = :ownerUserId`，理由写明。 */
     private val exemptions: List<Pair<String, String>> = listOf(
-        // —— 登出/全局清理：WorkManager 或账号迁移触发，本就要跨账号 ——
+        // 登出/全局清理：WorkManager 或账号迁移触发，本就要跨账号：
         "deletefromattachment_transfers" to "上传失败兜底的全局清理",
         "deletefromchat_drafts" to "登出清理全部草稿",
         "deletefromsender_key_retry_queue" to "登出清理重试队列",
         "deletefromai_operations" to "登出清理 AI 操作",
-        // —— owner 解析：只取 ownerUserId 本身或按 id 定位，敏感读取随后仍是 owner 作用域 ——
+        // owner 解析：只取 ownerUserId 本身或按 id 定位，敏感读取随后仍是 owner 作用域：
         "select*fromattachment_transfersorderbycreatedatasc" to "上传队列巡检（Worker 单账号环境）",
         "selectowneruseridfromattachment_transferswheremessageid" to "只取归属，用于后续 owner 作用域操作",
         "select*fromai_operationswhereid=:operationidlimit1" to "按 id 读单个 AI 操作（调用方已校验归属）",
-        // 缓存目录是**所有保留账号共享**的：清理某账号的孤儿文件时，必须先知道
+        // 缓存目录是所有保留账号共享的：清理某账号的孤儿文件时，必须先知道
         // 全部账号的在用路径，否则会删掉别的账号休眠中的文件。
         // 只取 encryptedPath / sourceUri 拼 protect-set，不读内容。
         "select*fromattachment_transfers" to "共享缓存清理的 protect-set（AttachmentTransferCoordinator + MediaCache）",
@@ -161,7 +161,7 @@ class DaoOwnerScopingTest {
                 checked++
                 val n = norm(sql)
                 if ("owneruserid=:owneruserid" in n) {
-                    // 子串在 ≠ 谓词有效：还得确实是**合取项**（见 ownerPredicateIsMandatory）。
+                    // 子串在 ≠ 谓词有效：还得确实是合取项（见 ownerPredicateIsMandatory）。
                     if (!ownerPredicateIsMandatory(sql)) {
                         violations += "[${f.name}] ownerUserId 谓词被 OR 削弱，可能整条失效：$sql"
                     }

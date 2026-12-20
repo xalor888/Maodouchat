@@ -53,7 +53,7 @@ object PostComments : Table("post_comments") {
     val authorId = varchar("author_id", 50) references Users.id
     val content = text("content")
     val createdAt = long("created_at")
-    /** 1.76：评论回复——被回复评论 id（null=顶级评论）。 */
+    /** 评论回复，被回复评论 id（null=顶级评论）。 */
     val parentId = varchar("parent_id", 100).nullable().default(null)
     override val primaryKey = PrimaryKey(id)
 

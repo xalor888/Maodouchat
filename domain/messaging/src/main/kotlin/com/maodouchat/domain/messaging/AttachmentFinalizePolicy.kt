@@ -28,7 +28,7 @@ fun isFinalizeEligible(
  *
  * 服务端会话列表包含全部成员，但历史缓存的单聊行可能只留了对方（#2404 之前的
  * `participants.first()` 口径）。单聊/密聊允许这种仅含 peer 的缓存形态；真正的
- * 成员归属仍由 `verifyEncryptedAttachmentReady` 与消息发送的服务端鉴权兜底。
+ * 成员归属仍由 `verifyEncryptedAttachmentReady` 与消息发送的服务端鉴权回退。
  * 群聊/频道必须见到本人，否则拒绝收尾，避免把附件错投到不属于当前账号的群。
  */
 fun isFinalizeChatOwnerConsistent(chat: Chat, ownerUserId: String): Boolean {

@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 9.255：WCAG 对比度保证机制契约测试（借鉴 Murexide）。
+ * WCAG 对比度保证机制契约测试（借鉴 Murexide）。
  * 自定义气泡色的文字深浅选择必须保证 4.5:1 可读性。
  */
 class ContrastGuardTest {
@@ -26,8 +26,8 @@ class ContrastGuardTest {
 
     @Test
     fun `mid gray bubble still picks compliant side`() {
-        // 中灰（旧 0.6 亮度阈值失效区）：必须选对比度更高的一侧——纯 #808080
-        // 数学上两侧都无法达 4.5（白字 4.08/黑字 4.09），兜底取更优侧；
+        // 中灰（旧 0.6 亮度阈值失效区）：必须选对比度更高的一侧，纯 #808080
+        // 数学上两侧都无法达 4.5（白字 4.08/黑字 4.09），回退取更优侧；
         // 常见品牌色均能在两侧之一达标
         val gray = Color(0xFF808080)
         val colors = resolveSentBubble(null, true, gray)

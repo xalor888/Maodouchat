@@ -11,11 +11,11 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 /**
- * G180：`UserScopedPrefs` 两个函数的测试（G180 刚从 4 个 Store 的私有副本收敛）。
+ * `UserScopedPrefs` 两个函数的测试（G180 刚从 4 个 Store 的私有副本收敛）。
  */
 class UserScopedPrefsTest {
 
-    // ─── userScopedKey ───
+    // userScopedKey
 
     @Test
     fun `key is prefix underscore userId`() {
@@ -24,7 +24,7 @@ class UserScopedPrefsTest {
 
     @Test
     fun `user id with odd characters is appended verbatim`() {
-        // 不转义、不替换——替换会让读和写对不上
+        // 不转义、不替换，替换会让读和写对不上
         assertEquals("recent_a:b_c", userScopedKey("recent", "a:b_c"))
         assertEquals("recent_with space", userScopedKey("recent", "with space"))
         assertEquals("recent_", userScopedKey("recent", ""))
@@ -86,7 +86,7 @@ class UserScopedPrefsTest {
         verify(exactly = 0) { ctx.getSharedPreferences(any(), any()) }
     }
 
-    // ─── userScopedPrefs ───
+    // userScopedPrefs
 
     @Test
     fun `prefs are taken from the application context with the given name`() {

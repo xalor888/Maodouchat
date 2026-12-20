@@ -4,7 +4,7 @@ import com.maodouchat.domain.messaging.DecodedContentPayload
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageType
 
-/** M02：DATA 内容投影——把解码后的 content 与 metadata 投影为本地时间线可展示形式。附件引用解码与 URI 生成由调用方注入（app 侧 MediaCache），本模块不碰文件系统。 */
+/** DATA 内容投影，把解码后的 content 与 metadata 投影为本地时间线可展示形式。附件引用解码与 URI 生成由调用方注入（app 侧 MediaCache），本模块不碰文件系统。 */
 object MessageContentProjection {
 
     private val ATTACHMENT_TYPES = setOf(

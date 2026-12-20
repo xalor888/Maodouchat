@@ -92,7 +92,7 @@ class ChatListUnreadBatchCoordinator(
         scope.launch {
             toRead.forEach { chat ->
                 if (!isOwnerSessionCurrent(session)) return@launch
-                // 这里读令牌**只是**为了判断「还在不在登录态」（读到的值从未被使用），
+                // 这里读令牌只是为了判断「还在不在登录态」（读到的值从未被使用），
                 // 所以用会话层的判断而不是取凭据（G332）。
                 if (!hasSession()) return@launch
                 try {

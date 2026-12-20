@@ -37,20 +37,20 @@ import kotlin.test.assertTrue
 import com.maodouchat.server.repository.recordMinute
 
 /**
- * V2 设备邮箱在**真 PostgreSQL** 上的并发/幂等证据（G21 / M4）。
+ * V2 设备邮箱在真 PostgreSQL 上的并发/幂等证据（G21 / M4）。
  *
  * 为什么需要：既有的 PG 证据只覆盖「迁移矩阵」与「群变更行锁」。
- * 收件箱 ACK（不变量 26「按设备确认」）与「同一 messageId 重复发送」这两条**并发**路径
- * 此前从没在 PG 上验证过——而 H2 上的 `server:test` 不能替代 PG 证据（行锁/唯一索引/
+ * 收件箱 ACK（不变量 26「按设备确认」）与「同一 messageId 重复发送」这两条并发路径
+ * 此前从没在 PG 上验证过，而 H2 上的 `server:test` 不能替代 PG 证据（行锁/唯一索引/
  * READ COMMITTED 的重取语义都不一样）。
  *
- * 每条用例都先断言自己**确实跑在 PostgreSQL 上**，否则用例可能在 H2 上假绿。
+ * 每条用例都先断言自己确实跑在 PostgreSQL 上，否则用例可能在 H2 上假绿。
  */
 @Tag("postgres")
 class PostgresV2MailboxConcurrencyTest {
 
     /**
-     * 刻意不叫 `chatId`：`ChatParticipants` 有一个同名**列**，而在 `insert { }` 的隐式接收者里
+     * 刻意不叫 `chatId`：`ChatParticipants` 有一个同名列，而在 `insert { }` 的隐式接收者里
      * 未限定名会优先解析到列，于是 `it[ChatParticipants.chatId] = testChatId` 会把列引用写进 VALUES
      * （实测 PG 报 `invalid reference to FROM-clause entry for table "chat_participants"`）。
      */
@@ -186,7 +186,7 @@ class PostgresV2MailboxConcurrencyTest {
         assertEquals(5, ids.size, "前置条件：u2/d1 应当有 5 个 envelope")
         val siblingBefore = envelopeIdsFor("u2", 2).associateWith { acknowledgedAtOf(it) }
 
-        // 四个并发调用者同时确认**同一批** id（这是客户端重试会真实产生的形状）。
+        // 四个并发调用者同时确认同一批 id（这是客户端重试会真实产生的形状）。
         val barrier = CyclicBarrier(4)
         val returned = withContext(Dispatchers.IO) {
             (1..4).map {
@@ -201,7 +201,7 @@ class PostgresV2MailboxConcurrencyTest {
         val firstTimestamps = ids.associateWith { acknowledgedAtOf(it) }
         assertTrue(firstTimestamps.values.all { it != null && it > 0L }, "所有 envelope 都必须被确认：$firstTimestamps")
         // 必须跨过一个毫秒再重试：`acknowledged_at` 是毫秒精度，同一毫秒内重写会得到相同值，
-        // 断言就分辨不出「没被改写」和「被改写成同一毫秒」——本轮探针实测过这个假绿。
+        // 断言就分辨不出「没被改写」和「被改写成同一毫秒」，本轮探针实测过这个假绿。
         Thread.sleep(5)
         repository.acknowledge("u2", 1, ids.toSet())
         assertEquals(
@@ -221,10 +221,10 @@ class PostgresV2MailboxConcurrencyTest {
             "另一个账号设备的副本被误改——ACK 变成了全局生效",
         )
 
-        // `acknowledged` 的语义是**幂等**的：「这次请求的 id 里，调用返回时已被确认的有几条」，
+        // `acknowledged` 的语义是幂等的：「这次请求的 id 里，调用返回时已被确认的有几条」，
         // 而不是「这次调用改了几行」。所以并发/重试时每个调用者都合法地看到满额。
         //
-        // 这一条**看起来像 bug，其实不是**——客户端的重试路径依赖它：
+        // 这一条看起来像 bug，其实不是，客户端的重试路径依赖它：
         // `MessagingV2InboxSynchronizer` 里有 `check(response.acknowledged == ids.size)`。
         // 如果把它改成「实际更新行数」，客户端重试（行早已确认）就会拿到 0 而抛
         // `messaging_v2_ack_incomplete`，把一条正常路径变成失败。
@@ -331,7 +331,7 @@ class PostgresV2MailboxConcurrencyTest {
             )
         }
 
-        // 输的那一次必须是**领域结果**（幂等重放或明确的重复消息异常），
+        // 输的那一次必须是领域结果（幂等重放或明确的重复消息异常），
         // 不能把数据库唯一索引冲突当成未知 500 漏出去。
         val failures = outcomes.mapNotNull { it.exceptionOrNull() }
         assertTrue(

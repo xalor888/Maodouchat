@@ -27,7 +27,7 @@ internal fun Route.configureAuthLoginLogoutRoutes(
     sessionService: SessionService,
 ) {
         post("/api/auth/logout") {
-            // 9.3xx：登出必须永远可用——共享 10/分/IP 登录限流器导致"假登录"（会话 401 风暴后
+            // 登出必须永远可用，共享 10/分/IP 登录限流器导致"假登录"（会话 401 风暴后
             // logout 429，purge 流程中断，UI 永久卡在旧数据）
             if (!loginIpRateLimiter.acquire(call.remoteHost(), maxPerMinute = maxOf(ServerConfig.authRateLimitPerMinute, 120))) {
                 call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
@@ -66,7 +66,7 @@ internal fun Route.configureAuthLoginLogoutRoutes(
                 if (sessionsByUser[logoutUserId].isNullOrEmpty()) {
                     disconnectUserSessionsByAccessJti(logoutUserId, accessJwt?.id, "已退出登录")
                 }
-                // 可选 deviceId：清除本机 FCM，避免已退出设备仍收推送（Android 也会先 unregister，此处兜底）
+                // 可选 deviceId：清除本机 FCM，避免已退出设备仍收推送（Android 也会先 unregister，此处回退）
                 val pushDeviceId = req.deviceId.trim()
                 if (pushDeviceId.isNotBlank() && pushDeviceId.length <= 128) {
                     pushTokenRepo.remove(logoutUserId, pushDeviceId)

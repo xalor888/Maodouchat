@@ -35,17 +35,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * 管理后台二次确认的**第二因子**（TOTP / 恢复码）。
+ * 管理后台二次确认的第二因子（TOTP / 恢复码）。
  *
  * 修的是什么：`/api/admin/session` 此前只校验口令，请求体 `AdminSessionRequest` 里
- * 根本没有动态码字段——账号即使开着 TOTP，「口令 + 任意有效 access token」就能换发
+ * 根本没有动态码字段，账号即使开着 TOTP，「口令 + 任意有效 access token」就能换发
  * 5 分钟全权限管理 token。2FA 在应用登录生效，却在唯一的提权入口被整条绕过。
  *
- * 为什么访问令牌在开启 TOTP **之前**取得：登录路径的重放守卫（`TotpService` 的
- * 进程内守卫 + 8.51 的 DB CAS）会拒绝「同一 30 秒窗口内第二次使用同一个码」——
+ * 为什么访问令牌在开启 TOTP 之前取得：登录路径的重放守卫（`TotpService` 的
+ * 进程内守卫 + 8.51 的 DB CAS）会拒绝「同一 30 秒窗口内第二次使用同一个码」：
  * 那是登录路径的正确行为。测试若在开启 2FA 之后再登录，就必须干等 30 秒换新码，
  * 既慢又在窗口边界上不稳定。令牌先取得既避开这一点，也正好就是被修的那个威胁模型：
- * 持有一个**合法取得**的 access token + 口令，但拿不出动态码。
+ * 持有一个合法取得的 access token + 口令，但拿不出动态码。
  */
 class AdminSessionSecondFactorRouteTest {
 
@@ -89,7 +89,7 @@ class AdminSessionSecondFactorRouteTest {
 
     /**
      * 走真实 API 给 alex（u1）开启 TOTP 并返回 (secret, 8 个恢复码)。
-     * [accessToken] 是该账号在**未启用 2FA 时**取得的普通登录令牌。
+     * [accessToken] 是该账号在未启用 2FA 时取得的普通登录令牌。
      */
     private suspend fun ApplicationTestBuilder.enableTotpForAdmin(
         accessToken: String,
@@ -131,7 +131,7 @@ class AdminSessionSecondFactorRouteTest {
 
     private fun errorCode(text: String): String? = body(text)["code"]?.jsonPrimitive?.contentOrNull
 
-    /** 取一个**确定不等于**当前 ±1 窗口内任一有效码的 6 位数（避免 1e-6 级偶发通过）。 */
+    /** 取一个确定不等于当前 ±1 窗口内任一有效码的 6 位数（避免 1e-6 级偶发通过）。 */
     private fun wrongCodeFor(secret: String): String {
         val now = System.currentTimeMillis()
         val valid = setOf(
@@ -191,8 +191,8 @@ class AdminSessionSecondFactorRouteTest {
         val (secret, _) = enableTotpForAdmin(token)
 
         // 这一条钉住刻意的语义选择：管理会话确认发生在刚完成 2FA 之后，因此接受同一
-        // 时间窗内**已被前一步消费过**的验证码（trackReplay = false，与 disableTotp 同一先例）。
-        // 若有人把它改成走重放计数器 CAS，这里会立刻红——那次改动必须重新评估
+        // 时间窗内已被前一步消费过的验证码（trackReplay = false，与 disableTotp 同一先例）。
+        // 若有人把它改成走重放计数器 CAS，这里会立刻红，那次改动必须重新评估
         // 「主管理员刚验证完还要干等 30 秒才能进后台」这个代价。
         val sameWindowCode = testTotpCode(secret)
         val response = adminSession(token, totpCode = sameWindowCode)

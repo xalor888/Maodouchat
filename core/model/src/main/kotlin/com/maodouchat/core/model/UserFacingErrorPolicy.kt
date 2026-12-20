@@ -10,7 +10,7 @@ import java.net.UnknownHostException
  * 把异常变成可展示给用户的一句话。
  *
  * 这里只做「能不能展示」的语言/技术特征判断，不做文案翻译；调用方先把自己语言的
- * 兜底文案传进来，网络/权限类再传对应的可操作文案。`ApiException.serverMessage`
+ * 回退文案传进来，网络/权限类再传对应的可操作文案。`ApiException.serverMessage`
  * 是服务端原始 `error` 字段，既可能是中文人话，也可能是 `internal_error:*`、
  * `group_member_limit_reached` 这类内部码，还可能带开发环境堆栈，不能默认透传。
  *
@@ -102,7 +102,7 @@ object UserFacingErrorPolicy {
      * 解析异常对应的展示文案。
      *
      * @param error 原始异常，可为空
-     * @param fallback 调用方按当前语言取好的兜底文案（必须非空）
+     * @param fallback 调用方按当前语言取好的回退文案（必须非空）
      * @param networkFallback 网络/超时类的可操作文案；默认同 [fallback]
      * @param permissionFallback 权限类的可操作文案；默认同 [fallback]
      */

@@ -64,7 +64,7 @@ private fun asLong199c(el: JsonElement?): Long? {
 
 private fun asDouble199c(el: JsonElement?): Double? {
     val p = el as? JsonPrimitive ?: return null
-    // 字符串也收：解码走 Java parseDouble 语义（探针实测）——去空白、
+    // 字符串也收：解码走 Java parseDouble 语义（探针实测），去空白、
     // 接受 f/d 后缀与十六进制浮点；"31.23" 字符串即 31.23。
     // 1e400 这类溢出成无穷大的字面量会被解码拒绝。
     val d = p.content.toDoubleOrNull() ?: return null

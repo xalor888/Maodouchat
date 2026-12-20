@@ -9,7 +9,7 @@ import com.maodouchat.domain.messaging.ToolReceipt
  * 副作用工具的执行回执（幂等台账）。
  *
  * 主键是 `(ownerUserId, turnKey, fingerprint)`：同一轮里同样的工具 + 同样的参数只会有
- * 一条记录，进程杀掉重启后据此判断「这个动作是否已经发生过」。`callId` 只作追溯用——
+ * 一条记录，进程杀掉重启后据此判断「这个动作是否已经发生过」。`callId` 只作追溯用：
  * 重启后模型会生成新的 call id，靠它去重会失效。
  */
 @Entity(

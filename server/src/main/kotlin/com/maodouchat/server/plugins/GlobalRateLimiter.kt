@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.LongAdder
 /**
  * Global per-IP rate limiter using sliding-window counters.
  *
- * **Single-instance only.** The bucket map lives in-process, so each JVM enforces its own
+ * Single-instance only. The bucket map lives in-process, so each JVM enforces its own
  * budget. Behind a load balancer with N instances an attacker effectively gets N× the limit.
  * Before scaling horizontally, replace the backing store with a shared one (e.g. Redis).
  *

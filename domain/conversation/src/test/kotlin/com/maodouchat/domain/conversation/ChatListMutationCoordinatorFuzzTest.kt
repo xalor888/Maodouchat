@@ -370,7 +370,7 @@ private fun mutOracle210b(c: MutCase210b): String {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        // P2-CATCH-01：非取消异常不再静默吞掉，留 WARN 痕迹。
+                        // 非取消异常不再静默吞掉，留 WARN 痕迹。
                         logWarning("cacheChats failed for " + chat.id, e)
                     }
                     if (!sessionMayContinue()) return

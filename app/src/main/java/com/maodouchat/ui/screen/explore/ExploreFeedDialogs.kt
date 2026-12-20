@@ -38,34 +38,34 @@ internal fun ExploreFeedDialogs(
             onTextChange = viewModel::onCommentTextChange,
             onSend = viewModel::sendComment,
             onDismiss = viewModel::closeComments,
-            // 1.00：删除自己的评论
+            // 删除自己的评论
             currentUserId = CurrentSession.ownerUserId(),
             onDeleteComment = viewModel::deleteComment,
-            // 1.52：评论点赞
+            // 评论点赞
             onToggleLike = viewModel::toggleCommentLike,
-            // 1.76：回复评论
+            // 回复评论
             replyToComment = uiState.replyToComment,
             onReplyComment = viewModel::setReplyToComment,
             onClearReply = viewModel::clearReplyToComment,
-            // 1.92：复制评论文本
+            // 复制评论文本
             onCopyComment = viewModel::copyComment,
-            // 1.183：评论头像/名字点击打开作者主页
+            // 评论头像/名字点击打开作者主页
             onOpenAuthor = { onOpenAuthor(it) },
-            // 1.199：楼主（动态作者）徽章
+            // 楼主（动态作者）徽章
             postAuthorId = uiState.detailPost?.author?.id
                 ?: ExplorePostLookupPolicy.findById(uiState.posts, selectedPostId)?.author?.id,
-            // 1.246：举报评论
+            // 举报评论
             onReportComment = viewModel::reportComment
         )
     }
 
-    // 1.93：动态点赞者弹窗
+    // 动态点赞者弹窗
     if (uiState.likersPostId != null) {
         LikersDialog(
             likers = uiState.likers,
             isLoading = uiState.isLikersLoading,
             onDismiss = viewModel::closeLikers,
-            // 1.184：点赞者点击打开作者主页
+            // 点赞者点击打开作者主页
             onOpenUser = { onOpenAuthor(it) }
         )
     }

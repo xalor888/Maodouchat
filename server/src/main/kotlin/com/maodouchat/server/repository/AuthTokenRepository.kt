@@ -13,7 +13,7 @@ import org.jetbrains.exposed.sql.update
 
 data class IssuedRefreshToken(val token: String, val expiresAt: Long, val sessionId: String)
 
-// 8.42：改为 IllegalArgumentException——登录/注册签发 refresh 时会话并发失效应回 400
+// 改为 IllegalArgumentException，登录/注册签发 refresh 时会话并发失效应回 400
 // （此前 IllegalStateException 落全局 Throwable 处理器回 500；refresh 路由对同条件显式 401/403）
 class InactiveAuthSessionException : IllegalArgumentException("Authentication session is no longer active")
 
@@ -74,9 +74,9 @@ class AuthTokenRepository {
 
     companion object {
         const val REFRESH_TOKEN_VALIDITY_MS = 30L * 24 * 60 * 60 * 1000
-        /** 8.34：每用户最大活跃会话数（超出淘汰最旧）。 */
+        /** 每用户最大活跃会话数（超出淘汰最旧）。 */
         const val MAX_ACTIVE_SESSIONS = 10
-        /** 8.34：已吊销会话行保留期（之后物理删除，防表无界增长）。 */
+        /** 已吊销会话行保留期（之后物理删除，防表无界增长）。 */
         const val SESSION_ROW_RETENTION_MS = 90L * 24 * 60 * 60 * 1000
         private val secureRandom = SecureRandom()
     }

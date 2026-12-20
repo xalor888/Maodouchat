@@ -65,7 +65,7 @@ class ChatListLocalCleanupCoordinator(
         }
     }
 
-    /** 1.142：会话列表长按菜单「清除草稿」（本地，不打开会话）。 */
+    /** 会话列表长按菜单「清除草稿」（本地，不打开会话）。 */
     fun clearChatDraft(chatId: String) {
         if (chatId.isBlank()) return
         val owner = ownerUserId()

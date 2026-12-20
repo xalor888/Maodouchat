@@ -23,14 +23,14 @@ import com.maodouchat.ui.theme.MaodouDesign
  * 批量删除确认对话框（G86 从 `ChatDetailRoute.kt` 拆出，原 50 行）。
  *
  * 四条判定在 :domain:messaging 的 `MessageBatchDeletePolicy`，此处只留对话框接线：
- * 1. **仅删除本人消息**（8.53）——服务端 403 只能删自己发送的，选中他人消息不参与删除，
+ * 1. 仅删除本人消息（8.53），服务端 403 只能删自己发送的，选中他人消息不参与删除，
  *    仅作转发/星标用途，因此要把「跳过几条他人的」明确告知用户；
- * 2. **批量封顶 60 条**（8.55）——服务端 mutation 限流 60/min，超出必须提示分批，
+ * 2. 批量封顶 60 条（8.55），服务端 mutation 限流 60/min，超出必须提示分批，
  *    否则一次点下去会 429「删一半剩一半」；
- * 3. 无可删项时确认按钮**禁用**（不能点一个必然无效的按钮）；
+ * 3. 无可删项时确认按钮禁用（不能点一个必然无效的按钮）；
  * 4. 删除完成给 Toast 提示（1.50），且复数形式随条数变化。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入，`Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  *
  * @param selectedMessages 多选模式选中的消息
@@ -78,11 +78,11 @@ internal fun ChatDetailBatchDeleteDialog(
         },
         confirmButton = {
             TextButton(enabled = batch.canConfirm, onClick = {
-                // 9.229：串行批量删除，避免逐条并发打满服务端 mutation 限流
+                // 串行批量删除，避免逐条并发打满服务端 mutation 限流
                 onDelete(batch.cappedIds)
                 onSelectionCleared()
                 onDismiss()
-                // 1.50：删除完成提示
+                // 删除完成提示
                 Toast.makeText(context, batchDeleteDoneTip, Toast.LENGTH_SHORT).show()
             }) { Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed) }
         },

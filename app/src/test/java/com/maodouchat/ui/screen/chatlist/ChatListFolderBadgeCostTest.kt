@@ -8,14 +8,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 文件夹 chip 的未读数必须**一次遍历算完**，而不是每个 chip 各扫一遍。
+ * 文件夹 chip 的未读数必须一次遍历算完，而不是每个 chip 各扫一遍。
  *
  * 改前 `ChatListContent` 给每个 chip 传 `state.unreadInFolder(id)`，而
  * `ChatListVisibleChats.unreadInFolder` 内部对每个 chip 至少做两次
  * `filter`+`map`（组/私聊/密聊/锁定），自定义文件夹还要再 `associate` 一次。
  * 一个 chip 组 = 8+ 遍全量扫描，且 `ChatFolderStrip` 的 lambda 每次重组都会重跑。
  *
- * 判据用**元素读取次数**：用一个会记账的 List 传入，断言渲染一次 chip 组
+ * 判据用元素读取次数：用一个会记账的 List 传入，断言渲染一次 chip 组
  * 读到的元素总数不超过「一遍 + 自定义文件夹映射」的量级。
  */
 class ChatListFolderBadgeCostTest {

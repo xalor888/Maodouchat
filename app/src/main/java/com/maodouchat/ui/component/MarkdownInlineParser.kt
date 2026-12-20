@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 /** Markdown 行内渲染：手写字符扫描器。（从 MarkdownParser 拆出） */
 
 internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String) -> Unit = {}, linkColor: Color = Color(0xFF0B57D0)) = buildAnnotatedString {
-    // Patterns: **bold**, *italic*, ~~strike~~, `code`, [label](url), ||spoiler||, __underline__, ==mark==, bare URLs
+    // Patterns: bold, *italic*, ~~strike~~, `code`, [label](url), ||spoiler||, __underline__, ==mark==, bare URLs
     var i = 0
     val s = text
     while (i < s.length) {
@@ -32,7 +32,7 @@ internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String
                     append(s[i]); i++
                 }
             }
-            // 9.160：~~ 删除线分支放行 ~~sub:/~~cite:（此前先命中删除线，
+            // ~~ 删除线分支放行 ~~sub:/~~cite:（此前先命中删除线，
             // 下标语法 ~~sub:…~~ 恒被渲染成删除线，460 分支为死代码）
             s.startsWith("~~", i) && !s.startsWith("~~sub:", i) && !s.startsWith("~~cite:", i) -> {
                 val end = s.indexOf("~~", i + 2)
@@ -45,7 +45,7 @@ internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String
                     append(s[i]); i++
                 }
             }
-            // 9.160：双波浪引用（与单波浪 ~cite: 同款样式）
+            // 双波浪引用（与单波浪 ~cite: 同款样式）
             s.startsWith("~~cite:", i) -> {
                 val end = s.indexOf("~~", i + 7)
                 if (end > i) {
@@ -341,7 +341,7 @@ internal fun inlineMarkdown(text: String, baseColor: Color, onLinkClick: (String
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color(0xFFE65100))) { append(body) }
                 i = if (end < s.length && s[end] == '~') end + 1 else end
             }
-            // 9.146：删除不可达的重复 ~wm: 分支（649 行首分支恒命中，此分支为死代码）
+            // 删除不可达的重复 ~wm: 分支（649 行首分支恒命中，此分支为死代码）
             s.startsWith("~vc:", i) -> {
                 val end = s.indexOf('~', i + 4).let { if (it < 0) s.length else it }
                 val body = s.substring(i + 4, end)

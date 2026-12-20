@@ -114,7 +114,7 @@ internal fun ChatDetailContentPane(
         contentWindowInsets = ZeroContentWindowInsets,
         topBar = {
             if (!collapseTopBar) {
-                // G343：顶栏（标题/状态/操作/溢出菜单）抽到 ChatDetailTopBar.kt，纯搬移不改判断。
+                // 顶栏（标题/状态/操作/溢出菜单）抽到 ChatDetailTopBar.kt，纯搬移不改判断。
                 ChatDetailTopBar(
                     state = state,
                     // G335（第十三批）：滚动到顶部附近触发加载更早消息，派生量收进 scroll 持有类
@@ -146,7 +146,7 @@ internal fun ChatDetailContentPane(
         bottomBar = {
             ChatDetailComposerBottomBar {
                 // 输入区
-                // G355：输入区接线抽到 ChatDetailComposerSection.kt，纯搬移不改判断。
+                // 输入区接线抽到 ChatDetailComposerSection.kt，纯搬移不改判断。
                 ChatDetailComposerSection(
                     state = state,
                     viewModel = viewModel,
@@ -183,13 +183,13 @@ internal fun ChatDetailContentPane(
         ChatDetailBackgroundLayers(
             appearance = appearance,
             chatBackgroundColor = appearanceDerived.backgroundColor,
-            // 9.205：用主题真实深浅替代系统深浅/palette 身份比较（TG 主题与强制模式下不再误判）
+            // 用主题真实深浅替代系统深浅/palette 身份比较（TG 主题与强制模式下不再误判）
             isDarkChat = com.maodouchat.ui.theme.LocalDarkTheme.current,
         )
         // 输入区已移到 Scaffold.bottomBar：这里的 bottom padding 已包含输入区高度（含 IME/导航栏），
         // 不能再叠加 imePadding，否则会算两遍。
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            // G344：横幅栈组装抽到 ChatDetailBanners.kt 的 ChatDetailBannerStack，纯搬移不改判断。
+            // 横幅栈组装抽到 ChatDetailBanners.kt 的 ChatDetailBannerStack，纯搬移不改判断。
             ChatDetailBannerStack(
                 state = state,
                 viewModel = viewModel,
@@ -199,7 +199,7 @@ internal fun ChatDetailContentPane(
                 onOpenProfile = onOpenProfile,
                 chatAiSurfacesVisible = chatAiSurfacesVisible,
             )
-            // G348：搜索条 + 多选工具条两块抽到 ChatDetailSearchAndSelection.kt，纯搬移不改判断。
+            // 搜索条 + 多选工具条两块抽到 ChatDetailSearchAndSelection.kt，纯搬移不改判断。
             ChatDetailSearchSection(
                 state = state,
                 viewModel = viewModel,
@@ -223,7 +223,7 @@ internal fun ChatDetailContentPane(
             ChatTimelinePane(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                // G350：消息列表 + 回底 FAB + 空态抽到 ChatDetailTimelineSection.kt，纯搬移不改判断。
+                // 消息列表 + 回底 FAB + 空态抽到 ChatDetailTimelineSection.kt，纯搬移不改判断。
                 ChatDetailTimelineSection(
                     state = state,
                     viewModel = viewModel,
@@ -249,7 +249,7 @@ internal fun ChatDetailContentPane(
                 )
             }
 
-            // G353：输入区上方状态条带抽到 ChatDetailComposerStrips.kt，纯搬移不改判断。
+            // 输入区上方状态条带抽到 ChatDetailComposerStrips.kt，纯搬移不改判断。
             // 留在 body 里（不随输入区下沉）：横屏 IME 时 body 高度为 0，条带自然收起，
             // 不会盖住顶栏；竖屏/无键盘时它仍贴在输入区正上方，几何与修复前一致。
             ChatDetailComposerStrips(
@@ -279,7 +279,7 @@ internal fun ChatDetailContentPane(
         )
     }
 
-    // G352：下半区弹窗簇（公告/消息操作/AI/预览/确认/粒子等）抽到 ChatDetailDialogHosts.kt，
+    // 下半区弹窗簇（公告/消息操作/AI/预览/确认/粒子等）抽到 ChatDetailDialogHosts.kt，
     // 纯搬移不改判断。
     ChatDetailLowerDialogHost(
         state = state,

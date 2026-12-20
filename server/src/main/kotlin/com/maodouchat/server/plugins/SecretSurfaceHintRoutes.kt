@@ -18,10 +18,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 8.46：hint 写端点按 bot 限流（防 bot 反复刷 SYSTEM 消息）。 */
+/** hint 写端点按 bot 限流（防 bot 反复刷 SYSTEM 消息）。 */
 private val hintRateLimiter = BoundedRateLimiter()
 
-/** 9.136：hint 消息 WS fanout 的 JSON 实例（与 Routing.kt 的 routingJson 同配置）。 */
+/** hint 消息 WS fanout 的 JSON 实例（与 Routing.kt 的 routingJson 同配置）。 */
 private val hintJson = Json { ignoreUnknownKeys = true }
 
 internal fun Route.configureSecretSurfaceHintRoutes(
@@ -30,7 +30,7 @@ internal fun Route.configureSecretSurfaceHintRoutes(
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
     serviceMessageRepo: ServiceMessageRepository = ServiceMessageRepository(),
 ) {
-    // ── 8 个新 surface 的 hint 路由（SYSTEM 消息，引导文案，无密聊明文）──
+    // 8 个新 surface 的 hint 路由（SYSTEM 消息，引导文案，无密聊明文）
     post("/api/bot/sendSecretScreenshotBurnHint") { sendSecretSurfaceHint(call, participantRepository, userRepo, RuntimeConfigService.KEY_SECRET_SCREENSHOT_BURN_ENABLED, "BURN:SCREEN", "Secret chats burn local media cache when a screenshot attempt is detected", messagingV2Repository, serviceMessageRepo) }
     post("/api/bot/sendSecretAutoDestroyHint") { sendSecretSurfaceHint(call, participantRepository, userRepo, RuntimeConfigService.KEY_SECRET_AUTO_DESTROY_ENABLED, "TTL:AUTODESTROY", "Secret chats auto-destroy after a session inactivity TTL", messagingV2Repository, serviceMessageRepo) }
     post("/api/bot/sendSecretForwardWhitelistHint") { sendSecretSurfaceHint(call, participantRepository, userRepo, RuntimeConfigService.KEY_SECRET_FORWARD_WHITELIST_ENABLED, "FWL:WHITELIST", "Secret chat forwards are limited to the whitelist", messagingV2Repository, serviceMessageRepo) }
@@ -53,7 +53,7 @@ private suspend fun sendSecretSurfaceHint(
     serviceMessageRepo: ServiceMessageRepository,
 ) {
     val bot = authenticateBot(call) ?: return
-    // 8.46 修复：8 个 hint 写端点此前无 per-bot 限流——bot 认证通过即可反复往任意
+    // 8 个 hint 写端点此前无 per-bot 限流，bot 认证通过即可反复往任意
     // 所在群写 SYSTEM 消息刷屏；与 PollRouting 各写端点一致按 botId 限流。
     if (!hintRateLimiter.acquire(bot.id, maxPerMinute = 30)) {
         return call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作太频繁，请稍后再试"))
@@ -63,7 +63,7 @@ private suspend fun sendSecretSurfaceHint(
     }
     val body = call.receiveBoundedTextOrEmpty()
     val obj = call.requireJsonObjectOr400(body) ?: return
-    // 9.136：hint 与 Routing.kt 家族一致走 sanitizeBotHint——控制字符/换行不得进入 SYSTEM 消息
+    // hint 与 Routing.kt 家族一致走 sanitizeBotHint，控制字符/换行不得进入 SYSTEM 消息
     val (rawChatId, hint) = parseSecretSurfaceHint(obj, defaultHint)
     val chatId = call.requireNonBlankValueOr400(rawChatId, "chatId required") ?: return
     if (!participantRepository.isParticipant(chatId, bot.id)) return call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
@@ -75,7 +75,7 @@ private suspend fun sendSecretSurfaceHint(
     }.getOrDefault(false)
     if (!ok) return call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
     BotRepository.logCommand(bot.id, chatId, null, "sendSecretSurfaceHint:$prefix")
-    // 9.136：与 Routing.kt 经典 bot 端点一致补实时 WS fanout（9.131 遗漏本文件 8 个端点——
+    // 与 Routing.kt 经典 bot 端点一致补实时 WS fanout（9.131 遗漏本文件 8 个端点：
     // 此前仅落库，在线成员需重新拉历史才可见）
     val botMessage = MessageResponse(
         id = msgId, chatId = chatId, senderId = bot.id, content = content,

@@ -14,7 +14,7 @@ import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.domain.messaging.ChatSendGuard
 
 /**
- * G355：输入区（`ComposerPane`）的接线从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）——
+ * 输入区（`ComposerPane`）的接线从 `ChatDetailRoute.kt` 抽出（纯搬移不改判断）：
  * 发送/定时/附件/位置/录音/名片等回调、AI 面板入口与提及参数的装配。
  *
  * 依赖全经参数注入；组合期内不新增状态所有权。
@@ -113,7 +113,7 @@ internal fun ChatDetailComposerSection(
             if (state.chat?.isGroup == true) {
                 Toast.makeText(context, context.getString(R.string.view_once_direct_only), Toast.LENGTH_SHORT).show()
             } else {
-                // 阅后即燃是**逐条消息**的标记，多选没法逐条表达 → 这里保持单选。
+                // 阅后即燃是逐条消息的标记，多选没法逐条表达 → 这里保持单选。
                 sendPending.viewOnce = true
                 sendPending.spoiler = false
                 listScrollScope.launch {
@@ -137,9 +137,9 @@ internal fun ChatDetailComposerSection(
                     }
             }
         },
-        // 8.48：从系统剪贴板粘贴图片直接进入确认发送流程
+        // 从系统剪贴板粘贴图片直接进入确认发送流程
         onPasteFromClipboard = {
-            // 8.48 修复：重置阅后即焚/剧透意图——否则上一次取消选图器残留的标志
+            // 重置阅后即焚/剧透意图，否则上一次取消选图器残留的标志
             // 会泄漏到后续普通视频/图片发送
             sendPending.viewOnce = false
             sendPending.spoiler = false
@@ -177,7 +177,7 @@ internal fun ChatDetailComposerSection(
             }
         },
         onSendVideo = {
-            // 多选走的发送路径不读这两个开关，但先复位——
+            // 多选走的发送路径不读这两个开关，但先复位：
             // 否则上一次「阅后即燃」取消后残留的标志会留在这里。
             sendPending.viewOnce = false
             sendPending.spoiler = false
@@ -250,7 +250,7 @@ internal fun ChatDetailComposerSection(
         onSendNudge = { viewModel.sendNudge() },
         mentionParticipants = state.chat?.participants.orEmpty(),
         currentUserId = state.currentUserId,
-        // 1.37：仅群主/管理员可选「@所有人」，与发送守卫共用同一判定
+        // 仅群主/管理员可选「@所有人」，与发送守卫共用同一判定
         canMentionEveryone = ChatSendGuard.canMentionEveryone(state.myMemberRole, state.chatIsGroup),
         silentSend = state.silentSend,
         onToggleSilentSend = viewModel::toggleSilentSend,

@@ -11,7 +11,7 @@ fun List<NotificationCenterItem>.groupByDay(
     val dayMs = 24L * 3600L * 1000L
     return this
         .groupBy { item ->
-            // 8.48 修复 M5：未来时间戳（时钟超前/服务端未来时间）强制归 TODAY——
+            // 未来时间戳（时钟超前/服务端未来时间）强制归 TODAY：
             // 此前负 diffDays 落入 YESTERDAY/WEEK，未来 8 天以上也归 WEEK
             val diffDays = ((nowMillis - item.updatedAt) / dayMs).coerceAtLeast(0L)
             when {

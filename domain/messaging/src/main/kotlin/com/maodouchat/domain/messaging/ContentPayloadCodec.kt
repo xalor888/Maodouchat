@@ -25,8 +25,8 @@ object ContentPayloadCodec {
         mentionedUserIds = payload.mentionedUserIds,
         expiresInSeconds = payload.expiresInSeconds,
         attributes = payload.attributes,
-        // 「阅后即燃已打开」「剧透已揭示」是**接收端本地状态**：原会话打开过 ≠ 目标会话
-        // 打开过。带着出站，收件人拿到的副本一到达就是「已经烧掉 / 已经点开」的样子——
+        // 「阅后即燃已打开」「剧透已揭示」是接收端本地状态：原会话打开过 ≠ 目标会话
+        // 打开过。带着出站，收件人拿到的副本一到达就是「已经烧掉 / 已经点开」的样子：
         // 转发路径尤其致命（转发的阅后即燃图永远打不开）。剥掉它们，接收端从「未打开」起步。
         metadata = payload.metadata.withoutLocalOnlyState(),
     )

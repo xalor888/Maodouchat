@@ -107,7 +107,7 @@ class SecretChatActivityHeartbeatPolicyTest {
         }
     }
 
-    // G10 回归：心跳被取消后不得再产生任何副作用——touchActivity 会延长密聊 TTL，
+    // G10 回归：心跳被取消后不得再产生任何副作用，touchActivity 会延长密聊 TTL，
     // 取消后还能写一次活动，就等于让泄漏的心跳给已离开的会话续命。
     @Test
     fun `cancellation during the initial read performs no write at all`() = runTest {

@@ -56,7 +56,7 @@ import com.maodouchat.ui.component.SecretDialogWindowPrivacy
  *
  * 两个 `@Composable`：全屏图片（缩放 + 保存/分享）与全屏视频（播放 + 进度 + 保存/分享）。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入，`Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  *
  * @param onDismiss 关闭查看器（原 `onDismiss()` / `onDismiss()`）
@@ -278,7 +278,7 @@ internal fun FullscreenVideoDialog(
     val mediaSavedTip = stringResource(R.string.media_saved)
     val mediaSaveFailedVideoTip = stringResource(R.string.media_save_failed)
     val videoContent = msg.content
-    // 0.82：视频保存到相册所需 meta
+    // 视频保存到相册所需 meta
     val videoMeta = remember(msg.id, msg.content) { msg.parsedMeta() }
     val videoMime = MediaViewerPolicy.defaultMime("VIDEO", videoMeta.fileMimeType)
     val videoName = MediaViewerPolicy.defaultFileName("VIDEO", videoMeta.fileName, videoMime)
@@ -289,7 +289,7 @@ internal fun FullscreenVideoDialog(
         if (videoContent.isNullOrBlank()) onDismiss()
     }
     if (videoContent.isNullOrBlank()) return
-    // 9.150：引用放入 remember 状态，避免内容重组时被重置为 null 导致 onDispose 跳过 stopPlayback
+    // 引用放入 remember 状态，避免内容重组时被重置为 null 导致 onDispose 跳过 stopPlayback
     val videoViewRef = remember { mutableStateOf<android.widget.VideoView?>(null) }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = { onDismiss() },
@@ -334,7 +334,7 @@ internal fun FullscreenVideoDialog(
             ) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_close), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconLarge))
             }
-            // 0.82：视频保存到相册
+            // 视频保存到相册
             FullscreenVideoActionBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 onSave = {

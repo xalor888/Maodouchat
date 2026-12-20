@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 // ---------- JSON model ----------
 
-// 与 LocalAiAnthropicParseFuzzTest 同构的私有值模型；接口改名 J226R——
+// 与 LocalAiAnthropicParseFuzzTest 同构的私有值模型；接口改名 J226R：
 // 同包两文件各声明 private 顶层类型 J226 照样报 Redeclaration（CI 实测）。
 // 输入对象只含 0–1 个键：org.json 的 JSONObject.toString 对多键顺序是 HashMap 序，
 // 手写 oracle 不猜它；单键情形下逐字可定。

@@ -116,7 +116,7 @@ fun AiPrivacySettingsScreen(
             modifier = Modifier.fillMaxSize()
                 .padding(
                     top = innerPadding.calculateTopPadding(),
-                    // D4：二级页无悬浮底栏，底部留白要算上系统导航栏 inset。
+                    // 二级页无悬浮底栏，底部留白要算上系统导航栏 inset。
                     bottom = rememberSecondaryScreenBottomPadding(),
                 )
                 .verticalScroll(scrollState)

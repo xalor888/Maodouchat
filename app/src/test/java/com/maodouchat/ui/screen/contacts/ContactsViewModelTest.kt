@@ -64,7 +64,7 @@ class ContactsViewModelTest {
         io.mockk.every { android.util.Log.e(any(), any<String>(), any()) } returns 0
 
         // 文案断言需要可区分的字符串：relaxed mock 的 getString 一律返回 ""，
-        // 会把「内部码直显」与「本地化兜底」都变成空串，测不出区别。
+        // 会把「内部码直显」与「本地化回退」都变成空串，测不出区别。
         io.mockk.every { mockApplication.getString(any<Int>(), *anyVararg()) } answers {
             "res:" + firstArg<Int>()
         }

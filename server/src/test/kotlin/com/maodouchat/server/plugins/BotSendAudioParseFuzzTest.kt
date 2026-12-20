@@ -279,7 +279,7 @@ class BotSendAudioParseFuzzTest {
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonArray(emptyList())) + b64))
         }
-        // 对象型 title / caption / duration 同样大声失败（?.jsonPrimitive）。
+        // 对象型 title / caption / duration 同样显式失败（?.jsonPrimitive）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(
                 JsonObject(
@@ -310,7 +310,7 @@ class BotSendAudioParseFuzzTest {
                 )
             )
         }
-        // 对象型别名键同样大声失败（?: 不跳过非 null 的 JsonObject）。
+        // 对象型别名键同样显式失败（?: 不跳过非 null 的 JsonObject）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(
                 JsonObject(

@@ -21,8 +21,8 @@ internal fun ChatDetailSecretChatEffects(
         onOpenSecretChat(secretId)
     }
 
-    // B2 密聊 TTL（ttlz）：会话活跃心跳——进入与驻留期间持续更新 lastActivityAt，避免无活动误销毁。
-    // G9：逻辑已抽到 SecretChatActivityHeartbeat（非 Composable，可单测），这里只负责按会话触发。
+    // B2 密聊 TTL（ttlz）：会话活跃心跳，进入与驻留期间持续更新 lastActivityAt，避免无活动误销毁。
+    // 逻辑已抽到 SecretChatActivityHeartbeat（非 Composable，可单测），这里只负责按会话触发。
     LaunchedEffect(secretActive, state.chat?.id) {
         if (!secretActive) return@LaunchedEffect
         val chatId = state.chat?.id ?: return@LaunchedEffect

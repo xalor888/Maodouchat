@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
 /**
- * 后台周期维护运行时（B01：循环本体彻底出 `Routing.kt`）。
+ * 后台周期维护运行时（循环本体彻底出 `Routing.kt`）。
  *
  * 两个循环：6h 清理组（12 个幂等清理任务）+ 15min 会话过期组。
  * 每个任务按名抢 `JobLease`（双实例互斥），执行经 `runTracked`
@@ -53,7 +53,7 @@ class MaintenanceRunner(
         val jobs = mutableListOf(
             scope.launch {
                 while (isActive) {
-                    // B14：周期任务经 BackgroundTaskHealth 追踪成功/连续失败，供 readiness 覆盖。
+                    // 周期任务经 BackgroundTaskHealth 追踪成功/连续失败，供 readiness 覆盖。
                     runLeased("orphanGc", SIX_HOURS_PLUS, "Orphan blob/media GC failed") { orphanGcJob.run() }
                     runLeased("aiAuditPurge", SIX_HOURS_PLUS, "AI audit log purge failed") { aiRepo.purgeOldAuditLogs() }
                     runLeased("adminOpsPurge", SIX_HOURS_PLUS, "Admin operational data purge failed") { purgeAdminOperationalData() }
@@ -64,7 +64,7 @@ class MaintenanceRunner(
                     runLeased("botInboxPurge", SIX_HOURS_PLUS, "Bot inbox purge failed") { BotRepository.purgeOldInbox() }
                     runLeased("botWebhookOutboxPurge", SIX_HOURS_PLUS, "Bot webhook outbox purge failed") { BotRepository.purgeOldWebhookOutbox() }
                     runLeased("prekeyPurge", SIX_HOURS_PLUS, "Consumed prekey purge failed") { signalKeyRepo.purgeConsumedPreKeys() }
-                    // 1.81：清理已删除评论的残留点赞
+                    // 清理已删除评论的残留点赞
                     runLeased("orphanCommentLikePurge", SIX_HOURS_PLUS, "Orphaned comment like purge failed") { postRepo.purgeOrphanedCommentLikes() }
                     runLeased("reportPurge", SIX_HOURS_PLUS, "Resolved report purge failed") { reportRepo.purgeResolvedOlderThan() }
                     delay(SIX_HOURS_MS)
@@ -109,20 +109,20 @@ class MaintenanceRunner(
     }
 
     /**
-     * 停止并**等待**循环真正收敛。
+     * 停止并等待循环真正收敛。
      *
      * `cancel()` 只是请求取消，返回不代表协程已退出：[start] 的两个循环在 `delay()` 之前
      * 没有任何挂起点，因此取消后它仍会跑完当前这一轮清理。若此时另一个测试方法已经
      * `Database.connect` 了新库（Exposed 的 `transaction {}` 取进程级「最近一次 connect 的库」），
-     * 遗留 SQL 就会打到别人的库上，报 `Table ... not found`——即 CI 里那条随机红。
+     * 遗留 SQL 就会打到别人的库上，报 `Table ... not found`，即 CI 里那条随机红。
      */
     suspend fun stop(jobs: List<Job>) {
         jobs.forEach { it.cancel() }
         jobs.forEach { it.join() }
     }
 
-    // B01：双实例下同一任务同时只跑一份。抢不到租约直接跳过本轮
-    //（幂等清理任务漏一轮无害）；跑完即释放，崩溃残留由 TTL 兜底。
+    // 双实例下同一任务同时只跑一份。抢不到租约直接跳过本轮
+    //（幂等清理任务漏一轮无害）；跑完即释放，崩溃残留由 TTL 回退。
     // TTL 略大于循环间隔：崩溃最多跳过约一轮。
     private suspend fun runLeased(name: String, ttlMs: Long, logMessage: String, block: suspend () -> Unit) {
         if (!jobLease.tryAcquire(name, ttlMs)) {

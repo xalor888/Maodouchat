@@ -5,8 +5,8 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
 
-// G45：从 plugins/RoutingHelpers.kt 整体下移到中立包，使 service/ 与 repository/ 不再反向依赖
-// route 装配层。逻辑逐字保留——这里守着 DLL 重绑定窗口（校验通过到真正建连之间），
+// 从 plugins/RoutingHelpers.kt 整体下移到中立包，使 service/ 与 repository/ 不再反向依赖
+// route 装配层。逻辑逐字保留，这里守着 DLL 重绑定窗口（校验通过到真正建连之间），
 // 只改了所在包名，未改任何判定分支。
 
 internal data class PinnedWebhookResponse(

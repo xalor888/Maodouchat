@@ -33,26 +33,26 @@ import org.signal.libsignal.protocol.state.SignedPreKeyRecord
 import java.util.UUID
 
 /**
- * **客户端装配层**的第一份端到端证据（G22）。
+ * 客户端装配层的第一份端到端证据（G22）。
  *
- * G17–G20 测的都是**组件**（cipher / store / 畸形输入矩阵）。本文件测的是这些组件被
- * **真正接起来**之后的行为：驱动生产类 [SignalMessagingV2EnvelopeProcessor] 的 `process(envelope)`，
+ * G17–G20 测的都是组件（cipher / store / 畸形输入矩阵）。本文件测的是这些组件被
+ * 真正接起来之后的行为：驱动生产类 [SignalMessagingV2EnvelopeProcessor] 的 `process(envelope)`，
  * 即「服务端中转过来的信封 → 解密 → 内容策略 → 落库 sink」这条真实路径。
  * 装配是漏洞最容易藏的地方：某个分支短路、某个策略被跳过、失败却仍然提交。
  *
  * 用生产 `SignalProtocol(signalKeyDao, identityTrustDao)`（内部自建 context/编解码/session/
  * direct+group cipher）加生产 `PersistentSignalProtocolStore`；会话用 `SessionBuilder` 建立，
- * **不需要网络**。
+ * 不需要网络。
  *
- * 关于「失败」的契约——这里刻意**不**按「process 不得抛异常」写断言：这个类的真实设计是按结果
- * 抛**具名** `IllegalStateException`（`messaging_v2_decrypt_failed` / `messaging_v2_no_session` /
+ * 关于「失败」的契约，这里刻意不按「process 不得抛异常」写断言：这个类的真实设计是按结果
+ * 抛具名 `IllegalStateException`（`messaging_v2_decrypt_failed` / `messaging_v2_no_session` /
  * `messaging_v2_future_group_revision` …），由调用方（收件箱同步器）据此分类成重试或死信。
- * 所以本文件钉的是：**失败时一行都不许提交**，且**抛出的名字必须准确**——名字错了，调用方就会把
+ * 所以本文件钉的是：失败时一行都不许提交，且抛出的名字必须准确，名字错了，调用方就会把
  * 「以后还能重试」判成「永久失败」或反之。
  *
  * 关于群 epoch：`SignalMessagingV2Adapter` 用 `snapshot.memberRevision` 作为 sender key 的 epoch
- * （同一编排里 `groupRevisionProvider` 也返回 memberRevision），所以**生产的 epoch 与 revision 相等**。
- * 本文件的群用例因此用一致的数字，并**另外**钉住「epoch 比当前 revision 旧的分发必须被跳过」。
+ * （同一编排里 `groupRevisionProvider` 也返回 memberRevision），所以生产的 epoch 与 revision 相等。
+ * 本文件的群用例因此用一致的数字，并另外钉住「epoch 比当前 revision 旧的分发必须被跳过」。
  */
 @RunWith(AndroidJUnit4::class)
 class SignalMessagingV2EnvelopeProcessorAssemblyTest {
@@ -240,8 +240,8 @@ class SignalMessagingV2EnvelopeProcessorAssemblyTest {
         assertEquals("分发信封只安装 sender key，不产生消息提交", 0, sink.commits.size)
 
         // 真正的可观察结果是「bob 现在能解开 alice 的群消息」。
-        // 注意 `hasGroupDistributionId` 说的是**自己**用于发送的 sender key 元数据，
-        // 与「是否安装了别人的 sender key」无关——用它断言会得到假失败（本轮踩过）。
+        // 注意 `hasGroupDistributionId` 说的是自己用于发送的 sender key 元数据，
+        // 与「是否安装了别人的 sender key」无关，用它断言会得到假失败（本轮踩过）。
         val groupText = "group-after-install-${UUID.randomUUID()}"
         val groupEnvelope = alice.protocol
             .encryptGroupTextEnvelope("group-1", groupText, "text", groupEpoch)
@@ -260,7 +260,7 @@ class SignalMessagingV2EnvelopeProcessorAssemblyTest {
         val sink = RecordingSink()
         SessionBuilder(alice.store, bob.address).process(bob.bundle())
 
-        // alice 按**旧** epoch（1）分发，而当前 revision 是 7 → 安装必须被跳过（不变量 10 的陈旧性保护）。
+        // alice 按旧 epoch（1）分发，而当前 revision 是 7 → 安装必须被跳过（不变量 10 的陈旧性保护）。
         val stale = alice.protocol.createGroupSenderKeyDistribution("group-stale", 1L)
         val staleJson = alice.protocol.envelopeCodec.buildSenderKeyDistributionEnvelope(
             groupId = "group-stale",
@@ -339,7 +339,7 @@ class SignalMessagingV2EnvelopeProcessorAssemblyTest {
         val sink = RecordingSink()
         val processor = processor(bob.protocol, sink)
 
-        // 先让会话**双向确立**：bob 解第一条并回一条，这样 alice 后续发的才是普通 SignalMessage。
+        // 先让会话双向确立：bob 解第一条并回一条，这样 alice 后续发的才是普通 SignalMessage。
         val first = alice.encrypt(bob, dataJson("first"))
         processor.process(
             envelope("e-first", "m-first", "chat-1", "alice", 1, "DATA", typeOf(first), b64(first)),
@@ -384,10 +384,10 @@ class SignalMessagingV2EnvelopeProcessorAssemblyTest {
             "messaging_v2_unsupported_ciphertext",
         )
 
-        // 没有会话的陌生发送者。**实测**：libsignal 0.41 对「地址没有会话」的普通 SignalMessage
+        // 没有会话的陌生发送者。实测：libsignal 0.41 对「地址没有会话」的普通 SignalMessage
         // 抛的是 InvalidMessageException（不是 NoSessionException），于是组件层落到
         // DecryptResult.Failed、处理器报 `messaging_v2_decrypt_failed`。
-        // 先断言组件层的真实结果，再断言处理器据此给出的名字——这样如果哪天 libsignal 改了分类，
+        // 先断言组件层的真实结果，再断言处理器据此给出的名字，这样如果哪天 libsignal 改了分类，
         // 这条会明确指出是哪一层变了。
         val strangerResult = bob.protocol.decryptDeviceCiphertext("stranger", 1, "signal", secondB64)
         assertEquals(
@@ -451,7 +451,7 @@ class SignalMessagingV2EnvelopeProcessorAssemblyTest {
 
         // journal 的写入是 `UPDATE ... WHERE envelopeId = ? AND state = 'PROCESSING'`：
         // 行不仅要先存在，还必须处在 PROCESSING（真实时序是「先 claim 再 process」）。
-        // 状态不对时 journal 会**静默写不进去**（0 行）——这正是本条要盯住的时序契约。
+        // 状态不对时 journal 会静默写不进去（0 行），这正是本条要盯住的时序契约。
         dao.insertInbox(listOf(env.copy(state = MessagingV2InboxState.PROCESSING)))
 
         processor.process(env)

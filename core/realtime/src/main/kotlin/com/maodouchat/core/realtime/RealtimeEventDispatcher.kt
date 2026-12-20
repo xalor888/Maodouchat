@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterIsInstance
 
 /**
- * A05: 集中式实时事件分发器 (RealtimeEventDispatcher)。
+ * 集中式实时事件分发器 (RealtimeEventDispatcher)。
  * 1. 唯一管理领域事件分发；
  * 2. 自动对 Wake 事件做 debounce/coalescing 合并（避免高频 wake 引起多次并发 sync）；
  * 3. 页面不直接访问底层 WebSocket 传输层，按需订阅领域 Flow。

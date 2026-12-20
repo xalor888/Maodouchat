@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * P1-UI-05：聊天/弹窗 UI 不得再 import Color.kt 里的静态浅色常量。
+ * 聊天/弹窗 UI 不得再 import Color.kt 里的静态浅色常量。
  *
  * `OnSurface = #191C1D` / `TextHint = #767C86` 是浅色主题值；深色模式下必须走
  * `MaterialTheme.colorScheme.onSurface` 或 `LocalChatPalette.current.textHint`。

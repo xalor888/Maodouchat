@@ -24,7 +24,7 @@ object NotificationIntents {
     const val EXTRA_INCOMING_CALL_VIDEO = "maodouchat_incoming_call_video"
     const val EXTRA_INCOMING_CALL_SENDER_ID = "maodouchat_incoming_call_sender_id"
 
-    /** P08：入口消费后清除全部 extras（自 MainActivity 迁入，防复用 Intent 重放）。 */
+    /** 入口消费后清除全部 extras（自 MainActivity 迁入，防复用 Intent 重放）。 */
     fun clearFrom(intent: Intent?) {
         intent?.removeExtra(EXTRA_OPEN_CHAT_ID)
         intent?.removeExtra(EXTRA_OPEN_MESSAGE_ID)

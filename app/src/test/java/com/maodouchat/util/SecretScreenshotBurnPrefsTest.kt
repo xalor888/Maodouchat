@@ -12,10 +12,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * G182c：`SecretScreenshotBurnPrefs.shouldPurgeMedia`。
+ * `SecretScreenshotBurnPrefs.shouldPurgeMedia`。
  *
  * 默认 true（截屏即焚连本地解密缓存一并清），用户可关。
- * 无 userId 时 fail-open 返回 true——宁可多清也不少清。
+ * 无 userId 时 fail-open 返回 true，宁可多清也不少清。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

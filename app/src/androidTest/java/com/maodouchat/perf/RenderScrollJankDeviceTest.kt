@@ -38,7 +38,7 @@ import java.util.Collections
 /**
  * 列表滚动帧统计（真实 RenderThread，`emulator-5556` Metal，60Hz）。
  *
- * 在受控 Activity 里渲染**真实的行 composable**，用两次全屏上滑把列表滚过约 20 行，
+ * 在受控 Activity 里渲染真实的行 composable，用两次全屏上滑把列表滚过约 20 行，
  * 同时用 `Window.OnFrameMetricsAvailableListener` 收集这段时间的 `TOTAL_DURATION`。
  *
  * 口径：

@@ -41,7 +41,7 @@ class ConversationWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        // 8.40：只清理「未配置」的全新实例（launcher 重建/桌面刷新投递 APPWIDGET_UPDATE 时，
+        // 只清理「未配置」的全新实例（launcher 重建/桌面刷新投递 APPWIDGET_UPDATE 时，
         // 无条件 removeWidget 会把用户钉住的会话/角标/紧凑配置抹掉）
         appWidgetIds
             .filterNot { ConversationWidgetData.isConfigured(context, it) }
@@ -62,18 +62,18 @@ class ConversationWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        // G338：发送者校验（第二道门；第一道是 manifest 的 exported=false）。
+        // 发送者校验（第二道门；第一道是 manifest 的 exported=false）。
         //
         // 实测语义（API 36，判据见 ConversationWidgetProviderInstrumentedTest）：
         // `getSentFromUid()`（API 34+ 取代 getSendingUid）**只在发送方用
         // BroadcastOptions.setShareIdentityEnabled(true) 显式 opt-in 时才携带真实 uid**；
         // 本应用自己的 sendBroadcast / PendingIntent（行点击、标记已读、快捷回复）/
         // AlarmManager 周期同步，实测全部是 INVALID_UID(-1)。旧实现按
-        // 「uid 必须等于自己或 system」判，于是把**所有合法投递**也拒了——小组件交互与
+        // 「uid 必须等于自己或 system」判，于是把所有合法投递也拒了，小组件交互与
         // 周期同步在 API 34+ 上实际全死（G338 由仪器测试发现并修复）。
         //
         // 现在的判据：能解析出的“真实”第三方 uid 一律拒；-1（未 opt-in）与 null（反射失败）
-        // 依赖 exported=false 的系统级拦截放行——第三方广播进不来（实测：系统静默丢弃，
+        // 依赖 exported=false 的系统级拦截放行，第三方广播进不来（实测：系统静默丢弃，
         // onReceive 根本不会被调用），合法投递（同 uid / system / PendingIntent 以创建者身份执行）
         // 才到得了这里。
         val senderUid = runCatching {
@@ -119,7 +119,7 @@ class ConversationWidgetProvider : AppWidgetProvider() {
     private fun handleOpenOrSync(context: Context, intent: Intent) {
         val chatId = intent.getStringExtra(ConversationWidgetContract.EXTRA_CHAT_ID).orEmpty()
         val ownerUserId = intent.getStringExtra(ConversationWidgetContract.EXTRA_OWNER_USER_ID).orEmpty()
-        // P08：生产侧清洗——非法 ID 直接走刷新分支，不构造 tap intent
+        // 生产侧清洗，非法 ID 直接走刷新分支，不构造 tap intent
         //（消费侧 MainActivity 同样会拒收；此处前置失败，避免坏 data URI 进 PendingIntent）。
         val cleanChatId = AppLinkRouter.sanitizeChatIdStrict(chatId)
         if (cleanChatId != null) {
@@ -133,7 +133,7 @@ class ConversationWidgetProvider : AppWidgetProvider() {
                 return
             }
             val open = Intent(context, MainActivity::class.java).apply {
-                // 8.40：补 FLAG_ACTIVITY_NEW_TASK——无前台 Activity 的广播/后台进程上下文下，
+                // 补 FLAG_ACTIVITY_NEW_TASK，无前台 Activity 的广播/后台进程上下文下，
                 // 缺 NEW_TASK 会抛 AndroidRuntimeException 被 runCatching 吞掉，点击小组件无反应
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(NotificationIntents.EXTRA_OPEN_CHAT_ID, cleanChatId)
@@ -157,7 +157,7 @@ class ConversationWidgetProvider : AppWidgetProvider() {
     private fun handleMarkRead(context: Context, intent: Intent) {
         val chatId = intent.getStringExtra(ConversationWidgetContract.EXTRA_CHAT_ID).orEmpty()
         val ownerUserId = intent.getStringExtra(ConversationWidgetContract.EXTRA_OWNER_USER_ID).orEmpty()
-        // P08：生产侧清洗与打开路径同口径。
+        // 生产侧清洗与打开路径同口径。
         val cleanChatId = AppLinkRouter.sanitizeChatIdStrict(chatId)
             ?: return
         val app = context.applicationContext as? MaodouchatApp ?: return

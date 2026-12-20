@@ -15,7 +15,7 @@ object ContactCardMarkerPolicy {
     // 文本是否含名片标记（复制菜单的显示条件，与原字面量 contains 逐字一致）。
     fun containsMarker(text: String): Boolean = text.contains(MARKER_PREFIX)
 
-    /** 1.18：剥离名片标记行 `[contactUser:xxx]`（含前一换行），会话列表预览等不显示裸标记。 */
+    /** 剥离名片标记行 `[contactUser:xxx]`（含前一换行），会话列表预览等不显示裸标记。 */
     private val CONTACT_CARD_MARKER_RE = Regex("\\n?\\[contactUser:[^\\]]+\\]")
     fun stripContactCardMarker(text: String): String = CONTACT_CARD_MARKER_RE.replace(text, "")
 }

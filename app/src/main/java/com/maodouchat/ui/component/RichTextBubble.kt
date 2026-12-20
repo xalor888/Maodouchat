@@ -15,7 +15,7 @@ import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 /** TG ui/ActionBar/Theme.java:8408：气泡内时间戳 12dp（Compose 字号按 12sp 落地）。 */
 internal val bubbleInlineTimeFontSize = 12.sp
 
-// ─── RichTextContent ───
+// RichTextContent
 @Composable
 internal fun RichTextContent(
     text: String,
@@ -23,7 +23,7 @@ internal fun RichTextContent(
     isOwnMessage: Boolean,
     onContactCardClick: ((String) -> Unit)? = null,
     onLinkClick: (String) -> Unit = {},
-    // 9.266：TG 式内嵌时间戳——非空时追加在正文最后一行行尾（小字号次色）
+    // TG 式内嵌时间戳，非空时追加在正文最后一行行尾（小字号次色）
     inlineTimeSuffix: String? = null
 ) {
     val tokens = rememberBubblePaletteColors(isOwnMessage = isOwnMessage)
@@ -42,9 +42,9 @@ internal fun RichTextContent(
             append(time)
         }
     }
-    // 1.11：先剥离名片标记，接收端不会看到裸 [contactUser:...]（1.18 复用 ChatMarkdown 统一实现）
+    // 先剥离名片标记，接收端不会看到裸 [contactUser:...]（1.18 复用 ChatMarkdown 统一实现）
     val cleanText = ContactCardMarkerPolicy.stripContactCardMarker(text)
-    // 1.17：名片消息整体渲染为可点击链接（点击打开该用户资料）
+    // 名片消息整体渲染为可点击链接（点击打开该用户资料）
     val cardUserId = remember(text) { ContactCardMarkerPolicy.extractUserId(text) }
     if (cardUserId != null) {
         val cardUrl = "contactcard://$cardUserId"
@@ -138,7 +138,7 @@ internal fun RichTextContent(
                 i++
             }
         }
-            // 9.266：mention/URL 混排分支同样追加行尾时间戳
+            // mention/URL 混排分支同样追加行尾时间戳
             if (inlineTimeSuffix != null) appendInlineTime(inlineTimeSuffix)
         }
     }

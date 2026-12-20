@@ -33,7 +33,7 @@ internal const val BOT_VOICE_MAX_BYTES = 4 * 1024 * 1024
 /**
  * 与原处理器逐字一致的语音体积累积（含 data-URI 前缀剥离与空白剔除）。
  *
- * 注意：解码失败（非法 base64）或空输入**返回 0 而不是报错**——原处理器用
+ * 注意：解码失败（非法 base64）或空输入返回 0 而不是报错，原处理器用
  * `runCatching { ... }.getOrDefault(0)`，坏 base64 的 voice 只是内容里不拼体积段，
  * 不触发 400（与 sendDocument 的 `InvalidBase64` 语义故意不同，零行为改动）。
  */

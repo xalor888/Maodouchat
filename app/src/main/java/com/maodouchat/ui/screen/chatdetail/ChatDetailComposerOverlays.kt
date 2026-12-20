@@ -24,21 +24,21 @@ import com.maodouchat.ui.theme.MaodouDesign
 /**
  * 输入框上方的「覆盖层编排」（G96 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 126 行）。
  *
- * 把五个已各自独立的子组件按**使用顺序**编排在一起，并保留它们之间的状态联动：
- * 1. 表情面板（`ExpressionPanel`）——附件禁用时点 GIF 只给 Toast，不发送；
+ * 把五个已各自独立的子组件按使用顺序编排在一起，并保留它们之间的状态联动：
+ * 1. 表情面板（`ExpressionPanel`），附件禁用时点 GIF 只给 Toast，不发送；
  * 2. 附件菜单（`ChatDetailAttachMenu`，G91）；
- * 3. 快捷短语对话框（`QuickPhrasesDialog`）——**空输入直接插入，非空追加**；
- * 4. 名片选择器——从 `contactCardTargets` 里**滤掉群聊**、取每个会话的对端用户、
+ * 3. 快捷短语对话框（`QuickPhrasesDialog`），空输入直接插入，非空追加；
+ * 4. 名片选择器，从 `contactCardTargets` 里滤掉群聊、取每个会话的对端用户、
  *    按显示名（忽略大小写）排序，缺对端的会话直接丢弃；
  * 5. `@提及` / `slash` / `@AI` 三个 picker（G89 / G90）的编排与插入逻辑。
  *
  * 内含几条容易在后续改动中被破坏的判定：
- * - 名片选择器的「滤群 + 取对端 + 排序」三步缺一不可——不滤群会把群当联系人发出去；
+ * - 名片选择器的「滤群 + 取对端 + 排序」三步缺一不可，不滤群会把群当联系人发出去；
  * - `multiBot`（slash 候选来自多个 bot 时命令带 `@username`）只算一次，
  *   插入与展示共用，避免两边算法漂移；
  * - `@AI` 命令条只在群聊且输入以 `@AI` 开头时出现。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * 所需输入全部经参数显式传入，`Context` 只用 `LocalContext.current`。纯搬移，不改判断。
  */
 @Composable
@@ -143,7 +143,7 @@ AnimatedVisibility(
     )
 }
 
-// G91：附件菜单（142 行）抽到 ChatDetailAttachMenu.kt，纯搬移不改判断。
+// 附件菜单（142 行）抽到 ChatDetailAttachMenu.kt，纯搬移不改判断。
 ChatDetailAttachMenu(
     visible = showAttachMenu,
     isGroup = isGroupChat,
@@ -190,7 +190,7 @@ if (showQuickPhrases) {
     )
 }
 
-// 1.11：发送名片——联系人选择对话框（单聊会话对端用户）
+// 发送名片，联系人选择对话框（单聊会话对端用户）
 if (showContactCardPicker) {
     val pickerContacts = remember(contactCardTargets, currentUserId) {
         ContactCardTargetPolicy.pickTargets(contactCardTargets, currentUserId)
@@ -208,7 +208,7 @@ if (showContactCardPicker) {
 // 输入区
 Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.tight)) {
     // 多选待发附件条：紧贴输入框正上方（Telegram 的位置）。
-    // 放在这一列的最前面，是为了让「选了多少」离输入框最近——
+    // 放在这一列的最前面，是为了让「选了多少」离输入框最近：
     // 表情/mention/命令条都是临时浮层，插在它们后面会被顶得更远。
     pendingMedia?.let { ui ->
         ChatDetailPendingMediaBar(
@@ -218,7 +218,7 @@ Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vert
             onSend = ui.onSend,
         )
     }
-    // G89：@提及候选选择器（61 行）抽到 ChatDetailMentionPicker.kt，纯搬移不改判断。
+    // @提及候选选择器（61 行）抽到 ChatDetailMentionPicker.kt，纯搬移不改判断。
     MentionCandidatePicker(
         candidates = mentionCandidates,
         everyoneLabel = everyoneLabel,
@@ -241,7 +241,7 @@ Column(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vert
         BotCommandPolicy.filterCommands(botCommands, value)
     }
     val multiBot = slashCandidates.map { it.botId }.distinct().size > 1
-    // G90：slash 命令候选 + @AI 助手命令条（148 行）抽到 ChatDetailComposerPickers.kt，纯搬移不改判断。
+    // slash 命令候选 + @AI 助手命令条（148 行）抽到 ChatDetailComposerPickers.kt，纯搬移不改判断。
     SlashCommandPicker(
         candidates = slashCandidates,
         onInsertCommand = { item ->

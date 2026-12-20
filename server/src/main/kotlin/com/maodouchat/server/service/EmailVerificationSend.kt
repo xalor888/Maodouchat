@@ -22,11 +22,11 @@ fun EmailService.sendVerificationCode(toEmail: String, purpose: String = PURPOSE
     val purposeKey = normalizePurpose(purpose)
     val cacheKey = cacheKey(purposeKey, email)
     val code = generateCode()
-    // 8.50 修复 M5：SMTP 发送移出 cacheKeyLock——原在锁内 Transport.send（最长
+    // SMTP 发送移出 cacheKeyLock，原在锁内 Transport.send（最长
     // 15s×3 超时）会阻塞同邮箱所有注册/重置请求；锁只保护「预留槽位 + 写码」的原子性
     var codeToSend = code
     // P1-SRV-05 缺口1：是否复用了缓存中未过期的旧码（重发路径）。
-    // 复用时走 storeCodePreserving——不重置 attemptCounter、不延长 TTL，
+    // 复用时走 storeCodePreserving，不重置 attemptCounter、不延长 TTL，
     // 否则攻击者无限重发可把锁定计数清零，防爆破失效。
     var reusedExisting = false
     try {
@@ -34,7 +34,7 @@ fun EmailService.sendVerificationCode(toEmail: String, purpose: String = PURPOSE
             sweepExpired()
             val reserved = reserveCacheSlot(cacheKey)
             if (!reserved) {
-                // 9.139：已有同键验证码（在途或有效期内）——复用旧码重发，避免并发发送时
+                // 已有同键验证码（在途或有效期内），复用旧码重发，避免并发发送时
                 // 后写覆盖前写导致先到邮件的验证码失效；无旧码 = 正在发送中，拒绝并发发送
                 val existing = codeCache[cacheKey]
                     ?: throw IllegalStateException("验证码发送中，请稍后再试")

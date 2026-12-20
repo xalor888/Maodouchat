@@ -18,7 +18,7 @@ object StarredMessageSearchPolicy {
         return other?.displayName ?: memberLabel
     }
 
-    // 与正文解析口径一致——meta 恒在末尾，取最后一个 <meta> 之前的内容做搜索预览。
+    // 与正文解析口径一致，meta 恒在末尾，取最后一个 <meta> 之前的内容做搜索预览。
     fun searchPreview(content: String): String = content.substringBeforeLast("<meta>").trim()
 
     fun matchesQuery(message: Message, scopeChat: Chat?, currentUserId: String, query: String, meLabel: String, groupLabel: String, memberLabel: String): Boolean {

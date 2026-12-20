@@ -32,8 +32,8 @@ import kotlinx.serialization.json.longOrNull
  * `/health/metrics` 与 `/api/status` 的匿名暴露面（G328c）。
  *
  * 单独一个类：Exposed 的 `Database.connect` 是「先连上的成为默认库」，同 JVM 内多个
- * 用例各建一个内存库时，后建的不会接管默认——`ConnectionRegistry.onlineUserIds()`
- * 这类会查库的端点因此在同类混跑时命中前一个用例的库。`forkEvery = 1` 是按**类**分 JVM，
+ * 用例各建一个内存库时，后建的不会接管默认，`ConnectionRegistry.onlineUserIds()`
+ * 这类会查库的端点因此在同类混跑时命中前一个用例的库。`forkEvery = 1` 是按类分 JVM，
  * 所以把这个类独立出来即可隔离（AuthHardeningTest 里的纯鉴权用例不查库，不受影响）。
  */
 class MetricsEndpointGateTest {
@@ -64,7 +64,7 @@ class MetricsEndpointGateTest {
         )
     }
 
-    // ─── 运维指标端点的门禁 ───
+    // 运维指标端点的门禁
 
     @Test
     fun `metrics endpoint is closed until a token is configured`() = testApplication {

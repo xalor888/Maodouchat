@@ -34,13 +34,13 @@ import kotlin.test.fail
 /**
  * WebSocket 双向契约。
  *
- * **本轮修复**：这个文件此前是从未编译过的（装配用了不存在的 `configureSecurity`），
- * 而且其中两个用例即使编译也证明不了任何东西——一个正文是 `assertTrue(true)`，
- * 另一个对自己**硬编码在测试里的本地列表**做断言（列表里的 `TYPING` 在服务端根本不存在，
+ * 本轮修复：这个文件此前是从未编译过的（装配用了不存在的 `configureSecurity`），
+ * 而且其中两个用例即使编译也证明不了任何东西，一个正文是 `assertTrue(true)`，
+ * 另一个对自己硬编码在测试里的本地列表做断言（列表里的 `TYPING` 在服务端根本不存在，
  * 真名是 `USER_TYPING`），却让台账把 G41「WebSocket 双端全量枚举」记成了 `[x]`。
  * 现在：
  * - 空断言那个删掉了（服务端侧的对应断言就是下面的上游白名单用例）；
- * - 下游枚举改成**源码扫描棘轮**——扫真正的 `WsMessage("…")` 构造点，集合精确相等，
+ * - 下游枚举改成源码扫描棘轮，扫真正的 `WsMessage("…")` 构造点，集合精确相等，
  *   新增一个下游类型就会红，必须有人显式把基线改大（即做一次有意识的决定）。
  */
 class WebSocketContractTest {
@@ -119,7 +119,7 @@ class WebSocketContractTest {
     }
 
     /**
-     * 下游（服务端→客户端）能发出的**全部** WS 类型，从源码里扫出来的真实集合。
+     * 下游（服务端→客户端）能发出的全部 WS 类型，从源码里扫出来的真实集合。
      *
      * 冻结策略与 `ServerArchitectureTest` 一致：精确相等，只许有意识地改动。
      */
@@ -131,7 +131,7 @@ class WebSocketContractTest {
         "GROUP_INVITE",                 // Routing
         "GROUP_PLAY_UPDATE",            // PollRouting（群玩法状态，非聊天正文）
         "GROUP_REVISION_CHANGED",       // Routing
-        "INBOX_AVAILABLE_V2",           // 唯一的 V2 唤醒信号——正文从不上 WS
+        "INBOX_AVAILABLE_V2",           // 唯一的 V2 唤醒信号，正文从不上 WS
         "PINNED_MESSAGES_UPDATED",      // BotChatActionRouting（置顶变更通知）
         "PONG",                         // Sockets
         "POST_COMMENTS_CHANGED",        // RealtimePublisher（评论增删改刷新信号）
@@ -197,8 +197,8 @@ class WebSocketContractTest {
     }
 
     /**
-     * 诚实标注本用例的**证明边界**：它只能证明「服务端没有构造出名字像正文投递的下游类型」。
-     * 名字说不出的东西（例如把明文塞进某个 `_UPDATED` 的 payload）由载荷级扫描负责——
+     * 诚实标注本用例的证明边界：它只能证明「服务端没有构造出名字像正文投递的下游类型」。
+     * 名字说不出的东西（例如把明文塞进某个 `_UPDATED` 的 payload）由载荷级扫描负责：
      * `ServerPlaintextSweepTest` / `PostgresPlaintextSweepIntegrationTest` 扫的是落库列，
      * `MessagingV2OutboxPlaintextBoundaryTest` 扫的是出站请求。名字扫描不能替代它们。
      */

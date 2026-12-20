@@ -18,7 +18,7 @@ interface MessageContentSearchDao {
     )
     suspend fun getSearchableMessages(limit: Int = 5000): List<MessageEntity>
 
-    // 8.48 修复：按会话查询可搜索消息（分类/周报等按会话统计场景）——
+    // 按会话查询可搜索消息（分类/周报等按会话统计场景）：
     // 此前「全库 LIMIT 后按 chatId filter」在活跃大库下目标会话历史被静默丢弃，统计失真
     @Query(
         """
@@ -36,10 +36,10 @@ interface MessageContentSearchDao {
     @Query("SELECT id FROM messages WHERE type IN ('TEXT', 'MARKDOWN', 'VOICE', 'LOCATION', 'NUDGE', 'IMAGE', 'GIF', 'STICKER', 'VIDEO', 'FILE')")
     suspend fun getSearchableMessageIds(): List<String>
 
-    // 8.48 修复：可搜索且正文非空的消息数——用于搜索索引漂移判定；
+    // 可搜索且正文非空的消息数，用于搜索索引漂移判定；
     // 空白/密文消息 indexMessage 时 deleteDocument 不产生文档，若用 getSearchableMessageIds
     // 计数则 msgCount 恒 > docCount，每次打开全局搜索都误判需全量重建
-    // 8.49 修复：与 indexMessage 的拒绝规则（looksLikeWireEnvelope）对齐——密文
+    // 与 indexMessage 的拒绝规则（looksLikeWireEnvelope）对齐，密文
     // （{ / [{ / [" 开头的 wire envelope）永不产生文档，必须同样从基数排除，
     // 否则未打开会话的 backlog 密文会让 drift 恒等于密文数，每次打开搜索都全量重建
     @Query(
@@ -71,7 +71,7 @@ interface MessageContentSearchDao {
     // Global search uses MessageSearchRepository tokens; this is a lightweight LIKE fallback.
     // [keyword] must already be escaped via LikeQueryPolicy.escapeForContains (ESCAPE '\').
     // 使用 GROUP BY + MAX(timestamp) 替代 DISTINCT + ORDER BY，确保每个 chatId 按最新消息时间排序（DISTINCT 时 SQLite 选取任意行的 timestamp 排序，结果不确定）
-    // 8.48 修复：去掉 LOWER() 包裹（函数包裹列使索引失效）——SQLite LIKE 对 ASCII 默认大小写不敏感，
+    // 去掉 LOWER() 包裹（函数包裹列使索引失效），SQLite LIKE 对 ASCII 默认大小写不敏感，
     // 中文无大小写，直接列比较语义等价且列可参与索引（前导通配符下普通索引仍不命中，但已消除额外函数开销）
     @Query(
         """

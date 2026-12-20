@@ -7,7 +7,7 @@ import io.ktor.http.HttpStatusCode
  * 共享常量簇（从 RoutingHelpers.kt 按域拆出，零行为改动）。
  */
 
-// ── 常量 ──────────────────────────────
+// 常量
 
 internal const val MAX_JSON_BODY_CHARS = 2_000_000
 internal const val MAX_UPLOAD_JSON_BODY_CHARS = 3_000_000

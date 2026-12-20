@@ -158,9 +158,9 @@ class BotExportChatInviteLinkParseFuzzTest {
             if (rotate != null) base["rotate"] = rotate
             return okOf(JsonObject(base)).rotate
         }
-        // JSON true / 内容为 "true" 的字符串得 true——注意大小写不敏感：
+        // JSON true / 内容为 "true" 的字符串得 true，注意大小写不敏感：
         // booleanOrNull 即 content.toBooleanStrictOrNull()，"严格"指非法输入得 null（不抛），
-        // 而非大小写敏感——"TRUE"/"True" 同样得 true（CI 曾据此红过，见本轮 fix）。
+        // 而非大小写敏感，"TRUE"/"True" 同样得 true（CI 曾据此红过，见本轮 fix）。
         assertEquals(true, rotateOf(JsonPrimitive(true)))
         assertEquals(true, rotateOf(JsonPrimitive("true")))
         assertEquals(true, rotateOf(JsonPrimitive("TRUE")))
@@ -240,12 +240,12 @@ class BotExportChatInviteLinkParseFuzzTest {
         }
         val objVal = JsonObject(mapOf("a" to JsonPrimitive(1)))
         val arrVal = JsonArray(listOf(JsonPrimitive("c")))
-        // 对象 / 数组型已知字段在 ?.jsonPrimitive 处大声失败（路由层映射 400，不是 500）。
+        // 对象 / 数组型已知字段在 ?.jsonPrimitive 处显式失败（路由层映射 400，不是 500）。
         for (field in listOf("chatId", "rotate", "expiresInSeconds", "maxUses")) {
             assertFailsWith<IllegalArgumentException>("对象型 " + field + " 应大声失败") { parseOf(badField(field, objVal)) }
             assertFailsWith<IllegalArgumentException>("数组型 " + field + " 应大声失败") { parseOf(badField(field, arrVal)) }
         }
-        // 反证：显式 null 不抛——chatId 得字面量 "null"→Ok；
+        // 反证：显式 null 不抛，chatId 得字面量 "null"→Ok；
         // rotate 显式 null→false、expiresInSeconds 显式 null→604800、maxUses 显式 null→100。
         val nullsOk = okOf(
             JsonObject(

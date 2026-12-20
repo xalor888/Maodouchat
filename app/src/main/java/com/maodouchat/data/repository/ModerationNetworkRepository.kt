@@ -7,11 +7,11 @@ import com.maodouchat.core.model.RiskEventResponse
 import com.maodouchat.core.model.UpdateModerationRuleRequest
 
 /**
- * 举报 / 审核 / 风控的**远端**调用（G328c）。
+ * 举报 / 审核 / 风控的远端调用（G328c）。
  *
  * 同一组端点在两处被用到：用户侧（我的举报、拉黑）与审核员侧（举报处置、规则、风险事件）。
  * 它们共享同一批失败语义（权限不足、条目已处置、风控事件过期），所以放在一个仓库里，
- * 而不是拆成「用户侧/审核侧」两个——那样两边的错误处理会各写一遍。
+ * 而不是拆成「用户侧/审核侧」两个，那样两边的错误处理会各写一遍。
  *
  * 刻意很薄（不缓存、不重试）：处置动作必须看到服务端的最新状态，
  * 缓存它会让审核员对着过期列表做决定。
@@ -79,14 +79,14 @@ internal class ModerationNetworkRepository(
 
     suspend fun blockUser(token: String? = null, userId: String): Result<Unit> = blockUserApi(token ?: currentAccessToken(), userId)
 
-    /** 已拉黑的**用户 id 列表**（与 `blockedUserDetails` 的区别：那个返回用户资料）。 */
+    /** 已拉黑的用户 id 列表（与 `blockedUserDetails` 的区别：那个返回用户资料）。 */
     suspend fun blockedUserIds(token: String? = null): Result<List<String>> =
         blockedIdsApi(token ?: currentAccessToken())
 
     /**
      * 提交举报。`targetType` 决定后半组的必填项：`USER` 看 `targetId`，
-     * `MESSAGE` 还要 `messageId`——两者都是可空 String，传错位置编译不报错，
-     * 所以这里把服务端要求的**七个位置参数**一个不改地透传，不做任何「智能推断」。
+     * `MESSAGE` 还要 `messageId`，两者都是可空 String，传错位置编译不报错，
+     * 所以这里把服务端要求的七个位置参数一个不改地透传，不做任何「智能推断」。
      */
     suspend fun createReport(
         token: String? = null,

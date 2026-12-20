@@ -11,7 +11,7 @@ internal fun ChatDetailMessageToolDialogs(
     drafts: ChatDetailDraftState,
     viewModel: ChatDetailViewModel,
 ) {
-    // 8.41：消息「稍后提醒」时间选择
+    // 消息「稍后提醒」时间选择
     messageActions.messageToRemind?.let { message ->
         MessageReminderTimeDialog(
             onPick = { delayMs ->

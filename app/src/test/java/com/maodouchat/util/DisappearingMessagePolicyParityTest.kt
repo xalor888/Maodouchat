@@ -6,21 +6,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * G195b：客户端与服务端两份 `DisappearingMessagePolicy` 的**一致性闸门**。
+ * 客户端与服务端两份 `DisappearingMessagePolicy` 的一致性闸门。
  *
- * 背景：这个策略有**两份独立实现**——
+ * 背景：这个策略有两份独立实现：
  * - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/DisappearingMessagePolicy.kt`
  * - `server/src/main/kotlin/com/maodouchat/server/service/DisappearingMessagePolicy.kt`
  *
  * 客户端 KDoc 写着「服务端与客户端共用同一套合法时长」。但 `server/` 是**独立的
- * Gradle 构建**，两份代码不在同一编译单元里，所谓「共用」实际靠**人工复制粘贴**维持。
+ * Gradle 构建，两份代码不在同一编译单元里，所谓「共用」实际靠人工复制粘贴**维持。
  * 没有任何东西阻止它们漂移。
  *
  * 漂移的后果很实在：客户端允许某个时长、服务端不认 → 消息在服务端永不过期
  * （或反过来，客户端拒绝服务端已接受的时长，用户看到的是「设了却没生效」）。
- * 在阅后即焚这个语境里，这是**消息不消失**——安全性质。
+ * 在阅后即焚这个语境里，这是消息不消失，安全性质。
  *
- * 这里的判据只基于**代码文本**，所以按源码文本门禁约定**先剥注释再比**——
+ * 这里的判据只基于代码文本，所以按源码文本门禁约定先剥注释再比：
  * 否则服务端少一行 KDoc、或多一个 `remainingMs`（UI 专用），都会误报。
  */
 class DisappearingMessagePolicyParityTest {
@@ -64,9 +64,9 @@ class DisappearingMessagePolicyParityTest {
     /**
      * 取出 `fun xxx(...)` 的签名 + 体，压成一行。
      *
-     * 必须同时支持**两种函数体**，否则配平会跑飞：
-     * - 块体 `fun f(...): T { ... }` —— 配平到对应的 `}`；
-     * - 单表达式体 `fun f(...): T = expr`（**没有花括号**）—— 取到行尾。
+     * 必须同时支持两种函数体，否则配平会跑飞：
+     * - 块体 `fun f(...): T { ... }`，配平到对应的 `}`；
+     * - 单表达式体 `fun f(...): T = expr`（没有花括号），取到行尾。
      *   第一版只处理块体，遇到单表达式体时 depth 永远回不到 0，
      *   于是一路吞到下一个函数的 `}` 才停，把好几个函数搅成一条。
      */

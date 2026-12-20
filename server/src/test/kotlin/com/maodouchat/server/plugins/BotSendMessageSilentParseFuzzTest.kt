@@ -54,7 +54,7 @@ class BotSendMessageSilentParseFuzzTest {
     private fun basePayload(random: Random, i: Int): Pair<MutableMap<String, JsonElement>, BotSendMessageSilentFields> {
         val base = mutableMapOf<String, JsonElement>()
         // 必填字段确定性合法（第四十一块 CI 教训）：chatId 恒为 "c<i>"、text 恒为
-        // 非空确定性字符串——未知键注入永不触达必填。
+        // 非空确定性字符串，未知键注入永不触达必填。
         base["chatId"] = JsonPrimitive("c" + i)
         // text 无 trim：首尾空格原样保留；取 " t<i> " 钉住该语义。
         // i % 3 == 0 时塞一个超长文本（5000 字符→截 4000），钉住截断。
@@ -155,7 +155,7 @@ class BotSendMessageSilentParseFuzzTest {
 
     @Test
     fun loudFailureCounterexamples() {
-        // 对象 / 数组型已知字段在 ?.jsonPrimitive 处大声失败（路由层映射 400，不是 500）。
+        // 对象 / 数组型已知字段在 ?.jsonPrimitive 处显式失败（路由层映射 400，不是 500）。
         val badChatIdObj = JsonObject(mapOf("chatId" to JsonObject(mapOf("a" to JsonPrimitive(1))), "text" to JsonPrimitive("x")))
         assertFailsWith<IllegalArgumentException> { parseOf(badChatIdObj) }
         val badChatIdArr = JsonObject(mapOf("chatId" to JsonArray(listOf(JsonPrimitive("c"))), "text" to JsonPrimitive("x")))

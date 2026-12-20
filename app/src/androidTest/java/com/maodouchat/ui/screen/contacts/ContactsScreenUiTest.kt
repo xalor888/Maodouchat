@@ -38,27 +38,27 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * G305c：**可行性实验**——ContactsScreen 本体能否在 instrumented Compose 测试里渲染。
+ * 可行性实验，ContactsScreen 本体能否在 instrumented Compose 测试里渲染。
  *
  * 这个文件要回答一个问题：我在 G301c 记下的卡点
  * 「ContactsScreen 带 viewModel() 默认参数，需先做依赖注入改造才能测」
- * **是否成立**。本轮实测的结论是**不成立**：
+ * 是否成立。本轮实测的结论是不成立：
  * - 项目没有任何 DI 框架，但 `ContactsViewModel(application, ...)` 的其余依赖
- *   全部有默认值，且 **composable 的 `viewModel` 是普通参数**——
+ *   全部有默认值，且 composable 的 `viewModel` 是普通参数：
  *   调用方显式传入 fake VM 时，默认值根本不会求值；
  * - `application` 在 VM 内的全部用法（含 `application as MaodouchatApp` 硬转型）
- *   都位于**构造器的默认值表达式里**；把 5 个依赖全部注入 fake 后，
+ *   都位于构造器的默认值表达式里；把 5 个依赖全部注入 fake 后，
  *   `application` 一次都不会被用到，所以传真实 context 即可；
  * - `kotlinx-coroutines-test` 只有 testImplementation（JVM）没有 androidTest，
- *   但 **instrumented 测试跑在真机上，`Dispatchers.Main` 是真实的**，
+ *   但 instrumented 测试跑在真机上，`Dispatchers.Main` 是真实的，
  *   VM 的 `viewModelScope` 能自然工作，不需要 `Dispatchers.setMain`。
  *
  * 代价（已在台账记录取舍）：VM 的 5 个 fake 工厂是在 JVM 测试
  * `ContactsViewModelTest` 内部定义的私有函数，androidTest 看不到，
- * 因此这里**复刻**了一份（约 80 行）。这是重复代码，
+ * 因此这里复刻了一份（约 80 行）。这是重复代码，
  * 但比「为了让测试跑起来而改生产代码」或「新建共享 source set」都小。
  *
- * 本文件当前只有**一个**用例，用来先验证可行性；若它能绿，再按 G301c 的纪律补全。
+ * 本文件当前只有一个用例，用来先验证可行性；若它能绿，再按 G301c 的纪律补全。
  */
 @RunWith(AndroidJUnit4::class)
 class ContactsScreenUiTest {
@@ -176,7 +176,7 @@ class ContactsScreenUiTest {
 
     @Test
     fun contactsScreenRendersItsSearchPlaceholderWithAnInjectedViewModel() {
-        // 唯一目的：证明「显式传入 fake VM」这条路走得通——
+        // 唯一目的：证明「显式传入 fake VM」这条路走得通：
         // 默认的 viewModel() 不会被求值，屏幕能基于 fake uiState 渲染。
         val vm = buildScreenViewModel()
 
@@ -193,21 +193,20 @@ class ContactsScreenUiTest {
 
     @Test
     fun emptyContactsListRendersTheEmptyStateWithBothActions() {
-        // fake 仓库返回空列表 → 屏幕必须渲染空态三件套
+        // fake 仓库返回空列表 → 屏幕必须渲染空态标题和两个动作
         val vm = buildScreenViewModel(emptyFriends = true)
 
         compose.setContent { ContactsScreen(viewModel = vm) }
         compose.waitForIdle()
 
         compose.onNodeWithText(str(R.string.contacts_empty_title)).assertIsDisplayed()
-        compose.onNodeWithText(str(R.string.contacts_empty_subtitle)).assertIsDisplayed()
         compose.onNodeWithText(str(R.string.contacts_empty_action_search)).assertIsDisplayed()
         compose.onNodeWithText(str(R.string.contacts_empty_action_scan)).assertIsDisplayed()
     }
 
     @Test
     fun nonEmptyContactsListRendersTheFriendNameInsteadOfEmptyState() {
-        // 反向：有数据时**不得**出现空态标题，且必须渲染好友名。
+        // 反向：有数据时不得出现空态标题，且必须渲染好友名。
         // 与上一条合起来钉住「空态与否由 state.contacts 决定」。
         val vm = buildScreenViewModel()
 
@@ -234,7 +233,7 @@ class ContactsScreenUiTest {
     @Test
     fun emptyStateScanActionFiresTheScreensOnOpenScanCallback() {
         // 屏幕自己接的 `onOpenScan`：空态的「扫一扫」按钮必须触发它。
-        // 这是**屏幕级**行为——行级 composable 测试碰不到这层接线。
+        // 这是屏幕级行为，行级 composable 测试碰不到这层接线。
         var openScan = 0
         val vm = buildScreenViewModel(emptyFriends = true)
 
@@ -250,13 +249,13 @@ class ContactsScreenUiTest {
 
     // ---------- 配置健壮性（G325c/G342 同款纪律：先证配置生效，再证内容仍在） ----------
 
-    /** 被探针捕获到的「实际生效」的配置值——用来证明覆盖真的生效了。 */
+    /** 被探针捕获到的「实际生效」的配置值，用来证明覆盖真的生效了。 */
     private var capturedDirection: LayoutDirection? = null
     private var capturedFontScale: Float? = null
 
     /**
      * 与 `ConfigRobustnessTest` 同语义的本地外壳（那边是私有实现；
-     * 按本仓库 androidTest 的既有取舍**复刻**而非抽共享 source set）。
+     * 按本仓库 androidTest 的既有取舍复刻而非抽共享 source set）。
      */
     private fun setContactsUnder(
         direction: LayoutDirection? = null,

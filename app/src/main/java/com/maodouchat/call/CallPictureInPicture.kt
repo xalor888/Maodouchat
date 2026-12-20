@@ -13,7 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.maodouchat.navigation.Routes
 
 /**
- * P0-22：通话路由判定。`currentNavRoute` 是填充后的 URL（call/u1/Bob/VIDEO），
+ * 通话路由判定。`currentNavRoute` 是填充后的 URL（call/u1/Bob/VIDEO），
  * 不能拿它和 `Routes.CALL` 模式串做等值比较。
  */
 internal object CallPictureInPicturePolicy {

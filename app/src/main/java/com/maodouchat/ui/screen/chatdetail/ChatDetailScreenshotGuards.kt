@@ -52,7 +52,7 @@ internal fun ChatDetailScreenshotGuards(
         }
     }
 
-    // B2 截屏即焚（surface #71 burnz）：仅密聊会话启用——检测到截屏/录屏立即焚毁本地解密缓存。
+    // B2 截屏即焚（surface #71 burnz）：仅密聊会话启用，检测到截屏/录屏立即焚毁本地解密缓存。
     // 与上方 ScreenshotDetector（告警）并存：即焚是更强动作，只清理本机缓存、不触碰服务端。
     LaunchedEffect(secretActive, state.chat?.id) {
         if (!secretActive) return@LaunchedEffect

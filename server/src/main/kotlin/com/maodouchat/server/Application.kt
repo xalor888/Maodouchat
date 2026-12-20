@@ -53,7 +53,7 @@ fun main() {
     }
 
     // 连接数据库（ServerConfig 优先读环境变量，其次读系统属性，便于测试覆盖默认值）。
-    // 8.31 运维修复 CRITICAL：显式使用 HikariCP 连接池——Exposed 0.46 的
+    // 8.31 运维修复 CRITICAL：显式使用 HikariCP 连接池，Exposed 0.46 的
     // Database.connect(url, driver) 不再自动建池，每次事务裸连 DB（高并发打爆
     // Postgres max_connections）；池化提供连接复用、获取超时与泄漏检测。
     val dataSource = com.zaxxer.hikari.HikariDataSource(
@@ -73,12 +73,12 @@ fun main() {
     )
     Database.connect(dataSource)
 
-    // B01：schema expand/backfill/contract 全部经版本化 migration；不再启动期单独建表。
+    // schema expand/backfill/contract 全部经版本化 migration；不再启动期单独建表。
     runDatabaseMigrations()
     // 冷启动预热运行时配置快照：后台协程读一次 SystemSettings，首个请求不等待 DB。
     com.maodouchat.server.service.RuntimeConfigService.ensureStarted()
 
-    // B08：配置了 REDIS_URL 时启用跨节点实时 fanout；否则保持 LocalRealtimeBus 单机路径。
+    // 配置了 REDIS_URL 时启用跨节点实时 fanout；否则保持 LocalRealtimeBus 单机路径。
     val realtimeBus = RealtimeBusFactory.create(ServerConfig.redisUrl, ServerConfig.redisChannel)?.also { bus ->
         bus.start()
         LocalRealtimeBus.useBackend(bus)
@@ -153,7 +153,7 @@ fun main() {
             developerAnalyticsService = developerAnalyticsService,
         )
         configureMessagingV2Routing(messagingV2Repository)
-        // 群玩法 B3：群签到+排行 / 群接龙 / 群 PK / 投票同步（REST + WS 推送）
+        // 群玩法：群签到+排行 / 群接龙 / 群 PK / 投票同步（REST + WS 推送）
         configurePollRouting()
         // B6 运维增强：公告广播 / 用户标签+风控联动 / 审计时间范围导出 / 限流仪表盘 / 设备一致性
         configureAdminEnhanceRouting(

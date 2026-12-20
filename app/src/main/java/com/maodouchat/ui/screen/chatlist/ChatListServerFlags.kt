@@ -18,11 +18,11 @@ import com.maodouchat.domain.conversation.buildPublicStatusBanner
  *    以及 `pushHmacKey`、AI 总闸（`aiEnabled`）、`secretSurfaceFlags` 八项密聊默认值；
  * 3. 返回该横幅（null 表示不显示）。
  *
- * **纯搬移，不改判断**：每条默认值、每个键名、优先级顺序都与原先一致。
+ * 纯搬移，不改判断：每条默认值、每个键名、优先级顺序都与原先一致。
  */
 internal suspend fun fetchPublicStatusBanner(context: android.content.Context): String? =
     withContext(Dispatchers.IO) {
-        // G328c：传输层调用移到 data 层（PublicServerInfoRepository），ui 只依赖 repository。
+        // 传输层调用移到 data 层（PublicServerInfoRepository），ui 只依赖 repository。
         val raw = PublicServerInfoRepository().publicStatus().orEmpty()
         if (raw.isBlank()) return@withContext null
         val o = runCatching { JSONObject(raw) }.getOrNull() ?: return@withContext null
@@ -30,7 +30,7 @@ internal suspend fun fetchPublicStatusBanner(context: android.content.Context): 
         // optString 会把显式 JSON null 读成字面 "null"，先排除（与横幅拼装同法）
         val pushHmacKey = o.optString("pushHmacKey").takeIf { it != "null" }.orEmpty().ifBlank { null }
 
-        // G143：86 行开关写入收敛成一次调用（绑定表见 :domain:messaging 的 serverFeatureFlagBindings）
+        // 86 行开关写入收敛成一次调用（绑定表见 :domain:messaging 的 serverFeatureFlagBindings）
         applyServerFeatureFlags(context, flags)
         pushHmacKey?.let { com.maodouchat.util.PushVerifyPrefs.setKey(context, it) }
 

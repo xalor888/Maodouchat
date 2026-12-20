@@ -59,7 +59,7 @@
 
 - 纯 inbox：与旧逐 bot 的 `try/catch` 一致，整批失败只告警；
 - 有 outbox：与旧 `insertOutbox` 一致向上抛（事件不能静默丢）；
-- 混合：同一事务无法拆成「inbox 失败继续、outbox 失败抛」，取更严格的一侧——整批回滚并
+- 混合：同一事务无法拆成「inbox 失败继续、outbox 失败抛」，取更严格的一侧，整批回滚并
   向上抛，调用方收到 5xx。这是本轮唯一的语义收紧点。
 
 ### 1.5 `notifyBotDirect`
@@ -67,10 +67,10 @@
 `transaction { }` → `serverTransaction { }`（函数本来就是 `suspend`）。其余逻辑不变：
 调用方负责 inbox，本函数只落 webhook outbox。
 
-### 1.6 DEAD 兜底
+### 1.6 DEAD 回退
 
-`enqueue { }` 里的兜底从阻塞 `enqueueUpdate` 改成 `suspend` 的
-`enqueueUpdates(listOf(botId to body))`。DELIVERED/DEAD 判定与 inbox 兜底条件不变。
+`enqueue { }` 里的回退从阻塞 `enqueueUpdate` 改成 `suspend` 的
+`enqueueUpdates(listOf(botId to body))`。DELIVERED/DEAD 判定与 inbox 回退条件不变。
 
 ## 2. 守卫
 
@@ -149,7 +149,7 @@ eventLoop samples=2214 jdbcHits=661
 | `BotWebhookNotifyKt.notifyChatEvent$lambda$0` | 4 |
 
 第 19 轮文档记录的同口径数字是 `374/1700`（p50 381.39 / p95 681.22）；本轮机器更忙，绝对
-值更高，但命中构成一致——全部是 fanout 的逐 bot 事务。
+值更高，但命中构成一致，全部是 fanout 的逐 bot 事务。
 
 ### 3.2 改后
 

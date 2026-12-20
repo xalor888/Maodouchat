@@ -7,7 +7,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 /**
- * 列表渲染性能基线：`ChatListUiState.filteredChats` 不能在**每次读取**时重跑 filter+sort。
+ * 列表渲染性能基线：`ChatListUiState.filteredChats` 不能在每次读取时重跑 filter+sort。
  *
  * 背景：`filteredChats` 是 `get()` 计算属性，一次组合里会被读 4 次
  * （`ChatListScaffoldChrome.kt:76`、`ChatListContent.kt:293/354`、

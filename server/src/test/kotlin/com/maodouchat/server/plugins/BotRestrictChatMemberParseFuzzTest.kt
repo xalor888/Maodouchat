@@ -140,7 +140,7 @@ class BotRestrictChatMemberParseFuzzTest {
             okOf(withUntil("untilDate" to JsonPrimitive(1700000000000L),
                 "mutedUntil" to JsonPrimitive(1800000000000L))).until
         )
-        // mutedUntil 兜底。
+        // mutedUntil 回退。
         assertEquals(1800000000000L,
             okOf(withUntil("mutedUntil" to JsonPrimitive(1800000000000L))).until)
         // 字符串数字同样可解析（content.toLongOrNull 逐字）。
@@ -165,7 +165,7 @@ class BotRestrictChatMemberParseFuzzTest {
 
     @Test
     fun loudFailureOnBadTypes() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages → 400，不是 500）。
+        // 对象 / 数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages → 400，不是 500）。
         // 抽取顺序 chatId 先、userId 后。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonObject(mapOf("a" to JsonPrimitive(1))),
@@ -183,7 +183,7 @@ class BotRestrictChatMemberParseFuzzTest {
             parseOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),
                 "userId" to JsonArray(listOf(JsonPrimitive(1))))))
         }
-        // until 候选对象 / 数组型同样大声失败；抽取先于必填校验——
+        // until 候选对象 / 数组型同样显式失败；抽取先于必填校验：
         // 即使 chatId 本来是空的，坏 untilDate 照样先抛（原处理器顺序逐字）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"),

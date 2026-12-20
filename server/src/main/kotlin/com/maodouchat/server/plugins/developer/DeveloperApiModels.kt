@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 // Developer API 响应模型（纯搬移，零行为改动）。
 
-// ─── Response data classes ─────────────────────────
+// Response data classes
 
 @Serializable
 data class CapabilityManifestResponse(
@@ -59,7 +59,7 @@ data class IntegrationCapabilities(
     val maxCommands: Int
 )
 
-// ═══ Developer-account response types ═══
+// Developer-account response types
 
 @Serializable
 data class DevLoginResponse(

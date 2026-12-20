@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import com.maodouchat.core.model.ChatDetailUiState
 
 /**
- * G389：B4 本地 AI 聚合副作用：消息分类 / 情感回复 / 会话画像 / 本周周报（纯搬移，不改判断）。
+ * B4 本地 AI 聚合副作用：消息分类 / 情感回复 / 会话画像 / 本周周报（纯搬移，不改判断）。
  * 仅非密聊会话触发（密聊不参与，避免落可搜索缓存）。
  * 依赖全经参数注入；组合期内不新增状态所有权。
  */
@@ -24,14 +24,14 @@ internal fun ChatDetailAiResultEffects(
     viewModel: ChatDetailViewModel,
 ) {
     val context = LocalContext.current
-    // 8.47：消息分类（纯本地词典统计）
+    // 消息分类（纯本地词典统计）
     LaunchedEffect(aiPanels.showMessageClassify, state.chat?.id) {
         if (!aiPanels.showMessageClassify) return@LaunchedEffect
         val chatId = state.chat?.id ?: return@LaunchedEffect
         aiResults.classifyLoading = true
         aiResults.classifyFailed = false
         aiResults.chatClassifications = emptyList()
-        // G73：经端口调用，不再自己抓 app 数据库单例
+        // 经端口调用，不再自己抓 app 数据库单例
         val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { viewModel.aiChatClassificationSource.classify(chatId) }
         }
@@ -43,7 +43,7 @@ internal fun ChatDetailAiResultEffects(
         if (!aiResults.emotionReplyRequested) return@LaunchedEffect
         aiResults.emotionReplyRequested = false
         val chatId = state.chat?.id ?: return@LaunchedEffect
-        // G73：经端口调用，不再自己抓 app 数据库单例
+        // 经端口调用，不再自己抓 app 数据库单例
         val reply = withContext(kotlinx.coroutines.Dispatchers.IO) {
             viewModel.aiEmotionReplySource.reply(chatId)
         }
@@ -59,7 +59,7 @@ internal fun ChatDetailAiResultEffects(
         val chatId = state.chat?.id ?: return@LaunchedEffect
         aiResults.conversationProfileLoading = true
         aiResults.conversationProfileFailed = false
-        // G73：经 ViewModel 暴露的端口调用，不再自己抓 app 数据库单例
+        // 经 ViewModel 暴露的端口调用，不再自己抓 app 数据库单例
         val built = withContext(kotlinx.coroutines.Dispatchers.IO) {
             viewModel.aiConversationProfileSource.build(chatId)
         }
@@ -75,7 +75,7 @@ internal fun ChatDetailAiResultEffects(
         val chatId = state.chat?.id ?: return@LaunchedEffect
         aiResults.weeklyReportLoading = true
         aiResults.weeklyReportFailed = false
-        // G73：经端口调用，不再自己抓 app 数据库单例
+        // 经端口调用，不再自己抓 app 数据库单例
         aiResults.weeklyReport = withContext(kotlinx.coroutines.Dispatchers.IO) {
             viewModel.aiWeeklyReportSource.generate(chatId)
         }

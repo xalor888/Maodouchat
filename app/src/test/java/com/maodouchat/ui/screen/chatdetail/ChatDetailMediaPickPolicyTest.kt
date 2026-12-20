@@ -12,9 +12,9 @@ import kotlin.test.assertTrue
  * 多选策略的覆盖（需要 `Uri`，所以跑在 Robolectric 上）。
  *
  * 三条要钉死的语义：
- * 1. **阅后即燃 / 剧透退化为单选**（这两种是逐条消息的标记）；
- * 2. **上限 10**（与 Telegram 一致）；
- * 3. **去重**：同一个 URI 重复选只算一项。
+ * 1. 阅后即燃 / 剧透退化为单选（这两种是逐条消息的标记）；
+ * 2. 上限 10（与 Telegram 一致）；
+ * 3. 去重：同一个 URI 重复选只算一项。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

@@ -75,7 +75,7 @@ class MessageMetaJsonTest {
                 attachmentIvBase64 = "i".repeat(24),
             )
         )
-        // 把 mentions 从数组改成字符串（类型混淆）——这一处损坏
+        // 把 mentions 从数组改成字符串（类型混淆），这一处损坏
         val corrupted = good.replace("\"mentions\":[]", "\"mentions\":\"not-an-array\"")
         assertTrue(corrupted != good, "应确实制造了一处类型损坏")
 

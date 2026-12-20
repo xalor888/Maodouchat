@@ -17,15 +17,15 @@ import kotlin.test.assertTrue
  * 中文为 `草稿：audit test 001`。绝不能是 `Draftaudit test 001`。
  *
  * 缺陷点：`app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListComponents.kt:119`
- * `stringResource(R.string.chat_draft_prefix) + draftText` —— 直接字符串相加，
+ * `stringResource(R.string.chat_draft_prefix) + draftText`，直接字符串相加，
  * 分隔符只能来自资源 `chat_draft_prefix` 自身。
  *
  * 真机复现：会话输入 `audit test 001` 不发送 → 返回列表 → 副标题 `Draftaudit test 001`。
  * 证据 `/tmp/md/audit/B13-general2.png`、`B43-list.png`。
  *
- * 本测试读**真实资源文件** `app/src/main/res/values{,-en}/strings.xml`，
+ * 本测试读真实资源文件 `app/src/main/res/values{,-en}/strings.xml`，
  * 断言 `chat_draft_prefix` 的尾字符是分隔符。缺陷在 main @ 5675ce01b 上是 RED，
- * 修复（PR #2297，把 `Draft` 改成 `Draft · `）合并后自动转 GREEN——不需要改测试。
+ * 修复（PR #2297，把 `Draft` 改成 `Draft · `）合并后自动转 GREEN，不需要改测试。
  */
 class DraftPrefixFormatTest {
 

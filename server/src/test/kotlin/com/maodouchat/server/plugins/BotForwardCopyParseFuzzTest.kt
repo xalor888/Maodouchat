@@ -225,7 +225,7 @@ class BotForwardCopyParseFuzzTest {
 
     @Test
     fun `forwardCopy explicit null does not fall through to alias`() {
-        // 「怪」语义钉住：?: 接在 jsonPrimitive 之前，主字段显式 null 即不穿透别名——
+        // 「怪」语义钉住：?: 接在 jsonPrimitive 之前，主字段显式 null 即不穿透别名：
         // JsonNull.content 为 "null" 字符串，isBlank 判不住，fromChatId 非空，请求判合法。
         val nullPrimary = fieldsOf(
             JsonObject(

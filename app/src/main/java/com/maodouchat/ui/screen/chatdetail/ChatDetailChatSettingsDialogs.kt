@@ -39,7 +39,7 @@ internal fun ChatSilentUntilDialog(
     val context = LocalContext.current
     val silentUntilSetTip = stringResource(R.string.chat_silent_until_set)
     val silentUntilClearedTip = stringResource(R.string.chat_silent_until_cleared)
-    // 9.219：捕获局部 chatId（同免打扰段，回调延迟执行防会话删除竞态）
+    // 捕获局部 chatId（同免打扰段，回调延迟执行防会话删除竞态）
     val chatIdForSilent = chatId
     val hasActiveSilent = SilentUntilPolicy.isActive(
         com.maodouchat.notification.ChatQuietHoursStore.silentUntil(context, chatIdForSilent),
@@ -64,7 +64,7 @@ internal fun ChatSilentUntilDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(silentUntilLabelRes(option)), color = MaterialTheme.colorScheme.onSurface) }
                 }
-                // 1.41：已有生效静音时可一键取消
+                // 已有生效静音时可一键取消
                 if (hasActiveSilent) {
                     TextButton(
                         onClick = {

@@ -14,7 +14,7 @@ import org.junit.Test
  *
  * 这组判定此前是 `ChatDetailViewModel` 的成员、取文案要走 `getApplication()`，
  * 于是同目录的 `ChatDetailDecryptPolicyTest` 只能写一句
- * 「本机无 Robolectric 测不了」。抽成注入式之后，这里把**真正危险的边界**钉住：
+ * 「本机无 Robolectric 测不了」。抽成注入式之后，这里把真正危险的边界钉住：
  *
  * - 把用户正常文本误判成「解密失败占位符」→ 同步游标会停住，聊天永远同步不到新消息；
  * - 把真正的失败判成普通消息 → 失败被当成内容渲染出去；
@@ -61,7 +61,7 @@ class ChatDetailDecryptStatusTest {
         senderId: String = "u1",
     ) = Message(id = "m1", chatId = "c1", senderId = senderId, content = content, type = type, timestamp = 1L)
 
-    // ─── 失败文案 ───
+    // 失败文案
 
     @Test
     fun `failedTextFor maps each content type to its own text`() {
@@ -87,7 +87,7 @@ class ChatDetailDecryptStatusTest {
         }
     }
 
-    // ─── 占位符判定 ───
+    // 占位符判定
 
     @Test
     fun `blank content is never a placeholder`() {
@@ -136,10 +136,10 @@ class ChatDetailDecryptStatusTest {
         val s = status()
         for (text in listOf(
             "晚上一起吃饭吗",
-            "这个文件解密失败了我再发一次",          // 只是**提到**解密，不是占位符
+            "这个文件解密失败了我再发一次",          // 只是提到解密，不是占位符
             "解密的密钥我给你发过去了",
             "hello world",
-            "无法解密",                              // 注意：这条在历史清单里，确实算占位符——见下一条测试
+            "无法解密",                              // 注意：这条在历史清单里，确实算占位符，见下一条测试
         ).dropLast(1)) {
             assertFalse("用户正文不得被判成占位符：$text", s.isSyncFailurePlaceholder(msg(text)))
         }
@@ -154,11 +154,11 @@ class ChatDetailDecryptStatusTest {
         assertFalse(s.isSyncFailurePlaceholder(msg("他说这条是 [encrypted message] 吧")))
     }
 
-    // ─── 能否跳过失败 ───
+    // 能否跳过失败
 
     @Test
     fun `plain text can never advance past a failure`() {
-        // gate 即使把这段文本当作终局失败，非信封内容也必须返回 false——
+        // gate 即使把这段文本当作终局失败，非信封内容也必须返回 false：
         // 否则用户正文会被当成"已终结的失败"从游标里跳过。
         val s = status(FakeGate(terminals = setOf("hello"), exhausted = setOf("hello")))
         assertFalse(s.canAdvancePastSyncFailure(msg("hello")))

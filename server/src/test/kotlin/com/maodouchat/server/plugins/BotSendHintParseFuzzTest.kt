@@ -211,28 +211,28 @@ class BotSendHintParseFuzzTest {
     @Test
     fun `sendHint wrong-typed known fields fail loudly`() {
         for (spec in HINT_SPECS) {
-            // 对象型 chatId → 大声失败（不是吞掉）
+            // 对象型 chatId → 显式失败（不是吞掉）
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 对象型 chatId") {
                 parseBotSendHintFields(
                     JsonObject(mapOf("chatId" to JsonObject(emptyMap()), "hint" to JsonPrimitive("h"))),
                     spec.defaultHint,
                 )
             }
-            // 数组型 chatId → 大声失败
+            // 数组型 chatId → 显式失败
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 数组型 chatId") {
                 parseBotSendHintFields(
                     JsonObject(mapOf("chatId" to JsonArray(emptyList()), "hint" to JsonPrimitive("h"))),
                     spec.defaultHint,
                 )
             }
-            // 对象型 hint → 大声失败（即使 chatId 合法）
+            // 对象型 hint → 显式失败（即使 chatId 合法）
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 对象型 hint") {
                 parseBotSendHintFields(
                     JsonObject(mapOf("chatId" to JsonPrimitive("c"), "hint" to JsonObject(emptyMap()))),
                     spec.defaultHint,
                 )
             }
-            // 数组型 hint → 大声失败
+            // 数组型 hint → 显式失败
             assertFailsWith<IllegalArgumentException>(spec.endpoint + " 数组型 hint") {
                 parseBotSendHintFields(
                     JsonObject(mapOf("chatId" to JsonPrimitive("c"), "hint" to JsonArray(emptyList()))),

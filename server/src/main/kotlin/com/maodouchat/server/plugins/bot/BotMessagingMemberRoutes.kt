@@ -77,7 +77,7 @@ internal fun Route.configureBotMessagingMemberRoutes(
             if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
                 return@get call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
             }
-            // 9.242：同 getInviteLink——邀请 token 仅管理者可读
+            // 同 getInviteLink，邀请 token 仅管理者可读
             if (!conversationParticipantRepo.isOwnerOrAdmin(chatId, bot.id)) {
                 return@get call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot is not a manager of this chat"))
             }

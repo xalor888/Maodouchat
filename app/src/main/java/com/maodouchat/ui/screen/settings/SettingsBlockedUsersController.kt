@@ -8,7 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * G357：「黑名单」管理（加载 / 解除）从 `SettingsViewModel` 抽出（纯搬移不改判断）——
+ * 「黑名单」管理（加载 / 解除）从 `SettingsViewModel` 抽出（纯搬移不改判断）：
  * 两个方法逐字搬移；两个 Job 的所有权随之内聚（原 VM 字段仅这两处使用）。
  *
  * 依赖全经构造器注入：scope / 状态读写 / 文案 / 会话属主校验 / 账号安全仓库。

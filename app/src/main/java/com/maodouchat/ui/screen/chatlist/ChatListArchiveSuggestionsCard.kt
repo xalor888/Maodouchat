@@ -31,7 +31,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
- * 8.47：智能归档建议卡片（纯本地启发式，无 AI/服务端调用）。
+ * 智能归档建议卡片（纯本地启发式，无 AI/服务端调用）。
  * 展示前 [suggestions] 条；每条可「归档」或「忽略」，整卡可一键关闭。
  */
 @Composable

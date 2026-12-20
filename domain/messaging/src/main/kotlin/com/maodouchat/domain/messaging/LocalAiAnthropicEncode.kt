@@ -31,7 +31,7 @@ object LocalAiAnthropicEncode {
     /**
      * Anthropic Messages 要求 user/assistant 严格交替；连续同角色会 400。
      * 历史里两条连续 user（上一轮失败后又发一句）在这里合并成一条 user 消息，
-     * 连续 assistant 同理合并——不丢任何文本，只是并进同一轮。
+     * 连续 assistant 同理合并，不丢任何文本，只是并进同一轮。
      */
     private fun encodeAnthropicMessages(messages: List<AgentChatMessage>): JSONArray {
         val array = JSONArray()

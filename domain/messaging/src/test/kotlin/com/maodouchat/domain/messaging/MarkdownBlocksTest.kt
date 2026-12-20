@@ -26,7 +26,7 @@ class MarkdownBlocksTest {
         assertTrue(quote.single() is MdBlock.Quote)
         assertEquals("hello", (quote.single() as MdBlock.Quote).text)
 
-        // 9.230：`>abc` 无空格不是引用，应保留为段落原文
+        // `>abc` 无空格不是引用，应保留为段落原文
         val notQuote = parseMarkdownBlocks(">3 表示大于 3")
         assertTrue(notQuote.single() is MdBlock.Paragraph)
         assertEquals(">3 表示大于 3", (notQuote.single() as MdBlock.Paragraph).text)
@@ -41,7 +41,7 @@ class MarkdownBlocksTest {
 
     @Test
     fun `code fence closes only on exact backtick count`() {
-        // 9.230：4 反引号开栏，内含更长的 5 反引号行不得提前闭合
+        // 4 反引号开栏，内含更长的 5 反引号行不得提前闭合
         val src = "````\nval x = 1\n`````\nstill code\n````"
         val blocks = parseMarkdownBlocks(src)
         assertEquals(1, blocks.size)
@@ -50,7 +50,7 @@ class MarkdownBlocksTest {
 
     @Test
     fun `fence with language tag inside stays content`() {
-        // 9.230：```python 带语言标记不是闭栏（纯反引号行才是），整体仍在代码块内
+        // ```python 带语言标记不是闭栏（纯反引号行才是），整体仍在代码块内
         val src = "```\na\n```python\nb\n```"
         val blocks = parseMarkdownBlocks(src)
         assertEquals(1, blocks.size)
@@ -102,7 +102,7 @@ class MarkdownBlocksTest {
         assertFalse(plain.contains("`"))
         assertTrue(plain.contains("bold"))
         assertTrue(plain.contains("link"))
-        // 9.230：链接 URL 不得残留进复制/分享文本
+        // 链接 URL 不得残留进复制/分享文本
         assertFalse(plain.contains("https://x.cn"))
     }
 

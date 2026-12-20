@@ -3,7 +3,7 @@ package com.maodouchat.server.db
 import org.jetbrains.exposed.sql.Table
 
 /**
- * B6 服务端运维增强 —— 表结构（与 Database.kt 同包，initDatabase 统一建表）。
+ * B6 服务端运维增强，表结构（与 Database.kt 同包，initDatabase 统一建表）。
  *
  * 约束：
  * - 绝不存储 E2EE 消息明文；公告为服务端广播的明文系统消息（非会话正文）。
@@ -64,7 +64,7 @@ object UserTags : Table("user_tags") {
     val description = varchar("description", 300).nullable()
     /** 系统内置标签（不可删除） */
     val isSystem = bool("is_system").default(false)
-    /** NONE / LOW / MEDIUM / HIGH / CRITICAL —— 风控联动级别 */
+    /** NONE / LOW / MEDIUM / HIGH / CRITICAL，风控联动级别 */
     val riskLevel = varchar("risk_level", 20).default("LOW")
     val createdBy = varchar("created_by", 50).nullable()
     val createdAt = long("created_at")

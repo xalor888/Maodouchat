@@ -38,7 +38,7 @@ internal fun Route.configureDeveloperAccountSessionLoginRoutes(
         if (email.isBlank() || password.isBlank()) {
             return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("邮箱或密码不能为空"))
         }
-        // 8.131：与主登录一致补按账号限流——此前仅按 IP 限流，攻击者轮换源 IP
+        // 与主登录一致补按账号限流，此前仅按 IP 限流，攻击者轮换源 IP
         // 即可对同一开发者账号无限爆破（主登录早有 loginEmailRateLimiter 堵这个洞）
         val emailKey = runCatching { email.normalizedEmail() }.getOrDefault(email)
         if (!developerLoginEmailRateLimiter.acquire(emailKey, maxPerMinute = ServerConfig.authRateLimitPerMinute)) {

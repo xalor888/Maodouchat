@@ -9,7 +9,7 @@ import kotlin.math.pow
  * 测试侧的 RFC 6238 TOTP 生成器（SHA-1 / 30s / 6 位），与服务端 `TotpService.generateCode`
  * 同算法，用来在测试里独立算出「此刻的正确验证码」。
  *
- * 原先 `TotpFlowRouteTest` 与 `repository/AuthTokenAndProfileFixTest` 各持一份**逐字节相同**
+ * 原先 `TotpFlowRouteTest` 与 `repository/AuthTokenAndProfileFixTest` 各持一份逐字节相同
  * 的私有副本；管理后台二次校验的测试需要第三份时抽到这里，而不是再复制一次。
  */
 internal const val TOTP_PERIOD_SEC = 30L

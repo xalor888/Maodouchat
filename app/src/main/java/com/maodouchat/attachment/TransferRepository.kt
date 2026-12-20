@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 private const val TAG = "RoomTransferRepository"
 
 /**
- * M07: 基于 Room [AttachmentTransferDao] 的传输仓储实现，供域服务和 Controller 消费。
+ * 基于 Room [AttachmentTransferDao] 的传输仓储实现，供域服务和 Controller 消费。
  */
 class RoomTransferRepository(
     private val context: Context,

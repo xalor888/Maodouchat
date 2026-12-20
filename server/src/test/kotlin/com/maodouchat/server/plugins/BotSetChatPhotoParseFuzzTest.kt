@@ -190,14 +190,14 @@ class BotSetChatPhotoParseFuzzTest {
     fun loudFailureCounterexamples() {
         val objVal = JsonObject(mapOf("a" to JsonPrimitive(1)))
         val arrVal = JsonArray(listOf(JsonPrimitive("c")))
-        // 对象 / 数组型 chatId 在 ?.jsonPrimitive 处大声失败（路由层映射 400，不是 500）。
+        // 对象 / 数组型 chatId 在 ?.jsonPrimitive 处显式失败（路由层映射 400，不是 500）。
         assertFailsWith<IllegalArgumentException>("对象型 chatId 应大声失败") {
             parseOf(JsonObject(mapOf("chatId" to objVal, "photoBase64" to JsonPrimitive("eA=="))))
         }
         assertFailsWith<IllegalArgumentException>("数组型 chatId 应大声失败") {
             parseOf(JsonObject(mapOf("chatId" to arrVal, "photoBase64" to JsonPrimitive("eA=="))))
         }
-        // 对象 / 数组型 base64 同样大声失败（三个回退键逐一覆盖）。
+        // 对象 / 数组型 base64 同样显式失败（三个回退键逐一覆盖）。
         for (key in BASE64_KEYS) {
             assertFailsWith<IllegalArgumentException>("对象型 " + key + " 应大声失败") {
                 parseOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"), key to objVal)))
@@ -206,7 +206,7 @@ class BotSetChatPhotoParseFuzzTest {
                 parseOf(JsonObject(mapOf("chatId" to JsonPrimitive("c1"), key to arrVal)))
             }
         }
-        // 反证：显式 null 不抛——得字面量 "null"→Ok。
+        // 反证：显式 null 不抛，得字面量 "null"→Ok。
         val nullFields = okOf(JsonObject(mapOf("chatId" to JsonNull, "photoBase64" to JsonNull)))
         assertEquals("null", nullFields.chatId)
         assertEquals("null", nullFields.base64)

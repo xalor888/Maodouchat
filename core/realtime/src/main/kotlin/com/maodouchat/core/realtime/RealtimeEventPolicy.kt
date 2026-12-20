@@ -14,8 +14,8 @@ import java.util.concurrent.atomic.AtomicLong
  * Room, while INBOX_AVAILABLE_V2 is merely a wake-up hint that periodic polling can recover.
  *
  * 有界队列 + 单消费者桥接：生产者（WebSocket 回调线程）经 [post] 永不阻塞；消费者协程把
- * 事件顺序 emit 到底层 SharedFlow（SUSPEND 背压）——collector 慢时消费协程挂起。
- * 队列有界（DROP_OLDEST）：极端积压时丢弃最旧事件而非无限堆积直至 OOM——
+ * 事件顺序 emit 到底层 SharedFlow（SUSPEND 背压），collector 慢时消费协程挂起。
+ * 队列有界（DROP_OLDEST）：极端积压时丢弃最旧事件而非无限堆积直至 OOM：
  * Durable inbox wake-ups can be dropped safely; typing/presence are intentionally best effort.
  */
 class NonReplayingEventBus<T>(capacity: Int, scope: CoroutineScope) {
@@ -50,7 +50,7 @@ class WebSocketSessionGate {
         generation.incrementAndGet()
     }
 
-    /** 8.33：当前会话代号（重连 job 捕获其失败时的会话，connect 时校验仍为当前）。 */
+    /** 当前会话代号（重连 job 捕获其失败时的会话，connect 时校验仍为当前）。 */
     fun current(): Long = generation.get()
 
     fun isCurrent(session: Long): Boolean = generation.get() == session

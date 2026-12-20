@@ -35,7 +35,7 @@ class StarMessageRepository {
                 if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(userId, System.currentTimeMillis())) {
                     return@serverTransaction null
                 }
-                // P1-SRV-06：全局锁序 Chats → Messages。先锁会话行再锁消息行，
+                // 全局锁序 Chats → Messages。先锁会话行再锁消息行，
                 // 与删除会话路径（deleteMessagingV2ConversationInTx 在 Chats 锁内执行）一致，
                 // 消除 toggleStar 与删会话交叉持锁时的 AB-BA 死锁。
                 val message = MessagingV2Messages.selectAll()

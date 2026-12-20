@@ -4,7 +4,7 @@ import com.maodouchat.core.model.DevicePendingApprovalException
 import com.maodouchat.core.model.DeviceResetRequiredException
 
 /**
- * D10：判断「本机 PENDING 且没有任何其它 CONFIRMED 设备」——此时用户无法自助批准，
+ * 判断「本机 PENDING 且没有任何其它 CONFIRMED 设备」，此时用户无法自助批准，
  * 只能显式重置身份，否则永久死锁。
  *
  * 只看服务端设备列表，不做 IO；与 [SignalDeviceIdRecoveryPolicy] 的状态判定同源。

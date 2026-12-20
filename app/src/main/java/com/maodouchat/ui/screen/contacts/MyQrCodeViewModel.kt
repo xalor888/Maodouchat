@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import com.maodouchat.data.repository.UserNetworkRepository
 
 class MyQrCodeViewModel(application: Application) : AndroidViewModel(application) {
-    // 2026-12-05：装配改走非 ui 的 AppRepositories.users——ui 层不再自己取 AppDatabase。
+    // 2026-12-05：装配改走非 ui 的 AppRepositories.users，ui 层不再自己取 AppDatabase。
     // 旧写法 `AppDatabase.getInstance(application)` 绕开了 `database.`/`MaodouchatApp` 两份棘轮
     // （符号里既没有 `database.` 也没有应用类名），等于一条看不见的 UI 直连持久层通道。
     private val userRepo = com.maodouchat.data.repository.AppRepositories.users
@@ -40,7 +40,7 @@ class MyQrCodeViewModel(application: Application) : AndroidViewModel(application
                 // 「有没有会话」与「当前是谁」都是会话态：读会话层，不读凭据存储（G332）。
                 val token0 = com.maodouchat.session.CurrentSession.snapshot().token.orEmpty()
                 val userId0 = com.maodouchat.session.CurrentSession.ownerUserId()
-                // G72：加载判定下沉到纯策略（可单测），这里只编排副作用。
+                // 加载判定下沉到纯策略（可单测），这里只编排副作用。
                 val precheck = MyQrCodeLoadPolicy.plan(
                     qrEnabled = RuntimeFlags.isEnabled(getApplication(), RuntimeFlags.QR_CODE),
                     token = token0,

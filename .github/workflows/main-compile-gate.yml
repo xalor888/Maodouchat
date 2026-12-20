@@ -1,4 +1,4 @@
-# 合并后编译守卫：只回答一个问题——main 每次推入「能不能编译过」。
+# 合并后编译守卫：只回答一个问题，main 每次推入「能不能编译过」。
 #
 # 背景：ci.yml 的 concurrency 是 `group: ci-${{ github.ref }}` + `cancel-in-progress: true`，
 # push 与 pull_request 共用同一个组。冲刺期每隔几分钟就合并一个 PR 到 main，每次合并都会

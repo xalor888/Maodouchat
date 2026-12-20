@@ -20,7 +20,7 @@ data class ChatListUiState(
     val selectedTab: Int = 0,
     val missedCalls: List<com.maodouchat.core.model.MissedCall> = emptyList(),
     val drafts: Map<String, ChatDraftEntity> = emptyMap(),
-    /** 1.146：各会话待发送的本地定时消息数（chatId -> count） */
+    /** 各会话待发送的本地定时消息数（chatId -> count） */
     val scheduledByChat: Map<String, Int> = emptyMap(),
     val showArchived: Boolean = false,
     /** 本地会话文件夹；null/all 表示全部 */
@@ -38,15 +38,15 @@ data class ChatListUiState(
     val deletingChatIds: Set<String> = emptySet(),
     /** 服务端活跃公告（未读 + 生效窗口内，已按优先级排序） */
     val activeAnnouncements: List<com.maodouchat.domain.conversation.AnnouncementData> = emptyList(),
-    /** 8.47：智能归档建议（纯本地启发式；采纳走现有归档流程） */
+    /** 智能归档建议（纯本地启发式；采纳走现有归档流程） */
     val archiveSuggestions: List<ArchiveSuggestion> = emptyList(),
-    /** 1.103：对端正在输入（chatId -> userId，3s 过期） */
+    /** 对端正在输入（chatId -> userId，3s 过期） */
     val typingByChat: Map<String, String> = emptyMap(),
-    /** 1.165：身份密钥已变更（CHANGED）的对端 userId（本地 identity_trust 聚合，会话列表警告）。 */
+    /** 身份密钥已变更（CHANGED）的对端 userId（本地 identity_trust 聚合，会话列表警告）。 */
     val identityChangedUserIds: Set<String> = emptySet(),
-    /** 1.368：多选模式（批量置顶/已读/删除，对标 TG/微信会话列表长按多选） */
+    /** 多选模式（批量置顶/已读/删除，对标 TG/微信会话列表长按多选） */
     val selectionMode: Boolean = false,
-    /** 1.368：多选模式下已勾选的会话 id */
+    /** 多选模式下已勾选的会话 id */
     val selectedChatIds: Set<String> = emptySet(),
     /** 本机最近一条可见消息的回执（chatId → 自己发出时才有）。不进 Room schema。 */
     val receiptsByChat: Map<String, Receipt> = emptyMap(),
@@ -54,7 +54,7 @@ data class ChatListUiState(
     val currentUserId: String = "",
 ) {
     /**
-     * 1.369：过滤+排序结果**每次 state 实例只算一次**。
+     * 过滤+排序结果每次 state 实例只算一次。
      *
      * 这里原来写成 `get()` 计算属性，一次组合里被读 4 次
      * （ChatListScaffoldChrome.kt:76 / ChatListContent.kt:293/354 /

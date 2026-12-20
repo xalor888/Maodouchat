@@ -180,7 +180,7 @@ class SecureSessionManager(
             }
             // After hang-up: invalidate deep-link / wake / hang-up session epoch for next account.
             runCatching { MaodouchatApp.invalidateSessionGeneration() }
-            // P1-NOTIF-04：先停 runtime、再取消 Worker；顺序契约见 SessionPurgeSequence。
+            // 先停 runtime、再取消 Worker；顺序契约见 SessionPurgeSequence。
             SessionPurgeTeardown.stopRuntime(context.applicationContext)
             SessionPurgeTeardown.cancelWorkers(context, destroyEncryptedDatabase)
             try {
@@ -209,7 +209,7 @@ class SecureSessionManager(
             } catch (error: Exception) {
                 Log.w(TAG, "Failed to clear account prefs during local purge", error)
             }
-            // 8.41：消息「稍后提醒」属账号本地数据——登出取消全部提醒作业并清存储
+            // 消息「稍后提醒」属账号本地数据，登出取消全部提醒作业并清存储
             try {
                 com.maodouchat.util.MessageReminderScheduler.cancelAll(context)
                 accountUserId?.takeIf { it.isNotBlank() }?.let { uid ->
@@ -221,7 +221,7 @@ class SecureSessionManager(
             } catch (error: Exception) {
                 Log.w(TAG, "Failed to clear message reminders during local purge", error)
             }
-            // 8.46：会话免打扰时段（per-chat 静音窗）属账号本地数据——登出清理
+            // 会话免打扰时段（per-chat 静音窗）属账号本地数据，登出清理
             try {
                 accountUserId?.takeIf { it.isNotBlank() }?.let { uid ->
                     com.maodouchat.notification.ChatQuietHoursStore.clearForUser(context, uid)
@@ -231,10 +231,10 @@ class SecureSessionManager(
             } catch (error: Exception) {
                 Log.w(TAG, "Failed to clear chat quiet hours during local purge", error)
             }
-            // 1.55 事件化：底部导航未读角标归零改走 uiResetEvents——security 层不再
+            // 1.55 事件化：底部导航未读角标归零改走 uiResetEvents，security 层不再
             // 全限定名直写 ui/screen/chatlist 的 UnreadBadgeStore 单例（分层门禁 FQ 盲区收口）。
             _uiResetEvents.tryEmit(SessionUiResetEvent.UNREAD_BADGE)
-            // 8.52：全量通话记录属账号本地数据——登出清理
+            // 全量通话记录属账号本地数据，登出清理
             try {
                 accountUserId?.takeIf { it.isNotBlank() }?.let { uid ->
                     com.maodouchat.call.CallLogStore.clearForUser(context, uid)
@@ -267,7 +267,7 @@ class SecureSessionManager(
                 if (destroyEncryptedDatabase) {
                     com.maodouchat.util.MediaCache.cleanupReturningBytes(context)
                 }
-                // 8.40：密聊明文媒体目录整目录擦除（换卡路径的 clearAllSurfaces 同样全量清）
+                // 密聊明文媒体目录整目录擦除（换卡路径的 clearAllSurfaces 同样全量清）
                 com.maodouchat.util.MediaCache.deleteAllSecretChatMedia(context)
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
@@ -282,7 +282,7 @@ class SecureSessionManager(
             } catch (error: Exception) {
                 Log.w(TAG, "Failed to clear link preview cache during local purge", error)
             }
-            // 9.3xx：登出/换号必须停止推送保活（前台服务/媒体会话/假来电全部拆除）
+            // 登出/换号必须停止推送保活（前台服务/媒体会话/假来电全部拆除）
             try {
                 com.maodouchat.push.PushKeepAlive.stop(context)
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -290,7 +290,7 @@ class SecureSessionManager(
             } catch (error: Exception) {
                 Log.w(TAG, "Failed to stop push keepalive during local purge", error)
             }
-            // 9.3xx：好友关系缓存不得跨账号残留（否则换号后联系人列表显示上一个账号的好友）
+            // 好友关系缓存不得跨账号残留（否则换号后联系人列表显示上一个账号的好友）
             try {
                 com.maodouchat.data.repository.FriendCacheStore.clear(context)
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -344,7 +344,7 @@ class SecureSessionManager(
             } catch (error: Exception) {
                 Log.w(TAG, "Failed to clear Coil image cache during local purge", error)
             }
-            // 8.49 修复：ai_enhance.db（AI 画像/分类/周报独立 SQLCipher 库）必须随主库清理——
+            // ai_enhance.db（AI 画像/分类/周报独立 SQLCipher 库）必须随主库清理：
             // 此前游离于清理链路外：换号后上一账号画像残留磁盘，且重登后口令轮换使该库永久打不开
             try {
                 com.maodouchat.data.repository.AiProfileRepository.purge(context.applicationContext)

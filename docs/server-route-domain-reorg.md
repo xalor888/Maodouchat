@@ -9,7 +9,7 @@
   `plugins/<domain>/` 后 `package com.maodouchat.server.plugins` 保持不变，同包内的可见性
   （`internal`/包私有 helper）与调用方全部不受影响。
 - **可执行证据**：`ApiRouteSetInvarianceTest` 冻结了全部 330 条 `/api` 路由（`VERB path` 文本集合）。
-  任何一次搬移后该集合必须精确相等——丢一条、多一条、动词/路径改一个字都会红。
+  任何一次搬移后该集合必须精确相等，丢一条、多一条、动词/路径改一个字都会红。
 - **域内命名**：`plugins/<domain>/` 下的文件保留原名（`<Domain>...Routes.kt`），便于按名字搜索。
 
 ## 已完成

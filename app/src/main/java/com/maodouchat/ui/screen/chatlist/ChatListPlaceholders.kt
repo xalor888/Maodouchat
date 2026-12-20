@@ -122,7 +122,7 @@ internal fun EmptyChatState(
     val showActions = ChatListEmptyStatePolicy.showEmptyActions(hasSearchQuery, showArchived, selectedFolderId)
     MaodouEmptyState(
         title = title,
-        message = subtitle,
+        message = subtitle.takeIf { it.isNotBlank() },
         icon = {
             ChatListEmptyStateIcon(
                 if (hasSearchQuery) EmptyStateType.SEARCH else EmptyStateType.CHAT_LIST

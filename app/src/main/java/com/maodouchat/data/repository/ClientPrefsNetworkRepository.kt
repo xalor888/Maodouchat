@@ -5,9 +5,9 @@ import com.maodouchat.core.model.ClientPrefsDto
 import com.maodouchat.core.model.ClientPrefsUpdateRequest
 
 /**
- * 客户端偏好（跨设备同步的那一份）的**远端**调用（G328c）。
+ * 客户端偏好（跨设备同步的那一份）的远端调用（G328c）。
  *
- * 与 `data/local` 里的设置存储分得很清：那个是**本机**的真源（立刻生效、离线可用）；
+ * 与 `data/local` 里的设置存储分得很清：那个是本机的真源（立刻生效、离线可用）；
  * 本类只负责与服务器对账。读-改-写的顺序由调用方（`SettingsGeneralSettingsViewModel`）
  * 决定，因为它才知道哪些字段是「本机权威」不该被远端覆盖。
  *

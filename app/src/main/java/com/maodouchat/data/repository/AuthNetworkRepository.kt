@@ -4,19 +4,19 @@ import com.maodouchat.network.ApiService
 import com.maodouchat.core.model.AuthResponse
 
 /**
- * 登录/注册/找回密码的**免鉴权**端点（G328c）。
+ * 登录/注册/找回密码的免鉴权端点（G328c）。
  *
- * 为什么单独一类：这四个端点**不带令牌**（令牌还没拿到），
+ * 为什么单独一类：这四个端点不带令牌（令牌还没拿到），
  * 与其它仓库的「带 token 的已登录请求」在调用前提上就不一样；
  * 混进 `AccountSecurityNetworkRepository`（那组全是「已登录后改账号」）会让
  * 「这里能不能不发 token」这个问题反复被问。
  *
- * ⚠️ `password` 会经由这里进到网络层：本类不做任何日志/缓存（薄转发），
+ * 注意：`password` 会经由这里进到网络层：本类不做任何日志/缓存（薄转发），
  * 也不把密码写进异常信息。调用方负责用完即弃。
  *
  * 刻意很薄（不缓存、不重试）：登录成功与否必须实时；重试由用户决定。
  *
- * 会话**刷新**不在这里——那个要读写本机令牌存储，属于 `SessionNetworkRepository`。
+ * 会话刷新不在这里，那个要读写本机令牌存储，属于 `SessionNetworkRepository`。
  */
 internal class AuthNetworkRepository(
     private val loginApi: suspend (String, String, String) -> Result<AuthResponse> =

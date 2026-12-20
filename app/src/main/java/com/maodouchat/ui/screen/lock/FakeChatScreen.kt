@@ -179,7 +179,7 @@ private fun FakeChatTopBar(onUnlockRequest: () -> Unit, modifier: Modifier = Mod
                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
             )
         )
-        // 9.282：公告条仅在有内容时渲染（朋友单聊人设下空公告不再占位）
+        // 公告条仅在有内容时渲染（朋友单聊人设下空公告不再占位）
         val announcement = stringResource(R.string.fake_chat_announcement)
         if (announcement.isNotBlank()) {
             Row(

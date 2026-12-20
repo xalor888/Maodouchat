@@ -30,11 +30,11 @@ import org.robolectric.annotation.GraphicsMode
  * - 默认 LEGACY 图形模式下，Robolectric 的 `Paint` 不做真实字体度量：
  *   `fontMetrics` 全 0、`measureText` 与 `textSize` 无关（14sp 与 52sp 都返回同一宽度）。
  *   Compose 由此退化：任意字号的文本节点都变成 35px 高、约 5px 宽的盒。
- *   Mochi 行 = 2×35px + 4dp 间距 + 30dp 内边距 = **57.33dp**（在 xxhdpi 的 3.0 密度下）。
- *   换成 420dpi（2.625）后同一行变成 60.57dp——变化只来自 35px 的密度换算，
+ *   Mochi 行 = 2×35px + 4dp 间距 + 30dp 内边距 = 57.33dp（在 xxhdpi 的 3.0 密度下）。
+ *   换成 420dpi（2.625）后同一行变成 60.57dp，变化只来自 35px 的密度换算，
  *   文本盒本身的像素高度始终是 35px，与字号、字体缩放无关。
  * - `@GraphicsMode(NATIVE)` + 设备同密度 `420dpi` 走真实字体度量，
- *   Latin 文本复现设备到 0.01dp：**71.61905dp**，标题 19.81dp、副标题 17.90dp。
+ *   Latin 文本复现设备到 0.01dp：71.61905dp，标题 19.81dp、副标题 17.90dp。
  * - CJK 文本在 JVM 上因字体回退到 Noto Sans CJK，行盒比同字号的 JVM 英文高
  *   （20sp 行盒 66px vs 英文 52px）；设备侧本轮只测了英文文案，没有 CJK 设备值，
  *   所以 CJK 测出来的 81.52dp 不能当设备值。

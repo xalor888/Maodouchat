@@ -27,7 +27,7 @@ fun GroupPkRepository.listChatPks(chatId: String, viewerId: String, limit: Int =
             .orderBy(GroupPkRounds.createdAt to SortOrder.DESC, GroupPkRounds.id to SortOrder.DESC)
             .limit(limit.coerceIn(1, 100))
             .toList()
-        // 8.48 修复 H3：批量取投票（此前 toPkDto 逐个 PK 全量载入 → N+1）
+        // 批量取投票（此前 toPkDto 逐个 PK 全量载入 → N+1）
         val pkIds = pks.map { it[GroupPkRounds.id] }
         val votesByPk = if (pkIds.isEmpty()) emptyMap() else
             GroupPkVotes.selectAll()

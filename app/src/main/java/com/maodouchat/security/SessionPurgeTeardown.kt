@@ -12,10 +12,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 
 /**
- * P1-NOTIF-04：登出/换号的运行期拆除。
+ * 登出/换号的运行期拆除。
  *
  * 旧实现把「停 V2 runtime / SenderKeyRetryManager / 取消周期 Worker」放在
- * `rebuildLocalStorage()`，而它在 `AppDatabase.destroyDatabase()` 之后才执行——
+ * `rebuildLocalStorage()`，而它在 `AppDatabase.destroyDatabase()` 之后才执行：
  * 运行中的协程仍持有已关闭库的 DAO 引用。现在先停 runtime、再取消 Worker、最后才删库。
  */
 internal object SessionPurgeTeardown {

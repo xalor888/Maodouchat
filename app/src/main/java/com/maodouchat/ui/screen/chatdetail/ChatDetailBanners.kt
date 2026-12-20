@@ -35,7 +35,7 @@ internal fun ChatDetailBannerStack(
     chatAiSurfacesVisible: Boolean,
 ) {
     val context = LocalContext.current
-// D10：身份死锁恢复卡片永远置顶——没有它用户既发不出加密消息也没有任何出口。
+// 身份死锁恢复卡片永远置顶，没有它用户既发不出加密消息也没有任何出口。
 DeviceIdentityResetBanner()
 if (state.pinnedMessages.isNotEmpty()) {
     PinnedMessagesBanner(
@@ -48,9 +48,9 @@ if (state.pinnedMessages.isNotEmpty()) {
         ),
         onOpen = { viewModel.jumpToPinnedMessage(it) },
         onUnpin = { viewModel.togglePinMessage(it) },
-        // 1.49：置顶者显示名
+        // 置顶者显示名
         resolvePinnerName = { uid -> participantNamesById[uid] ?: uid },
-        // 1.53：点击置顶者打开其资料
+        // 点击置顶者打开其资料
         onPinnerClick = { uid ->
             if (onOpenProfile != null) {
                 onOpenProfile(uid)
@@ -60,7 +60,7 @@ if (state.pinnedMessages.isNotEmpty()) {
         }
     )
 }
-// 8.57：群公告会话顶部横幅（可折叠；点开看全文）
+// 群公告会话顶部横幅（可折叠；点开看全文）
 if (flows.showAnnouncementBanner && state.chatIsGroup) {
     val announcement = state.chat?.groupAnnouncement?.trim()
     if (!announcement.isNullOrBlank()) {
@@ -131,7 +131,7 @@ AnimatedVisibility(
         isLoading = state.isUnreadSummaryLoading,
         onOpen = { viewModel.openUnreadAiSummary() },
         onDismiss = { viewModel.clearUnreadAiSummary() },
-        // 1.194：复制未读摘要
+        // 复制未读摘要
         onCopy = {
             val textToCopy = state.unreadAiSummary
             if (!textToCopy.isNullOrBlank()) {

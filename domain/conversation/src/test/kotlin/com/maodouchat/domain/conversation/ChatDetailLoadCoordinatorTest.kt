@@ -16,9 +16,9 @@ import com.maodouchat.core.model.ChatDetailUiState
 /**
  * G65 安全网：`ChatDetailLoadCoordinator` 的纯决策契约。
  *
- * 这些判定此前全部内联在 `ChatDetailViewModel.loadChat()`（178 行）里，**一个用例都没有**。
+ * 这些判定此前全部内联在 `ChatDetailViewModel.loadChat()`（178 行）里，一个用例都没有。
  * 而它们恰好是最容易在后续改动中被静默破坏的部分：
- * - 群成员 revision 上升时不失效 Sender Key → 群消息解不开，且**没有任何提示**；
+ * - 群成员 revision 上升时不失效 Sender Key → 群消息解不开，且没有任何提示；
  * - revision 不变/下降时误失效 → 每次进聊天都重排密钥，白白耗电与流量；
  * - 未读分隔线算错 → 「以下为未读消息」标错位置，用户以为看全了。
  *
@@ -65,7 +65,7 @@ class ChatDetailLoadCoordinatorTest {
         formatRevisionWarning = { "群成员已变更" },
     )
 
-    // ─── 群成员 revision → Sender Key 失效 ───
+    // 群成员 revision → Sender Key 失效
 
     @Test
     fun `a rising group member revision must invalidate the sender key`() {
@@ -103,7 +103,7 @@ class ChatDetailLoadCoordinatorTest {
         assertFalse(result.shouldInvalidateSenderKey, "直发会话没有群 Sender Key 可失效")
     }
 
-    // ─── 群分支的状态与副作用 ───
+    // 群分支的状态与副作用
 
     @Test
     fun `the group branch fills group fields and asks for group-only side effects`() {
@@ -135,7 +135,7 @@ class ChatDetailLoadCoordinatorTest {
         assertEquals(true, result.nextState.isSecretChat, "密聊标志必须带到 UI 状态")
     }
 
-    // ─── 直聊分支的状态与副作用 ───
+    // 直聊分支的状态与副作用
 
     @Test
     fun `the direct branch sets only contact fields and never group fields`() {
@@ -204,7 +204,7 @@ class ChatDetailLoadCoordinatorTest {
         assertFalse(result.nextState.chatIsGroup)
     }
 
-    // ─── 缓存回退 ───
+    // 缓存回退
 
     @Test
     fun `a cached group chat still drives the group branch`() {
@@ -215,7 +215,7 @@ class ChatDetailLoadCoordinatorTest {
         assertFalse(result.shouldInvalidateSenderKey, "缓存路径同样按 revision 判定，不该误失效")
     }
 
-    // ─── loading 收尾 ───
+    // loading 收尾
 
     @Test
     fun `every successful plan clears loading and the initial error`() {

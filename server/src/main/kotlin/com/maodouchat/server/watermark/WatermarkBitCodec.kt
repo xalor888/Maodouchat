@@ -4,7 +4,7 @@ import kotlin.math.abs
 
 // 原 ReferenceBlindWatermark 成员按域拆出的扩展函数（同包调用，零行为改动）。
 
-// ── 位流 ↔ 字节 ──────────────────────────────────────────
+// 位流 ↔ 字节
 
 internal fun ReferenceBlindWatermark.bytesToBits(bytes: ByteArray): BooleanArray {
     val bits = BooleanArray(bytes.size * 8)

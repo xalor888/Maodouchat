@@ -10,8 +10,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * G186b：最后两个 `Secret*Prefs` 安全决策的覆盖。核心差异钉住：转发白名单是**允许列表**
- * 语义——空集合 = 谁都不许转发（fail-closed），而不是谁都可以；这点最容易在重构中被抹掉。
+ * 最后两个 `Secret*Prefs` 安全决策的覆盖。核心差异钉住：转发白名单是允许列表
+ * 语义，空集合 = 谁都不许转发（fail-closed），而不是谁都可以；这点最容易在重构中被抹掉。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -131,7 +131,7 @@ class SecretWhitelistAndFingerprintPolicyTest {
         SecretForwardWhitelistPrefs.setEnabled(c, true)
         // 设备核验：集合空 → 不可信（拒绝）
         check(!SecretDeviceVerifyPrefs.isFingerprintVerified(c, "fp")) { "设备核验空集合 → 拒绝" }
-        // 转发白名单：集合空 → 也拒绝，但**理由不同**（允许列表）
+        // 转发白名单：集合空 → 也拒绝，但理由不同（允许列表）
         check(!SecretForwardWhitelistPrefs.isForwardAllowed(c, "user")) { "转发白名单空集合 → 拒绝" }
         // 真正容易搞混的是开关关闭那一格：两者都放行
         SecretDeviceVerifyPrefs.setEnabled(c, false)

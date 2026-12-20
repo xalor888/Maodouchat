@@ -159,7 +159,7 @@ class BotPromoteChatMemberParseFuzzTest {
 
     @Test
     fun loudFailureOnBadTypes() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages → 400，不是 500）。
+        // 对象 / 数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages → 400，不是 500）。
         // 抽取顺序 chatId 先、userId 后、role 末。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonObject(mapOf("a" to JsonPrimitive(1))),
@@ -194,7 +194,7 @@ class BotPromoteChatMemberParseFuzzTest {
 
     @Test
     fun extractionBeforeBlankCheck() {
-        // 抽取先于必填校验：原处理器里 role 的 ?.jsonPrimitive 在空白判空之前执行——
+        // 抽取先于必填校验：原处理器里 role 的 ?.jsonPrimitive 在空白判空之前执行：
         // role 对象型 + chatId 空白时，先抛 IllegalArgumentException，不走 Invalid。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("chatId" to JsonPrimitive(""),

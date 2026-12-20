@@ -49,7 +49,7 @@ class AiStreamStatusTextTest {
             resolveAiStreamStatusText("TIMEOUT"),
             resolveAiStreamStatusText("EMPTY_RESULT"),
         )
-        // 兜底也不能和任何一支相同
+        // 回退也不能和任何一支相同
         listOf("TIMEOUT", "EMPTY_RESULT", "NETWORK", "SERVER").forEach { code ->
             assertNotEquals(
                 resolveAiStreamStatusText(code),

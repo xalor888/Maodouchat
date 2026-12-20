@@ -120,14 +120,14 @@ class BotSetMyNameParseFuzzTest {
 
     @Test
     fun loudFailureOnBadTypes() {
-        // 对象 / 数组型在 ?.jsonPrimitive 处大声失败（路由层 StatusPages → 400，不是 500）。
+        // 对象 / 数组型在 ?.jsonPrimitive 处显式失败（路由层 StatusPages → 400，不是 500）。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("name" to JsonObject(mapOf("a" to JsonPrimitive(1))))))
         }
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("name" to JsonArray(listOf(JsonPrimitive(1))))))
         }
-        // name 缺席时 displayName 的坏类型同样大声失败。
+        // name 缺席时 displayName 的坏类型同样显式失败。
         assertFailsWith<IllegalArgumentException> {
             parseOf(JsonObject(mapOf("displayName" to JsonObject(emptyMap()))))
         }

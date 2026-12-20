@@ -66,11 +66,11 @@ fun MessageBubble(
     onViewOnceOpened: ((String) -> Unit)? = null,
     onRevealSpoiler: ((String) -> Unit)? = null,
     onInlineKeyboardClick: ((String, String) -> Unit)? = null,
-    /** 1.17：点击消息内联系人名片 → 打开该用户资料。 */
+    /** 点击消息内联系人名片 → 打开该用户资料。 */
     onContactCardClick: ((String) -> Unit)? = null,
-    /** 1.44：点击消息发送者名称 → 打开其资料。 */
+    /** 点击消息发送者名称 → 打开其资料。 */
     onSenderClick: ((String) -> Unit)? = null,
-    /** 1.51：点击已读状态图标（✓✓）→ 打开阅读详情。 */
+    /** 点击已读状态图标（✓✓）→ 打开阅读详情。 */
     onStatusClick: ((Message) -> Unit)? = null,
     /** Allows the chat row to render the status in its shared action column. */
     showStatusIcon: Boolean = true,

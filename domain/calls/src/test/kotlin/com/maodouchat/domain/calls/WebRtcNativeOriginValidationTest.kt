@@ -6,7 +6,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * P0-21：原生库下载源必须按 RFC 3986 authority 解析，不能手工截字符串。
+ * 原生库下载源必须按 RFC 3986 authority 解析，不能手工截字符串。
  * 恶意用例修复前会被判可信（OkHttp 实际连到 userinfo/query/fragment 之后的主机）。
  */
 @RunWith(Parameterized::class)
@@ -21,7 +21,7 @@ class WebRtcNativeOriginValidationTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{index}: {0}")
         fun cases(): List<Array<Any?>> = listOf(
-            // ── 攻击样例：修复前 substring 解析会放行 ──
+            // 攻击样例：修复前 substring 解析会放行
             arrayOf(
                 "userinfo 伪装官服主机",
                 "https://chat.mdou.me:443@evil.com/lib.so",
@@ -191,7 +191,7 @@ class WebRtcNativeOriginValidationTest(
                 false,
             ),
 
-            // ── 正常官服白名单 ──
+            // 正常官服白名单
             arrayOf(
                 "官服精确主机",
                 "https://chat.mdou.me/lib/arm64-v8a",
@@ -223,7 +223,7 @@ class WebRtcNativeOriginValidationTest(
                 true,
             ),
 
-            // ── 本地回环白名单 ──
+            // 本地回环白名单
             arrayOf(
                 "emulator 回环",
                 "http://10.0.2.2:8080/lib/arm64-v8a",
@@ -243,7 +243,7 @@ class WebRtcNativeOriginValidationTest(
                 true,
             ),
 
-            // ── 自建服务器 https 精确主机 ──
+            // 自建服务器 https 精确主机
             arrayOf(
                 "runtimeHost 精确匹配",
                 "https://myserver.example/lib/arm64-v8a",

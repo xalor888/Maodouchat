@@ -15,27 +15,27 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 群消息 **SenderKey 真实加密往返**证据（G19）。
+ * 群消息 SenderKey 真实加密往返证据（G19）。
  *
- * G17/G18 覆盖的是 1:1 直发；群侧此前没有任何 on-device 真证据。本文件用**生产类**
+ * G17/G18 覆盖的是 1:1 直发；群侧此前没有任何 on-device 真证据。本文件用生产类
  * （`SignalGroupSenderKeyManager` / `SignalGroupCipher` / `SignalEnvelopeCodec`）跑通：
  * 建 distribution → 打成上线信封 → 对端安装 → 发群消息 → 解回逐字节相同原文。
  *
- * 这条路是**本地**的：`GroupSessionBuilder` 只在 store 里读写 sender key，不需要网络。
+ * 这条路是本地的：`GroupSessionBuilder` 只在 store 里读写 sender key，不需要网络。
  *
  * 能证明什么：
  * - 生产分发/加密/解密三段都真的工作，且 sender key 可连续使用（不是一次性巧合）；
  * - 生产编解码器认得群信封与分发信封；
  * - 未安装 distribution 的第三方解不出来；跨群重放被拒；
- * - epoch 语义：**未来 epoch** 的信封被拒（`FutureEpoch`）；key 失效后**不能再按旧 epoch 加密**；
+ * - epoch 语义：未来 epoch 的信封被拒（`FutureEpoch`）；key 失效后不能再按旧 epoch 加密；
  * - 篡改密文失败，且两个信封里都不含原文。
  *
- * 刻意**不**断言的东西：拿旧 epoch 的密文去解**可能仍然成功**——接收端保留旧 distribution 的
- * sender key 属于正常的历史可解，不是缺陷。不变量 10 管的是**发送端不得复用已被失效的 key**，
+ * 刻意不断言的东西：拿旧 epoch 的密文去解可能仍然成功，接收端保留旧 distribution 的
+ * sender key 属于正常的历史可解，不是缺陷。不变量 10 管的是发送端不得复用已被失效的 key，
  * 所以这里钉的是发送端 `Result.isFailure`，而不是接收端必失败。（这类「断言看起来更严但其实是错的」
  * 正是要先想清楚再写的东西。）
  *
- * 仍**不能**证明什么：`SignalProtocol.initialize` 的完整装配、群分发走网络与多设备扇出、
+ * 仍不能证明什么：`SignalProtocol.initialize` 的完整装配、群分发走网络与多设备扇出、
  * 真实跨进程/跨网络双设备投递、日志/导出/备份、生产 PostgreSQL。
  */
 @RunWith(AndroidJUnit4::class)
@@ -114,7 +114,7 @@ class SignalGroupSenderKeyRoundTripTest {
             context.identityKeyPair.publicKey,
         )
 
-        /** 生成 distribution 并打成**生产**上线信封；返回 (distributionId, envelope)。 */
+        /** 生成 distribution 并打成生产上线信封；返回 (distributionId, envelope)。 */
         fun distribute(groupId: String, epoch: Long): Pair<String, String> {
             val payload = senderKeys.createGroupSenderKeyDistribution(groupId, epoch)
             val envelope = codec.buildSenderKeyDistributionEnvelope(
@@ -227,14 +227,14 @@ class SignalGroupSenderKeyRoundTripTest {
 
         val (_, distribution) = alice.distribute(group, 1)
         bob.install("alice", distribution, group, 1)
-        // 正对照先用**自己的**信封做（群 id 正确必须解得出来）……
+        // 正对照先用自己的信封做（群 id 正确必须解得出来）……
         val control = plaintext("group-control")
         val controlEnvelope = alice.send(group, control, 1)
         assertEquals(control, (bob.receive("alice", controlEnvelope, group, 1) as DecryptResult.Success).plaintext)
 
-        // ……再拿一个**新的**信封做跨群重放。顺序很重要：group id 不匹配会让该信封的指纹
+        // ……再拿一个新的信封做跨群重放。顺序很重要：group id 不匹配会让该信封的指纹
         // 进入终态记录（这是生产行为，合理的），复用同一个信封会让后面的正对照也变成
-        // UnsupportedEnvelope——本轮真实踩到过，所以控制组必须用另一个信封。
+        // UnsupportedEnvelope，本轮真实踩到过，所以控制组必须用另一个信封。
         val text = plaintext("group-replay")
         val envelope = alice.send(group, text, 1)
         assertNotSuccess("跨群重放", bob.receive("alice", envelope, other, 1))
@@ -268,11 +268,11 @@ class SignalGroupSenderKeyRoundTripTest {
         val newEnvelope = alice.send(group, after, 2)
         assertEquals(after, (bob.receive("alice", newEnvelope, group, 2) as DecryptResult.Success).plaintext)
 
-        // 不变量 10 的核心：key 失效后**不得**再按旧 epoch 加密（否则就是复用已被失效的 key）。
+        // 不变量 10 的核心：key 失效后不得再按旧 epoch 加密（否则就是复用已被失效的 key）。
         val stale = alice.sendResult(group, plaintext("stale"), epoch = 1)
         assertTrue("失效后仍能按旧 epoch 加密：$stale", stale.isFailure)
         // 只断言「失败」不够：探针实测去掉这条 epoch 守卫后，加密仍会因「distribution id 未知」
-        // 而失败，于是断言照样绿——那样测试并没有真正钉住这个守卫。所以这里钉住失败原因。
+        // 而失败，于是断言照样绿，那样测试并没有真正钉住这个守卫。所以这里钉住失败原因。
         val reason = stale.exceptionOrNull()?.message.orEmpty()
         assertTrue(
             "失败原因应当明确指出该 epoch 没有已分发的 sender key，实际：$reason",
@@ -365,7 +365,7 @@ class SignalGroupSenderKeyRoundTripTest {
         val result = bob.receive("alice", tampered, group, 1)
         // 精确断言 Failed（而不是泛泛的「不是 Success」）：libsignal 会把「意外的 checked
         // exception」包成 AssertionError（extends Error），若生产 wrapper 只 catch Exception，
-        // 这个 Error 会直接穿出 decryptGroupContentEnvelope——这条断言就是那个缺陷的守卫。
+        // 这个 Error 会直接穿出 decryptGroupContentEnvelope，这条断言就是那个缺陷的守卫。
         assertEquals(
             "被篡改的群信封必须收敛成 DecryptResult.Failed，而不是让 Error 穿出去",
             DecryptResult.Failed,

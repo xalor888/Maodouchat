@@ -27,7 +27,7 @@ internal fun PostCommandService.createPost(authorId: String, content: String, im
             require(imageUrls.all { FileStorageService.isOwnedPostImageUrl(it, authorId) }) {
                 "动态图片不存在或不属于当前账号"
             }
-            // 8.48 修复 M13：热路径查进程内占用缓存，冷启动/多实例以 DB 唯一占用表为准；
+            // 热路径查进程内占用缓存，冷启动/多实例以 DB 唯一占用表为准；
             // 避免服务重启后同一张图片被重复发布（删一条会破坏另一条动态的图片）。
             require(filenames.none(::isImageFilenameClaimedInTx)) { "动态图片已被其他动态使用" }
             val postId = "p_${UUID.randomUUID()}"

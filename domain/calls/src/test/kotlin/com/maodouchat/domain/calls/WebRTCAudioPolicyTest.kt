@@ -5,9 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * G178：`WebRTCAudioPolicy` 的测试（G178 刚从 WebRTCManager 抽出）。
+ * `WebRTCAudioPolicy` 的测试（G178 刚从 WebRTCManager 抽出）。
  *
- * 盯的点：三个键名用的是**标准名称**而不是已废弃的 `goog*` 前缀。
+ * 盯的点：三个键名用的是标准名称而不是已废弃的 `goog*` 前缀。
  */
 class WebRTCAudioPolicyTest {
 

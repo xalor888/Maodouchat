@@ -20,7 +20,7 @@ internal fun parseBotMarkdownFields(obj: JsonObject): BotMarkdownFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
     val text = (obj["text"] ?: obj["markdown"])?.jsonPrimitive?.content.orEmpty().take(4000)
     val silentRequested = obj["silent"]?.jsonPrimitive?.booleanOrNull == true
-    // 注意：双必填——text 判的是裁掉 4000 字符的空白性（原处理器逐字如此）。
+    // 注意：双必填，text 判的是裁掉 4000 字符的空白性（原处理器逐字如此）。
     if (chatId.isBlank() || text.isBlank()) {
         return BotMarkdownFieldsResult.MissingRequired
     }

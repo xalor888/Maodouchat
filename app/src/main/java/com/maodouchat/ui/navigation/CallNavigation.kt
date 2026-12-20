@@ -152,7 +152,7 @@ internal fun IncomingCallRoute(
     val voiceCallPermissionMsg = stringResource(R.string.chat_permission_voice_call)
     val videoCallPermissionMsg = stringResource(R.string.chat_permission_video_call)
     val callState by controller.uiState.collectAsStateWithLifecycle()
-    // P0-12：pending 变成 null 只代表「已消费」，不代表来电页要退出。
+    // pending 变成 null 只代表「已消费」，不代表来电页要退出。
     // 进入该 back stack entry 时固定一份快照，配合 callState 判断页面是否仍有通话要展示；
     // 否则接听后 consumePending() 触发的重组会把刚接通的来电页 pop 掉并挂断。
     val pending by IncomingCallCoordinator.pending.collectAsStateWithLifecycle()
@@ -229,7 +229,7 @@ internal fun IncomingCallRoute(
             groupId = fresh.groupId,
             groupMemberIds = fresh.groupMemberIds
         )
-        // 8.56：系统 Telecom「接听」已确认 → 进入即自动接听（权限已由系统通话流程授予，
+        // 系统 Telecom「接听」已确认 → 进入即自动接听（权限已由系统通话流程授予，
         // 仍走统一权限请求以防 RECORD_AUDIO 缺失）。autoAnswer 随 PendingIncomingCall 绑定，无串单风险。
         if (fresh.autoAnswer) {
             com.maodouchat.call.CallPermissionGate.ensurePermissions(

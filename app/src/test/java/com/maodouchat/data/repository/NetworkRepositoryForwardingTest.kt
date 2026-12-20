@@ -9,18 +9,18 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /**
- * G328c：`data/repository` 下那批 `…NetworkRepository` 的**转发契约**。
+ * `data/repository` 下那批 `…NetworkRepository` 的转发契约。
  *
  * 这 10 个类是 ui→network 迁移的落点，都很薄（一行转发）。薄到「看起来不可能出错」，
- * 但有一类错**编译器抓不到**：两个参数同类型时把顺序写反——
+ * 但有一类错编译器抓不到：两个参数同类型时把顺序写反：
  * `{ token, postId -> ApiService.likePost(postId, token) }` 照样编译，
  * 到了运行期就是拿帖子 id 当令牌去请求（401 或者更糟：操作了别人的帖子）。
  * 端点映射的错误同样无声：`ApiService.getTotpStatus`（返回原始 JSON）与
  * `ApiService.totpStatus`（返回 Boolean）是两个端点，接错了不报错，只是行为不对。
  *
- * 所以这里断言的是**Kotlin 类型系统看不见的那部分**：每一个参数按位置原样透传、
+ * 所以这里断言的是Kotlin 类型系统看不见的那部分：每一个参数按位置原样透传、
  * 默认值真的是那个值、`Result`（成功值身份与失败实例）不被包装或吞掉。
- * 用 lambda 注入就是为这个——不需要 mockk，也不需要起网络。
+ * 用 lambda 注入就是为这个，不需要 mockk，也不需要起网络。
  */
 class NetworkRepositoryForwardingTest {
 

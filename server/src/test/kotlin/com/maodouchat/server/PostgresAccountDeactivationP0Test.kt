@@ -34,7 +34,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * P0-06：注销/删号的外键有序性与 PII/凭据清理。
+ * 注销/删号的外键有序性与 PII/凭据清理。
  *
  * 这些行为必须在真实 PostgreSQL 上验证：H2 对部分外键删除错误更宽松，
  * 无法证明生产路径不会 500。每个用例使用独立 schema，避免共享测试库串数据。

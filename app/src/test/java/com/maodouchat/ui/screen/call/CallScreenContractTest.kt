@@ -20,10 +20,10 @@ import org.robolectric.annotation.Config
 /**
  * 把 `CallScreenUiTest`（instrumented）里两条曾经红的契约在 JVM 上复刻一份：
  *
- * 1. `connectedCallShowsItsDurationText`——通话中「类型 + 时长」必须是**一个**可被
+ * 1. `connectedCallShowsItsDurationText`，通话中「类型 + 时长」必须是一个可被
  *    `onNodeWithText(R.string.call_audio_connected, "01:23")` 命中的文本节点。
  *    之前重做时把时长拆成独立 Text，整句就找不到了。
- * 2. `callScreenSemanticsAreClean`——按钮的点击与名字必须在**同一个**语义节点上，
+ * 2. `callScreenSemanticsAreClean`，按钮的点击与名字必须在同一个语义节点上，
  *    否则语义树里会出现「可点但读不出名字」的按钮（CI 报的 189×189 方形按钮）。
  */
 @RunWith(AndroidJUnit4::class)
@@ -67,9 +67,9 @@ class CallScreenContractTest {
     }
 
     /**
-     * 复刻 `SemanticsAuditTest` 的判据：**可点击且已放置**的节点，其自身（或后代）必须有名字。
+     * 复刻 `SemanticsAuditTest` 的判据：可点击且已放置的节点，其自身（或后代）必须有名字。
      *
-     * 只看 `onNodeWithContentDescription` 抓不到老实现——老代码把名字挂在**外层不可点的 Box** 上，
+     * 只看 `onNodeWithContentDescription` 抓不到老实现，老代码把名字挂在外层不可点的 Box 上，
      * 内层 `FloatingActionButton` 才是可点节点，语义树里就是一个「可点但没名字」的按钮。
      * 所以这里直接遍历语义树做审计，才能真的挡住回退。
      */

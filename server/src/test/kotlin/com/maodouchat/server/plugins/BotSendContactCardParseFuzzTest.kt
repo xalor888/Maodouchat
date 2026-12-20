@@ -152,7 +152,7 @@ class BotSendContactCardParseFuzzTest {
 
     @Test
     fun `sendContactCard explicit null keeps legacy semantics`() {
-        // 「怪」语义钉住：JsonNull.content 为 "null" 字符串，isBlank() 判不住——
+        // 「怪」语义钉住：JsonNull.content 为 "null" 字符串，isBlank() 判不住：
         // 显式 null 的 chatId 被当成合法非空 id（零行为改动），显式 null 的 name
         // 组装出 "> ~card:null~"（注意：不是缺省 "contact"）。
         val nullChat = fieldsOf(

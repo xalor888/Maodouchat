@@ -172,7 +172,7 @@ class ChatNudgeSenderTest {
         advanceUntilIdle()
         assertEquals(1, current.messages.size)
         assertEquals(MessageStatus.FAILED, current.messages[0].status)
-        // D2：nudge 失败同样不再泄漏内部 message。
+        // nudge 失败同样不再泄漏内部 message。
         assertEquals("kind:UNKNOWN", current.groupEncryptionWarning)
     }
 

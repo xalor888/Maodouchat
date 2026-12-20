@@ -3,7 +3,7 @@ package com.maodouchat.ui.screen.chatlist
 import com.maodouchat.domain.conversation.ChatListMenuPolicy
 
 /**
- * P1-PRIV-06：会话列表「清空本地历史」的统一门禁。
+ * 会话列表「清空本地历史」的统一门禁。
  *
  * 1. 密聊 / PIN 锁定会话直接拒绝，不弹系统认证也不清理；
  * 2. 其余会话先走 [confirmSensitive]（生产接 `SensitiveActionGate`），

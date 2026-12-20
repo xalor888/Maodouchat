@@ -28,7 +28,7 @@ fun SignalKeyRepository.uploadKeyPackage(
     preKeys: List<PreKeyUpload>,
     deviceName: String? = null,
 ): UploadKeyPackageResult {
-    // 9.298：上传前验签——signedPreKey 签名必须用 identityKey 验证通过。
+    // 上传前验签，signedPreKey 签名必须用 identityKey 验证通过。
     // 实测事故：旧版客户端 identity 重生后残留旧 SPK 上传，坏 bundle 入库后所有
     // 与该用户建会话的对端永远报「密钥包无效」（发图/发消息全挂）。入库前拦住
     if (!verifyKeyPackageSignature(identityKey, signedPreKey, signedPreKeySignature)) {
@@ -81,11 +81,11 @@ fun SignalKeyRepository.uploadKeyPackage(
         }.forUpdate().firstOrNull()?.get(SignalKeys.keyData)
         // 同槽位上服务端已有的 identity 与本次上传不同 = 身份不一致。
         //
-        // 服务端已有的 identity **绝不覆盖**（这条安全保证与吊销与否无关），但也不再
+        // 服务端已有的 identity 绝不覆盖（这条安全保证与吊销与否无关），但也不再
         // 「一次就吊销会话」：吊销会堵死客户端的自愈路径（换槽重传用的还是那枚已吊销的
         // session），一次不一致会被放大成「整台设备登出 + 后续全部 401」的 401 风暴。
         // 现在统一处理：审计 + 连续计数（连续 N 次才吊销），并回
-        // **DEVICE_IDENTITY_MISMATCH**。已确认会话的槽位绑定保持不动；否则一次后台补 key
+        // DEVICE_IDENTITY_MISMATCH。已确认会话的槽位绑定保持不动；否则一次后台补 key
         // 的冲突会把正常设备改绑到新 PENDING 槽，后续全部 v2 请求被 DEVICE_NOT_READY 挡住。
         if (existingIdentity != null && existingIdentity != identityKey) {
             recordIdentityMismatchAndEscalateSessionInTx(

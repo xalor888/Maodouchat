@@ -23,8 +23,7 @@ EXCLUDED_DIRS = {
     "node_modules",
     "tmp",
 }
-# G219b：扫描文件数下限。实测全仓约 3.6 万个文本文件，取 1000 留有大量余量，
-# 同时又远高于任何「配置错成空扫描」的情形。
+# 扫描文件数下限，防止路径或排除目录配置错误导致空扫描误通过。
 MIN_CHECKED_FILES = 1000
 
 WRONG_TERMS = (
@@ -62,13 +61,7 @@ def main() -> int:
             if any(pattern.search(line) for pattern in WRONG_TERMS):
                 violations.append((path.relative_to(ROOT), line_number, line.strip()))
 
-    # G219b：**空扫描不得通过**。
-    # 这个门禁原来是「没有违规就 OK」——那么如果 ROOT 指错、或 EXCLUDED_DIRS
-    # 把整棵树排掉，它会扫到 0 个文件、然后打印「OK (0 files checked)」并返回 0。
-    # 实测把 ROOT 改成不存在的路径，main() 真的返回 0。
-    # 源码型门禁最危险的失败模式不是误报，是「扫了个空目录所以通过」。
-    # （server 侧 ServerArchitectureTest 的 filesUnder 早就断言了 files.isNotEmpty()，
-    #  这边当时漏了。）
+    # 防止路径或排除目录配置错误导致扫描数为 0 却误判通过
     if checked < MIN_CHECKED_FILES:
         print(
             f"brand terminology check is vacuous: only {checked} text files checked, "

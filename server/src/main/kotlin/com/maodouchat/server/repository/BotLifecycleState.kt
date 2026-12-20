@@ -69,7 +69,7 @@ suspend fun BotRepository.delete(botId: String, ownerUserId: String): Boolean {
             .orderBy(Chats.id to org.jetbrains.exposed.sql.SortOrder.ASC)
             .forUpdate()
             .toList()
-        // 8.37：bot 可能是群主——删除前先转移所有权（与 UserRepository.removeOwnedBots 一致：
+        // bot 可能是群主，删除前先转移所有权（与 UserRepository.removeOwnedBots 一致：
         // ADMIN > MEMBER > joinedAt 选后继 + OWNERSHIP_TRANSFERRED 审计），避免群变无主
         val now = System.currentTimeMillis()
         lockedChats.filter { it[Chats.isGroup] }.forEach { chat ->
@@ -114,7 +114,7 @@ suspend fun BotRepository.delete(botId: String, ownerUserId: String): Boolean {
         }
         ChatUserSettings.deleteWhere { ChatUserSettings.userId eq botId }
         ChatParticipants.deleteWhere { ChatParticipants.userId eq botId }
-        // 9.124：bot 可经 /api/bot/sendPoll 以自身身份创建群投票——删除 bot 时连投票
+        // bot 可经 /api/bot/sendPoll 以自身身份创建群投票，删除 bot 时连投票
         // 及其选项投票一并清掉（与 UserRepository.removeOwnedBots 的 deletePollsCreatedBy 对齐），
         // 否则群内残留创建者已注销的孤儿投票。
         val botPollIds = GroupPolls.select(GroupPolls.id)

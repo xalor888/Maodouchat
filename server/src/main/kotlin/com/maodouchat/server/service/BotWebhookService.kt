@@ -40,11 +40,11 @@ object BotWebhookService {
     /** 本进程 worker 标识：outbox 租约归属，避免多实例互相覆盖。 */
     internal val workerId = UUID.randomUUID().toString()
 
-    // 8.48 修复 L5/M4：兜底执行器——服务未运行或队列满时不再静默丢弃事件，
+    // 回退执行器，服务未运行或队列满时不再静默丢弃事件，
     // 改用独立 fallback scope 即时执行一次（投递失败仍走既有的「指数退避 + 回退收件箱」）。
     @Volatile
     internal var fallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    // 8.50 修复 M3：有界 fallback 并发——原无界 launch 在慢 webhook + 500 人群下协程无限堆积
+    // 有界 fallback 并发，原无界 launch 在慢 webhook + 500 人群下协程无限堆积
     //（每条事件挂起最多 6s 退避重试）；满则丢弃并计数告警（与 FcmPushService drop 策略一致）
     internal val fallbackSemaphore = Semaphore(FALLBACK_MAX_CONCURRENCY)
     internal val droppedFallbackOverflow = AtomicLong(0)
@@ -69,11 +69,11 @@ object BotWebhookService {
     internal const val WEBHOOK_MAX_ATTEMPTS = 3
     /** 重试基础退避毫秒（attempt=1 时 2s，attempt=2 时 4s）。 */
     internal const val WEBHOOK_RETRY_BASE_MS = 2_000L
-    /** B12：worker 租约时长（覆盖 3 次尝试 + 连接/读超时 + 退避），过期可被重放抢占。 */
+    /** worker 租约时长（覆盖 3 次尝试 + 连接/读超时 + 退避），过期可被重放抢占。 */
     internal const val WEBHOOK_LEASE_MS = 60_000L
-    /** B12：周期性重放间隔，回收崩溃 worker 遗留的过期租约。 */
+    /** 周期性重放间隔，回收崩溃 worker 遗留的过期租约。 */
     internal const val WEBHOOK_REPLAY_INTERVAL_MS = 30_000L
     internal const val DELIVERY_WORKERS = 4
-    /** 8.50 修复 M3：fallback 并发上限（有界执行器，防止慢 webhook 下协程无限堆积）。 */
+    /** fallback 并发上限（有界执行器，防止慢 webhook 下协程无限堆积）。 */
     internal const val FALLBACK_MAX_CONCURRENCY = 64
 }

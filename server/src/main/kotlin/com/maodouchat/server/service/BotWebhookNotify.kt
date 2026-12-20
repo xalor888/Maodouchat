@@ -28,14 +28,14 @@ suspend fun BotWebhookService.notifyChatEvent(
 ) {
     if (chatId.isBlank()) return
     data class Target(val botId: String, val url: String?, val tokenHash: String)
-    // B12：同步解析目标 + 落 outbox/inbox，再异步投递——进程在 enqueue 与投递之间退出也不丢事件。
+    // 同步解析目标 + 落 outbox/inbox，再异步投递，进程在 enqueue 与投递之间退出也不丢事件。
     val targets = serverTransaction {
         val now = System.currentTimeMillis()
         val botIds = ChatParticipants.selectAll()
             .where { ChatParticipants.chatId eq chatId }
             .map { it[ChatParticipants.userId] }
             .filter { it.startsWith("bot_") }
-            // 8.33 修复：事件发送者（bot 自己）不得收到自身事件的 webhook 回声，否则
+            // 事件发送者（bot 自己）不得收到自身事件的 webhook 回声，否则
             // bot 发消息 → 收到 bot_message → 自动回复 → 无限回声循环
             .filter { it != senderId }
         if (botIds.isEmpty()) return@serverTransaction emptyList()
@@ -142,7 +142,7 @@ suspend fun BotWebhookService.notifyChatEvent(
         )
         throw e
     }
-    // 异步投递（worker 池并行）；本 worker 投成 DEAD 时回退收件箱兜底。
+    // 异步投递（worker 池并行）；本 worker 投成 DEAD 时回退收件箱回退。
     pending.forEach { entry ->
         enqueue {
             val outcome = deliverWebhook(entry.id, entry.url, entry.body, entry.ts, entry.tokenHash, entry.botId)
@@ -181,7 +181,7 @@ suspend fun BotWebhookService.notifyBotDirect(botId: String, bodyJson: String) {
     enqueue {
         val outcome = deliverWebhook(id, url, bodyJson, ts, target.third, target.first)
         if (outcome == DeliveryOutcome.DEAD) {
-            // 8.39：不再补写收件箱——调用方（enqueueCallbackIfAuthorized）已入队，
+            // 不再补写收件箱，调用方（enqueueCallbackIfAuthorized）已入队，
             // 此处补投会造成同一条事件重复入 inbox（bot 用 getUpdates 拉取收到两次）。
             logger.warn(
                 "webhook delivery failed for bot {}; inbox fallback already enqueued",

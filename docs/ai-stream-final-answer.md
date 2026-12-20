@@ -107,7 +107,7 @@ P0-20 客户端侧收尾（2026-12-14）：`AgentChatStreamPolicy.shouldStream` 
 - `LocalAiProtocolCodecTest.parse sse chat returns tools for a pure tool call stream`：
   期望 `Tools`，实际 `Error("empty stream")`。
 - `OpenAiCompatClientTest.sse first text delta arrives while later chunks are still pending`：
-  `withTimeout(2s)` 超时——`body.string()` 在等假 body 的后续段，从未回调首个 delta。
+  `withTimeout(2s)` 超时，`body.string()` 在等假 body 的后续段，从未回调首个 delta。
 
 ### 6.2 后绿
 

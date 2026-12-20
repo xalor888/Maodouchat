@@ -40,9 +40,9 @@ import org.robolectric.annotation.Config
  * 对象分配基线（第 13 轮新增维度）。
  *
  * 口径：JVM 的 `com.sun.management.ThreadMXBean.getCurrentThreadAllocatedBytes()`，
- * 即**测试线程在两次读数之间真实分配的堆字节数**（HotSpot 精确计数，不是采样）。
+ * 即测试线程在两次读数之间真实分配的堆字节数（HotSpot 精确计数，不是采样）。
  * Robolectric 的组合/布局都在测试线程上跑，所以这段窗口里的分配就是「组合这 20 行
- * 产生的对象」——不含 GC、不含其它线程。
+ * 产生的对象」，不含 GC、不含其它线程。
  *
  * 三类指标：
  * - `*_cold_20_cards_alloc`：`Column` 里一次性冷组合 20 个卡片（无 LazyColumn 脚手架），
@@ -54,7 +54,7 @@ import org.robolectric.annotation.Config
  *
  * 平台差异：这是 JVM（Robolectric + 宿主 Skia）的分配量，不是 ART 设备堆。对象种类
  * （`AnnotatedString` / `BorderStroke` / lambda / 字符串）与组合逻辑一一对应，所以
- * **前后对比**可信；绝对值不能直接当设备上 `dumpsys meminfo` 的增量读。
+ * 前后对比可信；绝对值不能直接当设备上 `dumpsys meminfo` 的增量读。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -229,7 +229,7 @@ class AllocationBaselineTest {
     /**
      * 纯重组（内容不变）的分配：每轮换一个 `testTag`，让 `PostCard` 的 body 重跑，
      * 但所有子节点参数相等（strong skipping 跳过它们）。量的就是「一次重组里
-     * 卡片自己新建了什么」——`AnnotatedString` / 计数串 / `BorderStroke` 这些。
+     * 卡片自己新建了什么」，`AnnotatedString` / 计数串 / `BorderStroke` 这些。
      */
     @Test
     fun exploreRecompose20CardsAllocation() {

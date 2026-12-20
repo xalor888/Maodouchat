@@ -31,7 +31,7 @@ internal fun Route.configureBotMediaVoiceAudioRoutes(
         }
         val body = call.receiveBoundedTextOrEmpty()
         val obj = call.requireJsonObjectOr400(body) ?: return@post
-        // 9.138：与 sendPhoto/sendDocument 一致拒绝空媒体——此前可广播无内容的 voice 消息
+        // 与 sendPhoto/sendDocument 一致拒绝空媒体，此前可广播无内容的 voice 消息
         val fields = when (val r = parseBotSendVoiceFields(obj)) {
             is BotSendVoiceFieldsResult.Ok -> r.fields
             BotSendVoiceFieldsResult.MissingRequired ->

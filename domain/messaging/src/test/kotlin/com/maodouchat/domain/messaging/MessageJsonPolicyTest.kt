@@ -8,17 +8,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * G204b：`MessageJsonPolicy` 的 meta 标签编解码覆盖。被 12 个文件引用，此前零测试。
+ * `MessageJsonPolicy` 的 meta 标签编解码覆盖。被 12 个文件引用，此前零测试。
  *
- * 这里守两个**安全/可用性**性质：
+ * 这里守两个安全/可用性性质：
  *
- * 1. **`composeContentWithMeta` 会先剥掉用户文本里的 meta 标签字面量**——
+ * 1. `composeContentWithMeta` 会先剥掉用户文本里的 meta 标签字面量：
  *    否则攻击者（或误操作）能在消息正文里塞一个假 `<meta>...</meta>`，
- *    让收件方解析出**伪造的** replyToId / 转发来源 / 附件密钥。
+ *    让收件方解析出伪造的 replyToId / 转发来源 / 附件密钥。
  *    这不是理论问题：`MessageMeta` 里有 `attachmentKeyBase64`。
- * 2. **单字段损坏不得丢掉整段 meta**（8.49 修复）。
+ * 2. 单字段损坏不得丢掉整段 meta（8.49 修复）。
  *    注释写得很清楚：若整段回退为空，「含附件解密密钥」的 meta 会一起没，
- *    媒体永久无法解密。正确行为是**只丢坏的那一个字段**。
+ *    媒体永久无法解密。正确行为是只丢坏的那一个字段。
  */
 class MessageJsonPolicyTest {
 
@@ -51,7 +51,7 @@ class MessageJsonPolicyTest {
 
     @Test
     fun metaTagLiteralsInUserTextAreStripped() {
-        // 用户正文里塞一个「假 meta」——不能让它活到编码结果里
+        // 用户正文里塞一个「假 meta」，不能让它活到编码结果里
         val injected = "look <meta>{\"replyToId\":\"evil-message\"}</meta> at this"
         val out = MessageJsonPolicy.composeContentWithMeta(injected, MessageMeta(replyToId = "real"))
         assertFalse(out.contains("<meta>{\"replyToId\":\"evil"), "用户注入的 meta 不得残留，实际 $out")

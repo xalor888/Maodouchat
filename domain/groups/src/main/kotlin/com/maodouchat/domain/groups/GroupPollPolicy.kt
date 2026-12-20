@@ -2,7 +2,7 @@ package com.maodouchat.domain.groups
 
 object GroupPollPolicy {
 
-    // ── 快捷符前缀（与服务端事件名无耦合，纯客户端契约）──
+    // 快捷符前缀（与服务端事件名无耦合，纯客户端契约）
     const val VOTE_PREFIX = "~vote:"
     const val CHECKIN_PREFIX = "~checkin"
     const val CHAIN_PREFIX = "~chain:"
@@ -11,7 +11,7 @@ object GroupPollPolicy {
     private fun esc(s: String): String = s.replace("|", "\u0001").replace("^", "\u0002")
     private fun unesc(s: String): String = s.replace("\u0001", "|").replace("\u0002", "^")
 
-    // ── ~vote 快捷符 ──────────────────────────────────
+    // ~vote 快捷符
 
     /** 构建投票快捷符：~vote:pollId|0,2 */
     fun buildVoteShortcut(pollId: String, optionIndexes: List<Int>): String =
@@ -36,7 +36,7 @@ object GroupPollPolicy {
     /** 是否投票快捷符（消息气泡据此渲染可交互投票卡）。 */
     fun isVoteShortcut(text: String): Boolean = parseVoteShortcut(text) != null
 
-    // ── ~checkin 快捷符 ───────────────────────────────
+    // ~checkin 快捷符
 
     /** 构建签到快捷符：~checkin（可选携带群 ID 便于服务端校验上下文）。 */
     fun buildCheckinShortcut(chatId: String = ""): String =
@@ -52,7 +52,7 @@ object GroupPollPolicy {
 
     fun isCheckinShortcut(text: String): Boolean = parseCheckinShortcut(text) != null || text.trim() == CHECKIN_PREFIX
 
-    // ── ~chain 快捷符 ────────────────────────────────
+    // ~chain 快捷符
 
     /** 构建接龙快捷符：~chain:chainId|内容 */
     fun buildChainShortcut(chainId: String, content: String): String =
@@ -71,7 +71,7 @@ object GroupPollPolicy {
 
     fun isChainShortcut(text: String): Boolean = parseChainShortcut(text) != null
 
-    // ── ~pk 快捷符 ───────────────────────────────────
+    // ~pk 快捷符
 
     /** 构建 PK 快捷符：~pk:pkId|left（或 right） */
     fun buildPkShortcut(pkId: String, choice: String): String =
@@ -90,7 +90,7 @@ object GroupPollPolicy {
 
     fun isPkShortcut(text: String): Boolean = parsePkShortcut(text) != null
 
-    // ── 输入校验策略 ─────────────────────────────────
+    // 输入校验策略
 
     fun isValidPollQuestion(question: String): Boolean =
         question.isNotBlank() && question.trim().length <= MAX_POLL_QUESTION_LENGTH
@@ -104,7 +104,7 @@ object GroupPollPolicy {
     fun sanitizePollOptions(options: List<String>): List<String> =
         options.map { it.trim() }.filter { it.isNotBlank() }.map { it.take(MAX_POLL_OPTION_LENGTH) }
 
-    // ── 聊天内共享文本格式化（消息气泡展示）────────────
+    // 聊天内共享文本格式化（消息气泡展示）
 
     /** 投票创建后生成的分享文本（含快捷符，便于群友直接 ~vote 参与）。 */
     fun formatPollShare(pollId: String, question: String, options: List<String>, multi: Boolean): String =

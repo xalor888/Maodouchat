@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 9.241：转让群主不得指向已注销账号——注销清理与转让存在竞态窗口，
+ * 转让群主不得指向已注销账号，注销清理与转让存在竞态窗口，
  * 转给幽灵账号会让群永久无可行使权力的群主（原群主已降为 ADMIN）。
  */
 class GroupOwnershipTransferTargetTest {

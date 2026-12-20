@@ -27,12 +27,12 @@ data class ExploreUiState(
     val editPostVisibility: String = "PUBLIC",
     val isEditingPost: Boolean = false,
     val composerText: String = "",
-    /** 1.177：发布框已从本地恢复草稿（用户编辑或发布后清除）。 */
+    /** 发布框已从本地恢复草稿（用户编辑或发布后清除）。 */
     val composerDraftRestored: Boolean = false,
-    /** 1.196：发布成功计数器（UI 据此滚动流到顶部）。 */
+    /** 发布成功计数器（UI 据此滚动流到顶部）。 */
     val publishRevision: Int = 0,
     val commentText: String = "",
-    /** 1.76：正在回复的评论（null=顶级评论）。 */
+    /** 正在回复的评论（null=顶级评论）。 */
     val replyToComment: PostCommentDto? = null,
     val selectedVisibility: String = "PRIVATE",
     val defaultPostVisibility: String? = null,
@@ -54,7 +54,7 @@ data class ExploreUiState(
     val feedErrorMessage: String? = null,
     val postDetailError: String? = null,
     val infoMessage: String? = null,
-    /** 1.93：动态点赞者弹窗。 */
+    /** 动态点赞者弹窗。 */
     val likersPostId: String? = null,
     val likers: List<UserDto> = emptyList(),
     val isLikersLoading: Boolean = false

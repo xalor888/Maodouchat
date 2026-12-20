@@ -27,7 +27,7 @@ import com.maodouchat.domain.messaging.MessageReactionJsonPolicy
         Index("timestamp"),
         Index("type"),
         Index(value = ["chatId", "type", "timestamp"]),
-        // B7: 仅追加索引，与 MIGRATION_27_28 保持一致，保证新建库与迁移库 schema 等价
+        // 仅追加索引，与 MIGRATION_27_28 保持一致，保证新建库与迁移库 schema 等价
         Index(value = ["chatId", "timestamp"]),
         // Retained for schema compatibility with historical v28 databases; v2 outbox uses its own table.
         Index(value = ["status", "senderId", "timestamp"]),
@@ -50,13 +50,13 @@ data class MessageEntity(
     val starred: Boolean = false,
     val reactionsJson: String = "[]",
     val expiresAt: Long? = null,
-    // 8.49 修复：sealed-sender 标志持久化——此前仅存于瞬态域字段，DB round-trip 后恒为
+    // sealed-sender 标志持久化，此前仅存于瞬态域字段，DB round-trip 后恒为
     // false，断线重连从 outbox 重发的密封消息会以非密封方式发送（隐私降级）
     val sealedSender: Boolean = false,
     // v42：V2 消息正文不再携带 <meta>，元数据（回复引用/提及/转发来源等）必须单独持久化。
     // 旧行为空时回退解析正文里的 <meta>，保持对历史消息的向后兼容。
     val metaJson: String = "",
-    // v50：回复话题串——被回复消息的 id。metaJson 里已存 replyToId，此处冗余出列只为
+    // v50：回复话题串，被回复消息的 id。metaJson 里已存 replyToId，此处冗余出列只为
     // GROUP BY 统计回复数与按 replyToId 拉串走索引，避免解析 JSON。null = 非回复。
     @ColumnInfo(defaultValue = "NULL")
     val replyToId: String? = null

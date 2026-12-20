@@ -36,7 +36,7 @@ internal fun Route.configureSocialPostFileRoutes(
     json: Json,
 ) {
     authenticate("auth-jwt") {
-            // ─── 上传文件访问 API ────────────────
+            // 上传文件访问 API
             // 必须经过 JWT 认证 — 旧 staticFiles("/uploads") 已被移除，避免 visibility 旁路
             // 头像：任何登录用户都可获取（头像本身是公开信息）
 

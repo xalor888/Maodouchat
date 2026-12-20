@@ -124,7 +124,7 @@ class CallIceRecoveryTest {
         assertTrue(f.state.networkReconnecting)
 
         // 旧通话在重试宽限期内被新通话取代：session 世代前进、attempts 归零，
-        // 新通话同样 CONNECTED 且 networkReconnecting——唯一能拦住旧任务的是会话快照。
+        // 新通话同样 CONNECTED 且 networkReconnecting，唯一能拦住旧任务的是会话快照。
         val staleSession = f.activeSession
         f.activeSession = f.gate.begin()
         assertFalse(f.gate.isCurrent(staleSession))

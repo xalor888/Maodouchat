@@ -16,7 +16,7 @@ internal sealed interface BotJsonCardFieldsResult {
 internal fun parseBotJsonCardFields(obj: JsonObject): BotJsonCardFieldsResult {
     val chatId = obj["chatId"]?.jsonPrimitive?.content.orEmpty()
     val payload = (obj["json"] ?: obj["data"])?.toString()?.take(500).orEmpty()
-    // 注意：双必填——payload 判的是序列化后裁掉 500 字符的空白性（原处理器逐字如此）。
+    // 注意：双必填，payload 判的是序列化后裁掉 500 字符的空白性（原处理器逐字如此）。
     if (chatId.isBlank() || payload.isBlank()) {
         return BotJsonCardFieldsResult.MissingRequired
     }

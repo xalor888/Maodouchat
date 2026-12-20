@@ -233,9 +233,9 @@ class BotSendVideoParseFuzzTest {
                 )
             )
         }
-        // duration 显式 null → 回 0（不是大声失败）：JsonNull 本就是 JsonPrimitive 的子类型，
+        // duration 显式 null → 回 0（不是显式失败）：JsonNull 本就是 JsonPrimitive 的子类型，
         // `obj["duration"]` 取到 JsonNull 时非空（Elvis 不触发），`.content` 为字符串 "null"，
-        // `toIntOrNull() ?: 0` 回 0——与原内联处理器逐字一致，特意钉住
+        // `toIntOrNull() ?: 0` 回 0，与原内联处理器逐字一致，特意钉住
         assertEquals(
             0,
             fieldsOf(
@@ -270,7 +270,7 @@ class BotSendVideoParseFuzzTest {
     @Test
     fun `sendVideo invalid base64 is tolerated at size 0 not rejected`() {
         // 宽容语义（原处理器 getOrDefault(0)）：坏 base64 只走 size = 0 分支，
-        // 内容里不拼体积段，**不会**触发 400——与 sendPhoto 的「坏 base64 判 400
+        // 内容里不拼体积段，不会触发 400，与 sendPhoto 的「坏 base64 判 400
         // invalid base64」故意不同、与 sendVoice 一致，特意钉住
         assertEquals(0, measureBotVideoSize("!!!not-base64!!!"), "坏 base64 必须量出 0 而不是抛错")
         assertEquals(0, measureBotVideoSize(""), "空输入必须量出 0")

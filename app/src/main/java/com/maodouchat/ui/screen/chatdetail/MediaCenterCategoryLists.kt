@@ -59,7 +59,7 @@ internal fun FileList(
     items: List<MediaCenterItem>,
     onOpenMessage: (String) -> Unit,
     onExportActions: (Message) -> Unit = {},
-    // 1.320：搜索关键词高亮
+    // 搜索关键词高亮
     highlightQuery: String = "",
     secretChatId: String? = null
 ) {
@@ -101,7 +101,7 @@ internal fun FileList(
                 Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        // 1.320：搜索时高亮匹配文件名
+                        // 搜索时高亮匹配文件名
                         if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(meta.fileName?.takeIf(String::isNotBlank) ?: stringResource(R.string.message_preview_file))
                         else highlightedText(meta.fileName?.takeIf(String::isNotBlank) ?: stringResource(R.string.message_preview_file), highlightQuery),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -283,7 +283,7 @@ internal fun LinkList(
                 Icon(Icons.Outlined.Link, stringResource(R.string.media_center_links), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconWide))
                 Spacer(Modifier.width(MaodouDesign.Spacing.md))
                 Column(Modifier.weight(1f)) {
-                    // 1.320：搜索时高亮匹配域名/链接
+                    // 搜索时高亮匹配域名/链接
                     Text(
                         if (highlightQuery.isBlank()) androidx.compose.ui.text.AnnotatedString(url.toUri().host ?: url)
                         else highlightedText(url.toUri().host ?: url, highlightQuery),

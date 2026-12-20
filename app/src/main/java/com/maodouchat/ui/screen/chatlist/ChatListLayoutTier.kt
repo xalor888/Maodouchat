@@ -8,7 +8,7 @@ import com.maodouchat.ui.layout.WindowWidthClass
 import com.maodouchat.ui.layout.effectiveWindowWidthClass
 
 /**
- * 会话列表的窗口宽度档位 —— **薄壳**，断点逻辑不再自己实现。
+ * 会话列表的窗口宽度档位，薄壳，断点逻辑不再自己实现。
  *
  * 2026-11-30：自适应外壳（#2329）落地后，全应用有了唯一一份宽度分级实现
  * （`ui/layout/WindowWidthClass.kt`）。本文件原先自己又实现了一遍断点
@@ -17,7 +17,7 @@ import com.maodouchat.ui.layout.effectiveWindowWidthClass
  * - 档位类型直接用 [WindowWidthClass]（本文件的 [ChatListLayoutTier] 是它的 typealias）；
  * - 分级直接调 [effectiveWindowWidthClass]，不再复制断点常量。
  *
- * **必须用 [effectiveWindowWidthClass] 而不是 `windowWidthClassFor`**：后者只看宽度，
+ * 必须用 [effectiveWindowWidthClass] 而不是 `windowWidthClassFor`：后者只看宽度，
  * 手机横屏（宽度动辄 800–1000dp、高度只有 360–420dp）会被误判成平板档，
  * 于是把只有宽屏才该有的 NavigationRail / 双栏塞进手机。共享实现里已经叠了这条降级规则。
  */
@@ -46,7 +46,7 @@ internal fun rememberChatListLayoutTier(): ChatListLayoutTier {
 }
 
 /**
- * 当前**窗口**宽度（dp）。
+ * 当前窗口宽度（dp）。
  *
  * 用 `LocalWindowInfo.current.containerSize` 而不是 `Configuration.screenWidthDp`：
  * 后者是「屏幕」尺寸，分屏 / 折叠屏展开时会算宽，导致「列表是否占满整窗」判错；

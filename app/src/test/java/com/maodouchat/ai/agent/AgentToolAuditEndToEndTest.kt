@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
 /**
  * 端到端：AI 经工具宿主读一个真实会话，审计表落一条元数据。
  *
- * 走的是生产同一路径——`AgentToolHost.execute(ports, …)` → 读工具 → `AgentToolAuditLog`；
+ * 走的是生产同一路径，`AgentToolHost.execute(ports, …)` → 读工具 → `AgentToolAuditLog`；
  * 只替换了运行端口（内存 Room + 假账号），不 mock 读工具本身。
  */
 @RunWith(AndroidJUnit4::class)

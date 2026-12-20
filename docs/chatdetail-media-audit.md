@@ -34,7 +34,7 @@
 | 2 | 播放：播放/暂停、进度条、播放中切到别的消息 | 通过 | 点播放后按钮变暂停、出现进度条并推进；播放中切到其它语音条会切走/停止当前播放（`MediaVoiceBubble` 单播放器语义）。证据 `voice-play-after-send2.png`。 |
 | 3 | 波形/时长与真实音频一致 | 缺陷已修 → 通过 | 原波形由“消息 ID 种子伪随机”生成（`waveHeightsFor()`），与音频无关。新增 `VoiceWaveformEnvelope`（`MediaExtractor`+`MediaCodec` 解码 AAC PCM，按文件 path:mtime 缓存 RMS 包络）与 `VoiceWaveformEnvelopePolicy`（RMS→8 柱），仅在解码失败时回落旧占位图形（`0ed8621ff`）。实测合成变幅音频出 8 柱差异（`[0.18, 0.8804…, 0.7566, 0.18]`），静音音频全柱最小值。证据 `voice-waveform-real-varying.png`、`voice-sent-silence-waveform.png`、`voice-waveform-decoder.log`、`voice-synthetic-varying.m4a`。真实手机录音因模拟器采集近静音而柱形平（属硬件采集，不是渲染）。 |
 | 4 | 文件：选择→上传进度→发送成功→点击打开 | **未通过（待修）** | 选择/上传进度/多选托盘均正常，但 34 B 文本文件上传完成后进入 `Upload complete; message not sent` 或无限 spinner，重试仍失败；服务端未产生消息。会话范围：单聊 u1 与 solo 群都复现（worker 打 `doWork start` 后 0.1 s 内 `Worker result FAILURE`，无日志错误码）。定位为 finalize 阶段（上传已 `markReady`，`stageAndEnqueue`/verify 之间失败）。证据 `file-selected-chat.png`、`file-uploading2.png`、`file-sent2.png`、`file-group-final2.png`，logcat 见 `final-gates` 同目录 `attachment-finalize-failure.log`。复现：会话 → `+` → File → 选 `/sdcard/Download/chatdetail-report.txt`（34 B）→ Send。 |
-| 5 | 超大文件 / 不支持类型 / 上传中断提示本地化、不直出内部码 | 缺陷已修（文案）；路径未全部实测 | 原 `attachmentErrorText` 把 `serverMessage` 原样抛给 UI，英文界面直出中文 `附件尚未关联消息`。改为 `AttachmentErrorUiPolicy` 分类映射（413→过大、507→配额、429→限流、`ATTACHMENT_NOT_READY`→稍后重试等），未知一律本地化兜底（`68b3d334f`）。单测覆盖 8 类枚举。实际超大/中断 UI 因文件 finalize 缺陷未能完整走通，标「未覆盖」。 |
+| 5 | 超大文件 / 不支持类型 / 上传中断提示本地化、不直出内部码 | 缺陷已修（文案）；路径未全部实测 | 原 `attachmentErrorText` 把 `serverMessage` 原样抛给 UI，英文界面直出中文 `附件尚未关联消息`。改为 `AttachmentErrorUiPolicy` 分类映射（413→过大、507→配额、429→限流、`ATTACHMENT_NOT_READY`→稍后重试等），未知一律本地化回退（`68b3d334f`）。单测覆盖 8 类枚举。实际超大/中断 UI 因文件 finalize 缺陷未能完整走通，标「未覆盖」。 |
 | 6 | 贴纸：面板打开/分类切换/发送；消息尺寸/气泡 | 通过（分类切换未重测） | 面板、Recent 空态、Mood 分类发送均实测通过；贴纸消息按媒体气泡尺寸渲染。证据 `qm-sticker.png`。分类横向切换本轮未逐一点击，标未覆盖。 |
 | 7 | 没有贴纸包时的空态 | 通过（结构性不可达） | 最后一个启用包不可禁用，因此「零包」状态在当前产品逻辑下不可达；面板空态只在搜索/加载失败时出现（Recent 空态已验）。 |
 | 8 | 长按→回复：输入栏回复目标、取消恢复、发送后引用块 | 通过；IME 下取消未重测 | 回复条显示目标名，发送后气泡带引用块；取消后输入栏恢复。证据 `qm-reply.png`。键盘展开时点取消的布局回归本轮未重测。 |
@@ -62,7 +62,7 @@
 ### D3 附件失败文案直出服务端中文/内部 code
 - 现象：英文界面失败提示出现中文 `附件尚未关联消息`。
 - 根因：`ChatFileTransferController.attachmentErrorText` 对未知失败返回 `serverMessage` 原文。
-- 修复：`68b3d334f` 用 `AttachmentErrorUiPolicy.classify` 映射到 8 种本地化文案；413/507/429/`ATTACHMENT_NOT_READY` 新增映射，未知回落调用方本地化兜底；中英 strings 同步。
+- 修复：`68b3d334f` 用 `AttachmentErrorUiPolicy.classify` 映射到 8 种本地化文案；413/507/429/`ATTACHMENT_NOT_READY` 新增映射，未知回落调用方本地化回退；中英 strings 同步。
 - 证据：`AttachmentErrorUiPolicyTest`、`ChatFileTransferControllerTest`、`AttachmentErrorUiModelsTest` 绿。
 
 ### D4 语音波形与音频无关（伪随机）

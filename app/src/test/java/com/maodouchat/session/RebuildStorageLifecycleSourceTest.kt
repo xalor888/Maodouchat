@@ -63,7 +63,7 @@ class RebuildStorageLifecycleSourceTest {
 
     @Test
     fun `login success hook ensures runtime is started`() {
-        // P1-UI-07：登录页在 isLoggedIn=true 后立刻被 popUpTo 销毁，钩子必须交给
+        // 登录页在 isLoggedIn=true 后立刻被 popUpTo 销毁，钩子必须交给
         // 应用级协调器执行；这里同时锁住「接线」与「钩子本体」两段，防退化回内联 viewModelScope。
         val loginSource = read("app/src/main/java/com/maodouchat/ui/screen/login/LoginViewModel.kt")
         assertTrue(

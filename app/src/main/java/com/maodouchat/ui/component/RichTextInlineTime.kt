@@ -13,7 +13,7 @@ import androidx.compose.ui.text.withStyle
  *
  * 改前这段 `buildAnnotatedString` 直接写在组合体内：每次重组都重建 AnnotatedString
  * 和它的 span 列表。滚动时每个可见气泡每帧都在重组，这是每帧的固定分配。
- * 现在按「正文 + 时间戳 + 时间戳颜色」缓存——三者不变就复用同一实例。
+ * 现在按「正文 + 时间戳 + 时间戳颜色」缓存，三者不变就复用同一实例。
  */
 @Composable
 internal fun rememberInlineTimestampedText(

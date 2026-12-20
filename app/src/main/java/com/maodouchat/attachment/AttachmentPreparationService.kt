@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * M07: 默认附件准备服务实现。
+ * 默认附件准备服务实现。
  * 负责文件探测、图片压缩、元数据规范化与 AES-GCM 本地加密。
  */
 class DefaultAttachmentPreparationService(

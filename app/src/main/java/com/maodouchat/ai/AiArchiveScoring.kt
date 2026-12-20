@@ -20,7 +20,7 @@ internal object AiArchiveScoring {
         val scope = AgentReadableScopes.forDatabase(database)
 
         val results = mutableListOf<ArchiveSuggestion>()
-        // 8.48 修复：逐会话查询（按 chatId 索引）——此前「全库最新 4000 条后按 chatId 过滤」
+        // 逐会话查询（按 chatId 索引），此前「全库最新 4000 条后按 chatId 过滤」
         // 在活跃大库下，静置旧会话的历史消息被新会话挤掉窗口，归档建议漏判/失真
         for ((chatId, chat) in chatById) {
             if (scope.blocksChat(chatId)) continue

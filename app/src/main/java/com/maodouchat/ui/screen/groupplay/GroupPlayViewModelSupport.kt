@@ -6,7 +6,7 @@ import androidx.lifecycle.AndroidViewModel
  * 群玩 ViewModel 的公共样板（G173 从三个 ViewModel 的私有副本收敛而来）。
  *
  * `GroupCheckinViewModel` / `GroupPollViewModel` / `GroupPkViewModel`
- * 各自都有一份 `token()` 与 `str(id)`——三个文件里逐字相同的六行。
+ * 各自都有一份 `token()` 与 `str(id)`，三个文件里逐字相同的六行。
  * 收成扩展函数后，改 token 读取方式或 i18n 取值方式只需改一处。
  */
 

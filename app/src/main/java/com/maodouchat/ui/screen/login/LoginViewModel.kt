@@ -30,7 +30,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     internal val tokenManager = TokenManager.getInstance(application)
     internal fun text(id: Int): String = getApplication<Application>().getString(id)
 
-    // 8.61：Patterns 校验（此前 contains("@") 让 "a@" 之类通过，错误信息不明确）
+    // Patterns 校验（此前 contains("@") 让 "a@" 之类通过，错误信息不明确）
     private fun isValidEmail(email: String): Boolean =
         android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
 
@@ -96,7 +96,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun sendVerificationCode() {
         val email = _uiState.value.email
-        // 8.61：改用 Patterns 校验（此前 contains("@") 让 "a@" 之类通过，错误信息不明确）
+        // 改用 Patterns 校验（此前 contains("@") 让 "a@" 之类通过，错误信息不明确）
         if (LoginSubmitValidationPolicy.validateEmail(email, ::isValidEmail) != null) {
             _uiState.update { it.copy(errorMessage = text(R.string.error_invalid_email)) }
             return
@@ -136,7 +136,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(isCodeSending = false) }
                 throw error
             } catch (error: Exception) {
-                // 兜底：未预期异常（如 IOException、NPE）也会重置 isCodeSending，避免 spinner 永久卡住
+                // 回退：未预期异常（如 IOException、NPE）也会重置 isCodeSending，避免 spinner 永久卡住
                 _uiState.update {
                     it.copy(
                         isCodeSending = false,
@@ -212,7 +212,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(isLoading = false) }
                     throw error
                 } catch (error: Exception) {
-                    // 兜底：未预期异常也会重置 isLoading，避免 spinner 永久卡住
+                    // 回退：未预期异常也会重置 isLoading，避免 spinner 永久卡住
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -261,7 +261,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         LoginAccess.secureSessionManager.purgeIfAccountChanged(auth.userId)
                         // Token 持久化失败 = 下次冷启动丢失登录态，直接暴露给用户
-                        // 8.49：saveAuthSession 内部对 EncryptedSharedPreferences commit()（同步
+                        // saveAuthSession 内部对 EncryptedSharedPreferences commit()（同步
                         // fsync），移到 IO 调度器避免主线程卡顿
                         val sessionSaved = withContext(Dispatchers.IO) {
                             tokenManager.saveAuthSession(
@@ -308,10 +308,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             return@launch
                         }
-                        // 8.49 修复：Signal 就绪后置位登录成功——后置步骤（推送注册/提醒调度/
+                        // Signal 就绪后置位登录成功，后置步骤（推送注册/提醒调度/
                         // 附件对账）失败不再吞掉 isLoggedIn，把已生效的会话留在登录页
                         _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
-                        // P1-UI-07：isLoggedIn=true 后登录页立刻 popUpTo(LOGIN){inclusive=true}
+                        // isLoggedIn=true 后登录页立刻 popUpTo(LOGIN){inclusive=true}
                         // 销毁本 VM，viewModelScope 随之取消。后置初始化统一交给应用级 scope 的
                         // 协调器继续跑完（推送注册/保活/AI 提醒/Worker 重排/附件对账/
                         // SenderKey 重试），且取消不再被 runCatching 吞成 Log.w。
@@ -331,7 +331,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(isLoading = false) }
                 throw error
             } catch (error: Exception) {
-                // 兜底：未预期异常也会重置 isLoading，避免 spinner 永久卡住
+                // 回退：未预期异常也会重置 isLoading，避免 spinner 永久卡住
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -343,7 +343,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logout() {
-        // 8.61：重入守卫——连点登出/与 NavGraph tokenExpired 并发 purge 只执行一次
+        // 重入守卫，连点登出/与 NavGraph tokenExpired 并发 purge 只执行一次
         if (logoutJob?.isActive == true) return
         logoutJob = viewModelScope.launch {
             LoginAccess.secureSessionManager.purgeLocalSession(

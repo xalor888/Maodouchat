@@ -35,12 +35,12 @@ internal fun Route.configureSocialPostLikeRoutes(
                 val userId = call.requireUserId()
                 if (call.rejectIfSuspended(userRepo, userId)) return@post
                 val postId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@post
-                // 8.38：点赞/取消点赞限流——此前无限流可对作者反复 like/unlike 刷 FCM 通知
+                // 点赞/取消点赞限流，此前无限流可对作者反复 like/unlike 刷 FCM 通知
                 if (!postLikeRateLimiter.acquire(userId, maxPerMinute = 30)) {
                     call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
                     return@post
                 }
-                // 1.137：禁止给自己的动态点赞
+                // 禁止给自己的动态点赞
                 if (postRepo.getPostAuthorId(postId) == userId) {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("不能给自己的动态点赞"))
                     return@post
@@ -82,7 +82,7 @@ put("status", "ok")
             )
             }
 
-            // 1.93：动态点赞者列表
+            // 动态点赞者列表
 
             get("/api/posts/{id}/likers") {
                 val userId = call.requireUserId()

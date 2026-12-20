@@ -19,8 +19,8 @@ class AccountFeatureSwitch(
     /**
      * 账号 id 来源（G183b 抽成可注入）。
      *
-     * 默认仍是 [TokenManager]——但 `TokenManager` 用 `EncryptedSharedPreferences`
-     * （Android Keystore），在 Robolectric 下**不可用**（实测 `getUserId()` 返回 null），
+     * 默认仍是 [TokenManager]，但 `TokenManager` 用 `EncryptedSharedPreferences`
+     * （Android Keystore），在 Robolectric 下不可用（实测 `getUserId()` 返回 null），
      * 于是本类所有方法都因「userId 为空」而静默失效，账号维度的安全决策
      * （如 `SecretNewDeviceRiskPrefs.isDeviceTrusted`）在 JVM 上一条分支都测不到。
      *
@@ -69,7 +69,7 @@ class AccountFeatureSwitch(
     /**
      * 改成非 private 只为了让测试能碰到 [userIdOverrideForTest]
      * （ 的成员对外部不可见，哪怕它是 internal）。
-     * 常量仍是 private 的可见性——由 companion 自身的 internal 修饰控制。
+     * 常量仍是 private 的可见性，由 companion 自身的 internal 修饰控制。
      */
     internal companion object {
         const val KEY_ENABLED = "enabled"
@@ -80,9 +80,9 @@ class AccountFeatureSwitch(
          *
          * 为什么不给每个 `Secret*Prefs` 单独加缝：那要改 10 个文件、且每处都要把
          * `switch.` 全替换成 `activeSwitch.`（G183b 已经这么干过一次，还漏了一处）。
-         * 放在这里，**一个改动解锁整个家族**。
+         * 放在这里，一个改动解锁整个家族。
          *
-         * ⚠️ 只允许在测试里赋值；生产路径必须保持 null。
+         * 注意：只允许在测试里赋值；生产路径必须保持 null。
          */
         internal var userIdOverrideForTest: (() -> String?)? = null
     }

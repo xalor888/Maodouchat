@@ -75,14 +75,14 @@ import java.util.concurrent.TimeUnit
 /**
  * 真客户端 ↔ 真服务端的端到端证据（G23 / M5 第一片）。
  *
- * 与 G22 的区别：G22 是**一个进程内**的装配（两个账号共用同一个内存库）。本文件跑在**模拟器**里，
- * 通过**真实 HTTP** 打一台**真的在宿主上运行的服务端进程**（由 `scripts/two-device-http-e2e.sh` 起停），
+ * 与 G22 的区别：G22 是一个进程内的装配（两个账号共用同一个内存库）。本文件跑在模拟器里，
+ * 通过真实 HTTP 打一台真的在宿主上运行的服务端进程（由 `scripts/two-device-http-e2e.sh` 起停），
  * 客户端用的是本仓库自己的网络层（`AuthApiClient` / `MessagingApiClient` / `ConversationApiClient`）。
  *
- * **为什么登录/初始化只做一次（类级共享）**：服务端规则是「一个已确认设备同一时刻只能绑定一个活跃
+ * 为什么登录/初始化只做一次（类级共享）：服务端规则是「一个已确认设备同一时刻只能绑定一个活跃
  * 会话」。若每个用例各自重新登录并重新上传密钥，第二次上传会因 device 1 已被上一个会话占用而被拒
  * （DEVICE_ID_CONFLICT），新会话拿不到绑定，于是 v2 下的所有接口都回 409 DEVICE_NOT_READY。
- * 所以「登录 + bootstrap + 建会话 + 取快照」提升为**类级一次**的共享前置。
+ * 所以「登录 + bootstrap + 建会话 + 取快照」提升为类级一次的共享前置。
  *
  * 分层（避免把「脚本能起服务」说成「端到端通了」）：
  * 1. 模拟器能经真实 HTTP 摸到宿主上的服务端；
@@ -118,7 +118,7 @@ class TwoAccountHttpRoundTripTest {
         val groupId: String,
         val groupSnapshot: ConversationSnapshotV2Dto,
         val groupEpoch: Long,
-        /** 同账号的**第二台已确认设备**（各自独立的 store 与登录会话）。 */
+        /** 同账号的第二台已确认设备（各自独立的 store 与登录会话）。 */
         val alexDeviceId: Int,
         val alex2: AuthResponse,
         val alex2Protocol: SignalProtocol,
@@ -134,8 +134,8 @@ class TwoAccountHttpRoundTripTest {
     /**
      * 共享夹具的失败记录（G39）。
      *
-     * 夹具一旦失败就**记下来**：后续用例直接 `Assume` 跳过，而不是**再登录一遍**——
-     * 每个用例都重试登录会触发服务端的登录限流（429），把**1 个**真实失败放大成 **21 个**
+     * 夹具一旦失败就记下来：后续用例直接 `Assume` 跳过，而不是再登录一遍：
+     * 每个用例都重试登录会触发服务端的登录限流（429），把1 个真实失败放大成 21 个
      * 假失败（G38 两次 CI 实测：首条是「第二台设备的 bootstrap 失败」，其余 21 条全是
      * `登录过于频繁，请稍后再试`），真正的原因反而被埋掉。
      */
@@ -175,8 +175,8 @@ class TwoAccountHttpRoundTripTest {
             "需要真服务端：请用 scripts/two-device-http-e2e.sh 运行（会注入 e2eHttp=1 与服务端地址）",
             enabled == "1",
         )
-        // 真实 app 库是**文件库**，跨用例、也**跨运行**累积。本类把它当「真机本地库」用（G32–G34 会往里写
-        // 会话/墓碑/定时行），不清理的话后续运行会被前一次的残留搞脏——G34 的探针运行实测撞到过
+        // 真实 app 库是文件库，跨用例、也跨运行累积。本类把它当「真机本地库」用（G32–G34 会往里写
+        // 会话/墓碑/定时行），不清理的话后续运行会被前一次的残留搞脏，G34 的探针运行实测撞到过
         // `第二台设备的 bootstrap 失败`。每个用例前清一次本地会话（FK 级联同时清掉消息与墓碑）。
         runCatching {
             kotlinx.coroutines.runBlocking {
@@ -195,10 +195,10 @@ class TwoAccountHttpRoundTripTest {
         return url
     }
 
-    /** 登录两个账号 → 各自 bootstrap → 建会话 → 取快照；**整个过程只做一次**。 */
+    /** 登录两个账号 → 各自 bootstrap → 建会话 → 取快照；整个过程只做一次。 */
     private fun ensureShared(): Shared = runBlocking {
         shared?.let { return@runBlocking it }
-        // 已经失败过：不要再登录一次，直接跳过本用例，并把**原始原因**留在报告里。
+        // 已经失败过：不要再登录一次，直接跳过本用例，并把原始原因留在报告里。
         sharedFailure?.let { failure ->
             org.junit.Assume.assumeNoException(
                 "共享夹具已在本次运行中失败；跳过本用例以避免把 1 个失败放大成登录限流级联",
@@ -221,9 +221,9 @@ class TwoAccountHttpRoundTripTest {
         useSession(alice)
         check(aliceProtocol.initialize(alice.token, alice.userId)) { "alice Signal bootstrap 失败" }
 
-        // 两个账号各注册**第二台已确认设备**。**必须放在取快照之前**：设备集合一变，
+        // 两个账号各注册第二台已确认设备。必须放在取快照之前：设备集合一变，
         // 之前取的快照就失效，服务端会以「设备列表已变化，请刷新密钥后重试」拒绝发送
-        // （本轮实测撞到——这是产品的真实保护，不是测试问题）。
+        // （本轮实测撞到，这是产品的真实保护，不是测试问题）。
         val alexDeviceId = alexProtocol.context.localDeviceId
         val (alex2, alex2Protocol, _) = registerConfirmedSecondDevice(
             "alex@example.com", alex.userId, alexProtocol, alexDeviceId,
@@ -233,7 +233,7 @@ class TwoAccountHttpRoundTripTest {
             "alice@example.com", alice.userId, aliceProtocol, aliceDeviceId,
         )
 
-        // 服务端只允许**会话参与者**之间取 prekey bundle（反枚举规则），所以必须先建会话。
+        // 服务端只允许会话参与者之间取 prekey bundle（反枚举规则），所以必须先建会话。
         useSession(alex)
         val chat = ConversationApiClient
             .createChat(alex.token, participantIds = listOf(alice.userId), isGroup = false)
@@ -277,11 +277,11 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * 给同一账号注册**第二台设备**并走完**审批**。
+     * 给同一账号注册第二台设备并走完审批。
      *
-     * 实测到的形状：新会话 + 新 store 上调 `initialize` 会向服务端注册一台**新设备**（deviceId 是
+     * 实测到的形状：新会话 + 新 store 上调 `initialize` 会向服务端注册一台新设备（deviceId 是
      * 随机分配的，不是 1/2），此时它的状态是 `PENDING`；`initialize` 仍返回 true。
-     * 审批 = 用一台**已确认**设备的身份私钥对固定载荷签名：
+     * 审批 = 用一台已确认设备的身份私钥对固定载荷签名：
      * `"maodouchat-device-confirm:v1\n<userId>\n<approverDeviceId>\n<targetDeviceId>\n<targetIdentityKeyBase64>"`，
      * 再 POST `/api/keys/devices/{target}/confirm`（服务端 `DeviceRegistry.verifyDeviceConfirmationProof`）。
      */
@@ -329,10 +329,10 @@ class TwoAccountHttpRoundTripTest {
             .first { it.deviceId == deviceId }
         check(confirmed.status == "CONFIRMED") { "设备 $deviceId 审批后仍不是 CONFIRMED：${confirmed.status}" }
 
-        // **审批之后客户端还必须重新初始化一次**：服务端已 CONFIRMED，但本机 `devicePendingApproval`
+        // 审批之后客户端还必须重新初始化一次：服务端已 CONFIRMED，但本机 `devicePendingApproval`
         // 仍是 true，而 `isLocalCryptoReadyFor` = `!devicePendingApproval && storeReady`，
-        // 于是这台设备**能收到密文却解不开**（实测表现为解密返回 Failed，底层 libsignal 其实成功了）。
-        // 重新 `initialize` 会走 `verifyCurrentDevicePublication` 把状态刷新回来——这正是真机上的时序。
+        // 于是这台设备能收到密文却解不开（实测表现为解密返回 Failed，底层 libsignal 其实成功了）。
+        // 重新 `initialize` 会走 `verifyCurrentDevicePublication` 把状态刷新回来，这正是真机上的时序。
         check(protocol.initialize(session.token, userId)) { "审批后重新初始化失败" }
         check(!protocol.isDevicePendingApproval()) {
             "审批后重新初始化仍处于待审批状态，isLocalCryptoReadyFor=${protocol.isLocalCryptoReadyFor(userId)}"
@@ -363,9 +363,9 @@ class TwoAccountHttpRoundTripTest {
     fun bothAccountsExchangeKeysOverRealHttp() = runBlocking {
         baseUrl()
         val s = ensureShared()
-        // 服务端对 prekey bundle 有**产品自身的限流**：`allowPreKeyFetch` = 每 (requester,target)
+        // 服务端对 prekey bundle 有产品自身的限流：`allowPreKeyFetch` = 每 (requester,target)
         // 每分钟 10 次（`RoutingHelpers.allowPreKeyFetch`）。这个 E2E 类会发 20+ 条消息，很容易撞到。
-        // 这里**遵守**它（等待后重试），而不是绕过或放宽服务端配置。
+        // 这里遵守它（等待后重试），而不是绕过或放宽服务端配置。
         suspend fun fetchRespectingRateLimit(token: String, target: String) =
             withBoundedRateLimitRetry { SignalKeyExchange.fetchPreKeyBundle(token, target) }
 
@@ -389,9 +389,9 @@ class TwoAccountHttpRoundTripTest {
 
     /**
      * 第 4 步（本目标核心）：一条真加密消息走完 客户端 → 服务端 → 另一个客户端。
-     * A 用生产多接收者加密产出每设备密文，经**真实 POST** 交给服务端；B 经**真实 GET** 拉自己的
-     * 收件箱，交给**生产 `SignalMessagingV2EnvelopeProcessor`** 处理，断言解出的正是原文；
-     * 同时断言**服务端中转的那份载荷里不含原文**。
+     * A 用生产多接收者加密产出每设备密文，经真实 POST 交给服务端；B 经真实 GET 拉自己的
+     * 收件箱，交给生产 `SignalMessagingV2EnvelopeProcessor` 处理，断言解出的正是原文；
+     * 同时断言服务端中转的那份载荷里不含原文。
      */
     @Test
     fun anEncryptedMessageTravelsClientToServerToClient() {
@@ -418,10 +418,10 @@ class TwoAccountHttpRoundTripTest {
                 requiredRecipientIds = targetUserIds.filterNot { it == s.alex.userId }.toSet(),
             ).getOrThrow()
         }
-        // **线上约定**：`ciphertextType` 必须匹配 `^[A-Z0-9_-]{1,32}$`（服务端校验），而直发密码学
+        // 线上约定：`ciphertextType` 必须匹配 `^[A-Z0-9_-]{1,32}$`（服务端校验），而直发密码学
         // 常量是 `prekey`/`signal`（小写）。生产路径用 `SignalMessagingV2EnvelopePreparer` 的
         // `wireCiphertextType` 归一化成大写（这正是本轮 E2E 逼出来的修复），这里**直接调用那个
-        // 生产函数**来构造线上字段——而不是在测试里自己 uppercase，否则这个修复就没有守卫。
+        // 生产函数**来构造线上字段，而不是在测试里自己 uppercase，否则这个修复就没有守卫。
         val preparer = SignalMessagingV2EnvelopePreparer(
             signalProtocol = s.alexProtocol,
             snapshotProvider = { _, _ -> error("E2E 不使用 snapshotProvider") },
@@ -458,7 +458,7 @@ class TwoAccountHttpRoundTripTest {
         }
         assertTrue("服务端必须接受这次发送，实际 envelopeCount=${sent.envelopeCount}", sent.envelopeCount > 0)
 
-        // 反面：小写 `ciphertextType` 必须被服务端拒绝——这就是修复前生产客户端一直会撞到的 400。
+        // 反面：小写 `ciphertextType` 必须被服务端拒绝，这就是修复前生产客户端一直会撞到的 400。
         // 把这条钉住，才不会有人把归一化删掉而没被发现。
         val lowercaseRejected = runBlocking {
             MessagingApiClient.sendMessageV2(
@@ -493,7 +493,7 @@ class TwoAccountHttpRoundTripTest {
         assertTrue("alice 的收件箱里必须有这条消息（服务端按设备投递）", mine.isNotEmpty())
         assertTrue("服务端中转的载荷里不得出现原文", mine.none { it.ciphertext.contains(plaintext) })
 
-        // B 侧：交给**生产 processor** 解密并落库。
+        // B 侧：交给生产 processor 解密并落库。
         val sink = RecordingSink()
         val processor = SignalMessagingV2EnvelopeProcessor(
             signalProtocol = s.aliceProtocol,
@@ -605,8 +605,8 @@ class TwoAccountHttpRoundTripTest {
     )
 
     /**
-     * ① **群消息 SenderKey**：A 先发 sender key 分发信封（`kind=SENDER_KEY`），再发群文本；
-     * B 按 **sequence 顺序**处理——分发只安装不提交，群文本必须解出原文并提交；两个 wire 载荷都不含原文。
+     * ① 群消息 SenderKey：A 先发 sender key 分发信封（`kind=SENDER_KEY`），再发群文本；
+     * B 按 sequence 顺序处理，分发只安装不提交，群文本必须解出原文并提交；两个 wire 载荷都不含原文。
      */
     @Test
     fun aGroupSenderKeyDistributionAndGroupTextTravelThroughTheServer() {
@@ -614,7 +614,7 @@ class TwoAccountHttpRoundTripTest {
         val s = ensureShared()
         val plaintext = "e2e-group-${UUID.randomUUID()}"
 
-        // A 先本地建 sender key 分发，并把它**加密成直发信封**发给群成员（生产路径：群控类 kind 走多接收者加密）。
+        // A 先本地建 sender key 分发，并把它加密成直发信封发给群成员（生产路径：群控类 kind 走多接收者加密）。
         useSession(s.alex)
         val distribution = s.alexProtocol.createGroupSenderKeyDistribution(s.groupId, s.groupEpoch)
         val distributionJson = s.alexProtocol.envelopeCodec.buildSenderKeyDistributionEnvelope(
@@ -652,7 +652,7 @@ class TwoAccountHttpRoundTripTest {
 
         // 再发群文本（群消息用 sender key 信封：ciphertextType = SENDER_KEY）。
         // 生产路径加密的是 `message.localPayload`，也就是 `MessagingV2Content` 的 JSON；
-        // 直接加密裸字符串会让 processor 解析失败后**静默 return**（本轮踩过）。
+        // 直接加密裸字符串会让 processor 解析失败后静默 return（本轮踩过）。
         val groupContentJson = json.encodeToString(
             MessagingV2Content.serializer(),
             MessagingV2Content(version = 2, type = "TEXT", body = plaintext),
@@ -698,7 +698,7 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * ② **EVENT 分支**：合规事件提交且 action 正确；把事件载荷伪装成 `kind=DATA` 必须**不提交**
+     * ② EVENT 分支：合规事件提交且 action 正确；把事件载荷伪装成 `kind=DATA` 必须不提交
      * （内容策略把 EVENT 视为保留控制类型）。
      */
     @Test
@@ -785,8 +785,8 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * ③ **ACK 走真 HTTP**：返回计数必须等于请求里属于自己的 id 数（客户端同步器依赖它），
-     * 重复确认幂等，混入**别人设备的 id** 不得计入、也不得清掉对方的行。
+     * ③ ACK 走真 HTTP：返回计数必须等于请求里属于自己的 id 数（客户端同步器依赖它），
+     * 重复确认幂等，混入别人设备的 id 不得计入、也不得清掉对方的行。
      */
     @Test
     fun acknowledgingOverRealHttpIsIdempotentAndDeviceScoped() {
@@ -847,9 +847,9 @@ class TwoAccountHttpRoundTripTest {
         }
         assertEquals("重复确认必须幂等（后端返回「这些 id 已确认」而不是「本次改了几行」）", first.acknowledged, second.acknowledged)
 
-        // 真正的「别的设备」id：反向再发一条（alice → alex），拿到落在 **alex** 设备上的信封。
+        // 真正的「别的设备」id：反向再发一条（alice → alex），拿到落在 alex 设备上的信封。
         // 注：发件人自己的设备不在快照 targets 里（服务端会排除请求者本设备），单设备账号
-        // 因此没有「自己的副本」可用——跨设备隔离只能靠另一个账号的信封来验。
+        // 因此没有「自己的副本」可用，跨设备隔离只能靠另一个账号的信封来验。
         useSession(s.alice)
         val aliceSnapshot = runBlocking {
             MessagingApiClient.getConversationSnapshotV2(s.alice.token, s.chatId).getOrThrow()
@@ -909,10 +909,10 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **同账号第二台设备**：注册 + 审批 + 多设备扇出 + 逐设备隔离。
+     * 同账号第二台设备：注册 + 审批 + 多设备扇出 + 逐设备隔离。
      *
      * 断言：A 的另一台设备也收到自己那份（`includeCurrentUserDevices` 的真实语义）；B 的两台设备
-     * **各自**只有自己那份；**只有对应设备解得开**（把设备 1 的密文喂给设备 2 必须失败）；
+     * 各自只有自己那份；只有对应设备解得开（把设备 1 的密文喂给设备 2 必须失败）；
      * 设备 1 确认后设备 2 的行仍在且仍能解；每台设备对同一 messageId 只提交一次。
      */
     @Test
@@ -922,7 +922,7 @@ class TwoAccountHttpRoundTripTest {
         val plaintext = "e2e-second-device-${UUID.randomUUID()}"
         val alex2DeviceId = s.alex2Protocol.context.localDeviceId
 
-        // 取**当前**设备集合的快照：两台设备注册之后才取，才不会被「设备列表已变化」挡下。
+        // 取当前设备集合的快照：两台设备注册之后才取，才不会被「设备列表已变化」挡下。
         useSession(s.alex)
         val snapshot = runBlocking {
             MessagingApiClient.getConversationSnapshotV2(s.alex.token, s.chatId).getOrThrow()
@@ -982,12 +982,12 @@ class TwoAccountHttpRoundTripTest {
             ).getOrThrow()
         }
 
-        // ① A 的**另一台**设备也拿到自己那份。
+        // ① A 的另一台设备也拿到自己那份。
         useSession(s.alex2)
         val alex2Rows = inboxFor(s, s.alex2.token, s.chatId, messageId)
         assertEquals("A 的第二台设备必须收到**恰好一份**自己的副本", 1, alex2Rows.size)
 
-        // ② B 的两台设备各自只有自己那份，而且是**不同**的信封/密文。
+        // ② B 的两台设备各自只有自己那份，而且是不同的信封/密文。
         useSession(s.alice)
         val alice1Rows = inboxFor(s, s.alice.token, s.chatId, messageId)
         useSession(s.alice2)
@@ -1046,7 +1046,7 @@ class TwoAccountHttpRoundTripTest {
         val alice2AfterAck = inboxFor(s, s.alice2.token, s.chatId, messageId)
         assertEquals("设备 2 的行不得被设备 1 的确认清掉", 1, alice2AfterAck.size)
 
-        // 真正的设备隔离：用**设备 1 的会话**去确认**设备 2 的**信封——必须无效。
+        // 真正的设备隔离：用设备 1 的会话去确认设备 2 的信封，必须无效。
         // （只确认自己的 id 是测不到这条的：id 列表本身就已经限定了范围。G24 里用另一个账号验过同一件事，
         //  这里才是同账号跨设备的版本。）
         useSession(s.alice)
@@ -1063,7 +1063,7 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * 服务端 prekey bundle 限流（10 次/分钟/请求者-目标对）是**产品行为**；E2E 会发很多条消息，
+     * 服务端 prekey bundle 限流（10 次/分钟/请求者-目标对）是产品行为；E2E 会发很多条消息，
      * 因此这里遇到 429 就等待后重试，而不是把它当失败或去改服务端配置。
      */
     private suspend fun <T> withBoundedRateLimitRetry(
@@ -1219,9 +1219,9 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * ① **离线重连与补投**（驱动**生产 `MessagingV2InboxSynchronizer`**，不是手写拉取循环）：
-     * B 离线期间 A 在**两个会话**里交错发 12 条；B 重连后跑一次同步器 → 12 条**全部恰好提交一次**、
-     * **每个会话内严格保序**；紧接着再同步一次 → **不产生任何新提交**。
+     * ① 离线重连与补投（驱动生产 `MessagingV2InboxSynchronizer`，不是手写拉取循环）：
+     * B 离线期间 A 在两个会话里交错发 12 条；B 重连后跑一次同步器 → 12 条全部恰好提交一次、
+     * 每个会话内严格保序；紧接着再同步一次 → 不产生任何新提交。
      */
     @Test
     fun offlineCatchUpDeliversEveryMissedMessageOnceAndInOrder() {
@@ -1229,8 +1229,8 @@ class TwoAccountHttpRoundTripTest {
         val s = ensureShared()
         drainInbox(s)
 
-        // 两个会话：直发会话 + 群会话。（`createChat` 对同一对参与者会**去重**返回已有会话，
-        // 所以「第二个直发会话」造不出来——实测撞到后才改用群会话。）
+        // 两个会话：直发会话 + 群会话。（`createChat` 对同一对参与者会去重返回已有会话，
+        // 所以「第二个直发会话」造不出来，实测撞到后才改用群会话。）
         val expected = linkedMapOf(s.chatId to mutableListOf<String>(), s.groupId to mutableListOf<String>())
 
         // 群里必须先有 sender key 分发；把它也放进离线窗口，由同步器按 sequence 先处理（只安装、不提交）。
@@ -1247,7 +1247,7 @@ class TwoAccountHttpRoundTripTest {
             }
         }
 
-        // 服务端**投递本身**必须按 sequence 升序（本地 claim 也按 sequence，两处独立；
+        // 服务端投递本身必须按 sequence 升序（本地 claim 也按 sequence，两处独立；
         // 这条断言让「服务端乱序」成为可达的反证，否则本地排序会把服务端乱序掩盖掉）。
         useSession(s.alice)
         val rawOrder = runBlocking {
@@ -1260,8 +1260,8 @@ class TwoAccountHttpRoundTripTest {
             rawOrder.map { it.sequence },
         )
 
-        // B 重连：用**生产同步器**（专用 inbox 库 + 生产 processor + 真 clock）。
-        // 注意 processor 与 synchronizer 必须共用**同一个** dao / sink，否则断言看的不是同一条链路。
+        // B 重连：用生产同步器（专用 inbox 库 + 生产 processor + 真 clock）。
+        // 注意 processor 与 synchronizer 必须共用同一个 dao / sink，否则断言看的不是同一条链路。
         val syncDb = freshDatabase()
         val sink = RecordingSink()
         val processor = SignalMessagingV2EnvelopeProcessor(
@@ -1290,9 +1290,9 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * ④ **保序**：中间夹一条**必然解密失败**的信封时，本轮同步**不得提交它后面的行**
-     * （`processAvailable` 失败即 `return false`），且失败的这条会被重试、最终**死信**，
-     * 后面的行之后才能提交。用同步器**可注入的 clock** 跳过退避，不真等。
+     * ④ 保序：中间夹一条必然解密失败的信封时，本轮同步不得提交它后面的行
+     * （`processAvailable` 失败即 `return false`），且失败的这条会被重试、最终死信，
+     * 后面的行之后才能提交。用同步器可注入的 clock 跳过退避，不真等。
      */
     @Test
     fun aFailedEnvelopeBlocksLaterOnesUntilItDeadLetters() {
@@ -1338,13 +1338,13 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **Sender Key repair 闭环**：分发丢失 → 触发修复请求 → 发送方重新分发 → 群消息恢复可解。
+     * Sender Key repair 闭环：分发丢失 → 触发修复请求 → 发送方重新分发 → 群消息恢复可解。
      *
      * 分层（哪段是生产代码、哪段是测试胶水）：
-     * - **生产**：失败分支的 `onSenderKeyMissing` 回调；用生产 `MessagingV2Outbox.enqueueSenderKeyRequest`
+     * - 生产：失败分支的 `onSenderKeyMissing` 回调；用生产 `MessagingV2Outbox.enqueueSenderKeyRequest`
      *   产出请求；用生产 `ApiMessagingV2ConversationSnapshotProvider` + 生产 preparer 准备并真 POST；
-     *   接收方用生产 processor；**响应侧判定用生产 `MessagingV2TimelineProjector`**。
-     * - **测试胶水**：把 `onSenderKeyRequest` 回调接到「重新分发」这个动作上（生产里接的是
+     *   接收方用生产 processor；响应侧判定用生产 `MessagingV2TimelineProjector`。
+     * - 测试胶水：把 `onSenderKeyRequest` 回调接到「重新分发」这个动作上（生产里接的是
      *   `SenderKeyRetryManager.redistributeNow`，它需要完整 app runtime）；动作本身仍调用生产的
      *   `createGroupSenderKeyDistribution` + 真 HTTP 发送。
      */
@@ -1353,7 +1353,7 @@ class TwoAccountHttpRoundTripTest {
         baseUrl()
         val s = ensureShared()
 
-        // 新群：alice 在这个群上**从来没有** alex 的 sender key。
+        // 新群：alice 在这个群上从来没有 alex 的 sender key。
         useSession(s.alex)
         val group = runBlocking {
             ConversationApiClient.createChat(
@@ -1368,7 +1368,7 @@ class TwoAccountHttpRoundTripTest {
         val snap = runBlocking { MessagingApiClient.getConversationSnapshotV2(s.alex.token, group.id).getOrThrow() }
         val epoch = snap.memberRevision
 
-        // A 建好本地分发并加密一条群消息，但**故意不把分发发出去**。
+        // A 建好本地分发并加密一条群消息，但故意不把分发发出去。
         s.alexProtocol.createGroupSenderKeyDistribution(group.id, epoch)
         val failedMessageId = "repair-before-${UUID.randomUUID()}"
         val beforeContent = json.encodeToString(
@@ -1382,8 +1382,8 @@ class TwoAccountHttpRoundTripTest {
             epoch,
         )
 
-        // ① 制造缺失：alice 处理 → NoSession → 触发一次修复回调，且**一行都不提交**。
-        // 回调里用**生产 writer** 把请求写进 outbox —— 这正是生产 `MessagingV2Runtime` 的接线方式，
+        // ① 制造缺失：alice 处理 → NoSession → 触发一次修复回调，且一行都不提交。
+        // 回调里用生产 writer 把请求写进 outbox，这正是生产 `MessagingV2Runtime` 的接线方式，
         // 也让「没有回调就没有请求」这条链是真实的（否则 P1 反证毫无意义）。
         val repairDb = freshDatabase()
         val outbox = MessagingV2Outbox(
@@ -1423,7 +1423,7 @@ class TwoAccountHttpRoundTripTest {
         assertEquals("拿不到 sender key 时一行都不许提交", 0, sinkBefore.commits.size)
         assertEquals("messaging_v2_no_session", failure?.message)
 
-        // ② 把回调产出的那条请求，用**生产 preparer** 真 POST 上线。
+        // ② 把回调产出的那条请求，用生产 preparer 真 POST 上线。
         assertEquals("回调必须触发一次请求入队", 1, enqueued.size)
         val requestRow = runBlocking { repairDb.messagingV2Dao().getOutbox(enqueued.single(), s.alice.userId) }
             ?: error("生产 writer 必须把请求写进 outbox")
@@ -1486,7 +1486,7 @@ class TwoAccountHttpRoundTripTest {
             requestContent.attributes["failedMessageId"],
         )
 
-        // ④ 响应侧：用**生产 TimelineProjector** 判定，并只在判定通过时**真重新分发**。
+        // ④ 响应侧：用生产 TimelineProjector 判定，并只在判定通过时真重新分发。
         val app = ApplicationProvider.getApplicationContext<MaodouchatApp>()
         var redistributed = 0
         val onSenderKeyRequest: suspend (String, Long, String) -> Unit = { conversationId, requestedEpoch, requesterUserId ->
@@ -1549,7 +1549,7 @@ class TwoAccountHttpRoundTripTest {
         runBlocking { projector.project(requestEnvelope, requestContent) }
         assertEquals("生产判定必须触发一次重新分发", 1, redistributed)
 
-        // ⑤（负面）生产判定必须**只在** `requestedSender == 自己` 且请求者不是自己时才触发。
+        // ⑤（负面）生产判定必须只在 `requestedSender == 自己` 且请求者不是自己时才触发。
         runBlocking {
             projector.project(
                 requestEnvelope,
@@ -1630,13 +1630,13 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **service/bot 明文分支**：这是唯一一条「服务端可见明文」的合法投递路径。
+     * service/bot 明文分支：这是唯一一条「服务端可见明文」的合法投递路径。
      *
      * 分层：
-     * - **真 HTTP + 真凭证**：建 bot → 拿 `tokenOnce` → 拉 bot 进会话 → 用 **bot token** 调
+     * - 真 HTTP + 真凭证：建 bot → 拿 `tokenOnce` → 拉 bot 进会话 → 用 bot token 调
      *   `POST /api/bot/sendSecretNewDeviceRiskHint`（该开关默认 true）→ 服务端经
      *   `ServiceMessagePublisher` 以 `SERVICE_PLAINTEXT` 写进设备邮箱。
-     * - **接收侧**：生产 processor 的 `MessagingV2ServiceEnvelopePolicy` 是第二道防线，
+     * - 接收侧：生产 processor 的 `MessagingV2ServiceEnvelopePolicy` 是第二道防线，
      *   即使拿到「形状合法但来源不对」的信封也必须不提交。
      */
     @Test
@@ -1645,7 +1645,7 @@ class TwoAccountHttpRoundTripTest {
         val s = ensureShared()
         drainInbox(s)
 
-        // ① 专用群：**不能**用共享群——把 bot 拉进群会改群成员版本（实测 `群成员版本已变化:3`），
+        // ① 专用群：不能用共享群，把 bot 拉进群会改群成员版本（实测 `群成员版本已变化:3`），
         // 从而让别的用例依赖的共享快照/epoch 失效。这里为服务消息另建一个群。
         useSession(s.alex)
         val botGroup = runBlocking {
@@ -1672,7 +1672,7 @@ class TwoAccountHttpRoundTripTest {
         assertTrue("bot id 必须形如 bot_*，实际 $botId", botId.startsWith("bot_"))
         assertTrue("必须拿到 bot 凭证", botToken.isNotBlank())
 
-        // 服务端只允许把 bot 拉进**群聊**（实测 400「只能向群聊邀请机器人」），所以走共享群会话。
+        // 服务端只允许把 bot 拉进群聊（实测 400「只能向群聊邀请机器人」），所以走共享群会话。
         val (inviteCode, inviteBody) = postJson(
             "${ApiConfig.BASE_URL}/api/chats/${botGroup.id}/bots",
             s.alex.token,
@@ -1680,7 +1680,7 @@ class TwoAccountHttpRoundTripTest {
         )
         assertEquals("把 bot 拉进会话必须成功，实际 $inviteCode / $inviteBody", 200, inviteCode)
 
-        // 用 **bot token** 触发服务端发布一条 SYSTEM 服务消息。
+        // 用 bot token 触发服务端发布一条 SYSTEM 服务消息。
         val (hintCode, hintBody) = postJson(
             "${ApiConfig.BASE_URL}/api/bot/sendSecretNewDeviceRiskHint",
             botToken,
@@ -1719,7 +1719,7 @@ class TwoAccountHttpRoundTripTest {
             serviceSink.commits.single().second.body.contains("NDV:RISK"),
         )
 
-        // ③ 人类**不能**注入 SERVICE：普通 token 走 V2 发送路由。
+        // ③ 人类不能注入 SERVICE：普通 token 走 V2 发送路由。
         useSession(s.alex)
         val spoofMessageId = "spoof-service-${UUID.randomUUID()}"
         val spoof = runBlocking {
@@ -1743,7 +1743,7 @@ class TwoAccountHttpRoundTripTest {
                 ),
             )
         }
-        // 必须**因为 kind 不合法**被拒（`v2 消息参数无效`），而不是因为别的原因（例如设备覆盖不匹配）失败——
+        // 必须因为 kind 不合法被拒（`v2 消息参数无效`），而不是因为别的原因（例如设备覆盖不匹配）失败：
         // 否则这条断言会在「服务端已经允许 SERVICE」时仍然通过，等于没测到那道门。
         val spoofReason = spoof.exceptionOrNull()?.message.orEmpty()
         assertTrue(
@@ -1778,7 +1778,7 @@ class TwoAccountHttpRoundTripTest {
             assertEquals("$label 时不得提交", 0, defensiveSink.commits.size)
         }
 
-        // ⑤ 对照：同批次里普通 V2 加密消息的 wire 载荷**不含**原文。
+        // ⑤ 对照：同批次里普通 V2 加密消息的 wire 载荷不含原文。
         val plaintext = "contrast-${UUID.randomUUID()}"
         sendDirectTo(s, s.chatId, plaintext, "contrast-${UUID.randomUUID()}")
         useSession(s.alice)
@@ -1804,9 +1804,9 @@ class TwoAccountHttpRoundTripTest {
             .apply { mkdirs() }
 
     /**
-     * **附件路径**：客户端加密 → 真上传（分块/可续传）→ 真下载 → 解密回原文 → 完整性拒绝。
+     * 附件路径：客户端加密 → 真上传（分块/可续传）→ 真下载 → 解密回原文 → 完整性拒绝。
      *
-     * 隐私边界是本条的重点：把**服务端实际持有的字节**原样拉回来，断言它就是密文、不是明文。
+     * 隐私边界是本条的重点：把服务端实际持有的字节原样拉回来，断言它就是密文、不是明文。
      */
     @Test
     fun attachmentBytesAreEncryptedBeforeUploadAndRoundTripThroughTheServer() {
@@ -1832,11 +1832,11 @@ class TwoAccountHttpRoundTripTest {
             !encrypted.file.readBytes().toString(Charsets.ISO_8859_1).contains(marker),
         )
 
-        // 这个用例起步就要用 alex 的会话**显式**建立，不能依赖「上一个用例恰好留下谁」——
+        // 这个用例起步就要用 alex 的会话显式建立，不能依赖「上一个用例恰好留下谁」：
         // 新增用例会改变 JUnit 的方法顺序，这个隐式依赖就是这么被暴露出来的（G33 实测）。
         useSession(s.alex)
 
-        // 本地大小守卫：`uploadEncryptedAttachment` 有 `total in 17L..(100 MiB + 64)` 的**本地**上限。
+        // 本地大小守卫：`uploadEncryptedAttachment` 有 `total in 17L..(100 MiB + 64)` 的本地上限。
         // 用一个小到不可能通过下限的附件来钉住它（不需要真造 100 MiB 文件）。
         val tinyPlain = File(dir, "tiny.bin").apply { writeBytes(byteArrayOf(1)) }
         val tinyEncrypted = EncryptedAttachmentCrypto.encryptFile(tinyPlain, dir)
@@ -1851,9 +1851,9 @@ class TwoAccountHttpRoundTripTest {
                 onCheckpoint = { _, _, _ -> },
             )
         }
-        // **实测结论**：本地下限 `17L` 恰好等于 GCM 的最小密文长度（1 字节明文 + 16 字节 tag），
-        // 所以它是防「空/坏文件」的 sanity 检查，**不是**用户可见的限制——1 字节的附件会被正常接受。
-        // 真正的上限是 `100 MiB + 64`，本轮**没有**用真 HTTP 去撞它（要造 100 MiB 文件），已在台账标注未覆盖。
+        // 实测结论：本地下限 `17L` 恰好等于 GCM 的最小密文长度（1 字节明文 + 16 字节 tag），
+        // 所以它是防「空/坏文件」的 sanity 检查，不是用户可见的限制，1 字节的附件会被正常接受。
+        // 真正的上限是 `100 MiB + 64`，本轮没有用真 HTTP 去撞它（要造 100 MiB 文件），已在台账标注未覆盖。
         assertEquals("最小密文长度应当就是本地下限 17", 17L, tinyEncrypted.cipherSize)
         assertTrue("极小附件应当被接受（下限是 sanity 检查而非用户限制），实际=${tinyResult.getOrNull()}", tinyResult.isSuccess)
 
@@ -1888,7 +1888,7 @@ class TwoAccountHttpRoundTripTest {
         val referenceJson = encodeEncryptedAttachmentReference(reference)
         assertTrue("引用里必须带 key", referenceJson.contains(encrypted.keyBase64))
 
-        // **关联之前不允许下载**：这是服务端的真实规则（实测「附件尚未关联消息」），把它钉住。
+        // 关联之前不允许下载：这是服务端的真实规则（实测「附件尚未关联消息」），把它钉住。
         useSession(s.alex)
         val beforeAssociation = runBlocking {
             MediaApiClient.downloadEncryptedAttachment(
@@ -1901,12 +1901,12 @@ class TwoAccountHttpRoundTripTest {
             beforeAssociation.isFailure,
         )
 
-        // **必须先真正发出关联这条附件的消息**：服务端在关联之前会回
+        // 必须先真正发出关联这条附件的消息：服务端在关联之前会回
         // 「附件尚未关联消息」（实测撞到），这是产品的真实时序。
         sendContent(s, s.chatId, attachmentContentJson(upload.id, referenceJson), messageId, wireAttachmentIds = listOf(upload.id))
 
-        // ③ **隐私边界**：以**收件人**身份把服务端持有的字节原样拉回来 —— 它必须是密文。
-        // 校验接口要求是**上传者**本人（服务端按 uploaderId 查上传会话）。
+        // ③ 隐私边界：以收件人身份把服务端持有的字节原样拉回来，它必须是密文。
+        // 校验接口要求是上传者本人（服务端按 uploaderId 查上传会话）。
         useSession(s.alex)
         val ready = runBlocking {
             MediaApiClient.verifyEncryptedAttachmentReady(
@@ -1937,7 +1937,7 @@ class TwoAccountHttpRoundTripTest {
             restored.readBytes(),
         )
 
-        // ⑤ 完整性：翻转密文一个字节后，生产解密必须**失败**且是 INTEGRITY_FAILED。
+        // ⑤ 完整性：翻转密文一个字节后，生产解密必须失败且是 INTEGRITY_FAILED。
         val tamperedBytes = serverCopy.readBytes()
         val mid = tamperedBytes.size / 2
         tamperedBytes[mid] = (tamperedBytes[mid].toInt() xor 0x01).toByte()
@@ -1974,8 +1974,8 @@ class TwoAccountHttpRoundTripTest {
         )
 
     /** 发送一条任意的内容 JSON（附件引用等场景用）。
-     *  `wireAttachmentIds` 是**线上明文**的附件绑定字段：服务端读不到加密内容里的 attachmentIds，
-     *  只能靠这个字段把附件与消息**关联**（没关联时下载会回「附件尚未关联消息」，实测撞到）。 */
+     *  `wireAttachmentIds` 是线上明文的附件绑定字段：服务端读不到加密内容里的 attachmentIds，
+     *  只能靠这个字段把附件与消息关联（没关联时下载会回「附件尚未关联消息」，实测撞到）。 */
     private fun sendContent(
         s: Shared,
         conversationId: String,
@@ -2027,7 +2027,7 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * ⑦ **分块**：文件大于 `ATTACHMENT_CHUNK_BYTES = 4 MiB`，上传必须真的跨多个 chunk。
+     * ⑦ 分块：文件大于 `ATTACHMENT_CHUNK_BYTES = 4 MiB`，上传必须真的跨多个 chunk。
      */
     @Test
     fun aMultiChunkAttachmentUploadsAndRoundTripsByteForByte() {
@@ -2061,9 +2061,9 @@ class TwoAccountHttpRoundTripTest {
             ).getOrThrow()
         }
         assertEquals(encrypted.cipherSize, upload.cipherSize)
-        // **必须出现中间 checkpoint**（0 < uploaded < total）才算真的跨了多个 chunk：
+        // 必须出现中间 checkpoint（0 < uploaded < total）才算真的跨了多个 chunk：
         // `onCheckpoint` 在「建/复用上传会话后」和「每块之后」都会调一次，所以单块上传也会有
-        // **两次**回调——用 `checkpoints.size >= 2` 是**空断言**（G29 里就是这么写错的，本轮修正）。
+        // 两次回调，用 `checkpoints.size >= 2` 是空断言（G29 里就是这么写错的，本轮修正）。
         val intermediate = checkpoints.filter { it > 0L && it < encrypted.cipherSize }
         assertTrue(
             "必须真的跨多个 chunk（应出现中间 checkpoint），实际 checkpoints=$checkpoints total=${encrypted.cipherSize}",
@@ -2107,7 +2107,7 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **分页契约**（真 HTTP，用小 `limit` 真实跨页——不需要造 200 条）。
+     * 分页契约（真 HTTP，用小 `limit` 真实跨页，不需要造 200 条）。
      * `EnvelopeMailboxStore.pending` 的实现是 `limit(limit + 1)` + `rows.take(limit)` + `hasMore = rows.size > limit`。
      */
     @Test
@@ -2125,8 +2125,8 @@ class TwoAccountHttpRoundTripTest {
         val all = pullPage(s.alice.token, 500).envelopes
         assertEquals("本用例应当只面对自己发的那 5 行（先 drainInbox 隔离）", 5, all.size)
 
-        // **实测到的契约**：`pending(limit)` **没有游标**——它每次都返回「最前面的 limit 条未确认行」
-        // （`orderBy(sequence)` + `acknowledgedAt IS NULL`），推进靠 **ack**，不是靠翻页参数。
+        // 实测到的契约：`pending(limit)` 没有游标，它每次都返回「最前面的 limit 条未确认行」
+        // （`orderBy(sequence)` + `acknowledgedAt IS NULL`），推进靠 ack，不是靠翻页参数。
         // 所以「第 2 页」只有在 ack 掉第 1 页之后才会前进。
         val page1 = pullPage(s.alice.token, 2)
         assertEquals("第一页必须恰好 2 行", 2, page1.envelopes.size)
@@ -2166,7 +2166,7 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **附件守卫**：本地 hash 守卫 + 服务端单块上限（真 HTTP 实测拒绝与状态码）。
+     * 附件守卫：本地 hash 守卫 + 服务端单块上限（真 HTTP 实测拒绝与状态码）。
      */
     @Test
     fun attachmentGuardsRejectBadHashLocallyAndOversizeChunksOnTheServer() {
@@ -2178,7 +2178,7 @@ class TwoAccountHttpRoundTripTest {
         val encrypted = EncryptedAttachmentCrypto.encryptFile(plain, dir)
         useSession(s.alex)
 
-        // ① 本地 hash 守卫：故意给一个不匹配的 sha，必须在**本地**失败。
+        // ① 本地 hash 守卫：故意给一个不匹配的 sha，必须在本地失败。
         val wrongSha = "0".repeat(64)
         val badHash = runBlocking {
             MediaApiClient.uploadEncryptedAttachment(
@@ -2191,10 +2191,10 @@ class TwoAccountHttpRoundTripTest {
                 onCheckpoint = { _, _, _ -> },
             )
         }
-        // **实测结论（值得记）**：本地守卫**确实**会先拦下来（没有任何网络副作用），但
-        // `uploadEncryptedAttachment` 的 catch 链把**任何** Exception 都包成
-        // `ApiException(ApiFailureKind.UNEXPECTED)`——所以调用方在**顶层**看到的是「未预期错误」，
-        // 「sha 与文件不符」这个**本地校验**语义只存在于 **cause 链**里。
+        // 实测结论（值得记）：本地守卫确实会先拦下来（没有任何网络副作用），但
+        // `uploadEncryptedAttachment` 的 catch 链把任何 Exception 都包成
+        // `ApiException(ApiFailureKind.UNEXPECTED)`，所以调用方在顶层看到的是「未预期错误」，
+        // 「sha 与文件不符」这个本地校验语义只存在于 cause 链里。
         // 结果：真要判断「到底是不是本地校验失败」，必须顺着 cause 看。
         val causeMessages = generateSequence(badHash.exceptionOrNull()) { it.cause }
             .mapNotNull { it.message }
@@ -2205,7 +2205,7 @@ class TwoAccountHttpRoundTripTest {
             badHash.isFailure && causeMessages.any { it.contains("attachment_source_hash_mismatch") },
         )
 
-        // ② 服务端单块上限：直接用原始 HTTP 建会话并 PUT 一个**超过 4 MiB** 的块。
+        // ② 服务端单块上限：直接用原始 HTTP 建会话并 PUT 一个超过 4 MiB 的块。
         val oversize = ByteArray(4 * 1024 * 1024 + 1) { (it % 251).toByte() }
         val oversizeSha = MessageDigest.getInstance("SHA-256").digest(oversize)
             .joinToString("") { "%02x".format(it) }
@@ -2215,7 +2215,7 @@ class TwoAccountHttpRoundTripTest {
             s.alex.token,
             """{"chatId":"${s.chatId}","messageId":"$sessionMessageId","cipherSha256":"$oversizeSha","cipherSize":${oversize.size}}""",
         )
-        // 服务端新建上传会话回 **201 Created**（实测），已存在时才是 200。
+        // 服务端新建上传会话回 201 Created（实测），已存在时才是 200。
         assertTrue("建上传会话必须成功，实际 $createCode / $createBody", createCode in setOf(200, 201))
         val attachmentId = Json.parseToJsonElement(createBody).jsonObject["id"]!!.jsonPrimitive.content
 
@@ -2241,9 +2241,9 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **删除/撤回是终态数据库事实，延迟 DATA 不得复活**。
+     * 删除/撤回是终态数据库事实，延迟 DATA 不得复活。
      *
-     * 这里把生产 `MessagingV2TimelineProjector` 接到**真实 app 数据库**上当作 domain sink，
+     * 这里把生产 `MessagingV2TimelineProjector` 接到真实 app 数据库上当作 domain sink，
      * 于是「投影」这一步也是生产代码 + 真实落库，而不是我的假 sink。
      */
     @Test
@@ -2326,7 +2326,7 @@ class TwoAccountHttpRoundTripTest {
             runBlocking { app.database.messagingV2Dao().isMessageTerminal(s.alice.userId, messageId) },
         )
 
-        // ③ 延迟 DATA 不得复活：同 messageId 的消息**再走一次真实投影**。
+        // ③ 延迟 DATA 不得复活：同 messageId 的消息再走一次真实投影。
         //    服务端是否允许同 id 二次发送先测出来（预期被拒），无论哪条路径，
         //    「墓碑仍在 + 库里没有复活的消息」都必须成立。
         val duplicateSend = runBlocking {
@@ -2335,7 +2335,7 @@ class TwoAccountHttpRoundTripTest {
             }
         }
         val serverRejectedDuplicate = duplicateSend.isFailure
-        // 把服务端的行为**记录**出来（不靠失败信息猜）：它决定了 HTTP 这条路能不能到达客户端墓碑。
+        // 把服务端的行为记录出来（不靠失败信息猜）：它决定了 HTTP 这条路能不能到达客户端墓碑。
         println("[G32] serverRejectedDuplicateId=$serverRejectedDuplicate err=${duplicateSend.exceptionOrNull()?.message}")
         if (!serverRejectedDuplicate) {
             // 服务端允许了同 id 的延迟发送 → 那它必须真的投递出来，否则「是谁在拦」就说不清。
@@ -2359,7 +2359,7 @@ class TwoAccountHttpRoundTripTest {
             afterLate == null,
         )
 
-        // **不依赖服务端行为**地验证客户端那一层：直接用生产投影器再投一次同 id 的 DATA。
+        // 不依赖服务端行为地验证客户端那一层：直接用生产投影器再投一次同 id 的 DATA。
         // 生产投影在事务里查 `isMessageTerminal` 才决定插不插（TimelineProjector 里那处判断），
         // 所以这一步真的在测墓碑守卫本身。
         val lateEnvelope = baseRows.first().forAlice(s).copy(envelopeId = "late-${UUID.randomUUID()}")
@@ -2390,8 +2390,8 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **定时发送路径的终态守卫**：一条已被删除（墓碑）的消息，不得被定时任务复活。
-     * 这里驱动的是**生产 `ScheduledMessageWorker`**（`TestListenableWorkerBuilder`）+ 真实 app 数据库。
+     * 定时发送路径的终态守卫：一条已被删除（墓碑）的消息，不得被定时任务复活。
+     * 这里驱动的是生产 `ScheduledMessageWorker`（`TestListenableWorkerBuilder`）+ 真实 app 数据库。
      */
     @Test
     fun aScheduledSendForATombstonedMessageIsAbandonedNotRevived() {
@@ -2465,7 +2465,7 @@ class TwoAccountHttpRoundTripTest {
             runBlocking { app.database.messagingV2Dao().getOutbox(okMessageId, s.alice.userId) } != null,
         )
 
-        // ② 墓碑之后：同一条链路必须**拒绝**，且不得留下任何副作用。
+        // ② 墓碑之后：同一条链路必须拒绝，且不得留下任何副作用。
         val deadScheduleId = schedule("scheduled-deleted-${UUID.randomUUID()}")
         val deadMessageId = "sm_${deadScheduleId.removePrefix("sch_")}"
         runBlocking {
@@ -2498,7 +2498,7 @@ class TwoAccountHttpRoundTripTest {
             inboxFor(s, s.alex.token, s.chatId, deadMessageId).size,
         )
 
-        // ④ 活性：被拒之后 schedule 行必须被 **abandon（删除）**，不能变成永远重试的僵尸行。
+        // ④ 活性：被拒之后 schedule 行必须被 abandon（删除），不能变成永远重试的僵尸行。
         assertTrue(
             "被墓碑拒绝后 schedule 行必须被删除（abandon），实际仍存在=" +
                 "${runBlocking { dao.getById(deadScheduleId, s.alice.userId) }}",
@@ -2519,8 +2519,8 @@ class TwoAccountHttpRoundTripTest {
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
 
     /**
-     * **撤回（REVOKE）的终态性**：与 DELETE 不同——行**保留**但被标记为 `REVOKED`，
-     * 且撤回之后**不得被 EDIT 改回原文本**。
+     * 撤回（REVOKE）的终态性：与 DELETE 不同，行保留但被标记为 `REVOKED`，
+     * 且撤回之后不得被 EDIT 改回原文本。
      */
     @Test
     fun aRevokedMessageStaysRevokedAndCannotBeEditedBack() {
@@ -2573,7 +2573,7 @@ class TwoAccountHttpRoundTripTest {
         assertTrue("基线必须落库，实际=$original", original != null)
         assertEquals("基线类型必须是 TEXT", MessageType.TEXT.name, original!!.type)
 
-        // ① REVOKE：墓碑 kind 必须是 REVOKE，且**行保留**但类型变 REVOKED。
+        // ① REVOKE：墓碑 kind 必须是 REVOKE，且行保留但类型变 REVOKED。
         val revokeContent = json.encodeToString(
             MessagingV2Content.serializer(),
             MessagingV2Content(
@@ -2632,8 +2632,8 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **重复定时消息的重排分支**：旧 messageId 被墓碑挡住之后，worker 会**重排**出**新 id** 的下一次。
-     * 这**不是复活**——messageId 变了，是「同一调度意图的下一次」。
+     * 重复定时消息的重排分支：旧 messageId 被墓碑挡住之后，worker 会重排出新 id 的下一次。
+     * 这不是复活，messageId 变了，是「同一调度意图的下一次」。
      */
     @Test
     fun aRepeatingScheduledMessageReschedulesToANewMessageIdAfterATombstone() {
@@ -2713,7 +2713,7 @@ class TwoAccountHttpRoundTripTest {
             runBlocking { dao.getById(oldScheduleId, s.alice.userId) } == null,
         )
 
-        // (c) 出现一条**新**行：id 不同、occurrencesSent 已 +1、状态 PENDING。
+        // (c) 出现一条新行：id 不同、occurrencesSent 已 +1、状态 PENDING。
         val rows = runBlocking { dao.listForUser(s.alice.userId) }.filter { it.chatId == s.chatId }
         assertEquals("重排后应当恰好剩一条新行，实际=${rows.map { it.id }}", 1, rows.size)
         val rescheduled = rows.single()
@@ -2721,7 +2721,7 @@ class TwoAccountHttpRoundTripTest {
         assertEquals("occurrencesSent 必须 +1", 1, rescheduled.occurrencesSent)
         assertEquals("新行必须仍是 PENDING", "PENDING", rescheduled.status)
 
-        // (d) 再跑一次 worker 处理**新**行 → 新 messageId 能被正常暂存（= 不是复活，是下一次）。
+        // (d) 再跑一次 worker 处理新行 → 新 messageId 能被正常暂存（= 不是复活，是下一次）。
         val newMessageId = "sm_${rescheduled.id.removePrefix("sch_")}"
         assertTrue("新一次的 messageId 必须与旧的墓碑 id 不同", newMessageId != oldMessageId)
         assertEquals("处理新行也必须成功", ListenableWorker.Result.success(), runWorker(rescheduled.id))
@@ -2737,9 +2737,9 @@ class TwoAccountHttpRoundTripTest {
         runCatching { readBytes().toString(Charsets.ISO_8859_1).contains(marker) }.getOrDefault(false)
 
     /**
-     * **客户端明文落点清查**：at-rest 加密 / 备份面 / 明文不落盘。
+     * 客户端明文落点清查：at-rest 加密 / 备份面 / 明文不落盘。
      *
-     * 关键设计：先做**控制组**——证明标记**真的在库里**，再断言**原始字节里读不到**它；
+     * 关键设计：先做控制组，证明标记真的在库里，再断言原始字节里读不到它；
      * 否则「读不到」可能只是因为行压根没写进去，那就是空断言。
      */
     @Test
@@ -2790,7 +2790,7 @@ class TwoAccountHttpRoundTripTest {
         assertTrue("消息必须送达", rows.isNotEmpty())
         runBlocking { rows.forEach { processor.process(it.forAlice(s)) } }
 
-        // ① 控制组：标记必须**真的在库里**（否则后面的「读不到」是空断言）。
+        // ① 控制组：标记必须真的在库里（否则后面的「读不到」是空断言）。
         val stored = runBlocking { ctx.database.messageDao().getMessageById(messageId) }
         assertTrue(
             "控制组失败：标记必须真的写进本地库，实际=$stored",
@@ -2804,7 +2804,7 @@ class TwoAccountHttpRoundTripTest {
             }
         }
 
-        // ② at-rest：库文件与它的 WAL/SHM/journal 原始字节里都**不得**出现明文标记。
+        // ② at-rest：库文件与它的 WAL/SHM/journal 原始字节里都不得出现明文标记。
         val dbFile = ctx.getDatabasePath("maodouchat.db")
         val dbSideFiles = listOf(
             dbFile,
@@ -2823,7 +2823,7 @@ class TwoAccountHttpRoundTripTest {
             dbLeaks,
         )
 
-        // ③ 备份面：读**已安装**应用的 flags（不是照抄 manifest 源码）。
+        // ③ 备份面：读已安装应用的 flags（不是照抄 manifest 源码）。
         val info = ctx.packageManager.getApplicationInfo(ctx.packageName, 0)
         assertTrue(
             "已安装应用必须关闭 allowBackup（FLAG_ALLOW_BACKUP=0），实际 flags=${info.flags}",
@@ -2831,7 +2831,7 @@ class TwoAccountHttpRoundTripTest {
         )
 
         // ④ 明文不落盘：扫 filesDir / cacheDir / shared_prefs。
-        //    **范围说明**：真实库文件已在②单独判定，这里才把它排除——顺序反了就等于把结论做掉。
+        //    范围说明：真实库文件已在②单独判定，这里才把它排除，顺序反了就等于把结论做掉。
         val prefsDir = File(ctx.dataDir, "shared_prefs")
         val roots = listOf(ctx.filesDir, ctx.cacheDir, prefsDir).filter { it.exists() }
         val scanned = roots.flatMap { root ->
@@ -2858,9 +2858,9 @@ class TwoAccountHttpRoundTripTest {
     }
 
     /**
-     * **导出功能的明文落点**：`ChatExport` 把明文写进 `cacheDir/exports/`。
+     * 导出功能的明文落点：`ChatExport` 把明文写进 `cacheDir/exports/`。
      *
-     * 本轮的关键价值在第③步：用**真实产品路径**去喂 G35 那套扫描，证明那套扫描**能抓到真实的明文泄漏**，
+     * 本轮的关键价值在第③步：用真实产品路径去喂 G35 那套扫描，证明那套扫描能抓到真实的明文泄漏，
      * 而不是只抓到我上一轮自己塞的探针文件。同时把「导出会把明文留在私有 cache」如实记下来。
      */
     @Test
@@ -2873,7 +2873,7 @@ class TwoAccountHttpRoundTripTest {
         val marker = "export-plaintext-marker-$unique"
         val fileName = "export-probe-$unique"
 
-        // ① 控制组：生产导出必须成功、落在 cacheDir/exports 下、内容是**明文**（用户主动导出，属设计语义）。
+        // ① 控制组：生产导出必须成功、落在 cacheDir/exports 下、内容是明文（用户主动导出，属设计语义）。
         val exported = ChatExport.write(ctx, fileName, "=== title ===\n$marker\n")
         assertTrue("导出必须返回文件（失败会返回 null）", exported != null)
         assertEquals(
@@ -2886,13 +2886,13 @@ class TwoAccountHttpRoundTripTest {
             exported.readText().contains(marker),
         )
 
-        // ② 落点实测：导出返回之后文件**仍然存在**（明文留在应用私有 cache，没有被清理）。
+        // ② 落点实测：导出返回之后文件仍然存在（明文留在应用私有 cache，没有被清理）。
         assertTrue(
             "实测结论：导出文件在返回后仍然存在（明文留在 cacheDir/exports，未被清理）",
             exported.exists(),
         )
 
-        // ③ **交叉验证**：G35 的扫描逻辑必须能抓到这条真实产品路径留下的明文。
+        // ③ 交叉验证：G35 的扫描逻辑必须能抓到这条真实产品路径留下的明文。
         val scanned = listOf(ctx.filesDir, ctx.cacheDir, File(ctx.dataDir, "shared_prefs"))
             .filter { it.exists() }
             .flatMap { root -> root.walkTopDown().filter { it.isFile }.toList() }
@@ -2949,14 +2949,14 @@ class TwoAccountHttpRoundTripTest {
         ok?.delete()
     }
 
-    // ─── 真·断网与网络抖动（G60） ──────────────────────────────────
+    // 真·断网与网络抖动（G60）
     //
     // 此前「离线补投」用例（offlineCatchUpDeliversEveryMissedMessageOnceAndInOrder）模拟离线的方式是
-    // **B 不去拉取**——那是「客户端不同步」，不是「网络真的不通」。本条补上真断层：
-    // 用 `cmd connectivity airplane-mode` 在用例执行期间**真的切断**模拟器的全部网络，
+    // B 不去拉取，那是「客户端不同步」，不是「网络真的不通」。本条补上真断层：
+    // 用 `cmd connectivity airplane-mode` 在用例执行期间真的切断模拟器的全部网络，
     // 于是断言的是「请求确实发不出去」「恢复后幂等收敛」，而不是「我以为它离线了」。
     //
-    // airplane-mode 在这台模拟器上实测有效（`svc wifi disable` **无效**：ping 10.0.2.2 照通，
+    // airplane-mode 在这台模拟器上实测有效（`svc wifi disable` 无效：ping 10.0.2.2 照通，
     // 因为 Wi-Fi 关掉后流量仍走虚拟路由；airplane-mode 才会让 `connect: Network is unreachable`）。
 
     private val uiAutomation get() = InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -2966,10 +2966,10 @@ class TwoAccountHttpRoundTripTest {
         ApiConfig.BASE_URL.substringAfterLast(':').substringBefore('/').toIntOrNull() ?: 8080
 
     /**
-     * 用**真 HTTP 请求**探测连通性，不是裸 TCP connect。
+     * 用真 HTTP 请求探测连通性，不是裸 TCP connect。
      *
-     * 实测教训：airplane-mode disable 之后裸 socket 会**立刻**连上（接口 up），但此时真发 HTTP 仍会
-     * `SocketTimeoutException`——虚拟网卡的数据路径比接口状态恢复得晚。用裸 socket 判定「已恢复」
+     * 实测教训：airplane-mode disable 之后裸 socket 会立刻连上（接口 up），但此时真发 HTTP 仍会
+     * `SocketTimeoutException`，虚拟网卡的数据路径比接口状态恢复得晚。用裸 socket 判定「已恢复」
      * 会让紧随其后的发送撞上这个窗口（networkJitterDuringSendStillDeliversExactlyOnce 第一版就这么红的）。
      */
     private fun networkReachable(): Boolean = runCatching {
@@ -2991,7 +2991,7 @@ class TwoAccountHttpRoundTripTest {
     /** 真的切断网络（airplane-mode enable）。返回前会等到「确实不通」为止。 */
     private fun cutNetwork() {
         uiAutomation.executeShellCommand("cmd connectivity airplane-mode enable")
-        // 等到真的不通：只发一次命令就往下走会 race——模式切换是异步的。
+        // 等到真的不通：只发一次命令就往下走会 race，模式切换是异步的。
         val deadline = System.currentTimeMillis() + 10_000L
         while (System.currentTimeMillis() < deadline) {
             if (!networkReachable()) return
@@ -3000,7 +3000,7 @@ class TwoAccountHttpRoundTripTest {
         throw AssertionError("airplane-mode enable 之后网络仍然可达，本次断网不真实（结果不可信）")
     }
 
-    /** 恢复网络（airplane-mode disable）。等到**真 HTTP 能通**为止。 */
+    /** 恢复网络（airplane-mode disable）。等到真 HTTP 能通为止。 */
     private fun restoreNetwork() {
         uiAutomation.executeShellCommand("cmd connectivity airplane-mode disable")
         val deadline = System.currentTimeMillis() + 20_000L
@@ -3026,7 +3026,7 @@ class TwoAccountHttpRoundTripTest {
         // ② 真的断网。
         cutNetwork()
 
-        // ③ 断网期间发送必须**真的失败**（发不出去）。
+        // ③ 断网期间发送必须真的失败（发不出去）。
         val offlineId = "outage-offline-${UUID.randomUUID()}"
         val offlineResult = runCatching {
             sendDirectTo(s, s.chatId, "offline-${UUID.randomUUID()}", offlineId)
@@ -3039,7 +3039,7 @@ class TwoAccountHttpRoundTripTest {
         // ④ 恢复网络。
         restoreNetwork()
 
-        // ⑤ 用**同一个 messageId** 重发（模拟客户端重试/同步器补发）。
+        // ⑤ 用同一个 messageId 重发（模拟客户端重试/同步器补发）。
         val offlineBody = "offline-body-${UUID.randomUUID()}"
         sendDirectTo(s, s.chatId, offlineBody, offlineId)
 
@@ -3047,7 +3047,7 @@ class TwoAccountHttpRoundTripTest {
         useSession(s.alice)
         assertEquals("重试后服务端必须恰好有一行（不多不少）", 1, inboxFor(s, s.alice.token, s.chatId, offlineId).size)
 
-        // ⑦ 同 messageId 但**不同内容**必须被拒（幂等的另一半：同 id 只允许同内容重放）。
+        // ⑦ 同 messageId 但不同内容必须被拒（幂等的另一半：同 id 只允许同内容重放）。
         // 没有这条，「重试」就会被当成「改写已投递消息」的通道。
         val conflicting = runCatching {
             sendDirectTo(s, s.chatId, "tampered-${UUID.randomUUID()}", offlineId)
@@ -3080,11 +3080,11 @@ class TwoAccountHttpRoundTripTest {
         restoreNetwork()
 
         // 抖动结束后发送：必须成功且只投递一次。
-        // 抖动刚结束时连接池里可能留着切换前的死连接，客户端重试一次是**真实行为**（不是放过失败）。
+        // 抖动刚结束时连接池里可能留着切换前的死连接，客户端重试一次是真实行为（不是放过失败）。
         //
         // 2026-09-27 加固（CI 并发高峰实测两轮 IO 假失败）：airplane-mode 关掉后
-        // 「探针可达」不等于**连接池已收敛**——模拟器在重负载下需要更久。这里：
-        // ① 探针通过后再等一拍让网络栈稳定；② 重试预算 3 → 5。断言的**严格性不变**
+        // 「探针可达」不等于连接池已收敛，模拟器在重负载下需要更久。这里：
+        // ① 探针通过后再等一拍让网络栈稳定；② 重试预算 3 → 5。断言的严格性不变
         // （仍要求最终成功且恰好一次），只是不再把「环境收敛慢」算成用例失败。
         Thread.sleep(1_500)
         var sent = false

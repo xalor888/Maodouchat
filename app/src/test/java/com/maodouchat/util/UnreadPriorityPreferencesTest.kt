@@ -13,7 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * G182c：`UnreadPriorityPreferences` 是 14 行薄封装（账号隔离 + 默认开）。
+ * `UnreadPriorityPreferences` 是 14 行薄封装（账号隔离 + 默认开）。
  * 这里只验委托语义：开关往返 + 无账号时 fail-open。
  */
 @RunWith(AndroidJUnit4::class)

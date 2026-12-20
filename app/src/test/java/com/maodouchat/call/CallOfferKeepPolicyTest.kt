@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * XAL-20：通话契约——冷启动轮询不得重响已结束/过期 offer；非 offer 信令不得当来电保留。
+ * XAL-20：通话契约，冷启动轮询不得重响已结束/过期 offer；非 offer 信令不得当来电保留。
  */
 class CallOfferKeepPolicyTest {
 

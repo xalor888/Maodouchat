@@ -203,7 +203,7 @@ class BotSendLocationParseFuzzTest {
     @Test
     fun `sendLocation non-numeric primary falls through to alias`() {
         // 「怪」语义钉住：?: 接在 toDoubleOrNull() 之后，主字段非数字时穿透到别名，
-        // 而不是直接判缺——与原内联处理器逐字一致
+        // 而不是直接判缺，与原内联处理器逐字一致
         val fallthrough = fieldsOf(
             JsonObject(
                 mapOf(
@@ -227,7 +227,7 @@ class BotSendLocationParseFuzzTest {
             )
         )
         assertEquals(3.5, nullPrimary.latitude, "null latitude 必须穿透到 lat 别名")
-        // 整条链都取不到数字 → MissingRequired（不是大声失败）
+        // 整条链都取不到数字 → MissingRequired（不是显式失败）
         assertTrue(
             parseBotSendLocationFields(
                 JsonObject(

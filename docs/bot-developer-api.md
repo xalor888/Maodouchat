@@ -4,7 +4,7 @@
 **角色**：机器人接入契约。路由权威源是 `server/src/main/kotlin/com/maodouchat/server/plugins/` 下的
 `Bot*Routing.kt`（`Routing.kt` 只是模块注册表，本身不含 endpoint）；本文以代码为准。  
 **鉴权**：多数接口使用 `X-Bot-Token: <token>` 或 `Authorization: Bearer <bot_token>`  
-**注意**：Bot **不得**假设能读取用户 E2EE 明文正文；导出 / 审计仅元数据。Admin/Bot 不得 dump 密聊明文。人对人、群成员互发始终 E2EE（Sender Key）。用户主动发给 bot 的命令走独立明文 inbox，不是把群降成云聊。
+**注意**：Bot 不得假设能读取用户 E2EE 明文正文；导出 / 审计仅元数据。Admin/Bot 不得 dump 密聊明文。人对人、群成员互发始终 E2EE（Sender Key）。用户主动发给 bot 的命令走独立明文 inbox，不是把群降成云聊。
 
 ---
 

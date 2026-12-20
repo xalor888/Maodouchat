@@ -50,7 +50,7 @@ class AdminBulkDaysParseFuzzTest {
     private fun oldDaysWay(obj: JsonObject, minDays: Int, maxDays: Int): Int =
         (obj["days"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1).coerceIn(minDays, maxDays)
 
-    // 新旧都可能抛（对象/数组/JsonNull 在 jsonPrimitive 处大声失败）：比对成功态与结果。
+    // 新旧都可能抛（对象/数组/JsonNull 在 jsonPrimitive 处显式失败）：比对成功态与结果。
     private fun assertSameDays(obj: JsonObject, minDays: Int, maxDays: Int, msg: String) {
         val oldResult = runCatching { oldDaysWay(obj, minDays, maxDays) }
         val newResult = runCatching { parseAdminBulkDays(obj, minDays, maxDays) }

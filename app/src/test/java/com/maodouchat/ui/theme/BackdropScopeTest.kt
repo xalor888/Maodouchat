@@ -67,7 +67,7 @@ class BackdropScopeTest {
 
     @Test
     fun insideLayerStillRendersWithoutSampling() {
-        // 层内没有 backdrop（或即便有）都必须渲染出来、不能抛异常——这就是崩溃场景的最小复现。
+        // 层内没有 backdrop（或即便有）都必须渲染出来、不能抛异常，这就是崩溃场景的最小复现。
         compose.setContent {
             CompositionLocalProvider(LocalBackdropLayerScope provides true) {
                 Box(

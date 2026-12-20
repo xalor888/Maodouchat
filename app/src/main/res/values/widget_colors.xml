@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 9.214：会话小组件日夜色资源（此前布局硬编码浅色，深色模式下小组件不适配） -->
+<!-- 会话小组件日夜色资源（此前布局硬编码浅色，深色模式下小组件不适配） -->
 <resources>
     <color name="widget_bg">#F8F9FA</color>
     <color name="widget_row_bg">#FFFFFF</color>

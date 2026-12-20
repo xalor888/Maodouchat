@@ -22,9 +22,9 @@ import com.maodouchat.ui.theme.Primary
 /**
  * 「删除消息」确认框（G159b 从 ChatDetailRoute 抽出，36 行）。
  *
- * 自己发和自己收的消息**按钮不一样**：
+ * 自己发和自己收的消息按钮不一样：
  * - 自己的：红色「删除」（真正的破坏性操作，由调用方播粒子动画后删除）+ 可转发；
- * - 别人的：只有「知道了」——你并不能删掉别人的消息，只是让红点消失。
+ * - 别人的：只有「知道了」，你并不能删掉别人的消息，只是让红点消失。
  *
  * 所有动作都留在调用方的回调里（粒子动画、转发、取消都是路由的状态）。
  */
@@ -67,7 +67,7 @@ internal fun DeleteMessageConfirmDialog(
 /**
  * 「编辑消息」弹窗（G160b 从 ChatDetailRoute 抽出，34 行）。
  *
- * 草稿状态（[draft] / [onDraftChange]）**由调用方持有**——`editDraft` 是
+ * 草稿状态（[draft] / [onDraftChange]）由调用方持有，`editDraft` 是
  * `by remember` 的委托状态，TextField 的 value/onValueChange 留在路由更自然
  * （编辑入口在长按菜单里，`messageToCopy` 的 onEdit 就是写它的地方）。
  * 上限 2000 字符的截断也在调用方，这里只管渲染与「空草稿不能保存」。
@@ -115,8 +115,8 @@ internal fun EditMessageDialog(
 /**
  * 「撤回消息」确认框（G161b 从 ChatDetailRoute 抽出，16 行）。
  *
- * 只有发出 **5 分钟内**的消息能撤回，所以确认按钮上带剩余分钟数。
- * 剩余分钟由 [sentAtMillis] 现算（向上取整，防显示 0 分钟）——原代码就在组合作用域里
+ * 只有发出 5 分钟内的消息能撤回，所以确认按钮上带剩余分钟数。
+ * 剩余分钟由 [sentAtMillis] 现算（向上取整，防显示 0 分钟），原代码就在组合作用域里
  * 调 `System.currentTimeMillis()`，搬进来行为不变。
  */
 @Composable
@@ -127,7 +127,7 @@ internal fun RevokeMessageConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    // 1.152：撤回剩余分钟（向上取整，防显示 0 分钟）
+    // 撤回剩余分钟（向上取整，防显示 0 分钟）
     val remainingMin = MessageEditWindowPolicy.remainingMinutes(System.currentTimeMillis(), sentAtMillis)
     MaodouDialog(
         onDismissRequest = onDismiss,
@@ -145,9 +145,9 @@ internal fun RevokeMessageConfirmDialog(
 /**
  * 「发送失败」弹窗（G161b 从 ChatDetailRoute 抽出，19 行）。
  *
- * ⚠️ 这个弹窗**没有「取消」按钮**：`dismissButton` 就是「删除」（红色，走粒子动画）。
- * 原设计如此——用户看到发送失败时，除了重试就是删掉，留着没有意义。
- * 抽取时**不要**自作聪明补一个取消按钮。
+ * 注意：这个弹窗没有「取消」按钮：`dismissButton` 就是「删除」（红色，走粒子动画）。
+ * 原设计如此，用户看到发送失败时，除了重试就是删掉，留着没有意义。
+ * 抽取时不要自作聪明补一个取消按钮。
  */
 @Composable
 internal fun RetryMessageDialog(

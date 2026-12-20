@@ -24,7 +24,7 @@ private fun jsonBody(value: String) = value.toRequestBody(ApiService.JSON_MEDIA)
 private suspend fun <T> send(request: Request, serializer: kotlinx.serialization.KSerializer<T>): Result<T> = ApiService.send(request, serializer)
 private suspend fun sendUnit(request: Request): Result<Unit> = ApiService.sendUnit(request)
 
-// ─── 发现页 / 动态 ─────────────────────────
+// 发现页 / 动态
 
 suspend fun getPosts(
     token: String,
@@ -59,7 +59,7 @@ suspend fun getPost(token: String, postId: String): Result<PostDto> =
     )
 
 suspend fun editPost(token: String, postId: String, content: String, visibility: String?): Result<PostDto> =
-    // 8.58：postId 统一 URL 编码（与 getPost 一致，防保留字符路由错乱）
+    // postId 统一 URL 编码（与 getPost 一致，防保留字符路由错乱）
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/posts/${java.net.URLEncoder.encode(postId, Charsets.UTF_8.name())}").addHeader("Authorization", "Bearer $token").put(jsonBody(json.encodeToString(EditPostRequest.serializer(), EditPostRequest(content, visibility)))).build(), PostDto.serializer())
 
 suspend fun deletePost(token: String, postId: String): Result<Unit> =
@@ -95,7 +95,7 @@ suspend fun getPostComments(
 }
 
 suspend fun createPostComment(token: String, postId: String, content: String, replyToId: String?): Result<PostCommentDto> =
-    // 8.58：postId 统一 URL 编码（与 getPost 一致，防保留字符路由错乱）
+    // postId 统一 URL 编码（与 getPost 一致，防保留字符路由错乱）
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/posts/${java.net.URLEncoder.encode(postId, Charsets.UTF_8.name())}/comments").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(CreateCommentRequest.serializer(), CreateCommentRequest(content, replyToId)))).build(), PostCommentDto.serializer())
 
 suspend fun editPostComment(token: String, postId: String, commentId: String, content: String): Result<PostCommentDto> =
@@ -111,7 +111,7 @@ suspend fun editPostComment(token: String, postId: String, commentId: String, co
         PostCommentDto.serializer()
     )
 
-/** 1.93：动态点赞者列表。 */
+/** 动态点赞者列表。 */
 
 suspend fun getPostLikers(token: String, postId: String, limit: Int): Result<PostLikersResponse> =
     send(
@@ -123,7 +123,7 @@ suspend fun getPostLikers(token: String, postId: String, limit: Int): Result<Pos
         PostLikersResponse.serializer()
     )
 
-/** 1.00：删除自己的评论。 */
+/** 删除自己的评论。 */
 
 suspend fun deleteComment(token: String, postId: String, commentId: String): Result<Unit> =
     sendUnit(
@@ -134,7 +134,7 @@ suspend fun deleteComment(token: String, postId: String, commentId: String): Res
             .build()
     )
 
-/** 1.52：点赞评论。 */
+/** 点赞评论。 */
 
 suspend fun likeComment(token: String, postId: String, commentId: String): Result<CommentLikeResponse> =
     send(
@@ -146,7 +146,7 @@ suspend fun likeComment(token: String, postId: String, commentId: String): Resul
         CommentLikeResponse.serializer()
     )
 
-/** 1.52：取消点赞评论。 */
+/** 取消点赞评论。 */
 
 suspend fun unlikeComment(token: String, postId: String, commentId: String): Result<CommentLikeResponse> =
     send(

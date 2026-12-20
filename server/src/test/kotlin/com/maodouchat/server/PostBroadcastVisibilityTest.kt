@@ -51,7 +51,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * P1-SRV-12：POST_DELETED / POST_COMMENTS_CHANGED 必须按动态可见性与双向拉黑过滤，
+ * POST_DELETED / POST_COMMENTS_CHANGED 必须按动态可见性与双向拉黑过滤，
  * 不得向全服在线用户广播 postId（PRIVATE/CONTACTS 存在性泄露、PUBLIC 越过拉黑）。
  */
 class PostBroadcastVisibilityTest {

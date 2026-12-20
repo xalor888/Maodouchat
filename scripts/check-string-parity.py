@@ -11,8 +11,7 @@ ZH = ROOT / "app/src/main/res/values/strings.xml"
 EN = ROOT / "app/src/main/res/values-en/strings.xml"
 NAME = re.compile(r'<string\s+name="([^"]+)"')
 
-# G220b：每侧 string 条数下限。实测 values/ 与 values-en/ 各约 2843 条，
-# 取 1000 留有大量余量，又远高于任何「解析不到」的情形。
+# 每侧 string 条数下限，防止扫描配置错误导致空集合误通过。
 MIN_STRING_COUNT = 1000
 
 
@@ -27,12 +26,7 @@ def main() -> int:
         return 2
     zh, en = names(ZH), names(EN)
 
-    # G220b：**空扫描不得通过**。两个文件都在、但一条 string 都解析不出来时，
-    # 原来的逻辑会算出 only_zh = only_en = 空集，于是打印「parity OK」并返回 0。
-    # 实测把 names() 打成空集，main() 真的返回 0。
-    # 什么情况下会走到这：string 元素写法被改（不再是 `<string name=`）、
-    # 或 values/ 被拆成多个文件而本脚本仍只看 strings.xml。
-    # 这些都需要人 consciously 更新门禁，而不是静默放行。
+    # 防止因 XML 结构变化或文件拆分导致未解析到任何条目而误判通过
     if len(zh) < MIN_STRING_COUNT or len(en) < MIN_STRING_COUNT:
         print(
             f"string name parity check is vacuous: zh={len(zh)} en={len(en)}, "

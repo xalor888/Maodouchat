@@ -20,7 +20,7 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 
-/** B12：群邀请链接 token 快照（替代 Bot 路由内联 Chats.selectAll 事务）。 */
+/** 群邀请链接 token 快照（替代 Bot 路由内联 Chats.selectAll 事务）。 */
 suspend fun ConversationQueryRepository.getGroupInviteTokenState(chatId: String): GroupInviteState? =
     serverTransaction {
         Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()?.let { row ->

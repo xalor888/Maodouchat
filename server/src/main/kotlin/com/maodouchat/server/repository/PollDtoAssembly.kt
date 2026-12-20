@@ -20,7 +20,7 @@ internal fun PollRepository.toPollDto(
     val pollId = row[GroupPolls.id]
     val options = decodeOptions(row)
     val blocked = blocked ?: ConversationVisibility.blockedUserIdsInTx(viewerId)
-    // 8.48：列表路径由调用方批量预取；单条路径（空）此处回查
+    // 列表路径由调用方批量预取；单条路径（空）此处回查
     val votes = (if (preloadedVotes.isNotEmpty()) preloadedVotes else
         GroupPollVotes.selectAll().where { GroupPollVotes.pollId eq pollId }.toList()
         ).filter { it[GroupPollVotes.userId] !in blocked }

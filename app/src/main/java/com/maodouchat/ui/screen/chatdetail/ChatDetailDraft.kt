@@ -31,7 +31,7 @@ internal fun ChatDetailViewModel.restoreDraft() {
     }
 }
 
-/** 1.162：清空已恢复草稿（本地删除 + 清除标识）。 */
+/** 清空已恢复草稿（本地删除 + 清除标识）。 */
 internal fun ChatDetailViewModel.clearDraftPersistence() {
     val ownerUserId = com.maodouchat.session.CurrentSession.ownerUserId()
     if (ownerUserId.isBlank() || activeChatId.isBlank()) return
@@ -58,7 +58,7 @@ internal fun ChatDetailViewModel.scheduleDraftPersistence(text: String) {
         delay(ChatDraftPolicy.SAVE_DELAY_MS)
         if (!ChatDraftPolicy.shouldPersistGeneration(generation, draftGeneration)) return@launch
         if (!ChatDraftPolicy.shouldWrite(ownerUserId, com.maodouchat.session.CurrentSession.snapshot().userId)) return@launch
-        // 9.134：persistDraft 此前与 return@launch 同行——恒不可达，防抖保存从未执行，
+        // persistDraft 此前与 return@launch 同行，恒不可达，防抖保存从未执行，
         // 草稿只在 onCleared 时落盘（进程被杀即丢）
         persistDraft(ownerUserId, targetChatId, text)
     }

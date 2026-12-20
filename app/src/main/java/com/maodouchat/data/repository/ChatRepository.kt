@@ -57,7 +57,7 @@ class ChatRepository(
         if (users.isNotEmpty()) {
             // 服务端 UserDto 无本地备注：空 nickname 时保留库中已有备注；
             // 同时保留本地已有的 avatar/email/在线态/状态（聊天列表参与者属于轻量同步，在线态保持粘滞）。
-            // 8.31 性能修复 F14：批量读取已有用户（一次 SQL 替代逐用户 N+1）。
+            // 批量读取已有用户（一次 SQL 替代逐用户 N+1）。
             val existingById = if (users.size <= 1) {
                 mapOf(users[0].id to userDao.getUserById(users[0].id))
             } else {

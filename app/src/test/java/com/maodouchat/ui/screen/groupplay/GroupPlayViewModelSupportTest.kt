@@ -11,10 +11,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * G173：`GroupPlayViewModelSupport` 两个扩展的测试。
+ * `GroupPlayViewModelSupport` 两个扩展的测试。
  *
- * 它们是从三个群玩 ViewModel 的私有副本收敛来的——收敛前没人测过，
- * 因为它们是私有成员。现在成了共享实现，必须有测试兜底，
+ * 它们是从三个群玩 ViewModel 的私有副本收敛来的，收敛前没人测过，
+ * 因为它们是私有成员。现在成了共享实现，必须有测试回退，
  * 否则一次「顺手简化」就会同时影响三个页面。
  */
 class GroupPlayViewModelSupportTest {
@@ -30,7 +30,7 @@ class GroupPlayViewModelSupportTest {
     fun tearDown() {
     }
 
-    // 说明：`authToken()` 本机**无法**单测——它内部走 TokenManager.getInstance，
+    // 说明：`authToken()` 本机无法单测，它内部走 TokenManager.getInstance，
     // 构造函数读 SharedPreferences 并打 android.util.Log，而本机没有 Robolectric
     // （见 app/build.gradle.kts 里被注释掉的依赖）。收敛后它仍是共享实现，
     // 这条限制记在台账里，不假装覆盖过。

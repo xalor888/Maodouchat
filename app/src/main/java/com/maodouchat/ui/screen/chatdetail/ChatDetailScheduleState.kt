@@ -9,25 +9,25 @@ import androidx.compose.runtime.setValue
 import com.maodouchat.core.model.MessageReminder
 
 /**
- * G335：**会话级设置与提醒/定时这一组弹窗的开合与对话框内数据**。
+ * 会话级设置与提醒/定时这一组弹窗的开合与对话框内数据。
  *
- * 七个开关看着杂，其实都挂在会话顶栏的溢出菜单下面，而且**互相排斥地开**：
+ * 七个开关看着杂，其实都挂在会话顶栏的溢出菜单下面，而且互相排斥地开：
  * 消失时间、免打扰时段、静音至、提醒列表、定时发送、定时列表，以及「改哪条定时消息」
  * （`rescheduleTargetId` 非空时定时弹窗是「编辑」而不是「新建」）。原先散在 Route 里 7 行声明 +
  * 各处 lambda 里手写 `= false`，读的人要跨几百行才能确认「关掉这一组时有没有漏关」。
  *
- * 第二十二批又收进两个对话框**局部**状态（此前是对话框 `if` 块里的 `remember`）：
- * - `reminderList`：提醒列表对话框展示的数据。加载时机由 Route 侧保证——打开瞬间在点击处
+ * 第二十二批又收进两个对话框局部状态（此前是对话框 `if` 块里的 `remember`）：
+ * - `reminderList`：提醒列表对话框展示的数据。加载时机由 Route 侧保证，打开瞬间在点击处
  *   同步加载（首帧即有数据，与原 `remember` 初始化一致）；旋转重建 / 打开期间切会话时由
  *   Route 的 `LaunchedEffect(reminderChatId)` 重载（与原 `remember` 的重算键等价）。
  *   本类不碰 ViewModel/Store，只存数据。
  * - `rescheduleTextDraft`：重排定时消息时可编辑的文案草稿。原先是 `remember(targetId)`，
- *   转屏会按当前待发文案重算（丢掉转屏前已输入的编辑）；收进本类后**进 Saver**，
- *   转屏保留编辑中草稿——与第十批「编辑/问答草稿跨旋转保住」同一口径，是有意的改进。
+ *   转屏会按当前待发文案重算（丢掉转屏前已输入的编辑）；收进本类后进 Saver，
+ *   转屏保留编辑中草稿，与第十批「编辑/问答草稿跨旋转保住」同一口径，是有意的改进。
  *
  * 与搜索/群通话同一范式：原本逐个 `rememberSaveable`，所以持有类自带 [Saver]
  * （`rescheduleTargetId` 是可空字符串，用空串表示 null），
- * 并用 [rememberChatDetailScheduleState] 创建——保存语义不变。
+ * 并用 [rememberChatDetailScheduleState] 创建，保存语义不变。
  */
 internal class ChatDetailScheduleState(
     showDisappearDialog: Boolean = false,

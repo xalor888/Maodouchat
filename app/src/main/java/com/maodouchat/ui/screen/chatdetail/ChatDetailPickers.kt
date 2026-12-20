@@ -18,13 +18,13 @@ import androidx.core.content.ContextCompat
  * 会把 MainActivity 结束掉、落到桌面，所以图片改用 `GetContent`）。
  * 它们散在三千行的 Route 里，读的人得先翻过一百行状态才有机会看到这些理由。
  *
- * 搬移是**逐字搬**：除下面三处外没有任何行为改动。
- * 1. 回调用**参数**注入（`onImagePicked` 等），而不是在这里直接写 ViewModel 字段——
+ * 搬移是逐字搬：除下面三处外没有任何行为改动。
+ * 1. 回调用参数注入（`onImagePicked` 等），而不是在这里直接写 ViewModel 字段：
  *    否则这个文件又变成「谁都能往上挂东西」的地方；
  * 2. 字符串（四个权限拒绝提示）由调用方给，本文件不做资源 id 映射；
  * 3. 返回一个 [ChatDetailPickers] 袋子，调用方按键取用。
  *
- * 注意 `gifMediaPermissionLauncher` 的回调是**空的**：`GifSearchDialog` 在授权后
+ * 注意 `gifMediaPermissionLauncher` 的回调是空的：`GifSearchDialog` 在授权后
  * 重新组合时会自己重新加载。这是原有行为，不是漏写。
  */
 internal class ChatDetailPickers(
@@ -84,7 +84,7 @@ internal fun rememberChatDetailPickers(
     val videoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        // 0.69：视频改为先预览确认（与图片一致），确认后才发送
+        // 视频改为先预览确认（与图片一致），确认后才发送
         uri?.let {
             persistReadPermission(it)
             onVideoPicked(it)

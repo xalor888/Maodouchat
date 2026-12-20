@@ -11,7 +11,7 @@ import com.maodouchat.core.model.Flag
  *
  * 注意两处“默认值”是不同的事实，绝不能互相抄：`Flag.default` 是本地未写入时的读取
  * 默认值，`parseServerFeatureFlags` 的默认值是服务端缺省该 key 时的写入值。两者仅一处不
- * 一致——`SECRET_EXTERNAL_LINK_BLOCK` 本地默认 true、服务端缺省 false——是既有行为，
+ * 一致，`SECRET_EXTERNAL_LINK_BLOCK` 本地默认 true、服务端缺省 false，是既有行为，
  * 本轮原样保留，见 `ServerFeatureFlagBindingsTest` 的显式断言。
  */
 val serverFeatureFlagBindings: List<Pair<Flag, String>> = listOf(

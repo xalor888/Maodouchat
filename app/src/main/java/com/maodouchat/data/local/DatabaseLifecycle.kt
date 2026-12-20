@@ -19,7 +19,7 @@ internal object DatabaseLifecycle {
         } catch (error: Throwable) {
             if (!allowRecreate) throw error
             // Debug 环境才自动重建：生产环境不能因迁移缺失或瞬时 SQLCipher 错误静默丢失本地消息/密钥。
-            // 8.48 修复：重建前备份旧库文件到 .bak（不直接删除）——Debug 侧载到真机有真实消息时，
+            // 重建前备份旧库文件到 .bak（不直接删除），Debug 侧载到真机有真实消息时，
             // 一次瞬时错误也保留数据可恢复；备份文件在应用私有目录，App 重启后仍保留。
             Log.w(TAG, "Encrypted database open failed; backing up and recreating local encrypted storage", error)
             backupDatabaseFiles(context)
@@ -75,7 +75,7 @@ internal object DatabaseLifecycle {
         }
     }
 
-    /** 8.48：Debug 自动重建前把旧库文件重命名为 .bak 保留（可手动恢复真实数据）。 */
+    /** Debug 自动重建前把旧库文件重命名为 .bak 保留（可手动恢复真实数据）。 */
     private fun backupDatabaseFiles(context: Context) {
         runCatching {
             val dbFile = context.getDatabasePath(DATABASE_NAME)

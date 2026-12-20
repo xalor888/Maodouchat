@@ -54,7 +54,7 @@ internal fun GeneralSettingsViewModel.applyRemotePrefs(remote: ClientPrefsDto) {
     val context = getApplication<Application>()
     com.maodouchat.util.ClientPrefsSync.apply(context, remote)
     val theme = ThemeModePolicy.normalizeThemeMode(remote.themeMode)
-    // 9.204：主题风格云端拉取——写入本地偏好（ThemePreferences 的 StateFlow 驱动全局重组）
+    // 主题风格云端拉取，写入本地偏好（ThemePreferences 的 StateFlow 驱动全局重组）
     val themeStyle = ThemeStylePolicy.normalizeThemeStyle(remote.themeStyle)
     com.maodouchat.util.ThemePreferences.setStyle(context, themeStyle)
     val accentColor = ThemeAccentPolicy.normalizeThemeAccent(remote.accentColor)

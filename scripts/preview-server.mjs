@@ -128,7 +128,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`\n🎉 毛豆聊天官网本地预览服务已启动！`);
-  console.log(`👉 本地访问地址: http://localhost:${port}`);
-  console.log(`👉 局域网访问: http://127.0.0.1:${port}\n`);
+  console.log(`\n毛豆聊天官网本地预览服务已启动`);
+  console.log(`本地访问地址: http://localhost:${port}`);
+  console.log(`回环地址: http://127.0.0.1:${port}\n`);
 });

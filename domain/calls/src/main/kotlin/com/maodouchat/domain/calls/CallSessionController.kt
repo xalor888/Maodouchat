@@ -2,7 +2,7 @@ package com.maodouchat.domain.calls
 
 import java.util.UUID
 
-// 通话会话簇：从 CallViewModel 纯搬移——会话世代开启/校验、callId 生成。
+// 通话会话簇：从 CallViewModel 纯搬移，会话世代开启/校验、callId 生成。
 // VM 只留同签名委托。WebRTCManager 只用于身份比对，走 Any? 端口，domain 不依赖 app 的 WebRTC 实现。
 class CallSessionController(
     private val callSessionGate: CallSessionGate,

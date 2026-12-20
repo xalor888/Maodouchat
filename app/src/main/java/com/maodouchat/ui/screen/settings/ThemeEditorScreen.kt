@@ -59,7 +59,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.CustomThemeStore
 
 /**
- * 9.253：主题编辑器（TG 式高自定义）——逐槽位调色 + 单槽重置 + .attheme 导入/导出。
+ * 主题编辑器（TG 式高自定义），逐槽位调色 + 单槽重置 + .attheme 导入/导出。
  * 快速配色预设簇已按簇搬到同包 `ThemeEditorPresets.kt`；
  * 取色器对话框簇已按簇搬到同包 `ThemeColorPickerDialog.kt`。
  */
@@ -70,7 +70,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
     var variant by remember { mutableStateOf("light") }
     var editingSlot by remember { mutableStateOf<String?>(null) }
     var showResetConfirm by remember { mutableStateOf(false) }
-    // 9.290：launcher 回调只记录结果，字符串在组合期用 stringResource 解析——
+    // launcher 回调只记录结果，字符串在组合期用 stringResource 解析：
     // 回调里用捕获的 LocalContext 查资源会被 compose lint（LocalContextGetResourceValueCall）判为 error 导致 CI 挂
     var importOutcome by remember { mutableStateOf<Int?>(null) } // null=无事件，0=导入空，n=导入 n 槽位
     var exportOutcome by remember { mutableStateOf<ThemeExportOutcome?>(null) }
@@ -169,7 +169,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs)
             )
 
-            // 9.260：快速配色预设（TG 社区热门配色一键应用，浅/深变体各一套）
+            // 快速配色预设（TG 社区热门配色一键应用，浅/深变体各一套）
             val presets = if (variant == "dark") DARK_QUICK_PRESETS else LIGHT_QUICK_PRESETS
             Row(
                 modifier = Modifier

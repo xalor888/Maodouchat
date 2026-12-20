@@ -1,11 +1,11 @@
 package com.maodouchat.core.model
 
-// ── 常量 ──────────────────────────────
+// 常量
 
 const val DEFAULT_TRANSLATION_LANGUAGE = "中文"
 const val SYNCED_UNREAD_SUMMARY_DISPLAY_MAX_AGE_MS = 24L * 60L * 60L * 1_000L
 
-// ── UI 状态 ───────────────────────────
+// UI 状态
 
 data class ChatDetailUiState(
     val contact: User = User("", ""),
@@ -17,12 +17,12 @@ data class ChatDetailUiState(
      * （outbox 未放弃），这个集合只驱动气泡上的解释文案，不改变送达阶梯。
      */
     val waitingDeviceMessageIds: Set<String> = emptySet(),
-    /** 1.03：进入聊天时未读起点消息 id（渲染「以下为未读消息」分隔线）。 */
+    /** 进入聊天时未读起点消息 id（渲染「以下为未读消息」分隔线）。 */
     val unreadSeparatorId: String? = null,
     val isLoadingOlderMessages: Boolean = false,
     val hasMoreOlderMessages: Boolean = false,
     val inputText: String = "",
-    /** 1.162：已从本地恢复草稿（用户编辑输入后清除）。 */
+    /** 已从本地恢复草稿（用户编辑输入后清除）。 */
     val hasSavedDraft: Boolean = false,
     val currentUserId: String = "",
     val currentDeviceId: Int = 1,
@@ -60,7 +60,7 @@ data class ChatDetailUiState(
     val groupEncryptionWarning: String? = null,
     /** 0.65 新功能：群成员 userId → 角色（OWNER/ADMIN/MEMBER），消息发送者旁渲染群主/管理员徽章。 */
     val memberRoleByUser: Map<String, String> = emptyMap(),
-    /** 0.69 修复：群成员 userId → 群内昵称（群聊消息发送者显示名优先使用群昵称）。 */
+    /** 群成员 userId → 群内昵称（群聊消息发送者显示名优先使用群昵称）。 */
     val memberNicknameByUser: Map<String, String> = emptyMap(),
     val typingContact: String? = null,
     val forwardTargets: List<Chat> = emptyList(),
@@ -71,7 +71,7 @@ data class ChatDetailUiState(
     val isUpdatingGroup: Boolean = false,
     val readReceipts: List<ReadReceiptUi> = emptyList(),
     val isLoadingReadReceipts: Boolean = false,
-    /** 1.163：群聊消息已读人数缓存（messageId → 已读/总数）。 */
+    /** 群聊消息已读人数缓存（messageId → 已读/总数）。 */
     val groupReadCounts: Map<String, ReadCountUi> = emptyMap(),
     val showAiConsentDialog: Boolean = false,
     val isAiWorking: Boolean = false,
@@ -126,7 +126,7 @@ data class ChatDetailUiState(
     val aiOperations: List<AiOperationUi> = emptyList(),
     /** 群聊中我的角色 OWNER/ADMIN/MEMBER；单聊为空 */
     val myMemberRole: String? = null,
-    /** 8.48：我在本群的禁言截止时间（0=未禁言）；加载群成员时填充 */
+    /** 我在本群的禁言截止时间（0=未禁言）；加载群成员时填充 */
     val myMutedUntil: Long = 0L,
     /** 会话置顶消息（新->旧） */
     val pinnedMessages: List<PinnedMessageDto> = emptyList(),

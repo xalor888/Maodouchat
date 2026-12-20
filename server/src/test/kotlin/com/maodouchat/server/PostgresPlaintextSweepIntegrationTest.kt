@@ -43,20 +43,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * 服务端「不得保存人类聊天明文」这条命门在**真实 PostgreSQL** 上的证据。
+ * 服务端「不得保存人类聊天明文」这条命门在真实 PostgreSQL 上的证据。
  *
- * **本轮修复说明**：这个文件此前从未编译过，而且它的请求形状与真实契约系统性不符——
+ * 本轮修复说明：这个文件此前从未编译过，而且它的请求形状与真实契约系统性不符：
  * 注册体缺 `name`（5 处断言直接卡在 400）、建会话用 `{"targetUserId":…}`（真实是
  * `{"participantIds":[…],"isGroup":…}`）、V2 发送打到 `/api/messaging/v2/send`（真实是
  * `/api/v2/messages`，且信封字段是 `recipientUserId/recipientDeviceId/ciphertextType/ciphertext`，
  * 不是 `recipientDeviceId/encryptedPayload`）、`/api/admin/session` 用邮箱密码当 body
- * （真实契约是**带 access token** 换发，不读 body）、设备与密钥想靠 `/api/keys/upload` 一次搞定
+ * （真实契约是带 access token 换发，不读 body）、设备与密钥想靠 `/api/keys/upload` 一次搞定
  * （真实是 `registrationId/identityKey/signedPreKeyId/signedPreKey/signedPreKeySignature/preKeys`，
- * 而且 V2 发送要求会话已绑定**已确认设备**——最可靠的造法是像
+ * 而且 V2 发送要求会话已绑定已确认设备，最可靠的造法是像
  * `MinimalRouteTest` 里那条已通过的 `/api/v2/messages` 用例一样直接种 `signal_devices`/`signal_keys`
  * 行并给 `auth_sessions.signal_device_id` 赋值）。
  *
- * 因此本文件整体按**仓库里已验证过的装配方式**重写；扫描逻辑与断言强度原样保留。
+ * 因此本文件整体按仓库里已验证过的装配方式重写；扫描逻辑与断言强度原样保留。
  */
 @Tag("postgres")
 class PostgresPlaintextSweepIntegrationTest {
@@ -156,7 +156,7 @@ class PostgresPlaintextSweepIntegrationTest {
         }
     }
 
-    /** 用**独立 JDBC 连接**枚举该 schema 下全部表、全部列，找出含有标记的 (表, 列)。 */
+    /** 用独立 JDBC 连接枚举该 schema 下全部表、全部列，找出含有标记的 (表, 列)。 */
     private fun sweepForMarkers(schema: String, markers: List<String>): List<Triple<String, String, String>> {
         val hits = mutableListOf<Triple<String, String, String>>()
         transaction {
@@ -239,7 +239,7 @@ class PostgresPlaintextSweepIntegrationTest {
                     "HTTP 发送必须成功，否则后面的负结论毫无意义：${sent.status} ${sent.bodyAsText()}",
                 )
 
-                // 管理端检索面：带 access token **并且**带二次确认密码换发 admin token，
+                // 管理端检索面：带 access token 并且带二次确认密码换发 admin token，
                 // 再以 admin token 调管理接口。正文标记不得出现在检索结果里。
                 val adminSession = client.post("/api/admin/session") {
                     header(HttpHeaders.Authorization, "Bearer $alexToken")
@@ -258,7 +258,7 @@ class PostgresPlaintextSweepIntegrationTest {
                 assertFalse(search.bodyAsText().contains(markerB), "管理检索不得回显密文 B")
 
                 // 真实 PostgreSQL：全 schema、全表、全列扫描。
-                // 列名就是 `messaging_v2_envelopes.ciphertext`——此前这里写的是 `encrypted_payload`，
+                // 列名就是 `messaging_v2_envelopes.ciphertext`，此前这里写的是 `encrypted_payload`，
                 // 是一个不存在的列名（同一个「照着想象的 schema 写断言」的毛病）。
                 val hits = sweepForMarkers(schema, listOf(markerA, markerB))
                 assertEquals(
@@ -276,11 +276,11 @@ class PostgresPlaintextSweepIntegrationTest {
     }
 
     /**
-     * **正对照**：同一套扫描器必须能发现服务端**故意**保存的明文。
+     * 正对照：同一套扫描器必须能发现服务端故意保存的明文。
      *
-     * 没有这一条，上面那个「只命中一列」的负结论是自证的——扫描器恒空也能过。
+     * 没有这一条，上面那个「只命中一列」的负结论是自证的，扫描器恒空也能过。
      * 这里用真实的 `ServiceMessageRepository.publish` 写入 bot/service 明文
-     * （服务端可见明文的唯一合法路径），并断言扫描器**确实**在
+     * （服务端可见明文的唯一合法路径），并断言扫描器确实在
      * `service_messages.content` 与 `chats.last_message` 找到它。
      */
     @Test

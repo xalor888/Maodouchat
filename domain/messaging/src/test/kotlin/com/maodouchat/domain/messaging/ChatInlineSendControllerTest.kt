@@ -176,7 +176,7 @@ class ChatInlineSendControllerTest {
         assertEquals(1, harness.current.messages.size)
         assertEquals(MessageStatus.FAILED, harness.current.messages[0].status)
         assertFalse(harness.current.isSending)
-        // D2：内部 message 不再上屏，未知异常回落到通用「发送失败」文案。
+        // 内部 message 不再上屏，未知异常回落到通用「发送失败」文案。
         assertEquals("text:$failedRes", harness.current.groupEncryptionWarning)
         assertEquals(0, harness.staged.size)
         assertTrue(harness.sentEvents.isEmpty())

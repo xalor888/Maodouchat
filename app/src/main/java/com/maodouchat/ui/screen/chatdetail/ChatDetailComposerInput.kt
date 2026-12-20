@@ -43,15 +43,15 @@ import com.maodouchat.ui.theme.UnreadRed
  * 输入框本体（G95 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 46 行）。
  *
  * 内含三条容易在后续改动中被破坏的判定：
- * 1. **1.175 回车发送偏好三处联动**——`singleLine` / `imeAction` / `keyboardActions.onSend`
+ * 1. 1.175 回车发送偏好三处联动，`singleLine` / `imeAction` / `keyboardActions.onSend`
  *    必须同源于一个 `enterToSend`：开 → 单行 + IME Send + 回车即发；
  *    关 → 多行 + 回车换行。只改其中一处会出现「看着能回车发但实际换了行」这类割裂；
- * 2. **字数计数 80% 才出现、90% 变红**——不到 80% 不显示（避免常态噪音），
+ * 2. 字数计数 80% 才出现、90% 变红，不到 80% 不显示（避免常态噪音），
  *    超过 90% 用 `UnreadRed` 提示即将触顶；
- * 3. **容器与指示线全透明**——外层 `Box` 已画好圆角背景，TextField 自己的
+ * 3. 容器与指示线全透明，外层 `Box` 已画好圆角背景，TextField 自己的
  *    container/indicator 若不一并透明会画出双层边框。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
  * `Context` 只用 `LocalContext.current`（读回车发送偏好）。纯搬移，不改判断。
  *
  * @param value 当前输入文本
@@ -79,7 +79,7 @@ internal fun ChatDetailComposerInput(
     // 输入框内部用 TextFieldValue 持有光标：表情面板的 emoji 要插到光标处而不是末尾，
     // 选区非空时替换选区，插入后光标停在 emoji 后面。
     var fieldValue by remember { mutableStateOf(TextFieldValue(value)) }
-    // 最近一次由本组件写回上层的文本：区分「上层回灌了我刚写的内容」与「上层改了文本」——
+    // 最近一次由本组件写回上层的文本：区分「上层回灌了我刚写的内容」与「上层改了文本」：
     // 前者不能重置光标，否则插入 emoji 后光标会被弹到末尾。
     var lastEmitted by remember { mutableStateOf(value) }
     LaunchedEffect(value) {
@@ -171,9 +171,9 @@ internal fun ChatDetailComposerInput(
 /**
  * 在选区处插入文本（表情面板点 emoji 时用）。
  *
- * - 选区**非空**时**替换**选区（不是插到末尾，也不是追加）；
+ * - 选区非空时替换选区（不是插到末尾，也不是追加）；
  * - 选区为空时插到光标处；
- * - 返回的新光标停在插入内容**之后**，方便连续输入；
+ * - 返回的新光标停在插入内容之后，方便连续输入；
  * - 越界的选区下标会被夹紧，脏数据不会崩。
  *
  * @return 新文本 + 新光标位置

@@ -68,7 +68,7 @@ override suspend fun downloadEncryptedAttachment(
     } catch (error: CancellationException) {
         // Must rethrow: recoverCatching previously wrapped cancel as UNEXPECTED failure
         // and UI would show download-failed instead of just clearing spinner.
-        // 8.33 修复：取消时清理 .part 残片，避免依赖 48h 兜底清理前滞留 100MB+ 缓存
+        // 取消时清理 .part 残片，避免依赖 48h 回退清理前滞留 100MB+ 缓存
         runCatching { target.delete() }
         throw error
     } catch (error: ApiException) {
@@ -83,7 +83,7 @@ override suspend fun downloadEncryptedAttachment(
     }
 }
 
-/** 1.127：下载动态图片（认证路由 /api/files/post-image/...）到本地文件。 */
+/** 下载动态图片（认证路由 /api/files/post-image/...）到本地文件。 */
 
 override suspend fun downloadPostImage(token: String, imageUrl: String, target: java.io.File): Result<Unit> = withContext(Dispatchers.IO) {
     try {

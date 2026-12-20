@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
  *
  * 现场：`switchSession` 只是 `messages.clear()` + 换一份列表，但上一轮的 `turnJob`
  * 还在往同一个 `messages` / `streamingText` 里写。用户在 A 会话发问后切到 B，
- * A 的 token 和最终回复会直接串进 B——既串台，又把 A 的内容存进 B 的会话。
+ * A 的 token 和最终回复会直接串进 B，既串台，又把 A 的内容存进 B 的会话。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

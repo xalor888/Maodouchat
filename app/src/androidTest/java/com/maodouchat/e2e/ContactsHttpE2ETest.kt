@@ -55,7 +55,7 @@ import java.util.concurrent.TimeUnit
  * 4. 举报：落库（/api/reports/mine 可查）、24h 去重、不能举报自己/不存在的用户；
  * 5. 删好友：双向失效、可重新申请并再次成为好友。
  *
- * **已知无法验证**：备注名（remark/nickname）服务端没有字段也没有端点——客户端只在 Room
+ * 已知无法验证：备注名（remark/nickname）服务端没有字段也没有端点，客户端只在 Room
  * 本地保存（见 `UserRepository.setContactRemark`），因此「备注名跨设备同步」在协议层不存在，
  * 本类不做伪造断言。
  */

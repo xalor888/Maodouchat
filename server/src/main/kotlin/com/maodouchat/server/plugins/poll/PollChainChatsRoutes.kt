@@ -18,12 +18,12 @@ import io.ktor.server.routing.post
 /** 群接龙簇：群聊上下文的接龙创建/列表（从 PollChainRoutes 按域拆出）。 */
 internal fun Route.configurePollChainChatsRoutes() {
     authenticate("auth-jwt") {
-        // ── 群接龙 ─────────────────────────────────────
+        // 群接龙
         post("/api/chats/{chatId}/chains") {
             val userId = call.requireUserId()
             if (call.rejectIfSuspendedForPolls(userId)) return@post
             val chatId = call.requirePathParamOr400("chatId", "missing chatId") ?: return@post
-            // 9.136：成员校验先于限流（与 checkin/pk 的 8.47 口径一致）——
+            // 成员校验先于限流（与 checkin/pk 的 8.47 口径一致）：
             // 此前接龙创建限流先行，非成员可反复探测耗尽自己对该 chat 的配额
             if (!PollRepository.isMember(chatId, userId)) {
                 return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该群"))

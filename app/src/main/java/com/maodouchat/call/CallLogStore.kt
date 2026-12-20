@@ -36,7 +36,7 @@ object CallLogStore {
     fun upsert(context: Context, entry: CallLogEntry, expectedUserId: String? = null) {
         val liveUserId = currentUserId(context)
         if (liveUserId == null) return
-        // 8.52：调用方若提供期望账号（如来电记录在挂起点后重读 userId），不匹配则拒绝写入，
+        // 调用方若提供期望账号（如来电记录在挂起点后重读 userId），不匹配则拒绝写入，
         // 避免 repo.insert 挂起点与 upsert 之间换号导致旧通话写进新账号 key
         if (expectedUserId != null && expectedUserId != liveUserId) return
         if (entry.id.isBlank() || entry.peerId.isBlank()) return
@@ -60,7 +60,7 @@ object CallLogStore {
     }
 
     /**
-     * 1.282：删除单条通话记录（按 id，仅操作本地 call-log prefs）。
+     * 删除单条通话记录（按 id，仅操作本地 call-log prefs）。
      * 若该条是未接来电，调用方应同步删除 Room missed_calls（同 id）保持角标一致。
      */
     @Synchronized

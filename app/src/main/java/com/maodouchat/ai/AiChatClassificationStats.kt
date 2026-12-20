@@ -19,7 +19,7 @@ object AiChatClassificationStats {
         // 密聊 / 未解锁 PIN 会话不读正文、不落分类缓存。
         if (AgentReadableScopes.forDatabase(database).blocksChat(chatId)) return emptyList()
         val tallies = withContext(Dispatchers.IO) {
-            // 8.48 修复：按会话查询——此前「全库最新 2000 条后 filter chatId」在活跃大库下
+            // 按会话查询，此前「全库最新 2000 条后 filter chatId」在活跃大库下
             // 目标会话不在最新窗口时统计为空/失真
             val messages = database.messageDao()
                 .getSearchableMessagesForChat(chatId, limit = CLASSIFY_SCAN_MESSAGES)

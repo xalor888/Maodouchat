@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * G54：`AdminDiagnosticsRouting` 的 4 处裸事务下沉到仓储层后的**行为回归**。
+ * `AdminDiagnosticsRouting` 的 4 处裸事务下沉到仓储层后的行为回归。
  *
  * 覆盖下沉后的新仓储入口：Ops 快照计数、推送令牌列表（过滤 + 排序 + 分页）、
  * AI 审计列表（过滤 + 分页 + 元数据边界）、Bot 管理启停。

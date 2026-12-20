@@ -68,7 +68,7 @@ class ChatListLocalProjectionCoordinator(
         observeReceipts()
     }
 
-    /** 1.165：扫描本地 identity_trust，标记身份密钥已变更（CHANGED）的对端用户（纯本地，无网络请求）。 */
+    /** 扫描本地 identity_trust，标记身份密钥已变更（CHANGED）的对端用户（纯本地，无网络请求）。 */
     fun refreshIdentityWarnings() {
         val owner = ownerUserId()
         if (owner.isBlank() || owner == "me") return
@@ -122,7 +122,7 @@ class ChatListLocalProjectionCoordinator(
         }
     }
 
-    /** 1.146：刷新各会话待发送定时消息数（本地 prefs store，非流式 → 按需刷新）。 */
+    /** 刷新各会话待发送定时消息数（本地 prefs store，非流式 → 按需刷新）。 */
     fun refreshScheduledCounts() {
         val owner = ownerUserId()
         // listScheduled 在 app 侧是同步阻塞 DAO（runBlocking），不能留在调用线程（列表主线程）上。
@@ -166,7 +166,7 @@ class ChatListLocalProjectionCoordinator(
                 updateMessageMatchedChatIds(emptySet())
                 return@launch
             }
-            // 9.156：转义与陈旧比对统一使用 clipped
+            // 转义与陈旧比对统一使用 clipped
             val escaped = LikeQueryPolicy.escapeForContains(clipped)
             if (escaped.isBlank()) {
                 updateMessageMatchedChatIds(emptySet())

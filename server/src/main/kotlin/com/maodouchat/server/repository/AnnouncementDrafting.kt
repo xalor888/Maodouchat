@@ -66,7 +66,7 @@ fun AnnouncementRepository.update(
     val now = System.currentTimeMillis()
     val newStartsAt = startsAt ?: existing[SystemAnnouncements.startsAt]
     val newExpiresAt = expiresAt ?: existing[SystemAnnouncements.expiresAt]
-    // 8.34 修复：窗口校验兜底（路由已校验，仓库侧纵深防御）
+    // 窗口校验回退（路由已校验，仓库侧纵深防御）
     if (newExpiresAt > 0 && newExpiresAt <= newStartsAt) return@transaction null
     val existingStatus = existing[SystemAnnouncements.status]
     val nextStatus = when {

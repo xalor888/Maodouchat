@@ -8,11 +8,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 /**
- * G335：**AI 面板与杂项素材弹层**的开合开关。
+ * AI 面板与杂项素材弹层的开合开关。
  *
  * 归族理由：会话画像 / 本周周报 / 消息分类三个 AI 面板，加上 AI 摘要范围、GIF 搜索、
- * 举报联系人三处素材/操作弹层——它们都是「从溢出菜单或 composer 打开一层覆盖 UI」，
- * 且**与结果数据无关**（结果三态已经在 [ChatDetailAiResultState] 里）。
+ * 举报联系人三处素材/操作弹层，它们都是「从溢出菜单或 composer 打开一层覆盖 UI」，
+ * 且与结果数据无关（结果三态已经在 [ChatDetailAiResultState] 里）。
  * 把「面板开没开」和「面板里显示什么」分开，是这批搬迁里最重要的一条边界：
  * 前者是 UI 位置（跨旋转该记住），后者是计算结果（不该跨进程存活）。
  *

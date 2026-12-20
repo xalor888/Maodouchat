@@ -75,7 +75,7 @@ class GroupDetailViewModel(
 
     private val token: String get() = com.maodouchat.session.CurrentSession.snapshot().token.orEmpty()
     private val currentUserId: String get() = com.maodouchat.session.CurrentSession.ownerUserId()
-    /** 8.49：群审计分页游标——服务端已返回的原始条数（offset 语义），与本地去重后的列表长度解耦。 */
+    /** 群审计分页游标，服务端已返回的原始条数（offset 语义），与本地去重后的列表长度解耦。 */
     private var auditNextOffset: Int = 0
 
     private fun text(id: Int, vararg args: Any): String =

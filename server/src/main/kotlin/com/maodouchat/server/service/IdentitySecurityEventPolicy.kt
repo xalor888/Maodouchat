@@ -1,7 +1,7 @@
 package com.maodouchat.server.service
 
 /**
- * B03：身份密钥安全事件纯策略（动作码与 detail 格式）。
+ * 身份密钥安全事件纯策略（动作码与 detail 格式）。
  * 不写库；由 [IdentitySecurityEventRecorder] 持久化。
  */
 object IdentitySecurityEventPolicy {
@@ -12,9 +12,9 @@ object IdentitySecurityEventPolicy {
     /**
      * 连续身份不一致达到多少次才吊销 auth session（W26）。
      *
-     * 单次不一致**不**吊销：吊销会让客户端永远无法自愈（换槽重传用的还是那枚已被吊销的
+     * 单次不一致不吊销：吊销会让客户端永远无法自愈（换槽重传用的还是那枚已被吊销的
      * session，服务端会一直回冲突），一次身份不一致会被放大成"整台设备登出 + 后续全部
-     * 401"的 401 风暴。连续多次不一致才是劫持信号——那才吊销。
+     * 401"的 401 风暴。连续多次不一致才是劫持信号，那才吊销。
      */
     const val MAX_CONSECUTIVE_IDENTITY_MISMATCHES = 3
 

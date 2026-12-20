@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 通讯录 / 发现改后 Robolectric NATIVE 证据截图（emulator-5558 受宿主机高负载影响
- * system_server 重启崩溃后的兜底；设备已截到的 2 张在 contacts-redesign/device-after）。
+ * system_server 重启崩溃后的回退；设备已截到的 2 张在 contacts-redesign/device-after）。
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")

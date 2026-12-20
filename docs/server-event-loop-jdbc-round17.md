@@ -63,7 +63,7 @@
 ### 2.2 行为与源码守卫
 
 新增 `ConversationQueryRouteBehaviorTest`：真实路由 + H2，钉住
-`/api/chats/{id}` 的三条语义——成员 `200`、非成员 `404`、匿名 `401`，以及不存在的
+`/api/chats/{id}` 的三条语义，成员 `200`、非成员 `404`、匿名 `401`，以及不存在的
 `chatId` 仍 `404`。
 
 新增 `ConversationQueryLookupsTransactionModeTest`：源码约束四个入口必须是

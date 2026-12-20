@@ -4,12 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * G153：`WatermarkForensicScreen.computeInSampleSize` 的测试。
+ * `WatermarkForensicScreen.computeInSampleSize` 的测试。
  *
  * 它是 Android 官方「二次采样」算法：只要有一边还大于请求尺寸，就继续减半，
  * 结果是 2 的幂（或 1）。两个易错点：
- * 1. **`>=` 而非 `>`**——减半后「恰好等于」请求尺寸时仍会再减一次；
- * 2. **两边都要满足**——`&&` 条件让大图在小请求方向上先停。
+ * 1. `>=` 而非 `>`，减半后「恰好等于」请求尺寸时仍会再减一次；
+ * 2. 两边都要满足，`&&` 条件让大图在小请求方向上先停。
  */
 class ComputeInSampleSizeTest {
 
@@ -57,6 +57,6 @@ class ComputeInSampleSizeTest {
     }
 
     // 注意：reqWidth/reqHeight 传 0 时 `half/inSampleSize >= 0` 永真，
-    // inSampleSize 会一路倍增直到 Int 溢出成 0 再除零崩溃——这是既有隐患，
+    // inSampleSize 会一路倍增直到 Int 溢出成 0 再除零崩溃，这是既有隐患，
     // 调用方（Bitmap 采样）从不会传 0，所以不为此加用例。
 }

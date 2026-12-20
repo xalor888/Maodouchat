@@ -9,12 +9,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * G187a：`WebhookSecurityUtils` —— 出站 webhook 的安全闸门。
+ * `WebhookSecurityUtils`，出站 webhook 的安全闸门。
  *
  * 377 行零散在多处的安全不变量：SSRF 地址过滤、HTTP 响应头解析（含请求 smuggling
  * 防御）、body 读取上限（DoS 防线）。
  *
- * **已覆盖部分（不要重写）**：`MinimalRouteTest.RoutingSecurityHelperTest` 已测
+ * 已覆盖部分（不要重写）：`MinimalRouteTest.RoutingSecurityHelperTest` 已测
  * `isAllowedWebhookAddress` 8 个地址、`isAllowedWebhookUrl` 14 个 URL、
  * `postPinnedWebhookJson` 端口 0 抛错、`readPinnedWebhookResponse` 两条
  * （100-then-200、冲突 Content-Length 抛错）。
@@ -33,7 +33,7 @@ class WebhookSecurityUtilsTest {
 
     @Test
     fun `loopback is allowed only when the caller opted in`() {
-        // allowLoopback=true 时走 isLoopbackAddress 短路——与 false 时完全相反
+        // allowLoopback=true 时走 isLoopbackAddress 短路，与 false 时完全相反
         assertTrue(addr("127.0.0.1").isAllowedWebhookAddress(allowLoopback = true), "http 方案下 loopback 必须放行")
         assertFalse(addr("8.8.8.8").isAllowedWebhookAddress(allowLoopback = true), "非 loopback 公网地址在 allowLoopback=true 时必须拒")
     }
@@ -120,7 +120,7 @@ class WebhookSecurityUtilsTest {
     @Test
     fun `ipv6 boundaries just outside the special purpose blocks are allowed`() {
         // 注意：实现的判定是 octets[2] <= 0x01，而 octets[2] 是「第二组的高字节」。
-        // 2001:2::1 的第二组是 0002 → 字节 0x00,0x02 → octets[2]=0x00 <= 0x01 → **仍被拒**。
+        // 2001:2::1 的第二组是 0002 → 字节 0x00,0x02 → octets[2]=0x00 <= 0x01 → 仍被拒。
         // 要落到 else 分支，第二组高位必须 >= 0x02，例如 2001:0200::1。
         val allowed = listOf(
             "2001:200::1",              // 第二组 0x0200 → octets[2]=0x02

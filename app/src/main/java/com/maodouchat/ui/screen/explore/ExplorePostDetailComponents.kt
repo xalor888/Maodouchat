@@ -29,7 +29,7 @@ import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouProgressRing
 import com.maodouchat.ui.theme.LocalChatPalette
 
-// 1.97：详情页评论输入条（支持回复目标提示条，复用 sendComment/回复状态）
+// 详情页评论输入条（支持回复目标提示条，复用 sendComment/回复状态）
 @Composable
 internal fun CommentComposerBar(
     text: String,

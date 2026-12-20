@@ -104,7 +104,7 @@ find app/src/main -name '*.kt' ! -path '*/com/maodouchat/*' -exec wc -l {} +
   1. Android 在拉起 `android:process=":pushdaemon"` 的 `PushDaemonService` 时会先在 `:pushdaemon` 进程实例化 `MaodouchatApp` 并执行完整 `onCreate()`。`MaodouchatApp.onCreate()` **未检查当前进程是否为主进程**，会在 `:pushdaemon` 进程同时打开同一 `maodouchat.db` SQLCipher 文件、加载第二份内存态 `PersistentSignalProtocolStore`、启动第二套 `MessagingV2Runtime`（拉取并解密 V2 inbox、刷写 outbox）、连接第二条 WebSocket、执行 `SenderKeyRetryManager`/`ImageOcrAutoIndexer`/`ClientPrefsSync`/`MediaCache.cleanup`。
   2. `PushKeepAlive.suppressResurrection`（`PushKeepAlive.kt:22`）是进程内 `@Volatile Boolean`，在 `:pushdaemon` 进程恒为 `false`；同时 `PushKeepAliveModeStore` 使用非多进程安全的 `SharedPreferences`。
 - **影响**：主进程与 `:pushdaemon` 并发推进 Signal Double Ratchet 与 SQLCipher 写事务，造成**棘轮状态分叉（永久 `Duplicate`/`BadMac` 解密失败）**、`SQLITE_BUSY` 锁冲突、双 WS 连接互踢，且登出时 `suppressResurrection` 跨进程无效。
-- **建议修法**：直接移除 `:pushdaemon` 独立进程配置（Android 12+ 后台拉 FGS 本就受限，WorkManager + `START_STICKY` 已兜底）；若保留多进程，必须在 `MaodouchatApp.onCreate()` 最顶部判断 `Application.getProcessName() != packageName` 立即早退，禁止子进程初始化任何 DB/Crypto/WS/Runtime。
+- **建议修法**：直接移除 `:pushdaemon` 独立进程配置（Android 12+ 后台拉 FGS 本就受限，WorkManager + `START_STICKY` 已回退）；若保留多进程，必须在 `MaodouchatApp.onCreate()` 最顶部判断 `Application.getProcessName() != packageName` 立即早退，禁止子进程初始化任何 DB/Crypto/WS/Runtime。
 
 #### C-02 [P0] `MaodouchatApp.rebuildLocalStorage()` 换号/删库后不重启 `MessagingV2Runtime` 与 `SenderKeyRetryManager`，且 3 个 `by lazy` 仓库永久持有已关闭 `AppDatabase`
 - **位置**：
@@ -143,7 +143,7 @@ find app/src/main -name '*.kt' ! -path '*/com/maodouchat/*' -exec wc -l {} +
 - **问题**：
   1. 全仓 grep 实测：`messagingV2Runtime.start()` 与 `senderKeyRetryManager.start(applicationScope)` **仅在 `MaodouchatApp.onCreate()`（`:300, :327`）调用一次**。一旦因账号切换（A→B）、切服务器或删库重建执行 `rebuildLocalStorage()`，`_messagingV2Runtime` 被置 `null`；此后新账号登录并首次访问 `app.messagingV2Runtime` 时会新建一个 **`started = false`** 的实例，**没有任何代码调用其 `.start()`**。`started == false` 导致 `syncNow()`、`wakeTransport()` 直接 `return`，`eventJob`（WS wake 收集器）和 `pollJob` 均为 `null`。
   2. `notificationCenter`（内部 `private val database by lazy(databaseProvider)`，`:54`）、`userRepository`、`chatRepository` 均为 Kotlin `by lazy`，在 `AppDatabase.closeInstance()` 后继续持有已关闭的数据库/DAO 引用（`conversationReadReceiptCoordinator` `:214` 亦注入该失效 `chatRepository`）。
-- **影响**：**同进程内完成账号切换、删库登出或切服务器后，V2 收发管线 100% 永久瘫痪直至杀进程重启**——发出消息永远卡在 `SENDING`、收件箱与 `BacklogSyncWorker` 静默空转；同时 `NotificationCenterRepository` 写盘静默失败（仅内存存活）、`app.chatRepository` / `app.userRepository` 抛 `SQLiteDatabase is closed`。
+- **影响**：**同进程内完成账号切换、删库登出或切服务器后，V2 收发管线 100% 永久瘫痪直至杀进程重启**，发出消息永远卡在 `SENDING`、收件箱与 `BacklogSyncWorker` 静默空转；同时 `NotificationCenterRepository` 写盘静默失败（仅内存存活）、`app.chatRepository` / `app.userRepository` 抛 `SQLiteDatabase is closed`。
 - **建议修法**：在 `messagingV2Runtime` / `senderKeyRetryManager` 懒创建处（或登录成功后统一生命周期钩子）自动调用 `.start()`；将 `notificationCenter` 的 `database` 改为每次调用 `databaseProvider()`，并将 `userRepository` / `chatRepository` 改为随 `_database` 重置或动态获取 `database.*Dao()`。
 
 #### C-03 [P0] `MaodouAgentService` 进程级单例无账号隔离且登出不清理，换号后暴露上一账号 AI 对话与审批并覆写新账号数据库
@@ -421,7 +421,7 @@ find app/src/main -name '*.kt' ! -path '*/com/maodouchat/*' -exec wc -l {} +
   1. `AndroidManifest.xml:193-196` 与 `ConversationWidgetProvider.kt:67-73` 已亲自记录 API 34+（Android 14/15/16）实测事故：`getSentFromUid()` 仅在发送方显式 `BroadcastOptions.setShareIdentityEnabled(true)` 时返回真实 UID，否则对本应用自己的 `PendingIntent.getBroadcast` **恒返回 `INVALID_UID (-1)`**。`MessageNotificationService.kt:134,162` 构造的 `markReadPendingIntent` 与 `replyPendingIntent` 均未设置 `shareIdentityEnabled`。因此 `senderUid = -1` 命中 `!= null && != myUid && != SYSTEM_UID`，**直接 `return` 丢弃所有通知栏「回复」与「标为已读」动作**（尽管该 Receiver 在 Manifest `:225` 早已设为 `exported="false"`）。
   2. 即使放行，`:63,80` 在 `onReceive` 中启动 `applicationScope` 协程未调用 `goAsync()`，后台进程随时可被系统冻结导致写库中断；`:89` 在 `Dispatchers.IO` 线程调用 `Toast.makeText` 必抛无 Looper 异常并被 `:95` `runCatching` 静默吞掉，失败反馈永不可见。
 - **影响**：**在 Android 14 / 15 / 16（本项目 `targetSdk = 36`）设备上，系统通知栏的「快捷回复」与「标为已读」按钮 100% 不可用**（M11 主路径瘫痪）。
-- **建议修法**：按 `ConversationWidgetProvider.kt:87-92` 放行 `INVALID_UID (-1)`（已由 `exported="false"` 兜底）；在 `onReceive` 使用 `goAsync()` 并在 `finally { pendingResult.finish() }` 释放；失败 `Toast` 切到 `Dispatchers.Main`。
+- **建议修法**：按 `ConversationWidgetProvider.kt:87-92` 放行 `INVALID_UID (-1)`（已由 `exported="false"` 回退）；在 `onReceive` 使用 `goAsync()` 并在 `finally { pendingResult.finish() }` 释放；失败 `Toast` 切到 `Dispatchers.Main`。
 
 #### C-13 [P1] `QuickReplyPolicy.shouldSuppressDuplicate` 将 `elapsedRealtime()` 持久化至磁盘且未防负差，设备重启后快捷回复被静默丢弃数天
 - **位置**：
@@ -660,7 +660,7 @@ find app/src/main -name '*.kt' ! -path '*/com/maodouchat/*' -exec wc -l {} +
       val epoch = distributor.redistribute(task, liveToken, userId)
   ```
 - **问题**：
-  1. `ChatLockRepository` 将 `RateLimiter` 保存在实例字段中，而 `ChatDetailDataAccess.chatLockRepo()` 每次打开聊天页均 `new ChatLockRepository(...)`——用户输错 5 次触发 30 秒锁定后，只需**按返回键退出再重新点进该锁定会话**，限流计数器即刻归零，可无限次高速暴破 4-6 位聊天 PIN。
+  1. `ChatLockRepository` 将 `RateLimiter` 保存在实例字段中，而 `ChatDetailDataAccess.chatLockRepo()` 每次打开聊天页均 `new ChatLockRepository(...)`，用户输错 5 次触发 30 秒锁定后，只需**按返回键退出再重新点进该锁定会话**，限流计数器即刻归零，可无限次高速暴破 4-6 位聊天 PIN。
   2. `SenderKeyRetryManager` 的 8.51 修复专门把 `ensureCoverageNow` 纳入 `processMutex` 防止与 60s 循环/Worker 并发 `redistribute` 产生双 SKDM 与双密钥重置，但**遗漏了用户手动触发的 `redistributeNow(chatId)`**（`:147-175`）。
 - **影响**：会话 PIN 锁防暴力破解机制完全失效；群加密异常页点击「立即重发」时可与后台重试循环竞态导致群密钥错乱。
 - **建议修法**：将 `ChatLockRepository` 默认 `limiter` 改为进程级共享单例（或在 `ChatLockEntity`/加密偏好持久化 `failedAttempts`/`lockedUntil`，并在登出清会话时重置）；将 `SenderKeyRetryManager.redistributeNow` 的 `get → redistribute → verify → delete` 整段纳入 `processMutex.withLock`。
@@ -745,7 +745,7 @@ find app/src/main -name '*.kt' ! -path '*/com/maodouchat/*' -exec wc -l {} +
   - `app/src/main/java/com/maodouchat/ai/ImageOcrScan.kt:24-32`
 - **问题**：
   1. `TokenManager` 注释宣称延迟初始化避开启动主线程，但 `MaodouchatApp.onCreate()` `:267` 与 `MainActivity.AppNav` `:338` 均在主线程调用 `getUserId()`/`isLoggedIn()`；一旦 Keystore 瞬时异常，`readPrefsWithRetry`（`:112`）在主线程同步 `Thread.sleep(40ms + 80ms)`，`isLoggedIn()` 连读 5 键最坏阻塞主线程 **600ms**。
-  2. `NotificationIntentConsumer.kt:64-67` 调用 `AppLinkAuthGate.evaluate(destination = dest, isLoggedIn = tokenManager.isLoggedIn())` 却**完全丢弃了返回值**（实际等待登录由 `MainActivity.kt:312` `NotificationTargetReplayPolicy` 兜底，此处为无效调用）。
+  2. `NotificationIntentConsumer.kt:64-67` 调用 `AppLinkAuthGate.evaluate(destination = dest, isLoggedIn = tokenManager.isLoggedIn())` 却**完全丢弃了返回值**（实际等待登录由 `MainActivity.kt:312` `NotificationTargetReplayPolicy` 回退，此处为无效调用）。
   3. `AiProfileRepository.kt:67-70` 获取 SQLCipher `passphrase: ByteArray` 后未在 `finally` 中 `passphrase.fill(0)` 清零内存副本（对照 `DatabaseLifecycle.kt:65` 已清零）。
   4. `ImageOcrScan.kt:24-32` 查询 `chatLockDao().listLockedChatIds()` 异常时返回 `emptySet()`（fail-open），与同文件 `:53-61` `secretChatIds` 异常返回 `null` 中止扫描（fail-closed）不一致，DB 抖动时可能将 PIN 锁定会话的图片送入 OCR 与本地搜索索引。
 - **建议修法**：将 `MaodouchatApp.onCreate` 的 `TokenManager` 读取后移至 IO 协程并消除主线程 `Thread.sleep`；消费或移除 `NotificationIntentConsumer` 处的死 `AppLinkAuthGate.evaluate` 调用；`AiProfileRepository.openAndInitDatabase` 补 `finally { passphrase.fill(0) }`；`ImageOcrScan` 的 `lockedChatIds` 改为异常返回 `null` 中止扫描。

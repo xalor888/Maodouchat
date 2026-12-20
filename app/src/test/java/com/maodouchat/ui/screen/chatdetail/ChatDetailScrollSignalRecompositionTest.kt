@@ -53,7 +53,7 @@ class ChatDetailScrollSignalRecompositionTest {
     /**
      * 对照组：旧写法（组合体里读 `derivedStateOf`）的等价副本。
      *
-     * 它证明这套量法有分辨力——同样的滚动、同样的作用域过滤，旧写法必须 > 0。
+     * 它证明这套量法有分辨力，同样的滚动、同样的作用域过滤，旧写法必须 > 0。
      * 没有这个对照，生产代码读数为 0 也可能只是计数器失灵。
      */
     @Composable

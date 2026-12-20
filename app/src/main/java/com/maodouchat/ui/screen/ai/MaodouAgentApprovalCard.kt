@@ -72,7 +72,7 @@ internal fun AgentApprovalCard(
             Spacer(Modifier.height(MaodouDesign.Spacing.compact))
 
             // 「要执行什么」：工具名 + 参数 JSON。此前只展示 preview 一句话，
-            // 用户看不出到底调用哪个工具、传了什么参数——审批卡片的核心信息缺了。
+            // 用户看不出到底调用哪个工具、传了什么参数，审批卡片的核心信息缺了。
             ApprovalFieldLabel(stringResource(R.string.ai_approval_operation))
             Column(
                 modifier = Modifier

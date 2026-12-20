@@ -126,7 +126,7 @@ fun Application.configureSockets(
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, wsRestrictionMessage(suspendedUntil, "账号已被临时封禁")))
                 return@webSocket
             }
-            // requireAuthSession=true 已保证 authSessionId 非空；这里显式判空兜底，
+            // requireAuthSession=true 已保证 authSessionId 非空；这里显式判空回退，
             // 不依赖跨文件隐式契约（曾用 !!，一旦契约变动会在注册后抛 NPE 泄漏 session）。
             if (authSessionId.isNullOrBlank()) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "会话已失效"))
@@ -191,7 +191,7 @@ fun Application.configureSockets(
                 authWatchdog = launch {
                     while (isActive) {
                         delay(30_000L)
-                        // 8.50 修复 M1：watchdog 循环体包 runCatching——DB 瞬时故障不得取消
+                        // watchdog 循环体包 runCatching，DB 瞬时故障不得取消
                         // 整条 WS 连接（原无 catch，子协程异常取消父 Job → 全站重连风暴）
                         try {
                             val guard = sessionGuard()

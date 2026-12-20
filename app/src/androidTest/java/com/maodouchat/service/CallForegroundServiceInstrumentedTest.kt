@@ -35,7 +35,7 @@ class CallForegroundServiceInstrumentedTest {
     fun setUp() {
         grantIfMissing(Manifest.permission.RECORD_AUDIO)
         // 视频通话的 FGS type 是 MICROPHONE|CAMERA：缺 CAMERA 时 startForeground 抛
-        // SecurityException，被服务自身的 catch 吞掉并 stopSelf()——表现为「第二次 start
+        // SecurityException，被服务自身的 catch 吞掉并 stopSelf()，表现为「第二次 start
         // 之后 activeCallId 变空」，本轮实测踩到过。
         grantIfMissing(Manifest.permission.CAMERA)
         grantIfMissing(Manifest.permission.POST_NOTIFICATIONS)
@@ -158,7 +158,7 @@ class CallForegroundServiceInstrumentedTest {
     }
 
     /**
-     * 按 id 找活动通知。**不匹配 tag**：实测 `startForeground(id, notification, type)`
+     * 按 id 找活动通知。不匹配 tag：实测 `startForeground(id, notification, type)`
      * 挂出的通知 tag 为 null（`NOTIFICATION_TAG` 只用于旧路径的 cancel）。
      */
     private fun awaitNotification(id: Int): Notification? {

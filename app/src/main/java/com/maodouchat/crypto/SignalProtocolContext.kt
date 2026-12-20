@@ -45,7 +45,7 @@ internal class SignalProtocolContext(
 
     /**
      * G39 诊断：`initialize` 过去把异常吞掉只回一个布尔，导致 E2E 夹具只能报
-     * 「bootstrap 失败」而没有任何因果信息。这里把**最后一次**初始化失败的原因记下来，
+     * 「bootstrap 失败」而没有任何因果信息。这里把最后一次初始化失败的原因记下来，
      * 供诊断（生产上也能用来排障，不再只依赖 logcat）。
      */
     @Volatile var lastInitializationFailure: Throwable? = null
@@ -55,7 +55,7 @@ internal class SignalProtocolContext(
     @Volatile var devicePendingApproval: Boolean = false
 
     /**
-     * D10：本机处于「PENDING 且无其它 CONFIRMED 设备」的死锁。置位后 UI 必须提供
+     * 本机处于「PENDING 且无其它 CONFIRMED 设备」的死锁。置位后 UI 必须提供
      * 显式身份重置入口，否则用户永远无法收发加密消息。
      */
     private val deviceResetRequiredState = MutableStateFlow(false)

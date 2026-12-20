@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  * MessageMetaJson 原始输入 fuzz（清单 931 行第十四块，簇 1）。
  *
  * 范围刻意收窄：往返已由在途 #2044 的 MessageJsonPolicyFuzzTest 覆盖（150 次随机
- * meta 恒等），本文件只补三处缺口——畸形/非对象顶层输入的抛错契约、单字段损坏
+ * meta 恒等），本文件只补三处缺口，畸形/非对象顶层输入的抛错契约、单字段损坏
  * 只丢该字段（附件解密密钥不得随整段 meta 一起丢）、inlineKeyboard 截断边界。
  */
 class MessageMetaJsonFuzzTest {
@@ -28,7 +28,7 @@ class MessageMetaJsonFuzzTest {
         private val json = Json { ignoreUnknownKeys = true }
         private const val TEXT_ALPHABET =
             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-.,!?\"'\\/{}[]():;@#：中文"
-        // 注：刻意不含 emoji——按 UTF-16 单元随机取字符会拆出孤立代理对；
+        // 注：刻意不含 emoji，按 UTF-16 单元随机取字符会拆出孤立代理对；
         // emoji 截断只在下方手写用例里以 repeat() 构造的合法字符串钉住。
         private val corruptValues = listOf(
             JsonPrimitive(123),

@@ -23,7 +23,7 @@ suspend fun FriendRepository.sendRequest(fromUserId: String, toUserId: String, m
         return FriendRequestResult.Failure("申请消息过长", "MESSAGE_TOO_LONG")
     }
     // PG：唯一冲突后当前事务 abort，嵌套阻塞事务（useNestedTransactions=false）复用
-    // 同一连接救不回来——8.48 的「catch 内新事务回读」在 PG 上仍是死代码（并发双向申请必 500）。
+    // 同一连接救不回来，8.48 的「catch 内新事务回读」在 PG 上仍是死代码（并发双向申请必 500）。
     // 正确姿势：catch 在事务外（Exposed 已回滚归还连接），在全新事务回读已有 PENDING。
     return try {
         serverTransaction {
@@ -76,7 +76,7 @@ suspend fun FriendRepository.sendRequest(fromUserId: String, toUserId: String, m
             FriendRequestResult.Success(created)
         }
     } catch (conflict: org.jetbrains.exposed.exceptions.ExposedSQLException) {
-        // Postgres 部分唯一索引 uidx_friend_requests_pending 兜底：并发双向申请时
+        // Postgres 部分唯一索引 uidx_friend_requests_pending 回退：并发双向申请时
         // 后提交者冲突 → 回滚后在新事务回读返回已有 PENDING（B8 并发加固）。
         if (!isUniqueViolation(conflict)) throw conflict
         serverTransaction {

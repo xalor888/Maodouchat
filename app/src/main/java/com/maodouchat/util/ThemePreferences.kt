@@ -24,10 +24,10 @@ object ThemePreferences {
     // 此前误设 tg_classic，导致液态玻璃 / 悬浮 dock / 玻璃底栏在全新安装上全部默认失效）
     private const val DEFAULT_THEME_STYLE = "maodou"
     private const val KEY_ACCENT = "accent_color"
-    // 9.211：定时深色（TG 式）——本地分钟数时段，默认 21:00 → 07:00
+    // 定时深色（TG 式），本地分钟数时段，默认 21:00 → 07:00
     private const val KEY_NIGHT_START = "night_start_minutes"
     private const val KEY_NIGHT_END = "night_end_minutes"
-    // 9.258：OLED 纯黑深色（TG Amoled Black 式）——深色模式下背景纯黑省电
+    // OLED 纯黑深色（TG Amoled Black 式），深色模式下背景纯黑省电
     private const val KEY_OLED_BLACK = "oled_black"
     const val NIGHT_START_DEFAULT = 21 * 60
     const val NIGHT_END_DEFAULT = 7 * 60
@@ -148,7 +148,7 @@ object ThemePreferences {
         _nightEnd.value = e
     }
 
-    /** 9.258：OLED 纯黑开关（深色模式下生效）。 */
+    /** OLED 纯黑开关（深色模式下生效）。 */
     fun setOledBlack(context: Context, enabled: Boolean) {
         ensureSeeded(context)
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

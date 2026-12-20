@@ -24,10 +24,10 @@ data class ResetDeviceIdentityOutcome(
 )
 
 /**
- * D10：显式身份重置（密码/验证码二次确认后调用）。
+ * 显式身份重置（密码/验证码二次确认后调用）。
  *
  * 与 [deleteDeviceAndRevokeSessionsGuarded] 的 `LAST_CONFIRMED` 保护互补而非绕过：
- * 后者防止误删唯一设备导致收不到消息；这里是用户主动放弃旧身份的唯一出路——
+ * 后者防止误删唯一设备导致收不到消息；这里是用户主动放弃旧身份的唯一出路：
  * 清空全部设备/密钥后，下一次 upload 命中 [initialDeviceStatus] 的首设备自确认。
  *
  * auth session 本身保留（当前登录态不中断），只解绑 signalDeviceId，允许重新绑定。

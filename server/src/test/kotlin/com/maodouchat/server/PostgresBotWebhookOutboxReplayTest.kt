@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * P1-SRV-15：真实 PostgreSQL 下验证 BotWebhookOutbox 重放：
+ * 真实 PostgreSQL 下验证 BotWebhookOutbox 重放：
  * - 只重放 PENDING 且租约过期/未认领的行；
  * - 过滤 Bot 未 enabled、owner 已删除/封禁的条目；
  * - 按 created_at/id 游标有界分页，不在单次调用里全表重放。

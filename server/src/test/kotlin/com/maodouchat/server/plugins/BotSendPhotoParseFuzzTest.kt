@@ -233,8 +233,8 @@ class BotSendPhotoParseFuzzTest {
 
     @Test
     fun `sendPhoto invalid base64 is rejected not tolerated`() {
-        // 严格语义（原处理器 getOrNull + isEmpty 兜底 → 400 invalid base64）：
-        // 坏 base64 返回 null，处理器拒绝——与 sendVoice 的「坏 base64 只走 size=0」宽容语义故意不同
+        // 严格语义（原处理器 getOrNull + isEmpty 回退 → 400 invalid base64）：
+        // 坏 base64 返回 null，处理器拒绝，与 sendVoice 的「坏 base64 只走 size=0」宽容语义故意不同
         assertNull(decodeBotPhotoBytes("!!!not-base64!!!"), "坏 base64 必须返回 null 而不是抛错或给 0")
         assertNull(decodeBotPhotoBytes(""), "空输入解码出空字节必须返回 null")
         // data-URI 前缀剥离与空白剔除仍生效

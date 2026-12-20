@@ -152,7 +152,7 @@ class GlassTopBarRecompositionTest {
 
     /**
      * 真接入：顶栏 + `LazyColumn`（`listState` 路径，读的是 firstVisibleItemScrollOffset）。
-     * 在**第一条 item 内部**改滚动偏移（不新增/移除 item，列表自身零重组），
+     * 在第一条 item 内部改滚动偏移（不新增/移除 item，列表自身零重组），
      * 顶栏读数必须为 0。
      */
     @Test

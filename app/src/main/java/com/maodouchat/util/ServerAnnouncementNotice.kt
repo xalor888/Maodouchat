@@ -5,7 +5,7 @@ import androidx.core.content.edit
 import com.maodouchat.network.ServerIdentity
 
 /**
- * 9.208：第三方服务器公告展示策略。
+ * 第三方服务器公告展示策略。
  *
  * 运营方通过 SERVER_ANNOUNCEMENT 或 STORAGE_DIR/server-announcement.txt 发布公告，
  * 第三方模式下用户进入主界面时弹一次；同一公告内容只弹一次（按内容哈希记录），

@@ -8,14 +8,14 @@ import org.jetbrains.exposed.sql.transactions.TransactionManager
 
 
 
-/** B03：补全 signal_keys.device_id 空值（遗留行）。 */
+/** 补全 signal_keys.device_id 空值（遗留行）。 */
 internal fun backfillSignalKeyDeviceIds() {
     TransactionManager.current().exec("UPDATE signal_keys SET device_id = 1 WHERE device_id IS NULL")
 }
 
 
 
-/** B03：补全 signal_devices.status / confirmed_at。 */
+/** 补全 signal_devices.status / confirmed_at。 */
 internal fun backfillSignalDeviceConfirmation() {
     val now = System.currentTimeMillis()
     TransactionManager.current().exec("UPDATE signal_devices SET status = 'CONFIRMED' WHERE status IS NULL OR status = ''")
@@ -43,7 +43,7 @@ internal fun backfillMissingSignalDevices() {
 
 
 
-/** B04：回填 direct_chat_pairs 映射，供后续删除 findLegacyDirectIdInTx 热路径兼容。 */
+/** 回填 direct_chat_pairs 映射，供后续删除 findLegacyDirectIdInTx 热路径兼容。 */
 internal fun backfillDirectChatPairs() {
     val memberCounts = ChatParticipants.selectAll()
         .groupBy { it[ChatParticipants.chatId] }
@@ -69,7 +69,7 @@ internal fun backfillDirectChatPairs() {
 
 
 
-/** B09：为既有库补充 signaling epoch / seq_no / idempotency_key 列（新库由基线建表自带）。 */
+/** 为既有库补充 signaling epoch / seq_no / idempotency_key 列（新库由基线建表自带）。 */
 internal fun addSignalingEpochSequenceColumns() {
     org.jetbrains.exposed.sql.transactions.TransactionManager.current().exec(
         "ALTER TABLE signaling_messages ADD COLUMN IF NOT EXISTS epoch BIGINT DEFAULT 0 NOT NULL"

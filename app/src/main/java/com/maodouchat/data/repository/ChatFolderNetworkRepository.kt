@@ -5,9 +5,9 @@ import com.maodouchat.core.model.ChatFolderDto
 import com.maodouchat.core.model.ChatFoldersSyncResponse
 
 /**
- * 会话分组（文件夹）的**远端**调用（G328c）。
+ * 会话分组（文件夹）的远端调用（G328c）。
  *
- * 只有一读一写，但两者必须成对出现：`putChatFolders` 传的是**整份列表**
+ * 只有一读一写，但两者必须成对出现：`putChatFolders` 传的是整份列表
  * （服务端按它做全量替换，不是增量补丁），所以调用方必须先把远端那份读下来、
  * 在本地改完再整体写回。合成一个仓库就是为了让这个约束看得见。
  *
@@ -23,7 +23,7 @@ internal class ChatFolderNetworkRepository(
     suspend fun folders(token: String? = null): Result<ChatFoldersSyncResponse> =
         foldersApi(token ?: currentAccessToken())
 
-    /** **全量替换**语义：`folders` 里没有的会被服务端删掉。 */
+    /** 全量替换语义：`folders` 里没有的会被服务端删掉。 */
     suspend fun putFolders(token: String? = null, folders: List<ChatFolderDto>): Result<ChatFoldersSyncResponse> =
         putFoldersApi(token ?: currentAccessToken(), folders)
 }

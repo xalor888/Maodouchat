@@ -15,7 +15,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
- * B06：会话设备快照子域。确认可加密设备集合经只读 [EncryptableDeviceDirectory]，
+ * 会话设备快照子域。确认可加密设备集合经只读 [EncryptableDeviceDirectory]，
  * 会话快照与拉黑过滤是 admission 与 mailbox 共享的只读边界。
  */
 class ConversationDeviceSnapshotStore(

@@ -39,7 +39,7 @@ class AgentReactionTogglePolicyTest {
 
     @Test
     fun `applyReaction rejects a blank emoji instead of storing an empty reaction`() {
-        // 空白表情落库会多出一个**没有表情的回应气泡**，聚合计数也把它算进去。
+        // 空白表情落库会多出一个没有表情的回应气泡，聚合计数也把它算进去。
         // 与 ReactionMutationPolicy 同语义：空白 = 取消自己的回应。
         val result = AgentReactionTogglePolicy.applyReaction(listOf(mine, theirs), "me", "   ")
 

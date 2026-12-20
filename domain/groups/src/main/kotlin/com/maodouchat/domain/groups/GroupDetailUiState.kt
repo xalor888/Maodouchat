@@ -24,7 +24,7 @@ data class GroupDetailUiState(
     val members: List<GroupMemberUi> = emptyList(),
     val candidates: List<User> = emptyList(),
     val senderKeyStatus: SenderKeyDistributionStatusDto? = null,
-    /** 8.48：本机是否实际持有当前 epoch 的 Sender Key（区别于服务端分发记录）。 */
+    /** 本机是否实际持有当前 epoch 的 Sender Key（区别于服务端分发记录）。 */
     val localHasSenderKey: Boolean? = null,
     val groupInvitePayload: String = "",
     val inviteExpiresAt: Long = 0,

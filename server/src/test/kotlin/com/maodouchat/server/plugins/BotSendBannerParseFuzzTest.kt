@@ -317,7 +317,7 @@ class BotSendBannerParseFuzzTest {
             }
         }
         // 对象 / 数组型 message：只有 text 缺席时 message 才被读取（存在性回退），
-        // 此时坏类型同样大声失败；text 在时 message 坏类型不会被触及（原处理器逐字如此）
+        // 此时坏类型同样显式失败；text 在时 message 坏类型不会被触及（原处理器逐字如此）
         assertFailsWith<IllegalArgumentException>("text 缺席时对象型 message 必须大声失败") {
             parseOf(
                 JsonObject(

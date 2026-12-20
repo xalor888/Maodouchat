@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * P0-20：SSE 解析必须认得 Anthropic Messages 与 OpenAI Responses 的流事件。
+ * SSE 解析必须认得 Anthropic Messages 与 OpenAI Responses 的流事件。
  *
  * 请求编码早已按协议发了 `"stream": true`，但解析器只认 Chat Completions 的
  * `choices[0].delta`，于是这两类 provider 的每个 `data:` 帧都被当成空增量，

@@ -23,7 +23,7 @@ class NotificationPreferenceRepository {
     }
 
     /**
-     * 8.48 修复 H8：批量获取通知设置（FCM 批量投递用），缺省用户回默认设置。
+     * 批量获取通知设置（FCM 批量投递用），缺省用户回默认设置。
      */
     fun getSettingsBatch(userIds: List<String>): Map<String, NotificationSettingsResponse> = transaction {
         if (userIds.isEmpty()) return@transaction emptyMap()
@@ -41,7 +41,7 @@ class NotificationPreferenceRepository {
         val existing = NotificationPreferences.selectAll()
             .where { NotificationPreferences.userId eq userId }
             .firstOrNull()
-        // 8.34 修复：hour 字段为遗留冗余（DND 判定只读 minute），此前两者可发散——只改小时
+        // hour 字段为遗留冗余（DND 判定只读 minute），此前两者可发散，只改小时
         // 不生效且 GET 回显矛盾的 hour。统一以分钟为唯一事实源：minute 优先，仅 hour 时换算，
         // 写库时 hour 恒由 minute 推导，杜绝发散。
         val existingStartMinute = existing?.get(NotificationPreferences.dndStartMinute) ?: (22 * 60)

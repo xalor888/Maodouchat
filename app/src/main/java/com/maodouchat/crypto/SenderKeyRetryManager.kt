@@ -42,7 +42,7 @@ class SenderKeyRetryManager(
     private val taskQueue = SenderKeyRetryTaskQueue(SenderKeyRetryTaskStoreAdapter(retryDao), sessionActive = ::sessionActive, refreshSchedule = ::refreshBackgroundSchedule, jitterFactor = { Math.random() })
     private var job: Job? = null
     private var initializedUserId: String? = null
-    /** 8.41：processDueTasks 互斥，防 Worker/应用循环/发送路径并发处理同一任务。 */
+    /** processDueTasks 互斥，防 Worker/应用循环/发送路径并发处理同一任务。 */
     private val processMutex = kotlinx.coroutines.sync.Mutex()
 
     fun start(scope: CoroutineScope) {
@@ -70,7 +70,7 @@ class SenderKeyRetryManager(
         if (chatId.isBlank()) return
         val ownerUserId = tokenManager.getUserId().orEmpty()
         if (ownerUserId.isBlank() || !sessionActive(ownerUserId)) return
-        // 8.49 修复：读-改-写整段纳入互斥——UI 手动重发路径的 enqueue 与 60s 循环/Worker 的
+        // 读-改-写整段纳入互斥，UI 手动重发路径的 enqueue 与 60s 循环/Worker 的
         // markFailure 并发时，过期 existing 快照的整行 REPLACE 会回退 attempts 退避预算
         processMutex.withLock {
             taskQueue.enqueueLocked(ownerUserId, chatId, epoch, reason, delayMs)
@@ -88,7 +88,7 @@ class SenderKeyRetryManager(
         distributor.ensureSignalReady(token, userId)
         if (!sessionActive(userId)) return
         processMutex.withLock {
-            // 8.48 修复：收养 v24→v25 迁移遗留的孤儿行（ownerUserId='' 永不被 getDue 命中）——
+            // 收养 v24→v25 迁移遗留的孤儿行（ownerUserId='' 永不被 getDue 命中）：
             // 否则升级前已排队的 SK 分发重试永久失联，受影响会话的群成员 SK 覆盖缺口不补齐
             try {
                 retryDao.adoptOrphans(userId)
@@ -152,7 +152,7 @@ class SenderKeyRetryManager(
         if (token.isBlank() || userId.isBlank() || chatId.isBlank()) return false
         distributor.ensureSignalReady(token, userId)
         if (!sessionActive(userId)) return false
-        // P1-SEC-02：锁外只留校验；锁内重新 get，避免过期任务被重复 redistribute/双删行。
+        // 锁外只留校验；锁内重新 get，避免过期任务被重复 redistribute/双删行。
         return processMutex.withLock {
             val task = retryDao.get(userId, chatId) ?: return@withLock false
             try {
@@ -236,7 +236,7 @@ class SenderKeyRetryManager(
             nextAttemptAt = 0,
             updatedAt = System.currentTimeMillis()
         )
-        // 8.51：覆盖分发（redistribute→verify→delete）纳入互斥——此前锁只盖住
+        // 覆盖分发（redistribute→verify→delete）纳入互斥，此前锁只盖住
         // processDueTasks，发送路径的 ensureCoverageNow 仍可与 60s 循环/Worker 并发
         // redistribute 同一任务（双重 SKDM + 双重密钥重置）
         return processMutex.withLock {
@@ -271,9 +271,9 @@ class SenderKeyRetryManager(
                     return@withLock Result.failure(IllegalStateException("sender_key_session_changed", error))
                 }
                 if (taskQueue.isTransientNetworkError(error)) {
-                    // 8.37：网络瞬态失败（超时/断网）不得销毁群 SenderKey 或清空 READY 附件 wire——
+                    // 网络瞬态失败（超时/断网）不得销毁群 SenderKey 或清空 READY 附件 wire：
                     // 其他设备已按旧 SKDM 加密的密文会在 key 轮换后无法解密；只入队退避重试。
-                    // 8.41：以 TransientCoverageException 抛出，使发送路径保持 SENDING 待 flusher 重试
+                    // 以 TransientCoverageException 抛出，使发送路径保持 SENDING 待 flusher 重试
                     taskQueue.enqueueLocked(userId, chatId, expectedEpoch, "coverage_send_network_failed:${error.message.orEmpty()}", SenderKeyRetryPolicy.INITIAL_DELAY_MS)
                     refreshBackgroundSchedule(userId)
                     return@withLock Result.failure(TransientCoverageException("sender key coverage transient failure", error))

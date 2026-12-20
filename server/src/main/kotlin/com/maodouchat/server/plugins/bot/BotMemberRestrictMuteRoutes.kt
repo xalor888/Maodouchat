@@ -31,7 +31,7 @@ internal fun Route.configureBotMemberRestrictMuteRoutes(
             BotRestrictChatMemberFieldsResult.Invalid ->
                 return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("chatId/userId required"))
         }
-        // 8.33 修复：与用户端 mute 路由一致，禁言时长上限 30 天（此前 bot 可无限期禁言）
+        // 与用户端 mute 路由一致，禁言时长上限 30 天（此前 bot 可无限期禁言）
         val nowMs = System.currentTimeMillis()
         if (until > 0L) {
             if (until <= nowMs) until = 0L

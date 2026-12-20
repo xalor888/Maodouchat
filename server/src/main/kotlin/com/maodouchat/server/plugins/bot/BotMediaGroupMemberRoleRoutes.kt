@@ -96,7 +96,7 @@ post("/api/bot/setChatPermissions") {
         if (until > now) until.coerceAtMost(now + MAX_MUTE_DURATION_MS)
         else now + 24L * 3600_000L
     }
-    // 8.48 修复 M8：一次事务批量静音非管理员成员（此前逐成员 isOwnerOrAdmin +
+    // 一次事务批量静音非管理员成员（此前逐成员 isOwnerOrAdmin +
     // 独立事务静音 ≈5 次查询/人，500 人群 ≈2500 次）
     val nonBotMembers = members.filter { it != bot.id }
     val bulkMutation = if (nonBotMembers.isEmpty()) {

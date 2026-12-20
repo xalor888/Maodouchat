@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * which is exactly the JVM `long` subtraction wrap — but the derivation path
  * never repeats the production expression. Two traps it nails down, both
  * verified offline before this file was written:
- * - the subtraction **wraps**: `(Long.MAX_VALUE, Long.MIN_VALUE)` has a true
+ * - the subtraction wraps: `(Long.MAX_VALUE, Long.MIN_VALUE)` has a true
  *   gap of 2^64-1 ms, yet the wrapped difference is -1, so the pair groups
  *   under the default 6-minute window — a naive unbounded-gap model says
  *   "not grouped" and is wrong (same for `(0, Long.MIN_VALUE)`, where the

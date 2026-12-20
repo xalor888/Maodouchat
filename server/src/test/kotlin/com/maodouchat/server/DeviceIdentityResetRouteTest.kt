@@ -177,7 +177,7 @@ class DeviceIdentityResetRouteTest {
         assertTrue(mismatch.bodyAsText().contains("DEVICE_IDENTITY_MISMATCH"))
 
         // 身份不一致会按 B03 策略吊销该 auth session（防错误本地密钥继续绑定），
-        // 客户端 recovery 必须重新登录后再换槽上传——这正是复现脚本的 step 3。
+        // 客户端 recovery 必须重新登录后再换槽上传，这正是复现脚本的 step 3。
         val recoveryToken = login()
         val pending = client.post("/api/keys/upload") {
             header(HttpHeaders.Authorization, "Bearer $recoveryToken")

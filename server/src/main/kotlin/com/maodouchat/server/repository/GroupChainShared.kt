@@ -19,7 +19,7 @@ internal fun GroupChainRepository.toChainDto(
 ): ChainDto? {
     val chainId = chain[GroupChains.id]
     val blocked = blocked ?: ConversationVisibility.blockedUserIdsInTx(viewerId)
-    // 8.48：列表路径由调用方批量预取；单条路径（空）此处回查
+    // 列表路径由调用方批量预取；单条路径（空）此处回查
     val entryRows = if (preloadedEntries.isNotEmpty()) preloadedEntries else
         GroupChainEntries.selectAll().where { GroupChainEntries.chainId eq chainId }
             .orderBy(GroupChainEntries.sequence to SortOrder.ASC)

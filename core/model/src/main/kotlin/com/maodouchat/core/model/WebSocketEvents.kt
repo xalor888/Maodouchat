@@ -57,7 +57,7 @@ sealed class WebSocketEvent {
         val event: String,
         val payloadJson: String
     ) : WebSocketEvent()
-    /** 9.3xx：群邀请事件（CREATED / ACCEPTED / DECLINED / CANCELLED）。 */
+    /** 群邀请事件（CREATED / ACCEPTED / DECLINED / CANCELLED）。 */
     data class GroupInviteUpdated(
         val action: String,
         val invite: GroupInvitationDto

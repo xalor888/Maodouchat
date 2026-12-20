@@ -151,7 +151,7 @@ object RuntimeConfigService {
     const val KEY_SECRET_PRESENCE_BLOCK_ENABLED = "secret_presence_block_enabled"
     const val KEY_SECRET_LAST_SEEN_BLOCK_ENABLED = "secret_last_seen_block_enabled"
 
-    // ═══ B2 密聊防泄漏扩展（Surface #71–#78，health 名 burnz/ttlz/fwlz/simz/2faz/ndz/dvz/sntz）═══
+    // B2 密聊防泄漏扩展（Surface #71–#78，health 名 burnz/ttlz/fwlz/simz/2faz/ndz/dvz/sntz）
     const val KEY_SECRET_SCREENSHOT_BURN_ENABLED = "secret_screenshot_burn_enabled"
     const val KEY_SECRET_AUTO_DESTROY_ENABLED = "secret_auto_destroy_enabled"
     const val KEY_SECRET_FORWARD_WHITELIST_ENABLED = "secret_forward_whitelist_enabled"
@@ -162,7 +162,7 @@ object RuntimeConfigService {
     const val KEY_SECRET_SESSION_NOTICE_ENABLED = "secret_session_notice_enabled"
 
     /**
-     * B13：默认值由 typed registry 派生，单一事实源消除 knownKeys/defaults 三处重复。
+     * 默认值由 typed registry 派生，单一事实源消除 knownKeys/defaults 三处重复。
      *
      * 注册表是编译期常量，但 [get] 的未命中分支每请求都会回落到这里：此前每次调用都
      * `associate` 重建一遍全量 map（JFR 里 `HashMap.putVal` 占 9%，`defaults` 自身占 8.7%）。
@@ -242,7 +242,7 @@ object RuntimeConfigService {
         return true
     }
 
-    /** B13：按 typed registry 校验类型与范围；未知 key 或非法值返回 null，合法值规范化后返回。 */
+    /** 按 typed registry 校验类型与范围；未知 key 或非法值返回 null，合法值规范化后返回。 */
     internal fun normalize(key: String, value: String): String? {
         val spec = RuntimeSettingsRegistry.spec(key) ?: return null
         val raw = value.trim().take(4_000)

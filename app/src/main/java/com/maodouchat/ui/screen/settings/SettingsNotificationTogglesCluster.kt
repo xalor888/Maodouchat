@@ -44,7 +44,7 @@ internal fun NotificationSettingsViewModel.setPreviewEnabled(value: Boolean) {
     sync()
 }
 
-// 1.133：震动开关（渠道级，改动后重建渠道）
+// 震动开关（渠道级，改动后重建渠道）
 internal fun NotificationSettingsViewModel.setVibrationEnabled(value: Boolean) {
     val context = getApplication<Application>()
     if (_uiState.value.vibrationEnabled == value) return

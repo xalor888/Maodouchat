@@ -122,9 +122,9 @@ class BotSendJsonCardParseFuzzTest {
             "chatId 纯空白必须判缺",
         )
         // payload 缺（json 与 data 均缺席）→ MissingRequired（chatId 合法）；
-        // 注意：空 / 纯空白**字符串**经 toString() 序列化为带引号串（`""`→`\"\"`、
-        // `"   "`→`\"   \"`），非空/非空白——原处理器逐字如此：双必填判的是
-        // **序列化后**串的空白性，这两例按原语义仍判合法，特意钉住。
+        // 注意：空 / 纯空白字符串经 toString() 序列化为带引号串（`""`→`\"\"`、
+        // `"   "`→`\"   \"`），非空/非空白，原处理器逐字如此：双必填判的是
+        // 序列化后串的空白性，这两例按原语义仍判合法，特意钉住。
         assertTrue(
             parseOf(JsonObject(mapOf("chatId" to JsonPrimitive("c"))))
                 is BotJsonCardFieldsResult.MissingRequired,

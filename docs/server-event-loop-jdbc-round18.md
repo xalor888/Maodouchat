@@ -2,7 +2,7 @@
 
 第 17 轮把只读簇（`UserRepositoryQueries`）与会话/好友查询切到 `suspend` + `serverTransaction` 后，
 `/api/chats/{id}` 与 `/api/friends` 的事件循环 JDBC 命中已归零。本轮继续按
-`server-event-loop-jdbc-round17.md` §6.5 的排期，处理 **Bot 消息写入链**——这些入口全部由
+`server-event-loop-jdbc-round17.md` §6.5 的排期，处理 **Bot 消息写入链**，这些入口全部由
 `plugins/bot/**` 的 suspend handler 直接调用，是剩余 A 类里调用点最集中的一簇。
 
 ## 1. 本轮切换范围
@@ -64,5 +64,5 @@ python3 ../scripts/check-brand-terminology.py                # brand terminology
 ```
 
 `postgresIntegrationTest` 需要显式设置 `POSTGRES_TEST_DATABASE_URL`，否则
-`PostgresV2MailboxConcurrencyTest` 会以 `POSTGRES_TEST_DATABASE_URL is required` 失败——
+`PostgresV2MailboxConcurrencyTest` 会以 `POSTGRES_TEST_DATABASE_URL is required` 失败：
 这是测试的前置条件，不是本轮改动导致的回归。

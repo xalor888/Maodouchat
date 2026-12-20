@@ -1,7 +1,7 @@
 package com.maodouchat.domain.conversation
 
 /**
- * 系统入口目标（P08：自 `MainActivity` 迁出，入口消费与导航共用同一类型）。
+ * 系统入口目标（自 `MainActivity` 迁出，入口消费与导航共用同一类型）。
  */
 sealed interface NotificationTarget {
     val sessionGeneration: Long
@@ -10,7 +10,7 @@ sealed interface NotificationTarget {
         val id: String,
         override val sessionGeneration: Long,
         override val ownerUserId: String,
-        /** 8.41：消息「稍后提醒」点击 → 打开聊天后高亮原消息。 */
+        /** 消息「稍后提醒」点击 → 打开聊天后高亮原消息。 */
         val messageId: String? = null,
     ) : NotificationTarget
     data class AiTasks(

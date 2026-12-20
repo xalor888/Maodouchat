@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * P1-CALL-01：出站信令按 (callId, toUserId) 独立分配序号，同一目标串行发送，不同目标并行。
+ * 出站信令按 (callId, toUserId) 独立分配序号，同一目标串行发送，不同目标并行。
  */
 class CallSignalingSenderOrderingTest {
 

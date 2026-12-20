@@ -6,7 +6,7 @@ import org.json.JSONObject
 /**
  * MCP server 侧：把现有 [agentToolCatalog] 按 MCP 规范暴露给外部客户端。
  *
- * 只做协议翻译，不执行工具——执行仍由宿主注入的 [execute] 完成，
+ * 只做协议翻译，不执行工具，执行仍由宿主注入的 [execute] 完成，
  * 所以本机权限/审批语义不会因为多了一个 MCP 入口而绕开。
  */
 class McpToolServer(

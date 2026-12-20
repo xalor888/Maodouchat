@@ -36,7 +36,7 @@ internal fun formatDisappearCountdown(expiresAt: Long?, nowMs: Long): String? {
  * 是否真的需要渲染阅后即焚倒计时。
  *
  * 调用点先用它做条件调用：`DisappearCountdownLabel` 自己会 early-return，但一次
- * composable 调用本身就是一个冷组合 scope——普通文本行不该为它买单（第 10 轮 §12）。
+ * composable 调用本身就是一个冷组合 scope，普通文本行不该为它买单（第 10 轮 §12）。
  */
 internal fun hasDisappearCountdown(expiresAt: Long?): Boolean = expiresAt != null && expiresAt > 0L
 

@@ -12,7 +12,7 @@ internal fun Route.configureDeveloperPortalHealthRoutes(
     developerAnalyticsService: DeveloperAnalyticsService,
     authTokenRepo: AuthTokenRepository,
 ) {
-// ─── Comprehensive health check ───────
+// Comprehensive health check
 get("/health") {
     val bot = authenticateDeveloperBot(call, authTokenRepo) ?: return@get
     val health = developerAnalyticsService.health(bot.id)

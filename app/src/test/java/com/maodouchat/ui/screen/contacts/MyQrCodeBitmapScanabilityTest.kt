@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 /**
  * W32 联系人簇补验：`MyQrCodeScreen` 保存到相机的 PNG 必须真的能被扫码器读回来。
  *
- * 这里不用像素尺寸/非空白这种弱断言——直接走与扫码端同一条 ZXing 解码路径，
+ * 这里不用像素尺寸/非空白这种弱断言，直接走与扫码端同一条 ZXing 解码路径，
  * 把生成出来的 bitmap 还原成文本，再要求它等价于 `maodouchat:user:<当前账号 id>`。
  */
 @RunWith(AndroidJUnit4::class)

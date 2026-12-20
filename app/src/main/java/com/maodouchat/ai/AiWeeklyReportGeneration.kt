@@ -25,7 +25,7 @@ internal object AiWeeklyReportGeneration {
         if (!AiWeeklyReport.isAllowed(context)) return null
 
         val messages = withContext(Dispatchers.IO) {
-            // 8.48 修复：按会话查询——此前「全库最新 2000 条后按 chatId 过滤」在活跃大库下
+            // 按会话查询，此前「全库最新 2000 条后按 chatId 过滤」在活跃大库下
             // 目标会话的周消息被其他活跃会话挤掉窗口，周报漏消息/空结果
             database.messageDao()
                 .getSearchableMessagesForChat(chatId, limit = AiWeeklyReportPolicy.QUERY_LIMIT)

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-# ── 1) WebRTCManager: ICE 反向同步到 CallViewModel
+# 1) WebRTCManager: ICE 反向同步到 CallViewModel
 p = Path('D:/Maodouchat/app/src/main/java/com/maodouchat/webrtc/WebRTCManager.kt')
 s = p.read_text()
 
@@ -34,7 +34,7 @@ s = s.replace(
 p.write_text(s)
 print('WebRTCManager fixed')
 
-# ── 2) CallViewModel: 订阅 ICE 断连回调 + 修复 pollingJob 泄漏
+# 2) CallViewModel: 订阅 ICE 断连回调 + 修复 pollingJob 泄漏
 p = Path('D:/Maodouchat/app/src/main/java/com/maodouchat/ui/screen/call/CallViewModel.kt')
 s = p.read_text()
 

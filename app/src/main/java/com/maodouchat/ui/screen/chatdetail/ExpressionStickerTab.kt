@@ -105,7 +105,7 @@ internal fun ColumnScope.ExpressionStickerTab(
             displayItems.chunked(6).forEach { rowItems ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     rowItems.forEach { item ->
-                        // 9.223：贴纸按压回弹（TG 式手感，尊重系统动效开关）
+                        // 贴纸按压回弹（TG 式手感，尊重系统动效开关）
                         PressScaleGlyphItem(
                             glyph = item,
                             fontSize = 32.sp,

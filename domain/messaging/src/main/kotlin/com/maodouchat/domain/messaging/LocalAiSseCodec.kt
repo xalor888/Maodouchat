@@ -109,7 +109,7 @@ private fun anthropicBlockDelta(obj: JSONObject): SseDeltaParts {
                 }
             )
         }
-        // 事件缺 delta.type 时按字段名兜底。
+        // 事件缺 delta.type 时按字段名回退。
         else -> SseDeltaParts(
             content = delta.opt("text") as? String ?: "",
             reasoning = delta.opt("thinking") as? String ?: "",

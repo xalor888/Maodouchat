@@ -92,7 +92,7 @@ class DirectChatRequestHandlerTest {
 
     @Test
     fun outcomeTypesAreExhaustiveByConstruction() {
-        // 编译期穷尽性之外，钉一眼四类结果的身份（防止有人把 Dropped 合并回 SessionExpired——
+        // 编译期穷尽性之外，钉一眼四类结果的身份（防止有人把 Dropped 合并回 SessionExpired：
         // 那会改变「在途失效静默丢弃」的语义）。
         val outcomes: List<Outcome> = listOf(
             Outcome.SessionExpired,
@@ -124,7 +124,7 @@ class DirectChatRequestHandlerTest {
 
     @Test
     fun sessionInvalidatedMidFlightDropsSilently() = runTest {
-        // 取消：在途会话失效——建聊返回前登出，第二次门禁不过，静默 Dropped 而非 OpenChat。
+        // 取消：在途会话失效，建聊返回前登出，第二次门禁不过，静默 Dropped 而非 OpenChat。
         val session = FakeSession(tokenValue = "tok", ownerValue = "u1")
         val gateway = FakeGateway(
             result = Result.success(ChatDto(id = "c-1")),
@@ -135,7 +135,7 @@ class DirectChatRequestHandlerTest {
 
     @Test
     fun repeatedRequestsAreNotDeduplicated() = runTest {
-        // 重复：handler 自身无去重——同一请求 handle 两次，建聊逐次发生。
+        // 重复：handler 自身无去重，同一请求 handle 两次，建聊逐次发生。
         val gateway = FakeGateway(result = Result.success(ChatDto(id = "c-1")))
         val h = handler(gateway = gateway)
         assertEquals(Outcome.OpenChat("c-1"), h.handle(request))

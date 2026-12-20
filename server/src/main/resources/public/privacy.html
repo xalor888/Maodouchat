@@ -60,7 +60,7 @@
 
 <section class="page-hero">
   <h1>隐私政策</h1>
-  <p>毛豆聊天以隐私优先。本政策说明我们收集什么、不收集什么，以及端到端加密如何保护你的消息。</p>
+  <p>本政策说明毛豆聊天收集哪些必要数据、不收集哪些信息，以及端到端加密的数据处理边界。</p>
 </section>
 
 <div class="page-container">
@@ -68,7 +68,7 @@
 
   <div class="callout callout-info">
     <div class="callout-title">核心承诺</div>
-    你的消息正文与附件在设备端端到端加密，服务端无法读取明文。我们以「最小必要」原则收集数据。
+    你的消息正文和附件在设备端完成端到端加密，服务端无法读取明文。数据收集遵循「最小必要」原则。
   </div>
 
   <div class="toc">
@@ -101,23 +101,23 @@
     <h2 id="not-collect">我们不收集什么</h2>
     <ul>
       <li><strong>消息正文与附件明文</strong>：所有消息在设备端加密，服务端只存储密文信封，无法解密。</li>
-      <li><strong>精确位置数据</strong>：位置分享为你主动选择的功能，且默认关闭。我们不持续追踪你的位置。</li>
+      <li><strong>精确位置数据</strong>：位置分享由你主动开启，默认关闭。我们不持续追踪你的位置。</li>
       <li><strong>通讯录</strong>：通讯录匹配为可选功能，需你明确授权；匹配完成后原始通讯录不会被持久化上传。</li>
       <li><strong>浏览习惯与跨站追踪</strong>：本网站不使用跨站追踪广告 Cookie。</li>
     </ul>
 
     <h2 id="e2ee">端到端加密说明</h2>
     <p>毛豆聊天采用 Signal Protocol：1:1 会话使用 Double Ratchet，群聊使用 Sender Key，附件使用 AES-256-GCM。会话密钥由双方设备通过 X3DH 协议协商，服务端仅参与公钥分发，无法推导出会话密钥。</p>
-    <p>这意味着：<strong>即使服务端数据库被完整泄露，攻击者也无法解密你的历史消息</strong>。详见<a href="/security">安全详解</a>。</p>
+    <p><strong>即使服务端数据库泄露，攻击者也无法解密你的历史消息</strong>。详见<a href="/security">安全详解</a>。</p>
 
     <h2 id="secret">密聊与盲水印</h2>
-    <p>密聊模式开启 FLAG_SECURE 防止系统截屏与录屏，并在界面叠加不可见盲水印（含用户 ID 与时间戳），同时支持频域 DCT-QIM 盲水印。盲水印用于在内容被拍照外泄时追溯泄露源。</p>
+    <p>密聊模式开启 FLAG_SECURE 防止系统截屏与录屏，界面上的不可见盲水印含用户 ID 与时间戳，采用频域 DCT-QIM 方案，用于在内容被拍照外泄时追溯泄露源。</p>
     <p>阅后即焚消息按设定计时（30 秒至 30 天）从双方设备与服务端自动删除；截屏会触发对端告警。</p>
 
     <h2 id="retention">数据留存与删除</h2>
     <ul>
       <li><strong>密文信封</strong>：在投递成功后按消息保留策略存储；阅后即焚/定时删除消息按设定自动清除。</li>
-      <li><strong>账号注销</strong>：在「设置 -> 账号 -> 注销账号」提交后，你的资料、密钥与服务端密文信封将被删除，且不可恢复。</li>
+      <li><strong>账号注销</strong>：在「设置」的「账号」里点「注销账号」提交后，你的资料、密钥与服务端密文信封将被删除，且不可恢复。</li>
       <li><strong>日志</strong>：运维日志仅保留有限时间（通常 30 天），仅含运维必要信息，不含消息明文。</li>
     </ul>
 
@@ -127,7 +127,7 @@
     <h2 id="third-party">第三方服务</h2>
     <ul>
       <li><strong>FCM（Firebase Cloud Messaging）</strong>：用于 Android 推送唤醒。推送内容为加密通知信封，FCM 看不到消息明文。</li>
-      <li><strong>OpenAI（可选）</strong>：AI 助手能力（摘要、翻译、改写等）为可选功能。开启后，相关内容会在加密通道外临时处理以提供能力。你可随时关闭。</li>
+      <li><strong>OpenAI（可选）</strong>：AI 助手提供摘要、翻译、改写等能力。开启后，相关内容会在加密通道外临时处理。你可以随时关闭。</li>
       <li><strong>自托管</strong>：若你自托管服务端（参见 <code>docs/docker-deployment.md</code>），可完全掌控第三方依赖。</li>
     </ul>
 
@@ -155,7 +155,7 @@
   <div class="footer-cols">
     <div class="footer-col">
       <div class="footer-brand" style="margin-bottom:12px">毛豆聊天 Maodouchat</div>
-      <p>轻量 · 丝滑 · 端到端加密。对标 Telegram 的优雅体验，融合微信/QQ 的核心之长。</p>
+      <p>端到端加密的 Android 即时通讯应用，开源且支持自托管。</p>
       <p style="margin-top:8px">支持邮箱：<a href="mailto:maodouservice@163.com" style="color:var(--brand-light)">maodouservice@163.com</a></p>
     </div>
     <div class="footer-col">
@@ -183,7 +183,7 @@
   </div>
   <div class="footer-bottom">
     <span>&copy; 2026 Maodouchat · <a href="https://github.com/xalor888/Maodouchat" target="_blank" rel="noopener noreferrer" style="color:inherit">Open Source on GitHub</a></span>
-    <span>毛豆聊天 · 用心做的即时通讯</span>
+    <span>毛豆聊天 · 端到端加密即时通讯</span>
   </div>
 </footer>
 

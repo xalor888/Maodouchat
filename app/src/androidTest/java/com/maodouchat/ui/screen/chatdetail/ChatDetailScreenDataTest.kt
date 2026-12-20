@@ -19,17 +19,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * G333：**真实装配路径**下的聊天详情页——这条测试是为一次真机崩溃补的。
+ * 真实装配路径下的聊天详情页，这条测试是为一次真机崩溃补的。
  *
  * 崩因：`ChatDetailViewModel` 里 `private val deps = ChatDetailDeps(application, host = this)`
- * 当时声明在 `_uiState` **之前**。Kotlin 按声明顺序初始化，`ChatDetailDeps` 构造时要读
+ * 当时声明在 `_uiState` 之前。Kotlin 按声明顺序初始化，`ChatDetailDeps` 构造时要读
  * `host._uiState`，读到的是 null，于是 `ScheduledMessageController(uiState = null)`
- * 抛 `NullPointerException: Parameter specified as non-null is null`——**真机上打开任一聊天就闪退**。
+ * 抛 `NullPointerException: Parameter specified as non-null is null`，真机上打开任一聊天就闪退。
  *
  * 为什么以前没人发现：单元测试直接 new 各个 Controller（不经这条装配），
  * 而仪器测试里没有任何一例真的把 `ChatDetailScreen` 组合起来。于是这个 bug 一路绿灯到真机。
- * 所以这里坚持两条**真实路径**：
- * 1. 直接构造 `ChatDetailViewModel(application, SavedStateHandle)`——覆盖装配顺序本身；
+ * 所以这里坚持两条真实路径：
+ * 1. 直接构造 `ChatDetailViewModel(application, SavedStateHandle)`，覆盖装配顺序本身；
  * 2. 组合真的 `ChatDetailScreen(...)`（它的 VM 由 `viewModel()` 创建，走的正是崩溃那条路），
  *    并等到顶栏与输入框都渲染出来为止。
  *
@@ -79,7 +79,7 @@ class ChatDetailScreenDataTest {
 
     @Test
     fun routeComposesWithTopBarAndComposer() {
-        // 用真实 VM（带 chatId 的 SavedStateHandle）组合真实 Route——`ChatDetailScreen()` 的
+        // 用真实 VM（带 chatId 的 SavedStateHandle）组合真实 Route，`ChatDetailScreen()` 的
         // 默认 VM 拿不到 chatId，会渲染「会话不存在」空态，断言不到顶栏/输入框。
         val viewModel = ChatDetailViewModel(
             context.applicationContext as Application,

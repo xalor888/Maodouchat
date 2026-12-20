@@ -7,7 +7,7 @@ import com.maodouchat.core.model.User
 // 收敛 AI 任务与媒体中心两处逐字相同的 resolveChatName 纯链路；
 // 查库留在调用方（AppRepositories），策略只收纯字符串/查名逻辑；
 // 查库回调是 suspend（UserRepository.getUserById 是挂起函数），
-// 所以 resolve 也挂起——调用方本就在 suspend 的 resolveChatName 内。
+// 所以 resolve 也挂起，调用方本就在 suspend 的 resolveChatName 内。
 object ChatNameResolvePolicy {
 
     suspend fun resolve(

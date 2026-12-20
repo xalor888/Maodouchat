@@ -7,14 +7,14 @@ import com.maodouchat.core.model.StarredMessageRefDto
 import com.maodouchat.core.model.TogglePinResponse
 
 /**
- * 置顶消息与星标消息的**远端**调用（G328c）。
+ * 置顶消息与星标消息的远端调用（G328c）。
  *
  * 两者合一个仓库：它们是同一类「给单条消息打标记」的操作，服务端也回同一族的响应
- * （`TogglePinResponse` / `StarMessageResponse` 都带**服务端认定的新状态**）。
- * 调用方必须用响应里的状态而不是本地取反——并发点两次时本地取反会算反。
+ * （`TogglePinResponse` / `StarMessageResponse` 都带服务端认定的新状态）。
+ * 调用方必须用响应里的状态而不是本地取反，并发点两次时本地取反会算反。
  *
  * 与 `ChatNetworkRepository` 分开：那个管会话本身（创建/改名/删除），
- * 本类管会话**内**的消息标记，失败语义也不同（消息已被撤回、会话已退出）。
+ * 本类管会话内的消息标记，失败语义也不同（消息已被撤回、会话已退出）。
  *
  * 刻意很薄（不缓存、不重试）。
  */

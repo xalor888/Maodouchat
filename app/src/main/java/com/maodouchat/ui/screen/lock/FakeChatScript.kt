@@ -14,7 +14,7 @@ internal data class FakeMessage(
     val time: String,
 )
 
-// 9.282：示例对话去客服腔——改为真实朋友间的日常对话，降低「一眼假」感
+// 示例对话去客服腔，改为真实朋友间的日常对话，降低「一眼假」感
 internal val fakeMessages = listOf(
     FakeMessage("m1", "晚上打球不？老地方", false, "18:02"),
     FakeMessage("m2", "几点", true, "18:05"),

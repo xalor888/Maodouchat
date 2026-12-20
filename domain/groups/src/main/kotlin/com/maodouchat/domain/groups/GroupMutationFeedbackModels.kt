@@ -1,7 +1,7 @@
 package com.maodouchat.domain.groups
 
 /**
- * W3-01: classifies group-management failures so UI can offer retry vs. reload vs. acknowledge-only.
+ * classifies group-management failures so UI can offer retry vs. reload vs. acknowledge-only.
  * Pure policy — no Android resources — so unit tests stay hermetic.
  */
 enum class GroupMutationAction {

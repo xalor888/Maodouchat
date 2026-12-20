@@ -59,7 +59,7 @@ internal fun Route.configureAuthRegisterDirectRoutes(
                    call.respond(HttpStatusCode.Conflict, ErrorResponse("邮箱已注册"))
                    return@post
                }
-               // 0.74：一次性/垃圾邮箱域名黑名单（反垃圾注册）
+               // 一次性/垃圾邮箱域名黑名单（反垃圾注册）
                if (isRegistrationEmailDomainBlocked(req.email)) {
                    call.respond(HttpStatusCode.Forbidden, ErrorResponse("该邮箱域名已被禁止注册", code = "EMAIL_DOMAIN_BLOCKED"))
                    return@post
@@ -68,7 +68,7 @@ internal fun Route.configureAuthRegisterDirectRoutes(
                 // 用 try-catch 捕获并发注册时的唯一约束冲突（第二个请求在 byEmail 检查后才插入）
                    userRepo.register(req.name, req.email, req.password)
                } catch (e: Exception) {
-                   // 8.34 修复：仅唯一约束冲突映射 409；其余异常（DB 故障等）此前被伪装成
+                   // 仅唯一约束冲突映射 409；其余异常（DB 故障等）此前被伪装成
                    //「邮箱已注册」，掩盖真实失败、运维排障困难 → 交给 StatusPages 500 分支
                    if (userRepo.isUniqueViolation(e)) {
                        call.respond(HttpStatusCode.Conflict, ErrorResponse("邮箱已注册"))

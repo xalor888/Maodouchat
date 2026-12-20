@@ -1,6 +1,6 @@
 package com.maodouchat.core.model
 
-/** 1.163：群聊消息已读人数（气泡下「已读 X/Y」）。 */
+/** 群聊消息已读人数（气泡下「已读 X/Y」）。 */
 data class ReadCountUi(
     val read: Int,
     val total: Int
@@ -12,7 +12,7 @@ data class ReadReceiptUi(
     val avatar: String? = null,
     val readAt: Long? = null,
     val playedAt: Long? = null,
-    /** 1.65：成员是否在线（阅读详情中显示在线点）。 */
+    /** 成员是否在线（阅读详情中显示在线点）。 */
     val isOnline: Boolean = false
 )
 

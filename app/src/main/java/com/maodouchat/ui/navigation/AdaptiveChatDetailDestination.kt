@@ -14,11 +14,11 @@ import com.maodouchat.ui.layout.effectiveWidthClass
 /**
  * 顶层 `CHAT_DETAIL` 目的地的宽度分级接线。
  *
- * - Compact（手机）：与改造前完全一致——整屏会话详情，返回键回到主容器；
- * - Expanded（平板）：走**同一套**宽屏外壳（[AdaptiveShell]），
+ * - Compact（手机）：与改造前完全一致，整屏会话详情，返回键回到主容器；
+ * - Expanded（平板）：走同一套宽屏外壳（[AdaptiveShell]），
  *   左栏会话列表 + 右栏当前会话。
  *
- * 为什么要分这一档：会话详情有两条入口——主容器双栏右栏，以及顶层路由
+ * 为什么要分这一档：会话详情有两条入口，主容器双栏右栏，以及顶层路由
  * （通知 / 深链 / 群资料跳到某条消息）。如果顶层路由在平板上仍是整屏，
  * 平板用户从通知点进会话就会掉出双栏，旋转屏幕也会「丢聊天位置」。
  * 这里让顶层入口在宽屏下也落进同一套外壳，两条入口体验一致。
@@ -33,7 +33,7 @@ internal fun AdaptiveChatDetailDestination(
         val widthClass = effectiveWidthClass()
         if (widthClass.supportsTwoPane) {
             val detailNavController = rememberNavController()
-            // 每次进入宽屏分支都把当前会话放进右栏——旋转/分级切换后不会空着。
+            // 每次进入宽屏分支都把当前会话放进右栏，旋转/分级切换后不会空着。
             LaunchedEffect(chatId, messageId) {
                 detailNavController.navigateToTwoPaneChat(chatId, messageId)
             }

@@ -50,7 +50,7 @@ post("/api/bot/sendChatAction") {
         )
     )
     try {
-        // 9.124 补：typing 侧信道同样过滤拉黑 bot 的接收方（与用户 WS TYPING 双向拉黑过滤一致）
+        // typing 侧信道同样过滤拉黑 bot 的接收方（与用户 WS TYPING 双向拉黑过滤一致）
         val typingPids = conversationParticipantRepo.participantIds(chatId).filter { it != bot.id }
         val botBlockedIds = try { userRepo.blockedEitherWayIds(bot.id, typingPids) } catch (_: Exception) { emptySet() }
         typingPids.forEach { pid ->

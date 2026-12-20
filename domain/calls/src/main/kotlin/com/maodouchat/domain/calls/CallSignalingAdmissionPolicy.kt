@@ -1,7 +1,7 @@
 package com.maodouchat.domain.calls
 
 /**
- * P03：入站通话信令纯准入（对端、callId、群元数据、有序游标）。
+ * 入站通话信令纯准入（对端、callId、群元数据、有序游标）。
  * 幂等去重由 [CallSignalingIdempotencyStore] 承接，不在此判定。
  */
 object CallSignalingAdmissionPolicy {

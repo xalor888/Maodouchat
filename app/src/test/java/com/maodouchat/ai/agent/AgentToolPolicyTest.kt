@@ -304,7 +304,7 @@ class AgentToolPolicyTest {
     @Test
     fun `parseArgs keeps negative float and rejects duplicate keys`() {
         assertEquals("-1.5", AgentToolHost.parseArgs("""{"f":-1.5}""")["f"])
-        // org.json 20240303 在重复键上抛错，parseArgs 兜底成空表。
+        // org.json 20240303 在重复键上抛错，parseArgs 回退成空表。
         assertTrue(AgentToolHost.parseArgs("""{"a":"1","a":"2"}""").isEmpty())
     }
 

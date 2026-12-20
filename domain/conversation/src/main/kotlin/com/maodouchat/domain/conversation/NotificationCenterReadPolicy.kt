@@ -57,10 +57,10 @@ object NotificationCenterReadPolicy {
         if (messageId.isBlank()) return false
         if (extraMessageId == messageId) return true
         // showMessage writes id = "msg_{chatId}_{messageId}".
-        // 8.46 修复：chatId（c_uuid）与 messageId（m_uuid）本身都可能含下划线——
+        // chatId（c_uuid）与 messageId（m_uuid）本身都可能含下划线：
         // 此前按第一个 '_' 分隔会取到 chatId 后半段，chatId 含下划线时永远不匹配，
         // delete/revoke 后通知中心/托盘残留已删消息预览。messageId 统一以 "m_" 前缀
-        // 生成，用其作为锚点定位消息段（找不到则保守不匹配，extraMessageId 通道兜底）。
+        // 生成，用其作为锚点定位消息段（找不到则保守不匹配，extraMessageId 通道回退）。
         if (itemId.startsWith("msg_")) {
             val marker = "_m_"
             val idx = itemId.lastIndexOf(marker)

@@ -23,15 +23,15 @@ internal suspend fun broadcastUserStatus(userId: String, isOnline: Boolean, json
     // 隐私保护：nobody / showOnline=false 不广播在线状态
     if (!userRepo.shouldBroadcastOnline(userId)) return
     // 频控：防重连风暴放大（单用户 connect/disconnect 反复触发 O(N) 全量广播）。
-    // 丢弃超额广播不影响最终状态——客户端以定期轮询在线状态兜底收敛。
+    // 丢弃超额广播不影响最终状态，客户端以定期轮询在线状态回退收敛。
     if (!presenceBroadcastRateLimiter.acquire(userId, maxPerMinute = 20)) return
     // 防广播风暴：在线用户过多时跳过全量 fanout（O(N) 每条事件 → O(N²) 放大攻击面），
-    // 由客户端定期轮询在线状态兜底。
+    // 由客户端定期轮询在线状态回退。
     if (ConnectionRegistry.onlineUsers.size > PRESENCE_FANOUT_CAP) return
     val status = UserStatusPayload(userId, isOnline, System.currentTimeMillis())
     val msg = json.encodeToString(WsMessage("USER_STATUS", json.encodeToString(status)))
     // 广播给所有在线用户（除自己）；双向拉黑不泄露在线状态
-    // 8.48 修复 H7：一次批量查 viewer 与全体在线用户的双向拉黑（此前逐在线用户
+    // 一次批量查 viewer 与全体在线用户的双向拉黑（此前逐在线用户
     // isBlockedEitherWay → 每人 2 次 BlockedUsers 查询，PRESENCE_FANOUT_CAP=500 → 1000 次）
     val onlineIds = ConnectionRegistry.onlineUsers.keys.filter { it != userId }
     val blockedIds = try { userRepo.blockedEitherWayIds(userId, onlineIds) } catch (_: Exception) { emptySet() }
@@ -52,7 +52,7 @@ internal suspend fun broadcastPostDeleted(
     actorId: String? = null,
 ) {
     if (postId.isBlank()) return
-    // 9.136：与 presence 广播同构的防护——频控（普通用户路径）+ 在线规模上限，
+    // 与 presence 广播同构的防护，频控（普通用户路径）+ 在线规模上限，
     // 防反复建/删动态把单事件放大为 O(N) 全量 fanout
     if (actorId != null && !postDeleteBroadcastLimiter.acquire(actorId, maxPerMinute = 30)) return
     if (ConnectionRegistry.onlineUsers.size > PRESENCE_FANOUT_CAP) return
@@ -140,7 +140,7 @@ internal suspend fun sendSafe(session: WebSocketSession, text: String) {
     }!!
     try {
         lock.mutex.withLock {
-            // 9.226：发送限时——卡住的会话（TCP 写缓冲满/弱网）不得拖住整条群扇出链；
+            // 发送限时，卡住的会话（TCP 写缓冲满/弱网）不得拖住整条群扇出链；
             // 超时异常转换为 IOException，让调用方按死连接清理（它不是 CancellationException
             // 子类，本可直穿 catch，但显式转换表明超时语义，且避免将来实现变更时误判）。
             runWithWsSendTimeout {

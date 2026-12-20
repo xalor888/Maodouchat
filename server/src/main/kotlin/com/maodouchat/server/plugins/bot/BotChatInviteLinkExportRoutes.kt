@@ -38,7 +38,7 @@ internal fun Route.configureBotChatInviteLinkExportRoutes(
         if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
             return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
         }
-        // 8.63：广播频道不开放邀请加入——与 App 侧 invite-token 路由一致拦截（此前 Bot 可给频道生成邀请）
+        // 广播频道不开放邀请加入，与 App 侧 invite-token 路由一致拦截（此前 Bot 可给频道生成邀请）
         if (conversationParticipantRepo.chatType(chatId) == ChatType.CHANNEL) {
             return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("频道不支持邀请加入"))
         }

@@ -37,7 +37,7 @@ APK 安装命令 `adb -s emulator-5558 install -r app/build/outputs/apk/debug/ap
 截图命令 `adb -s emulator-5558 exec-out screencap -p > <file>`。
 服务端：本机 `PORT=18081`（H2 内存库，`SEED_DEMO_USERS=true`）+ 宿主 `8080 → 18081` 转发；通过 REST 种子 8 位好友、1 条待处理好友请求。
 
-### 设备阻塞与 Robolectric 兜底（3 张）
+### 设备阻塞与 Robolectric 回退（3 张）
 
 在准备剩余截图时，宿主 load 持续 50–70（多 worker 并行构建），模拟器 `system_server` 崩溃重启
 （`dumpsys window` 报 `DEAD_OBJECT`，重启后 `mCurrentFocus=null` 且无法拉起 Launcher/App）。

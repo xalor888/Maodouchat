@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * B13：运营统计只读 query model 的仪表盘与审计查询行为。
+ * 运营统计只读 query model 的仪表盘与审计查询行为。
  */
 class OperationsQueryServiceTest {
 

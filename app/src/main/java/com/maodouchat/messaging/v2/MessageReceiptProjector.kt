@@ -13,7 +13,7 @@ import com.maodouchat.data.local.entity.toDomain
 import com.maodouchat.core.model.Message
 import com.maodouchat.data.repository.LocalMessageStore
 
-/** M02：RECEIPT 投影——把送达/已读回执落库并推进消息状态，与 DATA/EVENT 投影解耦。 */
+/** RECEIPT 投影，把送达/已读回执落库并推进消息状态，与 DATA/EVENT 投影解耦。 */
 internal class MessageReceiptProjector(
     private val app: MaodouchatApp,
     private val messageStore: LocalMessageStore,

@@ -268,7 +268,7 @@ class BotSendPollQuizParseFuzzTest {
             withOptions(JsonArray(listOf(JsonPrimitive(42), JsonPrimitive("b")))).options,
             "数字元素必须按 content 字符串保留",
         )
-        // 非原始类型元素（对象/数组）被 (as? JsonPrimitive) 静默丢弃——不抛错
+        // 非原始类型元素（对象/数组）被 (as? JsonPrimitive) 静默丢弃，不抛错
         assertEquals(
             listOf("a", "b"),
             withOptions(

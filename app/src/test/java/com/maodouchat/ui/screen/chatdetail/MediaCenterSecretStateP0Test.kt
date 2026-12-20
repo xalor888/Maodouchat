@@ -14,7 +14,7 @@ import java.io.File
  * P0-02 回归：密聊媒体中心的 `isSecretChat` 不能被 Room emission 重置。
  *
  * 修复前 `MediaCenterViewModel.observeMedia()` 每个分支都重新构造 `MediaCenterUiState(...)`，
- * 数据类的 `isSecretChat` 默认 false——首个 Room emission 就把打开时查到的密聊标记覆盖掉，
+ * 数据类的 `isSecretChat` 默认 false，首个 Room emission 就把打开时查到的密聊标记覆盖掉，
  * 防导出、盲水印、Coil 禁盘缓存同时失效。
  */
 class MediaCenterSecretStateP0Test {

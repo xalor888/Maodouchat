@@ -35,7 +35,7 @@ internal fun ChatDetailMutationConfirmDialogs(
     )
 
     // 长按删除消息确认弹窗
-    // messageActions.messageToDelete 是 by remember 委托属性，不能智能转换——先取局部值（G159b）
+    // messageActions.messageToDelete 是 by remember 委托属性，不能智能转换，先取局部值（G159b）
     val pendingDelete = messageActions.messageToDelete
     DeleteMessageConfirmDialog(
         visible = pendingDelete != null,
@@ -59,7 +59,7 @@ internal fun ChatDetailMutationConfirmDialogs(
         onDismiss = { messageActions.messageToDelete = null },
     )
 
-    // G80：消息操作弹窗（58 行）抽到 ChatDetailMessageActionsDialog.kt，纯搬移不改判断。
+    // 消息操作弹窗（58 行）抽到 ChatDetailMessageActionsDialog.kt，纯搬移不改判断。
     messageActions.messageToCopy?.let { msg ->
         ChatDetailMessageActionsDialog(
             msg = msg,

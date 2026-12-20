@@ -8,10 +8,10 @@ import kotlin.test.assertNull
 
 /**
  * W21A 缺陷②（展示侧）：首选语言用 ISO 码记录时，译文按首选键查不到，
- * 回退链把**另一种语言**的译文顶上来——用户要英文却看到中文。
+ * 回退链把另一种语言的译文顶上来，用户要英文却看到中文。
  *
  * 根因：翻译有两个写入方，各记各的语言键（自动翻译记 ISO 码，手动翻译记展示名）。
- * 修法在 core/model 的 `TranslationLanguagePolicy`：不改存储格式，只让查找在别名之间兜底。
+ * 修法在 core/model 的 `TranslationLanguagePolicy`：不改存储格式，只让查找在别名之间回退。
  */
 class TranslationLanguageLookupTest {
 
@@ -63,7 +63,7 @@ class TranslationLanguageLookupTest {
     @Test
     fun `chinese fallback finds the translation stored under the iso code`() {
         // 自动翻译在中文界面下写的是 "zh"：中文回退只认 "中文" 就会落空，
-        // 回退链退化成「随便挑一条译文」——显示哪种语言取决于 map 的迭代顺序。
+        // 回退链退化成「随便挑一条译文」，显示哪种语言取决于 map 的迭代顺序。
         val isoFirst = MessageMeta(
             translations = mapOf("zh" to "你好", "en" to "Hello"),
         )

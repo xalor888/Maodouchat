@@ -12,7 +12,7 @@ import org.junit.Test
  * U02 延伸：`TokenExpirySessionPurge.shouldHandle` 的世代/归属判定测试（JVM）。
  *
  * 这三条判据是 401/踢线清理的安全网：登出或换号后送达的旧事件必须被丢弃，
- * 否则会把**新账号**的本地会话当成旧账号的清掉（或反之，残留旧会话）。
+ * 否则会把新账号的本地会话当成旧账号的清掉（或反之，残留旧会话）。
  * `CurrentSession.override` 是它 KDoc 里明确留给 JVM 单测的缝（生产不得设置）。
  */
 class TokenExpirySessionPurgeTest {

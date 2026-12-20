@@ -14,8 +14,8 @@ import com.maodouchat.domain.messaging.LocalGifItem
  * 本机 GIF 扫描的结果。
  *
  * @param items 扫到的本机 GIF（被拒绝时为空）
- * @param denied 是否**被系统拒绝**（权限不足）。`denied = true` 时 UI 必须提示
- *   「需要相册权限」，不能显示空白列表——用户会以为设备上根本没有 GIF。
+ * @param denied 是否被系统拒绝（权限不足）。`denied = true` 时 UI 必须提示
+ *   「需要相册权限」，不能显示空白列表，用户会以为设备上根本没有 GIF。
  */
 data class GifScanResult(
     val items: List<LocalGifItem>,
@@ -25,7 +25,7 @@ data class GifScanResult(
 /**
  * 权限状态变化后，GIF 列表该做什么。
  *
- * - [RESCAN]：拿到权限 → **重扫**本机 GIF（授权回调后要立刻能看见列表）；
+ * - [RESCAN]：拿到权限 → 重扫本机 GIF（授权回调后要立刻能看见列表）；
  * - [CLEAR]：没有权限 → 清空列表（并提示需要权限），不要去查 MediaStore。
  */
 enum class GifRefreshAction {
@@ -36,8 +36,8 @@ enum class GifRefreshAction {
 /**
  * 扫描本机 MediaStore 中的 GIF（只读，不上传）。
  *
- * 权限不足时**不吞** SecurityException：调用方必须能区分「本机没有 GIF」和
- * 「没有相册读权限」，否则 UI 只能显示空列表——用户会以为设备上根本没有 GIF，
+ * 权限不足时不吞 SecurityException：调用方必须能区分「本机没有 GIF」和
+ * 「没有相册读权限」，否则 UI 只能显示空列表，用户会以为设备上根本没有 GIF，
  * 而真实原因只是没拿到权限（这正是「授予权限」按钮看起来是死按钮的另一半原因）。
  * 其它异常（个别 ROM 的 provider 崩溃等）仍按「查不到」处理。
  */
@@ -51,7 +51,7 @@ object GifLibrary {
         if (granted) GifRefreshAction.RESCAN else GifRefreshAction.CLEAR
 
     /**
-     * 执行一次扫描并把结果分类：**权限被拒**和「设备上确实没有 GIF」必须能区分开。
+     * 执行一次扫描并把结果分类：权限被拒和「设备上确实没有 GIF」必须能区分开。
      *
      * @param query 真正的查询（由调用方决定跑在哪个线程）
      */
@@ -67,7 +67,7 @@ object GifLibrary {
      * 扫描本机 GIF 所需的读权限。
      *
      * - API 33+：`READ_MEDIA_IMAGES`（GIF 归图片媒体）；
-     * - API 34+：同时申请 `READ_MEDIA_VISUAL_USER_SELECTED`——用户在系统弹窗里选
+     * - API 34+：同时申请 `READ_MEDIA_VISUAL_USER_SELECTED`，用户在系统弹窗里选
      *   「仅允许部分照片」时授予的是它，此时仍能扫到被选中的那部分 GIF；
      * - 更早：外部存储读权限。
      */

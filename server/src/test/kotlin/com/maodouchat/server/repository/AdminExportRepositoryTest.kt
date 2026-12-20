@@ -24,11 +24,11 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.assertTrue
 
 /**
- * G186c：`AdminExportRepository` —— 管理员数据导出查询层。
+ * `AdminExportRepository`，管理员数据导出查询层。
  *
- * 749 行 / 30 fun / 33 transaction 块，**此前零测试**。它是 M2「AdminExportsRouting
+ * 749 行 / 30 fun / 33 transaction 块，此前零测试。它是 M2「AdminExportsRouting
  * 不再直写 Exposed」那轮重构的产物（原 1110 行内联 SQL + CSV 映射被拆成
- * Repository + Service），但**新边界自身从无测试**。
+ * Repository + Service），但新边界自身从无测试。
  *
  * 它承载管理员导出：users / pushTokens / moderationAudit / riskEvents /
  * sessionsSummary … 全是敏感数据，导出行数或字段错一项就是数据事故。
@@ -38,8 +38,8 @@ import kotlin.test.assertTrue
  *
  * 本轮聚焦三件事（按目标）：
  *  1. 空库与有种子的基本查询正确性；
- *  2. **`limit` 语义**（0 / 负值 / 超大值）——URL 参数直接传到这里；
- *  3. **排序方向**（users 按 lastSeen DESC）。
+ *  2. `limit` 语义（0 / 负值 / 超大值），URL 参数直接传到这里；
+ *  3. 排序方向（users 按 lastSeen DESC）。
  */
 class AdminExportRepositoryTest {
 
@@ -63,7 +63,7 @@ class AdminExportRepositoryTest {
     }
 
     /**
-     * 用 Exposed DSL 而不是裸 SQL——H2 把 `name` 当保留字，
+     * 用 Exposed DSL 而不是裸 SQL，H2 把 `name` 当保留字，
      * 裸 `INSERT INTO users (name, ...)` 会报 `Column "NAME" not found`。
      * DSL 的列引用 `Users.name` 会被正确加引号。（项目里
      * `AccountDeactivationCleanupTest.insertUser` 就是这个形状。）
@@ -135,14 +135,14 @@ class AdminExportRepositoryTest {
 
     @Test
     fun `a negative limit throws and that is why the route clamps it`() = runBlocking {
-        // G186c 实测：Repository 层对负 limit **不设防**——Exposed 直接生成
+        // G186c 实测：Repository 层对负 limit 不设防，Exposed 直接生成
         // `FETCH -5`，H2 抛 ExposedSQLException("Invalid value -5 for parameter result FETCH")。
         //
-        // 这是否是真实风险？**不是**：路由层每一处都先
+        // 这是否是真实风险？不是：路由层每一处都先
         // `(queryParameters["limit"]?.toIntOrNull() ?: 5000).coerceIn(1, 20000)`
         // （AdminExportsRouting.kt 的 61/77/95/120 行…），负值根本到不了这里。
         //
-        // 这条用例的价值是**把这个契约钉住**：将来谁给 Repository 加一个不经路由的
+        // 这条用例的价值是把这个契约钉住：将来谁给 Repository 加一个不经路由的
         // 调用方，或谁把 coerceIn 去掉，这里会提醒他「下界曾经由路由层保证」。
         seedUser("u1", 1_000L)
         val e = runCatching { repo.users(-5) }.exceptionOrNull()
@@ -424,7 +424,7 @@ class AdminExportRepositoryTest {
 
     @Test
     fun `restricted users export catches each of the three time windows independently`() = runBlocking {
-        // 三个字段各自单独触发都应被导出——只测一个会漏掉另两个的过滤写错
+        // 三个字段各自单独触发都应被导出，只测一个会漏掉另两个的过滤写错
         seedUser("u_msg_restricted", 1_000L)
         seedUser("u_post_restricted", 1_000L)
         seedUser("u_suspended", 1_000L)
@@ -489,8 +489,8 @@ class AdminExportRepositoryTest {
 
     @Test
     fun `muted chats export limit is a sql row limit not a post filter quota`() = runBlocking {
-        // G186e 实测纠正：`limit(limit * 2)` 的 *2 **不是**为混合场景准备的余量。
-        // SQL 先按 updatedAt DESC 取前 2 行，再 mapNotNull 剔静音——
+        // G186e 实测纠正：`limit(limit * 2)` 的 *2 不是为混合场景准备的余量。
+        // SQL 先按 updatedAt DESC 取前 2 行，再 mapNotNull 剔静音：
         // 所以 limit=1 在「第 2 新的记录恰好未静音」时，过滤后只剩 1 条静音记录。
         // 想要拿到第 3 新的那条静音记录，limit 必须自己变大。
         //

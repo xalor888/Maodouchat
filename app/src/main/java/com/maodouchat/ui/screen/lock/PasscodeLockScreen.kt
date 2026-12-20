@@ -181,7 +181,7 @@ fun PasscodeLockScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
             // 锁屏是整屏目的地：edge-to-edge 下不吃 inset，居中内容在大字号/横屏时会被状态栏
-            // 与手势条切掉。视觉保持克制——纯色底、无玻璃、无装饰动效。
+            // 与手势条切掉。视觉保持克制，纯色底、无玻璃、无装饰动效。
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center

@@ -84,7 +84,7 @@ import androidx.compose.runtime.setValue
  * `formatNearbyDistance`）已抽出同包 `ExploreNearbyRows.kt`，距离判定与
  * 半径格式化在 `:domain:contacts`，`NearbyScreen` 留此文件。
  *
- * **拆解约束**：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
+ * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
 
@@ -159,7 +159,7 @@ fun NearbyScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            // 无障碍：开关是这一行唯一的可点目标——挂行标题，TalkBack 读「开关」时带出状态名。
+            // 无障碍：开关是这一行唯一的可点目标，挂行标题，TalkBack 读「开关」时带出状态名。
             val sharingLabel = stringResource(
                 if (state.isSharing) R.string.explore_nearby_visible else R.string.explore_nearby_disabled
             )

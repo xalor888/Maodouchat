@@ -10,8 +10,8 @@ import com.maodouchat.domain.messaging.normalizeAppLockTimeout
 import com.maodouchat.settings.repository.SettingsRepository
 
 /**
- * G362：安全 UX 客户端偏好（多设备 blob 的推/拉）从 `SettingsViewModel` 抽出
- * （纯搬移不改判断）——两个方法逐字搬移；clientPrefsPushMutex / clientPrefsPullJob
+ * 安全 UX 客户端偏好（多设备 blob 的推/拉）从 `SettingsViewModel` 抽出
+ * （纯搬移不改判断），两个方法逐字搬移；clientPrefsPushMutex / clientPrefsPullJob
  * 的所有权随之内聚。
  *
  * 依赖全经构造器注入：scope / 安全协调器 / 设置仓库（会话有效性判定）。

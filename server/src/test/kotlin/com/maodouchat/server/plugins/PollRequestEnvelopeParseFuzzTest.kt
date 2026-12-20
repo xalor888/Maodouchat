@@ -39,7 +39,7 @@ class PollRequestEnvelopeParseFuzzTest {
     @Test
     fun fuzzPollJsonInstanceEquivalentToDefaultJson() {
         // pollJson 只是 Json { ignoreUnknownKeys = true }，parseToJsonElement 不走 typed 解码，
-        // 配置差异不得影响信封抽取——随机体逐字比对，钉住等价。
+        // 配置差异不得影响信封抽取，随机体逐字比对，钉住等价。
         val random = Random(2026100413)
         repeat(150) { i ->
             val base = mutableMapOf<String, JsonElement>()

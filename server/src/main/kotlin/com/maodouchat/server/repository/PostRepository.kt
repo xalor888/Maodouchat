@@ -49,7 +49,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
 /**
- * B10：动态领域门面。写命令（[PostCommandService]）、读查询（[FeedQueryService]）与
+ * 动态领域门面。写命令（[PostCommandService]）、读查询（[FeedQueryService]）与
  * 点赞交互（[PostInteractionService]）各自独立，本类仅组合依赖并保留原公开 API。
  */
 class PostRepository {
@@ -57,7 +57,7 @@ class PostRepository {
     private val postCommandService = PostCommandService(feedQueryService)
     private val postInteractionService = PostInteractionService()
 
-    // ── 写命令 ──────────────────────────────────────────
+    // 写命令
     fun createPost(authorId: String, content: String, imageUrls: List<String>, visibility: String): PostResponse =
         postCommandService.createPost(authorId, content, imageUrls, visibility)
 
@@ -98,7 +98,7 @@ class PostRepository {
     fun deleteAllPostsForAuthor(authorId: String): Int =
         postCommandService.deleteAllPostsForAuthor(authorId)
 
-    // ── 读查询 ──────────────────────────────────────────
+    // 读查询
     suspend fun getFeed(currentUserId: String, limit: Int = 20, before: Long? = null, beforeId: String? = null): List<PostResponse> =
         feedQueryService.getFeed(currentUserId, limit, before, beforeId)
 
@@ -126,10 +126,10 @@ class PostRepository {
     suspend fun getCommentPostId(commentId: String): String? = feedQueryService.getCommentPostId(commentId)
     suspend fun exists(postId: String): Boolean = feedQueryService.exists(postId)
 
-    /** 已在事务内时复用（举报处置回调）——不得改回阻塞 transaction。 */
+    /** 已在事务内时复用（举报处置回调），不得改回阻塞 transaction。 */
     internal fun getCommentPostIdInTx(commentId: String): String? = feedQueryService.getCommentPostIdInTx(commentId)
 
-    // ── 点赞交互 ────────────────────────────────────────
+    // 点赞交互
     suspend fun likePost(postId: String, userId: String): Boolean = postInteractionService.likePost(postId, userId)
     suspend fun hasLiked(postId: String, userId: String): Boolean = postInteractionService.hasLiked(postId, userId)
     suspend fun unlikePost(postId: String, userId: String): Boolean = postInteractionService.unlikePost(postId, userId)
@@ -138,7 +138,7 @@ class PostRepository {
     fun commentLikeCount(commentId: String): Int = postInteractionService.commentLikeCount(commentId)
     suspend fun purgeOrphanedCommentLikes(): Int = postInteractionService.purgeOrphanedCommentLikes()
 
-    // ── 评论创建（跨读/写）──────────────────────────────
+    // 评论创建（跨读/写）
     fun addComment(postId: String, authorId: String, content: String, replyToId: String? = null): PostCommentResponse? {
         return transaction {
             if (!PostVisibility.canViewInTransaction(postId, authorId, lockPost = true)) return@transaction null

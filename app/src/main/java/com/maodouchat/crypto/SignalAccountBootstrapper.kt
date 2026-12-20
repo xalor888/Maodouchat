@@ -133,7 +133,7 @@ class SignalAccountBootstrapper internal constructor(
             )
             throw error
         } catch (error: Exception) {
-            // G39：把原因留下来（不只是打日志），让调用方能给出因果关系。
+            // 把原因留下来（不只是打日志），让调用方能给出因果关系。
             context.lastInitializationFailure = error
             Log.w(SignalProtocolConstants.TAG, "Signal protocol initialization failed", error)
             val invalidateLocalCrypto = SignalDeviceIdRecoveryPolicy.invalidatesLocalCrypto(error)
@@ -272,7 +272,7 @@ class SignalAccountBootstrapper internal constructor(
     }
 
     /**
-     * D10：服务端身份已重置（设备/密钥/分发数据全清），本机也必须丢弃旧身份。
+     * 服务端身份已重置（设备/密钥/分发数据全清），本机也必须丢弃旧身份。
      *
      * 与服务端 reset 同语义：清掉本账号的 Signal 密钥行后重新完整初始化，让下一次上传
      * 以全新身份成为首设备（服务端无任何 CONFIRMED 设备 → 自确认）。

@@ -28,13 +28,13 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 /**
- * 行级装饰层的**像素对齐**守卫（`docs/render-performance.md` §9.4 的风险项）。
+ * 行级装饰层的像素对齐守卫（`docs/render-performance.md` §9.4 的风险项）。
  *
  * 第 9 轮把选中/搜索高亮的底色从 `MessageBubble` 的 `Modifier.background(color, pill)`
  * 挪到行级 `drawBehind`（`drawRoundRect(color, radius = height / 2)`）。前者是
  * `RoundedCornerShape(percent = 50)`，后者手算半径，必须逐像素确认等价：
  *
- * 1. 未选中：气泡行区间内，左侧边距**完全不着色**（旧写法 alpha=0 也不画）；
+ * 1. 未选中：气泡行区间内，左侧边距完全不着色（旧写法 alpha=0 也不画）；
  * 2. 选中：底色 = `Primary @ 20%` 叠白（±2/255）；
  * 3. 形状仍是 pill：气泡首/末行的左边缘还在圆角外，不是满色；
  * 4. 装饰层只盖气泡，不盖下方「等待对方设备」状态行。

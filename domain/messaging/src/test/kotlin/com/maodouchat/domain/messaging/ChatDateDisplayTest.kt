@@ -25,7 +25,7 @@ class ChatDateDisplayTest {
             set(y, m - 1, d, h, min, 0)
         }.timeInMillis
 
-    // ─── isSameDay（随迁） ───
+    // isSameDay（随迁）
 
     @Test
     fun sameDayIsTrueRegardlessOfTimeOfDay() {
@@ -50,7 +50,7 @@ class ChatDateDisplayTest {
         assertFalse(ChatDateDisplay.isSameDay(utc(2025, 12, 31), utc(2026, 1, 1)))
     }
 
-    // ─── isYesterday（随迁） ───
+    // isYesterday（随迁）
 
     @Test
     fun yesterdayIsTrue() {
@@ -84,7 +84,7 @@ class ChatDateDisplayTest {
         assertTrue(ChatDateDisplay.isYesterday(utc(2026, 3, 1), utc(2026, 2, 28)))
     }
 
-    // ─── dateLabelBucket（新增） ───
+    // dateLabelBucket（新增）
 
     @Test
     fun bucketIsTodayForTheSameDay() {
@@ -107,7 +107,7 @@ class ChatDateDisplayTest {
         assertEquals(ChatDateLabel.Date, ChatDateDisplay.dateLabelBucket(noon(2025, 12, 30), noon(2026, 1, 1)))
     }
 
-    // ─── formatChatDateTime（新增） ───
+    // formatChatDateTime（新增）
 
     @Test
     fun usDateTimeContainsDateAndAfternoonTime() {
@@ -128,7 +128,7 @@ class ChatDateDisplayTest {
         assertTrue(text.contains("2:30") || text.contains("14:30"))
     }
 
-    // ─── formatMonthDayTime（新增） ───
+    // formatMonthDayTime（新增）
 
     @Test
     fun monthDayTimeFormatsAfternoon() {
@@ -181,7 +181,7 @@ class ChatDateDisplayTest {
         assertTrue(text.contains("AM"))
     }
 
-    // ─── formatMediumDate（新增） ───
+    // formatMediumDate（新增）
 
     @Test
     fun mediumDateFormatsUsMediumStyle() {
@@ -205,7 +205,7 @@ class ChatDateDisplayTest {
         assertTrue(ChatDateDisplay.formatMediumDate(ts, Locale.US) != ChatDateDisplay.formatMediumDate(ts, Locale.CHINA))
     }
 
-    // ─── formatHourMinute（收敛自 BubbleTimeHelpers.formatTime） ───
+    // formatHourMinute（收敛自 BubbleTimeHelpers.formatTime）
 
     @Test
     fun hourMinutePadsSingleDigits() {

@@ -21,7 +21,7 @@ import kotlinx.coroutines.CancellationException
 import java.io.File
 
 /**
- * M07：附件上传/finalize 编排用例。Worker 只调用 [execute]，不再直读全局 Application/API；
+ * 附件上传/finalize 编排用例。Worker 只调用 [execute]，不再直读全局 Application/API；
  * 全局依赖（app/tokenManager/dao/ApiService）都在本用例内封装。
  */
 class AttachmentTransferUseCase(private val app: MaodouchatApp) {
@@ -43,7 +43,7 @@ class AttachmentTransferUseCase(private val app: MaodouchatApp) {
         if (ownerBeforeTokenRead != ownerUserId) return AttachmentTransferDisposition.SUCCESS
         val token = tokenManager.getToken().orEmpty()
         if (tokenManager.getUserId().orEmpty() != ownerUserId) return AttachmentTransferDisposition.SUCCESS
-        // 8.34 修复：token 空时此前无限 Result.retry()（10s 起指数退避无上限）——会话异常
+        // token 空时此前无限 Result.retry()（10s 起指数退避无上限），会话异常
         // （token 被清空但 userId 仍匹配）会永久重试、反复唤醒进程。有界重试后按失败终止。
         if (token.isBlank()) {
             return if (runAttemptCount >= AttachmentFinalizeDispositionPolicy.MAX_TRANSFER_RETRIES) AttachmentTransferDisposition.FAILURE
@@ -96,7 +96,7 @@ class AttachmentTransferUseCase(private val app: MaodouchatApp) {
 
         if (!sessionActive(ownerUserId)) return AttachmentTransferDisposition.SUCCESS
         if (dao.claimForUpload(messageId, ownerUserId = ownerUserId) != 1) {
-            // 8.60：claim 失败 ≠ 任务结束——进程死亡后 2min 内重启，行 updatedAt 仍新鲜无法重领。
+            // claim 失败 ≠ 任务结束，进程死亡后 2min 内重启，行 updatedAt 仍新鲜无法重领。
             // 重读行：仍处待上传态则 retry()（WorkManager 指数退避），待 stale 窗口过期后重领，
             // 否则该行永久停在 UPLOADING 转圈
             if (!sessionActive(ownerUserId)) return AttachmentTransferDisposition.SUCCESS

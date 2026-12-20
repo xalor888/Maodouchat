@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * G183b：`SecretNewDeviceRiskPrefs.isDeviceTrusted` 的分支全覆盖。
+ * `SecretNewDeviceRiskPrefs.isDeviceTrusted` 的分支全覆盖。
  * 账号走 `AccountFeatureSwitch` 的可注入 userId 测试覆盖（G185b），prefs 在 Robolectric 下真实落盘。
  */
 @RunWith(AndroidJUnit4::class)
@@ -27,7 +27,7 @@ class SecretNewDeviceRiskPrefsTest {
     @Before
     fun reset() {
         ctx.getSharedPreferences("secret_new_device_risk", Context.MODE_PRIVATE).edit().clear().apply()
-        // G187b：改用 AccountFeatureSwitch 的全局覆盖（G185b 加的），
+        // 改用 AccountFeatureSwitch 的全局覆盖（G185b 加的），
         // 不再需要每个 Secret*Prefs 自己带测试缝。
         AccountFeatureSwitch.userIdOverrideForTest = { userId }
     }

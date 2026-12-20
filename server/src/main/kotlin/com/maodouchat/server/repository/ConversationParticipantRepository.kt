@@ -32,7 +32,7 @@ class ConversationParticipantRepository {
             .where { ChatParticipants.chatId eq chatId }
             .map { it[ChatParticipants.userId] }
 
-    /** 某用户参与的会话 ID 列表（B12：Bot 路由获取 bot 所在群，替代 route 内事务）。 */
+    /** 某用户参与的会话 ID 列表（Bot 路由获取 bot 所在群，替代 route 内事务）。 */
     suspend fun chatIdsForUser(userId: String): List<String> =
         serverTransaction { chatIdsForUserInTx(userId) }
 

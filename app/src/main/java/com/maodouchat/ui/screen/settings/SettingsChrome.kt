@@ -76,7 +76,7 @@ internal fun rememberSecondaryScreenBottomPadding(): Dp =
  * 等宽分段控件。
  *
  * 之前隐私弹窗里的三个 `FilterChip` 挤在 `Row(spacedBy)` 里，既没有 `fillMaxWidth` 也没有
- * `weight`——英文文案（Nobody）在窄弹窗里被压成 `Nobod` / `y`，三个按钮宽度还不一致。
+ * `weight`，英文文案（Nobody）在窄弹窗里被压成 `Nobod` / `y`，三个按钮宽度还不一致。
  * 这里每个分段固定 `weight(1f)`、文本 `maxLines = 1` + 省略号，宽度永远三等分。
  */
 @Composable

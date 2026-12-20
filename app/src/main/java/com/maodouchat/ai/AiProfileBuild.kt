@@ -28,7 +28,7 @@ internal object AiProfileBuild {
             return ConversationProfile(chatId = chatId, local = LocalStats())
         }
         val stats = withContext(Dispatchers.IO) {
-            // 9.231：按会话查询——此前「全库最新 800 条后 filter chatId」在活跃大库下
+            // 按会话查询，此前「全库最新 800 条后 filter chatId」在活跃大库下
             // 目标会话不在最新窗口时统计失真（同 8.48 分类器修复）
             val messages = database.messageDao().getSearchableMessagesForChat(chatId, limit = 800)
                 .map { it.toDomain() }

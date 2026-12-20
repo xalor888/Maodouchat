@@ -98,7 +98,7 @@ class BotManagementWebhookParseFuzzTest {
     @Test
     fun badTypeSwallowedNotLoud() {
         // url 对象 / 数组型 → ?.jsonPrimitive 处抛 → 外层 runCatching 吞掉 → null。
-        // 注意：与 Bot API /api/bot/setWebhook 的大声失败不同，本端点逐字语义是吞掉。
+        // 注意：与 Bot API /api/bot/setWebhook 的显式失败不同，本端点逐字语义是吞掉。
         listOf(
             JsonObject(mapOf("x" to JsonPrimitive(1))),
             JsonArray(listOf(JsonPrimitive(1))),

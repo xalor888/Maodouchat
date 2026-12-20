@@ -112,7 +112,7 @@ class AuthorProfileRefreshTest {
 
     /**
      * 首屏失败后的空列表（`errorMessage` 已展示、`isLoading` 已为 false）：
-     * 一条前台刷新必须 no-op——不能额外发请求、不能把 `hasMore` 从 true 改写成 false、
+     * 一条前台刷新必须 no-op，不能额外发请求、不能把 `hasMore` 从 true 改写成 false、
      * 也不能抹掉错误提示。
      */
     @Test
@@ -150,7 +150,7 @@ class AuthorProfileRefreshTest {
 
     /**
      * 刷新时首页返回空：不能把 `hasMore` 从 true 截断成 false。
-     * 这是「已翻页加载的更旧动态还在本地」的场景——服务端首页为空多半是过滤/时序差异，
+     * 这是「已翻页加载的更旧动态还在本地」的场景，服务端首页为空多半是过滤/时序差异，
      * 直接按 `posts.size >= 40` 算会把用户已经滚出来的历史判成「没有更多了」。
      */
     @Test

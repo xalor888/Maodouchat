@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * P1-UI-10：粘贴图解码必须设 inSampleSize。
+ * 粘贴图解码必须设 inSampleSize。
  *
  * 改前两条粘贴路径都直接 `BitmapFactory.decodeStream(stream)`，4000×3000 相机照片
  * 会按原尺寸解到 ARGB_8888（约 48MB）。判据：8000×6000 源图解码后最长边 ≤ 2048，

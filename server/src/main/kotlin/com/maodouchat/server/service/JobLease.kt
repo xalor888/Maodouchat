@@ -11,7 +11,7 @@ import org.jetbrains.exposed.sql.update
 import java.util.UUID
 
 /**
- * 后台周期任务租约持有器（B01：双实例下同一任务同时只跑一份）。
+ * 后台周期任务租约持有器（双实例下同一任务同时只跑一份）。
  *
  * 基于 `job_leases` 行锁 + 条件写，PostgreSQL/H2 通用：
  * - 抢占：无行、已过期、或持有者是自己 → 成功；

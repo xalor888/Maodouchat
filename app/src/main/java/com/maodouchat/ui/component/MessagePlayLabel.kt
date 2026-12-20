@@ -6,8 +6,8 @@ import com.maodouchat.domain.groups.GroupPlayPolicy
  * 群玩消息的「单行文案」解析：Dice / Poll / RPS / Lucky / 签到 / 各种派对玩法。
  *
  * 这段逻辑原来直接长在 `TextBubble` 的组合体里（170 行 `run { … }`，约 156 次
- * `GroupPlayPolicy.parseXxx` 调用）。每条**普通文本消息**都要把这 156 个
- * `startsWith` 走一遍——实测 28 行文本气泡合计 8.3ms（Robolectric，2026-12-07），
+ * `GroupPlayPolicy.parseXxx` 调用）。每条普通文本消息都要把这 156 个
+ * `startsWith` 走一遍，实测 28 行文本气泡合计 8.3ms（Robolectric，2026-12-07），
  * 而它对普通消息永远返回 null。
  *
  * 收进策略对象后：
@@ -45,7 +45,7 @@ internal object MessagePlayLabel {
         if (content.startsWith(GroupPlayPolicy.EMOJI_RAIN_PREFIX)) { return content.removePrefix(GroupPlayPolicy.EMOJI_RAIN_PREFIX).substringAfter('|', content) }
         GroupPlayPolicy.parseTwoTruthsOneLie(content)?.let { items -> return "Two truths & one lie: " + items.joinToString(" / ") }
         if (content.startsWith(GroupPlayPolicy.QUIZ_PREFIX)) {
-            // 9.224：走 parseQuiz 拿到 unesc 后的题目（直接 substringBefore 会残留转义符）
+            // 走 parseQuiz 拿到 unesc 后的题目（直接 substringBefore 会残留转义符）
             val q = GroupPlayPolicy.parseQuiz(content)?.first
                 ?: content.removePrefix(GroupPlayPolicy.QUIZ_PREFIX).substringBefore('|')
             return "Quiz: $q"

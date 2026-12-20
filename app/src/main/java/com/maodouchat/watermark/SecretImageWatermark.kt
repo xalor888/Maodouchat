@@ -19,7 +19,7 @@ import com.maodouchat.core.model.ReferenceBlindWatermark
 object SecretImageWatermark {
 
     /** 对 [src] 嵌入 6 字节载荷，返回新的 ARGB_8888 Bitmap；原图不变。
-     *  9.4xx：算法切换为参考仓库 blind_watermark 的 DWT+SVD 频域盲水印（ReferenceBlindWatermark）。 */
+     *  算法切换为参考仓库 blind_watermark 的 DWT+SVD 频域盲水印（ReferenceBlindWatermark）。 */
     fun embed(src: Bitmap, payload: ByteArray): Bitmap {
         require(payload.size == FrequencyWatermark.PAYLOAD_BYTES) {
             "payload must be ${FrequencyWatermark.PAYLOAD_BYTES} bytes"
@@ -36,7 +36,7 @@ object SecretImageWatermark {
 
     /** 从 [src] 提取载荷；无水印或图像过小返回 null。 */
     fun extract(src: Bitmap): ByteArray? {
-        // 9.4xx：HARDWARE 位图 getPixels 会抛 IllegalStateException——先统一转为软件位图
+        // HARDWARE 位图 getPixels 会抛 IllegalStateException，先统一转为软件位图
         val soft = toMutableArgb(src)
         val w = soft.width
         val h = soft.height

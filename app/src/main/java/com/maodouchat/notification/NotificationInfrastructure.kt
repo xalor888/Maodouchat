@@ -40,13 +40,13 @@ internal object NotificationInfrastructure {
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        // 8.48：用户可选系统通知铃声（RingtoneManager picker）；未选时使用内置消息提示音
-        // （9.3xx：此前未选时依赖系统默认铃声，部分厂商渠道建好后无声——现在显式设置内置音效）
+        // 用户可选系统通知铃声（RingtoneManager picker）；未选时使用内置消息提示音
+        // （9.3xx：此前未选时依赖系统默认铃声，部分厂商渠道建好后无声，现在显式设置内置音效）
         val builtinTick = "android.resource://${context.packageName}/raw/notify_message".toUri()
         val ringtoneUri = NotificationPreferences.ringtoneUri(context)
             ?.let { runCatching { it.toUri() }.getOrNull() }
             ?: builtinTick
-        // 0.72：群聊独立铃声（回退单聊铃声）
+        // 群聊独立铃声（回退单聊铃声）
         val groupRingtoneUri = NotificationPreferences.groupRingtoneUri(context)
             ?.let { runCatching { it.toUri() }.getOrNull() }
             ?: ringtoneUri
@@ -54,7 +54,7 @@ internal object NotificationInfrastructure {
             .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
-        // 9.216：渠道配置指纹——Android 通知渠道的铃声/振动只在创建时生效，
+        // 渠道配置指纹，Android 通知渠道的铃声/振动只在创建时生效，
         // 用户改设置后必须删除重建渠道才能生效（重建会重置系统侧对渠道的手动调整，预期内）。
         val vibrationOn = NotificationPreferences.vibrationEnabled(context)
         val fingerprint = listOf(ringtoneUri, groupRingtoneUri, vibrationOn, "tick-v7").joinToString("|")
@@ -73,7 +73,7 @@ internal object NotificationInfrastructure {
         fun applySound(channel: NotificationChannel, uri: android.net.Uri?) {
             if (uri != null) channel.setSound(uri, attrs)
         }
-        // 1.133：震动开关（渠道级）
+        // 震动开关（渠道级）
         fun applyVibration(channel: NotificationChannel) {
             channel.enableVibration(vibrationOn)
         }

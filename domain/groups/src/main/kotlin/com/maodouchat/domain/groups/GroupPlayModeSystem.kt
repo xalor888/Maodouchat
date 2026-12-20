@@ -296,5 +296,5 @@ fun formatInsightSprint(mode: String, hostLabel: String): String {
         return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.STAMP_RELAY_PREFIX).substringBefore('|')).ifBlank { null }
     }
 
-    // ─── 隐私开关一族（G88 拆至 GroupPlaySealPolicy，此处仅保留同名委托，调用方零改动） ───
+    // 隐私开关一族（G88 拆至 GroupPlaySealPolicy，此处仅保留同名委托，调用方零改动）
 }

@@ -66,7 +66,7 @@ fun RuntimeConfigService.isSecretPresenceBlockEnabled(): Boolean =
 fun RuntimeConfigService.isSecretLastSeenBlockEnabled(): Boolean =
     getBoolean(KEY_SECRET_LAST_SEEN_BLOCK_ENABLED, true)
 
-// ═══ B2 密聊防泄漏扩展（Surface #71–#78）═══
+// B2 密聊防泄漏扩展（Surface #71–#78）
 // 这些是「客户端能力门」：仅控制客户端是否展示/执行对应本地防护，
 // 服务端只存开关位，不接触密聊明文（密聊内容全程 E2EE）。
 fun RuntimeConfigService.isSecretScreenshotBurnEnabled(): Boolean =

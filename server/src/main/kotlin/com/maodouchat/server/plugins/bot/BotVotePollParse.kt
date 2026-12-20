@@ -25,7 +25,7 @@ internal sealed interface BotVotePollFieldsResult {
 internal fun parseBotVotePollFields(obj: JsonObject): BotVotePollFieldsResult {
     // 注意：pollId 无 trim；pollId 键显式 null → 字面量 "null"（不判空）。
     val pollId = obj["pollId"]?.jsonPrimitive?.content.orEmpty()
-    // 9.157：同用户投票端点——非法元素整体拒绝，不静默截成子集投票。
+    // 同用户投票端点，非法元素整体拒绝，不静默截成子集投票。
     val indexes = buildList {
         val arr = obj["optionIndexes"] as? JsonArray
         if (arr != null) {

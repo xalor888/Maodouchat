@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.sp
 /**
  * 会话列表行内文字的字号口径。
  *
- * 取值统一对齐 Telegram **默认两行布局**（`SharedConfig.useThreeLinesLayout` 默认 false，
+ * 取值统一对齐 Telegram 默认两行布局（`SharedConfig.useThreeLinesLayout` 默认 false，
  * 见 `reference/Telegram/.../messenger/SharedConfig.java:641`；行高走 `heightDefault`，
  * 见 `reference/Telegram/.../ui/Cells/DialogCell.java:172`）。
  */

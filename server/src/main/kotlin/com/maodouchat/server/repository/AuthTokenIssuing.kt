@@ -37,7 +37,7 @@ fun AuthTokenRepository.issueRefreshToken(userId: String, existingSessionId: Str
                 it[updatedAt] = now
                 it[revokedAt] = null
             }
-            // 8.34 修复：每用户活跃会话数上限——登录次数无限则会话/refresh token 无限膨胀
+            // 每用户活跃会话数上限，登录次数无限则会话/refresh token 无限膨胀
             //（每会话 30 天可轮换续命）。超出后按创建时间淘汰最旧会话（用户行 forUpdate 锁
             // 保证同用户并发登录下此判定串行）。
             val activeSessions = AuthSessions.select(AuthSessions.id, AuthSessions.createdAt)

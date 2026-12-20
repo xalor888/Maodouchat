@@ -23,17 +23,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * messaging-v2 不变量 **5 / 6 / 7** —— 接收侧（inbox）生命周期：
+ * messaging-v2 不变量 5 / 6 / 7，接收侧（inbox）生命周期：
  *
  * 5. 「先把信封落盘、再解密；只能经过唯一一个有序协调器，绝不能由 UI 或 WebSocket 收集器处理」
  * 6. 「解密出的领域数据先提交，inbox 行才转 `ACK_PENDING`」
  * 7. 「`ACK_PENDING` 跨进程存活；服务端 ACK 幂等，所以「远端已 ACK、本地还没删」之间崩溃会在下一轮收敛」
  *
- * 这三条此前**一个用例都没有**（全仓 `grep ACK_PENDING` 在测试里为空，
+ * 这三条此前一个用例都没有（全仓 `grep ACK_PENDING` 在测试里为空，
  * `MessagingV2InboxSynchronizer` 也没有测试文件）。而它们正是接收侧的顺序契约：
- * 顺序反了就会出现「消息没落库却告诉服务端已收到」这类**静默丢消息**。
+ * 顺序反了就会出现「消息没落库却告诉服务端已收到」这类静默丢消息。
  *
- * 断言方式是**看调用顺序与在失败路径上不该发生的事**，而不是复述实现。
+ * 断言方式是看调用顺序与在失败路径上不该发生的事，而不是复述实现。
  */
 class MessagingV2InboxSynchronizerTest {
 
@@ -278,14 +278,14 @@ class MessagingV2InboxSynchronizerTest {
         coordinator.sync(token = "token", ownerUserId = "u1", deviceId = 1)
     }
 
-    // ─── 多页拉取循环（PULL_LIMIT = 200 / MAX_PULL_PAGES = 20） ───
+    // 多页拉取循环（PULL_LIMIT = 200 / MAX_PULL_PAGES = 20）
     //
     // 这个循环从 G28 起每一轮都被写进「仍未覆盖」，是本清单里活最久的缺口。
-    // 它值得单独测：`repeat(MAX_PULL_PAGES) { … if (!page.hasMore) return }` 有三处会静默出错的地方——
+    // 它值得单独测：`repeat(MAX_PULL_PAGES) { … if (!page.hasMore) return }` 有三处会静默出错的地方：
     // ① 漏拉（hasMore 判断写反 / 提前 return）→ 用户永远看不到中间那几页消息；
     // ② 重复拉（分页边界错）→ 同一封信封被 insertInbox 两次；
     // ③ 死循环（服务端一直说 hasMore=true）→ 同步永不返回，UI 一直转圈。
-    // 断言方式全部是**外部可观察行为**（拉了几次、落盘了几次、什么顺序），不复述实现。
+    // 断言方式全部是外部可观察行为（拉了几次、落盘了几次、什么顺序），不复述实现。
 
     /** 让 dao 对每一页都走「落盘 → 无待处理 → 无待 ACK」的空转路径，只记录 insertInbox 的顺序。 */
     private fun MessagingV2Dao.stubMultiPageDao(events: MutableList<String>) {

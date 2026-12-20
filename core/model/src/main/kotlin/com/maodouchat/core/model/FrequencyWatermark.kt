@@ -82,7 +82,7 @@ object FrequencyWatermark {
      * 在亮度平面 [luma]（0..255，行优先，length == width*height）上嵌入载荷。
      * 返回新的亮度平面；原图不变。图像过小（块数 < 64）时原样返回副本。
      *
-     * 嵌入策略：8x8 平铺——块 (bx,by) 承载 frame[(by%8)*8 + (bx%8)]，
+     * 嵌入策略：8x8 平铺，块 (bx,by) 承载 frame[(by%8)*8 + (bx%8)]，
      * 使任意 ≥ 8×8 块的连续子区域都含完整 64 位帧，裁剪后只需二维循环移位对齐。
      */
     fun embed(luma: FloatArray, width: Int, height: Int, payload: ByteArray): FloatArray {
@@ -130,7 +130,7 @@ object FrequencyWatermark {
      * 提取策略：
      * 1. 对每个 8x8 块做 DCT，对 MID_BAND 系数做 QIM 判定，多数表决得到块比特。
      * 2. 按 tile 位置 (by%8, bx%8) 聚合同 tile 的块比特多数表决 -> 64 位帧。
-     * 3. **二维**循环移位搜索：穷举 8×8 = 64 个 (dy,dx)，对 16 位 SYNC 做 Hamming
+     * 3. 二维循环移位搜索：穷举 8×8 = 64 个 (dy,dx)，对 16 位 SYNC 做 Hamming
      *    匹配。裁剪只改变块栅格起点，等效于 tile 域 (dy,dx) 二维循环移位；
      *    一维搜索无法对齐二维旋转，必须用二维搜索。
      */

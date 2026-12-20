@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 
 /**
- * B08：两个 [RedisRealtimeBus] 实例模拟两个服务节点，连同一个真实 Redis。
+ * 两个 [RedisRealtimeBus] 实例模拟两个服务节点，连同一个真实 Redis。
  *
  * 不用 H2/内存替身：Redis pub/sub 的跨连接投递、频道隔离与重连行为只有真 Redis 能覆盖。
  * CI 用 Server job 的 redis service，并设置 REDIS_TEST_URL；本地无该变量时用 docker run

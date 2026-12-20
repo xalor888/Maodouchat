@@ -122,7 +122,7 @@
     `GROUP_MEMBERS_TOO_MANY`、`GROUP_NICKNAME_TOO_LONG`、`GROUP_TITLE_TOO_LONG`、
     `GROUP_TARGET_DEACTIVATED` 等 code，并给转让群主错误补 code。
   - `GroupMutationController` 新增 code → `GroupMutationMessage.ERROR_*` 映射；`ERROR_PERMISSION`
-    兜底为本地化权限文案，`ERROR_CONFLICT` 兜底为本地化冲突文案，`ERROR_FATAL` 兜底为
+    回退为本地化权限文案，`ERROR_CONFLICT` 回退为本地化冲突文案，`ERROR_FATAL` 回退为
     “操作失败”；只有网络/重试类失败保留本地异常 detail（既有 `boom` 测试不变）。
   - 中文/英文字符串同步新增 22 条 `group_error_*`；app 映射与枚举入口全量更新。
 - 证据：`matrix-round2.txt`（修复前中文）、`live-fix-verify.txt`（修复后 code）、
@@ -264,7 +264,7 @@ D3 的修复前/后对照以真实 API 为准：`matrix-round2.txt` 中
 - **普通成员邀请为 403**：服务端 `lockForAdmin` 限定 owner/admin，客户端候选人区也用
   `canManageGroup` 门控。按“设计限制”记录，未改成所有成员可邀请。
 - **部分 5xx/网络错误仍保留 detail**：`GroupMutationController` 对 `ERROR_RETRYABLE` 保留本地异常
-  detail（既有 `boom` 契约）；矩阵内未观察到 5xx 中文透出。若后续要求 5xx 也统一兜底，需要另行调整
+  detail（既有 `boom` 契约）；矩阵内未观察到 5xx 中文透出。若后续要求 5xx 也统一回退，需要另行调整
   feedback 携带 status 的契约。
 - **管理员设置/解散依赖隔离实例**：共享 `localhost:8080` 未做任何写操作；管理员设置证据来自
   `18086` 隔离实例。

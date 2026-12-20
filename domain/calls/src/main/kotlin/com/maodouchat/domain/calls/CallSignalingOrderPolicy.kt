@@ -1,7 +1,7 @@
 package com.maodouchat.domain.calls
 
 /**
- * P03 / B09：客户端通话信令 epoch / sequence 准入（与服务端 [CallSignalingOrderPolicy] 同构）。
+ * 客户端通话信令 epoch / sequence 准入（与服务端 [CallSignalingOrderPolicy] 同构）。
  *
  * - 未设置（0/0）视为遗留客户端，始终放行。
  * - 同 call 同发送方：只接受不落后于已接受游标的信令。

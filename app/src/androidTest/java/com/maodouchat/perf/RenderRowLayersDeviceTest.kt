@@ -42,7 +42,7 @@ import java.util.Collections
  *
  * 2026-12-07 实测（emulator-5556 Metal，debug）：t01 p90 17–21ms、t02 p90 34–44ms、
  * t03 p90 67–85ms；t03 的长帧里 85–90% 是 UNKNOWN_DELAY（主线程未被调度），
- * layout/draw/input 全为 0——这台共享宿主上的 P90 混入了宿主争抢，只能同机同口径看趋势。
+ * layout/draw/input 全为 0，这台共享宿主上的 P90 混入了宿主争抢，只能同机同口径看趋势。
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
