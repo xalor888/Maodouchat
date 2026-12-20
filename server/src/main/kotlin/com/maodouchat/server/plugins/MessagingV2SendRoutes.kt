@@ -27,6 +27,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.response.respond
 import io.ktor.server.routing.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 
 /** V2 消息发送簇：POST /messages（含请求体校验）。 */
@@ -36,7 +38,7 @@ internal fun Route.configureMessagingV2SendRoutes(
 ) {
 
     post("/messages") {
-        val binding = call.deviceSessionBinding(repository)
+        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(repository) }
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,
@@ -88,11 +90,13 @@ internal fun Route.configureMessagingV2SendRoutes(
             },
         )
         val result = try {
-            repository.send(command) {
-                messageRateLimiter.acquire(
-                    key = "messaging-v2:${binding.userId}",
-                    maxPerMinute = RuntimeConfigService.maxMessagePerMinute(),
-                )
+            withContext(Dispatchers.IO) {
+                repository.send(command) {
+                    messageRateLimiter.acquire(
+                        key = "messaging-v2:${binding.userId}",
+                        maxPerMinute = RuntimeConfigService.maxMessagePerMinute(),
+                    )
+                }
             }
         } catch (error: MessagingV2CoverageException) {
             call.respond(

@@ -8,6 +8,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.response.respond
 import io.ktor.server.routing.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** V2 收件箱簇：GET /inbox、POST /inbox/ack。 */
 internal fun Route.configureMessagingV2InboxRoutes(
@@ -15,7 +17,7 @@ internal fun Route.configureMessagingV2InboxRoutes(
 ) {
 
     get("/inbox") {
-        val binding = call.deviceSessionBinding(repository)
+        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(repository) }
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,
@@ -24,11 +26,14 @@ internal fun Route.configureMessagingV2InboxRoutes(
             return@get
         }
         val limit = parseAdminListLimit(call.request.queryParameters, defaultLimit = 100, maxLimit = 500)
-        call.respond(repository.pending(binding.userId, binding.deviceId, limit))
+        val pending = withContext(Dispatchers.IO) {
+            repository.pending(binding.userId, binding.deviceId, limit)
+        }
+        call.respond(pending)
     }
 
     post("/inbox/ack") {
-        val binding = call.deviceSessionBinding(repository)
+        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(repository) }
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,
@@ -47,7 +52,9 @@ internal fun Route.configureMessagingV2InboxRoutes(
             call.respond(HttpStatusCode.BadRequest, ErrorResponse("ACK 参数无效", "INVALID_ACK"))
             return@post
         }
-        val acknowledged = repository.acknowledge(binding.userId, binding.deviceId, request.envelopeIds.toSet())
+        val acknowledged = withContext(Dispatchers.IO) {
+            repository.acknowledge(binding.userId, binding.deviceId, request.envelopeIds.toSet())
+        }
         call.respond(AcknowledgeEnvelopesV2Response(acknowledged))
     }
 }

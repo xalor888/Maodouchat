@@ -145,14 +145,10 @@ object ServerConfig {
     val openAiModel: String get() = env("OPENAI_MODEL", env("OPENAI_MODEL_LIGHT", "gpt-4o-mini"))
 
     /**
-     * 历史 HMAC 密钥（/api/push/verify-key）。FCM 已移除，不再用于离线投递。
-     * 生产仍拒绝默认值，避免旧客户端误以为通道仍在。
+     * 历史 HMAC 密钥（/api/push/verify-key）。FCM 已移除，不再用于离线投递，
+     * 不再因未配置而阻断自托管生产启动。
      */
-    val pushHmacSecret: String get() = env("PUSH_HMAC_SECRET", "dev-only-push-hmac-secret-not-for-prod").also {
-        if (it == "dev-only-push-hmac-secret-not-for-prod" && isProduction && !relaxedVerification) {
-            error("PUSH_HMAC_SECRET environment variable is required — refusing to start with the dev default in production")
-        }
-    }
+    val pushHmacSecret: String get() = env("PUSH_HMAC_SECRET", "dev-only-push-hmac-secret-not-for-prod")
 
     /** Coturn REST-auth configuration. Credentials are minted per user and never embedded in the APK. */
     val turnUrls: List<String> get() = env("TURN_URLS", "")

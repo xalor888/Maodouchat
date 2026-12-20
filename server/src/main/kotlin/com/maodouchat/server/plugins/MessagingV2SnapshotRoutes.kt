@@ -9,6 +9,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.response.respond
 import io.ktor.server.routing.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** V2 快照簇：GET /conversations/{conversationId}/snapshot。 */
 internal fun Route.configureMessagingV2SnapshotRoutes(
@@ -16,7 +18,7 @@ internal fun Route.configureMessagingV2SnapshotRoutes(
 ) {
 
     get("/conversations/{conversationId}/snapshot") {
-        val binding = call.deviceSessionBinding(repository)
+        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(repository) }
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,
@@ -33,7 +35,9 @@ internal fun Route.configureMessagingV2SnapshotRoutes(
             return@get
         }
         val snapshot = try {
-            repository.conversationSnapshot(conversationId, binding.userId, binding.deviceId)
+            withContext(Dispatchers.IO) {
+                repository.conversationSnapshot(conversationId, binding.userId, binding.deviceId)
+            }
         } catch (error: MessagingV2ConversationNotFoundException) {
             call.respond(
                 HttpStatusCode.NotFound,
