@@ -1,5 +1,3 @@
-import java.util.zip.ZipFile
-
 plugins {
     kotlin("jvm") version "2.5.0"
     kotlin("plugin.serialization") version "2.5.0"
@@ -20,9 +18,6 @@ repositories {
 
 val ktorVersion = "2.3.7"
 val exposedVersion = "0.46.0"
-
-// 仅用于提取 WebRTC .so 的独立配置（不进运行时 classpath）
-val webrtcNative = configurations.create("webrtcNative") { isTransitive = false }
 
 dependencies {
     // Ktor Server
@@ -64,12 +59,6 @@ dependencies {
     // Verify device-approval signatures made by Signal identity keys.
     implementation("org.signal:libsignal-client:0.41.0")
 
-    // WebRTC 原生库仅用于构建期提取 .so（GET /api/webrtc/lib/{abi} 自服下载）。
-    // 此前 .so 靠 scripts/webrtc-sync-native.sh 手工同步到 resources 且被 gitignore/dockerignore
-    // 双重排除 → 生产镜像永远缺库 → 通话首次拉库 503，语音/视频通话全挂。
-    // 现改为构建期从 Maven 依赖自动提取，Docker 构建自足。
-    "webrtcNative"("io.getstream:stream-webrtc-android:1.3.10")
-
     // BCrypt
     implementation("at.favre.lib:bcrypt:0.10.2")
 
@@ -99,32 +88,6 @@ dependencies {
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
     testImplementation("io.ktor:ktor-client-core:$ktorVersion")
 }
-
-// 构建期从 stream-webrtc-android AAR 提取 arm64-v8a/x86_64 的 libjingle_peerconnection_so.so
-// 到生成的资源目录（服务端 WebRtcBinaryService 从 classpath /webrtc/... 惰性解压提供下载）。
-// 输出到 build/generated/resources，不污染 src/main/resources 源码树。
-val extractWebRtcNativeLib = tasks.register("extractWebRtcNativeLib") {
-    val destDir = layout.buildDirectory.dir("generated/resources/webrtc")
-    val abis = listOf("arm64-v8a", "x86_64")
-    outputs.files(abis.map { destDir.get().file("$it/libjingle_peerconnection_so.so") })
-    doLast {
-        val aar = webrtcNative.singleFile
-        ZipFile(aar).use { zip ->
-            for (abi in abis) {
-                val dest = destDir.get().file("$abi/libjingle_peerconnection_so.so").asFile
-                if (dest.isFile) continue
-                dest.parentFile.mkdirs()
-                val entry = zip.getEntry("jni/$abi/libjingle_peerconnection_so.so")
-                    ?: error("webrtc aar missing jni/$abi/libjingle_peerconnection_so.so")
-                zip.getInputStream(entry).use { input -> dest.outputStream().use { input.copyTo(it) } }
-                logger.lifecycle("extracted WebRTC native lib ($abi) to $dest")
-            }
-        }
-    }
-}
-
-sourceSets["main"].resources.srcDir(layout.buildDirectory.dir("generated/resources"))
-tasks.named("processResources") { dependsOn(extractWebRtcNativeLib) }
 
 tasks.withType<Test> {
     useJUnitPlatform()

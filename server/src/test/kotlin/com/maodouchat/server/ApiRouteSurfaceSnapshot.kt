@@ -576,5 +576,4 @@ internal val FROZEN_RUNTIME_API_ROUTES: Set<String> = setOf(
     "GET /api/v2/inbox",
     "POST /api/v2/inbox/ack",
     "POST /api/v2/messages",
-    "GET /api/webrtc/lib/{abi}",
 )

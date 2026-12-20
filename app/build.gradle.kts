@@ -23,10 +23,12 @@ val releaseBuildRequested = gradle.startParameter.taskNames.any { taskName ->
 val releaseVersionName: String = readGradleProperty("MAODOU_VERSION_NAME") ?: "1.0"
 val releaseVersionCode: Int = readGradleProperty("MAODOU_VERSION_CODE")?.toIntOrNull() ?: 1
 
-// B1 体积护栏基线（字节）：默认 14MB，:app:verifyReleaseSize 超限即失败（可 -PMAODOU_SIZE_BASELINE_BYTES 覆盖）
-// 2026-08 实测 release APK ≈ 12.0MB（Compose + Signal + WebRTC + AI），10MB 基线过紧。
+// B1 体积护栏基线（字节）：默认 26MB，:app:verifyReleaseSize 超限即失败（可 -PMAODOU_SIZE_BASELINE_BYTES 覆盖）
+// 原 14MB（2026-08 实测不含 WebRTC .so ≈ 12.0MB）；stream-webrtc-android:1.3.10 arm64-v8a
+// libjingle_peerconnection_so.so 回归 APK 内置后（未压缩 11,541,096 bytes ≈ 11.01MB，16KB 对齐），
+// 预期 release APK ≈ 23.0MB，取整 26MB 留 ~3.0MB 余量。
 val slimBaselineBytes: Long =
-    (readGradleProperty("MAODOU_SIZE_BASELINE_BYTES")?.toLongOrNull()?.takeIf { it > 0L } ?: 14L * 1024L * 1024L)
+    (readGradleProperty("MAODOU_SIZE_BASELINE_BYTES")?.toLongOrNull()?.takeIf { it > 0L } ?: 26L * 1024L * 1024L)
 
 // libsignal AAR 内置致谢文档 assets/acknowledgments（~327KB，应用未引用）。
 // 实测 packaging.resources.excludes 对 AAR 的 assets 不生效（AGP 限制，只处理 java resources），
@@ -72,9 +74,9 @@ android {
         }
     }
 
-    // WebRTC 原生库（~9.86MB）不进基础 APK：侧载/非 Play 渠道由运行时从自服下载
-    // （见 call/WebRtcNativeLibraryLoader.kt），Play 渠道由特性模块下发。动态特性模块
-    // 已移除（:feature_call），fusing=false 下侧载渠道本就无法获得该库。
+    // WebRTC 原生库 libjingle_peerconnection_so.so 直接内置于 APK（按 ABI 过滤：
+    // release 仅 arm64-v8a，debug 含 arm64-v8a + x86_64），不再排除或由服务端 JAR 分发。
+    // 保留单 APK 输出以兼容 release.yml / ci.yml / build-apk.sh / SizeGuard 的现有单文件约定。
 
     // Release 签名：从环境变量读取（CI 用 GitHub Secrets：KEYSTORE_FILE / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD）。
     // 未配置时 release 构建为未签名（可构建、不可安装），本地开发不受影响。
@@ -205,9 +207,6 @@ android {
             excludes += setOf(
                 "**/*.dll",
                 "**/*.dylib",
-                // WebRTC .so 不进基础 APK：运行时从自服下载后 System.load 预加载，
-                // 基础 APK 减 ~9.86MB（见 call/WebRtcNativeLibraryLoader.kt）
-                "**/libjingle_peerconnection_so.so",
             )
         }
     }
@@ -217,7 +216,7 @@ android {
     }
 }
 
-// B1 体积护栏：重建 Release APK 后统计体积分解并校验 ≤ 基线（默认 14MB），超限任务失败（阻断发版）。
+// B1 体积护栏：重建 Release APK 后统计体积分解并校验 ≤ 基线（默认 26MB），超限任务失败（阻断发版）。
 // 用法：./gradlew.bat :app:verifyReleaseSize -PMAODOU_RELEASE_API_BASE_URL=https://... -PMAODOU_RELEASE_WS_URL=wss://...
 // 统计逻辑见 com.maodouchat.core.model.SizeGuard（纯 JVM，读 APK 分解 dex/.so/资源占比）。
 // B1 体积护栏专用运行时 classpath。
@@ -261,7 +260,7 @@ dependencies {
 
 tasks.register<JavaExec>("verifyReleaseSize") {
     group = "verification"
-    description = "体积护栏：检查 Release APK 体积 ≤ 基线（默认 14MB），超限即失败"
+    description = "体积护栏：检查 Release APK 体积 ≤ 基线（默认 26MB），超限即失败"
     dependsOn("assembleRelease", ":core:model:compileKotlin")
     classpath = files(
         layout.buildDirectory.dir("intermediates/javac/release/classes"),
@@ -376,7 +375,7 @@ dependencies {
     // Signal Protocol (libsignal Android AAR includes JNI libraries)
     implementation("org.signal:libsignal-android:0.41.0")
 
-    // WebRTC (Google's prebuilt) -- 原生库在 :feature_call 动态特性模块中打包
+    // WebRTC (Google's prebuilt) -- 原生库随 APK 按 ABI 过滤内置（release: arm64-v8a，debug: arm64-v8a/x86_64）
     implementation("io.getstream:stream-webrtc-android:1.3.10")
 
     // 二维码（ZXing core + 集成 CaptureActivity）

@@ -29,13 +29,13 @@ import java.security.MessageDigest
 import kotlin.coroutines.resume
 
 /**
- * WebRTC 原生库加载器（自服下载）。
+ * WebRTC 原生库加载器。
  *
- * 基础 APK 不含 libjingle_peerconnection_so.so（~9.86MB，jniLibs.excludes 排除）。
- * 首次通话前从自有服务器（GET /api/webrtc/lib/{abi}）下载对应 ABI 的 .so 到应用私有目录
- * 并 System.load 预加载。
+ * libjingle_peerconnection_so.so 现已直接内置于 APK（按 ABI 过滤：release 为 arm64-v8a，
+ * debug 为 arm64-v8a/x86_64），首次通话时 [tryLoadByName] 通过 System.loadLibrary 直接命中。
+ * 本地缓存文件与 HTTP 下载逻辑（GET /api/webrtc/lib/{abi}）仅作为历史/兜底路径保留。
  *
- * 进程内只下载一次（[loaded] 标志 + [loadMutex] 串行化），后续通话直接命中。
+ * 进程内只加载一次（[loaded] 标志 + [loadMutex] 串行化），后续通话直接命中。
  */
 object WebRtcNativeLibraryLoader {
     private const val TAG = "WebRtcNativeLibraryLoader"
@@ -46,6 +46,11 @@ object WebRtcNativeLibraryLoader {
 
     @Volatile
     private var loaded = false
+
+    // 仅在通过 System.load(absolutePath) 加载缓存/下载文件时非空；
+    // 通过 System.loadLibrary 加载内置库时为 null，避免 WebRTCManager 误 load 旧缓存文件导致重复 JNI_OnLoad。
+    @Volatile
+    private var loadedFromPath: String? = null
 
     private val loadMutex = Mutex()
 
@@ -64,9 +69,11 @@ object WebRtcNativeLibraryLoader {
 
     fun libraryPath(context: Context): String = libraryFile(context).absolutePath
 
+    fun loadedFilePath(): String? = loadedFromPath
+
     /**
      * 确保 WebRTC 原生库可加载，必须在 PeerConnectionFactory.initialize() 之前调用。
-     * 优先级：系统已有库（Play 特性模块）→ 本地已下载文件 → 服务器下载。
+     * 优先级：APK 内置库（System.loadLibrary）→ 本地已下载文件 → 服务器下载兜底。
      */
     suspend fun ensureLoaded(context: Context): Result<Unit> {
         if (loaded) {
@@ -79,10 +86,10 @@ object WebRtcNativeLibraryLoader {
                 return@withLock Result.success(Unit)
             }
             withContext(Dispatchers.IO) {
-                if (tryLoadByName()) return@withContext loaded(abi = "bundled")
+                if (tryLoadByName()) return@withContext loaded(abi = "bundled", filePath = null)
                 val target = libraryFile(context)
                 if (target.isFile && tryLoad(target.absolutePath)) {
-                    return@withContext loaded(abi = "cached", bytes = target.length())
+                    return@withContext loaded(abi = "cached", bytes = target.length(), filePath = target.absolutePath)
                 }
                 try {
                     download(target)
@@ -91,7 +98,7 @@ object WebRtcNativeLibraryLoader {
                         target.delete()
                         throw IllegalStateException("native_library_load_failed")
                     }
-                    loaded(abi = abi, bytes = target.length(), sha256 = sha256(target))
+                    loaded(abi = abi, bytes = target.length(), sha256 = sha256(target), filePath = target.absolutePath)
                 } catch (error: CancellationException) {
                     _progress.value = 0
                     throw error
@@ -106,7 +113,8 @@ object WebRtcNativeLibraryLoader {
         }
     }
 
-    private fun loaded(abi: String, bytes: Long? = null, sha256: String? = null): Result<Unit> {
+    private fun loaded(abi: String, bytes: Long? = null, sha256: String? = null, filePath: String?): Result<Unit> {
+        loadedFromPath = filePath
         loaded = true
         _progress.value = 100
         Log.i(

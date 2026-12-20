@@ -288,9 +288,6 @@ class AttachmentSecurityHardeningRouteTest {
         val attachment = client.post("/api/attachments")
         assertEquals(HttpStatusCode.Forbidden, attachment.status, attachment.bodyAsText())
 
-        val webrtc = client.get("/api/webrtc/lib/arm64-v8a")
-        assertEquals(HttpStatusCode.Forbidden, webrtc.status, webrtc.bodyAsText())
-
         val apk = client.get("/api/public/app-update/latest.apk")
         assertEquals(HttpStatusCode.Forbidden, apk.status, apk.bodyAsText())
     }

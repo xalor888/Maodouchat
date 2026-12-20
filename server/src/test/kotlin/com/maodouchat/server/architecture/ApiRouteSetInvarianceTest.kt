@@ -213,7 +213,6 @@ class ApiRouteSetInvarianceTest {
             "GET /api/users/privacy",
             "GET /api/users/search",
             "GET /api/users/{id}",
-            "GET /api/webrtc/lib/{abi}",
             "POST /api/admin/moderation/events/{eventId}/ack",
             "POST /api/admin/session",
             "POST /api/announcements/{id}/ack",

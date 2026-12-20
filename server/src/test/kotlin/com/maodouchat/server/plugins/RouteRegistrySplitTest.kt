@@ -84,7 +84,6 @@ class RouteRegistrySplitTest {
             "PublicAppUpdateRoutes.kt",
             "InternalAppUpdateRoutes.kt",
             "ServerStatusRoutes.kt",
-            "WebRtcBinaryRoutes.kt",
         ).joinToString("\n") { source(it) }
         val profile = source("PublicProfileRouting.kt")
         // 公开更新/主页经装配层委托：Routing.kt 只调 configureAuthRoutes，内层调用收在装配文件里。
@@ -97,7 +96,6 @@ class RouteRegistrySplitTest {
             "/api/public/app-update/latest.apk",
             "/api/internal/app-update",
             "/api/public/status",
-            "/api/webrtc/lib/{abi}",
             "/api/public/profile/{username}",
             "/u/{username}",
         ).forEach { path ->

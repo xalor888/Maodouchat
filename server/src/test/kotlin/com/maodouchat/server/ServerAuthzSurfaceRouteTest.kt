@@ -54,7 +54,6 @@ class ServerAuthzSurfaceRouteTest : ServerAuthzMatrixSupport() {
         PublicRoute("GET", "/api/public/app-update/latest.apk", "APK 下载本体，安装前必然未登录"),
         PublicRoute("GET", "/api/public/profile/{username}", "公开个人主页，字段经隐私过滤"),
         PublicRoute("GET", "/api/stickers/manifest.json", "贴纸包清单，静态只读"),
-        PublicRoute("GET", "/api/webrtc/lib/{abi}", "WebRTC 原生库下载，静态只读"),
         PublicRoute(
             "PUT",
             "/api/internal/app-update",

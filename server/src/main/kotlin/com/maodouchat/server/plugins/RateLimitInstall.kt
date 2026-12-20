@@ -70,9 +70,6 @@ fun Application.configureRateLimit() {
         if (isAttachmentUploadBody) return@intercept
         // Skip health checks
         if (path == "/api/health" || path == "/api/status") return@intercept
-        // WebRTC .so is a one-shot ~10MB public download. Billing it on the
-        // unauthenticated IP bucket (emulator/NAT) 429s first-call forever.
-        if (path.startsWith("/api/webrtc/lib")) return@intercept
         if (path == "/api/internal/app-update" || path == "/api/public/app-update/latest.apk") return@intercept
         // WS handshake with a valid JWT is billed on the per-user bucket below.
         // Brief reconnect flaps (heartbeat dead-after 30s) must not 429 the NAT IP
