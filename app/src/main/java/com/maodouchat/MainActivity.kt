@@ -462,25 +462,10 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * 会话失效/账号切换（sessionGeneration 变化）时移除悬浮球，
-     * 保证悬浮球不跨账号残留。悬浮球不承载会话内容，密聊/锁定门禁由其打开路径
-     * （MainActivity 既有 App 锁/假聊天/密聊流程）在进入界面时执行。
+     * 悬浮球已退役：启动时一次性停止并禁用遗留服务，不再起 1000ms 空轮询协程。
      */
     private fun observeFloatingBallLifespan() {
-        lifecycleScope.launch {
-            var lastGeneration = MaodouchatApp.currentSessionGeneration()
-            // 冷启动也按账号设置恢复悬浮球（此前仅代际变化时处理，进程重启后永不恢复）
-            com.maodouchat.floating.FloatingBallController.stop(this@MainActivity)
-            com.maodouchat.floating.FloatingBallController.setEnabled(this@MainActivity, false)
-            while (true) {
-                val current = MaodouchatApp.currentSessionGeneration()
-                if (current != lastGeneration) {
-                    lastGeneration = current
-                    com.maodouchat.floating.FloatingBallController.stop(this@MainActivity)
-                    com.maodouchat.floating.FloatingBallController.setEnabled(this@MainActivity, false)
-                }
-                delay(1000)
-            }
-        }
+        com.maodouchat.floating.FloatingBallController.stop(this@MainActivity)
+        com.maodouchat.floating.FloatingBallController.setEnabled(this@MainActivity, false)
     }
 }

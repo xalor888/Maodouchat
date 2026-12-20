@@ -1,10 +1,5 @@
 package com.maodouchat.ui.component
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -130,51 +125,8 @@ fun Avatar(
             }
         }
 
-        // 在线状态绿点（带脉冲动画）
+        // 在线状态静态绿点（避免无限脉冲在静止态持续弄脏 Liquid Glass backdrop 并消耗 GPU）
         if (isOnline) {
-            val motion = LocalMotionSettings.current
-            // Pulsing ring outside the dot. Only built when animations are enabled to
-            // avoid an infinite tween(0) loop churning recompositions when motion is off.
-            if (motion.animationsEnabled) {
-                val infiniteTransition = rememberInfiniteTransition(label = "onlinePulse")
-                val pulseScale by infiniteTransition.animateFloat(
-                    initialValue = 1f,
-                    targetValue = 1.7f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(
-                            durationMillis = motion.duration(1400),
-                            easing = androidx.compose.animation.core.FastOutSlowInEasing
-                        ),
-                        repeatMode = RepeatMode.Restart
-                    ),
-                    label = "pulseScale"
-                )
-                val pulseAlpha by infiniteTransition.animateFloat(
-                    initialValue = 0.55f,
-                    targetValue = 0f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(
-                            durationMillis = motion.duration(1400),
-                            easing = androidx.compose.animation.core.FastOutSlowInEasing
-                        ),
-                        repeatMode = RepeatMode.Restart
-                    ),
-                    label = "pulseAlpha"
-                )
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = (-1).dp, y = (-1).dp)
-                        .size(12.dp)
-                        .graphicsLayer {
-                            scaleX = pulseScale
-                            scaleY = pulseScale
-                            alpha = pulseAlpha
-                        }
-                        .background(OnlineGreen, CircleShape)
-                )
-            }
             // Solid dot
             Box(
                 modifier = Modifier

@@ -3,7 +3,6 @@ package com.maodouchat.widget
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import android.os.Process
 
 /**
  * B5 主屏小组件 · 同步服务（manifest 声明见 AndroidManifest.xml 追加段）。
@@ -19,7 +18,7 @@ class ConversationWidgetSyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        // 不得在主线程调 Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND)，否则会拖慢整个进程 UI 线程。
         ConversationWidgetData.refreshAll(applicationContext)
         stopSelf(startId)
         return START_NOT_STICKY

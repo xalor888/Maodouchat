@@ -26,7 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -187,7 +189,7 @@ internal fun NotificationSection(
     onOpenNotifications: () -> Unit,
 ) {
     val context = LocalContext.current
-    val prefs = remember(context) { readNotificationSnapshot(context) }
+    var prefs by remember(context) { mutableStateOf(readNotificationSnapshot(context)) }
 
     SettingsGroup {
         SettingsSwitchItem(
@@ -209,6 +211,7 @@ internal fun NotificationSection(
                     dndStartMinute = prefs.dndStartMinute,
                     dndEndMinute = prefs.dndEndMinute,
                 )
+                prefs = prefs.copy(enableNotifications = enabled)
             },
         )
         SettingsSwitchItem(
@@ -230,6 +233,7 @@ internal fun NotificationSection(
                     dndStartMinute = prefs.dndStartMinute,
                     dndEndMinute = prefs.dndEndMinute,
                 )
+                prefs = prefs.copy(soundEnabled = enabled)
             },
         )
         SettingsSwitchItem(
@@ -239,6 +243,7 @@ internal fun NotificationSection(
             checked = prefs.vibrationEnabled,
             onCheckedChange = { enabled ->
                 NotificationPreferences.setVibrationEnabled(context, enabled)
+                prefs = prefs.copy(vibrationEnabled = enabled)
             },
         )
         SettingsItem(

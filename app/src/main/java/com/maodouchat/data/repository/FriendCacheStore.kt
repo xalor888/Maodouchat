@@ -37,23 +37,14 @@ object FriendCacheStore {
 
     fun getFriendIds(context: Context, ownerUserId: String? = null): Set<String> {
         val k = key(ownerUserId)
-        val loaded = prefs(context).getStringSet(k, null)?.toSet()
-        if (loaded != null) return loaded
-        if (k != KEY_IDS) {
-            return prefs(context).getStringSet(KEY_IDS, emptySet())?.toSet() ?: emptySet()
-        }
-        return emptySet()
+        return prefs(context).getStringSet(k, null)?.toSet() ?: emptySet()
     }
 
-    /** 服务端好友列表全量刷新：原子替换缓存（登出清库时调用 clear）。 */
+    /** 服务端好友列表全量刷新：严格按账号命名空间隔离，绝不回写或串读全局 KEY_IDS。 */
     fun replaceAll(context: Context, ids: Set<String>, ownerUserId: String? = null) {
         val k = key(ownerUserId)
         prefs(context).edit { putStringSet(k, ids) }
-        if (k != KEY_IDS) {
-            prefs(context).edit { putStringSet(KEY_IDS, ids) }
-        }
         memoryCache[k]?.value = ids
-        memoryCache[KEY_IDS]?.value = ids
     }
 
     fun add(context: Context, id: String, ownerUserId: String? = null) {

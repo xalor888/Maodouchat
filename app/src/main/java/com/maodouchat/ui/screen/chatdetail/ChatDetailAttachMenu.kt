@@ -127,7 +127,7 @@ AnimatedVisibility(
             .fillMaxWidth()
             .padding(horizontal = MaodouDesign.Spacing.compact, vertical = MaodouDesign.Spacing.sm)
     ) {
-        attachKinds.take(8).forEach { kind ->
+        attachKinds.forEach { kind ->
             if ((isGroup || isChannel) &&
                 (kind == AttachMenuKind.VIEW_ONCE || kind == AttachMenuKind.LIVE_LOCATION || kind == AttachMenuKind.NUDGE)
             ) {
