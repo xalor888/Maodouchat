@@ -94,6 +94,7 @@
 | bd1be1a7b | **Phase 4 第一切片：服务端统一同步游标 user_pts**（迁移 v17）：`user_events`（单份指针事件，id 兼作 pts）+ `user_sync_points`（每设备水位）；**群消息 O(1) 扇出**（`user_id="*"` 群哨兵 + conversation 维度过滤），私聊写收发双方；`GET /api/v2/sync?since&limit&conversationId` 与 `POST /api/v2/sync/ack`（设备绑定校验、ack 单调只增）；与现有 inbox（设备级密文信箱）共存；12 新测试 + 迁移 27 项 + 路由/架构门禁全绿。 |
 | f20bfe718 | **Phase 2 批次 3：Bot 路由表驱动**——新建 `BotRouteTable.kt`（60 条声明式注册表：8 布尔探针 + 19 healthz + 20 旗标探针 + 13 旗标投影），合并删除 12 个同构路由文件（-631L）；路由集合**零变化**（ApiRouteSetInvariance 343 基线、ServerAuthz 582 基线均不变，冻结快照未改）；BotRouteTableTest 5 绿；server 全量 **1037 tests / 0 fail**（16m55s）。 |
 | fcd7e07d8 | **Phase 2 批次 4：WebRTCManager 三块拆分**——1189 行 → 薄门面 395 行 + `WebRTCMediaController`(277) 本地媒体 / `WebRTCPeerController`(446) 直连与 ICE / `WebRTCGroupCallController`(416) 群 Mesh；公开 API 43 个成员零增删、锁语义与释放顺序不变、调用方零改动；app 全量 **6222 tests / 0 fail / 1 skip**（2m45s，我独立复跑）。 |
+| 9a3051647 | **Phase 2 批次 5：手写 AppGraph / AccountSessionComponent**——`MaodouchatApp` 663→599 行；进程级依赖与 6 组事件总线迁入 `di/AppGraph.kt`(180)，账号作用域依赖（realtime/secure session/sender-key retry/messaging runtime/会话世代）迁入 `di/AccountSessionComponent.kt`(178)；**62 个公开成员签名零增删**（javap 交叉核对）、`@Volatile` 后备字段语义不变、调用方零改动；app 全量 **6222 tests / 0 fail / 1 skip**（2m41s，我独立复跑）。 |
 
 ## 验证
 
