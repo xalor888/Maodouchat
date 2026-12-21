@@ -110,7 +110,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
             }
         }.collect { visibleMessages ->
             visibleMessages.forEach { message ->
-                viewModel.recordChannelMessageView(message)
+                viewModel.recordChannelMessageView(currentChannelChatId, message)
             }
         }
     }

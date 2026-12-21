@@ -91,8 +91,10 @@ class PresenceExceptionRepository {
         val candidateIds = (effectiveAllow + normalizedDeny).distinct()
 
         return serverTransaction {
+            // 锁 owner 行串行化同一用户的并发全量替换（READ COMMITTED 下否则可能交错成并集或主键冲突）。
             val ownerExists = Users.select(Users.id)
                 .where { (Users.id eq ownerId) and Users.deletedAt.isNull() }
+                .forUpdate()
                 .firstOrNull() != null
             if (!ownerExists) return@serverTransaction ReplacePresenceExceptionsResult.OwnerNotFound
 

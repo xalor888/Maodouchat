@@ -213,6 +213,75 @@ class PresenceExceptionsRouteTest {
         assertNull(hiddenProfile["lastSeenBucket"]?.jsonPrimitive?.contentOrNull, "showOnline=false 应仍隐藏 lastSeenBucket")
     }
 
+    @Test
+    fun `PUT users privacy nobody keeps showOnline master so ALLOW exception still works`() = testApplication {
+        application { moduleUnderTest() }
+        val aliceToken = client.login("alice@example.com") // u2 viewer
+        val bobToken = client.login("bob@example.com")     // u3 target
+
+        val created = client.post("/api/chats") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"participantIds":["u3"],"chatType":"DIRECT"}""")
+        }
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        transaction {
+            Users.update({ Users.id eq "u3" }) {
+                it[Users.isOnline] = true
+                it[Users.lastSeen] = 1_700_000_000_000L
+                it[Users.showOnline] = true
+                it[Users.onlineVisibility] = "everyone"
+            }
+        }
+        // bob: ALLOW alice
+        val allowResp = client.put("/api/privacy/presence-exceptions") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"allow":["u2"],"deny":[]}""")
+        }
+        assertEquals(HttpStatusCode.OK, allowResp.status, allowResp.bodyAsText())
+
+        // bob 通过正式隐私接口把范围设为 nobody（不传 showOnline）：全局总闸不应被强制关掉
+        val privacyResp = client.put("/api/users/privacy") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"onlineVisibility":"nobody"}""")
+        }
+        assertEquals(HttpStatusCode.OK, privacyResp.status, privacyResp.bodyAsText())
+        val privacyJson = json.parseToJsonElement(privacyResp.bodyAsText()).jsonObject
+        assertEquals("nobody", privacyJson["onlineVisibility"]?.jsonPrimitive?.contentOrNull)
+        assertTrue(
+            // encodeDefaults=false：showOnline 默认 true 时响应会省略该字段；缺省即 true。
+            privacyJson["showOnline"]?.jsonPrimitive?.boolean ?: true,
+            "设 nobody 不应强制把 showOnline 写成 false，实际响应=$privacyJson",
+        )
+
+        val allowedProfile = json.parseToJsonElement(
+            client.get("/api/users/u3") {
+                header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            }.bodyAsText(),
+        ).jsonObject
+        assertTrue(allowedProfile["isOnline"]?.jsonPrimitive?.boolean ?: false, "nobody + ALLOW 应仍暴露 isOnline")
+        assertEquals(1_700_000_000_000L, allowedProfile["lastSeen"]?.jsonPrimitive?.longOrNull)
+        assertNotNull(allowedProfile["lastSeenBucket"]?.jsonPrimitive?.contentOrNull)
+
+        // 显式关闭全局总闸后 ALLOW 不再生效
+        val offResp = client.put("/api/users/privacy") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"showOnline":false}""")
+        }
+        assertEquals(HttpStatusCode.OK, offResp.status, offResp.bodyAsText())
+        val hiddenProfile = json.parseToJsonElement(
+            client.get("/api/users/u3") {
+                header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            }.bodyAsText(),
+        ).jsonObject
+        assertFalse(hiddenProfile["isOnline"]?.jsonPrimitive?.boolean ?: false, "showOnline=false 总闸关闭后 ALLOW 不生效")
+        assertEquals(0L, hiddenProfile["lastSeen"]?.jsonPrimitive?.longOrNull ?: 0L)
+        assertNull(hiddenProfile["lastSeenBucket"]?.jsonPrimitive?.contentOrNull)
+    }
+
     private companion object {
         val counter = AtomicInteger()
     }

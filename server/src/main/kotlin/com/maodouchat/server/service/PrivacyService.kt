@@ -37,30 +37,43 @@ class PrivacyService {
             val normalizedVisibility = defaultPostVisibility?.let(::normalizeVisibility)
             val previous = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
                 ?: return@transaction null
-            val previousOnlineVis = normalizeOnlineVisibility(previous[Users.onlineVisibility], previous[Users.showOnline])
-            val nextOnlineVis = onlineVisibility?.let(::normalizeOnlineVisibility)
-                ?: showOnline?.let { if (it) previousOnlineVis.takeUnless { vis -> vis == "nobody" } ?: "everyone" else "nobody" }
+            val previousShowOnline = previous[Users.showOnline]
+            val previousOnlineVis = normalizeOnlineVisibility(previous[Users.onlineVisibility], previousShowOnline)
+            val nextOnlineVis = onlineVisibility?.let(::normalizeOnlineVisibility) ?: when {
+                showOnline == true -> previousOnlineVis.takeUnless { it == "nobody" } ?: "everyone"
+                showOnline == false -> "nobody"
+                else -> previousOnlineVis
+            }
+            // showOnline 是全局总闸，onlineVisibility 是范围。此前 onlineVisibility=nobody 会强制
+            // 把 showOnline 写成 false，导致 TG 式「nobody + Always Share With 例外」永远不可达。
+            // 现在：显式传 showOnline 时以它为准；只改范围且非 nobody 时打开总闸；设 nobody 时保留总闸原值。
+            val nextShowOnline = when {
+                showOnline != null -> showOnline
+                onlineVisibility != null -> if (nextOnlineVis == "nobody") previousShowOnline else true
+                else -> previousShowOnline
+            }
             Users.update({ Users.id eq userId }) {
-                if (showOnline != null) it[Users.showOnline] = showOnline
-                if (nextOnlineVis != null) {
+                if (showOnline != null || onlineVisibility != null) {
+                    it[Users.showOnline] = nextShowOnline
                     it[Users.onlineVisibility] = nextOnlineVis
-                    it[Users.showOnline] = nextOnlineVis != "nobody"
                 }
                 if (showStatus != null) it[Users.showStatus] = showStatus
                 if (searchable != null) it[Users.searchable] = searchable
                 if (normalizedVisibility != null) it[Users.defaultPostVisibility] = normalizedVisibility
             }
             val privacy = UserPrivacyResponse(
-                showOnline = (nextOnlineVis ?: previousOnlineVis) != "nobody",
+                showOnline = nextShowOnline,
                 showStatus = showStatus ?: previous[Users.showStatus],
                 searchable = searchable ?: previous[Users.searchable],
                 defaultPostVisibility = normalizedVisibility
                     ?: normalizeVisibility(previous[Users.defaultPostVisibility]),
-                onlineVisibility = nextOnlineVis ?: previousOnlineVis
+                onlineVisibility = nextOnlineVis
             )
+            val previousBroadcastVisible = previousShowOnline && previousOnlineVis != "nobody"
+            val nextBroadcastVisible = nextShowOnline && nextOnlineVis != "nobody"
             PrivacyUpdateResult(
                 privacy = privacy,
-                onlineRevoked = previousOnlineVis != "nobody" && privacy.onlineVisibility == "nobody",
+                onlineRevoked = previousBroadcastVisible && !nextBroadcastVisible,
                 statusRevoked = previous[Users.showStatus] && !privacy.showStatus
             )
         }

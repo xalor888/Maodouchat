@@ -14,6 +14,9 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
 
+/** 例外名单全量替换按用户限流：PUT 会按候选 userId 过滤存在性并回显，需防批量账号枚举。 */
+private val presenceExceptionWriteLimiter = BoundedRateLimiter()
+
 /** 隐私设置：读写 /api/users/privacy。 */
 internal fun Route.configureAccountPrivacyPolicyRoutes(
     userRepo: UserRepository,
@@ -70,6 +73,10 @@ internal fun Route.configureAccountPrivacyPolicyRoutes(
         put("/api/privacy/presence-exceptions") {
             val userId = call.requireUserId()
             if (call.rejectIfSuspended(userRepo, userId)) return@put
+            if (!presenceExceptionWriteLimiter.acquire("presence-exc:$userId", maxPerMinute = 30)) {
+                call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作太频繁，请稍后再试"))
+                return@put
+            }
             val req = call.receiveJson<UpdatePresenceExceptionsRequest>()
             if (req == null) {
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
