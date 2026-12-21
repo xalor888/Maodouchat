@@ -16,7 +16,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.core.model.beginSend
+import com.maodouchat.core.model.endSend
 import com.maodouchat.domain.messaging.RELIABLE_ATTACHMENT_TYPES
 
 internal class ChatAttachmentSender(
@@ -51,7 +54,8 @@ internal class ChatAttachmentSender(
         viewOnce: Boolean,
         spoilerMedia: Boolean,
     ) {
-        if (currentState().isSending && fixedMessageId == null) return
+        // 仅防止同路径（无 fixedMessageId 的新附件）在已有附件准备中重入；文本/内联发送在途时仍可发附件。
+        if (currentState().preparingAttachmentMessageIds.isNotEmpty() && fixedMessageId == null) return
         if (!mediaUploadEnabled()) {
             updateState { it.copy(groupEncryptionWarning = string(R.string.media_upload_disabled)) }
             return
@@ -61,7 +65,7 @@ internal class ChatAttachmentSender(
         val attachOwnerUserId = ownerUserId()
         if (token().isBlank() || attachOwnerUserId.isBlank()) {
             updateState {
-                it.copy(isSending = false, groupEncryptionWarning = string(R.string.error_session_expired))
+                it.copy(groupEncryptionWarning = string(R.string.error_session_expired))
             }
             return
         }
@@ -102,14 +106,14 @@ internal class ChatAttachmentSender(
             )
         )
 
+        val sendFinished = AtomicBoolean(false)
         updateState {
             it.copy(
                 messages = mergeMessageVersions(it.messages, listOf(optimistic)),
-                isSending = true,
                 fileTransferProgress = it.fileTransferProgress + (messageId to 0f),
                 preparingAttachmentMessageIds = it.preparingAttachmentMessageIds + messageId,
                 groupEncryptionWarning = null,
-            )
+            ).beginSend()
         }
 
         val preparationJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
@@ -117,14 +121,15 @@ internal class ChatAttachmentSender(
             result.fold(
                 onSuccess = {
                     val queued = withContext(Dispatchers.IO) { getMessageById(messageId) }
+                    val shouldDecrement = sendFinished.compareAndSet(false, true)
                     updateState { state ->
-                        state.copy(
+                        val updated = state.copy(
                             messages = if (queued != null) {
                                 state.messages.map { current -> if (current.id == messageId) queued else current }
                             } else state.messages,
-                            isSending = false,
                             preparingAttachmentMessageIds = state.preparingAttachmentMessageIds - messageId,
                         )
+                        if (shouldDecrement) updated.endSend() else updated
                     }
                     if (existingMessage != null) {
                         resumeFileTransfer(messageId)
@@ -132,11 +137,12 @@ internal class ChatAttachmentSender(
                 },
                 onFailure = { error ->
                     if (error is kotlinx.coroutines.CancellationException) {
+                        val shouldDecrement = sendFinished.compareAndSet(false, true)
                         updateState {
-                            it.copy(
-                                isSending = false,
+                            val updated = it.copy(
                                 preparingAttachmentMessageIds = it.preparingAttachmentMessageIds - messageId
                             )
+                            if (shouldDecrement) updated.endSend() else updated
                         }
                         throw error
                     }
@@ -144,14 +150,15 @@ internal class ChatAttachmentSender(
                     val failed = (withContext(Dispatchers.IO) { getMessageById(messageId) }
                         ?: existingMessage
                         ?: optimistic).copy(status = MessageStatus.FAILED)
+                    val shouldDecrement = sendFinished.compareAndSet(false, true)
                     updateState {
-                        it.copy(
+                        val updated = it.copy(
                             messages = it.messages.map { current -> if (current.id == messageId) failed else current },
-                            isSending = false,
                             fileTransferProgress = it.fileTransferProgress - messageId,
                             preparingAttachmentMessageIds = it.preparingAttachmentMessageIds - messageId,
                             groupEncryptionWarning = attachmentErrorText(error, R.string.chat_attachment_upload_failed)
                         )
+                        if (shouldDecrement) updated.endSend() else updated
                     }
                     withContext(Dispatchers.IO) { persistMessage(failed) }
                 }
@@ -162,11 +169,12 @@ internal class ChatAttachmentSender(
             preparationJobs.remove(messageId, preparationJob)
             if (error != null) {
                 if (currentSessionUserId() != attachOwnerUserId) return@invokeOnCompletion
+                val shouldDecrement = sendFinished.compareAndSet(false, true)
                 updateState {
-                    it.copy(
-                        isSending = false,
+                    val updated = it.copy(
                         preparingAttachmentMessageIds = it.preparingAttachmentMessageIds - messageId
                     )
+                    if (shouldDecrement) updated.endSend() else updated
                 }
             }
         }

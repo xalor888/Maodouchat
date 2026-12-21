@@ -157,8 +157,8 @@ fun ChatDetailViewModel.sendFile(uri: Uri, fixedMessageId: String? = null) {
  * 1. 每份一个独立的 messageId（也就是 `AttachmentIntent.idempotencyKey`）。
  *    复用同一个 key 的话，后几份会被幂等去重吞掉，用户选了 3 张只发出 1 张。
  * 2. 预生成 messageId 是必须的。`sendEncryptedAttachment` 有一道守卫：
- *    「发送中（`isSending`）且没有指定 messageId 就不发」，那是防用户连点发送键的。
- *    批量发送时第一份会把 `isSending` 置真，后面几份若被守卫拦下就只剩一张发出去了。
+ *    「已有附件正在准备中（`preparingAttachmentMessageIds.isNotEmpty()`）且没有指定 messageId 就不发」，那是防用户连点发送键的。
+ *    批量发送时第一份会把自己的 id 加入 `preparingAttachmentMessageIds`，后面几份若被守卫拦下就只剩一张发出去了。
  *    指定了 messageId 就绕开了这道守卫（守卫只拦「没指定 id 的新发」）。
  *
  * 这里没有把 `AttachmentIntent` 改成多 URI 形态，那会波及

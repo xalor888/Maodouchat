@@ -3,6 +3,8 @@ package com.maodouchat.domain.messaging
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
+import com.maodouchat.core.model.beginSend
+import com.maodouchat.core.model.endSend
 import com.maodouchat.core.model.mergeMessageVersions
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -86,10 +88,8 @@ class ChatComposerSendController(
                 messages = mergeMessageVersions(it.messages, listOf(optimistic)),
                 inputText = if (allowed.clearDraft) "" else it.inputText,
                 groupEncryptionWarning = null,
-                pendingSendCount = it.pendingSendCount + 1,
-                isSending = true,
                 silentSend = if (allowed.consumeSilent) false else it.silentSend
-            )
+            ).beginSend()
         }
         scope.launch {
             enqueueTextViaMessagingV2(
@@ -181,13 +181,7 @@ class ChatComposerSendController(
     private fun finishInFlightSend(
         state: ChatDetailUiState,
         transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
-    ): ChatDetailUiState {
-        val nextPending = (state.pendingSendCount - 1).coerceAtLeast(0)
-        return transform(state).copy(
-            pendingSendCount = nextPending,
-            isSending = nextPending > 0 || state.preparingAttachmentMessageIds.isNotEmpty(),
-        )
-    }
+    ): ChatDetailUiState = transform(state).endSend()
 
     /**
      * 把异常映射成用户可理解的文案（种类在 domain，字符串资源在 app）。

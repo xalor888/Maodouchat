@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.maodouchat.R
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.core.model.beginSend
+import com.maodouchat.core.model.endSend
 import com.maodouchat.util.MediaCache
 import com.maodouchat.domain.messaging.VoiceCapturePolicy
 import com.maodouchat.util.VoicePlayer
@@ -218,7 +220,7 @@ internal fun ChatDetailViewModel.sendVoicePreview() {
     ) {
         source.delete()
         _uiState.update {
-            it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired))
+            it.copy(groupEncryptionWarning = text(R.string.error_session_expired))
         }
         return
     }
@@ -229,8 +231,8 @@ internal fun ChatDetailViewModel.sendVoicePreview() {
     }
     val messageId = "m_${UUID.randomUUID()}"
     val target = MediaCache.createPreparedAttachmentSource(getApplication(), messageId, ".m4a")
-    _uiState.update { it.copy(isSending = true, groupEncryptionWarning = null) }
     viewModelScope.launch {
+        _uiState.update { it.beginSend().copy(groupEncryptionWarning = null) }
         try {
             if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(
                 expectedUserId = voiceOwnerUserId,
@@ -241,7 +243,7 @@ internal fun ChatDetailViewModel.sendVoicePreview() {
                     target.delete()
                 }
                 _uiState.update {
-                    it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired))
+                    it.copy(groupEncryptionWarning = text(R.string.error_session_expired))
                 }
                 return@launch
             }
@@ -265,7 +267,6 @@ internal fun ChatDetailViewModel.sendVoicePreview() {
                 }
                 _uiState.update {
                     it.copy(
-                        isSending = false,
                         groupEncryptionWarning = text(R.string.chat_voice_cache_missing)
                     )
                 }
@@ -279,10 +280,11 @@ internal fun ChatDetailViewModel.sendVoicePreview() {
                     prepared.delete()
                 }
                 _uiState.update {
-                    it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired))
+                    it.copy(groupEncryptionWarning = text(R.string.error_session_expired))
                 }
                 return@launch
             }
+            // sendEncryptedAttachment 同步递增自己的 pendingSendCount，finally 随即释放本协程计数，交接无闪烁。
             sendEncryptedAttachment(
                 uri = Uri.fromFile(prepared),
                 type = MessageType.VOICE,
@@ -294,8 +296,9 @@ internal fun ChatDetailViewModel.sendVoicePreview() {
                 source.delete()
                 target.delete()
             }
-            _uiState.update { it.copy(isSending = false) }
             throw error
+        } finally {
+            _uiState.update { it.endSend() }
         }
     }
 }

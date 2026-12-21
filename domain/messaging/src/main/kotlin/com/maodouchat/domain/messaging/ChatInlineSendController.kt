@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.core.model.beginSend
+import com.maodouchat.core.model.endSend
 
 // 内联内容发送（贴纸 / 实时位置 / 截屏告警文本）：乐观上屏 + V2 出站编排。
 // 从 ChatDetailViewModel 纯搬移；调用方（扩展函数、截屏告警控制器）走 VM 的同签名委托。
@@ -60,9 +62,7 @@ class ChatInlineSendController(
         updateState {
             it.copy(
                 messages = mergeMessageVersions(it.messages, listOf(optimistic)),
-                pendingSendCount = it.pendingSendCount + 1,
-                isSending = true,
-            )
+            ).beginSend()
         }
         scope.launch {
             enqueueInlineViaMessagingV2(
@@ -139,13 +139,7 @@ class ChatInlineSendController(
     private fun finishInFlightSend(
         state: ChatDetailUiState,
         transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
-    ): ChatDetailUiState {
-        val nextPending = (state.pendingSendCount - 1).coerceAtLeast(0)
-        return transform(state).copy(
-            pendingSendCount = nextPending,
-            isSending = nextPending > 0 || state.preparingAttachmentMessageIds.isNotEmpty(),
-        )
-    }
+    ): ChatDetailUiState = transform(state).endSend()
 
     /** 异常 → 用户可理解文案；原始 message 只进日志。 */
     private fun sendFailureMessage(error: Throwable): String =

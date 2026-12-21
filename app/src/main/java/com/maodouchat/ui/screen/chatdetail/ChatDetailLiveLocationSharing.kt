@@ -2,6 +2,8 @@ package com.maodouchat.ui.screen.chatdetail
 
 import androidx.lifecycle.viewModelScope
 import com.maodouchat.R
+import com.maodouchat.core.model.beginSend
+import com.maodouchat.core.model.endSend
 import com.maodouchat.domain.messaging.LocationPayload
 import com.maodouchat.domain.messaging.LocationException
 import com.maodouchat.domain.messaging.LocationFailureKind
@@ -39,17 +41,17 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
         val locOwnerUserId = currentUserId
         if (token.isBlank() || locOwnerUserId.isBlank()) {
             _uiState.update {
-                it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired))
+                it.copy(groupEncryptionWarning = text(R.string.error_session_expired))
             }
             return@launch
         }
-        _uiState.update { it.copy(isSending = true, groupEncryptionWarning = null) }
+        _uiState.update { it.beginSend().copy(groupEncryptionWarning = null) }
         try {
             if (!BackgroundSessionGate.mayContinue(
                 expectedUserId = locOwnerUserId,
             )
             ) {
-                _uiState.update { it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired)) }
+                _uiState.update { it.copy(groupEncryptionWarning = text(R.string.error_session_expired)) }
                 return@launch
             }
             LocationProvider.currentLocation(getApplication()).fold(
@@ -58,7 +60,7 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
                         expectedUserId = locOwnerUserId,
                     )
                     ) {
-                        _uiState.update { it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired)) }
+                        _uiState.update { it.copy(groupEncryptionWarning = text(R.string.error_session_expired)) }
                         return@fold
                     }
                     val now = System.currentTimeMillis()
@@ -82,6 +84,7 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
                         LocationPayload.serializer(),
                         payload
                     )
+                    // sendInlineContent 同步递增自己的 pendingSendCount，finally 随即释放本协程计数，交接无闪烁。
                     val messageId = sendInlineContent(
                         content,
                         MessageType.LOCATION,
@@ -100,7 +103,6 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
                 onFailure = { err ->
                     _uiState.update {
                         it.copy(
-                            isSending = false,
                             groupEncryptionWarning = liveLocationFailureText(err)
                         )
                     }
@@ -110,8 +112,10 @@ fun ChatDetailViewModel.sendLiveLocation(durationMs: Long = LiveLocationPolicy.D
             throw e
         } catch (e: Exception) {
             _uiState.update {
-                it.copy(isSending = false, groupEncryptionWarning = liveLocationFailureText(e))
+                it.copy(groupEncryptionWarning = liveLocationFailureText(e))
             }
+        } finally {
+            _uiState.update { it.endSend() }
         }
     }
 }

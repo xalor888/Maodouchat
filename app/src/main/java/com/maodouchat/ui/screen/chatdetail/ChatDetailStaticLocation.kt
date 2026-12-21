@@ -2,6 +2,8 @@ package com.maodouchat.ui.screen.chatdetail
 
 import androidx.lifecycle.viewModelScope
 import com.maodouchat.R
+import com.maodouchat.core.model.beginSend
+import com.maodouchat.core.model.endSend
 import com.maodouchat.domain.messaging.LocationPayload
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.LocationException
@@ -11,7 +13,6 @@ import com.maodouchat.domain.messaging.locationFailureKind
 import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.util.LocationProvider
 import com.maodouchat.util.RuntimeFlags
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
@@ -27,17 +28,17 @@ fun ChatDetailViewModel.sendCurrentLocation() {
         val locOwnerUserId = currentUserId
         if (token.isBlank() || locOwnerUserId.isBlank()) {
             _uiState.update {
-                it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired))
+                it.copy(groupEncryptionWarning = text(R.string.error_session_expired))
             }
             return@launch
         }
-        _uiState.update { it.copy(isSending = true, groupEncryptionWarning = null) }
+        _uiState.update { it.beginSend().copy(groupEncryptionWarning = null) }
         try {
             if (!BackgroundSessionGate.mayContinue(
                 expectedUserId = locOwnerUserId,
             )
             ) {
-                _uiState.update { it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired)) }
+                _uiState.update { it.copy(groupEncryptionWarning = text(R.string.error_session_expired)) }
                 return@launch
             }
             LocationProvider.currentLocation(getApplication()).fold(
@@ -46,7 +47,7 @@ fun ChatDetailViewModel.sendCurrentLocation() {
                         expectedUserId = locOwnerUserId,
                     )
                     ) {
-                        _uiState.update { it.copy(isSending = false, groupEncryptionWarning = text(R.string.error_session_expired)) }
+                        _uiState.update { it.copy(groupEncryptionWarning = text(R.string.error_session_expired)) }
                         return@fold
                     }
                     val payload = LocationPayloadPolicy.static(
@@ -61,7 +62,7 @@ fun ChatDetailViewModel.sendCurrentLocation() {
                         LocationPayload.serializer(),
                         payload
                     )
-                    // sendInlineContent owns the isSending lifecycle from here.
+                    // sendInlineContent 同步递增自己的 pendingSendCount，finally 随即释放本协程计数，交接无闪烁。
                     sendInlineContent(content, MessageType.LOCATION, text(R.string.message_preview_location))
                 },
                 onFailure = { error ->
@@ -70,12 +71,11 @@ fun ChatDetailViewModel.sendCurrentLocation() {
                         LocationFailureKind.SERVICES_DISABLED -> text(R.string.location_error_services_disabled)
                         LocationFailureKind.UNAVAILABLE, LocationFailureKind.UNKNOWN -> text(R.string.location_error_unavailable)
                     }
-                    _uiState.update { it.copy(isSending = false, groupEncryptionWarning = message) }
+                    _uiState.update { it.copy(groupEncryptionWarning = message) }
                 }
             )
-        } catch (error: CancellationException) {
-            _uiState.update { it.copy(isSending = false) }
-            throw error
+        } finally {
+            _uiState.update { it.endSend() }
         }
     }
 }

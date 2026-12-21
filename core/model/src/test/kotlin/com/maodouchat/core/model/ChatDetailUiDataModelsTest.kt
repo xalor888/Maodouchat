@@ -1,6 +1,8 @@
 package com.maodouchat.core.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChatDetailUiDataModelsTest {
@@ -37,5 +39,36 @@ class ChatDetailUiDataModelsTest {
         val op = AiOperationUi(id = "o1", type = "t", state = "s", attempts = 1, lastErrorCode = null)
         assertEquals(null, op.nextRetryAtMs)
         assertEquals(null, op.retryAfterSeconds)
+    }
+
+    @Test
+    fun `beginSend and endSend track concurrent pending sends and preparing attachments`() {
+        val started = ChatDetailUiState().beginSend().beginSend()
+        assertEquals(2, started.pendingSendCount)
+        assertTrue(started.isSending)
+
+        val oneLeft = started.endSend()
+        assertEquals(1, oneLeft.pendingSendCount)
+        assertTrue(oneLeft.isSending)
+
+        val allDone = oneLeft.endSend()
+        assertEquals(0, allDone.pendingSendCount)
+        assertFalse(allDone.isSending)
+
+        val withPreparing = ChatDetailUiState(preparingAttachmentMessageIds = setOf("m1")).beginSend()
+        val afterSend = withPreparing.endSend()
+        assertEquals(0, afterSend.pendingSendCount)
+        assertTrue(afterSend.isSending)
+
+        val afterPreparingCleared = afterSend.copy(preparingAttachmentMessageIds = emptySet()).endSend()
+        assertEquals(0, afterPreparingCleared.pendingSendCount)
+        assertFalse(afterPreparingCleared.isSending)
+    }
+
+    @Test
+    fun `endSend never drops below zero`() {
+        val state = ChatDetailUiState().endSend()
+        assertEquals(0, state.pendingSendCount)
+        assertFalse(state.isSending)
     }
 }

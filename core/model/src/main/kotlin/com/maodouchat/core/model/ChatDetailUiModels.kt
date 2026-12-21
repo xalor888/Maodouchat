@@ -47,7 +47,7 @@ data class ChatDetailUiState(
     val voicePreviewPath: String? = null,
     val voicePreviewDurationMs: Long = 0L,
     val isSending: Boolean = false,
-    /** 当前在途的文本/内联发送协程计数；所有在途发送与准备中附件结束后 isSending 才回到 false。 */
+    /** 当前在途的发送操作计数（文本/内联/附件准备/位置/语音预处理）；所有在途发送与准备中附件结束后 isSending 才回到 false。 */
     val pendingSendCount: Int = 0,
     val isReporting: Boolean = false,
     val identityWarning: String? = null,
@@ -176,3 +176,19 @@ data class ChatDetailUiState(
     /** 话题串整串消息（根 + 后代，时间升序）；打开串时填充。 */
     val threadMessages: List<Message> = emptyList()
 )
+
+/** 开始一次在途发送（文本/内联/附件准备/位置/语音预处理）：递增 [ChatDetailUiState.pendingSendCount] 并置 [ChatDetailUiState.isSending] 为 true。 */
+fun ChatDetailUiState.beginSend(): ChatDetailUiState =
+    copy(
+        pendingSendCount = pendingSendCount + 1,
+        isSending = true,
+    )
+
+/** 结束一次已调用 [beginSend] 的在途发送：递减 [ChatDetailUiState.pendingSendCount] 并按剩余在途发送与准备中附件重算 [ChatDetailUiState.isSending]。 */
+fun ChatDetailUiState.endSend(): ChatDetailUiState {
+    val nextPending = (pendingSendCount - 1).coerceAtLeast(0)
+    return copy(
+        pendingSendCount = nextPending,
+        isSending = nextPending > 0 || preparingAttachmentMessageIds.isNotEmpty(),
+    )
+}
