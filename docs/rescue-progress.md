@@ -98,6 +98,7 @@
 | e4e60ddeb | **Phase 2 批次 6：ChatDetailViewModel 三 Store 拆分**——631→566 行；`ChatDetailAiStore`(91，24 个 AI 委托) / `ChatDetailReadReceiptStore`(9) / `ChatDetailLocationStore`(20) 以**同包扩展属性**读写 `deps.*`，调用方与 import 零改动；成员名集合比对 REMOVED=[]（仅 `deps` 由 private 放宽为 internal 以支持同包扩展访问）；app 全量 **6222 tests / 0 fail / 1 skip**（2m54s，我独立复跑）。 |
 | 5c5846155 | **Phase 2 批次 7：Admin 批量设置路由表驱动**——`AdminBulkSettingRoutes` 5 条声明式 spec（searchable 固定 true/false + 参数化、showStatus、showOnline），合并删除 2 个同构文件（-148L）；**audit action / detail 格式 / 响应键逐字不变**（单测逐条断言），路由集合零变化（582 基线快照未改）；server 全量 **1041 tests / 0 fail**（子代理跑，14.5 分钟），我另跑定向门禁 8 条绿。 |
 | cef68976d | **Phase 2 批次 8：Admin 批量清除处置路由表驱动**——`AdminBulkClearRoutes` 8 条声明式 spec（message-unrestrict / clear-message-restrict / post-unrestrict / clear-post-restrict / clear-all-restrictions / clear-message-and-post-restrict / clear-suspend / unban），合并 1 个文件并从 4 个文件抽出清除块（-186L）；auditAction 与 detail 文案逐字保留、审计仍在事务内落 ModerationAuditLog；路由集合零变化（582 基线快照未改）；server 全量 **1044 tests / 0 fail**（子代理跑），我强制重跑 AdminBulkClearRouteTableTest 3 条绿。 |
+| 0c3ded90e | **Phase 2 批次 9：Admin 定时限制/停权批量路由表驱动**——`AdminBulkTimedRoutes` 7 条声明式 spec（DAYS/UNTIL × parseOrder × daysRule/untilRule × extend/set × detail 分隔符 × 吊销条件 × 响应键序），**删 6 个同构文件**（Ban/MessageRestrict/Timed/Toggle/PostRestrict/Suspend）；天数上下限、时间戳别名与错误文案、`bulk-ban` 的 `banned` 键与 reasonCode、会话吊销副作用全部逐条保留；路由集合零变化（582 快照未改）；server 全量 **1048 tests / 0 fail**（子代理跑），我强制重跑定时表 4 条绿。 |
 
 ## 验证
 
