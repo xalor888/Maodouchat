@@ -9,6 +9,69 @@ internal fun normalizeHttpScheme(value: String): String {
     return trimmed.substring(0, schemeEnd).lowercase() + trimmed.substring(schemeEnd)
 }
 
+internal fun normalizeRedirectUri(value: String): String {
+    val trimmed = value.trim()
+    val schemeEnd = trimmed.indexOf("://")
+    if (schemeEnd <= 0) return trimmed
+    return trimmed.substring(0, schemeEnd).lowercase() + trimmed.substring(schemeEnd)
+}
+
+private fun parseAbsoluteUri(raw: String, envName: String): java.net.URI =
+    try {
+        java.net.URI(raw)
+    } catch (e: Exception) {
+        throw IllegalArgumentException("$envName must be a valid URI.", e)
+    }
+
+internal fun validateOidcConfig(
+    enabled: Boolean,
+    issuer: String,
+    clientId: String,
+    clientSecret: String,
+    redirectUri: String,
+    baseUrl: String,
+    isProduction: Boolean,
+) {
+    if (!enabled) return
+
+    val normalizedIssuer = normalizeHttpScheme(issuer)
+    require(normalizedIssuer.isNotBlank()) { "OIDC_ISSUER must not be blank when OIDC_ENABLED=true." }
+    require(normalizedIssuer.startsWith("https://")) { "OIDC_ISSUER must use https://." }
+    val issuerUri = parseAbsoluteUri(normalizedIssuer, "OIDC_ISSUER")
+    require(!issuerUri.host.isNullOrBlank()) { "OIDC_ISSUER must include a valid host." }
+    require(issuerUri.rawUserInfo == null) { "OIDC_ISSUER must not contain userinfo." }
+    require(issuerUri.rawQuery == null && issuerUri.rawFragment == null) {
+        "OIDC_ISSUER must not contain query or fragment components."
+    }
+
+    require(clientId.isNotBlank()) { "OIDC_CLIENT_ID must not be blank when OIDC_ENABLED=true." }
+    require(clientSecret.isNotBlank()) { "OIDC_CLIENT_SECRET must not be blank when OIDC_ENABLED=true." }
+
+    val actualRedirect = normalizeRedirectUri(redirectUri)
+    require(actualRedirect.isNotBlank()) { "OIDC_REDIRECT_URI must not be blank when OIDC_ENABLED=true." }
+    val redirectParsed = parseAbsoluteUri(actualRedirect, "OIDC_REDIRECT_URI")
+    require(!redirectParsed.host.isNullOrBlank()) { "OIDC_REDIRECT_URI must include a valid host." }
+    require(redirectParsed.rawUserInfo == null) { "OIDC_REDIRECT_URI must not contain userinfo." }
+    require(redirectParsed.rawQuery == null && redirectParsed.rawFragment == null) {
+        "OIDC_REDIRECT_URI must not contain query or fragment components."
+    }
+
+    val isLoopbackHttp = !isProduction &&
+        redirectParsed.scheme.equals("http", ignoreCase = true) &&
+        (redirectParsed.host.equals("localhost", ignoreCase = true) ||
+            redirectParsed.host == "127.0.0.1" ||
+            redirectParsed.host == "::1" ||
+            redirectParsed.host == "[::1]")
+    require(redirectParsed.scheme.equals("https", ignoreCase = true) || isLoopbackHttp) {
+        "OIDC_REDIRECT_URI must use https:// (http:// is allowed only for loopback in non-production)."
+    }
+
+    val expectedRedirect = "${normalizeHttpScheme(baseUrl)}${ServerConfig.OIDC_CALLBACK_PATH}"
+    require(actualRedirect == expectedRedirect) {
+        "OIDC_REDIRECT_URI must equal $expectedRedirect."
+    }
+}
+
 /**
  * 服务端运行配置。
  *
@@ -213,9 +276,32 @@ object ServerConfig {
     val smtpDevMode: Boolean = env("SMTP_HOST", "").isBlank()
     val smtpHost: String get() = env("SMTP_HOST", "")
 
+    /** OIDC / OAuth2 登录开关（默认关闭；显式设为 true 才启用并校验相关配置）。 */
+    val oidcEnabled: Boolean get() = env("OIDC_ENABLED", "false").toBooleanStrictOrNull() ?: false
+    /** OIDC Provider Issuer URL（HTTPS，去尾斜杠归一化）。 */
+    val oidcIssuer: String get() = normalizeHttpScheme(env("OIDC_ISSUER", ""))
+    /** OIDC confidential client ID。 */
+    val oidcClientId: String get() = env("OIDC_CLIENT_ID", "").trim()
+    /** OIDC confidential client secret（仅服务端使用）。 */
+    val oidcClientSecret: String get() = env("OIDC_CLIENT_SECRET", "").trim()
+    /** OIDC 回调地址（保留原始路径尾斜杠以便 validate 精确比对）。 */
+    val oidcRedirectUri: String get() = normalizeRedirectUri(env("OIDC_REDIRECT_URI", ""))
+    /** OIDC 请求 scopes，空格分隔；默认 `openid email profile`。 */
+    val oidcScopes: String get() = env("OIDC_SCOPES", DEFAULT_OIDC_SCOPES).trim().ifBlank { DEFAULT_OIDC_SCOPES }
+    /** 是否允许通过 OIDC 创建新用户（默认关闭，仅绑定已有账号）。 */
+    val oidcAllowRegistration: Boolean get() = env("OIDC_ALLOW_REGISTRATION", "false").toBooleanStrictOrNull() ?: false
+    /** 是否允许按已验证邮箱自动绑定已有账号（默认关闭）。 */
+    val oidcAutoLinkVerifiedEmail: Boolean get() = env("OIDC_AUTO_LINK_VERIFIED_EMAIL", "false").toBooleanStrictOrNull() ?: false
+
     fun openaiConfigured(): Boolean = openAiApiKey.isNotBlank()
     fun turnConfigured(): Boolean = turnUrls.isNotEmpty() && turnSharedSecret.isNotBlank()
     fun smtpConfigured(): Boolean = smtpHost.isNotBlank()
+    fun oidcConfigured(): Boolean =
+        oidcEnabled &&
+            oidcIssuer.isNotBlank() &&
+            oidcClientId.isNotBlank() &&
+            oidcClientSecret.isNotBlank() &&
+            oidcRedirectUri.isNotBlank()
     fun jwtConfigured(): Boolean = jwtSecret.length >= 32
     fun maskHost(value: String): String {
         val host = value.trim()
@@ -230,6 +316,16 @@ object ServerConfig {
         require(
             redisUrl.isBlank() || redisUrl.startsWith("redis://") || redisUrl.startsWith("rediss://")
         ) { "REDIS_URL must start with redis:// or rediss:// (or stay empty for local-only fanout)." }
+
+        validateOidcConfig(
+            enabled = oidcEnabled,
+            issuer = oidcIssuer,
+            clientId = oidcClientId,
+            clientSecret = oidcClientSecret,
+            redirectUri = oidcRedirectUri,
+            baseUrl = baseUrl,
+            isProduction = isProduction,
+        )
 
         // 校验存储目录可写（如不存在则创建）
         val storagePath = java.io.File(storageDir).apply { mkdirs() }
@@ -273,6 +369,8 @@ object ServerConfig {
     }
 
     const val DEFAULT_REDIS_REALTIME_CHANNEL = "maodouchat:realtime"
+    const val DEFAULT_OIDC_SCOPES = "openid email profile"
+    const val OIDC_CALLBACK_PATH = "/api/auth/oidc/callback"
 
     /**
      * 用途子密钥（密钥分离）。
