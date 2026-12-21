@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 311 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 304 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -81,10 +81,12 @@ class ApiRouteSetInvarianceTest {
          * 收敛至 `BOT_SEND_VARIANT_TABLE` 的 `post(spec.path)`；Batch 17 将 3 条简单发送路由
          * `sendKeyValue`/`sendNotice`/`sendToast` 收敛至 `BOT_SIMPLE_SEND_TABLE` 的 `post(spec.path)`；
          * Batch 18 将 2 条骰子发送路由 `sendDice`/`sendDiceCustom` 收敛至 `BOT_DICE_SEND_TABLE` 的
-         * `post(spec.path)`，此处同步移除这 2 条字面量；`POST /api/bot/sendSecretHint` 410 墓碑、
-         * `POST /api/bot/sendMessage` 及 `getMyStats`/`listChatPolls`/`getChatHistory`/`health`/`getMe`
-         * 保留原字面量；真实运行时路由树仍由 `ServerAuthzSurfaceRouteTest` / `ApiRouteSurfaceSnapshot.kt`
-         * 582 基线全覆盖）。
+         * `post(spec.path)`；Batch 19 将 7 条媒体发送路由 `sendSticker`/`sendPhoto`/`sendVideo`/
+         * `sendAnimation`/`sendVoice`/`sendAudio`/`sendDocument` 收敛至 `BOT_MEDIA_SEND_TABLE` 的
+         * `post(spec.path)`，此处同步移除这 7 条字面量；`POST /api/bot/sendSecretHint` 410 墓碑、
+         * `POST /api/bot/sendMessage` 及 `getMyStats`/`listChatPolls`/`getChatHistory`/`health`/`getMe`/
+         * `getFile` 保留原字面量；真实运行时路由树仍由 `ServerAuthzSurfaceRouteTest` /
+         * `ApiRouteSurfaceSnapshot.kt` 582 基线全覆盖）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -262,8 +264,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/restrictChatMember",
             "POST /api/bot/revokeChatInviteLink",
             "POST /api/bot/sendAlert",
-            "POST /api/bot/sendAnimation",
-            "POST /api/bot/sendAudio",
             "POST /api/bot/sendBadge",
             "POST /api/bot/sendBanner",
             "POST /api/bot/sendChatAction",
@@ -274,7 +274,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendContactCard",
             "POST /api/bot/sendCountdown",
             "POST /api/bot/sendDivider",
-            "POST /api/bot/sendDocument",
             "POST /api/bot/sendHr",
             "POST /api/bot/sendJsonCard",
             "POST /api/bot/sendLocation",
@@ -282,7 +281,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendMessage",
             "POST /api/bot/sendMetric",
             "POST /api/bot/sendNudgeCard",
-            "POST /api/bot/sendPhoto",
             "POST /api/bot/sendPoll",
             "POST /api/bot/sendPollQuiz",
             "POST /api/bot/sendProgress",
@@ -300,12 +298,9 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretSimChangeHint",
             "POST /api/bot/sendStatus",
             "POST /api/bot/sendSteps",
-            "POST /api/bot/sendSticker",
             "POST /api/bot/sendTable",
             "POST /api/bot/sendTimeline",
             "POST /api/bot/sendVenue",
-            "POST /api/bot/sendVideo",
-            "POST /api/bot/sendVoice",
             "POST /api/bot/setChatDescription",
             "POST /api/bot/setChatPermissions",
             "POST /api/bot/setChatPhoto",

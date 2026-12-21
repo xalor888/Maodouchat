@@ -2,8 +2,6 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
-import com.maodouchat.server.service.isFileShareEnabled
-import com.maodouchat.server.service.isMediaUploadEnabled
 import io.ktor.http.*
 import io.ktor.server.application.call
 import io.ktor.server.request.*
@@ -11,7 +9,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 媒体·音频文档：文档/文件读取（从 BotMediaAudioDocRoutes 按域拆出）。 */
+/** Bot 媒体·音频文档：文件读取（sendDocument 已收敛至 BOT_MEDIA_SEND_TABLE，此处仅保留 getFile）。 */
 internal fun Route.configureBotMediaDocumentReadRoutes(
     userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,
@@ -20,57 +18,6 @@ internal fun Route.configureBotMediaDocumentReadRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-
-    post("/api/bot/sendDocument") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        if (!com.maodouchat.server.service.RuntimeConfigService.isFileShareEnabled()) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("file_share_disabled"))
-        }
-        if (!com.maodouchat.server.service.RuntimeConfigService.isMediaUploadEnabled()) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("media_upload_disabled"))
-        }
-        val body = call.receiveBoundedTextOrEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val fields = when (val r = parseBotSendDocumentFields(obj)) {
-            is BotSendDocumentFieldsResult.Ok -> r.fields
-            BotSendDocumentFieldsResult.MissingRequired ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("chatId/fileBase64 required"))
-        }
-        val chatId = fields.chatId
-        val fileName = fields.fileName
-        val caption = fields.caption
-        if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
-        }
-        val bytes = when (val r = decodeBotDocumentBytes(fields.fileBase64)) {
-            is BotDocumentBytesResult.Ok -> r.bytes
-            BotDocumentBytesResult.InvalidBase64 ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid base64"))
-            BotDocumentBytesResult.TooLarge ->
-                return@post call.respond(HttpStatusCode.PayloadTooLarge, ErrorResponse("file too large (max 8MB)"))
-        }
-        val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
-        val now = System.currentTimeMillis()
-        val content = buildBotDocumentContent(fileName, caption, bytes.size)
-        val ok = runCatchingBotPublish {
-            serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "FILE")
-        }.getOrDefault(false)
-        if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, null, "sendDocument")
-        val botMessage = com.maodouchat.server.model.MessageResponse(
-            id = msgId, chatId = chatId, senderId = bot.id, content = content,
-            type = "FILE", timestamp = now, status = "SENT"
-        )
-        fanoutBotMessage(userRepo, conversationParticipantRepo, json, bot.id, chatId, botMessage, messagingV2Repository = messagingV2Repository)
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-put("messageId", msgId)
-put("fileName", fileName)
-put("size", bytes.size)
-        }
-    )
-    }
 
     get("/api/bot/getFile") {
         val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@get

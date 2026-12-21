@@ -8,7 +8,7 @@ import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 媒体发送门面：按域拆为图片 / 音频文档 2 簇（零行为改动）。 */
+/** Bot 媒体发送门面：媒体发送走声明式表 [BOT_MEDIA_SEND_TABLE]，音频文档仅保留 getFile（零行为改动）。 */
 internal fun Route.configureBotMediaSendRoutes(
     userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,
@@ -21,7 +21,8 @@ internal fun Route.configureBotMediaSendRoutes(
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
 
-    configureBotMediaImageRoutes(
+    configureBotMediaSendTableRoutes(
+        specs = BOT_MEDIA_SEND_TABLE,
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,
