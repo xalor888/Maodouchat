@@ -56,6 +56,7 @@
 | 45497226e | 在线状态例外名单 Android UI：隐私弹窗加入口 + 二级弹窗，好友三态（默认/总是共享/永不共享）、加载/重试/保存/取消；保留服务端非好友 ID；8 条中英文案；10 条单测/Robolectric 绿。 |
 | (Round33 验证) | 全量复跑口径更新：app **6173**、domain:messaging **4132**、core:model **820**、server **919** 全绿；字符串 parity 3019。 |
 | b8fef9d4f | 主题编辑器实时聊天预览：11 槽位按 草稿→已保存→主题家族默认 解析，浅/深变体切换与取色器拖动即时更新；3 条中英文案（parity 3022）；6 条单测/Robolectric 绿。 |
+| 7c36e5b97 | 频道阅读数（服务端）：`channel_message_views` 表 + 迁移 v14（同用户去重），`POST/GET /api/channels/{chatId}/messages/{messageId}/views`，成员/频道/消息归属校验；路由基线同步；36 定向测试绿。 |
 
 ## 验证
 
