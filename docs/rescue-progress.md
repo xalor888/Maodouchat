@@ -75,6 +75,7 @@
 | 8e4ba8df2 | OIDC 安全复核修复：多 aud 必须 azp=client_id（防 aud 混用）、sub≤255 且无控制字符/首尾空白；callback 剔除 redirectTo 已有 oidc_code（防参数污染）；注销清理 oauth_identities；Android 挂起尝试绑定 baseUrl+10min TTL（防 Login CSRF/跨服误投）、busy 不消费 code、已登录不换会话、切服重置 oidcEnabled。 |
 | 8b6329af8 | OIDC 风险续修：exchange 对本地启用 TOTP 的用户 fail-closed（403 OIDC_TOTP_REQUIRED，防绕过第二因子）；`error` 回调顺手消费 state；exchange code TTL 从落定时刻计时；Android 授权 URL 强制 https（仅 loopback http 例外）。 |
 | (Round53 验证) | 全量复跑：server **1002 tests / 0 failed**（16m52s，含 OIDC 全链路 + 迁移 v15/v16）；app **6195 tests / 0 failed / 1 skipped**（2m13s，含 OIDC Android 登录/解绑 UI）。 |
+| e1a43e819 | OIDC SSRF 加固：issuer/discovery 返回的 authorization/token/jwks 端点拒绝字面量私网/回环/链路本地/元数据 IP（含 IPv4 CGNAT、IPv6 ULA），仅显式 allowLoopbackHttp 测试模式放行回环；OidcProviderClientTest 15→16 绿。 |
 
 ## 验证
 
