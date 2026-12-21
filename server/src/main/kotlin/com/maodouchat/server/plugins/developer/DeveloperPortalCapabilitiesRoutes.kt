@@ -72,8 +72,10 @@ private fun buildCapabilityManifest(): CapabilityManifestResponse {
             webhookMaxRetries = 3,
             webhookTimeoutSeconds = 15,
             supportedUpdateTypes = listOf(
-                "message", "callback_query", "inline_query",
-                "command", "member_join", "member_leave"
+                // 只列出真正会下发的更新类型：message / command / callback_query。
+                // inline_query、member_join、member_leave 目前无任何生产出口（见
+                // docs/vision-backlog.md 第 3 项），写进能力清单等于对开发者撒谎。
+                "message", "callback_query", "command"
             ),
             maxCommands = 100
         )
