@@ -28,6 +28,7 @@ private suspend fun surfaceHealth(
     surface: Int
 ) {
     val bot = authenticateBot(call) ?: return
+    if (!call.acquireSecretSurfaceReadPermit(bot.id)) return
     BotRepository.logCommand(bot.id, null, null, name)
     call.respond(
                 buildJsonObject {
