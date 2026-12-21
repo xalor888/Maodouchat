@@ -435,7 +435,7 @@ class ClientArchitectureTest {
             .map { it.relativeTo(repoRoot).path }
             .toList()
         assertEquals(
-            listOf("domain/groups/src/main/kotlin/com/maodouchat/domain/groups/GroupPlayPolicy.kt"),
+            listOf("domain/core/src/main/kotlin/com/maodouchat/domain/groups/GroupPlayPolicy.kt"),
             matches.sorted(),
             "GroupPlayPolicy 出现同名重复文件——这个债必须只有一个",
         )

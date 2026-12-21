@@ -41,9 +41,7 @@ class MessagingInvariantTraceabilityTest {
             "server/src/test/kotlin", "app/src/test/java", "app/src/androidTest/java",
             "core/model/src/test/kotlin", "core/platform/src/test/kotlin",
             "core/testing/src/test/kotlin",
-            "domain/messaging/src/test/kotlin", "domain/conversation/src/test/kotlin",
-            "domain/groups/src/test/kotlin", "domain/calls/src/test/kotlin",
-            "domain/contacts/src/test/kotlin",
+            "domain/core/src/test/kotlin",
         )
             .map { File(repoRoot, it) }
             .filter { it.isDirectory }

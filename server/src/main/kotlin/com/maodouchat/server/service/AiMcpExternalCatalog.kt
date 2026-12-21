@@ -9,7 +9,7 @@ import kotlinx.serialization.json.put
 /**
  * 对外 MCP 工具面：只暴露服务端真正持有数据、且当前账号有权读取的只读工具。
  *
- * 与 [aiMcpTools]（:domain:messaging 的完整 53 工具目录）分开：
+ * 与 [aiMcpTools]（:domain:core 的完整 53 工具目录）分开：
  * - 本地工具（草稿、通知、星标、消息正文等）服务端没有明文数据，不在对外清单里；
  * - 写/发工具需要 App 内一次性审批，HTTP 入口没有审批上下文，也不暴露。
  *

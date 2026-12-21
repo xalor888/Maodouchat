@@ -22,7 +22,7 @@ dependencies {
     // G222c 改为 org.jetbrains.kotlin.jvm 纳入 ArchUnit 扫描范围；
     // 现已收敛合并为纯 JVM 模块 :core:platform（各包名保持不变）。
     testImplementation(project(":core:platform"))
-    testImplementation(project(":domain:messaging"))
+    testImplementation(project(":domain:core"))
 }
 
 tasks.test {
@@ -38,7 +38,7 @@ tasks.test {
     listOf(
         "app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailRoute.kt",
         "app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt",
-        "domain/groups/src/main/kotlin/com/maodouchat/domain/groups/GroupPlayPolicy.kt",
+        "domain/core/src/main/kotlin/com/maodouchat/domain/groups/GroupPlayPolicy.kt",
     ).forEach { relative ->
         inputs.file(rootProject.file(relative))
             .withPropertyName("hotspot:" + relative.substringAfterLast('/'))

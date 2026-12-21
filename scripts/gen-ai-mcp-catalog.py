@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""从 :domain:messaging 的 Agent*ToolCatalog 生成服务端 MCP 工具目录。
+"""从 :domain:core 的 Agent*ToolCatalog 生成服务端 MCP 工具目录。
 
-服务端模块是独立 Gradle build，不能直接依赖 :domain:messaging，所以 55/53 个工具
+服务端模块是独立 Gradle build，不能直接依赖 :domain:core，所以 55/53 个工具
 的 name/description/parameters/required/risk 在这里以源码为唯一真源导出成 Kotlin。
 AiMcpCatalogParityTest 会重跑本脚本并断言产物与仓库里的文件逐字一致——
 工具改了却忘了重跑，测试会红，而不是让 MCP 暴露一份过期目录。
@@ -16,7 +16,7 @@ REPO = __file__.rsplit("/scripts/", 1)[0]
 OUT = f"{REPO}/server/src/main/kotlin/com/maodouchat/server/service/AiMcpToolCatalog.kt"
 HEADER = '''package com.maodouchat.server.service
 
-// 由 scripts/gen-ai-mcp-catalog.py 从 :domain:messaging 的 Agent*ToolCatalog 生成，
+// 由 scripts/gen-ai-mcp-catalog.py 从 :domain:core 的 Agent*ToolCatalog 生成，
 // 不要手改：改工具就重跑脚本（AiMcpCatalogParityTest 会盯着两边一致）。
 
 enum class AiMcpRisk { READ, WRITE, SEND }
@@ -86,7 +86,7 @@ def parse_params(raw):
 
 def load_tools():
     # 只用标准库：CI 镜像里没有 rg，早先依赖它会让 --check 直接崩掉。
-    root = os.path.join(REPO, "domain", "messaging", "src", "main", "kotlin")
+    root = os.path.join(REPO, "domain", "core", "src", "main", "kotlin")
     files = []
     for dirpath, _, filenames in os.walk(root):
         for name in filenames:
@@ -122,7 +122,7 @@ def load_tools():
         }
 
     catalog = open(
-        f"{REPO}/domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/AgentToolCatalog.kt",
+        f"{REPO}/domain/core/src/main/kotlin/com/maodouchat/domain/messaging/AgentToolCatalog.kt",
         encoding="utf-8",
     ).read()
     order = [

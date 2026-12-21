@@ -1,6 +1,6 @@
 package com.maodouchat.server.service
 
-// 由 scripts/gen-ai-mcp-catalog.py 从 :domain:messaging 的 Agent*ToolCatalog 生成，
+// 由 scripts/gen-ai-mcp-catalog.py 从 :domain:core 的 Agent*ToolCatalog 生成，
 // 不要手改：改工具就重跑脚本（AiMcpCatalogParityTest 会盯着两边一致）。
 
 enum class AiMcpRisk { READ, WRITE, SEND }

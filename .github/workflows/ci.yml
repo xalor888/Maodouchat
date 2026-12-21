@@ -324,7 +324,7 @@ jobs:
       # ArchUnit 规则 + 客户端架构门禁与热点棘轮（精确相等棘轮）。
       #
       # 命令从 `:core:testing:test` 换成 `test -x :app:test`，点名式维护漏掉了
-      # 原 :core:crypto / :core:realtime / :core:session（现合并为 :core:platform）/ :domain:messaging 的 44 例
+      # 原 :core:crypto / :core:realtime / :core:session（现合并为 :core:platform）/ :domain:core（原 :domain:messaging 等）的 44 例
       # （含加密健康策略与身份信任状态机）：CI 没跑过，本地 run-tests.sh 也没有。
       # 同一个病，还是「绿着但其实没跑」。`test` 命中每个含该任务的子工程，将来新增
       # JVM 模块自动纳入；排除 :app 是因为 app 的聚合 `test` 会再跑一遍

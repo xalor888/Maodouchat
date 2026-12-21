@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 服务端 MCP 工具目录必须与 :domain:messaging 的工具目录逐字一致。
+ * 服务端 MCP 工具目录必须与 :domain:core 的工具目录逐字一致。
  *
  * 服务端是独立 Gradle build，不能依赖 domain 模块，所以目录由
  * `scripts/gen-ai-mcp-catalog.py` 从源码导出。这里重跑脚本的 `--check`：

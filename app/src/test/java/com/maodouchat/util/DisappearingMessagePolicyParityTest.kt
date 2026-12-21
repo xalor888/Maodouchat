@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
  * 客户端与服务端两份 `DisappearingMessagePolicy` 的一致性闸门。
  *
  * 背景：这个策略有两份独立实现：
- * - `domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/DisappearingMessagePolicy.kt`
+ * - `domain/core/src/main/kotlin/com/maodouchat/domain/messaging/DisappearingMessagePolicy.kt`
  * - `server/src/main/kotlin/com/maodouchat/server/service/DisappearingMessagePolicy.kt`
  *
  * 客户端 KDoc 写着「服务端与客户端共用同一套合法时长」。但 `server/` 是**独立的
@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 class DisappearingMessagePolicyParityTest {
 
     private fun client(): File =
-        File("../domain/messaging/src/main/kotlin/com/maodouchat/domain/messaging/DisappearingMessagePolicy.kt")
+        File("../domain/core/src/main/kotlin/com/maodouchat/domain/messaging/DisappearingMessagePolicy.kt")
 
     private fun server(): File =
         File("../server/src/main/kotlin/com/maodouchat/server/service/DisappearingMessagePolicy.kt")

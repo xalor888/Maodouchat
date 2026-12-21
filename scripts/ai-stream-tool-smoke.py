@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEST_DIR = os.path.join(
-    REPO_ROOT, "domain", "messaging", "src", "test", "kotlin",
+    REPO_ROOT, "domain", "core", "src", "test", "kotlin",
     "com", "maodouchat", "domain", "messaging",
 )
 TEST_CLASS = "AiStreamToolSmokeIT"
@@ -632,7 +632,7 @@ def main():
         env["AI_SMOKE_RESULTS"] = RESULTS_FILE
         cmd = [
             os.path.join(REPO_ROOT, "gradlew"),
-            "-p", "domain/messaging", "test",
+            "-p", "domain/core", "test",
             f"--tests", f"com.maodouchat.domain.messaging.{TEST_CLASS}",
             "--max-workers=2", "--console=plain",
         ]

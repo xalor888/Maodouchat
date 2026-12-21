@@ -302,16 +302,8 @@ ksp {
 }
 
 dependencies {
-    // 接入 domain:messaging 端口（ContentPayload 协议 + MessagingV2Runtime 接口）。
-    implementation(project(":domain:messaging"))
-    // §4.1：会话创建端口实现 DefaultConversationCreationPort 已迁入 :domain:conversation。
-    implementation(project(":domain:conversation"))
-    // §4.1：联系人变更与好友申请用例实现已迁入 :domain:contacts。
-    implementation(project(":domain:contacts"))
-    // §4.1：群生命周期服务与群控制器实现已迁入 :domain:groups。
-    implementation(project(":domain:groups"))
-    // §4.1：通话记录编解码与增删裁剪 CallLogPolicy 已迁入 :domain:calls。
-    implementation(project(":domain:calls"))
+    // 合并模块：涵盖原 domain:messaging / domain:conversation / domain:contacts / domain:groups / domain:calls（包名不变）。
+    implementation(project(":domain:core"))
     // 核心通用领域模型（ConversationId, UserId 等）
     implementation(project(":core:model"))
     // 合并模块：涵盖原 core:crypto / core:realtime / core:session / core:network（包名不变）。
