@@ -271,5 +271,50 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 15
+            override val description = "Add oidc_login_states and oauth_identities for OIDC login and identity linking"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新库由 v1 基线建表时已包含这两张表（createSchemaTables），这里只给既有库补表。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS oidc_login_states (
+                        state_hash VARCHAR(64) NOT NULL,
+                        code_verifier_enc TEXT NOT NULL,
+                        nonce_hash VARCHAR(64) NOT NULL,
+                        mode VARCHAR(16) NOT NULL,
+                        link_user_id VARCHAR(50) NULL,
+                        redirect_to VARCHAR(512) NULL,
+                        created_at BIGINT NOT NULL,
+                        expires_at BIGINT NOT NULL,
+                        CONSTRAINT pk_oidc_login_states PRIMARY KEY (state_hash)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_oidc_login_states_expires_at " +
+                        "ON oidc_login_states (expires_at)"
+                )
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS oauth_identities (
+                        provider VARCHAR(64) NOT NULL,
+                        subject VARCHAR(255) NOT NULL,
+                        user_id VARCHAR(50) NOT NULL,
+                        email VARCHAR(255) NULL,
+                        created_at BIGINT NOT NULL,
+                        CONSTRAINT pk_oauth_identities PRIMARY KEY (provider, subject),
+                        CONSTRAINT uq_oauth_identities_provider_user UNIQUE (provider, user_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_oauth_identities_user_id " +
+                        "ON oauth_identities (user_id)"
+                )
+            }
+        },
     )
 }

@@ -109,6 +109,8 @@ private fun createSchemaTablesUnlocked() {
             PresenceExceptions,
             // P1-5 频道消息去重阅读数。
             ChannelMessageViews,
+            // OIDC Authorization Code + PKCE 临时状态与外部身份绑定。
+            OidcLoginStates, OauthIdentities,
     )
 }
 

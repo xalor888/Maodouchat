@@ -51,8 +51,8 @@ class SignalingWatermarkPerTargetMigrationTest {
             }
         }
 
-        assertEquals(listOf(10, 11, 12, 13, 14), runDatabaseMigrations(), "既有 v9 库只应补跑 v10/v11/v12/v13/v14")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v10/v11/v12/v13/v14 必须幂等")
+        assertEquals(listOf(10, 11, 12, 13, 14, 15), runDatabaseMigrations(), "既有 v9 库只应补跑 v10/v11/v12/v13/v14/v15")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v10/v11/v12/v13/v14/v15 必须幂等")
         transaction { assertTrue(columnExists("signaling_watermarks", "to_user_id")) }
 
         transaction {
