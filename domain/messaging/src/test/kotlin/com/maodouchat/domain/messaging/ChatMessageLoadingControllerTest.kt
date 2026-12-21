@@ -31,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -570,5 +571,75 @@ class ChatMessageLoadingControllerTest {
         assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m2", null)), harness.receipts)
         assertEquals(listOf("c1"), harness.emittedReads)
         assertEquals(listOf("owner-1"), harness.pinnedRefreshes)
+    }
+
+    @Test
+    fun remoteHistoryDoesNotResetHasMoreOlderMessagesAfterUserPaginatedToTop() = runTest(dispatcher) {
+        val fetchStarted = CompletableDeferred<Unit>()
+        val remote = CompletableDeferred<Chat?>()
+        val page = (1..100).map { idx ->
+            message(id = "m$idx", senderId = "u2", timestamp = 1000L + idx)
+        }
+        val partialOlder = (1..20).map { idx ->
+            message(id = "old$idx", senderId = "u2", timestamp = 100L + idx)
+        }
+        val harness = Harness(dispatcher).apply {
+            cachedChat = chat
+            recentMessages = page
+            olderMessages = partialOlder
+            fetchChatOverride = { _, _ ->
+                fetchStarted.complete(Unit)
+                remote.await()
+            }
+        }
+        val controller = harness.controller()
+
+        controller.loadChat()
+        fetchStarted.await()
+        assertTrue(harness.uiState.value.initialTimelineReady)
+        assertTrue(harness.uiState.value.hasMoreOlderMessages)
+
+        controller.loadOlderMessages()
+        harness.uiState.first { !it.isLoadingOlderMessages }
+        assertFalse(harness.uiState.value.hasMoreOlderMessages)
+        assertEquals(120, harness.uiState.value.messages.size)
+
+        remote.complete(chat)
+        harness.settle()
+
+        assertFalse(harness.uiState.value.hasMoreOlderMessages)
+        assertEquals(100, harness.uiState.value.messages.size)
+    }
+
+    @Test
+    fun remoteHistoryDoesNotResetHasMoreOlderMessagesWhenOlderPageIsEmpty() = runTest(dispatcher) {
+        val fetchStarted = CompletableDeferred<Unit>()
+        val remote = CompletableDeferred<Chat?>()
+        val page = (1..100).map { idx ->
+            message(id = "m$idx", senderId = "u2", timestamp = 1000L + idx)
+        }
+        val harness = Harness(dispatcher).apply {
+            cachedChat = chat
+            recentMessages = page
+            olderMessages = emptyList()
+            fetchChatOverride = { _, _ ->
+                fetchStarted.complete(Unit)
+                remote.await()
+            }
+        }
+        val controller = harness.controller()
+
+        controller.loadChat()
+        fetchStarted.await()
+        assertTrue(harness.uiState.value.hasMoreOlderMessages)
+
+        controller.loadOlderMessages()
+        harness.uiState.first { !it.isLoadingOlderMessages }
+        assertFalse(harness.uiState.value.hasMoreOlderMessages)
+
+        remote.complete(chat)
+        harness.settle()
+
+        assertFalse(harness.uiState.value.hasMoreOlderMessages)
     }
 }

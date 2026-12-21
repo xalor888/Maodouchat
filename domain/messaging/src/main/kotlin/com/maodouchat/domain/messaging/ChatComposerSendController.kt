@@ -8,9 +8,11 @@ import com.maodouchat.core.model.endSend
 import com.maodouchat.core.model.mergeMessageVersions
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 // 发送流水线（文本/富文本主发送 + 静默发送开关）：准入判定、乐观上屏、V2 出站编排。
 // Application/CurrentSession/Log/R.string 走端口；ViewModel 只做接线。
@@ -91,15 +93,23 @@ class ChatComposerSendController(
                 silentSend = if (allowed.consumeSilent) false else it.silentSend
             ).beginSend()
         }
-        scope.launch {
+        val sendFinished = AtomicBoolean(false)
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             enqueueTextViaMessagingV2(
                 optimistic = optimistic,
                 contentWithMeta = optimistic.content,
                 plaintext = allowed.text,
                 onDurableCommit = onDurableCommit,
                 onDurableFailure = onDurableFailure,
+                sendFinished = sendFinished,
             )
         }
+        job.invokeOnCompletion {
+            if (sendFinished.compareAndSet(false, true)) {
+                updateState { it.endSend() }
+            }
+        }
+        job.start()
         return true
     }
 
@@ -109,6 +119,7 @@ class ChatComposerSendController(
         plaintext: String,
         onDurableCommit: (() -> Unit)?,
         onDurableFailure: (() -> Unit)?,
+        sendFinished: AtomicBoolean,
     ) {
         try {
             val result = withContext(ioDispatcher) {
@@ -136,27 +147,32 @@ class ChatComposerSendController(
                 )
             }
             when (result) {
-                is OutgoingMessageResult.Staged -> updateState { state ->
-                    finishInFlightSend(state) {
-                        it.copy(
-                            messages = it.messages.map { msg ->
-                                if (msg.id == result.message.id) result.message else msg
-                            },
-                        )
+                is OutgoingMessageResult.Staged -> {
+                    val shouldDecrement = sendFinished.compareAndSet(false, true)
+                    updateState { state ->
+                        finishInFlightSend(state, shouldDecrement) {
+                            it.copy(
+                                messages = it.messages.map { msg ->
+                                    if (msg.id == result.message.id) result.message else msg
+                                },
+                            )
+                        }
                     }
                 }
                 is OutgoingMessageResult.Failed -> {
                     if (result.durableCommitCompleted) {
                         // durable 提交已成功：后置异常只记 convergence，气泡保持原状态，不能标红。
-                        updateState { state -> finishInFlightSend(state) }
+                        val shouldDecrement = sendFinished.compareAndSet(false, true)
+                        updateState { state -> finishInFlightSend(state, shouldDecrement) }
                         logWarning(
                             "v2 text enqueue post-commit convergence warning: ${result.error.message}",
                             result.error,
                         )
                     } else {
                         val warning = sendFailureMessage(result.error)
+                        val shouldDecrement = sendFinished.compareAndSet(false, true)
                         updateState { state ->
-                            finishInFlightSend(state) {
+                            finishInFlightSend(state, shouldDecrement) {
                                 it.copy(
                                     messages = it.messages.map { msg ->
                                         if (msg.id == result.message.id) result.message else msg
@@ -173,15 +189,20 @@ class ChatComposerSendController(
                 }
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
-            updateState { state -> finishInFlightSend(state) }
+            val shouldDecrement = sendFinished.compareAndSet(false, true)
+            updateState { state -> finishInFlightSend(state, shouldDecrement) }
             throw error
         }
     }
 
     private fun finishInFlightSend(
         state: ChatDetailUiState,
+        decrementPending: Boolean,
         transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
-    ): ChatDetailUiState = transform(state).endSend()
+    ): ChatDetailUiState {
+        val updated = transform(state)
+        return if (decrementPending) updated.endSend() else updated
+    }
 
     /**
      * 把异常映射成用户可理解的文案（种类在 domain，字符串资源在 app）。

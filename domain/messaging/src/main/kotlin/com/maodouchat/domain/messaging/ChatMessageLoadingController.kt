@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.ChatLoadPlan
+import java.util.concurrent.atomic.AtomicInteger
 
 // 消息加载/分页/刷新：从 ChatDetailViewModel 纯搬移；
 // 仓库/网络/会话门禁/回执/R 文案与跨模块控制器走端口，其余逻辑逐字平移。
@@ -70,10 +71,31 @@ class ChatMessageLoadingController(
     private val currentToken: () -> String,
     private val sessionMayContinue: (String) -> Boolean,
 ) {
+    private val olderLoadGeneration = AtomicInteger(0)
+
     /** 8.52 UX：初次加载失败后手动重试（UI 错误空态的重试按钮）。 */
     fun reloadChat() {
         uiState.update { it.copy(initialLoadError = null, isLoading = true, initialTimelineReady = false) }
         loadChat()
+    }
+
+    private fun applyInitialHistory(
+        messages: List<Message>,
+        unreadSeparatorId: String?,
+        initialOlderGeneration: Int,
+    ) {
+        uiState.update { state ->
+            val preserveOlder = olderLoadGeneration.get() != initialOlderGeneration ||
+                state.messages.size > HISTORY_PAGE_SIZE
+            val nextHasMore = if (preserveOlder) {
+                state.hasMoreOlderMessages
+            } else {
+                messages.size >= HISTORY_PAGE_SIZE
+            }
+            initialHistoryLoaded(state, messages, unreadSeparatorId).copy(
+                hasMoreOlderMessages = nextHasMore,
+            )
+        }
     }
 
     /** 纯决策产出的副作用清单真正执行掉（判定在 coordinator）。 */
@@ -113,6 +135,7 @@ class ChatMessageLoadingController(
     }
 
     fun loadChat() {
+        val initialOlderGeneration = olderLoadGeneration.get()
         uiState.update { it.copy(isLoading = true, initialTimelineReady = false) }
         scope.launch {
             try {
@@ -163,11 +186,11 @@ class ChatMessageLoadingController(
                             groupRevision = uiState.value.chat?.memberRevision
                                 ?.takeIf { uiState.value.chat?.isGroup == true },
                         )
-                        uiState.update { state ->
-                            initialHistoryLoaded(state, cachedMessages, cachedHistoryPlan.unreadSeparatorId).copy(
-                                hasMoreOlderMessages = cachedMessages.size >= HISTORY_PAGE_SIZE,
-                            )
-                        }
+                        applyInitialHistory(
+                            messages = cachedMessages,
+                            unreadSeparatorId = cachedHistoryPlan.unreadSeparatorId,
+                            initialOlderGeneration = initialOlderGeneration,
+                        )
                     }
                     if (!sessionMayContinue(loadOwnerUserId)) {
                         uiState.update { it.copy(isLoading = false) }
@@ -232,11 +255,11 @@ class ChatMessageLoadingController(
                         groupRevision = uiState.value.chat?.memberRevision
                             ?.takeIf { uiState.value.chat?.isGroup == true },
                     )
-                    uiState.update { state ->
-                        initialHistoryLoaded(state, messages, historyPlan.unreadSeparatorId).copy(
-                            hasMoreOlderMessages = messages.size >= HISTORY_PAGE_SIZE,
-                        )
-                    }
+                    applyInitialHistory(
+                        messages = messages,
+                        unreadSeparatorId = historyPlan.unreadSeparatorId,
+                        initialOlderGeneration = initialOlderGeneration,
+                    )
                     maybeAutoLoadLastGroupReadCount()
                     hydrateMissingLocalAttachments(messages)
                     maybeGenerateUnreadSummary(messages)
@@ -277,6 +300,7 @@ class ChatMessageLoadingController(
             compareBy<Message> { it.timestamp }.thenBy { it.id },
         )
         if (oldest == null) {
+            olderLoadGeneration.incrementAndGet()
             uiState.update { it.copy(hasMoreOlderMessages = false, isLoadingOlderMessages = false) }
             return
         }
@@ -296,6 +320,7 @@ class ChatMessageLoadingController(
                         HISTORY_PAGE_SIZE,
                     )
                 }
+                olderLoadGeneration.incrementAndGet()
                 uiState.update { current ->
                     current.copy(
                         messages = mergeMessageVersions(current.messages, older),

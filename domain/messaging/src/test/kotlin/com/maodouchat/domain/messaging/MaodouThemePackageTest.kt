@@ -251,4 +251,38 @@ class MaodouThemePackageTest {
         )
         assertEquals(ThemePackageError.NoValidColors, emptyAtTheme.error)
     }
+
+    @Test
+    fun decodeAndDecodeAuto_stripUtf8Bom() {
+        val jsonText = MaodouThemePackageCodec.encode(
+            MaodouThemePackage(
+                name = "BOM JSON",
+                lightSlots = mapOf("accent" to 0x80000000.toInt()),
+            )
+        )
+
+        val autoResult = assertIs<ThemePackageDecodeResult.Success>(
+            MaodouThemePackageCodec.decodeAuto("\uFEFF  \n\t$jsonText", targetVariant = "light")
+        )
+        assertEquals(ThemePackageSource.MAODOU_JSON, autoResult.source)
+        assertEquals("BOM JSON", autoResult.themePackage.name)
+        assertEquals(0x80000000.toInt(), autoResult.themePackage.lightSlots["accent"])
+
+        val directResult = assertIs<ThemePackageDecodeResult.Success>(
+            MaodouThemePackageCodec.decode("\uFEFF$jsonText")
+        )
+        assertEquals(ThemePackageSource.MAODOU_JSON, directResult.source)
+        assertEquals(0x80000000.toInt(), directResult.themePackage.lightSlots["accent"])
+
+        val bomAtTheme = assertIs<ThemePackageDecodeResult.Success>(
+            MaodouThemePackageCodec.decodeAuto("\uFEFFchat_inBubble=#80000000", targetVariant = "dark")
+        )
+        assertEquals(ThemePackageSource.ATTHEME, bomAtTheme.source)
+        assertEquals(0x80000000.toInt(), bomAtTheme.themePackage.darkSlots["chat_inBubble"])
+
+        val bomOnly = assertIs<ThemePackageDecodeResult.Failure>(
+            MaodouThemePackageCodec.decodeAuto("\uFEFF \r\n\t")
+        )
+        assertEquals(ThemePackageError.Empty, bomOnly.error)
+    }
 }

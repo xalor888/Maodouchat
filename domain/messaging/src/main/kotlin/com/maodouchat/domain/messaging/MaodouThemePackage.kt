@@ -101,10 +101,11 @@ object MaodouThemePackageCodec {
      */
     fun decode(text: String): ThemePackageDecodeResult {
         if (exceedsMaxSize(text)) return ThemePackageDecodeResult.Failure(ThemePackageError.TooLarge)
-        if (text.isBlank()) return ThemePackageDecodeResult.Failure(ThemePackageError.Empty)
+        val normalized = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
+        if (normalized.isBlank()) return ThemePackageDecodeResult.Failure(ThemePackageError.Empty)
 
         val root = try {
-            json.parseToJsonElement(text) as? JsonObject
+            json.parseToJsonElement(normalized) as? JsonObject
                 ?: return ThemePackageDecodeResult.Failure(ThemePackageError.InvalidJson)
         } catch (_: Exception) {
             return ThemePackageDecodeResult.Failure(ThemePackageError.InvalidJson)
@@ -185,13 +186,14 @@ object MaodouThemePackageCodec {
      */
     fun decodeAuto(text: String, targetVariant: String = "light"): ThemePackageDecodeResult {
         if (exceedsMaxSize(text)) return ThemePackageDecodeResult.Failure(ThemePackageError.TooLarge)
-        if (text.isBlank()) return ThemePackageDecodeResult.Failure(ThemePackageError.Empty)
+        val trimmed = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
+        if (trimmed.isBlank()) return ThemePackageDecodeResult.Failure(ThemePackageError.Empty)
 
-        if (text.trimStart().startsWith("{")) {
-            return decode(text)
+        if (trimmed.startsWith("{")) {
+            return decode(trimmed)
         }
 
-        val parsed = ThemeFileColorPolicy.parseThemeFile(text)
+        val parsed = ThemeFileColorPolicy.parseThemeFile(trimmed)
         if (parsed.isEmpty()) {
             return ThemePackageDecodeResult.Failure(ThemePackageError.NoValidColors)
         }

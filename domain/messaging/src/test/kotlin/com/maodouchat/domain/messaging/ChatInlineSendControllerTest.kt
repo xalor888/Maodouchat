@@ -287,4 +287,111 @@ class ChatInlineSendControllerTest {
         assertEquals(0, harness.current.pendingSendCount)
         assertEquals(2, harness.staged.size)
     }
+
+    @Test
+    fun sendInlineOnCancelledScopeReleasesPendingSendCountAndCompletions() = runTest(dispatcher) {
+        val cancelledJob = kotlinx.coroutines.Job().apply { cancel() }
+        val cancelledScope = CoroutineScope(cancelledJob + dispatcher)
+        val harness = Harness(state())
+        val sent = harness.controller(cancelledScope).sendInlineContent(
+            "sticker-1", MessageType.STICKER, "preview-sticker",
+        )
+
+        assertTrue(sent != null && sent.startsWith("m_"))
+        assertEquals(0, harness.current.pendingSendCount)
+        assertFalse(harness.current.isSending)
+        assertTrue(harness.completions.isEmpty())
+        assertTrue(harness.staged.isEmpty())
+    }
+
+    @Test
+    fun sendInlineWhenEnqueueThrowsNonCancellationReleasesPendingSendCount() = runTest(dispatcher) {
+        val uncaught = mutableListOf<Throwable>()
+        val handler = kotlinx.coroutines.CoroutineExceptionHandler { _, error -> uncaught += error }
+        val errorScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + dispatcher + handler)
+        val harness = Harness(state())
+        var stagedOnce = false
+        val facade = ChatOutgoingFacade(
+            getCachedConversation = { chat },
+            fetchConversations = { listOf(chat) },
+            createDirectConversation = { _, _, _ -> chat },
+            cacheConversation = {},
+            ensureLocalCryptoReady = { _, _ -> true },
+            isBotUserId = { false },
+            isOwnerSessionCurrent = { if (stagedOnce) throw AssertionError("fatal inline check") else true },
+            errors = OutgoingConversationErrors(
+                notLoggedIn = { "not logged in" },
+                recipientNotReady = { "not ready" },
+                cannotSendToSelf = { "self" },
+            ),
+            currentRequest = {
+                OutgoingConversationRequest(
+                    ownerUserId = "owner-1",
+                    authToken = "tok",
+                    activeConversationId = "c1",
+                    constructorConversationId = "",
+                    paintedConversation = null,
+                    activeContactId = "u2",
+                    createSecretConversation = false,
+                )
+            },
+            hydrateConversation = { resolvedChat, _, peerId -> ResolvedOutgoingChat(resolvedChat.id, resolvedChat, peerId) },
+            stageDurableMessage = { message, _, _, _ ->
+                stagedOnce = true
+                harness.staged += message
+            },
+            retryDurableMessage = { message, _, _, _ -> harness.staged += message },
+            persistFailedMessage = {},
+        )
+        val controller = ChatInlineSendController(
+            scope = errorScope,
+            ownerUserId = { "owner-1" },
+            token = { "tok" },
+            activeChatId = { "c1" },
+            updateState = { transform -> harness.current = transform(harness.current) },
+            textProvider = { id, _ -> "text:$id" },
+            mergeMessages = ::mergeMessageVersions,
+            completions = harness.completions,
+            outgoingFacade = facade,
+            onMessageSent = { chatId, preview, typeName -> harness.sentEvents += Triple(chatId, preview, typeName) },
+            sessionExpiredRes = expiredRes,
+            sendFailureText = { "text:$failedRes" },
+            logWarning = { message, error -> harness.warnings += message to error },
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val sent = controller.sendInlineContent("sticker-1", MessageType.STICKER, "preview-sticker")
+
+        assertTrue(sent != null && sent.startsWith("m_"))
+        assertEquals(0, harness.current.pendingSendCount)
+        assertFalse(harness.current.isSending)
+        assertTrue(harness.completions.isEmpty())
+        assertEquals(1, uncaught.size)
+        assertTrue(uncaught.single() is AssertionError)
+    }
+
+    @Test
+    fun sendInlineCancelledInFlightDecrementsPendingSendCountExactlyOnce() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val parentJob = kotlinx.coroutines.SupervisorJob()
+        val sendScope = CoroutineScope(parentJob + dispatcher)
+        val harness = Harness(state())
+        val controller = harness.controller(
+            sendScope,
+            stageHandler = { message ->
+                gate.await()
+                harness.staged += message
+            },
+        )
+
+        val sent = controller.sendInlineContent("sticker-1", MessageType.STICKER, "preview-sticker")
+        assertTrue(sent != null)
+        assertEquals(1, harness.current.pendingSendCount)
+        assertTrue(harness.current.isSending)
+
+        parentJob.cancel()
+        assertEquals(0, harness.current.pendingSendCount)
+        assertFalse(harness.current.isSending)
+        assertTrue(harness.completions.isEmpty())
+    }
 }

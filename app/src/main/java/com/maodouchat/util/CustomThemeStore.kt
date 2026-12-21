@@ -31,8 +31,9 @@ object CustomThemeStore {
     private fun storageKey(variant: String, slot: String) = "${variant}_$slot"
 
     fun getColor(ctx: Context, variant: String, slot: String): Color? {
-        val raw = prefs(ctx).getInt(storageKey(variant, slot), Int.MIN_VALUE)
-        return if (raw == Int.MIN_VALUE) null else Color(raw)
+        val sp = prefs(ctx)
+        val key = storageKey(variant, slot)
+        return if (sp.contains(key)) Color(sp.getInt(key, 0)) else null
     }
 
     fun setColor(ctx: Context, variant: String, slot: String, color: Color) {
@@ -44,8 +45,8 @@ object CustomThemeStore {
         val sp = prefs(ctx)
         val out = LinkedHashMap<String, Int>()
         ThemeFileColorPolicy.SLOTS.forEach { slot ->
-            val raw = sp.getInt(storageKey(variant, slot), Int.MIN_VALUE)
-            if (raw != Int.MIN_VALUE) out[slot] = raw
+            val key = storageKey(variant, slot)
+            if (sp.contains(key)) out[slot] = sp.getInt(key, 0)
         }
         return out
     }

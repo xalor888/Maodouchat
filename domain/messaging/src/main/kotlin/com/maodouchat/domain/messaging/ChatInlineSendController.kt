@@ -7,11 +7,13 @@ import com.maodouchat.core.model.mergeMessageVersions
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.beginSend
 import com.maodouchat.core.model.endSend
@@ -64,15 +66,31 @@ class ChatInlineSendController(
                 messages = mergeMessageVersions(it.messages, listOf(optimistic)),
             ).beginSend()
         }
-        scope.launch {
+        val sendFinished = AtomicBoolean(false)
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             enqueueInlineViaMessagingV2(
                 optimistic = optimistic,
                 content = content,
                 type = type,
                 preview = preview,
                 completion = completion,
+                sendFinished = sendFinished,
             )
         }
+        job.invokeOnCompletion { error ->
+            completions.remove(optimistic.id, completion)
+            if (error != null && !completion.isCompleted) {
+                if (error is kotlinx.coroutines.CancellationException) {
+                    completion.cancel(error)
+                } else {
+                    completion.completeExceptionally(error)
+                }
+            }
+            if (sendFinished.compareAndSet(false, true)) {
+                updateState { it.endSend() }
+            }
+        }
+        job.start()
         return msgId
     }
 
@@ -82,6 +100,7 @@ class ChatInlineSendController(
         type: MessageType,
         preview: String,
         completion: CompletableDeferred<Boolean>,
+        sendFinished: AtomicBoolean,
     ) {
         try {
             val result = withContext(ioDispatcher) {
@@ -96,8 +115,9 @@ class ChatInlineSendController(
             }
             when (result) {
                 is OutgoingMessageResult.Staged -> {
+                    val shouldDecrement = sendFinished.compareAndSet(false, true)
                     updateState { state ->
-                        finishInFlightSend(state) {
+                        finishInFlightSend(state, shouldDecrement) {
                             it.copy(
                                 messages = it.messages.map { msg ->
                                     if (msg.id == result.message.id) result.message else msg
@@ -110,8 +130,9 @@ class ChatInlineSendController(
                 }
                 is OutgoingMessageResult.Failed -> {
                     val warning = sendFailureMessage(result.error)
+                    val shouldDecrement = sendFinished.compareAndSet(false, true)
                     updateState { state ->
-                        finishInFlightSend(state) {
+                        finishInFlightSend(state, shouldDecrement) {
                             it.copy(
                                 messages = it.messages.map { msg ->
                                     if (msg.id == result.message.id) result.message else msg
@@ -128,7 +149,8 @@ class ChatInlineSendController(
                 }
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
-            updateState { state -> finishInFlightSend(state) }
+            val shouldDecrement = sendFinished.compareAndSet(false, true)
+            updateState { state -> finishInFlightSend(state, shouldDecrement) }
             completion.cancel(error)
             throw error
         } finally {
@@ -138,8 +160,12 @@ class ChatInlineSendController(
 
     private fun finishInFlightSend(
         state: ChatDetailUiState,
+        decrementPending: Boolean,
         transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
-    ): ChatDetailUiState = transform(state).endSend()
+    ): ChatDetailUiState {
+        val updated = transform(state)
+        return if (decrementPending) updated.endSend() else updated
+    }
 
     /** 异常 → 用户可理解文案；原始 message 只进日志。 */
     private fun sendFailureMessage(error: Throwable): String =

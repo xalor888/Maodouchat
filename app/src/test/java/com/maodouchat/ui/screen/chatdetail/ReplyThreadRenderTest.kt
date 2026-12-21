@@ -236,4 +236,38 @@ class ReplyThreadRenderTest {
         assertEquals("root", sentTarget?.id)
         assertEquals("hello thread", sentBody)
     }
+
+    @Test
+    fun `double clicking thread send in same frame sends once and allows subsequent send`() {
+        val root = message("root", 1L, sender = "u2")
+        val sent = mutableListOf<Pair<String, String>>()
+        val state = ChatDetailUiState(
+            currentUserId = "u1",
+            threadRootMessageId = "root",
+            threadMessages = listOf(root),
+        )
+        compose.setContent {
+            ChatDetailThreadView(
+                state = state,
+                resolveSenderName = { it.senderId },
+                onClose = {},
+                onSend = { target, body -> sent += target.id to body },
+                onJumpToMessage = {},
+            )
+        }
+        val inputNode = compose.onNodeWithContentDescription(context.getString(R.string.chat_thread_send_hint))
+        val sendNode = compose.onNodeWithContentDescription(context.getString(R.string.chat_send))
+
+        inputNode.performTextInput("first")
+        compose.mainClock.autoAdvance = false
+        sendNode.performClick()
+        sendNode.performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(listOf("root" to "first"), sent)
+
+        inputNode.performTextInput("second")
+        sendNode.performClick()
+        assertEquals(listOf("root" to "first", "root" to "second"), sent)
+    }
 }

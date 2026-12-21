@@ -54,6 +54,7 @@ import com.maodouchat.domain.messaging.ReplyThreadPolicy
 import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 回复话题串视图：全屏覆盖层。
@@ -81,6 +82,8 @@ internal fun ChatDetailThreadView(
     }
     val listState = rememberLazyListState()
     var input by rememberSaveable(rootId) { mutableStateOf("") }
+    var sendPending by remember(rootId) { mutableStateOf(false) }
+    val sendLock = remember(rootId) { AtomicBoolean(false) }
     val encryptedLabel = stringResource(R.string.message_preview_encrypted)
     val youLabel = stringResource(R.string.chat_message_info_you)
     val sendHint = stringResource(R.string.chat_thread_send_hint)
@@ -216,7 +219,13 @@ internal fun ChatDetailThreadView(
                 }
                 BasicTextField(
                     value = input,
-                    onValueChange = { input = it },
+                    onValueChange = {
+                        input = it
+                        if (it.isNotBlank() && sendLock.get()) {
+                            sendLock.set(false)
+                            sendPending = false
+                        }
+                    },
                     singleLine = true,
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -229,10 +238,12 @@ internal fun ChatDetailThreadView(
             }
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
             IconButton(
-                enabled = input.isNotBlank(),
+                enabled = input.isNotBlank() && !sendPending,
                 onClick = {
                     val body = input.trim()
-                    if (body.isNotEmpty()) {
+                    if (body.isNotEmpty() && sendLock.compareAndSet(false, true)) {
+                        sendPending = true
+                        input = ""
                         val target = root ?: Message(
                             id = rootId,
                             chatId = state.chat?.id.orEmpty(),
@@ -240,7 +251,6 @@ internal fun ChatDetailThreadView(
                             content = "",
                         )
                         onSend(target, body)
-                        input = ""
                     }
                 },
             ) {
