@@ -1,9 +1,54 @@
 package com.maodouchat.core.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class WsMessage(val type: String, val payload: String)
+
+/**
+ * `INBOX_AVAILABLE_V2` 唤醒帧载荷字段名常量（与服务端 `RealtimePayloads.kt` 同名常量镜像一致）。
+ *
+ * 服务端独立构建、不依赖 `core:model`；修改此字段名时必须两端同步。
+ */
+const val INBOX_AVAILABLE_V2_PTS_FIELD = "pts"
+
+private val defaultInboxAvailableV2Json = Json { ignoreUnknownKeys = true }
+
+/**
+ * `INBOX_AVAILABLE_V2` 唤醒帧载荷（兼容旧格式 `"{}"`）。
+ *
+ * **语义警告：服务端 `pts` ≠ 客户端已消费水位！**
+ * [pts] 仅表示服务端唤醒瞬间观察到的该用户当前可见最大事件序号
+ * （`UserSyncRepository.currentPts(userId)`），严禁直接传作 `GET /api/v2/sync?since=...` 的起点，
+ * 也不得写入 `SyncCursorStore`。
+ */
+@Serializable
+data class IncomingInboxAvailableV2(
+    val pts: Long? = null,
+)
+
+/**
+ * 解析 `INBOX_AVAILABLE_V2` 唤醒帧 payload 为对应的 [WebSocketEvent]。
+ *
+ * - 携带合法非负 `pts` 时返回 [WebSocketEvent.InboxAvailableV2WithPts]；
+ * - 旧格式 `"{}"`、空串、`pts == null`、负值或 JSON 解析失败时一律降级为
+ *   [WebSocketEvent.InboxAvailableV2]（唤醒是 best-effort 通知，不得因可选字段异常丢弃唤醒）。
+ */
+fun parseInboxAvailableV2Event(
+    payload: String,
+    json: Json = defaultInboxAvailableV2Json,
+): WebSocketEvent {
+    if (payload.isBlank()) return WebSocketEvent.InboxAvailableV2
+    val pts = runCatching {
+        json.decodeFromString(IncomingInboxAvailableV2.serializer(), payload).pts
+    }.getOrNull()
+    return if (pts != null && pts >= 0L) {
+        WebSocketEvent.InboxAvailableV2WithPts(pts)
+    } else {
+        WebSocketEvent.InboxAvailableV2
+    }
+}
 
 @Serializable
 data class TypingPayload(val userId: String, val chatId: String, val isTyping: Boolean)

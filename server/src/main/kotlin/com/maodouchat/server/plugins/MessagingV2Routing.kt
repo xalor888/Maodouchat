@@ -31,6 +31,7 @@ fun Application.configureMessagingV2Routing(
                 configureMessagingV2SendRoutes(
                     repository = repository,
                     messageRateLimiter = messageRateLimiter,
+                    userSyncRepository = userSyncRepository,
                 )
                 configureMessagingV2InboxRoutes(repository)
                 configureUserSyncRoutes(repository, userSyncRepository)

@@ -19,6 +19,9 @@ class WebSocketEventBridge(
                     is WebSocketEvent.InboxAvailableV2 -> {
                         dispatcher.dispatch(RealtimeDomainEvent.Wake())
                     }
+                    is WebSocketEvent.InboxAvailableV2WithPts -> {
+                        dispatcher.dispatch(RealtimeDomainEvent.Wake(serverPts = wsEvent.pts))
+                    }
                     is WebSocketEvent.UserOnline -> {
                         dispatcher.dispatch(
                             RealtimeDomainEvent.Presence(

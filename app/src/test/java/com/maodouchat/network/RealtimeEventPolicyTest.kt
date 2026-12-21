@@ -132,6 +132,7 @@ class RealtimeEventPolicyTest {
             "GroupPlayUpdated",
             "GroupRevisionChanged",
             "InboxAvailableV2",
+            "InboxAvailableV2WithPts",
             "PinnedMessagesUpdated",
             "PostCommentsChanged",
             "PostDeleted",
@@ -166,7 +167,8 @@ class RealtimeEventPolicyTest {
         //   *MessagesUpdated 是「置顶/阅后即焚设置变更」通知，载荷只有
         //   chatId/messageId/pinnedBy/pinnedAt（见 PinnedMessageDto），不含正文；
         //   PostCommentsChanged 只带 postId，是「去重拉」信号，不含评论正文；
-        //   AdminBroadcast 的 text 是运营公告，不是用户消息。
+        //   AdminBroadcast 的 text 是运营公告，不是用户消息；
+        //   InboxAvailableV2WithPts 只带单个 per-user 的 Long 序号 pts（最新可见事件提示），不含正文。
         assertTrue(
             "这几个已核对过的类型必须仍在集合里，否则上面的豁免注释就失效了",
             actual.containsAll(setOf("PinnedMessagesUpdated", "DisappearingMessagesUpdated", "AdminBroadcast"))

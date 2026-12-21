@@ -339,4 +339,42 @@ class SyncCoordinatorTest {
 
         coordinator.syncOnce("jwt")
     }
+
+    @Test
+    fun `server pts hint is monotonic read-only and never replaces consumed cursor`() = runTest {
+        val cursorStore = FakeCursorStore(5L)
+        val requestedSince = mutableListOf<Long>()
+        val api = object : SyncApi {
+            override suspend fun fetchSync(
+                token: String,
+                since: Long,
+                limit: Int,
+                conversationId: String?,
+            ): Result<SyncPage> {
+                requestedSince.add(since)
+                return Result.success(
+                    SyncPage(events = listOf(event(6L)), nextPts = 6L, hasMore = false),
+                )
+            }
+
+            override suspend fun ackSync(token: String, pts: Long): Result<SyncAckResponse> =
+                Result.success(SyncAckResponse(pts))
+        }
+        val coordinator = SyncCoordinator(api = api, cursorStore = cursorStore)
+
+        assertEquals(null, coordinator.latestKnownServerPts())
+        coordinator.recordServerPtsHint(-3L)
+        assertEquals(null, coordinator.latestKnownServerPts())
+        coordinator.recordServerPtsHint(100L)
+        coordinator.recordServerPtsHint(80L)
+        assertEquals(100L, coordinator.latestKnownServerPts())
+        assertEquals(5L, cursorStore.value)
+
+        val outcome = coordinator.syncOnce("jwt").getOrThrow()
+
+        assertEquals(listOf(5L), requestedSince)
+        assertEquals(6L, outcome.finalPts)
+        assertEquals(6L, cursorStore.value)
+        assertEquals(100L, coordinator.latestKnownServerPts())
+    }
 }

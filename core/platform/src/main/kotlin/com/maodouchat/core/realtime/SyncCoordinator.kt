@@ -1,6 +1,7 @@
 package com.maodouchat.core.realtime
 
 import com.maodouchat.core.network.SyncApi
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,6 +51,7 @@ class SyncCoordinator(
     private val maxPages: Int = DEFAULT_MAX_PAGES,
 ) {
     private val mutex = Mutex()
+    private val latestServerPtsHint = AtomicLong(NO_SERVER_PTS_HINT)
 
     init {
         require(pageSize in 1..SyncApi.MAX_LIMIT) {
@@ -59,6 +61,28 @@ class SyncCoordinator(
             "maxPages must be >= 1"
         }
     }
+
+    /**
+     * 记录唤醒帧携带的服务端最新可见 `pts` 只读提示（仅单调取大，绝不回退）。
+     *
+     * **语义警告：服务端 `pts` ≠ 客户端已消费水位！**
+     * - 服务端 `pts`（来自 `INBOX_AVAILABLE_V2` 的 `pts` 字段，即 `UserSyncRepository.currentPts(userId)`）
+     *   仅表示「服务端至少已产生到该序号的事件」，**不是**本设备已拉取并消费的事件边界；
+     * - 客户端已消费水位存储在 [cursorStore]，仅能在 [syncOnce] 完成事件分发且 ACK 成功后推进；
+     * - **严禁**将此提示值作为 `GET /api/v2/sync?since=...` 的参数，也**严禁**写入 [cursorStore]，
+     *   否则会跳过所有尚未消费的历史事件。
+     */
+    fun recordServerPtsHint(pts: Long) {
+        if (pts < 0L) return
+        latestServerPtsHint.updateAndGet { current -> maxOf(current, pts) }
+    }
+
+    /**
+     * 返回当前已知的服务端最新可见 `pts` 只读提示；尚未收到任何有效提示时返回 `null`。
+     *
+     * 仅供日志、观测指标或启发式检查使用，不得替代 [cursorStore] 的已消费水位。
+     */
+    fun latestKnownServerPts(): Long? = latestServerPtsHint.get().takeIf { it >= 0L }
 
     suspend fun syncOnce(token: String): Result<SyncOutcome> = mutex.withLock {
         var cursor = cursorStore.read().coerceAtLeast(0L)
@@ -125,5 +149,6 @@ class SyncCoordinator(
 
     companion object {
         const val DEFAULT_MAX_PAGES = 50
+        private const val NO_SERVER_PTS_HINT = -1L
     }
 }

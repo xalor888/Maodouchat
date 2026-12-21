@@ -1,16 +1,15 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.MessageResponse
-import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.ChannelPublishForbiddenException
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.Published
 import com.maodouchat.server.repository.ServiceMessageRepository
 import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.repository.UserSyncRepository
 import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.publish
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
@@ -39,6 +38,7 @@ internal suspend fun publishBotServiceMessage(
     timestamp: Long,
     type: String,
     excludedRecipientIds: Set<String> = emptySet(),
+    userSyncRepository: UserSyncRepository = UserSyncRepository(),
 ): MessageResponse? {
     val participantIds = participantRepository.participantIds(chatId)
     val blockedIds = try {
@@ -61,7 +61,10 @@ internal suspend fun publishBotServiceMessage(
         recipientUserIds = recipients,
     )
     val published = result as? Published ?: return null
-    val wakeup = json.encodeToString(WsMessage("INBOX_AVAILABLE_V2", "{}"))
-    published.mailbox.recipientUserIds.forEach { LocalRealtimeBus.publish(it, wakeup) }
+    publishInboxAvailableV2Wakeups(
+        recipientUserIds = published.mailbox.recipientUserIds,
+        json = json,
+        userSyncRepository = userSyncRepository,
+    )
     return published.message
 }

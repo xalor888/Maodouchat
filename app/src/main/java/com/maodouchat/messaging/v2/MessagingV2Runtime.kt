@@ -182,7 +182,13 @@ class MessagingV2Runtime(
         val dispatcher = realtimeDispatcher
         if (dispatcher != null) {
             eventJob = scope.launch {
-                dispatcher.wakeEvents.collect {
+                dispatcher.wakeEvents.collect { wake ->
+                    if (!isActiveGeneration(generation)) return@collect
+                    wake.serverPts?.let { pts ->
+                        tokenManager.getUserId()?.takeIf(String::isNotBlank)?.let { owner ->
+                            syncCoordinatorFor(owner).recordServerPtsHint(pts)
+                        }
+                    }
                     syncOnce(generation)
                 }
             }
@@ -203,6 +209,14 @@ class MessagingV2Runtime(
                 WebSocketClient.events.collect { event ->
                     when (event) {
                         is WebSocketEvent.InboxAvailableV2 -> syncOnce(generation)
+                        is WebSocketEvent.InboxAvailableV2WithPts -> {
+                            if (isActiveGeneration(generation)) {
+                                tokenManager.getUserId()?.takeIf(String::isNotBlank)?.let { owner ->
+                                    syncCoordinatorFor(owner).recordServerPtsHint(event.pts)
+                                }
+                            }
+                            syncOnce(generation)
+                        }
                         is WebSocketEvent.GroupRevisionChanged ->
                             snapshotCache.invalidateConversation(event.chatId)
                         is WebSocketEvent.Connected ->

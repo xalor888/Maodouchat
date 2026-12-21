@@ -11,7 +11,6 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import java.util.UUID
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 // bot hint 空白折叠：每次调用都在重新编译，提到文件级复用。
@@ -34,6 +33,7 @@ internal suspend fun fanoutBotMessage(
     botMessage: MessageResponse,
     excludedRecipientIds: Set<String> = emptySet(),
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
+    userSyncRepository: UserSyncRepository = UserSyncRepository(),
 ) {
     val fanoutPids = participantRepository.participantIds(chatId)
     val botBlockedIds = try {
@@ -47,10 +47,11 @@ internal suspend fun fanoutBotMessage(
             it in botBlockedIds || it in excludedRecipientIds
         },
     )
-    val wakeup = json.encodeToString(WsMessage("INBOX_AVAILABLE_V2", "{}"))
-    result.recipientUserIds.forEach { pid ->
-        LocalRealtimeBus.publish(pid, wakeup)
-    }
+    publishInboxAvailableV2Wakeups(
+        recipientUserIds = result.recipientUserIds,
+        json = json,
+        userSyncRepository = userSyncRepository,
+    )
 }
 
 internal suspend fun fanoutBotEvent(
@@ -62,6 +63,7 @@ internal suspend fun fanoutBotEvent(
     event: com.maodouchat.server.messaging.v2.ServiceMessagingV2Event,
     excludedRecipientIds: Set<String> = emptySet(),
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
+    userSyncRepository: UserSyncRepository = UserSyncRepository(),
 ) {
     val participantIds = participantRepository.participantIds(chatId)
     val blockedIds = try {
@@ -80,10 +82,11 @@ internal suspend fun fanoutBotEvent(
             it in blockedIds || it in excludedRecipientIds
         },
     )
-    val wakeup = json.encodeToString(WsMessage("INBOX_AVAILABLE_V2", "{}"))
-    result.recipientUserIds.forEach { recipientId ->
-        LocalRealtimeBus.publish(recipientId, wakeup)
-    }
+    publishInboxAvailableV2Wakeups(
+        recipientUserIds = result.recipientUserIds,
+        json = json,
+        userSyncRepository = userSyncRepository,
+    )
 }
 
 internal suspend fun fanoutSystemDelete(
@@ -92,6 +95,7 @@ internal suspend fun fanoutSystemDelete(
     chatId: String,
     messageId: String,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
+    userSyncRepository: UserSyncRepository = UserSyncRepository(),
 ) {
     val participantIds = participantRepository.participantIds(chatId).toSet()
     val now = System.currentTimeMillis()
@@ -106,8 +110,9 @@ internal suspend fun fanoutSystemDelete(
         ),
         recipientUserIds = participantIds,
     )
-    val wakeup = json.encodeToString(WsMessage("INBOX_AVAILABLE_V2", "{}"))
-    result.recipientUserIds.forEach { recipientId ->
-        LocalRealtimeBus.publish(recipientId, wakeup)
-    }
+    publishInboxAvailableV2Wakeups(
+        recipientUserIds = result.recipientUserIds,
+        json = json,
+        userSyncRepository = userSyncRepository,
+    )
 }

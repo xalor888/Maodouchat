@@ -19,7 +19,7 @@ import com.maodouchat.server.messaging.v2.SendMessageV2Command
 import com.maodouchat.server.messaging.v2.SendMessageV2Request
 import com.maodouchat.server.messaging.v2.SendMessageV2Response
 import com.maodouchat.server.model.ErrorResponse
-import com.maodouchat.server.model.WsMessage
+import com.maodouchat.server.repository.UserSyncRepository
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isMaintenanceMode
 import com.maodouchat.server.service.maxMessagePerMinute
@@ -29,12 +29,12 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 
 /** V2 消息发送簇：POST /messages（含请求体校验）。 */
 internal fun Route.configureMessagingV2SendRoutes(
     repository: MessagingV2Repository,
     messageRateLimiter: BoundedRateLimiter,
+    userSyncRepository: UserSyncRepository = UserSyncRepository(),
 ) {
 
     post("/messages") {
@@ -171,8 +171,11 @@ internal fun Route.configureMessagingV2SendRoutes(
             )
             return@post
         }
-        val wakeup = messagingV2Json.encodeToString(WsMessage("INBOX_AVAILABLE_V2", "{}"))
-        result.recipientUserIds.forEach { LocalRealtimeBus.publish(it, wakeup) }
+        publishInboxAvailableV2Wakeups(
+            recipientUserIds = result.recipientUserIds,
+            json = messagingV2Json,
+            userSyncRepository = userSyncRepository,
+        )
         call.respond(
             HttpStatusCode.Accepted,
             SendMessageV2Response(

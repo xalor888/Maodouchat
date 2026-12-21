@@ -24,6 +24,13 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
+/** `WebSocketTransport` 与单元测试共享的 JSON 解码配置（忽略未知字段以保持向前兼容）。 */
+internal val webSocketTransportJson = Json { ignoreUnknownKeys = true }
+
+/** 顶层纯函数封装 `INBOX_AVAILABLE_V2` 解码，避免单测触发 `WebSocketTransport` 单例初始化。 */
+internal fun decodeInboxAvailableV2Event(payload: String): WebSocketEvent =
+    parseInboxAvailableV2Event(payload, webSocketTransportJson)
+
 /**
  * WebSocket 客户端（单例 + 自动重连）
  */
@@ -45,7 +52,7 @@ internal object WebSocketTransport : RealtimeTransport {
     private const val HEARTBEAT_DEAD_AFTER_MS = 30_000L
     private const val CONNECT_WATCHDOG_MS = 8_000L
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = webSocketTransportJson
     private var webSocket: WebSocket? = null
     // readTimeout=0：长连接读不超时，靠应用层心跳判定死连接（Ideaura 同款）
     private val client = HttpClients.webSocket()
@@ -470,7 +477,7 @@ internal object WebSocketTransport : RealtimeTransport {
             this@WebSocketTransport.emitError(kind, cause, connectionSession)
         }
         when (wsMsg.type) {
-            "INBOX_AVAILABLE_V2" -> postEvent(WebSocketEvent.InboxAvailableV2)
+            "INBOX_AVAILABLE_V2" -> postEvent(decodeInboxAvailableV2Event(wsMsg.payload))
             "ADMIN_BROADCAST" -> {
                 try {
                     val data = json.decodeFromString<AdminBroadcastPayload>(wsMsg.payload)

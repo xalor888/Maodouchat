@@ -63,7 +63,20 @@ sealed class WebSocketEvent {
         val invite: GroupInvitationDto
     ) : WebSocketEvent()
     data class Connected(val success: Boolean) : WebSocketEvent()
+    /** 无 `pts` 载荷的 V2 唤醒事件（兼容旧服务端 `"{}"` 或 `pts` 缺失/降级路径）。 */
     data object InboxAvailableV2 : WebSocketEvent()
+    /**
+     * 携带服务端最新可见最大事件序号 `pts` 的 V2 唤醒事件。
+     *
+     * 选择保留 [InboxAvailableV2] `data object` 不动、新增本类型，以避免破坏既有等值判断、
+     * 订阅方及测试（如 `WebSocketEventsTest`、`AccountScopedRealtimeConnectionManagerTest`）。
+     * 仅当唤醒帧携带合法非负 `pts` 时派发本类型；旧格式 `"{}"` 或读取降级时仍派发 [InboxAvailableV2]。
+     *
+     * **语义警告：服务端 `pts` ≠ 客户端已消费水位！**
+     * [pts] 仅表示「服务端至少已产生到该序号的事件」（`UserSyncRepository.currentPts(userId)`），
+     * **严禁**将其直接传作 `GET /api/v2/sync?since=...` 的起点，也不得写入 `SyncCursorStore`。
+     */
+    data class InboxAvailableV2WithPts(val pts: Long) : WebSocketEvent()
     data class Error(
         val kind: WebSocketErrorKind,
         val debugDetail: String? = null

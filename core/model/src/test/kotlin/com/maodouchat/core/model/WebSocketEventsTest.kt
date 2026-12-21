@@ -41,6 +41,28 @@ class WebSocketEventsTest {
     }
 
     @Test
+    fun inboxAvailableV2ParserHandlesPtsAndLegacyFallback() {
+        assertEquals(
+            WebSocketEvent.InboxAvailableV2WithPts(12345L),
+            parseInboxAvailableV2Event("""{"pts":12345}"""),
+        )
+        assertEquals(
+            WebSocketEvent.InboxAvailableV2WithPts(0L),
+            parseInboxAvailableV2Event("""{"pts":0}"""),
+        )
+        assertEquals(
+            WebSocketEvent.InboxAvailableV2WithPts(99L),
+            parseInboxAvailableV2Event("""{"pts":99,"futureField":"ignored"}"""),
+        )
+        assertEquals(WebSocketEvent.InboxAvailableV2, parseInboxAvailableV2Event("{}"))
+        assertEquals(WebSocketEvent.InboxAvailableV2, parseInboxAvailableV2Event(""))
+        assertEquals(WebSocketEvent.InboxAvailableV2, parseInboxAvailableV2Event("""{"pts":null}"""))
+        assertEquals(WebSocketEvent.InboxAvailableV2, parseInboxAvailableV2Event("""{"pts":-1}"""))
+        assertEquals(WebSocketEvent.InboxAvailableV2, parseInboxAvailableV2Event("""{"pts":"bad"}"""))
+        assertEquals(WebSocketEvent.InboxAvailableV2, parseInboxAvailableV2Event("{malformed"))
+    }
+
+    @Test
     fun moreVariantsConstructWithExpectedFields() {
         val typing = WebSocketEvent.UserTyping(userId = "u1", chatId = "c1", isTyping = true)
         assertTrue(typing.isTyping)

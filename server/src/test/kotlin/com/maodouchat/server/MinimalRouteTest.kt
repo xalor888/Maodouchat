@@ -3177,11 +3177,25 @@ class MessagingV2DeliveryWakeupTest {
         }
 
         assertTrue(frames.isNotEmpty(), "收件人应至少收到一个 wake 帧")
+        val expectedPts = com.maodouchat.server.repository.UserSyncRepository().currentPts("u2")
+        assertTrue(expectedPts > 0L, "u2 在发送 DATA 消息后应有正数 pts，实际=$expectedPts")
         frames.forEach { frame ->
+            val wsMsg = Json.decodeFromString<com.maodouchat.server.model.WsMessage>(frame)
             assertEquals(
-                """{"type":"INBOX_AVAILABLE_V2","payload":"{}"}""",
-                frame,
-                "投递 wake 帧必须只有信号类型、没有任何消息数据",
+                "INBOX_AVAILABLE_V2",
+                wsMsg.type,
+                "投递 wake 帧必须只有 INBOX_AVAILABLE_V2 类型：$frame",
+            )
+            val payload = Json.parseToJsonElement(wsMsg.payload) as JsonObject
+            assertEquals(
+                setOf(com.maodouchat.server.plugins.INBOX_AVAILABLE_V2_PTS_FIELD),
+                payload.keys,
+                "投递 wake 帧 payload 只允许携带 pts 字段，不得夹带任何消息数据：$frame",
+            )
+            assertEquals(
+                expectedPts,
+                payload[com.maodouchat.server.plugins.INBOX_AVAILABLE_V2_PTS_FIELD]?.jsonPrimitive?.content?.toLong(),
+                "投递 wake 帧 pts 必须等于收件人 u2 的最新可见 pts：$frame",
             )
             assertFalse(frame.contains(cipherForU2Device1), "wake 帧里出现了密文：$frame")
             assertFalse(frame.contains(cipherForU1Device2), "wake 帧里出现了密文：$frame")

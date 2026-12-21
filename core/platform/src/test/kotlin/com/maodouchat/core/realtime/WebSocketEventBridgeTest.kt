@@ -60,7 +60,20 @@ class WebSocketEventBridgeTest {
         events.emit(WebSocketEvent.InboxAvailableV2)
         runCurrent()
         assertEquals(1, dispatcher.dispatched.size)
-        assertIs<RealtimeDomainEvent.Wake>(dispatcher.dispatched.single())
+        val wake = assertIs<RealtimeDomainEvent.Wake>(dispatcher.dispatched.single())
+        assertEquals(null, wake.serverPts)
+    }
+
+    @Test
+    fun inboxAvailableWithPtsDispatchesWakeWithServerPts() = runTest {
+        val (dispatcher, events, bridge) = harness()
+        bridge.start(events, backgroundScope)
+        runCurrent()
+        events.emit(WebSocketEvent.InboxAvailableV2WithPts(42L))
+        runCurrent()
+        assertEquals(1, dispatcher.dispatched.size)
+        val wake = assertIs<RealtimeDomainEvent.Wake>(dispatcher.dispatched.single())
+        assertEquals(42L, wake.serverPts)
     }
 
     @Test

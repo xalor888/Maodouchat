@@ -5,8 +5,17 @@ package com.maodouchat.core.realtime
  * 将传输层的 WebSocket 帧与原始 JSON 解析解耦，分发为强类型领域事件。
  */
 sealed class RealtimeDomainEvent {
-    /** 消息到达唤醒事件（只唤醒 V2 inbox sync，可安全合并/去重）。 */
-    data class Wake(val timestamp: Long = System.currentTimeMillis()) : RealtimeDomainEvent()
+    /**
+     * 消息到达唤醒事件（只唤醒 V2 inbox sync，可安全合并/去重）。
+     *
+     * [serverPts] 是唤醒帧携带的服务端最新可见最大事件序号只读提示（`null` 表示旧格式 `"{}"` 或降级）。
+     * **语义警告：服务端 `pts` ≠ 客户端已消费水位！**
+     * 严禁将 [serverPts] 传作 `GET /api/v2/sync?since=...` 的起点，也不得写入 [SyncCursorStore]。
+     */
+    data class Wake(
+        val timestamp: Long = System.currentTimeMillis(),
+        val serverPts: Long? = null,
+    ) : RealtimeDomainEvent()
 
     /** 用户在线状态事件。 */
     data class Presence(
