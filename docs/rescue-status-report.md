@@ -16,7 +16,7 @@
 
 ## 2. 最新验证口径（2026-12-21）
 
-- server `../gradlew test`：**1002 tests / 0 failed**（16m52s，含 OIDC 迁移 v15/v16 与全链路、频道阅读数/迁移 v14、presence-exceptions/迁移 v13、频道 @username、审核总开关等新用例）。
+- server `../gradlew test`：**1003 tests / 0 failed**（16m46s，含 OIDC 迁移 v15/v16 与全链路/可选注册/自动关联、频道阅读数/迁移 v14、presence-exceptions/迁移 v13、频道 @username、审核总开关等新用例）。
 - `:app:testDebugUnitTest`：**6195 tests / 0 failed / 1 skipped**（Round 53 全量复跑，含 OIDC Android 登录/解绑、presence-exceptions UI、频道阅读数 UI、主题预览等）。
 - `:domain:messaging:test`：**4132 tests / 0 failed**（Round 33 全量复跑）。
 - `:core:model:test`：**823 tests / 0 failed**（Round 36 全量复跑）。
