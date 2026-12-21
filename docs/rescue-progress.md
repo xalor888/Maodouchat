@@ -69,6 +69,7 @@
 | 858470c11 | OIDC 数据层：迁移 v15（`oidc_login_states`/`oauth_identities`）；`OidcSecretCipher` AES-256-GCM + HKDF 域分离加密 verifier/nonce；`OidcAuthRepository` 单次 state 消费（FOR UPDATE+DELETE）、绑定/解绑/查邮箱；45 定向测试绿。 |
 | 6ecc7db5d | OIDC 路由 P1a：`GET /api/auth/oidc/status`（匿名能力）与 `POST /api/auth/oidc/start`（PKCE S256/state/nonce 落库、redirectTo 清洗、每 IP 20/min、discover 失败 502/503 统一文案、复用客户端缓存）；两条进公开白名单与路由基线；7 测试 + 门禁 25 绿。 |
 | 6c7c9bfcb | OIDC P1b 登录闭环：迁移 v16 `oidc_exchange_codes`；`GET /api/auth/oidc/callback`（state 单次消费、code exchange、ID Token 验签、email_verified、已绑定账号查找、302 带 60s 一次性 oidc_code）；`POST /api/auth/oidc/exchange`（单次消费换 AuthResponse）；`POST /api/auth/oidc/unlink`（auth-jwt，防最后登录方式锁死）；门禁与测试绿（不按邮箱自动合并/自动注册后置）。 |
+| 4368ada12 | 维护任务 `authSessionExpiry` 顺带清理过期 `oidc_login_states` / `oidc_exchange_codes`；MaintenanceRunner 测试绿。 |
 
 ## 验证
 
