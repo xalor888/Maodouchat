@@ -45,7 +45,6 @@ import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.TextWhite
-import com.maodouchat.util.MediaCache
 import com.maodouchat.util.RuntimeFlags
 
 // VideoBubble
@@ -86,9 +85,12 @@ internal fun VideoBubble(
     val mediaContent = attachment?.uri.orEmpty()
     val viewOnceLocked = attachment?.viewOnce == true && !isOwnMessage && attachment.viewOnceOpened
     // 已打开的阅后即焚视频本地文件已销毁，锁定态不得再触发一次下载。
-    val needsDownload = remember(presentation.id, attachment?.attachmentId, mediaContent, viewOnceLocked) {
-        !viewOnceLocked && attachment?.attachmentId != null && !MediaCache.isReadableLocalUri(context, mediaContent)
-    }
+    val needsDownload = rememberAttachmentNeedsDownload(
+        presentationId = presentation.id,
+        attachmentId = attachment?.attachmentId,
+        mediaContent = mediaContent,
+        viewOnceLocked = viewOnceLocked,
+    )
     val viewOnce = attachment?.viewOnce == true
     val spoilerHidden = attachment?.let { it.spoiler && !it.spoilerRevealed && !isOwnMessage } == true
     LaunchedEffect(presentation.id, attachment?.attachmentId, needsDownload) {

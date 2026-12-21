@@ -76,6 +76,12 @@ object MediaCache {
 
     fun isRemoteAttachmentUri(value: String): Boolean = com.maodouchat.core.model.isRemoteAttachmentUri(value)
 
+    /** 纯字符串判断是否可能为本地可读 URI scheme（file / content / android.resource），无任何 IO。 */
+    fun hasLocalUriScheme(value: String): Boolean =
+        value.startsWith("file:", ignoreCase = true) ||
+            value.startsWith("content:", ignoreCase = true) ||
+            value.startsWith("android.resource:", ignoreCase = true)
+
     fun isReadableLocalUri(context: Context, value: String): Boolean = runCatching {
         val uri = value.toUri()
         when (uri.scheme?.lowercase()) {

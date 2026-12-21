@@ -27,11 +27,11 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,14 +47,17 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ReplyPreview
+import com.maodouchat.domain.messaging.VoicePlayerState
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.UnreadRed
-import com.maodouchat.util.MediaCache
 import com.maodouchat.domain.messaging.VoiceTranscriptPolicy
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 /**
  * 语音消息气泡（G129 从 `MediaMessageBubbles.kt` 拆出，原 400 行）。
  *
@@ -98,27 +101,29 @@ internal fun VoiceBubble(
     val context = LocalContext.current
     val attachment = presentation.attachment
     val mediaContent = attachment?.uri.orEmpty()
-    val needsDownload = remember(presentation.id, attachment?.attachmentId, mediaContent) {
-        attachment?.attachmentId != null && !MediaCache.isReadableLocalUri(context, mediaContent)
-    }
+    val needsDownload = rememberAttachmentNeedsDownload(
+        presentationId = presentation.id,
+        attachmentId = attachment?.attachmentId,
+        mediaContent = mediaContent,
+    )
     LaunchedEffect(presentation.id, attachment?.attachmentId, needsDownload) {
         if (needsDownload) onRequestAttachment?.invoke(message.id)
     }
-    val playerState by com.maodouchat.util.VoicePlayer.state.collectAsState()
-    val isThisPlaying = playerState.messageId == message.id && playerState.isPlaying
-    val isThisActive = playerState.messageId == message.id
+    val playbackState = rememberVoiceBubblePlaybackState(message.id)
+    val isThisPlaying = playbackState.isPlaying
+    val isThisActive = playbackState.isActive
     // 该语音是否已播放（气泡未读红点）
     val isVoicePlayed = remember(message.id) { com.maodouchat.util.VoicePlayedStore.isPlayed(context, message.id) }
-    val progress = if (isThisActive) playerState.progress else 0f
-    val knownDuration = playerState.takeIf { it.messageId == message.id && it.durationMs > 0L }?.durationMs
+    val progress = if (isThisActive) playbackState.progress else 0f
+    val knownDuration = playbackState.durationMs.takeIf { isThisActive && it > 0L }
         ?: presentation.meta.voiceDurationMs
         ?: 1_000L
     val displaySeconds = com.maodouchat.domain.messaging.VoiceMessageDuration.floorSecondsAtLeastOne(knownDuration) // 无 duration 时默认 1s
     val displayText = com.maodouchat.domain.messaging.VoiceMessageDuration.formatDuration(displaySeconds * 1000L)
     val speedLabel = com.maodouchat.domain.messaging.VoicePlaybackSpeed.formatSpeedLabel(
-        if (isThisActive) playerState.speed else 1f
+        if (isThisActive) playbackState.speed else 1f
     )
-    val earpiece = if (isThisActive) playerState.earpiece else false
+    val earpiece = if (isThisActive) playbackState.earpiece else false
 
     // 注意：不再在气泡 onDispose 时停播，LazyColumn 回收滚出视口的气泡会触发 onDispose，
     // 导致滚动阅读历史时正在播放的语音被骤然打断。播放归属聊天屏生命周期：
@@ -160,7 +165,7 @@ internal fun VoiceBubble(
                             if (!needsDownload && transferState == null) {
                                 Modifier.clickable {
                                     com.maodouchat.util.VoicePlayer.ensureContext(context)
-                                    if (playerState.messageId == message.id) {
+                                    if (com.maodouchat.util.VoicePlayer.state.value.messageId == message.id) {
                                         com.maodouchat.util.VoicePlayer.togglePlayPause(
                                             message.id,
                                             mediaContent,
@@ -426,4 +431,51 @@ internal fun VoiceBubble(
             ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)
         }
     }
+}
+
+/**
+ * 单条语音气泡专属的播放态切片：
+ * 非当前播放消息一律投影为单例 [Idle]，配合 `distinctUntilChanged()` 隔离
+ * `VoicePlayer.state` 的 20Hz 进度广播，避免整屏语音气泡跟着一起重组。
+ */
+internal data class VoiceBubblePlaybackState(
+    val isActive: Boolean = false,
+    val isPlaying: Boolean = false,
+    val progress: Float = 0f,
+    val durationMs: Long = 0L,
+    val speed: Float = 1f,
+    val earpiece: Boolean = false,
+) {
+    companion object {
+        val Idle = VoiceBubblePlaybackState()
+
+        fun from(state: VoicePlayerState, messageId: String): VoiceBubblePlaybackState {
+            if (state.messageId != messageId) return Idle
+            return VoiceBubblePlaybackState(
+                isActive = true,
+                isPlaying = state.isPlaying,
+                progress = state.progress,
+                durationMs = state.durationMs,
+                speed = state.speed,
+                earpiece = state.earpiece,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberVoiceBubblePlaybackState(
+    messageId: String,
+    stateFlow: StateFlow<VoicePlayerState> = com.maodouchat.util.VoicePlayer.state,
+): VoiceBubblePlaybackState {
+    val flow = remember(stateFlow, messageId) {
+        stateFlow
+            .map { VoiceBubblePlaybackState.from(it, messageId) }
+            .distinctUntilChanged()
+    }
+    val initial = remember(stateFlow, messageId) {
+        VoiceBubblePlaybackState.from(stateFlow.value, messageId)
+    }
+    val state by flow.collectAsStateWithLifecycle(initialValue = initial)
+    return state
 }

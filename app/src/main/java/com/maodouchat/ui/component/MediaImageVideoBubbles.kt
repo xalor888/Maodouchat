@@ -30,8 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,15 +40,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
 import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ReplyPreview
-import com.maodouchat.util.MediaCache
 import com.maodouchat.ui.theme.LocalChatBubbleColor
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.TextWhite
@@ -102,9 +104,12 @@ internal fun ImageBubble(
     val viewOnceLocked = attachment?.let { viewOnce && !isOwnMessage && it.viewOnceOpened } == true
     val spoilerHidden = attachment?.let { it.spoiler && !it.spoilerRevealed && !isOwnMessage } == true
     val mediaContent = attachment?.uri.orEmpty()
-    val needsDownload = remember(presentation.id, attachment?.attachmentId, mediaContent, viewOnceLocked) {
-        !viewOnceLocked && attachment?.attachmentId != null && !MediaCache.isReadableLocalUri(context, mediaContent)
-    }
+    val needsDownload = rememberAttachmentNeedsDownload(
+        presentationId = presentation.id,
+        attachmentId = attachment?.attachmentId,
+        mediaContent = mediaContent,
+        viewOnceLocked = viewOnceLocked,
+    )
     LaunchedEffect(presentation.id, attachment?.attachmentId, needsDownload) {
         if (needsDownload) onRequestAttachment?.invoke(message.id)
     }
@@ -184,87 +189,14 @@ internal fun ImageBubble(
                         FrequencyWatermark.buildPayload(currentUserId, secretChatId, dh)
                     }
                 }
-                // 加载失败时允许手动重试：retryAttempt 只参与 ImageRequest 的相等性判断，
-                // memoryCacheKey 传 null，避免重试走一条新的缓存键。
-                var retryAttempt by remember(presentation.id, mediaContent) { mutableIntStateOf(0) }
-                SubcomposeAsyncImage(
-                    model = OwnerScopedImageKeys.request(
-                        context = LocalContext.current,
-                        data = mediaContent.takeUnless { needsDownload },
-                        sizeWidth = 1024,
-                        sizeHeight = 1024,
-                        secretPayload = secretPayload,
-                    ).newBuilder()
-                        .setParameter("retryAttempt", retryAttempt, memoryCacheKey = null)
-                        .build(),
-                    contentDescription = stringResource(R.string.message_image),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .width(MaodouDesign.Size.pickerHeight)
-                        .height(MaodouDesign.Size.pickerHeight)
-                        .clip(RoundedCornerShape(MaodouDesign.Radius.md)),
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(MaodouDesign.Size.iconWide),
-                                strokeWidth = MaodouDesign.Stroke.actionIndicator,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    },
-                    error = {
-                        if (!needsDownload) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .clickable { retryAttempt++ },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(MaodouDesign.Size.actionButton)
-                                    )
-                                    Text(
-                                        stringResource(R.string.chat_image_load_failed),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        stringResource(R.string.chat_image_tap_retry),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
+                ImageBubbleThumbnail(
+                    presentationId = presentation.id,
+                    mediaContent = mediaContent,
+                    needsDownload = needsDownload,
+                    secretPayload = secretPayload,
+                    currentUserId = currentUserId,
+                    spoilerHidden = spoilerHidden,
                 )
-                if (spoilerHidden && !viewOnceLocked) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.55f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.spoiler_tap_to_reveal),
-                            color = TextWhite,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
                 } // end not viewOnceLocked
 
                 if (transferState != null) {
@@ -316,6 +248,116 @@ internal fun ImageBubble(
                 )
             }
             ReactionSummaryRow(message, currentUserId, isOwnMessage, onReactionClick)
+        }
+    }
+}
+
+@Composable
+private fun ImageBubbleThumbnail(
+    presentationId: String,
+    mediaContent: String,
+    needsDownload: Boolean,
+    secretPayload: ByteArray?,
+    currentUserId: String?,
+    spoilerHidden: Boolean,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val targetSizePx = remember(density) {
+        with(density) { MaodouDesign.Size.pickerHeight.roundToPx() }.coerceIn(1, 1024)
+    }
+    // 加载失败时允许手动重试：retryAttempt 只参与 ImageRequest 的相等性判断，
+    // memoryCacheKey 传 null，避免重试走一条新的缓存键。
+    var retryAttempt by remember(presentationId, mediaContent) { mutableIntStateOf(0) }
+    val imageData = mediaContent.takeUnless { needsDownload }
+    var imageState by remember(presentationId, imageData) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    }
+    val imageRequest = remember(context, imageData, targetSizePx, secretPayload, currentUserId, retryAttempt) {
+        imageData?.let { data ->
+            OwnerScopedImageKeys.request(
+                context = context,
+                data = data,
+                sizeWidth = targetSizePx,
+                sizeHeight = targetSizePx,
+                secretPayload = secretPayload,
+            ).newBuilder()
+                .setParameter("retryAttempt", retryAttempt, memoryCacheKey = null)
+                .build()
+        }
+    }
+    Box(
+        modifier = Modifier
+            .width(MaodouDesign.Size.pickerHeight)
+            .height(MaodouDesign.Size.pickerHeight)
+            .clip(RoundedCornerShape(MaodouDesign.Radius.md))
+    ) {
+        if (imageRequest != null) {
+            AsyncImage(
+                model = imageRequest,
+                contentDescription = stringResource(R.string.message_image),
+                contentScale = ContentScale.Crop,
+                onState = { imageState = it },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (imageState is AsyncImagePainter.State.Loading) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(MaodouDesign.Size.iconWide),
+                        strokeWidth = MaodouDesign.Stroke.actionProgress,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else if (imageState is AsyncImagePainter.State.Error) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable { retryAttempt++ },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs)
+                    ) {
+                        Icon(
+                            Icons.Outlined.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(MaodouDesign.Size.actionButton)
+                        )
+                        Text(
+                            stringResource(R.string.chat_image_load_failed),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            stringResource(R.string.chat_image_tap_retry),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+        if (spoilerHidden) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.spoiler_tap_to_reveal),
+                    color = TextWhite,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
         }
     }
 }
