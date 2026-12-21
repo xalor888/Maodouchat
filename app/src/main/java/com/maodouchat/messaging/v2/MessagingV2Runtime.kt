@@ -4,13 +4,18 @@ import android.util.Log
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.realtime.RealtimeConnectionState
+import com.maodouchat.core.realtime.SyncCoordinator
 import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.domain.messaging.SenderKeyRetrySessionPolicy
 import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
 import com.maodouchat.network.WebSocketClient
+import com.maodouchat.network.api.SyncApiClient
 import com.maodouchat.core.model.WebSocketEvent
 import com.maodouchat.security.SecureSessionManager
+import com.maodouchat.sync.AppSyncEventListener
+import com.maodouchat.sync.SharedPrefsSyncCursorStore
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -164,6 +169,9 @@ class MessagingV2Runtime(
     private var pollJob: Job? = null
     private val wakeJobs = mutableSetOf<Job>()
     private val syncMutex = Mutex()
+    private val pendingSyncInboxWake = AtomicBoolean(false)
+    private var syncCoordinatorOwner: String? = null
+    private var syncCoordinator: SyncCoordinator? = null
 
     @Synchronized
     internal fun start() {
@@ -218,6 +226,9 @@ class MessagingV2Runtime(
      */
     internal suspend fun stop() {
         val jobs = synchronized(this) {
+            syncCoordinatorOwner = null
+            syncCoordinator = null
+            pendingSyncInboxWake.set(false)
             if (
                 !started &&
                 eventJob == null &&
@@ -315,13 +326,51 @@ class MessagingV2Runtime(
         val owner = tokenManager.getUserId()?.takeIf(String::isNotBlank) ?: return@withLock
         if (!app.signalProtocol.isLocalCryptoReadyFor(owner)) return@withLock
         val deviceId = app.signalProtocol.getDeviceId()
+        pendingSyncInboxWake.set(false)
+        var userEventsSucceeded = false
         convergeTransportStages(
             syncInbox = { inboxSynchronizer.sync(token, owner, deviceId) },
             flushOutbox = { outboxCoordinator.flush(token, owner) },
             onDeferred = { stage, error ->
                 Log.w(TAG, "v2 $stage convergence deferred: ${error.message}")
             },
+            syncUserEvents = {
+                if (deviceId > 0) {
+                    syncCoordinatorFor(owner).syncOnce(token).getOrThrow()
+                    userEventsSucceeded = true
+                }
+            },
         )
+        val shouldWakeInbox = pendingSyncInboxWake.getAndSet(false)
+        if (userEventsSucceeded && shouldWakeInbox && isActiveGeneration(generation)) {
+            wakeTransport()
+        }
+    }
+
+    @Synchronized
+    private fun syncCoordinatorFor(ownerUserId: String): SyncCoordinator {
+        val current = syncCoordinator
+        if (current != null && syncCoordinatorOwner == ownerUserId) {
+            return current
+        }
+        return SyncCoordinator(
+            api = SyncApiClient,
+            cursorStore = SharedPrefsSyncCursorStore(
+                context = app,
+                userId = ownerUserId,
+            ),
+            listener = AppSyncEventListener(
+                onWakeInbox = { pendingSyncInboxWake.set(true) },
+                onConversationEvent = { event ->
+                    event.conversationId?.takeIf(String::isNotBlank)?.let { conversationId ->
+                        snapshotCache.invalidate(ownerUserId, conversationId)
+                    }
+                },
+            ),
+        ).also {
+            syncCoordinatorOwner = ownerUserId
+            syncCoordinator = it
+        }
     }
 
     private fun wakeTransport() {
