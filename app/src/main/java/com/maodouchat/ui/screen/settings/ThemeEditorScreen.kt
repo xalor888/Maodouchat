@@ -37,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +50,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.ThemeFamily
+import com.maodouchat.domain.messaging.MaodouThemePackageCodec
 import com.maodouchat.domain.messaging.ThemeFileColorPolicy
+import com.maodouchat.domain.messaging.ThemePackageDecodeResult
+import com.maodouchat.domain.messaging.ThemePackageError
 import com.maodouchat.domain.messaging.ThemeSlotKind
 import com.maodouchat.domain.messaging.themeSlotKind
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -57,6 +61,9 @@ import com.maodouchat.ui.theme.GlassScaffold
 import com.maodouchat.ui.theme.GlassTopBar
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.CustomThemeStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 主题编辑器（TG 式高自定义），逐槽位调色 + 单槽重置 + .attheme 导入/导出。
@@ -74,7 +81,11 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
     // 回调里用捕获的 LocalContext 查资源会被 compose lint（LocalContextGetResourceValueCall）判为 error 导致 CI 挂
     var importOutcome by remember { mutableStateOf<Int?>(null) } // null=无事件，0=导入空，n=导入 n 槽位
     var exportOutcome by remember { mutableStateOf<ThemeExportOutcome?>(null) }
+    var packageFeedback by remember { mutableStateOf<ThemePackageFeedback?>(null) }
     var savedSlotCount by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    val defaultPackageName = stringResource(R.string.theme_package_default_name)
+    val shareChooserTitle = stringResource(R.string.theme_package_share_title)
 
     // .attheme 导入（SAF）
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -96,9 +107,83 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
             )
         }
     }
+    // 主题包导入（SAF：兼容 maodou-theme/1 JSON 与 .attheme）
+    val packageImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            val currentVariant = variant
+            scope.launch {
+                val readResult = withContext(Dispatchers.IO) {
+                    readTextBounded { context.contentResolver.openInputStream(uri) }
+                }
+                when (readResult) {
+                    ReadBoundedResult.TooLarge ->
+                        packageFeedback = ThemePackageFeedback.DecodeFailed(ThemePackageError.TooLarge)
+                    ReadBoundedResult.Failure ->
+                        packageFeedback = ThemePackageFeedback.ReadFailed
+                    is ReadBoundedResult.Ok -> {
+                        when (val decoded = MaodouThemePackageCodec.decodeAuto(readResult.text, targetVariant = currentVariant)) {
+                            is ThemePackageDecodeResult.Failure ->
+                                packageFeedback = ThemePackageFeedback.DecodeFailed(decoded.error)
+                            is ThemePackageDecodeResult.Success -> {
+                                val pkg = decoded.themePackage
+                                if (!pkg.hasAnySetting) {
+                                    packageFeedback = ThemePackageFeedback.ImportedEmpty
+                                } else {
+                                    val count = applyThemePackage(context, pkg)
+                                    packageFeedback = ThemePackageFeedback.Imported(count)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // 主题包导出（SAF：maodou-theme/1 JSON，含浅/深槽位 + 强调色 + 气泡圆角）
+    val packageExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        if (uri != null) {
+            val packName = defaultPackageName
+            scope.launch {
+                val outcome = withContext(Dispatchers.IO) {
+                    val encoded = MaodouThemePackageCodec.encode(buildCurrentThemePackage(context, packName))
+                    writeAtThemeExport(
+                        text = encoded,
+                        openOutputStream = { context.contentResolver.openOutputStream(uri) },
+                    )
+                }
+                packageFeedback = if (outcome == ThemeExportOutcome.SUCCESS) {
+                    ThemePackageFeedback.Exported
+                } else {
+                    ThemePackageFeedback.ExportFailed
+                }
+            }
+        }
+    }
 
     val outcome = importOutcome
+    val pkgFeedback = packageFeedback
     val toastMsg: String? = when {
+        pkgFeedback is ThemePackageFeedback.Imported && pkgFeedback.colorCount > 0 ->
+            pluralStringResource(R.plurals.theme_import_ok, pkgFeedback.colorCount, pkgFeedback.colorCount)
+        pkgFeedback is ThemePackageFeedback.Imported ->
+            stringResource(R.string.theme_package_import_ok)
+        pkgFeedback == ThemePackageFeedback.ImportedEmpty ->
+            stringResource(R.string.theme_import_no_keys)
+        pkgFeedback == ThemePackageFeedback.Exported ->
+            stringResource(R.string.theme_package_export_ok)
+        pkgFeedback == ThemePackageFeedback.ExportFailed ->
+            stringResource(R.string.theme_package_export_failed)
+        pkgFeedback == ThemePackageFeedback.ReadFailed ->
+            stringResource(R.string.theme_package_import_failed_read)
+        pkgFeedback == ThemePackageFeedback.ShareFailed ->
+            stringResource(R.string.theme_package_share_failed)
+        pkgFeedback is ThemePackageFeedback.DecodeFailed -> when (pkgFeedback.error) {
+            ThemePackageError.TooLarge -> stringResource(R.string.theme_package_import_failed_too_large)
+            is ThemePackageError.UnsupportedFormat -> stringResource(R.string.theme_package_import_failed_format)
+            is ThemePackageError.InvalidColor -> stringResource(R.string.theme_package_import_failed_color)
+            ThemePackageError.NoValidColors, ThemePackageError.Empty -> stringResource(R.string.theme_import_no_keys)
+            else -> stringResource(R.string.theme_package_import_failed_invalid)
+        }
         outcome == 0 -> stringResource(R.string.theme_import_no_keys)
         outcome != null && outcome > 0 -> pluralStringResource(R.plurals.theme_import_ok, outcome, outcome)
         exportOutcome == ThemeExportOutcome.SUCCESS -> stringResource(R.string.theme_export_ok)
@@ -112,6 +197,7 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
             importOutcome = null
             exportOutcome = null
+            packageFeedback = null
             savedSlotCount = null
         }
     }
@@ -168,6 +254,47 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs)
             )
+
+            // 主题包导出 / 导入 / 分享（maodou-theme/1 JSON + .attheme 兼容）
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaodouDesign.Spacing.md)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = {
+                        runCatching { packageImportLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                    }
+                ) {
+                    Text(stringResource(R.string.theme_package_import), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                TextButton(
+                    onClick = {
+                        runCatching { packageExportLauncher.launch("maodouchat-theme.json") }
+                    }
+                ) {
+                    Text(stringResource(R.string.theme_package_export), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                TextButton(
+                    onClick = {
+                        val json = MaodouThemePackageCodec.encode(buildCurrentThemePackage(context, defaultPackageName))
+                        val ok = shareThemePackageText(
+                            context = context,
+                            jsonText = json,
+                            subject = defaultPackageName,
+                            chooserTitle = shareChooserTitle,
+                        )
+                        if (!ok) {
+                            packageFeedback = ThemePackageFeedback.ShareFailed
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.theme_package_share), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
 
             // 快速配色预设（TG 社区热门配色一键应用，浅/深变体各一套）
             val presets = if (variant == "dark") DARK_QUICK_PRESETS else LIGHT_QUICK_PRESETS

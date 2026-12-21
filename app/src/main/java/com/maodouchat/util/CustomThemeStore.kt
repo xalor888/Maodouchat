@@ -40,6 +40,31 @@ object CustomThemeStore {
         _revision.value++
     }
 
+    fun getAllColors(ctx: Context, variant: String): Map<String, Int> {
+        val sp = prefs(ctx)
+        val out = LinkedHashMap<String, Int>()
+        ThemeFileColorPolicy.SLOTS.forEach { slot ->
+            val raw = sp.getInt(storageKey(variant, slot), Int.MIN_VALUE)
+            if (raw != Int.MIN_VALUE) out[slot] = raw
+        }
+        return out
+    }
+
+    fun setColors(ctx: Context, variant: String, colors: Map<String, Int>) {
+        if (colors.isEmpty()) return
+        val known = ThemeFileColorPolicy.SLOTS.toSet()
+        var wrote = false
+        prefs(ctx).edit {
+            colors.forEach { (slot, argb) ->
+                if (slot in known) {
+                    putInt(storageKey(variant, slot), argb)
+                    wrote = true
+                }
+            }
+        }
+        if (wrote) _revision.value++
+    }
+
     fun clearColor(ctx: Context, variant: String, slot: String) {
         prefs(ctx).edit { remove(storageKey(variant, slot)) }
         _revision.value++
