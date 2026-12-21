@@ -100,6 +100,7 @@
 | cef68976d | **Phase 2 批次 8：Admin 批量清除处置路由表驱动**——`AdminBulkClearRoutes` 8 条声明式 spec（message-unrestrict / clear-message-restrict / post-unrestrict / clear-post-restrict / clear-all-restrictions / clear-message-and-post-restrict / clear-suspend / unban），合并 1 个文件并从 4 个文件抽出清除块（-186L）；auditAction 与 detail 文案逐字保留、审计仍在事务内落 ModerationAuditLog；路由集合零变化（582 基线快照未改）；server 全量 **1044 tests / 0 fail**（子代理跑），我强制重跑 AdminBulkClearRouteTableTest 3 条绿。 |
 | 0c3ded90e | **Phase 2 批次 9：Admin 定时限制/停权批量路由表驱动**——`AdminBulkTimedRoutes` 7 条声明式 spec（DAYS/UNTIL × parseOrder × daysRule/untilRule × extend/set × detail 分隔符 × 吊销条件 × 响应键序），**删 6 个同构文件**（Ban/MessageRestrict/Timed/Toggle/PostRestrict/Suspend）；天数上下限、时间戳别名与错误文案、`bulk-ban` 的 `banned` 键与 reasonCode、会话吊销副作用全部逐条保留；路由集合零变化（582 快照未改）；server 全量 **1048 tests / 0 fail**（子代理跑），我强制重跑定时表 4 条绿。 |
 | 808337ed0 | **Phase 2 批次 10：Bot Hint Spec 五文件合一表驱动**——CALL_THEME/FEEL_MOTION/NOTIFY/SECRET_LEAK/SECRET_PRIVACY 共 **34 条** spec 合并为 `BOT_HINT_SPEC_TABLE` 单表（处理体逐字 diff 一致、spec 34/34 逐字比对一致），6 文件 → 2 文件（**-337L**）；路由集合零变化（582 快照未改，34 条路径全在快照内）；server 全量 **1051 tests / 0 fail**（子代理 17m07s），我强制重跑定向 4 条绿。 |
+| a03a218f3 | **Phase 2 批次 11：Bot 展示提示路由表驱动**——`BOT_PRESENTATION_HINT_TABLE` **12 条**声明式 spec（守卫顺序与 disabledError、defaultHint、contentPrefix、parseMode 逐条保留），删 13 个文件（**-936L**）；`sendSecretHint` 410 墓碑形态不同故保留原实现；运行时 **582 基线快照零变化**（13 条 hint 路径全在快照内）；字面量基线 `ApiRouteSetInvarianceTest` 同步 343→331（模板化路由不再以字面量出现）；server 全量 **1054 tests / 0 fail**（子代理），我强制重跑定向 7 条绿。 |
 
 ## 验证
 
