@@ -144,6 +144,48 @@ fun recordMessageSyncEventsInTx(
 }
 
 /**
+ * 在调用方已打开的数据库事务内写入 Bot/系统**新增可见服务消息**的统一同步事件（O(1) 扇出）。
+ *
+ * 与 [recordMessageSyncEventsInTx] 的语义差异：
+ * - [recipientUserIds] 必须是**已按拉黑/排除规则与实际投递资格过滤后的收件人集合**
+ *   （不含发送方 Bot、不含被拉黑/被排除用户、不含非成员），不得传入全量 `chat_participants`；
+ *   当集合为空时直接跳过，不写入任何事件（包括群哨兵）。
+ * - **私聊**（`isGroup == false`）：委托 [recordMessageSyncEventsInTx] 按去重 [recipientUserIds]
+ *   各写 1 条 `kind = "MESSAGE"` 事件（`payload_ref = messageId`），被拉黑/被排除用户不会产生事件行，
+ *   因此无法在 `eventsSince` 中看到指针。
+ * - **群聊/频道**（`isGroup == true`）：在至少存在 1 名实际收件人时，委托 [recordMessageSyncEventsInTx]
+ *   仅写 1 条 `user_id = "*"`、`kind = "GROUP_MESSAGE"` 哨兵事件（`conversation_id = conversationId`、
+ *   `payload_ref = messageId`），保持 O(1) 写扇出。
+ *   **群哨兵语义边界**：因 `user_events` 无 `sender_id` 与排除名单且读路径仅按 `chat_participants`
+ *   过滤 `user_id = "*"` 行，当群内**部分**成员拉黑 Bot 而仍有其他可投递成员时，共享哨兵仅作为
+ *   唤醒 V2 inbox 的无内容指针仍会对在群成员可见；被拉黑成员在 `messaging_v2_envelopes` 中无信封，
+ *   不会拿到消息内容。若群内无人可投递则不写哨兵行。
+ * - **仅用于新增可见消息**：编辑/删除/表情回应等 `EVENT` 类变更（`enqueueServiceEvent` /
+ *   `ServiceMessageMutations`）不得调用本函数，避免客户端按指针拉取时拿不到对应消息内容。
+ */
+fun recordServiceMessageSyncEventsInTx(
+    isGroup: Boolean,
+    conversationId: String,
+    messageId: String,
+    recipientUserIds: Collection<String>,
+    nowMs: Long,
+) {
+    val normalizedRecipients = recipientUserIds
+        .asSequence()
+        .filter { it.isNotBlank() }
+        .distinct()
+        .toList()
+    if (normalizedRecipients.isEmpty()) return
+    recordMessageSyncEventsInTx(
+        isGroup = isGroup,
+        conversationId = conversationId,
+        messageId = messageId,
+        participantUserIds = normalizedRecipients,
+        nowMs = nowMs,
+    )
+}
+
+/**
  * 在调用方已打开的数据库事务内写入 `kind = CONVERSATION` 同步事件。
  *
  * - 群聊/频道共享变更（`isGroup == true`）：仅写 1 条 `user_id = "*"` 哨兵事件（方案 (a)，O(1) 扇出），

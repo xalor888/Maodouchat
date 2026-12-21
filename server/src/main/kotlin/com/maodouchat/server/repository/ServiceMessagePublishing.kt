@@ -70,9 +70,14 @@ suspend fun ServiceMessageRepository.insert(
 
 
 /**
- * Atomically writes the server-visible service message and its V2 mailbox
- * rows. The recipient set is intentionally supplied by the caller because
- * block policy remains route-specific.
+ * Atomically writes the server-visible service message, its V2 mailbox rows,
+ * and its Phase 4 unified sync event (`user_events`) in one transaction.
+ * The recipient set is intentionally supplied by the caller because block
+ * policy remains route-specific; event fanout uses the filtered recipient set
+ * (never all `chat_participants`) inside [enqueueServiceMessageInTransaction].
+ *
+ * Duplicate `id` values return [Rejected] before enqueue runs, so no duplicate
+ * sync event is emitted.
  */
 suspend fun ServiceMessageRepository.publish(
     id: String,

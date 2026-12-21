@@ -5,7 +5,9 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.SignalDevices
+import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.MessageResponse
+import com.maodouchat.server.repository.recordServiceMessageSyncEventsInTx
 import kotlinx.serialization.encodeToString
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
@@ -24,9 +26,26 @@ fun ServiceMessagePublisher.enqueueServiceMessage(
 }
 
 /**
- * Inserts the V2 transport record and device mailbox rows in the caller's
- * existing database transaction. Service content publishers use this to
- * make content visibility and mailbox delivery one atomic commitment.
+ * Inserts the V2 transport record, device mailbox rows, and Phase 4 unified
+ * sync event (`user_events`) in the caller's existing database transaction.
+ * Service content publishers use this to make content visibility, mailbox
+ * delivery, and `pts` event pointers one atomic commitment.
+ *
+ * Sync event rules:
+ * - Only runs on initial insert of a new visible service message
+ *   (`recordClass = MESSAGE`). Idempotent replays return early above with
+ *   `idempotentReplay = true` and emit no duplicate event.
+ * - Uses `deliveredRecipientUserIds` (derived from `eligibleRecipients`, which
+ *   is already constrained to `participantIds - senderId` and the caller's
+ *   block/exclusion-filtered `recipientUserIds`, and further matched to
+ *   `CONFIRMED` Signal devices) — never raw `chat_participants` — so blocked
+ *   or excluded users in direct chats never receive a pointer event, and zero
+ *   rows are emitted if no recipient is deliverable.
+ * - Groups and channels (`Chats.isGroup` or `chatType` in `GROUP`/`CHANNEL`)
+ *   write one `GROUP_MESSAGE` sentinel row (`user_id = "*"`, O(1) fanout).
+ * - Service mutation events (`EDIT`/`DELETE`/`REACTION_SET` and system
+ *   `DELETE`) go through `enqueueServiceEvent` (`recordClass = EVENT`) or
+ *   `ServiceMessageMutations` and intentionally do not write `user_events`.
  */
 internal fun ServiceMessagePublisher.enqueueServiceMessageInTransaction(
     message: MessageResponse,
@@ -115,11 +134,25 @@ internal fun ServiceMessagePublisher.enqueueServiceMessageInTransaction(
             it[acknowledgedAt] = null
         }
     }
+    val deliveredRecipientUserIds = targets.mapTo(linkedSetOf()) { it.userId }
+    val isGroupOrChannel = chat[Chats.isGroup] ||
+        chat[Chats.chatType] == ChatType.GROUP ||
+        chat[Chats.chatType] == ChatType.CHANNEL
+    // Phase 4 统一事件流：仅在首次新增可见服务消息（非 idempotentReplay）时同事务写入。
+    // 复用 recordServiceMessageSyncEventsInTx，传入已按拉黑/排除规则与投递资格过滤的
+    // deliveredRecipientUserIds（绝不使用全量 participantIds）；重放路径已在上方 early return。
+    recordServiceMessageSyncEventsInTx(
+        isGroup = isGroupOrChannel,
+        conversationId = message.chatId,
+        messageId = message.id,
+        recipientUserIds = deliveredRecipientUserIds,
+        nowMs = now,
+    )
     return SendMessageV2Result(
         messageId = message.id,
         serverTimestamp = now,
         envelopeCount = targets.size,
         idempotentReplay = false,
-        recipientUserIds = targets.mapTo(linkedSetOf()) { it.userId },
+        recipientUserIds = deliveredRecipientUserIds,
     )
 }

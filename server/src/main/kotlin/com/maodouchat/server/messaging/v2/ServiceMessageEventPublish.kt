@@ -15,6 +15,15 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
+/**
+ * Enqueues a service mutation event (`recordClass = EVENT`: EDIT/DELETE/REACTION_SET
+ * or system DELETE) into V2 mailboxes.
+ *
+ * Intentionally does **not** write `user_events` (`MESSAGE` / `GROUP_MESSAGE`):
+ * unified sync message pointers are reserved for newly inserted visible messages
+ * (see `enqueueServiceMessageInTransaction`), so clients never receive a pointer
+ * that resolves to missing or deleted content.
+ */
 fun ServiceMessagePublisher.enqueueServiceEvent(
     id: String,
     conversationId: String,
