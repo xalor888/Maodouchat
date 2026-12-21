@@ -17,10 +17,10 @@
 ## 2. 最新验证口径（2026-12-21）
 
 - server `../gradlew test`：**919 tests / 0 failed**（16m17s，含迁移 v13、presence-exceptions、频道 @username、审核总开关等新用例）。
-- `:app:testDebugUnitTest`：**6162 tests / 0 failed / 1 skipped**（Round 28 时点；Round 30 客户端 presence 接线后相关 `core:model` / `core:network` / `app` 定向测试绿）。
-- `:domain:messaging:test`：**4127 tests / 0 failed**（Round 26 时点）。
-- `:core:model:test`：**816 tests / 0 failed**（Round 26 时点；Round 30 新增 4 条序列化用例后 `AuthApiModelsTest` 47 条通过）。
-- `scripts/check-string-parity.py`：zh = en = 3011，parity OK（Round 21 主题包后）。
+- `:app:testDebugUnitTest`：**6173 tests / 0 failed / 1 skipped**（Round 33 全量复跑，含 presence-exceptions UI 10 条新测试）。
+- `:domain:messaging:test`：**4132 tests / 0 failed**（Round 33 全量复跑）。
+- `:core:model:test`：**820 tests / 0 failed**（Round 33 全量复跑）。
+- `scripts/check-string-parity.py`：zh = en = 3019，parity OK（Round 32 presence-exceptions UI 后）。
 
 ## 3. 已落地的主要改动
 

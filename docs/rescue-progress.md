@@ -54,6 +54,7 @@
 | 4d75054c7 | 客户端接线在线状态例外名单：`PresenceExceptionsDto`/`UpdatePresenceExceptionsRequest`、`ApiSocialEndpoints.getPresenceExceptions/updatePresenceExceptions`、`AccountSecurityNetworkRepository` 方法与序列化/转发单测（UI 待接）。 |
 | 6262a57f1 | 修全量门禁：把两条 presence-exceptions 新路由登记进 `ApiRouteSurfaceSnapshot` 与 `ApiRouteSetInvarianceTest` 冻结基线（ServerAuthzSurfaceRouteTest/ApiRouteSetInvarianceTest 13s 绿）。 |
 | 45497226e | 在线状态例外名单 Android UI：隐私弹窗加入口 + 二级弹窗，好友三态（默认/总是共享/永不共享）、加载/重试/保存/取消；保留服务端非好友 ID；8 条中英文案；10 条单测/Robolectric 绿。 |
+| (Round33 验证) | 全量复跑口径更新：app **6173**、domain:messaging **4132**、core:model **820**、server **919** 全绿；字符串 parity 3019。 |
 
 ## 验证
 
