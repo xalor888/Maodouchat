@@ -111,6 +111,8 @@ private fun createSchemaTablesUnlocked() {
             ChannelMessageViews,
             // OIDC Authorization Code + PKCE 临时状态、外部身份绑定与一次性 exchange code。
             OidcLoginStates, OauthIdentities, OidcExchangeCodes,
+            // Phase 4 统一事件流协议：per-device 同步游标与 O(1) 扇出用户事件日志。
+            UserSyncPoints, UserEvents,
     )
 }
 

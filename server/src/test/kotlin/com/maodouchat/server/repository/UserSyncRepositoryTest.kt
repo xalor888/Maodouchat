@@ -1,0 +1,257 @@
+package com.maodouchat.server.repository
+
+import com.maodouchat.server.db.ChatParticipants
+import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.SignalDevices
+import com.maodouchat.server.db.SignalKeys
+import com.maodouchat.server.db.UserEvents
+import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.initDatabase
+import com.maodouchat.server.messaging.v2.DeviceTarget
+import com.maodouchat.server.messaging.v2.MessagingV2Repository
+import com.maodouchat.server.messaging.v2.OutboundEnvelope
+import com.maodouchat.server.messaging.v2.SendMessageV2Command
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.transactions.transaction
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class UserSyncRepositoryTest {
+
+    private lateinit var repo: UserSyncRepository
+    private var nowMs = 1_000L
+
+    @BeforeTest
+    fun setUp() {
+        Database.connect(
+            "jdbc:h2:mem:user_sync_repo_${counter.incrementAndGet()};DB_CLOSE_DELAY=-1",
+            driver = "org.h2.Driver",
+            user = "sa",
+            password = "",
+        )
+        initDatabase()
+        nowMs = 1_000L
+        repo = UserSyncRepository(clock = { nowMs })
+    }
+
+    @Test
+    fun `recordEvent and eventsSince return ascending pts and track currentPts`() = runBlocking {
+        assertEquals(0L, repo.currentPts("u1"))
+        val p1 = repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "m1", nowMs = 100L)
+        val p2 = repo.recordEvent("u1", UserEventKind.PRESENCE, null, "online", nowMs = 200L)
+        val p3 = repo.recordEvent("u1", UserEventKind.CONVERSATION, "c1", "renamed", nowMs = 300L)
+
+        assertTrue(p1 < p2 && p2 < p3)
+        assertEquals(p3, repo.currentPts("u1"))
+
+        val page = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10)
+        assertFalse(page.hasMore)
+        assertEquals(p3, page.nextPts)
+        assertEquals(listOf(p1, p2, p3), page.events.map { it.pts })
+        assertEquals(listOf("MESSAGE", "PRESENCE", "CONVERSATION"), page.events.map { it.kind })
+        assertEquals(listOf("m1", "online", "renamed"), page.events.map { it.payloadRef })
+
+        val incremental = repo.eventsSince("u1", deviceId = 1, sincePts = p1, limit = 10)
+        assertFalse(incremental.hasMore)
+        assertEquals(p3, incremental.nextPts)
+        assertEquals(listOf(p2, p3), incremental.events.map { it.pts })
+    }
+
+    @Test
+    fun `advanceSyncPoint is strictly monotonic`() = runBlocking {
+        assertEquals(0L, repo.syncPoint("u1", deviceId = 1))
+        assertEquals(5L, repo.advanceSyncPoint("u1", deviceId = 1, pts = 5L, nowMs = 100L))
+        assertEquals(5L, repo.syncPoint("u1", deviceId = 1))
+
+        // 更小或相等的 pts 不得回退
+        assertEquals(5L, repo.advanceSyncPoint("u1", deviceId = 1, pts = 3L, nowMs = 200L))
+        assertEquals(5L, repo.advanceSyncPoint("u1", deviceId = 1, pts = 5L, nowMs = 250L))
+        assertEquals(5L, repo.syncPoint("u1", deviceId = 1))
+
+        // 更大值正常推进；另一台设备独立维护游标
+        assertEquals(9L, repo.advanceSyncPoint("u1", deviceId = 1, pts = 9L, nowMs = 300L))
+        assertEquals(0L, repo.syncPoint("u1", deviceId = 2))
+        assertEquals(4L, repo.advanceSyncPoint("u1", deviceId = 2, pts = 4L, nowMs = 310L))
+        assertEquals(9L, repo.syncPoint("u1", deviceId = 1))
+        assertEquals(4L, repo.syncPoint("u1", deviceId = 2))
+    }
+
+    @Test
+    fun `eventsSince paginates cleanly with limit and hasMore without skipping events`() = runBlocking {
+        val pts = (1..5).map { idx ->
+            repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "m$idx", nowMs = idx * 100L)
+        }
+
+        val page1 = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 2)
+        assertTrue(page1.hasMore)
+        assertEquals(pts.take(2), page1.events.map { it.pts })
+        assertEquals(pts[1], page1.nextPts)
+
+        val page2 = repo.eventsSince("u1", deviceId = 1, sincePts = page1.nextPts, limit = 2)
+        assertTrue(page2.hasMore)
+        assertEquals(pts.subList(2, 4), page2.events.map { it.pts })
+        assertEquals(pts[3], page2.nextPts)
+
+        val page3 = repo.eventsSince("u1", deviceId = 1, sincePts = page2.nextPts, limit = 2)
+        assertFalse(page3.hasMore)
+        assertEquals(listOf(pts[4]), page3.events.map { it.pts })
+        assertEquals(pts[4], page3.nextPts)
+
+        val empty = repo.eventsSince("u1", deviceId = 1, sincePts = page3.nextPts, limit = 2)
+        assertFalse(empty.hasMore)
+        assertEquals(emptyList(), empty.events)
+        assertEquals(pts[4], empty.nextPts)
+    }
+
+    @Test
+    fun `events are isolated across users and group events follow membership`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        seedUserWithDevice("u3", deviceId = 1)
+        seedChat(chatId = "g1", isGroup = true, memberIds = listOf("u1", "u2"))
+        val pU1Direct = repo.recordEvent("u1", UserEventKind.MESSAGE, "d1", "m_direct_u1")
+        val pU2Direct = repo.recordEvent("u2", UserEventKind.MESSAGE, "d2", "m_direct_u2")
+        val pGroup = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.GROUP_MESSAGE, "g1", "m_group_1")
+
+        val u1Page = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10)
+        assertEquals(listOf(pU1Direct, pGroup), u1Page.events.map { it.pts })
+        assertEquals(pGroup, repo.currentPts("u1"))
+
+        val u2Page = repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10)
+        assertEquals(listOf(pU2Direct, pGroup), u2Page.events.map { it.pts })
+        assertEquals(pGroup, repo.currentPts("u2"))
+
+        // 非成员 u3 既看不到 u1/u2 的私聊事件，也看不到群 g1 的共享事件
+        val u3Page = repo.eventsSince("u3", deviceId = 1, sincePts = 0L, limit = 10)
+        assertEquals(emptyList(), u3Page.events)
+        assertEquals(0L, u3Page.nextPts)
+        assertEquals(0L, repo.currentPts("u3"))
+
+        // conversationFilter 过滤且不越权、不跳过其他会话的未拉取事件
+        val filteredU1 = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10, conversationFilter = "d1")
+        assertEquals(listOf(pU1Direct), filteredU1.events.map { it.pts })
+        assertEquals(pU1Direct, filteredU1.nextPts)
+
+        val outsiderFiltered = repo.eventsSince("u3", deviceId = 1, sincePts = 0L, limit = 10, conversationFilter = "g1")
+        assertEquals(emptyList(), outsiderFiltered.events)
+        assertEquals(0L, outsiderFiltered.nextPts)
+    }
+
+    @Test
+    fun `messaging v2 send writes O(1) events in transaction and skips duplicates on replay`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        seedUserWithDevice("u3", deviceId = 1)
+        seedChat(chatId = "dm_12", isGroup = false, memberIds = listOf("u1", "u2"))
+        seedChat(chatId = "grp_123", isGroup = true, memberIds = listOf("u1", "u2", "u3"))
+
+        val v2 = MessagingV2Repository(clock = { nowMs })
+        val directCmd = SendMessageV2Command(
+            id = "m_dm_1",
+            conversationId = "dm_12",
+            senderUserId = "u1",
+            senderDeviceId = 1,
+            kind = "DATA",
+            clientTimestamp = 100L,
+            groupRevision = null,
+            envelopes = listOf(
+                OutboundEnvelope(DeviceTarget("u2", 1), "SIGNAL", "ct-peer"),
+            ),
+        )
+        v2.send(directCmd)
+        // 幂等重放不得重复写 user_events
+        val replay = v2.send(directCmd)
+        assertTrue(replay.idempotentReplay)
+
+        val afterDmRows = transaction { UserEvents.selectAll().toList() }
+        assertEquals(2, afterDmRows.size, "私聊消息只应写 2 条（收发双方各 1 条），重放不重复写")
+
+        val groupCmd = SendMessageV2Command(
+            id = "m_grp_1",
+            conversationId = "grp_123",
+            senderUserId = "u1",
+            senderDeviceId = 1,
+            kind = "DATA",
+            clientTimestamp = 200L,
+            groupRevision = 1L,
+            envelopes = listOf(
+                OutboundEnvelope(DeviceTarget("u2", 1), "SENDER_KEY", "ct-g-2"),
+                OutboundEnvelope(DeviceTarget("u3", 1), "SENDER_KEY", "ct-g-3"),
+            ),
+        )
+        v2.send(groupCmd)
+
+        val allRows = transaction { UserEvents.selectAll().toList() }
+        assertEquals(3, allRows.size, "3 人群消息应只额外写 1 条共享 GROUP_MESSAGE 事件（O(1)）")
+
+        val u1Events = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10).events
+        val u2Events = repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10).events
+        val u3Events = repo.eventsSince("u3", deviceId = 1, sincePts = 0L, limit = 10).events
+        assertEquals(listOf("m_dm_1", "m_grp_1"), u1Events.map { it.payloadRef })
+        assertEquals(listOf("m_dm_1", "m_grp_1"), u2Events.map { it.payloadRef })
+        assertEquals(listOf("m_grp_1"), u3Events.map { it.payloadRef })
+        assertEquals(UserEventKind.GROUP_MESSAGE, u3Events.single().kind)
+    }
+
+    private fun seedUserWithDevice(userId: String, deviceId: Int) {
+        transaction {
+            Users.insert {
+                it[id] = userId
+                it[name] = userId
+                it[username] = userId
+                it[email] = "$userId@example.com"
+                it[passwordHash] = "hash"
+            }
+            SignalDevices.insert {
+                it[SignalDevices.userId] = userId
+                it[SignalDevices.deviceId] = deviceId
+                it[deviceName] = "$userId-$deviceId"
+                it[status] = "CONFIRMED"
+                it[confirmedAt] = 1L
+                it[confirmedByDeviceId] = deviceId
+                it[createdAt] = 1L
+                it[lastSeenAt] = 1L
+            }
+            listOf("identity_key", "registration_id", "signed_pre_key", "signed_pre_key_signature")
+                .forEach { keyType ->
+                    SignalKeys.insert {
+                        it[id] = "$userId-$deviceId-$keyType"
+                        it[SignalKeys.userId] = userId
+                        it[SignalKeys.deviceId] = deviceId
+                        it[SignalKeys.keyType] = keyType
+                        it[keyData] = "x"
+                        it[createdAt] = 1L
+                    }
+                }
+        }
+    }
+
+    private fun seedChat(chatId: String, isGroup: Boolean, memberIds: List<String>) {
+        transaction {
+            Chats.insert {
+                it[id] = chatId
+                it[Chats.isGroup] = isGroup
+                it[memberRevision] = 1L
+                it[chatType] = if (isGroup) "GROUP" else "DIRECT"
+            }
+            memberIds.forEach { memberId ->
+                ChatParticipants.insert {
+                    it[ChatParticipants.chatId] = chatId
+                    it[userId] = memberId
+                    it[role] = "MEMBER"
+                }
+            }
+        }
+    }
+
+    companion object {
+        private val counter = AtomicInteger()
+    }
+}

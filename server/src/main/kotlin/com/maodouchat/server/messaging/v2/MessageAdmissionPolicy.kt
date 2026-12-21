@@ -8,6 +8,7 @@ import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.tx.withSerializationRetry
 import com.maodouchat.server.repository.AttachmentStatus
+import com.maodouchat.server.repository.recordMessageSyncEventsInTx
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
@@ -190,6 +191,17 @@ class MessageAdmissionPolicy(
                     it[EncryptedAttachments.status] = AttachmentStatus.COMMITTED.dbValue
                     it[EncryptedAttachments.expiresAt] = null
                 }
+            }
+            if (command.kind == KIND_DATA) {
+                // Phase 4 统一事件流：与消息/信封同事务写入 O(1) 扇出事件指针（不存密文）。
+                // 群聊写 1 条共享 GROUP_MESSAGE，私聊按去重参与者各写 1 条 MESSAGE。
+                recordMessageSyncEventsInTx(
+                    isGroup = isGroup,
+                    conversationId = command.conversationId,
+                    messageId = command.id,
+                    participantUserIds = participants.map { it[ChatParticipants.userId] },
+                    nowMs = now,
+                )
             }
             SendMessageV2Result(
                 messageId = command.id,

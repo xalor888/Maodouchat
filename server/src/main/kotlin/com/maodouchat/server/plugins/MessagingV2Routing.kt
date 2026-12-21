@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
+import com.maodouchat.server.repository.UserSyncRepository
 import io.ktor.server.application.*
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.*
@@ -18,7 +19,10 @@ internal val ciphertextTypeV2 = Regex("^[A-Z0-9_-]{1,32}$")
 internal val messageKindsV2 = setOf("DATA", "EVENT", "RECEIPT", "SENDER_KEY", "KEY_REQUEST")
 
 /** V2 消息路由门面：保留原签名，按域委托给簇。 */
-fun Application.configureMessagingV2Routing(repository: MessagingV2Repository) {
+fun Application.configureMessagingV2Routing(
+    repository: MessagingV2Repository,
+    userSyncRepository: UserSyncRepository = UserSyncRepository(),
+) {
     val messageRateLimiter = BoundedRateLimiter()
     routing {
         authenticate("auth-jwt") {
@@ -29,6 +33,7 @@ fun Application.configureMessagingV2Routing(repository: MessagingV2Repository) {
                     messageRateLimiter = messageRateLimiter,
                 )
                 configureMessagingV2InboxRoutes(repository)
+                configureUserSyncRoutes(repository, userSyncRepository)
             }
         }
     }
