@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -171,29 +170,26 @@ internal fun SettingsHomeList(
             }
         } else {
             settingsSection("appearance", R.string.settings_section_appearance, collapsed) {
-                AppearanceSection(onOpenGeneral)
+                AppearanceSection()
             }
             settingsSection("notifications", R.string.settings_section_notifications, collapsed) {
                 NotificationSection(onOpenNotifications)
             }
             settingsSection("security", R.string.settings_section_security_privacy, collapsed) {
-                Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
-                    AccountCollectionsSection(
-                        isModerator = state.isModerator,
-                        showAgent = showAgent,
-                        onOpenAccountSecurity = onOpenAccountSecurity,
-                        onOpenMyQrCode = onOpenMyQrCode,
-                        onOpenStarredMessages = onOpenStarredMessages,
-                        onOpenMyPosts = onOpenMyPosts,
-                        onOpenMyReports = onOpenMyReports,
-                        onOpenBlockedUsers = onOpenBlockedUsers,
-                        onOpenPrivacy = onOpenPrivacy,
-                        onOpenAiPrivacy = onOpenAiPrivacy,
-                        onOpenAgent = onOpenAgent,
-                        onOpenModeration = onOpenModeration,
-                    )
-                    SecurityPrivacySection(onOpenAccountSecurity)
-                }
+                AccountCollectionsSection(
+                    isModerator = state.isModerator,
+                    showAgent = showAgent,
+                    onOpenAccountSecurity = onOpenAccountSecurity,
+                    onOpenMyQrCode = onOpenMyQrCode,
+                    onOpenStarredMessages = onOpenStarredMessages,
+                    onOpenMyPosts = onOpenMyPosts,
+                    onOpenMyReports = onOpenMyReports,
+                    onOpenBlockedUsers = onOpenBlockedUsers,
+                    onOpenPrivacy = onOpenPrivacy,
+                    onOpenAiPrivacy = onOpenAiPrivacy,
+                    onOpenAgent = onOpenAgent,
+                    onOpenModeration = onOpenModeration,
+                )
             }
             settingsSection("chat_storage", R.string.settings_section_chat_storage, collapsed) {
                 ChatStorageSection(onOpenGeneral)
@@ -287,10 +283,9 @@ private fun buildSearchRows(
         SettingsSearchRow(stringResource(R.string.settings_ai_privacy), onOpenAiPrivacy),
         SettingsSearchRow(stringResource(R.string.settings_app_lock), onOpenAccountSecurity),
         SettingsSearchRow(stringResource(R.string.settings_secret_security), onOpenAccountSecurity),
-        SettingsSearchRow(stringResource(R.string.disappear_title), onOpenAccountSecurity),
-        SettingsSearchRow(stringResource(R.string.settings_data_export), onOpenAccountSecurity),
         SettingsSearchRow(stringResource(R.string.notifications_enable_title), onOpenNotifications),
         SettingsSearchRow(stringResource(R.string.notifications_dnd_title), onOpenNotifications),
+        SettingsSearchRow(stringResource(R.string.settings_general), onOpenGeneral),
         SettingsSearchRow(stringResource(R.string.general_theme_title), onOpenGeneral),
         SettingsSearchRow(stringResource(R.string.general_chat_wallpaper_title), onOpenGeneral),
         SettingsSearchRow(stringResource(R.string.general_bubble_shape_title), onOpenGeneral),

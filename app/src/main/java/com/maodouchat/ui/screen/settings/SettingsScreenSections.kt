@@ -12,13 +12,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Brightness6
-import androidx.compose.material.icons.outlined.Draw
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.ViewQuilt
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.maodouchat.R
-import com.maodouchat.domain.messaging.ChatFontScale
-import com.maodouchat.domain.messaging.ChatWallpaperPreset
 import com.maodouchat.domain.messaging.formatDndTime
 import com.maodouchat.notification.NotificationPreferences
 import com.maodouchat.ui.theme.GlassSurface
@@ -120,28 +114,15 @@ internal fun SettingsSectionHeader(
 }
 
 /**
- * 外观分组：主题模式 / 聊天背景 / 气泡圆角 / 聊天字体 / 强调色，全部走真实偏好对象。
+ * 外观分组：主题模式切换，直接读写 `ThemePreferences`（应用主题经 StateFlow 即时反应）。
  *
- * 主题与强调色写 `ThemePreferences`（应用主题经 StateFlow 即时反应），
- * 聊天外观读 `ChatAppearancePreferences`，均为现有生效面，不新建逻辑。
+ * 聊天壁纸、气泡圆角、聊天字体、强调色均在「通用」页集中配置，
+ * 此处不再铺设重复跳转别名行。
  */
 @Composable
-internal fun AppearanceSection(
-    onOpenGeneral: () -> Unit,
-) {
+internal fun AppearanceSection() {
     val context = LocalContext.current
     val themeMode by com.maodouchat.util.ThemePreferences.mode.collectAsState()
-    val accent by com.maodouchat.util.ThemePreferences.accent.collectAsState()
-    val appearanceVersion by com.maodouchat.util.ChatAppearancePreferences.appearanceVersion.collectAsState()
-    val wallpaper = remember(context, appearanceVersion) {
-        com.maodouchat.util.ChatAppearancePreferences.getWallpaper(context)
-    }
-    val bubbleShape = remember(context, appearanceVersion) {
-        com.maodouchat.util.ChatAppearancePreferences.getBubbleShape(context)
-    }
-    val fontScale = remember(context, appearanceVersion) {
-        com.maodouchat.util.ChatAppearancePreferences.getFontScale(context)
-    }
 
     SettingsGroup {
         SettingsItem(
@@ -151,30 +132,6 @@ internal fun AppearanceSection(
             onClick = {
                 com.maodouchat.util.ThemePreferences.setMode(context, nextThemeMode(themeMode))
             },
-        )
-        SettingsItem(
-            icon = Icons.Outlined.Image,
-            title = stringResource(R.string.general_chat_wallpaper_title),
-            value = wallpaperLabel(wallpaper),
-            onClick = onOpenGeneral,
-        )
-        SettingsItem(
-            icon = Icons.Outlined.ViewQuilt,
-            title = stringResource(R.string.general_bubble_shape_title),
-            value = bubbleShapeLabel(bubbleShape),
-            onClick = onOpenGeneral,
-        )
-        SettingsItem(
-            icon = Icons.Outlined.TextFields,
-            title = stringResource(R.string.general_chat_font_title),
-            value = fontScaleLabel(fontScale),
-            onClick = onOpenGeneral,
-        )
-        SettingsItem(
-            icon = Icons.Outlined.Draw,
-            title = stringResource(R.string.general_accent_title),
-            value = accentLabel(accent),
-            onClick = onOpenGeneral,
         )
     }
 }
@@ -292,41 +249,4 @@ private fun themeModeLabel(mode: String): String = when (mode) {
     "light" -> "浅色"
     "dark" -> "深色"
     else -> "跟随系统"
-}
-
-private fun bubbleShapeLabel(shape: String): String = when (shape) {
-    "tg" -> "TG 全圆角"
-    "round" -> "大圆角"
-    else -> "经典尾角"
-}
-
-private fun fontScaleLabel(scale: ChatFontScale): String = when (scale.id) {
-    "small" -> "小"
-    "large" -> "大"
-    "xlarge" -> "更大"
-    "xxlarge" -> "最大"
-    else -> "标准"
-}
-
-private fun wallpaperLabel(preset: ChatWallpaperPreset): String = when (preset.id) {
-    "mint" -> "薄荷绿"
-    "lavender" -> "薰衣草"
-    "sand" -> "沙色"
-    "night" -> "夜色"
-    "rose" -> "玫瑰"
-    "sky" -> "天空蓝"
-    "slate" -> "石板灰"
-    "peach" -> "蜜桃"
-    else -> "默认"
-}
-
-private fun accentLabel(accent: String): String = when (accent) {
-    "blue" -> "蓝色"
-    "green" -> "绿色"
-    "purple" -> "紫色"
-    "orange" -> "橙色"
-    "pink" -> "粉色"
-    "red" -> "红色"
-    "teal" -> "青色"
-    else -> "默认"
 }

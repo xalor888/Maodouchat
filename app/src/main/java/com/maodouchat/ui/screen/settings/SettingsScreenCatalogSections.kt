@@ -4,16 +4,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.QrCode
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
@@ -43,7 +38,12 @@ internal fun AccountCollectionsSection(
     onOpenModeration: () -> Unit,
 ) {
     SettingsGroup {
-        SettingsItem(icon = Icons.Outlined.Security, title = stringResource(R.string.settings_account_security), onClick = onOpenAccountSecurity)
+        SettingsItem(
+            icon = Icons.Outlined.Security,
+            title = stringResource(R.string.settings_account_security),
+            subtitle = stringResource(R.string.security_center_subtitle),
+            onClick = onOpenAccountSecurity,
+        )
         SettingsItem(icon = Icons.Outlined.QrCode, title = stringResource(R.string.profile_my_qr), onClick = onOpenMyQrCode)
         SettingsItem(icon = Icons.Outlined.StarOutline, title = stringResource(R.string.settings_starred_messages), onClick = onOpenStarredMessages)
         SettingsItem(icon = Icons.AutoMirrored.Outlined.Article, title = stringResource(R.string.settings_my_posts), onClick = onOpenMyPosts)
@@ -61,57 +61,15 @@ internal fun AccountCollectionsSection(
 }
 
 /**
- * 安全与隐私分组：应用锁 / 密聊 / 阅后即焚 / 数据导出。
+ * 聊天与存储分组：唯一「通用」入口（聊天外观、链接预览、语言、媒体自动下载与缓存均在该页内）。
  *
- * PIN/应用锁、密聊、阅后即焚的既有逻辑在安全中心页，这里只做入口对齐（不重复实现）；
- * 全局数据导出无既有后端，入口对齐到安全中心，不伪造状态。
+ * 已移除重复指向 `GeneralSettingsScreen` 的「聊天壁纸」与「链接预览」别名行。
  */
-@Composable
-internal fun SecurityPrivacySection(
-    onOpenAccountSecurity: () -> Unit,
-) {
-    SettingsGroup {
-        SettingsItem(
-            icon = Icons.Outlined.Lock,
-            title = stringResource(R.string.settings_app_lock),
-            onClick = onOpenAccountSecurity,
-        )
-        SettingsItem(
-            icon = Icons.Outlined.Security,
-            title = stringResource(R.string.settings_secret_security),
-            subtitle = stringResource(R.string.settings_secret_security_hint),
-            onClick = onOpenAccountSecurity,
-        )
-        SettingsItem(
-            icon = Icons.Outlined.DeleteOutline,
-            title = stringResource(R.string.disappear_title),
-            onClick = onOpenAccountSecurity,
-        )
-        SettingsItem(
-            icon = Icons.Outlined.Cloud,
-            title = stringResource(R.string.settings_data_export),
-            onClick = onOpenAccountSecurity,
-        )
-    }
-}
-
-/** 聊天与存储分组：聊天外观与链接预览的入口（既有逻辑在通用页，这里只做入口对齐）。 */
 @Composable
 internal fun ChatStorageSection(
     onOpenGeneral: () -> Unit,
 ) {
     SettingsGroup {
-        SettingsItem(
-            icon = Icons.Outlined.Palette,
-            title = stringResource(R.string.general_chat_wallpaper_title),
-            onClick = onOpenGeneral,
-        )
-        SettingsItem(
-            icon = Icons.Outlined.Save,
-            title = stringResource(R.string.general_link_preview_title),
-            subtitle = stringResource(R.string.general_link_preview_subtitle),
-            onClick = onOpenGeneral,
-        )
         SettingsItem(
             icon = Icons.Outlined.Storage,
             title = stringResource(R.string.settings_general),
