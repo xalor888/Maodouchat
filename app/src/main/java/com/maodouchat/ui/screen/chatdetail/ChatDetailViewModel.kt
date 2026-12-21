@@ -181,6 +181,7 @@ class ChatDetailViewModel(
             loadChat()
             observeLocalMessages()
             observeReplyCounts()
+            observePluginBadges()
             observeAuthoritativeMessageMutations()
             realtimeController.start()
             observeMessageStatus()

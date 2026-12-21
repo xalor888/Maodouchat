@@ -77,6 +77,8 @@ data class ChatDetailUiState(
     val groupReadCounts: Map<String, ReadCountUi> = emptyMap(),
     /** 频道消息去重阅读数（messageId → 阅读数）；非频道会话为空。 */
     val channelViewCounts: Map<String, Long> = emptyMap(),
+    /** 声明式插件消息装饰徽标（messageId → 有序徽标列表）；无匹配插件时为空。 */
+    val pluginBadges: Map<String, List<MessagePluginBadge>> = emptyMap(),
     val showAiConsentDialog: Boolean = false,
     val isAiWorking: Boolean = false,
     val aiDraftOriginal: String? = null,

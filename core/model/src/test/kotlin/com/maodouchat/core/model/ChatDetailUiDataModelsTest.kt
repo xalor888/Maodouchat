@@ -80,4 +80,14 @@ class ChatDetailUiDataModelsTest {
         val updated = initial.copy(channelViewCounts = mapOf("msg-1" to 42L, "msg-2" to 7L))
         assertEquals(mapOf("msg-1" to 42L, "msg-2" to 7L), updated.channelViewCounts)
     }
+
+    @Test
+    fun `pluginBadges defaults to empty map and updates cleanly`() {
+        val initial = ChatDetailUiState()
+        assertTrue(initial.pluginBadges.isEmpty())
+
+        val badge = MessagePluginBadge(id = "ui.demo:release", text = "Release", color = 0xFF34C759.toInt())
+        val updated = initial.copy(pluginBadges = mapOf("msg-1" to listOf(badge)))
+        assertEquals(mapOf("msg-1" to listOf(badge)), updated.pluginBadges)
+    }
 }

@@ -1,6 +1,7 @@
 package com.maodouchat.domain.messaging
 
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessagePluginBadge
 import com.maodouchat.core.model.MessageType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,8 +25,13 @@ class ChatMessageRowModelsTest {
         assertTrue(state.selectionMode)
         assertEquals(null, state.groupReadCount)
         assertEquals(null, state.channelViewCount)
+        assertTrue(state.pluginBadges.isEmpty())
 
         val withViews = state.copy(channelViewCount = 19L)
         assertEquals(19L, withViews.channelViewCount)
+
+        val badge = MessagePluginBadge(id = "ui.demo:r1", text = "Pinned", color = 0xFFFFCC00.toInt())
+        val withBadges = state.copy(pluginBadges = listOf(badge))
+        assertEquals(listOf(badge), withBadges.pluginBadges)
     }
 }

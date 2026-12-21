@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.compose.runtime.Immutable
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessagePluginBadge
 import com.maodouchat.core.model.ReadCountUi
 import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.ui.theme.MotionSettings
@@ -42,6 +43,8 @@ internal data class ChatDetailTimelineRowInputs(
     val groupReadCounts: Map<String, ReadCountUi> = emptyMap(),
     /** 频道消息去重阅读数：messageId → 阅读数（非频道为空）。 */
     val channelViewCounts: Map<String, Long> = emptyMap(),
+    /** 声明式插件消息装饰徽标：messageId → 有序徽标列表（无插件时为空）。 */
+    val pluginBadges: Map<String, List<MessagePluginBadge>> = emptyMap(),
     val waitingDeviceMessageIds: Set<String> = emptySet(),
     val transcribingVoiceMessageIds: Set<String> = emptySet(),
     val translatingMessageIds: Set<String> = emptySet(),
@@ -95,6 +98,7 @@ internal data class ChatDetailTimelineRowInputs(
             memberRoleByUser = state.memberRoleByUser,
             groupReadCounts = state.groupReadCounts,
             channelViewCounts = state.channelViewCounts,
+            pluginBadges = state.pluginBadges,
             waitingDeviceMessageIds = state.waitingDeviceMessageIds,
             transcribingVoiceMessageIds = state.transcribingVoiceMessageIds,
             translatingMessageIds = state.translatingMessageIds,
